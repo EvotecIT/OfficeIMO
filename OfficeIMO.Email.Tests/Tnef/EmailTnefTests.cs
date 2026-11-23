@@ -5,6 +5,27 @@ using Xunit;
 namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailTnefTests {
+    [Fact]
+    public void ParsedRawAttachmentAttributeIsIndependentOfMutableInputAndContent() {
+        byte[] expected = new byte[] { 1, 2, 3 };
+        var message = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "Retained attribute" };
+        message.Attachments.Add(new EmailAttachment { FileName = "data.bin", Content = expected, Length = expected.Length });
+        byte[] encoded = new EmailDocumentWriter().ToBytes(message, EmailFileFormat.Tnef);
+        using EmailReadResult result = new EmailDocumentReader().ReadDocument(encoded);
+        EmailAttachment attachment = Assert.Single(result.Document.Attachments);
+        TnefAttribute raw = Assert.Single(attachment.TnefAttributes, attribute => attribute.Tag == TnefConstants.AttachData);
+
+        Array.Clear(encoded, 0, encoded.Length);
+        byte[] attachmentContent = Assert.IsType<byte[]>(attachment.Content);
+        attachmentContent[0] = 4;
+        byte[] returnedAttribute = raw.Data;
+        returnedAttribute[1] = 5;
+
+        Assert.Equal(expected, raw.Data);
+        Assert.Equal(new byte[] { 4, 2, 3 }, attachment.Content);
+        Assert.True(raw.ChecksumIsValid);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
