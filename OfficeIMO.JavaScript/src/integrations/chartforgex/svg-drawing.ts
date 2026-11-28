@@ -12,7 +12,7 @@ import type { Rgba } from "./svg-paint.js";
 import type { ChartForgeXDiagnostic, ChartForgeXSvgOptions } from "./types.js";
 import { winAnsiText } from "./winansi.js";
 
-const inherited = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width", "stroke-linecap", "stroke-linejoin",
+const inherited = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "paint-order",
   "stroke-dasharray", "stroke-dashoffset", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "alignment-baseline",
   "color", "visibility", "white-space"]);
 const own = ["opacity", "display", "clip-path", "mask", "filter", "marker-start", "marker-mid", "marker-end", "vector-effect", "transform", "transform-origin", "overflow"] as const;
@@ -25,6 +25,7 @@ interface Context {
   readonly matrix: Matrix;
   readonly userWidth: number;
   readonly userHeight: number;
+  readonly viewportOriginZero: boolean;
   readonly clipDepth: number;
   readonly overflowVisible: boolean;
   readonly xmlSpace?: string;
@@ -83,7 +84,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     const referenceWidth = nested || !hasBox ? fallbackWidth : box[2]!, referenceHeight = nested || !hasBox ? fallbackHeight : box[3]!;
     const width = size?.width ?? length(attribute(node, "width"), fontSize, referenceWidth) ?? referenceWidth;
     const height = size?.height ?? length(attribute(node, "height"), fontSize, referenceHeight) ?? referenceHeight;
-    if (!hasBox) return { width, height, userWidth: width, userHeight: height, matrix: identity };
+    if (!hasBox) return { width, height, userWidth: width, userHeight: height, originZero: true, matrix: identity };
     const aspect = (attribute(node, "preserveAspectRatio") ?? "xMidYMid meet").trim().split(/\s+/);
     let sx = width / box[2]!, sy = height / box[3]!, tx = 0, ty = 0;
     if (aspect[0] !== "none") {
@@ -93,7 +94,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
       sx = sy = scale;
     }
     const matrix: Matrix = [sx, 0, 0, sy, tx - box[0]! * sx, ty - box[1]! * sy];
-    return { width, height, userWidth: box[2]!, userHeight: box[3]!, matrix };
+    return { width, height, userWidth: box[2]!, userHeight: box[3]!, originZero: box[0] === 0 && box[1] === 0, matrix };
   };
 
   const outer = viewport(root, 16, 0, 0);
@@ -107,6 +108,12 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     const inline = attribute(node, "style");
     chargeText(inline);
     return parseStyle(inline);
+  }
+  function readTransform(value: string | undefined, element: string): Matrix {
+    chargeText(value);
+    const matrix = parseTransform(value);
+    if (!matrix) diagnose("TRANSFORM_UNSUPPORTED", element);
+    return matrix ?? identity;
   }
   function cascade(node: SvgNode, parent: Context): { context: Context; own: Map<string, string> } | undefined {
     const declared = declarations(node), values = new Map<string, string>();
@@ -123,11 +130,11 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     const size = read("font-size");
     const fontSize = size !== undefined && size !== "inherit" ? fontSizeOf(size, parent.fontSize) : parent.fontSize;
     const transformValue = values.get("transform");
-    chargeText(transformValue);
-    const transform = parseTransform(transformValue);
-    if (!transform) diagnose("TRANSFORM_UNSUPPORTED", node.local);
+    const transform = readTransform(transformValue, node.local);
     const origin = values.get("transform-origin");
-    if (origin && transformValue && transformValue !== "none" && !/^0(?:px|%)?\s+0(?:px|%)?(?:\s+0(?:px)?)?$/.test(origin.trim()))
+    const box = read("transform-box") ?? "view-box";
+    if (origin && transformValue && transformValue !== "none" &&
+      (!parent.viewportOriginZero || box !== "view-box" || !/^0(?:px|%)?\s+0(?:px|%)?(?:\s+0(?:px)?)?$/.test(origin.trim())))
       diagnose("TRANSFORM_ORIGIN_IGNORED", node.local);
     const overflow = values.get("overflow")?.trim();
     const nestedViewport = (node.local === "svg" || node.local === "symbol") && node !== root;
@@ -136,7 +143,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     const opacity = alpha(values.get("opacity")) ?? 1;
     if (opacity < 1 && opacity > 0) diagnose("OPACITY_FLATTENED", node.local);
     const xmlSpace = attribute(node, "xml:space");
-    return { context: { ...parent, matrix: multiply(parent.matrix, transform ?? identity), style, fontSize, opacity: parent.opacity * opacity,
+    return { context: { ...parent, matrix: multiply(parent.matrix, transform), style, fontSize, opacity: parent.opacity * opacity,
       overflowVisible, ...(xmlSpace === undefined ? {} : { xmlSpace }) }, own: values };
   }
   function fontSizeOf(value: string, parent: number): number {
@@ -250,6 +257,17 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
       const cap = context.style.get("stroke-linecap"), join = context.style.get("stroke-linejoin");
       if (cap === "round" || cap === "square") path.lineCap = cap;
       if (join === "round" || join === "bevel") path.lineJoin = join;
+      else {
+        const limit = Number(context.style.get("stroke-miterlimit") ?? "4");
+        if (limit >= 1 && limit <= 1000000) path.miterLimit = limit;
+        else { diagnose("MITER_LIMIT_UNSUPPORTED", node.local); path.miterLimit = 4; }
+      }
+      const paintOrder = context.style.get("paint-order");
+      if (fill !== undefined && paintOrder && paintOrder !== "normal") {
+        chargeText(paintOrder);
+        const order = paintOrder.split(/\s+/), fillIndex = order.indexOf("fill"), strokeIndex = order.indexOf("stroke");
+        if (strokeIndex >= 0 && (fillIndex < 0 || strokeIndex < fillIndex)) diagnose("PAINT_ORDER_IGNORED", node.local);
+      }
       const dashValue = context.style.get("stroke-dasharray");
       chargeText(dashValue);
       const dash = dashValue?.trim();
@@ -271,7 +289,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     const mergeable = path.fill === undefined ||
       (path.stroke === undefined || path.stroke === path.fill) && path.fillRule === undefined && ["rect", "circle", "ellipse"].includes(node.local);
     const det = determinant(context.matrix);
-    pushPath(target, path, mergeable ? JSON.stringify([path.fill, det < 0, path.stroke, path.strokeWidth, path.lineCap, path.lineJoin, path.dash, path.dashOffset]) : undefined);
+    pushPath(target, path, mergeable ? JSON.stringify([path.fill, det < 0, path.stroke, path.strokeWidth, path.lineCap, path.lineJoin, path.miterLimit, path.dash, path.dashOffset]) : undefined);
   }
 
   function textRuns(node: SvgNode, context: Context, target: PdfDrawingElement[]): void {
@@ -280,7 +298,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     type Run = { x: number; y: number; text: string; context: Context; preserve: boolean };
     const runs: Run[] = [];
     let x = 0, y = 0, current: Run | undefined;
-    let hiddenAdvance = false;
+    let hiddenAdvance = false, hiddenSpace = false;
     const visible = (at: Context): boolean => at.style.get("visibility") !== "hidden" && at.style.get("visibility") !== "collapse" && at.opacity > 0;
     const walk = (element: SvgNode, at: Context, first: boolean): void => {
       charge();
@@ -293,7 +311,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
       // Without x, a move is relative to where the unmeasured earlier text ends.
       if (!first && positioned && !xs.length && current?.text.trim()) diagnose("TEXT_POSITIONS_SIMPLIFIED", element.local);
       if (positioned) {
-        if (xs.length) { x = xs[0]!; hiddenAdvance = false; }
+        if (xs.length) { x = xs[0]!; hiddenAdvance = false; hiddenSpace = false; }
         if (ys.length) y = ys[0]!;
         x += dxs[0] ?? 0; y += dys[0] ?? 0;
         current = { x, y, text: "", context: at, preserve }; runs.push(current);
@@ -303,14 +321,20 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
           charge(1 + Math.ceil(child.length / 16));
           if (!current) continue;
           const advances = preserve && child.length > 0 || /[^\t\r\n ]/.test(child);
-          if (!visible(at)) { hiddenAdvance ||= advances; continue; }
+          if (!visible(at)) {
+            hiddenAdvance ||= advances;
+            hiddenSpace ||= /[ \t]/.test(child) && /[^\t\r\n ]$/.test(current.text);
+            continue;
+          }
           if (!advances && !visible(current.context)) continue;
-          if (hiddenAdvance && advances) {
-            diagnose("TEXT_POSITIONS_SIMPLIFIED", element.local);
-            hiddenAdvance = false;
+          if (advances) {
+            const lostCollapsedSpace = hiddenSpace && /[^\t\r\n ]$/.test(current.text) && /^[^\t\r\n ]/.test(child);
+            if (hiddenAdvance || lostCollapsedSpace) diagnose("TEXT_POSITIONS_SIMPLIFIED", element.local);
+            hiddenAdvance = hiddenSpace = false;
           }
           if (!visible(current.context)) { current.context = at; current.preserve = preserve; }
           const from = current.context;
+          if (current.preserve !== preserve && /[\t\r\n ]/.test(child)) diagnose("TEXT_WHITESPACE_SIMPLIFIED", element.local);
           if (advances && from.matrix.some((component, i) => component !== at.matrix[i])) diagnose("TEXT_TRANSFORM_IGNORED", element.local);
           if ((from.style !== at.style || from.fontSize !== at.fontSize || from.opacity !== at.opacity) && /\S/.test(child))
             diagnose("TEXT_STYLE_MERGED", element.local);
@@ -377,18 +401,20 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     if (value === undefined || value === "none") return undefined;
     chargeText(value);
     const id = /^url\(\s*["']?#([^"')]+)["']?\s*\)$/.exec(value.trim())?.[1], clip = id === undefined ? undefined : ids.get(id);
-    let rect: SvgNode | undefined;
-    if (clip?.local === "clipPath") for (const child of clip.children) {
-      charge();
-      if (typeof child === "string") continue;
-      if (rect || child.local !== "rect") { rect = undefined; break; }
-      rect = child;
-    }
-    const m = multiply(context.matrix, parseTransform(clip?.attributes.get("transform")) ?? identity);
-    if (!rect || clip!.attributes.get("clipPathUnits") === "objectBoundingBox") {
+    if (clip?.local !== "clipPath") {
       diagnose("CLIP_IGNORED", element); return undefined;
     }
-    const r = multiply(m, parseTransform(rect.attributes.get("transform")) ?? identity);
+    let rect: SvgNode | undefined;
+    for (const child of clip.children) {
+      charge();
+      if (typeof child === "string") continue;
+      if (rect || child.local !== "rect") { diagnose("CLIP_IGNORED", element); return undefined; }
+      rect = child;
+    }
+    if (!rect) return null;
+    if (clip.attributes.get("clipPathUnits") === "objectBoundingBox") { diagnose("CLIP_IGNORED", element); return undefined; }
+    const m = multiply(context.matrix, readTransform(clip.attributes.get("transform"), clip.local));
+    const r = multiply(m, readTransform(rect.attributes.get("transform"), rect.local));
     const a = (name: string, reference: number): number => length(rect.attributes.get(name), context.fontSize, reference) ?? 0;
     const x = a("x", context.userWidth), y = a("y", context.userHeight);
     const shape = rectangularClip(r, x, y, a("width", context.userWidth), a("height", context.userHeight));
@@ -422,7 +448,8 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
         viewportClip = clip;
         if (!viewportClip) diagnose("CLIP_IGNORED", node.local);
       }
-      context = { ...context, userWidth: nested.userWidth, userHeight: nested.userHeight, matrix: multiply(placed, nested.matrix) };
+      context = { ...context, userWidth: nested.userWidth, userHeight: nested.userHeight, viewportOriginZero: nested.originZero,
+        matrix: multiply(placed, nested.matrix) };
     }
     let clip = clipFor(values.get("clip-path"), context, node.local);
     if (clip === null) return;
@@ -472,6 +499,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     if (clip && output.length) addElement(target, { kind: "group", clip, elements: output });
   }
   render(root, { matrix: [unit * outer.matrix[0], 0, 0, unit * outer.matrix[3], unit * outer.matrix[4], unit * outer.matrix[5]],
-    userWidth: outer.userWidth, userHeight: outer.userHeight, clipDepth: 0, overflowVisible: true, style: initial, fontSize: 16, opacity: 1 }, elements, 0);
+    userWidth: outer.userWidth, userHeight: outer.userHeight, viewportOriginZero: outer.originZero, clipDepth: 0,
+    overflowVisible: true, style: initial, fontSize: 16, opacity: 1 }, elements, 0);
   return { version: 1, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
 }

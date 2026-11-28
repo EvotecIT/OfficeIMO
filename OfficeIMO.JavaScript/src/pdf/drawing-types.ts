@@ -20,6 +20,8 @@ export interface PdfDrawingPath {
   readonly fillRule?: "nonzero" | "evenodd";
   readonly lineCap?: "butt" | "round" | "square";
   readonly lineJoin?: "miter" | "round" | "bevel";
+  /** Miter-to-stroke-width ratio from 1 through 1,000,000. Default 10. */
+  readonly miterLimit?: number;
   /** 1 through 16 stroke dash lengths from 0 through 14,400 points. At least one must survive rounding to 0.001 pt. */
   readonly dash?: readonly number[];
   /** Dash phase from -1,000,000 through 1,000,000 points; requires dash. */

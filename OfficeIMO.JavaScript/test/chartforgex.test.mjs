@@ -215,22 +215,32 @@ test("SVG text keeps visible segments and diagnoses advances and reflections it 
   assert.deepEqual(diagnostics, ["TEXT_POSITIONS_SIMPLIFIED", "TEXT_DISTORTED"]);
   const preserved = `<svg width="40" height="40" xml:space="preserve"><text>A<tspan visibility="hidden">   </tspan>B</text></svg>`;
   assert.throws(() => chartForgeXDrawing(preserved, { unsupported: "reject" }), /TEXT_POSITIONS_SIMPLIFIED/);
+  const collapsed = `<svg width="40" height="40"><text>A<tspan visibility="hidden"> </tspan>B</text></svg>`;
+  assert.throws(() => chartForgeXDrawing(collapsed, { unsupported: "reject" }), /TEXT_POSITIONS_SIMPLIFIED/);
+  const mixedSpace = `<svg width="40" height="40"><text>A<tspan xml:space="preserve">   </tspan>B</text></svg>`;
+  assert.throws(() => chartForgeXDrawing(mixedSpace, { unsupported: "reject" }), /TEXT_WHITESPACE_SIMPLIFIED/);
   const transformed = `<svg width="40" height="40"><text>A<tspan transform="translate(10)">B</tspan></text></svg>`;
   assert.throws(() => chartForgeXDrawing(transformed, { unsupported: "reject" }), /TEXT_TRANSFORM_IGNORED/);
   const origin = `<svg width="40" height="40"><text style="transform: rotate(45deg); transform-origin: center">Label</text></svg>`;
   assert.throws(() => chartForgeXDrawing(origin, { unsupported: "reject" }), /TRANSFORM_ORIGIN_IGNORED/);
+  const localOrigin = `<svg width="40" height="40"><rect x="10" width="10" height="10"
+    style="transform: scale(2); transform-origin: 0% 0%; transform-box: fill-box"/></svg>`;
+  assert.throws(() => chartForgeXDrawing(localOrigin, { unsupported: "reject" }), /TRANSFORM_ORIGIN_IGNORED/);
   const tabs = `<svg width="40" height="40"><text>A&#9;B</text></svg>`;
   assert.equal(chartForgeXDrawing(tabs).elements[0].text, "A B");
 });
 
 test("SVG distinguishes inherited visible overflow from empty and off-canvas clips", () => {
   const svg = `<svg width="40" height="40" overflow="visible">
-    <defs><clipPath id="empty"><rect width="0" height="10"/></clipPath></defs>
+    <defs><clipPath id="empty"><rect width="0" height="10"/></clipPath><clipPath id="childless"/></defs>
     <svg width="10" height="10" overflow="inherit"><rect width="20" height="20"/></svg>
     <rect width="10" height="10" clip-path="url(#empty)"/>
+    <rect width="10" height="10" clip-path="url(#childless)"/>
     <svg x="-2000000" width="2000010" height="10"><rect x="2000000" width="20" height="20"/></svg>
   </svg>`;
-  const [visible, clipped] = chartForgeXDrawing(svg).elements;
+  const drawing = chartForgeXDrawing(svg, { unsupported: "reject" });
+  assert.equal(drawing.elements.length, 2);
+  const [visible, clipped] = drawing.elements;
   assert.equal(visible.kind, "path");
   assert.equal(visible.commands[2].x, 15);
   assert.deepEqual(clipped.clip, { x: 0, y: 0, width: 7.5, height: 7.5 });
@@ -268,6 +278,11 @@ test("SVG conversion applies drawing ceilings during reference expansion", async
   const repeatedDash = `<svg width="40" height="40"><g stroke="black" stroke-dasharray="${"1 ".repeat(9000)}">
     ${'<line x2="5"/>'.repeat(6)}</g></svg>`;
   assert.throws(() => chartForgeXDrawing(repeatedDash, { limits: { maxDrawingElements: 12, maxVectorCommands: 30 } }),
+    { code: "RESOURCE_LIMIT", message: /conversion work limit/ });
+  const reusedClip = `<svg width="40" height="40"><defs><clipPath id="clip" transform="${"translate(0) ".repeat(1500)}">
+    <rect width="5" height="5"/></clipPath></defs>
+    ${'<rect width="5" height="5" clip-path="url(#clip)"/>'.repeat(6)}</svg>`;
+  assert.throws(() => chartForgeXDrawing(reusedClip, { limits: { maxDrawingElements: 12, maxVectorCommands: 30 } }),
     { code: "RESOURCE_LIMIT", message: /conversion work limit/ });
 
   const refs = Array.from({ length: 12 }, (_, i) => `<g id="r${i + 1}"><use href="#r${i}"/><use href="#r${i}"/></g>`).join("");
@@ -308,4 +323,15 @@ test("a blank PDF description uses the chart title as the figure alternative", a
   const pdf = await inspectPdf(await exportChartForgeX(capture(weekly, undefined, { svg, title: "Revenue", description: "   " }), "pdf",
     { pdf: { tagged: { language: "en-US" } } }));
   assert.match([...pdf.objects.values()].map(object => object.body).join("\n"), /\/Alt <feff0052006500760065006e00750065>/);
+});
+
+test("SVG strokes retain their miter limits and report unsupported paint order", async () => {
+  const svg = `<svg width="40" height="40"><g stroke="black" fill="none">
+    <polyline points="0,10 5,0 6,10"/>
+    <polyline points="10,10 15,0 16,10" stroke-miterlimit="2"/>
+  </g></svg>`;
+  const pdf = await inspectPdf(await exportChartForgeX(capture(weekly, undefined, { svg }), "pdf", { pdf: { compression: false } }));
+  assert.deepEqual([...pdf.pages[0].content.matchAll(/^(\d+) M$/gm)].map(match => match[1]), ["4", "2"]);
+  const strokeFirst = `<svg width="40" height="40"><rect width="10" height="10" fill="white" stroke="black" paint-order="stroke"/></svg>`;
+  assert.throws(() => chartForgeXDrawing(strokeFirst, { unsupported: "reject" }), /PAINT_ORDER_IGNORED/);
 });

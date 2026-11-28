@@ -94,7 +94,8 @@ test("portable drawing schemas reject unsupported fields, geometry, versions and
     [block([{ ...text, x: Infinity }]), /coordinates/],
     [block([{ ...text, x: -1000001 }]), /coordinates/],
     [{ ...block([path]), drawing: { ...drawing([path]), width: 14401 } }, /Drawing width/],
-    [block([{ ...path, lineCap: "triangle" }]), /lineCap/]
+    [block([{ ...path, lineCap: "triangle" }]), /lineCap/],
+    [block([{ ...path, miterLimit: .5 }]), /miter limit/]
   ]) await assert.rejects(writePdfDocument([value], options), error);
   const cyclic = { kind: "group", elements: [] }; cyclic.elements.push(cyclic);
   await assert.rejects(writePdfDocument([block([cyclic])], options), /cycles/);

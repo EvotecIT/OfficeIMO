@@ -12,7 +12,7 @@ const _c3 = _core("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894
 const _c4 = _core("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02");
 const _c5 = _core("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96");
 const _c6 = _core("edf1bf5cb6d749de0e6823397df6610a6c1cc88768898c1b4d7083ee96ef6759");
-const _c7 = _core("723d4e22c30eeb0c8a4719c1039973f2feebc35fa27cac24281dbd7b9556f2a1");
+const _c7 = _core("9f3fdcd261f3c80b322ec4c498be24a1070259b2aac18678050af27a867dc69a");
 const _c8 = _core("d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea");
 const _c9 = _core("87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3");
 const _c10 = _core("e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f");
@@ -801,7 +801,7 @@ _modules.set("2c6037214546690b8229cc78b71cf9a1c37a1ab4c9a8170cb298c48024d52ec1",
 return _exports;
 })();
 
-const _m12 = _modules.get("d50c26b69917a89b675e7d02c4d52650481d7a101f5c3c66e755d9f8f9335125") ?? (() => {
+const _m12 = _modules.get("3ec6355bc2ce97d95b3581179c73dd264f3a1bff756a73e729e40e1182574f66") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _c8;
 
 const { checkAbort } = _c9;
@@ -818,7 +818,7 @@ const { alpha, flatten, length, parseColor, parseStyle } = _m17;
 
 const { winAnsiText } = _m18;
 
-const inherited = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width", "stroke-linecap", "stroke-linejoin",
+const inherited = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "paint-order",
     "stroke-dasharray", "stroke-dashoffset", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "alignment-baseline",
     "color", "visibility", "white-space"]);
 const own = ["opacity", "display", "clip-path", "mask", "filter", "marker-start", "marker-mid", "marker-end", "vector-effect", "transform", "transform-origin", "overflow"];
@@ -884,7 +884,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         const width = size?.width ?? length(attribute(node, "width"), fontSize, referenceWidth) ?? referenceWidth;
         const height = size?.height ?? length(attribute(node, "height"), fontSize, referenceHeight) ?? referenceHeight;
         if (!hasBox)
-            return { width, height, userWidth: width, userHeight: height, matrix: identity };
+            return { width, height, userWidth: width, userHeight: height, originZero: true, matrix: identity };
         const aspect = (attribute(node, "preserveAspectRatio") ?? "xMidYMid meet").trim().split(/\s+/);
         let sx = width / box[2], sy = height / box[3], tx = 0, ty = 0;
         if (aspect[0] !== "none") {
@@ -894,7 +894,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             sx = sy = scale;
         }
         const matrix = [sx, 0, 0, sy, tx - box[0] * sx, ty - box[1] * sy];
-        return { width, height, userWidth: box[2], userHeight: box[3], matrix };
+        return { width, height, userWidth: box[2], userHeight: box[3], originZero: box[0] === 0 && box[1] === 0, matrix };
     };
     const outer = viewport(root, 16, 0, 0);
     if (!(outer.width > 0 && outer.height > 0))
@@ -907,6 +907,13 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         const inline = attribute(node, "style");
         chargeText(inline);
         return parseStyle(inline);
+    }
+    function readTransform(value, element) {
+        chargeText(value);
+        const matrix = parseTransform(value);
+        if (!matrix)
+            diagnose("TRANSFORM_UNSUPPORTED", element);
+        return matrix ?? identity;
     }
     function cascade(node, parent) {
         const declared = declarations(node), values = new Map();
@@ -932,12 +939,11 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         const size = read("font-size");
         const fontSize = size !== undefined && size !== "inherit" ? fontSizeOf(size, parent.fontSize) : parent.fontSize;
         const transformValue = values.get("transform");
-        chargeText(transformValue);
-        const transform = parseTransform(transformValue);
-        if (!transform)
-            diagnose("TRANSFORM_UNSUPPORTED", node.local);
+        const transform = readTransform(transformValue, node.local);
         const origin = values.get("transform-origin");
-        if (origin && transformValue && transformValue !== "none" && !/^0(?:px|%)?\s+0(?:px|%)?(?:\s+0(?:px)?)?$/.test(origin.trim()))
+        const box = read("transform-box") ?? "view-box";
+        if (origin && transformValue && transformValue !== "none" &&
+            (!parent.viewportOriginZero || box !== "view-box" || !/^0(?:px|%)?\s+0(?:px|%)?(?:\s+0(?:px)?)?$/.test(origin.trim())))
             diagnose("TRANSFORM_ORIGIN_IGNORED", node.local);
         const overflow = values.get("overflow")?.trim();
         const nestedViewport = (node.local === "svg" || node.local === "symbol") && node !== root;
@@ -947,7 +953,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         if (opacity < 1 && opacity > 0)
             diagnose("OPACITY_FLATTENED", node.local);
         const xmlSpace = attribute(node, "xml:space");
-        return { context: { ...parent, matrix: multiply(parent.matrix, transform ?? identity), style, fontSize, opacity: parent.opacity * opacity,
+        return { context: { ...parent, matrix: multiply(parent.matrix, transform), style, fontSize, opacity: parent.opacity * opacity,
                 overflowVisible, ...(xmlSpace === undefined ? {} : { xmlSpace }) }, own: values };
     }
     function fontSizeOf(value, parent) {
@@ -1107,6 +1113,22 @@ function svgToPdfDrawing(svg, options = {}, signal) {
                 path.lineCap = cap;
             if (join === "round" || join === "bevel")
                 path.lineJoin = join;
+            else {
+                const limit = Number(context.style.get("stroke-miterlimit") ?? "4");
+                if (limit >= 1 && limit <= 1000000)
+                    path.miterLimit = limit;
+                else {
+                    diagnose("MITER_LIMIT_UNSUPPORTED", node.local);
+                    path.miterLimit = 4;
+                }
+            }
+            const paintOrder = context.style.get("paint-order");
+            if (fill !== undefined && paintOrder && paintOrder !== "normal") {
+                chargeText(paintOrder);
+                const order = paintOrder.split(/\s+/), fillIndex = order.indexOf("fill"), strokeIndex = order.indexOf("stroke");
+                if (strokeIndex >= 0 && (fillIndex < 0 || strokeIndex < fillIndex))
+                    diagnose("PAINT_ORDER_IGNORED", node.local);
+            }
             const dashValue = context.style.get("stroke-dasharray");
             chargeText(dashValue);
             const dash = dashValue?.trim();
@@ -1134,12 +1156,12 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         const mergeable = path.fill === undefined ||
             (path.stroke === undefined || path.stroke === path.fill) && path.fillRule === undefined && ["rect", "circle", "ellipse"].includes(node.local);
         const det = determinant(context.matrix);
-        pushPath(target, path, mergeable ? JSON.stringify([path.fill, det < 0, path.stroke, path.strokeWidth, path.lineCap, path.lineJoin, path.dash, path.dashOffset]) : undefined);
+        pushPath(target, path, mergeable ? JSON.stringify([path.fill, det < 0, path.stroke, path.strokeWidth, path.lineCap, path.lineJoin, path.miterLimit, path.dash, path.dashOffset]) : undefined);
     }
     function textRuns(node, context, target) {
         const runs = [];
         let x = 0, y = 0, current;
-        let hiddenAdvance = false;
+        let hiddenAdvance = false, hiddenSpace = false;
         const visible = (at) => at.style.get("visibility") !== "hidden" && at.style.get("visibility") !== "collapse" && at.opacity > 0;
         const walk = (element, at, first) => {
             charge();
@@ -1157,6 +1179,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
                 if (xs.length) {
                     x = xs[0];
                     hiddenAdvance = false;
+                    hiddenSpace = false;
                 }
                 if (ys.length)
                     y = ys[0];
@@ -1173,19 +1196,24 @@ function svgToPdfDrawing(svg, options = {}, signal) {
                     const advances = preserve && child.length > 0 || /[^\t\r\n ]/.test(child);
                     if (!visible(at)) {
                         hiddenAdvance ||= advances;
+                        hiddenSpace ||= /[ \t]/.test(child) && /[^\t\r\n ]$/.test(current.text);
                         continue;
                     }
                     if (!advances && !visible(current.context))
                         continue;
-                    if (hiddenAdvance && advances) {
-                        diagnose("TEXT_POSITIONS_SIMPLIFIED", element.local);
-                        hiddenAdvance = false;
+                    if (advances) {
+                        const lostCollapsedSpace = hiddenSpace && /[^\t\r\n ]$/.test(current.text) && /^[^\t\r\n ]/.test(child);
+                        if (hiddenAdvance || lostCollapsedSpace)
+                            diagnose("TEXT_POSITIONS_SIMPLIFIED", element.local);
+                        hiddenAdvance = hiddenSpace = false;
                     }
                     if (!visible(current.context)) {
                         current.context = at;
                         current.preserve = preserve;
                     }
                     const from = current.context;
+                    if (current.preserve !== preserve && /[\t\r\n ]/.test(child))
+                        diagnose("TEXT_WHITESPACE_SIMPLIFIED", element.local);
                     if (advances && from.matrix.some((component, i) => component !== at.matrix[i]))
                         diagnose("TEXT_TRANSFORM_IGNORED", element.local);
                     if ((from.style !== at.style || from.fontSize !== at.fontSize || from.opacity !== at.opacity) && /\S/.test(child))
@@ -1276,24 +1304,29 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             return undefined;
         chargeText(value);
         const id = /^url\(\s*["']?#([^"')]+)["']?\s*\)$/.exec(value.trim())?.[1], clip = id === undefined ? undefined : ids.get(id);
-        let rect;
-        if (clip?.local === "clipPath")
-            for (const child of clip.children) {
-                charge();
-                if (typeof child === "string")
-                    continue;
-                if (rect || child.local !== "rect") {
-                    rect = undefined;
-                    break;
-                }
-                rect = child;
-            }
-        const m = multiply(context.matrix, parseTransform(clip?.attributes.get("transform")) ?? identity);
-        if (!rect || clip.attributes.get("clipPathUnits") === "objectBoundingBox") {
+        if (clip?.local !== "clipPath") {
             diagnose("CLIP_IGNORED", element);
             return undefined;
         }
-        const r = multiply(m, parseTransform(rect.attributes.get("transform")) ?? identity);
+        let rect;
+        for (const child of clip.children) {
+            charge();
+            if (typeof child === "string")
+                continue;
+            if (rect || child.local !== "rect") {
+                diagnose("CLIP_IGNORED", element);
+                return undefined;
+            }
+            rect = child;
+        }
+        if (!rect)
+            return null;
+        if (clip.attributes.get("clipPathUnits") === "objectBoundingBox") {
+            diagnose("CLIP_IGNORED", element);
+            return undefined;
+        }
+        const m = multiply(context.matrix, readTransform(clip.attributes.get("transform"), clip.local));
+        const r = multiply(m, readTransform(rect.attributes.get("transform"), rect.local));
         const a = (name, reference) => length(rect.attributes.get(name), context.fontSize, reference) ?? 0;
         const x = a("x", context.userWidth), y = a("y", context.userHeight);
         const shape = rectangularClip(r, x, y, a("width", context.userWidth), a("height", context.userHeight));
@@ -1345,7 +1378,8 @@ function svgToPdfDrawing(svg, options = {}, signal) {
                 if (!viewportClip)
                     diagnose("CLIP_IGNORED", node.local);
             }
-            context = { ...context, userWidth: nested.userWidth, userHeight: nested.userHeight, matrix: multiply(placed, nested.matrix) };
+            context = { ...context, userWidth: nested.userWidth, userHeight: nested.userHeight, viewportOriginZero: nested.originZero,
+                matrix: multiply(placed, nested.matrix) };
         }
         let clip = clipFor(values.get("clip-path"), context, node.local);
         if (clip === null)
@@ -1417,11 +1451,12 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             addElement(target, { kind: "group", clip, elements: output });
     }
     render(root, { matrix: [unit * outer.matrix[0], 0, 0, unit * outer.matrix[3], unit * outer.matrix[4], unit * outer.matrix[5]],
-        userWidth: outer.userWidth, userHeight: outer.userHeight, clipDepth: 0, overflowVisible: true, style: initial, fontSize: 16, opacity: 1 }, elements, 0);
+        userWidth: outer.userWidth, userHeight: outer.userHeight, viewportOriginZero: outer.originZero, clipDepth: 0,
+        overflowVisible: true, style: initial, fontSize: 16, opacity: 1 }, elements, 0);
     return { version: 1, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
 }
 const _exports = Object.freeze({ svgToPdfDrawing: svgToPdfDrawing });
-_modules.set("d50c26b69917a89b675e7d02c4d52650481d7a101f5c3c66e755d9f8f9335125", _exports);
+_modules.set("3ec6355bc2ce97d95b3581179c73dd264f3a1bff756a73e729e40e1182574f66", _exports);
 return _exports;
 })();
 
@@ -1571,7 +1606,7 @@ _modules.set("5604ae99d6cfce3545354c81698d08642864d890609e152b0a4c316eb35547c8",
 return _exports;
 })();
 
-const _m0 = _modules.get("1da1314e9b848c403e455362e0773859e601f88b10b764acc844b8dda06958d3") ?? (() => {
+const _m0 = _modules.get("0a41fac52d065da2311ba3b91d48d0d3cfdb2d7b086b4ae067176cc2cc471ef9") ?? (() => {
 const { BlobByteSink, checkAbort } = _c0;
 
 const { captureFields } = _c1;
@@ -1663,7 +1698,7 @@ async function exportChartForgeX(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ PdfFont: _c14.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
-_modules.set("1da1314e9b848c403e455362e0773859e601f88b10b764acc844b8dda06958d3", _exports);
+_modules.set("0a41fac52d065da2311ba3b91d48d0d3cfdb2d7b086b4ae067176cc2cc471ef9", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);
