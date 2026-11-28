@@ -14,9 +14,8 @@ namespace OfficeIMO.Excel {
         /// Creates the reader behind cell enumeration, including the live cells of an edited workbook.
         /// </summary>
         internal ExcelDocumentReader CreateCellEnumerationReader(ExcelSheet sheet, ExcelReaderOptions options) {
-            OpenDeferredSdkBeforeReadingRecordedChanges();
             if (AcquireUnsavedCellsSnapshot(sheet, options) is { } unsaved) return ExcelDocumentReader.Wrap(unsaved, options);
-            MaterializeDeferredDataSetImport();
+            if (!IsSdkDeferred || RequiresDeferredMaterialization) MaterializeDeferredDataSetImport();
             // A snapshot reads the bytes the document holds, so a workbook that has not opened its SDK package keeps it closed.
             FlushPendingPackageEditsIfAny();
             ExcelPackageReadSnapshot? snapshot = AcquireReadSnapshot();
@@ -42,12 +41,11 @@ namespace OfficeIMO.Excel {
         /// use the indexed projection when its shape and the requested limits permit it.
         /// </summary>
         internal ExcelDocumentReader CreateTabularReader(ExcelSheet? sheet, ExcelReaderOptions options) {
-            OpenDeferredSdkBeforeReadingRecordedChanges();
             if (sheet != null && AcquireUnsavedCellsSnapshot(sheet, options) is { } unsaved) {
                 return ExcelDocumentReader.Wrap(unsaved, options, tabular: true);
             }
 
-            MaterializeDeferredDataSetImport();
+            if (!IsSdkDeferred || RequiresDeferredMaterialization) MaterializeDeferredDataSetImport();
             FlushPendingPackageEditsIfAny();
             ExcelPackageReadSnapshot? snapshot = options.CellValueConverter == null ? AcquireReadSnapshot() : null;
             if (snapshot != null) {
@@ -65,8 +63,7 @@ namespace OfficeIMO.Excel {
 
         internal OfficeXmlNode ReadDisplayStyles(CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            OpenDeferredSdkBeforeReadingRecordedChanges();
-            MaterializeDeferredDataSetImport(cancellationToken);
+            if (!IsSdkDeferred || RequiresDeferredMaterialization) MaterializeDeferredDataSetImport(cancellationToken);
             ExcelPackageReadSnapshot? snapshot = AcquireReadSnapshot();
             if (snapshot == null) return ExcelPartRef.Workbook(this).WorkbookStyles.Root;
             try {
@@ -92,17 +89,33 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (_deferredWorkbook != null) {
-                    // Save temporarily takes the pending edits under this gate. Wait for it to publish or restore them
-                    // before deciding whether the current bytes include every completed edit.
-                    lock (_deferredOpenGate) {
-                        if (_deferredWorkbook != null) {
-                            return HasRecordedDeferredCellEdits() ? null : _deferredPackageBytes;
-                        }
-                    }
+                    // A reader waits for a save to publish or restore the records it temporarily takes from the workbook.
+                    return WithDeferredOpenGate(SnapshotIncludingRecordedCells);
                 }
                 if (_packageDirty) return null;
                 return _unchangedPackageBytes
                     ?? (_usesFileBackedPackage && _ownedOpenStream != null ? _fileBackedPackageVersion : null);
+            }
+        }
+
+        private byte[]? SnapshotIncludingRecordedCells() {
+            if (_deferredWorkbook == null) return null;
+
+            (ExcelSheet Sheet, ExcelDeferredCellStore Store)[] records;
+            long version;
+            lock (_deferredEditsGate) {
+                if (_deferredEditedSheets.Count == 0) return _deferredPackageBytes;
+                version = _deferredEditsVersion;
+                if (_recordedCellsSnapshot is { } cached && cached.Version == version) return cached.Bytes;
+                records = TakeDeferredEdits();
+            }
+            try {
+                var edits = CopyTabularEdits(records);
+                if (!TryCreateDeferredPackageBytesCore(edits, int.MaxValue, out byte[] bytes, forReading: true)) return null;
+                _recordedCellsSnapshot = (version, bytes);
+                return bytes;
+            } finally {
+                RestoreDeferredEdits(records);
             }
         }
 

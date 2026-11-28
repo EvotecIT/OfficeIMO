@@ -159,8 +159,7 @@ namespace OfficeIMO.Excel {
             document.Properties = new ExcelBuiltinDocumentProperties(document);
             document.ApplicationProperties = new ExcelApplicationProperties(document);
             document.CustomProperties.SetChangeHandler(document.MarkCustomDocumentPropertiesChanged);
-            // The load declined packages with custom properties, so there are none to read.
-            document.CustomProperties.ReplaceWith(new Dictionary<string, ExcelCustomProperty>(StringComparer.OrdinalIgnoreCase));
+            if (deferred.HasCustomProperties) document.LoadCustomDocumentProperties();
             return document;
         }
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     /// <summary>
@@ -37,7 +38,7 @@ namespace OfficeIMO.Excel {
             ExcelDeferredWorkbook? workbook = _deferredWorkbook;
             byte[]? packageBytes = _deferredPackageBytes;
             if (workbook == null || packageBytes == null || !ReferenceEquals(sheet.DeferredEntry, entry)) return false;
-            if (WorkbookHasCellMetadata(workbook, packageBytes)) return false;
+            if (WorkbookHasCellMetadata(workbook)) return false;
             if (!TryFindDeferredHeaderTable(entry, edit.Row, edit.Column, out ExcelTablePart table, out int left, out int index)) return false;
             if (table.HasQueryTable || index >= table.Columns.Count) return false;
             // Header text recorded earlier replays against the columns as this edit leaves them, which the model only
@@ -94,7 +95,7 @@ namespace OfficeIMO.Excel {
                 });
             }
 
-            if (renamed.Count > 0 && !TryRenameDeferredTableColumns(workbook, table, names)) return false;
+            if (renamed.Count > 0 && !TryRenameDeferredTableColumns(table, names)) return false;
             if (headerEdits.Count > 0) {
                 lock (_deferredEditsGate) {
                     ExcelDeferredCellStore? store = entry.Cells;
@@ -103,6 +104,7 @@ namespace OfficeIMO.Excel {
                         _deferredEditedSheets.Add(sheet);
                     }
                     foreach (ExcelDeferredCellEdit header in headerEdits) store.Add(header);
+                    _deferredEditsVersion++;
                     (store.HeaderTables ??= new HashSet<string>(StringComparer.Ordinal)).Add(table.PartName);
                 }
             }
@@ -402,95 +404,26 @@ namespace OfficeIMO.Excel {
         /// Writes the column names into the table part and, as the model does after a rename, drops the calculation
         /// chain and asks for a full calculation on open when a worksheet has formulas.
         /// </summary>
-        private bool TryRenameDeferredTableColumns(ExcelDeferredWorkbook workbook, ExcelTablePart table, string[] names) {
-            byte[] bytes;
-            using (var input = new MemoryStream(_deferredPackageBytes!, writable: false))
-            using (OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(input, leaveOpen: true)) {
-                OfficeXmlTree tree = package.GetXml(table.PartName);
-                int columns = tree.FindChild(tree.Root, OfficeXmlNamespaces.SpreadsheetML, "tableColumns");
-                if (columns == OfficeXmlTree.NoNode) return false;
+        private bool TryRenameDeferredTableColumns(ExcelTablePart table, string[] names) =>
+            TryEditOwnedPackage((package, workbookPartName) => {
+                const int ns = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode columns = ReadPartRoot(package, table.PartName).Child(ns, "tableColumns");
+                if (!columns.Exists) return false;
                 int index = 0;
-                for (int column = tree.FindChild(columns, OfficeXmlNamespaces.SpreadsheetML, "tableColumn");
-                    column != OfficeXmlTree.NoNode && index < names.Length;
-                    column = tree.FindNextSibling(column, OfficeXmlNamespaces.SpreadsheetML, "tableColumn"), index++) {
-                    if (!tree.AttributeEquals(column, OfficeXmlNamespaces.None, "name", names[index])) {
-                        tree.SetAttribute(column, OfficeXmlNamespaces.None, "name", names[index]);
+                foreach (OfficeXmlNode column in columns.Children(ns, "tableColumn")) {
+                    if (index >= names.Length) return false;
+                    if (!string.Equals(column.Attribute("name"), names[index], StringComparison.Ordinal)) {
+                        column.SetAttribute("name", names[index]);
                     }
+                    index++;
                 }
                 if (index != names.Length) return false;
-                tree.SetAttribute(columns, OfficeXmlNamespaces.None, "count", names.Length.ToString(CultureInfo.InvariantCulture));
+                columns.SetAttribute("count", names.Length.ToString(CultureInfo.InvariantCulture));
 
-                RemoveCalculationChain(package, workbook.WorkbookPartName);
-                if (AnyWorksheetHasCellFormulas(package, workbook.WorkbookPartName)) RequestFullCalculationOnOpen(package.GetXml(workbook.WorkbookPartName));
-
-                using var output = new MemoryStream(_deferredPackageBytes!.Length + 1024);
-                package.Save(output);
-                bytes = output.ToArray();
-            }
-            _deferredPackageBytes = bytes;
-            _deferredPackageWrittenHere = true;
-            ForgetDeferredTables();
-            _xmlFormulaWorkbook = null;
-            return true;
-        }
-
-        /// <summary>Whether a cell of any worksheet the workbook relates has a formula.</summary>
-        private static bool AnyWorksheetHasCellFormulas(OfficeOpcEditablePackage package, string workbookPartName) {
-            OfficeXmlTree relationships = package.GetRelationships(workbookPartName);
-            for (int relationship = relationships.FirstChildOf(relationships.Root); relationship != OfficeXmlTree.NoNode;
-                relationship = relationships.NextSiblingOf(relationship)) {
-                if (!relationships.IsElement(relationship, OfficeXmlNamespaces.PackageRelationships, "Relationship")
-                    || !relationships.AttributeEquals(relationship, OfficeXmlNamespaces.None, "Type", WorksheetRelationshipType)
-                    || relationships.AttributeEquals(relationship, OfficeXmlNamespaces.None, "TargetMode", "External")
-                    || relationships.GetAttribute(relationship, OfficeXmlNamespaces.None, "Id") is not string id
-                    || package.GetRelationshipTarget(workbookPartName, id) is not string target || !package.PartExists(target)) continue;
-                if (!package.TryReadUnparsed(target, out OfficeXmlPullReader reader, out OfficePooledBytes content)) {
-                    if (TreeHasCellFormulas(package.GetXml(target))) return true;
-                    continue;
-                }
-                using (content) {
-                    while (reader.Read()) {
-                        // worksheet / sheetData / row / c / f
-                        if (reader.NodeKind == OfficeXmlNodeKind.StartElement && reader.Depth == 5
-                            && reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "f")) return true;
-                    }
-                }
-            }
-            return false;
-        }
-
-        private static bool TreeHasCellFormulas(OfficeXmlTree tree) {
-            for (int data = tree.FindChild(tree.Root, OfficeXmlNamespaces.SpreadsheetML, "sheetData"); data != OfficeXmlTree.NoNode;
-                data = tree.FindNextSibling(data, OfficeXmlNamespaces.SpreadsheetML, "sheetData")) {
-                for (int row = tree.FindChild(data, OfficeXmlNamespaces.SpreadsheetML, "row"); row != OfficeXmlTree.NoNode;
-                    row = tree.FindNextSibling(row, OfficeXmlNamespaces.SpreadsheetML, "row")) {
-                    for (int cell = tree.FindChild(row, OfficeXmlNamespaces.SpreadsheetML, "c"); cell != OfficeXmlTree.NoNode;
-                        cell = tree.FindNextSibling(cell, OfficeXmlNamespaces.SpreadsheetML, "c")) {
-                        if (tree.FindChild(cell, OfficeXmlNamespaces.SpreadsheetML, "f") != OfficeXmlTree.NoNode) return true;
-                    }
-                }
-            }
-            return false;
-        }
-
-        /// <summary>Sets the calculation properties the model sets when a table schema change asks for a full calculation.</summary>
-        private static void RequestFullCalculationOnOpen(OfficeXmlTree workbook) {
-            int properties = workbook.FindChild(workbook.Root, OfficeXmlNamespaces.SpreadsheetML, "calcPr");
-            if (properties == OfficeXmlTree.NoNode) {
-                properties = workbook.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "calcPr");
-                int later = OfficeXmlTree.NoNode;
-                for (int child = workbook.FirstChildOf(workbook.Root); child != OfficeXmlTree.NoNode; child = workbook.NextSiblingOf(child)) {
-                    if (workbook.KindOf(child) == OfficeXmlTreeNodeKind.Element && workbook.LocalNameOf(child) is "oleSize" or "customWorkbookViews"
-                        or "pivotCaches" or "smartTagPr" or "smartTagTypes" or "webPublishing" or "fileRecoveryPr" or "webPublishObjects" or "extLst") {
-                        later = child;
-                        break;
-                    }
-                }
-                workbook.InsertBefore(workbook.Root, properties, later);
-            }
-            workbook.SetAttribute(properties, OfficeXmlNamespaces.None, "calcId", "191029");
-            workbook.SetAttribute(properties, OfficeXmlNamespaces.None, "fullCalcOnLoad", "1");
-            workbook.SetAttribute(properties, OfficeXmlNamespaces.None, "forceFullCalc", "1");
-        }
+                RemoveCalculationChain(package, workbookPartName);
+                ApplyCalculationCleanup(ReadPartRoot(package, workbookPartName), ExcelCalculationCleanupPolicy.RequestFullCalculationOnOpen,
+                    () => OwnedWorkbookHasCellFormulas(package));
+                return true;
+            });
     }
 }

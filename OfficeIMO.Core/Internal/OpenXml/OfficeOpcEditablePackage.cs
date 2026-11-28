@@ -12,7 +12,7 @@ namespace OfficeIMO.Core.Internal.OpenXml;
 /// </summary>
 /// <remarks>Part names are absolute (<c>/ppt/slides/slide1.xml</c>) and compare by OPC identity. The
 /// content-types catalog and relationship parts are ordinary XML parts here; the helpers below edit them as trees.</remarks>
-internal sealed class OfficeOpcEditablePackage : IDisposable {
+internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     internal const string ContentTypesPartName = "/[Content_Types].xml";
     internal const string RelationshipContentType = "application/vnd.openxmlformats-package.relationships+xml";
 
@@ -86,7 +86,11 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
     /// <summary>The XML tree of a part, parsed on first use.</summary>
     /// <exception cref="InvalidDataException">The package has no such part.</exception>
     /// <summary>The part's tree when it has already been parsed or created, without parsing it; otherwise null.</summary>
-    internal OfficeXmlTree? GetParsedXml(string partName) => Find(partName)?.Tree;
+    internal OfficeXmlTree? GetParsedXml(string partName) {
+        Part? part = Find(partName);
+        if (part?.Tree != null) CaptureForEdit(part, partName);
+        return part?.Tree;
+    }
 
     /// <summary>
     /// A pull reader over a part the package has not parsed, edited or replaced, reading its stored bytes without building
@@ -109,6 +113,7 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
 
     internal OfficeXmlTree GetXml(string partName) {
         Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+        CaptureForEdit(part, partName);
         if (part.Tree != null) return part.Tree;
         if (part.Content != null) {
             part.Tree = Parse(part.Content, part.ContentLength);
@@ -183,6 +188,7 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
     /// </summary>
     internal void ReplacePart(string partName, byte[] content, int length, bool pooled) {
         Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+        CaptureForEdit(part, partName);
         ReleaseStorage(part);
         part.Content = content;
         part.ContentLength = length;
@@ -217,6 +223,7 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
     internal void DeletePart(string partName) {
         Part? part = Find(partName);
         if (part == null) return;
+        CaptureForEdit(part, partName);
         part.DeletedContentType = GetContentType(part.Name);
         part.Deleted = true;
         RemoveOverride(part.Name);
@@ -273,7 +280,8 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
 
     // ---- Content types --------------------------------------------------------------------------------------
 
-    internal OfficeXmlTree ContentTypes => _contentTypes ??= GetXml(ContentTypesPartName);
+    internal OfficeXmlTree ContentTypes =>
+        _activeEdit != null ? GetXml(ContentTypesPartName) : _contentTypes ??= GetXml(ContentTypesPartName);
 
     internal void AddDefaultContentType(string extension, string contentType) {
         OfficeXmlTree types = ContentTypes;
@@ -515,6 +523,7 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
     }
 
     public void Dispose() {
+        _activeEdit?.Dispose();
         foreach (Part part in _parts) ReleaseStorage(part);
         _zip?.Dispose();
     }
@@ -523,6 +532,7 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
         if (partName.Length < 2 || partName[0] != '/') throw new ArgumentException("A part name starts with '/'.", nameof(partName));
         string identity = Identity(partName);
         if (_byIdentity.TryGetValue(identity, out Part? existing) && !existing.Deleted) throw new InvalidOperationException("The package already has the part '" + partName + "'.");
+        CaptureForEdit(existing, partName);
         var part = new Part(partName, partName.Substring(1));
         if (existing != null) {
             // The deleted part leaves the list here, so Dispose would no longer return what it holds.
@@ -544,7 +554,7 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
     private Part? Find(string partName) =>
         _byIdentity.TryGetValue(Identity(partName), out Part? part) && !part.Deleted ? part : null;
 
-    private sealed class Part {
+    internal sealed class Part {
         internal Part(string name, string member) {
             Name = name;
             Member = member;

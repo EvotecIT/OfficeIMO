@@ -17,6 +17,7 @@ namespace OfficeIMO.Excel {
                 lock (_deferredOpenGate) {
                     _editableWorkbookPackage?.Dispose();
                     _editableWorkbookPackage = null;
+                    _recordedCellsSnapshot = null;
                     Volatile.Write(ref _ownedWorkbookSnapshot, value);
                 }
             }
@@ -89,32 +90,27 @@ namespace OfficeIMO.Excel {
                 ThrowIfDisposed();
                 if (_deferredWorkbook is not { } workbook) return false;
                 if (_deferredReadOnly) throw new IOException("Cannot edit a read-only workbook package.");
-                byte[] before = _deferredPackageBytes!;
                 OfficeOpcEditablePackage package = GetEditableWorkbookPackage();
+                using OfficeOpcEditablePackage.Edit transaction = package.BeginEdit();
+                if (!edit(package, workbook.WorkbookPartName)) return false;
+                transaction.Commit();
 
-                bool completed = false;
-                try {
-                    completed = edit(package, workbook.WorkbookPartName);
-                    if (!completed) return false;
-
-                    Volatile.Write(ref _ownedWorkbookSnapshot, null);
-                    _deferredPackageWrittenHere = true;
-                    _ownedWorkbookNeedsPartPreservation |= !canRewriteAsTabular;
-                    _ownedWorkbookHasCorePropertyEditsOnly = corePropertiesOnly && (!_packageDirty || _ownedWorkbookHasCorePropertyEditsOnly);
-                    _packagePropertiesDirty |= corePropertiesOnly;
-                    _deferredHasCellMetadata = null;
-                    _xmlFormulaWorkbook = null;
-                    foreach (ExcelDeferredSheet sheet in workbook.Sheets) {
-                        sheet.TableHeadersRead = false;
-                        sheet.FormulaModel = null;
-                    }
-                    ForgetDeferredTables();
-                    ReleaseReadSnapshot();
-                    MarkPackageDirty();
-                    return true;
-                } finally {
-                    if (!completed) _deferredPackageBytes = before;
+                Volatile.Write(ref _ownedWorkbookSnapshot, null);
+                _recordedCellsSnapshot = null;
+                _deferredPackageWrittenHere = true;
+                _ownedWorkbookNeedsPartPreservation |= !canRewriteAsTabular;
+                _ownedWorkbookHasCorePropertyEditsOnly = corePropertiesOnly && (!_packageDirty || _ownedWorkbookHasCorePropertyEditsOnly);
+                _packagePropertiesDirty |= corePropertiesOnly;
+                _deferredHasCellMetadata = null;
+                _xmlFormulaWorkbook = null;
+                foreach (ExcelDeferredSheet sheet in workbook.Sheets) {
+                    sheet.TableHeadersRead = false;
+                    sheet.FormulaModel = null;
                 }
+                ForgetDeferredTables();
+                ReleaseReadSnapshot();
+                MarkPackageDirty();
+                return true;
             }));
         }
     }

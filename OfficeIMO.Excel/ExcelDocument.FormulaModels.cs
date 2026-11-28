@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel {
             if (workbook == null || bytes == null) return null;
             ExcelXmlFormulaWorkbookModel? model = _xmlFormulaWorkbook;
             if (model != null && ReferenceEquals(model.PackageBytes, bytes) && ReferenceEquals(model.Workbook, workbook)) return model;
-            if (WorkbookHasCellMetadata(workbook, bytes)) return null;
+            if (WorkbookHasCellMetadata(workbook)) return null;
             model = new ExcelXmlFormulaWorkbookModel(this, workbook, bytes);
             if (!model.TryReadParts()) return null;
             return _xmlFormulaWorkbook = model;

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
 using Xunit;
 
@@ -35,12 +36,20 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             document.AddSheet("Data").Cell(1, 1).SetValue("first");
             const string partName = "/custom/content.bin";
-            Assert.True(document.TryEditOwnedPackage((package, _) => {
+            const string relationshipType = "urn:officeimo:test-declined";
+            OfficeOpcEditablePackage? owner = null;
+            Assert.True(document.TryEditOwnedPackage((package, workbook) => {
+                owner = package;
+                OfficeXmlTree tree = package.GetXml(workbook);
+                tree.SetAttribute(tree.Root, OfficeXmlNamespaces.None, "ownerProbe", "committed");
                 package.CreateBinaryPart(partName, "application/octet-stream", new byte[] { 1, 2, 3 });
                 return true;
             }));
-            Assert.False(document.TryEditOwnedPackage((package, _) => {
+            Assert.False(document.TryEditOwnedPackage((package, workbook) => {
+                OfficeXmlTree tree = package.GetXml(workbook);
+                tree.SetAttribute(tree.Root, OfficeXmlNamespaces.None, "ownerProbe", "declined");
                 package.ReplacePart(partName, new byte[] { 9 }, 1);
+                package.AddRelationship(workbook, relationshipType, "../custom/content.bin");
                 return false;
             }));
 
@@ -52,6 +61,13 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             document.Save(output);
             Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.False(document.TryEditOwnedPackage((package, workbook) => {
+                Assert.Same(owner, package);
+                OfficeXmlTree tree = package.GetXml(workbook);
+                Assert.Equal("committed", tree.GetAttribute(tree.Root, OfficeXmlNamespaces.None, "ownerProbe"));
+                Assert.Null(package.GetRelatedPartName(workbook, relationshipType));
+                return false;
+            }));
 
             output.Position = 0;
             using var archive = new ZipArchive(output, ZipArchiveMode.Read, leaveOpen: true);
@@ -493,7 +509,6 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void ReadsAfterRecordedChangesSeeEveryRecordedCell() {
-            // An empty sheet takes the replayed values into the cell buffer once the SDK opens.
             using var document = ExcelDocument.Load(new MemoryStream(CreateEmptySheetWorkbook()));
             ExcelSheet sheet = document.Sheets[0];
             int before = sheet.EnumerateCells().Count();
@@ -505,6 +520,9 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(before + 300, sheet.EnumerateCells().Count());
             Assert.Equal("A109", sheet.FindFirst("Name 109"));
+            sheet.Cell(110, 1).SetValue("Name 110");
+            Assert.Equal("A110", sheet.FindFirst("Name 110"));
+            Assert.Empty(document.OpenXmlSdkFallbacks);
         }
 
         [Fact]
