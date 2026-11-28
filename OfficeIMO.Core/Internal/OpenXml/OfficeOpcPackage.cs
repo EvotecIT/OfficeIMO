@@ -12,7 +12,10 @@ internal sealed class OfficeOpcPackage : IDisposable {
 
     private const string ContentTypesMember = "[Content_Types].xml";
 
-    private readonly OfficeZipPackageReader _zip;
+    private readonly OfficeZipPackageReader? _zip;
+    private readonly Func<string, OfficePooledBytes>? _readMember;
+    private readonly Func<string, long?>? _getMemberLength;
+    private readonly bool _validateMetadata;
     // Keyed by part identity, like the members, so names that differ only in non-ASCII case stay separate.
     private readonly Dictionary<string, RelationshipSet> _relationships = new(OfficeAsciiIgnoreCaseComparer.Instance);
     private Dictionary<string, RelationshipSet>? _standardRelationships;
@@ -22,10 +25,14 @@ internal sealed class OfficeOpcPackage : IDisposable {
     // Part identity (percent-decoded once, ASCII case-insensitive) to the ZIP member that stores the part.
     private readonly Dictionary<string, string> _members;
 
-    private OfficeOpcPackage(OfficeZipPackageReader zip) {
+    private OfficeOpcPackage(IEnumerable<string> names, int count, OfficeZipPackageReader? zip,
+        Func<string, OfficePooledBytes>? readMember = null, Func<string, long?>? getMemberLength = null, bool validateMetadata = false) {
         _zip = zip;
-        _members = new Dictionary<string, string>(zip.Count, OfficeAsciiIgnoreCaseComparer.Instance);
-        foreach (string member in zip.Names) {
+        _readMember = readMember;
+        _getMemberLength = getMemberLength;
+        _validateMetadata = validateMetadata;
+        _members = new Dictionary<string, string>(count, OfficeAsciiIgnoreCaseComparer.Instance);
+        foreach (string member in names) {
             string identity = ToIdentity(member) ?? member;
             // Two members that name the same part make every reference to it ambiguous.
             if (_members.ContainsKey(identity)) throw new InvalidDataException("The package stores the part '/" + identity + "' more than once.");
@@ -43,11 +50,29 @@ internal sealed class OfficeOpcPackage : IDisposable {
         int? maximumEntries = null) {
         OfficeZipPackageReader zip = OfficeZipPackageReader.Open(source, leaveOpen, maximumEntryLength, maximumEntries);
         try {
-            return new OfficeOpcPackage(zip);
+            return new OfficeOpcPackage(zip.Names, zip.Count, zip);
         } catch {
             zip.Dispose();
             throw;
         }
+    }
+
+    /// <summary>Uses an existing, validated member index. The caller owns the member source.</summary>
+    internal static OfficeOpcPackage OpenFromParts(IEnumerable<string> names, int count,
+        Func<string, OfficePooledBytes> readMember, Func<string, long?> getMemberLength, bool validateMetadata) =>
+        new(names, count, zip: null, readMember, getMemberLength, validateMetadata);
+
+    private bool TryReadMember(string member, out OfficePooledBytes content) {
+        if (_zip != null) return _zip.TryRead(member, out content);
+        content = _readMember!(member);
+        return true;
+    }
+
+    private bool TryGetMemberLength(string member, out long length) {
+        if (_zip != null) return _zip.TryGetLength(member, out length);
+        long? result = _getMemberLength!(member);
+        length = result.GetValueOrDefault();
+        return result.HasValue;
     }
 
     /// <summary>Returns whether the package has a part with this name, for example <c>/word/document.xml</c>.</summary>
@@ -62,15 +87,18 @@ internal sealed class OfficeOpcPackage : IDisposable {
     /// <summary>The package spelling of this part name, or null when the part is absent.</summary>
     internal string? GetPartName(string partName) => FindMember(partName) is { } member ? "/" + member : null;
 
-    /// <summary>Opens a part for incremental decoded-byte reads.</summary>
-    internal Stream OpenPartContentStream(string partName, CancellationToken cancellationToken) =>
-        _zip.OpenMemberStream(FindMember(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'."), cancellationToken);
+    /// <summary>Opens a ZIP-backed part for incremental decoded-byte reads.</summary>
+    internal Stream OpenPartContentStream(string partName, CancellationToken cancellationToken) {
+        OfficeZipPackageReader zip = _zip ?? throw new NotSupportedException("Streaming part content requires a ZIP-backed package.");
+        string member = FindMember(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+        return zip.OpenMemberStream(member, cancellationToken);
+    }
 
     /// <summary>Inflates a part into a buffer the caller disposes.</summary>
     /// <exception cref="InvalidDataException">The part is missing or its ZIP member is corrupt.</exception>
     internal OfficePooledBytes ReadPart(string partName) {
         string? member = FindMember(partName);
-        if (member == null || !_zip.TryRead(member, out OfficePooledBytes content)) {
+        if (member == null || !TryReadMember(member, out OfficePooledBytes content)) {
             throw new InvalidDataException("The package has no part '" + partName + "'.");
         }
         return content;
@@ -80,14 +108,14 @@ internal sealed class OfficeOpcPackage : IDisposable {
     /// <exception cref="InvalidDataException">The part is missing.</exception>
     internal long GetPartLength(string partName) {
         string? member = FindMember(partName);
-        if (member == null || !_zip.TryGetLength(member, out long length)) throw new InvalidDataException("The package has no part '" + partName + "'.");
+        if (member == null || !TryGetMemberLength(member, out long length)) throw new InvalidDataException("The package has no part '" + partName + "'.");
         return length;
     }
 
     /// <summary>Whether any XML part declares an uncompressed length above <paramref name="length"/> bytes.</summary>
     internal bool HasXmlPartLongerThan(long length) {
         foreach (KeyValuePair<string, string> entry in _members) {
-            if (!_zip.TryGetLength(entry.Value, out long partLength) || partLength <= length) continue;
+            if (!TryGetMemberLength(entry.Value, out long partLength) || partLength <= length) continue;
             string? contentType = GetContentType("/" + entry.Value);
             if (contentType != null && contentType.EndsWith("xml", StringComparison.OrdinalIgnoreCase)) return true;
         }
@@ -234,8 +262,10 @@ internal sealed class OfficeOpcPackage : IDisposable {
                         throw NonstandardRelationshipMarkup(relationshipsPart);
                     continue;
                 }
-                if (reader.Depth == 1 && !reader.IsElement(OfficeXmlNamespaces.PackageRelationships, "Relationships"))
+                if (reader.Depth == 1 && !reader.IsElement(OfficeXmlNamespaces.PackageRelationships, "Relationships")) {
+                    if (_validateMetadata) throw new System.Xml.XmlException("The package relationships part has no Relationships root element.");
                     throw new InvalidDataException("The part '" + relationshipsPart + "' has no Relationships root element.");
+                }
                 if (reader.Depth == 1) {
                     if (requireStandardMarkup && RelationshipAttributeCount(reader) != 0) throw NonstandardRelationshipMarkup(relationshipsPart);
                     continue;
@@ -250,8 +280,13 @@ internal sealed class OfficeOpcPackage : IDisposable {
                     throw new InvalidDataException("A relationship in '" + relationshipsPart + "' lacks its Id, Type or Target.");
                 }
                 bool hasMode = reader.TryGetAttribute(OfficeXmlNamespaces.None, "TargetMode", out string mode);
-                if (hasMode && mode != "Internal" && mode != "External")
+                if (hasMode && mode != "Internal" && mode != "External") {
+                    if (_validateMetadata) {
+                        throw new System.Xml.XmlException("The package relationship has an invalid TargetMode.",
+                            new ArgumentException("TargetMode must be Internal or External."));
+                    }
                     throw new InvalidDataException("A relationship in '" + relationshipsPart + "' has an invalid TargetMode.");
+                }
                 if (requireStandardMarkup && RelationshipAttributeCount(reader) != (hasMode ? 4 : 3))
                     throw NonstandardRelationshipMarkup(relationshipsPart);
                 bool external = hasMode && mode == "External";
@@ -290,24 +325,39 @@ internal sealed class OfficeOpcPackage : IDisposable {
     private void ReadContentTypes() {
         var defaults = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var overrides = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
-        if (!_zip.TryRead(ContentTypesMember, out OfficePooledBytes content)) {
+        string? member = FindMember("/" + ContentTypesMember);
+        if (member == null || !TryReadMember(member, out OfficePooledBytes content)) {
             throw new InvalidDataException("The package has no content-types part.");
         }
         using (content) {
-            var reader = new OfficeXmlPullReader(content.Array, content.Length, Namespaces);
+            var reader = new OfficeXmlPullReader(content.Array, content.Length, Namespaces, processMarkupCompatibility: !_validateMetadata);
             while (reader.Read()) {
                 if (reader.NodeKind == OfficeXmlNodeKind.StartElement && reader.Depth == 1
                     && !(reader.NamespaceId == OfficeXmlNamespaces.ContentTypes && reader.LocalNameEquals("Types"))) {
                     throw new InvalidDataException("The content-types part has no Types root element.");
                 }
-                if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != 2
-                    || reader.NamespaceId != OfficeXmlNamespaces.ContentTypes) continue;
-                if (!reader.TryGetAttribute(OfficeXmlNamespaces.None, "ContentType", out string contentType)) continue;
-                if (reader.LocalNameEquals("Default") && reader.TryGetAttribute(OfficeXmlNamespaces.None, "Extension", out string extension)) {
-                    HasDuplicateContentTypes |= defaults.ContainsKey(extension);
-                    defaults[extension] = contentType;
-                } else if (reader.LocalNameEquals("Override") && reader.TryGetAttribute(OfficeXmlNamespaces.None, "PartName", out string partName)) {
-                    string identity = GetPartIdentity(partName);
+                if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != 2) continue;
+                bool isDefault = reader.IsElement(OfficeXmlNamespaces.ContentTypes, "Default");
+                if (!isDefault && !reader.IsElement(OfficeXmlNamespaces.ContentTypes, "Override")) {
+                    if (_validateMetadata) throw new System.Xml.XmlException("The package contains an unexpected content-type declaration.");
+                    continue;
+                }
+                if (!reader.TryGetAttribute(OfficeXmlNamespaces.None, "ContentType", out string contentType)
+                    || !reader.TryGetAttribute(OfficeXmlNamespaces.None, isDefault ? "Extension" : "PartName", out string key)) {
+                    if (_validateMetadata) throw new System.Xml.XmlException("The package contains an incomplete content-type declaration.");
+                    continue;
+                }
+                if (isDefault) {
+                    if (_validateMetadata) ValidateContentTypeEntry(defaults, key, contentType);
+                    HasDuplicateContentTypes |= defaults.ContainsKey(key);
+                    defaults[key] = contentType;
+                } else {
+                    string identity = GetPartIdentity(key);
+                    if (_validateMetadata) {
+                        if (key.Length < 2 || key[0] != '/' || key.IndexOf("//", StringComparison.Ordinal) >= 0
+                            || key.IndexOf('\\') >= 0) throw new ArgumentException("The content-type override has an invalid part name.");
+                        ValidateContentTypeEntry(overrides, identity, contentType);
+                    }
                     HasDuplicateContentTypes |= overrides.ContainsKey(identity);
                     overrides[identity] = contentType;
                 }
@@ -317,7 +367,13 @@ internal sealed class OfficeOpcPackage : IDisposable {
         _overrideContentTypes = overrides;
     }
 
-    public void Dispose() => _zip.Dispose();
+    private static void ValidateContentTypeEntry(Dictionary<string, string> entries, string key, string value) {
+        if (entries.ContainsKey(key) || !System.Net.Http.Headers.MediaTypeHeaderValue.TryParse(value, out _)) {
+            throw new ArgumentException("The package contains an invalid or duplicate content-type declaration.");
+        }
+    }
+
+    public void Dispose() => _zip?.Dispose();
 }
 
 /// <summary>One package or part relationship. <see cref="TargetPartName"/> is null for external or unresolvable targets.</summary>

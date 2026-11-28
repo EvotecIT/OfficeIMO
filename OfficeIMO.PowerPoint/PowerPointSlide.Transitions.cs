@@ -49,7 +49,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static PowerPointSlideTransition GetOwnedTransitionValue(OfficeXmlNode transition) {
             if (transition.IsNone) return PowerPointSlideTransition.None;
-            if (GetClassicTransition(transition) is { } classic) return classic;
+            if (ReadClassicTransition(transition) is { } classic) return classic;
             if (transition.Child(P14Namespace, "flash").Exists) return PowerPointSlideTransition.Flash;
 
             OfficeXmlNode warp = transition.Child(P14Namespace, "warp");

@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inspects ZIP and Microsoft Cabinet archives and ordinary Windows Installer databases, reads complete verified members, and extracts ZIP, 7z, CAB, MSI, TAR, .tar.gz and gzip payloads to disk. It also creates ZIP, TAR and .tar.gz archives and gzip files whose bytes depend only on their input. It runs in managed .NET and uses OfficeIMO.Core for compound storage, CAB decoding and shared ZIP validation. Extraction does not execute an installer, scripts or custom actions.
+OfficeIMO.Archives inspects ZIP and Microsoft Cabinet archives and ordinary Windows Installer databases, reads complete verified members, and extracts ZIP, 7z, stored RAR5, CAB, MSI, TAR, .tar.gz and gzip payloads to disk. It decompresses Zstandard streams in managed code. It also creates ZIP, TAR and .tar.gz archives and gzip files whose bytes depend only on their input. It runs in managed .NET and uses OfficeIMO.Core for compound storage, CAB decoding and shared ZIP validation. Extraction does not execute an installer, scripts or custom actions.
 
 ## Install
 
@@ -164,6 +164,23 @@ using (var target = File.Create("data.csv.gz"))
 
 `GZipArchive` writes RFC 1952 members with the same managed Deflate encoder and reads concatenated members, verifying each member's CRC-32 and length, an optional header CRC, and that nothing but zero padding follows the last member. `ArchiveExtractor.Extract` writes a single-file gzip under its stored name, or the package name without `.gz`; the name passes the usual path checks. `ArchiveInspector` inventories ZIP, CAB and MSI only and rejects TAR and gzip input with `NotSupportedException`.
 
+## Decompress Zstandard
+
+```csharp
+using OfficeIMO.Archives;
+
+using (var source = File.OpenRead("events.json.zst"))
+using (var target = File.Create("events.json"))
+    ZstandardArchive.Decompress(source, target);
+
+ZstandardDictionary dictionary = ZstandardDictionary.Load(File.ReadAllBytes("messages.dict"));
+using (var source = File.OpenRead("message.zst"))
+using (var target = File.Create("message.txt"))
+    ZstandardArchive.DecompressWithDictionary(source, target, dictionary);
+```
+
+`ZstandardArchive` decodes RFC 8878 frames in managed code on every target framework. It reads concatenated frames as one stream, passes over skippable frames, and verifies declared content sizes and XXH64 content checksums. Dictionaries written by `zstd --train` and raw-content dictionaries are supported, and `ZstandardDictionary.LoadRaw` keeps content that starts with the dictionary magic number as raw content; a frame that names a different dictionary ID is rejected. Windows are limited by `MaxWindowBytes` (64 MiB by default, enough for zstd levels up to 19; `--ultra` levels 20 to 22 need up to 128 MiB) and each frame starts with a buffer for its dictionary and two blocks; history grows towards the window only as output is produced. Single-segment frames have no window descriptor, so their declared content size is their window and is held to the same limit, as zstd does; so is the content of a supplied dictionary. Output is bounded by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. Malformed input raises `ArchiveCorruptionException` with the byte offset and the structure expected there. Output is written block by block, so a failure can leave partial output in the destination.
+
 ## Read ZIP content in memory
 
 `ArchiveReader.ReadZip` returns complete selected files after validating their lengths, Deflate framing and CRC-32. It uses the same strict name, path, collision and payload rules as extraction. It creates no filesystem output and executes no content.
@@ -216,3 +233,18 @@ Pass the same `ArchiveOperationBudget` to related operations and `CreateNested()
 `ResourceUsage` on an inspection, verification result or extraction result reports a detached snapshot of the shared counters. Quota exceptions use `Operation.MaxInputBytes`, `Operation.MaxEntryCount`, `Operation.MaxExpandedBytes`, `Operation.MaxSelectedBytes`, `Operation.MaxDecompressionWorkBytes` or `Operation.MaxDepth` for shared-limit identity. CAB processing charges each reached frame as described above, including unselected solid-folder work. ZIP reads reserve compressed bytes plus twice declared expansion to account for framing validation and decoding; these units are not exact CPU time. Metadata-only traversal charges input and physical entries, and traversal of an existing inspection does not charge its input twice.
 
 See [the opt-in qualification consumer](../Build/Archives/README.md) for independent producer and package validation, including evidence boundaries.
+
+## Read and extract stored RAR5 archives
+
+```csharp
+using var source = File.OpenRead("comic.cbr");
+Rar5ArchiveInfo archive = ArchiveReader.InspectRar5(source);
+foreach (Rar5ArchiveEntry entry in archive.Entries) {
+    Console.WriteLine(entry.RelativePath);
+}
+```
+
+Use `ReadRar5` for verified file bytes or `ArchiveExtractor.Extract` to
+publish a fresh directory. Pass explicit paths in volume order to
+`ArchiveExtractor.ExtractRar5Volumes` for a split archive. See
+[RAR5 reading](SUPPORT.md#rar5-reading) for integrity checks, metadata and limits.

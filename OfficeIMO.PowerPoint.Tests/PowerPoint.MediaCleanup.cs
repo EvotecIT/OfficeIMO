@@ -1,4 +1,5 @@
 using System.Text;
+using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
@@ -46,38 +47,135 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void ClearingTransitionSoundKeepsAudioSharedThroughAnotherPartSpelling() {
-            byte[] wave = CreateWave();
+            byte[] sharedWave = CreateWave();
+            byte[] otherWave = CreateWave().Concat(new byte[] { 42 }).ToArray();
             using PowerPointDocument original = PowerPointDocument.Create();
             PowerPointSlide first = original.AddSlide();
             PowerPointSlide second = original.AddSlide();
-            using var sound = new MemoryStream(wave, writable: false);
-            first.SetTransitionSound(sound, "Shared");
-            second.SetTransitionSound(sound, "Shared");
+            using var firstSound = new MemoryStream(sharedWave, writable: false);
+            using var secondSound = new MemoryStream(otherWave, writable: false);
+            first.SetTransitionSound(firstSound, "Shared");
+            second.SetTransitionSound(secondSound, "Other");
+            Assert.Equal(otherWave, second.GetTransitionSoundBytes());
 
             using var source = new MemoryStream(original.ToBytes(), writable: false);
             using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: true);
-            OfficeXmlTree relationships = package.GetRelationships(second.PartRef.Name);
-            for (int relationship = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship");
-                relationship != OfficeXmlTree.NoNode;
-                relationship = relationships.FindNextSibling(relationship, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
-                if (relationships.GetAttribute(relationship, OfficeXmlNamespaces.None, "Type") ==
-                    OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio") {
-                    relationships.SetAttribute(relationship, OfficeXmlNamespaces.None, "Target", "/MEDIA/mediadatawav");
-                    break;
-                }
-            }
+            const int none = OfficeXmlNamespaces.None;
+            OfficeXmlTree firstRelationships = package.GetRelationships(first.PartRef.Name);
+            OfficeXmlTree secondRelationships = package.GetRelationships(second.PartRef.Name);
+            string sharedTarget = firstRelationships.GetAttribute(AudioRelationship(firstRelationships), none, "Target")!;
+            int rewritten = AudioRelationship(secondRelationships);
+            string otherTarget = secondRelationships.GetAttribute(rewritten, none, "Target")!;
+            Assert.NotEqual(sharedTarget, otherTarget);
+            string alias = sharedTarget.ToUpperInvariant();
+            Assert.NotEqual(sharedTarget, alias);
+            secondRelationships.SetAttribute(rewritten, none, "Target", alias);
 
             using var edited = new MemoryStream();
             package.Save(edited);
             edited.Position = 0;
             using PowerPointDocument presentation = PowerPointDocument.Load(edited);
-            Assert.Equal(wave, presentation.Slides[1].GetTransitionSoundBytes());
+            Assert.Equal(sharedWave, presentation.Slides[1].GetTransitionSoundBytes());
 
             presentation.Slides[0].ClearTransitionSound();
 
             Assert.Null(presentation.Slides[0].GetTransitionSoundBytes());
-            Assert.Equal(wave, presentation.Slides[1].GetTransitionSoundBytes());
+            Assert.Equal(sharedWave, presentation.Slides[1].GetTransitionSoundBytes());
             Assert.False(presentation.IsSdkLoaded);
+        }
+
+        private static int AudioRelationship(OfficeXmlTree relationships) {
+            const int ns = OfficeXmlNamespaces.PackageRelationships;
+            const string audio = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio";
+            var audioRelationships = new List<int>();
+            for (int node = relationships.FindChild(relationships.Root, ns, "Relationship"); node != OfficeXmlTree.NoNode;
+                node = relationships.FindNextSibling(node, ns, "Relationship")) {
+                string? type = relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Type");
+                if (type != null && OfficeXmlNamespaces.NormalizeRelationshipType(type) == audio) audioRelationships.Add(node);
+            }
+            return Assert.Single(audioRelationships);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ClearingAnIndentedTransitionKeepsOnlyActualEffects(bool hasEffect) {
+            using PowerPointDocument original = PowerPointDocument.Create();
+            PowerPointSlide slide = original.AddSlide();
+            if (hasEffect) slide.Transition = PowerPointSlideTransition.Fade;
+            using var sound = new MemoryStream(CreateWave(), writable: false);
+            slide.SetTransitionSound(sound, "Chime");
+            string slideName = slide.PartRef.Name;
+
+            using var input = new MemoryStream(original.ToBytes(), writable: false);
+            using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
+            XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+            XDocument markup = XDocument.Parse(Encoding.UTF8.GetString(package.ReadPartBytes(slideName)));
+            XElement transition = markup.Root!.Element(p + "transition")!;
+            transition.Element(p + "sndAc")!.AddBeforeSelf(new XText("\n    "));
+            transition.Add(new XText("\n  "));
+            byte[] formatted = Encoding.UTF8.GetBytes(markup.ToString(SaveOptions.DisableFormatting));
+            package.ReplacePart(slideName, formatted, formatted.Length);
+            using var edited = new MemoryStream();
+            package.Save(edited);
+            edited.Position = 0;
+
+            using PowerPointDocument reopened = PowerPointDocument.Load(edited);
+            reopened.Slides[0].ClearTransitionSound();
+            Assert.False(reopened.IsSdkLoaded);
+            using OfficeOpcEditablePackage saved = OfficeOpcEditablePackage.Open(new MemoryStream(reopened.ToBytes(), writable: false));
+            XElement? result = XDocument.Parse(Encoding.UTF8.GetString(saved.ReadPartBytes(slideName)))
+                .Root!.Element(p + "transition");
+            if (hasEffect) {
+                Assert.NotNull(result!.Element(p + "fade"));
+                Assert.Null(result.Element(p + "sndAc"));
+            } else {
+                Assert.Null(result);
+            }
+        }
+
+        [Fact]
+        public void TransitionSoundReadsAForwardOnlyStreamFromItsCurrentPosition() {
+            byte[] wave = CreateWave();
+            using var input = new ForwardOnlySoundStream(new byte[] { 42 }.Concat(wave).ToArray());
+            Assert.Equal(42, input.ReadByte());
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointSlide slide = presentation.AddSlide();
+
+            slide.SetTransitionSound(input, "Forward only");
+
+            Assert.True(presentation.IsSdkLoaded);
+            Assert.Equal(wave, slide.GetTransitionSoundBytes());
+        }
+
+        [Fact]
+        public void TransitionSoundStreamsInputsOverTheOwnedBufferLimit() {
+            const int length = PowerPointDocument.MaximumBufferedTransitionSoundBytes + 1;
+            byte[] wave = new byte[length];
+            wave[0] = 21;
+            wave[length - 1] = 42;
+            using var input = new MemoryStream(wave, writable: false) { Position = 1 };
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointSlide slide = presentation.AddSlide();
+
+            slide.SetTransitionSound(input, "Large sound");
+
+            Assert.True(presentation.IsSdkLoaded);
+            byte[] saved = Assert.IsType<byte[]>(slide.GetTransitionSoundBytes());
+            Assert.Equal(length, saved.Length);
+            Assert.Equal(21, saved[0]);
+            Assert.Equal(42, saved[saved.Length - 1]);
+        }
+
+        private sealed class ForwardOnlySoundStream(byte[] bytes) : MemoryStream(bytes, writable: false) {
+            public override bool CanSeek => false;
+            public override long Length => throw new NotSupportedException();
+            public override long Position {
+                get => throw new NotSupportedException();
+                set => throw new NotSupportedException();
+            }
+
+            public override long Seek(long offset, SeekOrigin loc) => throw new NotSupportedException();
         }
 
         [Fact]
