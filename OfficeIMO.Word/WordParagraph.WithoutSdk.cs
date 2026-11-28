@@ -86,11 +86,22 @@ namespace OfficeIMO.Word {
             return view;
         }
 
+        internal static WordParagraph CreateOwnedContentControl(WordDocument document, OfficeXmlTree tree, int paragraph, int control) {
+            WordParagraph wrapper = CreateOwned(document, tree, paragraph);
+            wrapper._ownedInlineControl = new OfficeXmlNode(tree, control);
+            return wrapper;
+        }
+
         private bool TryGetOwnedText(out string text) {
             text = string.Empty;
             if (OwnedModel == null) return false;
             if (!_ownedEquation.IsNone) {
                 text = WordMath.GetText(_ownedEquation);
+                return true;
+            }
+            if (!_ownedInlineControl.IsNone) {
+                if (!InlineControlProperties.Elements(WordXml.W14, "checkbox").Any())
+                    text = ReadVisibleText(_ownedInlineControl.WChild("sdtContent"));
                 return true;
             }
             if (!_ownedVisibleRun.IsNone) {
@@ -115,6 +126,10 @@ namespace OfficeIMO.Word {
             if (_ownedFieldProjection) return false;
             WordPackageModel? model = OwnedModel;
             if (model == null) return false;
+            if (!_ownedInlineControl.IsNone) {
+                WordStructuredDocumentTag.WriteText(_document, _ownedInlineControl, value ?? string.Empty);
+                return true;
+            }
             if (!_ownedEquation.IsNone) {
                 MarkInlineEdit(_ownedEquation);
                 WordMath.SetText(_ownedEquation, value);

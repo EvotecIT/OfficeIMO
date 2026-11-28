@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
@@ -67,7 +67,7 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            HashSet<SdtElement> specializedElements = GetSpecializedStructuredDocumentTagElements();
+            HashSet<OfficeXmlNode> specializedElements = GetSpecializedStructuredDocumentTagElements();
 
             foreach (WordStructuredDocumentTag structuredDocumentTag in StructuredDocumentTags) {
                 if (IsSpecializedStructuredDocumentTag(structuredDocumentTag, specializedElements)) {

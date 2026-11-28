@@ -22,6 +22,37 @@ public sealed class WordWithoutSdkTests {
     private static bool _lastRunStayedOwned;
 
     [Fact]
+    public void InlineControlsSkipExtensionListsAndInactiveCompatibilityBranches() {
+        byte[] source = CreatePackage(BodyXml("""
+            <w:p xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:ex="urn:officeimo:extension" mc:Ignorable="ex">
+              <mc:AlternateContent>
+                <mc:Choice Requires="ex"><w:sdt><w:sdtPr><w:tag w:val="hidden"/></w:sdtPr><w:sdtContent/></w:sdt></mc:Choice>
+                <mc:Fallback><w:sdt><w:sdtPr><w:tag w:val="shown"/></w:sdtPr><w:sdtContent><w:r><w:t>Old</w:t></w:r></w:sdtContent></w:sdt></mc:Fallback>
+              </mc:AlternateContent>
+              <ex:extLst><w:sdt><w:sdtPr><w:tag w:val="opaque"/></w:sdtPr><w:sdtContent/></w:sdt></ex:extLst>
+            </w:p>
+            """));
+        using WordDocument document = WordDocument.Load(new MemoryStream(source));
+        WordStructuredDocumentTag visible = Assert.Single(document.StructuredDocumentTags);
+        Assert.Equal("shown", visible.Tag);
+        visible.Text = "New";
+        document.Paragraphs[0].AddCheckBox(true, tag: "added");
+        Assert.Equal(new[] { "shown", "added" }, document.StructuredDocumentTags.Select(control => control.Tag));
+        Assert.True(Assert.Single(document.CheckBoxes).IsChecked);
+        byte[] saved = document.ToBytes();
+        Assert.True(document.IsSdkDeferred);
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+
+        XNamespace extension = "urn:officeimo:extension";
+        XElement original = Assert.Single(ReadPart(source, "word/document.xml").Descendants(Wn + "p"));
+        XElement edited = Assert.Single(ReadPart(saved, "word/document.xml").Descendants(Wn + "p"));
+        Assert.True(XNode.DeepEquals(original.Descendants(Mc + "Choice").Single(), edited.Descendants(Mc + "Choice").Single()));
+        Assert.True(XNode.DeepEquals(original.Element(extension + "extLst"), edited.Elements().Last()));
+        Assert.Equal("New", edited.Descendants(Mc + "Fallback").Single().Descendants(Wn + "t").Single().Value);
+    }
+
+    [Fact]
     public void ParagraphBordersSkipExtensionAndInactiveMarkupWhenReadingAndEditing() {
         const string extensions = "urn:officeimo:extension";
         byte[] source = CreatePackage(BodyXml("""

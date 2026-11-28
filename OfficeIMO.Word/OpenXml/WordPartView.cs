@@ -258,20 +258,19 @@ internal sealed class WordPartView {
         return target == null ? null : WordPackageView.UriText(target);
     }
 
-    internal Uri? HyperlinkUri(string? id) =>
-        Uri.TryCreate(ReadHyperlinkTarget(id, out _), UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : null;
+    internal string? HyperlinkTarget(string? id) => HyperlinkTarget(id, out _);
+
+    /// <summary>Reads the hyperlink URI with the original relationship target spelling.</summary>
+    internal Uri? HyperlinkUri(string? id, out bool isExternal) =>
+        Uri.TryCreate(ReadHyperlinkTarget(id, out isExternal), UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : null;
 
     private string? ReadHyperlinkTarget(string? id, out bool isExternal) {
         isExternal = false;
         if (string.IsNullOrEmpty(id) || !TryFindRelationship(id!, out WordPartRelationship relationship)
-            || !string.Equals(relationship.Type, WordPackageView.HyperlinkRelationshipType, StringComparison.Ordinal)) {
-            return null;
-        }
+            || !string.Equals(relationship.Type, WordPackageView.HyperlinkRelationshipType, StringComparison.Ordinal)) return null;
         isExternal = relationship.IsExternal;
         return relationship.Target ?? string.Empty;
     }
-
-    internal string? HyperlinkTarget(string? id) => HyperlinkTarget(id, out _);
 
     /// <summary>An external relationship that is not a hyperlink: its type and target URI text; false when there is none.</summary>
     internal bool TryGetExternalRelationship(string id, out string type, out string uri) {

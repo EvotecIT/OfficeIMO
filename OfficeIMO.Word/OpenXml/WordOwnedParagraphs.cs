@@ -148,8 +148,11 @@ internal static class WordOwnedParagraphs {
                     case "hyperlink":
                         list.Add(WordParagraph.WrapHyperlink(document, new OfficeXmlNode(tree, paragraph), new OfficeXmlNode(tree, current)));
                         break;
-                    case "fldSimple":
                     case "sdt":
+                        if (tree.FindChild(tree.FindChild(current, W, "sdtPr"), W, "picture") != NoNode) return false;
+                        list.Add(WordParagraph.CreateOwnedContentControl(document, tree, paragraph, current));
+                        break;
+                    case "fldSimple":
                         return false;
                 }
             }

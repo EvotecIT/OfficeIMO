@@ -96,11 +96,11 @@ public sealed class NativeWordReviewRemediationTests {
             Assert.Equal(7, rootTable.StructuredDocumentTags.Count);
             Assert.Single(rootTable.CheckBoxes); Assert.Single(rootTable.DatePickers);
             Assert.Single(rootTable.DropDownLists); Assert.Single(rootTable.RepeatingSections);
-            var specialized = document.CheckBoxes.Select(c => c._sdtRun).Concat(document.DatePickers.Select(c => c._sdtRun))
-                .Concat(document.DropDownLists.Select(c => c._sdtRun)).Concat(document.ComboBoxes.Select(c => c._sdtRun))
-                .Concat(document.PictureControls.Select(c => c._sdtRun)).Concat(document.RepeatingSections.Select(c => c._sdtRun)).ToArray();
+            var specialized = document.CheckBoxes.Select(c => c.Node).Concat(document.DatePickers.Select(c => c.Node))
+                .Concat(document.DropDownLists.Select(c => c.Node)).Concat(document.ComboBoxes.Select(c => c.Node))
+                .Concat(document.PictureControls.Select(c => c.Node)).Concat(document.RepeatingSections.Select(c => c.Node)).ToArray();
             Assert.Equal(6, specialized.Distinct().Count());
-            Assert.DoesNotContain(document.TextContentControls, c => specialized.Contains(c.SdtElement));
+            Assert.DoesNotContain(document.TextContentControls, c => specialized.Contains(c.Node));
             Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart!.Document!.OuterXml);
         } finally { Directory.Delete(root, true); }
     }

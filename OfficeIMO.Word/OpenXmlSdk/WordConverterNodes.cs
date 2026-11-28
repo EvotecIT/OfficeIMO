@@ -210,7 +210,7 @@ internal static class WordConverterNodes {
     internal static OfficeXmlNode RunNode(this WordShape shape) => Wrap(shape.Run);
 
     /// <summary>The content control's <c>w:sdt</c> block.</summary>
-    internal static OfficeXmlNode SdtBlockNode(this WordStructuredDocumentTag tag) => Wrap(tag.SdtBlock);
+    internal static OfficeXmlNode SdtBlockNode(this WordStructuredDocumentTag tag) => tag.BlockNode;
 
     /// <summary>The cover page's <c>w:sdt</c> block.</summary>
     internal static OfficeXmlNode SdtBlockNode(this WordCoverPage coverPage) => Wrap(coverPage.SdtBlock);
@@ -234,7 +234,7 @@ internal static class WordConverterNodes {
     internal static string? ChartPartUri(this WordChart chart) => chart.ChartPart?.Uri?.ToString();
 
     /// <summary>The inline content control (<c>w:sdt</c>) this paragraph object stands for, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode SdtRunNode(this WordParagraph paragraph) => Wrap(paragraph._stdRun);
+    internal static OfficeXmlNode SdtRunNode(this WordParagraph paragraph) => paragraph.InlineControl;
 
     /// <summary>The run properties the hyperlink's run carries, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode RunPropertiesNode(this WordHyperLink hyperlink) => hyperlink.PropertiesNode;
@@ -525,7 +525,7 @@ internal static class WordConverterNodes {
 
     /// <summary>The item texts of a repeating-section content control.</summary>
     internal static IReadOnlyList<string> ReadRepeatingSectionItemTexts(OfficeXmlNode repeatingSection) =>
-        WordRepeatingSection.ReadItemTexts((W.SdtRun)repeatingSection.SdkElement!);
+        WordRepeatingSection.ReadItemTexts(repeatingSection);
 
     /// <summary>The elements a block content control shows, as <see cref="WordDocumentTraversal.GetBlockContentElements"/> projects them.</summary>
     internal static IReadOnlyList<WordElement> GetBlockContentElements(WordDocument document, OfficeXmlNode block,
@@ -716,19 +716,19 @@ internal static class WordConverterNodes {
     internal static bool HasFirstRowFormatting(OfficeXmlNode table) => WordTable.HasFirstRowFormatting((W.Table)table.SdkElement!);
 
     /// <summary>The check box's <c>w:sdt</c>.</summary>
-    internal static OfficeXmlNode SdtRunNode(this WordCheckBox checkBox) => Wrap(checkBox._sdtRun);
+    internal static OfficeXmlNode SdtRunNode(this WordCheckBox checkBox) => checkBox.Node;
 
     /// <summary>The drop-down list's <c>w:sdt</c>.</summary>
-    internal static OfficeXmlNode SdtRunNode(this WordDropDownList dropDownList) => Wrap(dropDownList._sdtRun);
+    internal static OfficeXmlNode SdtRunNode(this WordDropDownList dropDownList) => dropDownList.Node;
 
     /// <summary>The combo box's <c>w:sdt</c>.</summary>
-    internal static OfficeXmlNode SdtRunNode(this WordComboBox comboBox) => Wrap(comboBox._sdtRun);
+    internal static OfficeXmlNode SdtRunNode(this WordComboBox comboBox) => comboBox.Node;
 
     /// <summary>The date picker's <c>w:sdt</c>.</summary>
-    internal static OfficeXmlNode SdtRunNode(this WordDatePicker datePicker) => Wrap(datePicker._sdtRun);
+    internal static OfficeXmlNode SdtRunNode(this WordDatePicker datePicker) => datePicker.Node;
 
     /// <summary>The content control's inline or block <c>w:sdt</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode SdtElementNode(this WordStructuredDocumentTag tag) => Wrap(tag.SdtElement);
+    internal static OfficeXmlNode SdtElementNode(this WordStructuredDocumentTag tag) => tag.Node;
 
     /// <summary>The cell's resolved border on <paramref name="side"/>, as <see cref="WordRunFormatting.ResolveTableCellBorder(WordTableCell, WordTableBorderSide)"/>.</summary>
     internal static OfficeXmlNode ResolveTableCellBorderNode(WordTableCell cell, WordTableBorderSide side) =>

@@ -67,20 +67,9 @@ namespace OfficeIMO.Word {
                     return ReadVisibleText(OfficeXmlNode.FromSdk(_visibleRun ?? _run));
                 }
 
-                if (_stdRun != null) {
-                    if (_stdRun.SdtProperties?.Elements<W14.SdtContentCheckBox>().Any() == true) {
-                        return string.Empty;
-                    }
-
-                    return ReadVisibleText(OfficeXmlNode.FromSdk(_stdRun));
-                }
-
-                if (_stdRun != null) {
-                    if (_stdRun.SdtProperties?.Elements<W14.SdtContentCheckBox>().Any() == true) {
-                        return string.Empty;
-                    }
-
-                    return ReadVisibleText(OfficeXmlNode.FromSdk(_stdRun));
+                if (!InlineControl.IsNone) {
+                    if (InlineControlProperties.Elements(WordXml.W14, "checkbox").Any()) return string.Empty;
+                    return ReadVisibleText(InlineControl);
                 }
 
                 if (_hyperlink != null) {

@@ -30,7 +30,7 @@ internal static partial class WordDocumentTraversal {
 
     /// <summary>Expands ordinary block controls in place for formats with only static block content.</summary>
     internal static List<WordElement> ExpandBlockContentControls(List<WordElement> elements, CancellationToken cancellationToken) {
-        if (!elements.Any(element => element is WordStructuredDocumentTag { SdtBlock: not null })) {
+        if (!elements.Any(element => element is WordStructuredDocumentTag { BlockNode.IsNone: false })) {
             return elements;
         }
 
@@ -42,7 +42,7 @@ internal static partial class WordDocumentTraversal {
             foreach (WordElement element in source) {
                 cancellationToken.ThrowIfCancellationRequested();
                 (WordDocument Document, SdtBlock Block)? blockContent = element switch {
-                    WordStructuredDocumentTag { SdtBlock: { } block } control => (control.Document, block),
+                    WordStructuredDocumentTag control when control.BlockNode.SdkElement is SdtBlock block => (control.Document, block),
                     WordCoverPage coverPage when depth > 0 => (coverPage.Document, coverPage.SdtBlock),
                     _ => null
                 };

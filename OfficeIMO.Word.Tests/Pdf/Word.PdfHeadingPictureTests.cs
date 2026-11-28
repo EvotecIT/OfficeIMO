@@ -126,7 +126,7 @@ public partial class Word {
         }
         if (content == "date-control") {
             WordDatePicker date = paragraph.AddDatePicker(new DateTime(2026, 10, 20), tag: "HeadingPictureDate");
-            date._sdtRun.SdtContentRun = new W.SdtContentRun(new W.Run(new W.Text("CACHED")));
+            ((W.SdtRun)date.Node.SdkElement!).SdtContentRun = new W.SdtContentRun(new W.Run(new W.Text("CACHED")));
         }
         if (content is "text" or "date-control") paragraph.AddText(" TAIL");
         foreach (W.Run run in paragraph._paragraph.Descendants<W.Run>())

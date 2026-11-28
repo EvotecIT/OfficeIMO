@@ -55,7 +55,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets the URI of the hyperlink.</summary>
         public Uri? Uri {
-            get => ResolveStoryPart(_document, _paragraphNode)?.HyperlinkUri(Id);
+            get => ResolveStoryPart(_document, _paragraphNode)?.HyperlinkUri(Id, out _);
             set {
                 if (value != null) Id = AddRelationship(value);
             }
@@ -277,16 +277,8 @@ namespace OfficeIMO.Word {
         }
 
         internal static IEnumerable<WordHyperLink> EnumerateParagraphLinks(WordDocument document, OfficeXmlNode paragraph) {
-            foreach (OfficeXmlNode child in WordFieldInventory.EnumerateFieldContent(paragraph)) {
-                if (!child.Is(WordXml.W, "hyperlink")) continue;
-                OfficeXmlNode parent = child.Parent;
-                while (parent != paragraph && !parent.IsNone &&
-                    (parent.Is(WordXml.W, "ins") || parent.Is(WordXml.W, "moveTo") || parent.Is(WordXml.W, "customXml") ||
-                     parent.Is(WordXml.Mc, "AlternateContent") || parent.Is(WordXml.Mc, "Choice") || parent.Is(WordXml.Mc, "Fallback"))) {
-                    parent = parent.Parent;
-                }
-                if (parent == paragraph) yield return new WordHyperLink(document, paragraph, child);
-            }
+            foreach (OfficeXmlNode link in WordInlineCollections.InlineElements(paragraph, "hyperlink"))
+                yield return new WordHyperLink(document, paragraph, link);
         }
 
         /// <summary>

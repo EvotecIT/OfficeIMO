@@ -565,7 +565,7 @@ namespace OfficeIMO.Word {
         /// <returns></returns>
         internal static WordElement ConvertStdBlockToWordElements(WordDocument document, SdtBlock? sdtBlock) {
             if (sdtBlock == null) {
-                return new WordStructuredDocumentTag(document, new SdtBlock());
+                return new WordStructuredDocumentTag(document, OfficeXmlNode.None.CreateElement(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.WordprocessingML, "sdt"), isBlock: true);
             }
 
             var sdtProperties = sdtBlock.ChildElements.OfType<SdtProperties>().FirstOrDefault();
@@ -584,7 +584,7 @@ namespace OfficeIMO.Word {
                 return watermark;
             }
 
-            return new WordStructuredDocumentTag(document, sdtBlock!);
+            return new WordStructuredDocumentTag(document, OfficeXmlNode.FromSdk(sdtBlock), isBlock: true);
         }
 
         /// <summary>
@@ -958,30 +958,51 @@ namespace OfficeIMO.Word {
             element.Descendants<Break>().Any(IsHardPaginationBreak);
 
         private List<WordHyperLink> GetSectionHyperlinks() {
-            int ordinal = GetSectionOrdinal();
-            int lastSection = GetSectionCount() - 1;
-            int section = 0;
             var links = new List<WordHyperLink>();
             var tables = new List<OfficeXmlNode>();
-            OfficeXmlNode body = WordPackageView.For(_document).Main?.RootNamed(WordXml.W, "document").WChild("body") ?? default;
-            foreach (OfficeXmlNode child in body.Elements()) {
-                if (section == ordinal) {
-                    if (child.Is(WordXml.W, "p")) links.AddRange(WordHyperLink.EnumerateParagraphLinks(_document, child));
-                    else if (child.Is(WordXml.W, "tbl")) tables.Add(child);
-                }
-                if (section < lastSection && child.Is(WordXml.W, "p") && !child.WChild("pPr").WChild("sectPr").IsNone) {
-                    if (section == ordinal) break;
-                    section++;
-                }
+            foreach (OfficeXmlNode child in WordInlineCollections.SectionBlocks(this, _document)) {
+                if (child.Is(WordXml.W, "p")) links.AddRange(WordHyperLink.EnumerateParagraphLinks(_document, child));
+                else if (child.Is(WordXml.W, "tbl")) tables.Add(child);
             }
             foreach (OfficeXmlNode table in tables) {
-                foreach (OfficeXmlNode cell in WordFieldInventory.EnumerateFieldContent(table)) {
-                    if (!cell.Is(WordXml.W, "tc") || cell.AncestorOrSelf(WordXml.W, "tbl") != table) continue;
+                foreach (OfficeXmlNode cell in WordInlineCollections.TableCells(table, includeNestedTables: false)) {
                     foreach (OfficeXmlNode paragraph in cell.WElements("p"))
                         links.AddRange(WordHyperLink.EnumerateParagraphLinks(_document, paragraph));
                 }
             }
             return links;
+        }
+
+        private IEnumerable<WordParagraph> GetContentControlParagraphs() {
+            OfficeXmlNode[] blocks = WordInlineCollections.SectionBlocks(this, _document).ToArray();
+            foreach (WordParagraph paragraph in WordInlineCollections.Controls(_document, blocks.Where(block => block.Is(WordXml.W, "p"))))
+                yield return paragraph;
+            foreach (OfficeXmlNode table in blocks.Where(block => block.Is(WordXml.W, "tbl"))) {
+                foreach (OfficeXmlNode cell in WordInlineCollections.TableCells(table, includeNestedTables: true)) {
+                    foreach (WordParagraph paragraph in WordInlineCollections.Controls(_document, cell.WElements("p"))) yield return paragraph;
+                }
+            }
+        }
+
+        private List<WordStructuredDocumentTag> GetStructuredControls() {
+            OfficeXmlNode[] blocks = WordInlineCollections.SectionBlocks(this, _document).ToArray();
+            var controls = new List<WordStructuredDocumentTag>();
+            AppendControls(blocks.Where(block => block.Is(WordXml.W, "p")), blocks.Where(block => block.Is(WordXml.W, "sdt")));
+            foreach (OfficeXmlNode table in blocks.Where(block => block.Is(WordXml.W, "tbl"))) {
+                foreach (OfficeXmlNode cell in WordInlineCollections.TableCells(table, includeNestedTables: true))
+                    AppendControls(cell.WElements("p"), cell.WElements("sdt"));
+            }
+            return controls;
+
+            void AppendControls(IEnumerable<OfficeXmlNode> paragraphs, IEnumerable<OfficeXmlNode> blockControls) {
+                controls.AddRange(WordInlineCollections.Controls(_document, paragraphs)
+                    .Select(paragraph => paragraph.StructuredDocumentTag).OfType<WordStructuredDocumentTag>());
+                foreach (OfficeXmlNode block in blockControls) {
+                    string? gallery = block.WChild("sdtPr").WChild("docPartObj").WChild("docPartGallery").WVal();
+                    if (gallery is "Cover Pages" or "Table of Contents" || !block.WChild("sdtContent").WChild("p").WChild("r").WChild("pict").IsNone) continue;
+                    controls.Add(new WordStructuredDocumentTag(_document, block, isBlock: true));
+                }
+            }
         }
 
         private int GetSectionOrdinal() {

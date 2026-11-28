@@ -58,8 +58,7 @@ namespace OfficeIMO.Word {
                             nested = content;
                         } else if (visibility.IsVisible) {
                             if (paragraph.Tree is { } tree) {
-                                WordParagraph control = CreateOwned(_document, tree, paragraph.Node);
-                                control._ownedVisibleRun = content;
+                                WordParagraph control = CreateOwnedContentControl(_document, tree, paragraph.Node, element.Node);
                                 control._ownedHyperlink = hyperlink;
                                 yield return control;
                             } else if (element.SdkElement is SdtRun control) {

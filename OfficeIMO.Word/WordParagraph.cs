@@ -76,7 +76,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private OfficeXmlNode OwnedControlContent => _ownedVisibleRun.Is(W, "sdtContent") ? _ownedVisibleRun : default;
+        private OfficeXmlNode OwnedControlContent => _ownedInlineControl.WChild("sdtContent");
 
         private OfficeXmlNode OwnedFormattingRun(bool hyperlinkInContentControl = false, bool ignoreContentControl = false) {
             OfficeXmlNode control = OwnedControlContent;
