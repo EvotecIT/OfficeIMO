@@ -249,11 +249,13 @@ internal static class ZipEncryption {
         }
     }
 
-    /// <summary>A decrypting view over a seekable ciphertext window. Core's Deflate validator reads it forward and then
-    /// rewinds it to the start, so positioning supports the current position and the start only.</summary>
+    /// <summary>A decrypting view over a seekable ciphertext window. The keystream depends on every byte before the
+    /// current one, so moving backward restarts from the start and moving forward decrypts the skipped bytes; Core's Deflate
+    /// validator does both when it skips stored blocks larger than its buffer and when it rewinds to inflate.</summary>
     private abstract class DecryptingStream : Stream {
         private readonly Stream _inner;
         private readonly bool _ownsInner;
+        private byte[]? _skip;
         private long _position;
         protected DecryptingStream(Stream inner, bool ownsInner) { _inner = inner; _ownsInner = ownsInner; }
         public override bool CanRead => true;
@@ -263,11 +265,17 @@ internal static class ZipEncryption {
         public override long Position {
             get => _position;
             set {
+                if (value < 0) throw new ArgumentOutOfRangeException(nameof(value));
                 if (value == _position) return;
-                if (value != 0) throw new NotSupportedException("Decrypting streams rewind only to their start.");
-                _inner.Position = 0;
-                _position = 0;
-                Restart();
+                if (value < _position) {
+                    _inner.Position = 0;
+                    _position = 0;
+                    Restart();
+                }
+                _skip ??= new byte[16 * 1024];
+                while (_position < value) {
+                    if (Read(_skip, 0, (int)Math.Min(_skip.Length, value - _position)) <= 0) break;
+                }
             }
         }
         public override int Read(byte[] buffer, int offset, int count) {

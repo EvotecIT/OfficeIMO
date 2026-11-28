@@ -150,6 +150,20 @@ public sealed class ZipEncryptionTests {
         internal long CompressedSize { get; }
     }
 
+    [Fact]
+    public void DeflateStoredBlocksLargerThanTheValidatorBufferDecrypt() {
+        // The Deflate validator skips stored blocks it has not buffered, so the decrypting stream must move forward
+        // through the skipped bytes. Three stored blocks of 65,535, 65,535 and 1 bytes cross its 80 KiB buffer.
+        var random = new Random(3847);
+        byte[] content = new byte[65535 * 2 + 1];
+        random.NextBytes(content);
+        byte[] archive = ZipCryptoArchive("blocks.bin", content, StoredDeflate(content, 65535, 65535, 1));
+
+        ArchiveEntryData entry = Assert.Single(ArchiveReader.ReadZip(archive, new ArchiveReadOptions { ZipPassword = Password }));
+
+        Assert.Equal(content, entry.Data);
+    }
+
     private static ZipMember FindMember(byte[] archive, string name) {
         int end = archive.Length - 22;
         while (ReadUInt32(archive, end) != 0x06054b50) end--;
@@ -176,6 +190,74 @@ public sealed class ZipEncryptionTests {
             offset += 4 + ReadUInt16(archive, offset + 2);
         }
         throw new InvalidOperationException("No WinZip AES extra field.");
+    }
+
+    private static byte[] StoredDeflate(byte[] content, params int[] blocks) {
+        var output = new List<byte>();
+        int offset = 0;
+        for (int index = 0; index < blocks.Length; index++) {
+            int length = blocks[index];
+            output.Add((byte)(index == blocks.Length - 1 ? 1 : 0));
+            output.AddRange(new[] { (byte)length, (byte)(length >> 8), (byte)~length, (byte)(~length >> 8) });
+            output.AddRange(content.Skip(offset).Take(length));
+            offset += length;
+        }
+        return output.ToArray();
+    }
+
+    /// <summary>A one-member ZIP whose Deflate payload is encrypted with traditional ZipCrypto (APPNOTE 6.1).</summary>
+    private static byte[] ZipCryptoArchive(string name, byte[] content, byte[] deflated) {
+        uint crc = Crc32(content);
+        uint[] keys = { 0x12345678, 0x23456789, 0x34567890 };
+        foreach (byte value in Encoding.UTF8.GetBytes(Password)) UpdateKeys(keys, value);
+        var plain = new byte[12 + deflated.Length];
+        for (int index = 0; index < 11; index++) plain[index] = (byte)(index * 37 + 11);
+        plain[11] = (byte)(crc >> 24);
+        Buffer.BlockCopy(deflated, 0, plain, 12, deflated.Length);
+        var cipher = new byte[plain.Length];
+        for (int index = 0; index < plain.Length; index++) {
+            uint temp = (keys[2] | 2) & 0xFFFF;
+            cipher[index] = (byte)(plain[index] ^ (byte)((temp * (temp ^ 1)) >> 8));
+            UpdateKeys(keys, plain[index]);
+        }
+
+        byte[] nameBytes = Encoding.UTF8.GetBytes(name);
+        var zip = new MemoryStream();
+        var writer = new BinaryWriter(zip);
+        void Common() {
+            writer.Write((ushort)20); writer.Write((ushort)1); writer.Write((ushort)8);
+            writer.Write((ushort)0); writer.Write((ushort)0x21);
+            writer.Write(crc); writer.Write((uint)cipher.Length); writer.Write((uint)content.Length);
+            writer.Write((ushort)nameBytes.Length); writer.Write((ushort)0);
+        }
+        writer.Write(0x04034b50u);
+        Common();
+        writer.Write(nameBytes);
+        writer.Write(cipher);
+        long directory = zip.Position;
+        writer.Write(0x02014b50u);
+        writer.Write((ushort)20);
+        Common();
+        writer.Write((ushort)0); writer.Write((ushort)0); writer.Write((ushort)0); writer.Write(0u); writer.Write(0u);
+        writer.Write(nameBytes);
+        long directoryEnd = zip.Position;
+        writer.Write(0x06054b50u);
+        writer.Write((ushort)0); writer.Write((ushort)0); writer.Write((ushort)1); writer.Write((ushort)1);
+        writer.Write((uint)(directoryEnd - directory)); writer.Write((uint)directory); writer.Write((ushort)0);
+        writer.Flush();
+        return zip.ToArray();
+    }
+
+    private static void UpdateKeys(uint[] keys, byte value) {
+        keys[0] = Crc32Byte(keys[0], value);
+        keys[1] = (keys[1] + (keys[0] & 0xFF)) * 134775813 + 1;
+        keys[2] = Crc32Byte(keys[2], (byte)(keys[1] >> 24));
+    }
+
+    private static uint Crc32Byte(uint crc, byte value) {
+        crc ^= value;
+        for (int bit = 0; bit < 8; bit++) crc = (crc & 1) != 0 ? 0xEDB88320 ^ (crc >> 1) : crc >> 1;
+        return crc;
     }
 
     private static uint Crc32(byte[] data) {
