@@ -56,6 +56,7 @@ test("capture values are validated once before writing", async () => {
     [{ ...capture(weekly), version: 2 }, /version 1/],
     [capture(weekly, { kind: "time" }), /x\.kind/],
     [capture([{ id: "a", name: "A", points: [{ x: "05/01/2026", y: 1 }] }]), /ISO 8601/],
+    [capture([{ id: "a", name: "A", points: [{ x: "2026-02-29T06:30:00+01:00", y: 1 }] }]), /ISO 8601/],
     [capture([{ id: "a", name: "A", points: [{ x: 1, y: Infinity }] }], { kind: "number" }), /finite number or null/],
     [capture([{ name: "A", points: [] }]), /id is required/],
     [capture(weekly, undefined, { svg: 1 }), /svg must be markup/]
@@ -65,6 +66,8 @@ test("capture values are validated once before writing", async () => {
   // Times without an offset are UTC wall-clock values, not the reader's local time.
   const { cells } = await sheet(await exportChartForgeX(capture([{ id: "a", name: "A", points: [{ x: "2026-01-05T06:30", y: 1 }] }]), "xlsx"));
   assert.deepEqual([cells.get("A3").value, cells.get("A3").format], [46027.270833333336, "yyyy-mm-dd hh:mm"]);
+  const milliseconds = capture([{ id: "a", name: "A", points: [{ x: "2026-01-05T06:30:00.125Z", y: 1 }] }]);
+  assert.equal((await sheet(await exportChartForgeX(milliseconds, "xlsx"))).cells.get("A3").format, "yyyy-mm-dd hh:mm:ss.000");
 });
 
 test("long sheets preserve repeated missing categories, per-series units and conflicting x captions", async () => {
@@ -210,6 +213,28 @@ test("SVG text keeps visible segments and diagnoses advances and reflections it 
   assert.deepEqual(drawing.elements.map(element => element.text), ["Total", "A", "C", "cooperate", "Reflected"]);
   assert.equal(drawing.elements[3].rotation, 90);
   assert.deepEqual(diagnostics, ["TEXT_POSITIONS_SIMPLIFIED", "TEXT_DISTORTED"]);
+  const preserved = `<svg width="40" height="40" xml:space="preserve"><text>A<tspan visibility="hidden">   </tspan>B</text></svg>`;
+  assert.throws(() => chartForgeXDrawing(preserved, { unsupported: "reject" }), /TEXT_POSITIONS_SIMPLIFIED/);
+  const transformed = `<svg width="40" height="40"><text>A<tspan transform="translate(10)">B</tspan></text></svg>`;
+  assert.throws(() => chartForgeXDrawing(transformed, { unsupported: "reject" }), /TEXT_TRANSFORM_IGNORED/);
+  const origin = `<svg width="40" height="40"><text style="transform: rotate(45deg); transform-origin: center">Label</text></svg>`;
+  assert.throws(() => chartForgeXDrawing(origin, { unsupported: "reject" }), /TRANSFORM_ORIGIN_IGNORED/);
+  const tabs = `<svg width="40" height="40"><text>A&#9;B</text></svg>`;
+  assert.equal(chartForgeXDrawing(tabs).elements[0].text, "A B");
+});
+
+test("SVG distinguishes inherited visible overflow from empty and off-canvas clips", () => {
+  const svg = `<svg width="40" height="40" overflow="visible">
+    <defs><clipPath id="empty"><rect width="0" height="10"/></clipPath></defs>
+    <svg width="10" height="10" overflow="inherit"><rect width="20" height="20"/></svg>
+    <rect width="10" height="10" clip-path="url(#empty)"/>
+    <svg x="-2000000" width="2000010" height="10"><rect x="2000000" width="20" height="20"/></svg>
+  </svg>`;
+  const [visible, clipped] = chartForgeXDrawing(svg).elements;
+  assert.equal(visible.kind, "path");
+  assert.equal(visible.commands[2].x, 15);
+  assert.deepEqual(clipped.clip, { x: 0, y: 0, width: 7.5, height: 7.5 });
+  assert.equal(clipped.elements.length, 1);
 });
 
 test("unrepresentable SVG paint is diagnosed and valid odd dash patterns are preserved", () => {
@@ -239,6 +264,10 @@ test("SVG conversion applies drawing ceilings during reference expansion", async
     ${'<rect width="1" height="1" fill="url(#paint)"/>'.repeat(6)}
   </svg>`;
   assert.throws(() => chartForgeXDrawing(repeatedGradient, { limits: { maxDrawingElements: 12, maxVectorCommands: 30 } }),
+    { code: "RESOURCE_LIMIT", message: /conversion work limit/ });
+  const repeatedDash = `<svg width="40" height="40"><g stroke="black" stroke-dasharray="${"1 ".repeat(9000)}">
+    ${'<line x2="5"/>'.repeat(6)}</g></svg>`;
+  assert.throws(() => chartForgeXDrawing(repeatedDash, { limits: { maxDrawingElements: 12, maxVectorCommands: 30 } }),
     { code: "RESOURCE_LIMIT", message: /conversion work limit/ });
 
   const refs = Array.from({ length: 12 }, (_, i) => `<g id="r${i + 1}"><use href="#r${i}"/><use href="#r${i}"/></g>`).join("");
@@ -272,4 +301,11 @@ test("a ChartForgeX PDF carries the title, description and the chart as vector p
   assert.match([...pdf.objects.values()].map(o => o.body).join("\n"), /\/Title <feff005300690067006e002d0069006e0073002021920020005700650065006b006c0079>/);
   assert.match([...pdf.objects.values()].map(o => o.body).join("\n"), /\/Alt <feff/);
   assert.ok(diagnostics.includes("TEXT_SUBSTITUTED") && diagnostics.includes("IMAGE_SKIPPED"));
+});
+
+test("a blank PDF description uses the chart title as the figure alternative", async () => {
+  const svg = '<svg width="40" height="40"><rect width="10" height="10"/></svg>';
+  const pdf = await inspectPdf(await exportChartForgeX(capture(weekly, undefined, { svg, title: "Revenue", description: "   " }), "pdf",
+    { pdf: { tagged: { language: "en-US" } } }));
+  assert.match([...pdf.objects.values()].map(object => object.body).join("\n"), /\/Alt <feff0052006500760065006e00750065>/);
 });

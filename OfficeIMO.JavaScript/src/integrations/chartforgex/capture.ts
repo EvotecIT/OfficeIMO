@@ -45,6 +45,14 @@ function isoInstant(value: string): string {
   const normalized = value.replace(" ", "T").replace(/([+-]\d{2})(\d{2})$/, "$1:$2").replace(/(\.\d{3})\d+/, "$1");
   return normalized.length === 10 || /(Z|[+-]\d{2}:\d{2})$/.test(normalized) ? normalized : normalized + "Z";
 }
+function parseDate(value: string): number {
+  const normalized = value.trim();
+  if (!isoDate.test(normalized)) return NaN;
+  const day = normalized.slice(0, 10);
+  const midnight = new Date(day + "T00:00:00Z");
+  if (!Number.isFinite(midnight.getTime()) || !midnight.toISOString().startsWith(day + "T")) return NaN;
+  return Date.parse(isoInstant(normalized));
+}
 
 /** Read the capture once into owned records, so later caller mutation cannot change an export in progress. */
 export function prepareChart(input: ChartForgeXCapture, maxPoints = 1048575): PreparedChart {
@@ -72,7 +80,7 @@ export function prepareChart(input: ChartForgeXCapture, maxPoints = 1048575): Pr
         if (source !== null && source !== undefined) {
           if (kind === "date") {
             let time = NaN;
-            if (typeof source === "string" && isoDate.test(source.trim())) time = Date.parse(isoInstant(source.trim()));
+            if (typeof source === "string") time = parseDate(source);
             if (typeof source === "object") {
               try { time = Date.prototype.getTime.call(source); } catch { /* Not a Date. */ }
             }

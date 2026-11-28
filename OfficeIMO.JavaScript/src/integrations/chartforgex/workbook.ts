@@ -17,6 +17,7 @@ function dateFormat(chart: PreparedChart): string {
   for (const series of chart.series) for (const point of series.points) {
     if (!(point.x instanceof Date)) continue;
     const within = point.x.getTime() % 86400000;
+    if (within % 1000) return "yyyy-mm-dd hh:mm:ss.000";
     if (within) time = true;
     if (within % 60000) seconds = true;
   }

@@ -63,8 +63,9 @@ export async function writeChartForgeXTo(capture: ChartForgeXCapture, format: Ch
     winAnsiText(text, () => { if (unsupported === "reject") throw new TypeError("Chart text needs an embedded font: supply pdf.fonts.regular."); report({ code: "TEXT_SUBSTITUTED" }); });
   const title = standard(chart.title), description = standard(chart.description);
   // The figure alternative stays exact: it is Unicode metadata, not painted text.
+  const alternativeText = chart.description?.trim() ? chart.description : chart.title?.trim() ? chart.title : "Chart";
   const blocks: PdfDocumentBlock[] = [...(description ? [{ kind: "paragraph" as const, text: description }] : []),
-    { kind: "drawing", drawing, alignment: "center", alternativeText: chart.description || chart.title || "Chart" }];
+    { kind: "drawing", drawing, alignment: "center", alternativeText }];
   return writePdfDocumentTo(blocks, destination, { orientation: drawing.width > drawing.height ? "landscape" : "portrait", pageNumbers: false,
     ...pdf, ...stream, ...(faces ? { fonts: faces } : {}), ...(title ? { title } : {}),
     ...(chart.title ? { metadataTitle: chart.title } : {}), limits: pdfLimits });
