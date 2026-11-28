@@ -1,4 +1,5 @@
 import { ExportCell } from "../../core/presentation.js";
+import { NumberFormats } from "../../xlsx/styles.js";
 import { ExportBudget } from "../../core/limits.js";
 import type { ExportLimits } from "../../core/limits.js";
 import type { ColumnSettings, ExportValue } from "../../core/index.js";
@@ -52,7 +53,8 @@ function canWiden(chart: PreparedChart): boolean {
 export function chartTable(chart: PreparedChart, layout: "auto" | "wide" | "long" = "auto", limits?: ExportLimits): ChartTable {
   if (layout !== "auto" && layout !== "wide" && layout !== "long") throw new TypeError("Chart layout must be auto, wide or long.");
   const wide = layout !== "long" && canWiden(chart);
-  if (layout === "wide" && !wide) throw new TypeError("A wide chart sheet needs unique x values in every series and consistent x captions.");
+  if (layout === "wide" && !wide)
+    throw new TypeError("A wide chart sheet needs unique x values in every series, consistent x captions, and no missing numeric or date x values.");
   const budget = new ExportBudget(limits);
   const headingRows = chart.title ? 2 : 1;
   function checkRows(count: number): void {
@@ -64,7 +66,8 @@ export function chartTable(chart: PreparedChart, layout: "auto" | "wide" | "long
   }
   const x = xColumn(chart), hasXCaption = chart.series.some(series => series.points.some(point => point.xCaption !== undefined));
   const value = (point: PreparedPoint | undefined, format: string | undefined, column: string | undefined): ExportValue =>
-    point?.y === null || point === undefined ? null : format !== undefined && format !== column ? new ExportCell(point.y, { presentation: { numberFormat: format } }) : point.y;
+    point?.y === null || point === undefined ? null :
+      format !== undefined && format !== column ? new ExportCell(point.y, { presentation: { numberFormat: format || NumberFormats.General } }) : point.y;
   if (!wide) {
     const yFormat = chart.yFormat, hasCaption = chart.series.some(series => series.points.some(point => point.caption !== undefined));
     const units = new Set(chart.series.filter(series => series.points.length > 0).map(series => (series.unit ?? chart.yUnit) || undefined));

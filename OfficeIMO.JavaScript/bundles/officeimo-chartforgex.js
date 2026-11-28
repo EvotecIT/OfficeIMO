@@ -1181,7 +1181,7 @@ _modules.set("9b33d9107e62ba8299c576072de40d24a261464f118de4ace64f23154fc78307",
 return _exports;
 })();
 
-const _m16 = _modules.get("80399f3d77d51331d9e81e855bc6d4cafcb180b7d2e16a41d72474b160195607") ?? (() => {
+const _m16 = _modules.get("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { ExportBudget } = _m9;
@@ -1216,6 +1216,8 @@ const pdfLimitFields = ["maxRows", "maxCells", "maxTextCharacters", "maxOutputBy
     "maxMarkedContentReferences", "maxSections", "maxBookmarks", "maxListItems", "maxParagraphStyles"];
 /** @internal Default ceilings shared by the drawing writer and its producers. */
 const pdfDrawingLimits = Object.freeze({ maxVectorCommands: 100000, maxDrawingElements: 100000 });
+/** @internal Maximum number of retained drawing levels including the leaf. */
+const pdfDrawingMaxDepth = 32;
 /** @internal Capture supported structural properties once, including class-based options with prototype accessors. */
 function capturePdfOptions(input) {
     if (!input || typeof input !== "object" || Array.isArray(input))
@@ -1390,8 +1392,8 @@ function settings(input, document = false) {
         repeatedColumns: document ? Object.freeze([]) : repeatedColumns(options.wideTable, columns),
         limits: { ...limits, ...(maxImageWorkingBytes === undefined ? {} : { maxImageWorkingBytes }) }, budget };
 }
-const _exports = Object.freeze({ positive: _m19.positive, color: _m19.color, presentation: _m19.presentation, pdfOptionFields: pdfOptionFields, pdfLimitFields: pdfLimitFields, pdfDrawingLimits: pdfDrawingLimits, capturePdfOptions: capturePdfOptions, capturePdfLimits: capturePdfLimits, captureWideTable: captureWideTable, settings: settings });
-_modules.set("80399f3d77d51331d9e81e855bc6d4cafcb180b7d2e16a41d72474b160195607", _exports);
+const _exports = Object.freeze({ positive: _m19.positive, color: _m19.color, presentation: _m19.presentation, pdfOptionFields: pdfOptionFields, pdfLimitFields: pdfLimitFields, pdfDrawingLimits: pdfDrawingLimits, pdfDrawingMaxDepth: pdfDrawingMaxDepth, capturePdfOptions: capturePdfOptions, capturePdfLimits: capturePdfLimits, captureWideTable: captureWideTable, settings: settings });
+_modules.set("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02", _exports);
 return _exports;
 })();
 
@@ -1418,7 +1420,7 @@ _modules.set("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96",
 return _exports;
 })();
 
-const _m14 = _modules.get("b8f441c87149f13655314ac56a8518ac403e7fc06cf3c2548a590cd6a0525a08") ?? (() => {
+const _m14 = _modules.get("2ab57874b786ef4d2b4841b9072fedd27d40c308f72c6548962810139359deb9") ?? (() => {
 const { captureFields } = _m10;
 
 const { ExportBudget } = _m9;
@@ -1459,7 +1461,7 @@ function capturePdfOptions(input = {}) {
     return { ...options, ...(options.limits === undefined ? {} : { limits: capturePdfLimits(options.limits) }) };
 }
 const _exports = Object.freeze({ captureCommonLimits: captureCommonLimits, mergeAdapterLimits: mergeAdapterLimits, captureXlsxOptions: captureXlsxOptions, captureCsvOptions: captureCsvOptions, capturePdfOptions: capturePdfOptions });
-_modules.set("b8f441c87149f13655314ac56a8518ac403e7fc06cf3c2548a590cd6a0525a08", _exports);
+_modules.set("2ab57874b786ef4d2b4841b9072fedd27d40c308f72c6548962810139359deb9", _exports);
 return _exports;
 })();
 
@@ -7786,7 +7788,7 @@ _modules.set("8be3fb029e08d100ce8ffcf50916d5ba7f7bc00d62156cc33815fd58554a9ed6",
 return _exports;
 })();
 
-const _m70 = _modules.get("0d9e7c831976c697e4f1e146f90a6b5aaa94bfbf7cfab3565d7d02743af7e4d5") ?? (() => {
+const _m70 = _modules.get("abbfad7ffb3c318822659c9fbde9126630ce2c137dc2e2b88402148424255e2d") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { copyExportLink } = _m7;
@@ -7978,11 +7980,11 @@ async function wrapPdfText(captured, fonts, size, width, settings, wrap = true) 
     return lines;
 }
 const _exports = Object.freeze({ capturePdfText: capturePdfText, wrapPdfText: wrapPdfText });
-_modules.set("0d9e7c831976c697e4f1e146f90a6b5aaa94bfbf7cfab3565d7d02743af7e4d5", _exports);
+_modules.set("abbfad7ffb3c318822659c9fbde9126630ce2c137dc2e2b88402148424255e2d", _exports);
 return _exports;
 })();
 
-const _m72 = _modules.get("e6abc92661c2eb46828d2fd2d1aa37c88919895fcb65a1cdfe2d81f09377b442") ?? (() => {
+const _m72 = _modules.get("04b189837f06067364240b6731efdf86d61d81fd0848fac3666f25c5f27817b8") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { wrapPdfText } = _m70;
@@ -8077,11 +8079,11 @@ function alignBandBlocks(bands, settings) {
         cells: row.cells.map(cell => ({ ...cell, height: heights.slice(index, index + (cell.rowSpan ?? 1)).reduce((sum, value) => sum + value, 0) })) })));
 }
 const _exports = Object.freeze({ planTableBands: planTableBands, projectBandRows: projectBandRows, alignBandBlocks: alignBandBlocks });
-_modules.set("e6abc92661c2eb46828d2fd2d1aa37c88919895fcb65a1cdfe2d81f09377b442", _exports);
+_modules.set("04b189837f06067364240b6731efdf86d61d81fd0848fac3666f25c5f27817b8", _exports);
 return _exports;
 })();
 
-const _m68 = _modules.get("69303166f161ee4db99eb49296e0a8c7342ecf7665686fcfa737e1b854b292b7") ?? (() => {
+const _m68 = _modules.get("6fd77694f46f8c87510a82e8a58a3c424099d6172bfb1942f92d048b39169945") ?? (() => {
 const { ExportCell } = _m5;
 
 const { copyExportLink } = _m7;
@@ -8312,7 +8314,7 @@ class PdfTableLayout {
     }
 }
 const _exports = Object.freeze({ PdfTableLayout: PdfTableLayout });
-_modules.set("69303166f161ee4db99eb49296e0a8c7342ecf7665686fcfa737e1b854b292b7", _exports);
+_modules.set("6fd77694f46f8c87510a82e8a58a3c424099d6172bfb1942f92d048b39169945", _exports);
 return _exports;
 })();
 
@@ -8668,7 +8670,7 @@ _modules.set("c68d18d668366fb9b96d1b53c79dc6305f84cb83c05e4942fcf1cdf96ed1a73f",
 return _exports;
 })();
 
-const _m78 = _modules.get("0d185836afce83a207ef2682b7b3855eb0f7db75634e4596283422db5f874372") ?? (() => {
+const _m78 = _modules.get("8fc594bfca7312071f0f128ad25fb929d023d176323e66e389cddd27032a4d15") ?? (() => {
 const { settings } = _m16;
 
 /** @internal Every section derives from captured document defaults, never the preceding section. */
@@ -8683,11 +8685,11 @@ function sectionSettings(base, section) {
     return { ...base, page: derived.page, margins: derived.margins, options };
 }
 const _exports = Object.freeze({ sectionSettings: sectionSettings });
-_modules.set("0d185836afce83a207ef2682b7b3855eb0f7db75634e4596283422db5f874372", _exports);
+_modules.set("8fc594bfca7312071f0f128ad25fb929d023d176323e66e389cddd27032a4d15", _exports);
 return _exports;
 })();
 
-const _m73 = _modules.get("544e650f47f754bd7f817837a1d272f95b769cc4b570ab61dbbb21e9b8139c7d") ?? (() => {
+const _m73 = _modules.get("7439a298780841ffbf220c74d90081112f18a0761b83e3555deb87ed26b2efcb") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
@@ -9425,7 +9427,7 @@ class PdfPages {
     }
 }
 const _exports = Object.freeze({ PdfPages: PdfPages });
-_modules.set("544e650f47f754bd7f817837a1d272f95b769cc4b570ab61dbbb21e9b8139c7d", _exports);
+_modules.set("7439a298780841ffbf220c74d90081112f18a0761b83e3555deb87ed26b2efcb", _exports);
 return _exports;
 })();
 
@@ -9868,7 +9870,7 @@ _modules.set("52c78ca6833cee7e5a96b657e2c00172d550176daf2c95e742692f8416977bea",
 return _exports;
 })();
 
-const _m58 = _modules.get("1595abd6d2fa030cfa4f72a8b248991f88e5bf3e31577b4300480ee4c18921c9") ?? (() => {
+const _m58 = _modules.get("d43fa88d898fefd29a77192e3c4df7a5c161c909fb63859c19f829a7c4f32f6b") ?? (() => {
 const { PdfObjects, unicodeHex } = _m59;
 
 const { PdfFontResources } = _m61;
@@ -9932,11 +9934,11 @@ class PdfWriteSession {
     }
 }
 const _exports = Object.freeze({ PdfWriteSession: PdfWriteSession });
-_modules.set("1595abd6d2fa030cfa4f72a8b248991f88e5bf3e31577b4300480ee4c18921c9", _exports);
+_modules.set("d43fa88d898fefd29a77192e3c4df7a5c161c909fb63859c19f829a7c4f32f6b", _exports);
 return _exports;
 })();
 
-const _m57 = _modules.get("a6403581394f80da769b440fdb8f8085df3eafc88215888c15467e0c6eaa0c00") ?? (() => {
+const _m57 = _modules.get("8c1b7ccb2cb32adc7335d972e21d374884205227c38488577bac1369b0e33127") ?? (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { beginTask, checkAbort, consumeRows, pause, taskYieldDue } = _m4;
@@ -10001,7 +10003,7 @@ async function writePdfTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writePdf: writePdf, writePdfTo: writePdfTo });
-_modules.set("a6403581394f80da769b440fdb8f8085df3eafc88215888c15467e0c6eaa0c00", _exports);
+_modules.set("8c1b7ccb2cb32adc7335d972e21d374884205227c38488577bac1369b0e33127", _exports);
 return _exports;
 })();
 
@@ -10407,7 +10409,7 @@ _modules.set("7dca2d9ca5c43893abdaf86df5b1bcb1f3de3d5d33532d082fdfe04711999d21",
 return _exports;
 })();
 
-const _m86 = _modules.get("e7363aff8b91f67bb0ef8f866b1d053abe10eca41a46e8f1bb1e71ae2532f8c5") ?? (() => {
+const _m86 = _modules.get("9ba2dfd6f5c8ef9b1a51427ddee0d0971b139afdd49a175bf6525812ca7d87c8") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
@@ -10490,16 +10492,16 @@ async function vectorCommands(block, settings, used) {
             commands.join("") + (fill !== undefined && stroke !== undefined ? "B" : fill !== undefined ? "f" : "S") + (fill !== undefined && fillRule === "evenodd" ? "*" : "") + "\n" };
 }
 const _exports = Object.freeze({ vectorCommands: vectorCommands });
-_modules.set("e7363aff8b91f67bb0ef8f866b1d053abe10eca41a46e8f1bb1e71ae2532f8c5", _exports);
+_modules.set("9ba2dfd6f5c8ef9b1a51427ddee0d0971b139afdd49a175bf6525812ca7d87c8", _exports);
 return _exports;
 })();
 
-const _m87 = _modules.get("63693ecc5ee50587de491d99a6e8538091e67413309b66ea3b2111991693ace6") ?? (() => {
+const _m87 = _modules.get("e9aa1f43c49cec097f6f156a972fe77d7bd80deb875eefc6a468deba8e2ec263") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
 
-const { color, positive } = _m16;
+const { color, pdfDrawingMaxDepth, positive } = _m16;
 
 const { pdfNumber: n } = _m59;
 
@@ -10641,8 +10643,8 @@ function captureDrawing(drawing, settings, used) {
     function children(input, depth) {
         if (!Array.isArray(input))
             throw new TypeError("Drawing elements must be an array.");
-        if (depth > 32 && input.length)
-            throw new RangeError("Drawing groups support at most 32 element levels.");
+        if (depth > pdfDrawingMaxDepth && input.length)
+            throw new RangeError("Drawing groups support at most " + pdfDrawingMaxDepth + " element levels.");
         if (elements + input.length > settings.limits.maxDrawingElements)
             throw new OfficeIMOError("RESOURCE_LIMIT", "maxDrawingElements exceeded.");
         checkAbort(settings.options.signal);
@@ -10775,11 +10777,11 @@ async function prepareDrawing(drawing, settings, fonts, used) {
     return { width: captured.width, height: captured.height, content: fragments.join(""), commands: captured.commands, elements: captured.elements };
 }
 const _exports = Object.freeze({ checkDrawingBlock: checkDrawingBlock, prepareDrawing: prepareDrawing });
-_modules.set("63693ecc5ee50587de491d99a6e8538091e67413309b66ea3b2111991693ace6", _exports);
+_modules.set("e9aa1f43c49cec097f6f156a972fe77d7bd80deb875eefc6a468deba8e2ec263", _exports);
 return _exports;
 })();
 
-const _m88 = _modules.get("0034f8c578b1c5c23dd42b2f08619b081853f3ed769aa50558e5e904a2726d30") ?? (() => {
+const _m88 = _modules.get("37923737a6bcae4c342ab023bd3cb01ddeaced28543718aad078b51b54d8f31d") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { capturePdfText, wrapPdfText } = _m70;
@@ -10859,11 +10861,11 @@ function paragraphStartHeight(paragraphs) {
     return required;
 }
 const _exports = Object.freeze({ captureParagraph: captureParagraph, captureCaption: captureCaption, prepareParagraph: prepareParagraph, checkParagraphBuffer: checkParagraphBuffer, paragraphStartHeight: paragraphStartHeight });
-_modules.set("0034f8c578b1c5c23dd42b2f08619b081853f3ed769aa50558e5e904a2726d30", _exports);
+_modules.set("37923737a6bcae4c342ab023bd3cb01ddeaced28543718aad078b51b54d8f31d", _exports);
 return _exports;
 })();
 
-const _m89 = _modules.get("b619bf4d2ea53152f27eda3e5ead04e5f37d353a5cf66619f82e5097536f6164") ?? (() => {
+const _m89 = _modules.get("964206f2e7c45a34e414d4d690243bf90eb4cf99793e13d1cda834de3d386773") ?? (() => {
 const { capturePdfText, wrapPdfText } = _m70;
 
 const { captureParagraph, prepareParagraph } = _m88;
@@ -10917,11 +10919,11 @@ async function prepareListItem(item, index, options, settings, fonts) {
             height: paragraph.height + lineHeight - first.lineHeight, firstHeight: paragraph.spaceBefore + lineHeight } };
 }
 const _exports = Object.freeze({ captureListOptions: captureListOptions, prepareListItem: prepareListItem });
-_modules.set("b619bf4d2ea53152f27eda3e5ead04e5f37d353a5cf66619f82e5097536f6164", _exports);
+_modules.set("964206f2e7c45a34e414d4d690243bf90eb4cf99793e13d1cda834de3d386773", _exports);
 return _exports;
 })();
 
-const _m91 = _modules.get("c8419e484bba2717a4e3899eff340c9a2a58d69710bb12b55f6d3a2ae3425fb0") ?? (() => {
+const _m91 = _modules.get("f254a333f483757dc21be9d40dbd3ca51013d32a3c646b564270e3902226a590") ?? (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { captureFields } = _m10;
@@ -10967,11 +10969,11 @@ function captureGroupedPdfTableOptions(configuration) {
         ...(captured.footerPresentation === undefined ? {} : { footerPresentation: presentation(captured.footerPresentation) }) });
 }
 const _exports = Object.freeze({ groupedPdfLabelFields: groupedPdfLabelFields, groupedPdfTableFields: groupedPdfTableFields, pdfGroupedTable: pdfGroupedTable, captureGroupedPdfTableOptions: captureGroupedPdfTableOptions });
-_modules.set("c8419e484bba2717a4e3899eff340c9a2a58d69710bb12b55f6d3a2ae3425fb0", _exports);
+_modules.set("f254a333f483757dc21be9d40dbd3ca51013d32a3c646b564270e3902226a590", _exports);
 return _exports;
 })();
 
-const _m90 = _modules.get("f9946e2354e061768f54012738699c14a4aeed5ebc08536a16327ffce8834cad") ?? (() => {
+const _m90 = _modules.get("a3ebee86ff33369e9ebc8b994d71bad32497a55433a313c426676277cb660d2f") ?? (() => {
 const { assertGroupedReportSource, groupedReportOperation } = _m8;
 
 const { consumeRows } = _m4;
@@ -11225,11 +11227,11 @@ async function renderGroupedPdfTable(block, context) {
     }
 }
 const _exports = Object.freeze({ renderGroupedPdfTable: renderGroupedPdfTable });
-_modules.set("f9946e2354e061768f54012738699c14a4aeed5ebc08536a16327ffce8834cad", _exports);
+_modules.set("a3ebee86ff33369e9ebc8b994d71bad32497a55433a313c426676277cb660d2f", _exports);
 return _exports;
 })();
 
-const _m83 = _modules.get("fac9114aa801b024f8d87ed2b8061a2dcbfc9f9a92bfb3428ca95c74612763f8") ?? (() => {
+const _m83 = _modules.get("0021c193d04766a9251fd23b9cafe2d32adac6f786aeddab9847ad964556301c") ?? (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { OfficeIMOError } = _m2;
@@ -11519,11 +11521,11 @@ function captureTableOptions(options) {
     return { ...captured, ...(captured.wideTable === undefined ? {} : { wideTable: captureWideTable(captured.wideTable) }) };
 }
 const _exports = Object.freeze({ pdfTable: pdfTable, writePdfDocument: writePdfDocument, writePdfDocumentTo: writePdfDocumentTo });
-_modules.set("fac9114aa801b024f8d87ed2b8061a2dcbfc9f9a92bfb3428ca95c74612763f8", _exports);
+_modules.set("0021c193d04766a9251fd23b9cafe2d32adac6f786aeddab9847ad964556301c", _exports);
 return _exports;
 })();
 
-const _m82 = _modules.get("c4111733b22e5b704d69ea630acc025c811aeea5e63765e2a63a062c4f168d9c") ?? (() => {
+const _m82 = _modules.get("2a82fb4e0f8d6d90350a1e00ce02d678b313646697c1d2ff1437fdb8ad809a3a") ?? (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { BlobByteSink } = _m3;
@@ -11569,7 +11571,7 @@ async function writeGroupedPdfTo(report, destination, configuration) {
     return writePdfDocumentTo([pdfGroupedTable(report, tableOptions)], destination, documentOptions);
 }
 const _exports = Object.freeze({ pdfGroupedTable: _m91.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo });
-_modules.set("c4111733b22e5b704d69ea630acc025c811aeea5e63765e2a63a062c4f168d9c", _exports);
+_modules.set("2a82fb4e0f8d6d90350a1e00ce02d678b313646697c1d2ff1437fdb8ad809a3a", _exports);
 return _exports;
 })();
 
@@ -11613,14 +11615,14 @@ _modules.set("3d777096288d1be55a05a80bc015d4674212e587703f25a7e7cf99a8065feb86",
 return _exports;
 })();
 
-const _m56 = _modules.get("2b34ac52f52d482ae7ee252e4988e40d26e8c588efe44f4e168f55feaaab173d") ?? (() => {
+const _m56 = _modules.get("723d4e22c30eeb0c8a4719c1039973f2feebc35fa27cac24281dbd7b9556f2a1") ?? (() => {
 
 const _exports = Object.freeze({ writePdf: _m57.writePdf, writePdfTo: _m57.writePdfTo, writeGroupedPdf: _m82.writeGroupedPdf, writeGroupedPdfTo: _m82.writeGroupedPdfTo, pdfGroupedTable: _m82.pdfGroupedTable, createGroupedReport: _m8.createGroupedReport, writePdfDocument: _m83.writePdfDocument, writePdfDocumentTo: _m83.writePdfDocumentTo, pdfTable: _m83.pdfTable, PdfFont: _m62.PdfFont, preflightPdfText: _m92.preflightPdfText, ExportCell: _m5.ExportCell, saveBlob: _m1.saveBlob });
-_modules.set("2b34ac52f52d482ae7ee252e4988e40d26e8c588efe44f4e168f55feaaab173d", _exports);
+_modules.set("723d4e22c30eeb0c8a4719c1039973f2feebc35fa27cac24281dbd7b9556f2a1", _exports);
 return _exports;
 })();
 
-const _m93 = _modules.get("f640338d6e4189d0a14238a569941537ae1dde42d798cd2ec69a9174174da08f") ?? (() => {
+const _m93 = _modules.get("0cbb79ff6c03e2b3e7a9487a23d6445e28048220f6bbb137e431b5fd3d722007") ?? (() => {
 const { NotSupportedError } = _m2;
 
 function record(value, name) {
@@ -11660,13 +11662,14 @@ function prepareChart(input, maxPoints = 1048575) {
         const value = record(entry, "series[" + index + "]"), points = value.points;
         if (!Array.isArray(points))
             throw new TypeError("Chart capture series[" + index + "].points must be an array.");
-        if ((count += points.length) > maxPoints)
+        const pointCount = points.length;
+        if ((count += pointCount) > maxPoints)
             throw new RangeError("Chart capture has more than " + maxPoints + " points.");
         return {
             id: text(value.id, "series[" + index + "].id", true), name: text(value.name, "series[" + index + "].name", true),
             unit: text(value.unit, "series unit"), format: text(value.format, "series format"),
-            points: Array.from(points, (raw, point) => {
-                const item = record(raw, "point"), where = "series[" + index + "].points[" + point + "]";
+            points: Array.from({ length: pointCount }, (_, point) => {
+                const item = record(points[point], "point"), where = "series[" + index + "].points[" + point + "]";
                 const y = item.y;
                 if (y !== null && y !== undefined && (typeof y !== "number" || !Number.isFinite(y)))
                     throw new TypeError(where + ".y must be a finite number or null.");
@@ -11715,7 +11718,7 @@ function prepareChart(input, maxPoints = 1048575) {
     };
 }
 const _exports = Object.freeze({ prepareChart: prepareChart });
-_modules.set("f640338d6e4189d0a14238a569941537ae1dde42d798cd2ec69a9174174da08f", _exports);
+_modules.set("0cbb79ff6c03e2b3e7a9487a23d6445e28048220f6bbb137e431b5fd3d722007", _exports);
 return _exports;
 })();
 
@@ -11850,14 +11853,15 @@ _modules.set("5dab75a1e2b113e5358c4e759fad101ac6fe31a376053e16a415e66ff02f7ff7",
 return _exports;
 })();
 
-const _m96 = _modules.get("837a549ded36925bbafec6fd927a7b9ef5ed881272d7367d64081d8f3ddeae42") ?? (() => {
+const _m96 = _modules.get("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0") ?? (() => {
 const identity = [1, 0, 0, 1, 0, 0];
 function multiply(m, n) {
     return [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
         m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
 }
 function apply(m, x, y) { return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
-function scaleOf(m) { return Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])); }
+function determinant(m) { return m[0] * m[3] - m[1] * m[2]; }
+function scaleOf(m) { return Math.sqrt(Math.abs(determinant(m))); }
 const numberPattern = /[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g;
 function numbers(text) { return (text.match(numberPattern) ?? []).map(Number); }
 /** Parse an SVG transform list. Returns undefined for syntax this reader does not understand. */
@@ -11870,7 +11874,31 @@ function parseTransform(text) {
         const match = item.exec(rest);
         if (!match)
             return undefined;
-        const args = numbers(match[2].replace(/(deg|px)\b/g, "")), name = match[1];
+        const name = match[1], input = match[2].trim(), args = [];
+        const unitPattern = /([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)([a-z%]*)/gi;
+        let end = 0;
+        for (const arg of input.matchAll(unitPattern)) {
+            const separator = input.slice(end, arg.index);
+            if (!/^\s*,?\s*$/.test(separator) || !args.length && separator)
+                return undefined;
+            const unit = arg[2].toLowerCase(), value = Number(arg[1]);
+            const angle = !args.length && (name === "rotate" || name === "skewX" || name === "skewY");
+            if (!unit || (unit === "px" && name === "translate"))
+                args.push(value);
+            else if (angle && unit === "deg")
+                args.push(value);
+            else if (angle && unit === "rad")
+                args.push(value * 180 / Math.PI);
+            else if (angle && unit === "grad")
+                args.push(value * .9);
+            else if (angle && unit === "turn")
+                args.push(value * 360);
+            else
+                return undefined;
+            end = arg.index + arg[0].length;
+        }
+        if (end !== input.length)
+            return undefined;
         let next;
         if (name === "matrix" && args.length === 6)
             next = args;
@@ -11935,14 +11963,27 @@ function parsePathData(d) {
     const out = [], tokens = /([MmLlHhVvCcSsQqTtAaZz])|([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)|([\s,]+)|(.)/g;
     const list = [];
     let malformed = false;
+    let comma = false;
     for (const match of d.matchAll(tokens)) {
-        if (match[4] !== undefined) {
+        if (match[4] !== undefined || comma && match[1] !== undefined) {
             malformed = true;
             break;
         }
+        const separator = match[3];
+        if (separator?.includes(",")) {
+            const previous = list.at(-1);
+            if (previous === undefined || /^[A-Za-z]$/.test(previous) || separator.indexOf(",") !== separator.lastIndexOf(",")) {
+                malformed = true;
+                break;
+            }
+            comma = true;
+            continue;
+        }
         if (match[1] !== undefined || match[2] !== undefined)
             list.push(match[1] ?? match[2]);
+        comma = false;
     }
+    malformed ||= comma;
     let i = 0, x = 0, y = 0, startX = 0, startY = 0, command = "", lastControl, lastQuad;
     let open = false;
     const isCommand = (value) => value !== undefined && /^[A-Za-z]$/.test(value);
@@ -12117,12 +12158,12 @@ function transformCommands(commands, m) {
         return { op: c.op, x, y };
     });
 }
-const _exports = Object.freeze({ identity: identity, multiply: multiply, apply: apply, scaleOf: scaleOf, numbers: numbers, parseTransform: parseTransform, parsePathData: parsePathData, ellipse: ellipse, rectangle: rectangle, polyline: polyline, transformCommands: transformCommands });
-_modules.set("837a549ded36925bbafec6fd927a7b9ef5ed881272d7367d64081d8f3ddeae42", _exports);
+const _exports = Object.freeze({ identity: identity, multiply: multiply, apply: apply, determinant: determinant, scaleOf: scaleOf, numbers: numbers, parseTransform: parseTransform, parsePathData: parsePathData, ellipse: ellipse, rectangle: rectangle, polyline: polyline, transformCommands: transformCommands });
+_modules.set("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0", _exports);
 return _exports;
 })();
 
-const _m97 = _modules.get("311549b738ddd837e9100fede19f95b48bd5337dc83ab78897815d7577da691d") ?? (() => {
+const _m97 = _modules.get("f2ed937ff699a1d52b7e285a0008b74f6cc95abfd4bdbeb65a6fd71beb3610e5") ?? (() => {
 const named = {
     black: "000000", white: "ffffff", red: "ff0000", green: "008000", blue: "0000ff", yellow: "ffff00", orange: "ffa500", purple: "800080",
     gray: "808080", grey: "808080", silver: "c0c0c0", maroon: "800000", navy: "000080", teal: "008080", olive: "808000", lime: "00ff00",
@@ -12161,9 +12202,12 @@ function linearToSrgb(value) {
 function fromOklab(l, a, b, opacity) {
     const l1 = Math.pow(l + 0.3963377774 * a + 0.2158037573 * b, 3), m1 = Math.pow(l - 0.1055613458 * a - 0.0638541728 * b, 3);
     const s1 = Math.pow(l - 0.0894841775 * a - 1.2914855480 * b, 3);
-    return { r: linearToSrgb(4.0767416621 * l1 - 3.3077115913 * m1 + 0.2309699292 * s1),
-        g: linearToSrgb(-1.2684380046 * l1 + 2.6097574011 * m1 - 0.3413193965 * s1),
-        b: linearToSrgb(-0.0041960863 * l1 - 0.7034186147 * m1 + 1.7076147010 * s1), a: opacity };
+    const r = 4.0767416621 * l1 - 3.3077115913 * m1 + 0.2309699292 * s1;
+    const g = -1.2684380046 * l1 + 2.6097574011 * m1 - 0.3413193965 * s1;
+    const blue = -0.0041960863 * l1 - 0.7034186147 * m1 + 1.7076147010 * s1;
+    if (![r, g, blue].every(Number.isFinite))
+        return undefined;
+    return { r: linearToSrgb(r), g: linearToSrgb(g), b: linearToSrgb(blue), a: opacity };
 }
 function hue(text) {
     const value = parseFloat(text);
@@ -12267,11 +12311,11 @@ function length(text, fontSize, reference = 0) {
     return Number.isFinite(result) ? result : undefined;
 }
 const _exports = Object.freeze({ alpha: alpha, parseColor: parseColor, flatten: flatten, parseStyle: parseStyle, length: length });
-_modules.set("311549b738ddd837e9100fede19f95b48bd5337dc83ab78897815d7577da691d", _exports);
+_modules.set("f2ed937ff699a1d52b7e285a0008b74f6cc95abfd4bdbeb65a6fd71beb3610e5", _exports);
 return _exports;
 })();
 
-const _m98 = _modules.get("a6d8a465077446f9b9d504eb94b63dac6ddd87b859001ac81f90ab9c05695577") ?? (() => {
+const _m98 = _modules.get("2c6037214546690b8229cc78b71cf9a1c37a1ab4c9a8170cb298c48024d52ec1") ?? (() => {
 const { standardCode } = _m66;
 
 const replacements = new Map([[0x2212, "-"], [0x2010, "-"], [0x2011, "-"], [0x2012, "-"], [0x2009, " "], [0x200a, " "],
@@ -12282,6 +12326,8 @@ function winAnsiText(text, substituted) {
     let result = "";
     for (const character of text) {
         const scalar = character.codePointAt(0);
+        if (scalar === 0xad)
+            continue; // A soft hyphen is invisible on an unbroken line.
         if (standardCode(scalar) !== undefined) {
             result += character;
             continue;
@@ -12298,22 +12344,22 @@ function winAnsiText(text, substituted) {
     return result;
 }
 const _exports = Object.freeze({ winAnsiText: winAnsiText });
-_modules.set("a6d8a465077446f9b9d504eb94b63dac6ddd87b859001ac81f90ab9c05695577", _exports);
+_modules.set("2c6037214546690b8229cc78b71cf9a1c37a1ab4c9a8170cb298c48024d52ec1", _exports);
 return _exports;
 })();
 
-const _m94 = _modules.get("c85cca91c9a4cd8a4a2a5cf2d631c7fa44e56e5c01f2f4a52da16867590177fd") ?? (() => {
+const _m94 = _modules.get("b67663bf0c9c446a35cf96cfed962775ba4c595df0cc170288bc519d5a89145a") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
 
 const { pdfNumber } = _m59;
 
-const { capturePdfLimits, pdfDrawingLimits } = _m16;
+const { capturePdfLimits, pdfDrawingLimits, pdfDrawingMaxDepth } = _m16;
 
 const { parseSvgMarkup } = _m95;
 
-const { apply, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } = _m96;
+const { apply, determinant, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } = _m96;
 
 const { alpha, flatten, length, parseColor, parseStyle } = _m97;
 
@@ -12322,7 +12368,7 @@ const { winAnsiText } = _m98;
 const inherited = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width", "stroke-linecap", "stroke-linejoin",
     "stroke-dasharray", "stroke-dashoffset", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "alignment-baseline",
     "color", "visibility", "white-space"]);
-const own = ["opacity", "display", "clip-path", "mask", "filter", "marker-start", "marker-mid", "marker-end", "vector-effect", "transform"];
+const own = ["opacity", "display", "clip-path", "mask", "filter", "marker-start", "marker-mid", "marker-end", "vector-effect", "transform", "overflow"];
 const skipped = new Set(["defs", "clipPath", "mask", "marker", "pattern", "linearGradient", "radialGradient", "symbol", "script", "title", "desc",
     "metadata", "filter", "stop", "font", "font-face"]);
 const shapes = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon"]);
@@ -12399,11 +12445,14 @@ function svgToPdfDrawing(svg, options = {}, signal) {
     // Points at 96 CSS px per inch, reduced further only when the drawing would exceed the PDF drawing bounds.
     const unit = Math.min(.75, 14400 / outer.width, 14400 / outer.height);
     const elements = [];
-    function cascade(node, parent) {
+    function declarations(node) {
         const inline = attribute(node, "style");
         if (inline)
             charge(Math.ceil(inline.length / 16));
-        const declared = parseStyle(inline), values = new Map();
+        return parseStyle(inline);
+    }
+    function cascade(node, parent) {
+        const declared = declarations(node), values = new Map();
         let style = parent.style, changed = false;
         const read = (name) => declared.get(name) ?? attribute(node, name);
         for (const name of inherited) {
@@ -12425,7 +12474,10 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             return undefined;
         const size = read("font-size");
         const fontSize = size !== undefined && size !== "inherit" ? fontSizeOf(size, parent.fontSize) : parent.fontSize;
-        const transform = parseTransform(values.get("transform"));
+        const transformValue = values.get("transform");
+        if (transformValue)
+            charge(Math.ceil(transformValue.length / 16));
+        const transform = parseTransform(transformValue);
         if (!transform)
             diagnose("TRANSFORM_UNSUPPORTED", node.local);
         const opacity = alpha(values.get("opacity")) ?? 1;
@@ -12441,6 +12493,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
     function paint(value, context, opacityName, element) {
         if (value === undefined || value === "none")
             return undefined;
+        charge(Math.ceil(value.length / 16));
         let color;
         const reference = /^url\(\s*["']?#([^"')]+)["']?\s*\)\s*(.*)$/.exec(value.trim());
         if (reference) {
@@ -12479,7 +12532,10 @@ function svgToPdfDrawing(svg, options = {}, signal) {
                 charge();
                 if (typeof child === "string" || child.local !== "stop")
                     continue;
-                const declared = parseStyle(attribute(child, "style")), color = parseColor(declared.get("stop-color") ?? attribute(child, "stop-color") ?? "black");
+                const declared = declarations(child);
+                const stop = declared.get("stop-color") ?? attribute(child, "stop-color") ?? "black";
+                charge(Math.ceil(stop.length / 16));
+                const color = parseColor(stop);
                 const opacity = alpha(declared.get("stop-opacity") ?? attribute(child, "stop-opacity")) ?? 1;
                 return color && { ...color, a: color.a * opacity };
             }
@@ -12587,7 +12643,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             if (dash !== "none" && dash) {
                 const parts = dash.split(/[\s,]+/).map(part => length(part, context.fontSize, diagonal));
                 if (parts.every(part => part !== undefined && part >= 0) && parts.some(part => part > 0)) {
-                    const list = (parts.length % 2 ? [...parts, ...parts] : parts).map(part => part * scale);
+                    const list = parts.map(part => part * scale);
                     const offset = (length(context.style.get("stroke-dashoffset"), context.fontSize, diagonal) ?? 0) * scale;
                     if (list.length <= 16 && list.every(part => part <= 14400) && list.some(part => pdfNumber(part) !== "0") && Math.abs(offset) <= 1000000) {
                         path.dash = list;
@@ -12605,12 +12661,14 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             return;
         const mergeable = path.fill === undefined ||
             (path.stroke === undefined || path.stroke === path.fill) && path.fillRule === undefined && ["rect", "circle", "ellipse"].includes(node.local);
-        const det = context.matrix[0] * context.matrix[3] - context.matrix[1] * context.matrix[2];
+        const det = determinant(context.matrix);
         pushPath(target, path, mergeable ? JSON.stringify([path.fill, det < 0, path.stroke, path.strokeWidth, path.lineCap, path.lineJoin, path.dash, path.dashOffset]) : undefined);
     }
     function textRuns(node, context, target) {
         const runs = [];
         let x = 0, y = 0, current;
+        let hiddenAdvance = false;
+        const visible = (at) => at.style.get("visibility") !== "hidden" && at.style.get("visibility") !== "collapse" && at.opacity > 0;
         const walk = (element, at, first) => {
             charge();
             const list = (name, reference) => (attribute(element, name) ?? "").trim().split(/[\s,]+/).filter(Boolean)
@@ -12623,8 +12681,10 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             if (!first && positioned && !xs.length && current?.text.trim())
                 diagnose("TEXT_POSITIONS_SIMPLIFIED", element.local);
             if (positioned) {
-                if (xs.length)
+                if (xs.length) {
                     x = xs[0];
+                    hiddenAdvance = false;
+                }
                 if (ys.length)
                     y = ys[0];
                 x += dxs[0] ?? 0;
@@ -12635,8 +12695,20 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             for (const child of element.children) {
                 if (typeof child === "string") {
                     charge(1 + Math.ceil(child.length / 16));
-                    if (at.style.get("visibility") === "hidden" || at.style.get("visibility") === "collapse" || at.opacity <= 0 || !current)
+                    if (!current)
                         continue;
+                    if (!visible(at)) {
+                        hiddenAdvance ||= /\S/.test(child);
+                        continue;
+                    }
+                    if (!/\S/.test(child) && !visible(current.context))
+                        continue;
+                    if (hiddenAdvance && /\S/.test(child)) {
+                        diagnose("TEXT_POSITIONS_SIMPLIFIED", element.local);
+                        hiddenAdvance = false;
+                    }
+                    if (!visible(current.context))
+                        current.context = at;
                     const from = current.context;
                     if ((from.style !== at.style || from.fontSize !== at.fontSize || from.opacity !== at.opacity) && /\S/.test(child))
                         diagnose("TEXT_STYLE_MERGED", element.local);
@@ -12673,7 +12745,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             if ((style.get("stroke") ?? "none") !== "none")
                 diagnose("TEXT_STROKE_IGNORED", "text");
             const m = run.context.matrix, scale = scaleOf(m);
-            if (nonUniform(m))
+            if (nonUniform(m) || determinant(m) < 0)
                 diagnose("TEXT_DISTORTED", "text");
             const size = run.context.fontSize * scale;
             if (!(size > 0))
@@ -12705,6 +12777,14 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             return typeof child === "string" ? /\S/.test(child) : hasText(child);
         });
     }
+    function rectangularClip(matrix, x, y, width, height) {
+        const axisAligned = Math.abs(matrix[1]) <= 1e-9 && Math.abs(matrix[2]) <= 1e-9;
+        const axesSwapped = Math.abs(matrix[0]) <= 1e-9 && Math.abs(matrix[3]) <= 1e-9;
+        if (!axisAligned && !axesSwapped)
+            return undefined;
+        const [x1, y1] = apply(matrix, x, y), [x2, y2] = apply(matrix, x + width, y + height);
+        return { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.max(Math.abs(x2 - x1), 1e-3), height: Math.max(Math.abs(y2 - y1), 1e-3) };
+    }
     function clipFor(value, context, element) {
         if (value === undefined || value === "none")
             return undefined;
@@ -12722,19 +12802,17 @@ function svgToPdfDrawing(svg, options = {}, signal) {
                 rect = child;
             }
         const m = multiply(context.matrix, parseTransform(clip?.attributes.get("transform")) ?? identity);
-        if (!rect || clip.attributes.get("clipPathUnits") === "objectBoundingBox" || Math.abs(m[1]) > 1e-9 || Math.abs(m[2]) > 1e-9) {
+        if (!rect || clip.attributes.get("clipPathUnits") === "objectBoundingBox") {
             diagnose("CLIP_IGNORED", element);
-            return null;
+            return undefined;
         }
         const r = multiply(m, parseTransform(rect.attributes.get("transform")) ?? identity);
-        if (Math.abs(r[1]) > 1e-9 || Math.abs(r[2]) > 1e-9) {
-            diagnose("CLIP_IGNORED", element);
-            return null;
-        }
         const a = (name, reference) => length(rect.attributes.get(name), context.fontSize, reference) ?? 0;
         const x = a("x", context.userWidth), y = a("y", context.userHeight);
-        const [x1, y1] = apply(r, x, y), [x2, y2] = apply(r, x + a("width", context.userWidth), y + a("height", context.userHeight));
-        return { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.max(Math.abs(x2 - x1), 1e-3), height: Math.max(Math.abs(y2 - y1), 1e-3) };
+        const shape = rectangularClip(r, x, y, a("width", context.userWidth), a("height", context.userHeight));
+        if (!shape)
+            diagnose("CLIP_IGNORED", element);
+        return shape;
     }
     const active = new Set();
     function render(node, parent, target, depth, useSize) {
@@ -12765,20 +12843,40 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             diagnose("MASK_IGNORED", node.local);
         if (values.get("filter") && values.get("filter") !== "none")
             diagnose("FILTER_IGNORED", node.local);
+        let viewportClip;
         if ((node.local === "svg" || node.local === "symbol") && node !== root) {
             const nested = viewport(node, context.fontSize, context.userWidth, context.userHeight, true, useSize);
             if (!(nested.width > 0 && nested.height > 0))
                 return;
             const x = length(attribute(node, "x"), context.fontSize, context.userWidth) ?? 0, y = length(attribute(node, "y"), context.fontSize, context.userHeight) ?? 0;
-            context = { ...context, userWidth: nested.userWidth, userHeight: nested.userHeight, matrix: multiply(context.matrix, multiply([1, 0, 0, 1, x, y], nested.matrix)) };
+            const placed = multiply(context.matrix, [1, 0, 0, 1, x, y]);
+            if (values.get("overflow") !== "visible") {
+                viewportClip = rectangularClip(placed, 0, 0, nested.width, nested.height);
+                if (!viewportClip)
+                    diagnose("CLIP_IGNORED", node.local);
+            }
+            context = { ...context, userWidth: nested.userWidth, userHeight: nested.userHeight, matrix: multiply(placed, nested.matrix) };
         }
-        const clip = clipFor(values.get("clip-path"), context, node.local);
-        let output = target;
+        let clip = clipFor(values.get("clip-path"), context, node.local);
+        if (clip && viewportClip) {
+            const x = Math.max(clip.x, viewportClip.x), y = Math.max(clip.y, viewportClip.y);
+            const width = Math.min(clip.x + clip.width, viewportClip.x + viewportClip.width) - x;
+            const height = Math.min(clip.y + clip.height, viewportClip.y + viewportClip.height) - y;
+            if (width <= 0 || height <= 0)
+                return;
+            clip = { x, y, width, height };
+        }
+        else
+            clip ??= viewportClip;
         if (clip) {
-            const children = [];
-            addElement(target, { kind: "group", clip, elements: children });
-            output = children;
+            if (context.clipDepth + 1 >= pdfDrawingMaxDepth) {
+                diagnose("CLIP_DEPTH_IGNORED", node.local);
+                clip = undefined;
+            }
+            else
+                context = { ...context, clipDepth: context.clipDepth + 1 };
         }
+        const output = clip ? [] : target;
         const visible = context.style.get("visibility") !== "hidden" && context.style.get("visibility") !== "collapse";
         if (shapes.has(node.local)) {
             if (visible)
@@ -12823,22 +12921,22 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         }
         else
             diagnose("ELEMENT_SKIPPED", node.local);
-        if (clip && !output.length) {
-            target.pop();
-            elementCount--;
-        }
+        if (clip && output.length)
+            addElement(target, { kind: "group", clip, elements: output });
     }
     render(root, { matrix: [unit * outer.matrix[0], 0, 0, unit * outer.matrix[3], unit * outer.matrix[4], unit * outer.matrix[5]],
-        userWidth: outer.userWidth, userHeight: outer.userHeight, style: initial, fontSize: 16, opacity: 1 }, elements, 0);
+        userWidth: outer.userWidth, userHeight: outer.userHeight, clipDepth: 0, style: initial, fontSize: 16, opacity: 1 }, elements, 0);
     return { version: 1, width: Math.min(14400, outer.width * unit), height: Math.min(14400, outer.height * unit), elements, standardFonts: true };
 }
 const _exports = Object.freeze({ svgToPdfDrawing: svgToPdfDrawing });
-_modules.set("c85cca91c9a4cd8a4a2a5cf2d631c7fa44e56e5c01f2f4a52da16867590177fd", _exports);
+_modules.set("b67663bf0c9c446a35cf96cfed962775ba4c595df0cc170288bc519d5a89145a", _exports);
 return _exports;
 })();
 
-const _m99 = _modules.get("1cb4b7ed8cf637ea454a7622f0d0dc7f4ab8311b2c0452f5713dabc990b6f3ed") ?? (() => {
+const _m99 = _modules.get("2372618244e28d08a7a83e22c382606b2618dac5556cfb8de3c32559bb85cb6d") ?? (() => {
 const { ExportCell } = _m5;
+
+const { NumberFormats } = _m32;
 
 const { ExportBudget } = _m9;
 
@@ -12893,7 +12991,7 @@ function chartTable(chart, layout = "auto", limits) {
         throw new TypeError("Chart layout must be auto, wide or long.");
     const wide = layout !== "long" && canWiden(chart);
     if (layout === "wide" && !wide)
-        throw new TypeError("A wide chart sheet needs unique x values in every series and consistent x captions.");
+        throw new TypeError("A wide chart sheet needs unique x values in every series, consistent x captions, and no missing numeric or date x values.");
     const budget = new ExportBudget(limits);
     const headingRows = chart.title ? 2 : 1;
     function checkRows(count) {
@@ -12905,7 +13003,8 @@ function chartTable(chart, layout = "auto", limits) {
         budget.check("maxCells", (rows + headingRows) * columns);
     }
     const x = xColumn(chart), hasXCaption = chart.series.some(series => series.points.some(point => point.xCaption !== undefined));
-    const value = (point, format, column) => point?.y === null || point === undefined ? null : format !== undefined && format !== column ? new ExportCell(point.y, { presentation: { numberFormat: format } }) : point.y;
+    const value = (point, format, column) => point?.y === null || point === undefined ? null :
+        format !== undefined && format !== column ? new ExportCell(point.y, { presentation: { numberFormat: format || NumberFormats.General } }) : point.y;
     if (!wide) {
         const yFormat = chart.yFormat, hasCaption = chart.series.some(series => series.points.some(point => point.caption !== undefined));
         const units = new Set(chart.series.filter(series => series.points.length > 0).map(series => (series.unit ?? chart.yUnit) || undefined));
@@ -12974,11 +13073,11 @@ function chartTable(chart, layout = "auto", limits) {
     return { columns, rows: rows() };
 }
 const _exports = Object.freeze({ chartTable: chartTable });
-_modules.set("1cb4b7ed8cf637ea454a7622f0d0dc7f4ab8311b2c0452f5713dabc990b6f3ed", _exports);
+_modules.set("2372618244e28d08a7a83e22c382606b2618dac5556cfb8de3c32559bb85cb6d", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("f0f92d7745009a8984326740d41814637a7232b75383d1cbdb5d3ba3b9fdc4fa") ?? (() => {
+const _m0 = _modules.get("8dd181785698d274a32ebd6e17e27c3e14651bf74872bd87a7964ac37148a7d9") ?? (() => {
 const { BlobByteSink, checkAbort } = _m1;
 
 const { captureFields } = _m10;
@@ -13069,7 +13168,7 @@ async function exportChartForgeX(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ PdfFont: _m62.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
-_modules.set("f0f92d7745009a8984326740d41814637a7232b75383d1cbdb5d3ba3b9fdc4fa", _exports);
+_modules.set("8dd181785698d274a32ebd6e17e27c3e14651bf74872bd87a7964ac37148a7d9", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

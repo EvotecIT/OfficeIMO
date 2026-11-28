@@ -2,7 +2,7 @@ import { NotSupportedError, OfficeIMOError } from "../core/errors.js";
 import { checkAbort, pause, taskYieldDue } from "../core/iteration.js";
 import type { PdfDrawing, PdfDrawingElement, PdfDrawingPath, PdfDrawingText, PdfDrawingClip, PdfDrawingFont } from "./drawing-types.js";
 import type { PdfFontResource, PdfFontResources } from "./font-resources.js";
-import { color, positive } from "./settings.js";
+import { color, pdfDrawingMaxDepth, positive } from "./settings.js";
 import type { PdfSettings } from "./settings.js";
 import { pdfNumber as n } from "./objects.js";
 import type { PdfPathCommand } from "./document-types.js";
@@ -121,7 +121,7 @@ function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDra
   }
   function children(input: readonly PdfDrawingElement[], depth: number): readonly Plan[] {
     if (!Array.isArray(input)) throw new TypeError("Drawing elements must be an array.");
-    if (depth > 32 && input.length) throw new RangeError("Drawing groups support at most 32 element levels.");
+    if (depth > pdfDrawingMaxDepth && input.length) throw new RangeError("Drawing groups support at most " + pdfDrawingMaxDepth + " element levels.");
     if (elements + input.length > settings.limits.maxDrawingElements) throw new OfficeIMOError("RESOURCE_LIMIT", "maxDrawingElements exceeded.");
     checkAbort(settings.options.signal);
     const snapshot = input.slice(), output: Plan[] = [];

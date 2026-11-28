@@ -9,6 +9,7 @@ export function winAnsiText(text: string, substituted: () => void): string {
   let result = "";
   for (const character of text) {
     const scalar = character.codePointAt(0)!;
+    if (scalar === 0xad) continue; // A soft hyphen is invisible on an unbroken line.
     if (standardCode(scalar) !== undefined) { result += character; continue; }
     if (scalar === 10 || scalar === 13 || scalar === 9) { result += character; continue; }
     const replacement = replacements.get(scalar);

@@ -82,6 +82,10 @@ test("long sheets preserve repeated missing categories, per-series units and con
   await assert.rejects(exportChartForgeX(input, "xlsx", { layout: "wide" }), /unique x values/);
   const conflictOnly = { ...input, series: [{ ...series[0], points: series[0].points.slice(2) }, series[1]] };
   await assert.rejects(exportChartForgeX(conflictOnly, "xlsx", { layout: "wide" }), /consistent x captions/);
+  const general = { ...conflictOnly, y: { ...conflictOnly.y, format: "0.00" },
+    series: [{ ...conflictOnly.series[0], format: "" }, conflictOnly.series[1]] };
+  const generalCells = (await sheet(await exportChartForgeX(general, "xlsx"))).cells;
+  assert.deepEqual([generalCells.get("E3").value, generalCells.get("E3").format, generalCells.get("E4").format], [4, undefined, "0.00"]);
   const singleUnit = await sheet(await exportChartForgeX({ ...input, series: [series[0]] }, "xlsx"));
   assert.equal(singleUnit.cells.get("E2").value, "Duration (s)");
   assert.equal(singleUnit.cells.has("F2"), false);
@@ -141,6 +145,11 @@ test("path data, transforms and markup edge cases parse like SVG renderers", () 
   assert.deepEqual([arc.commands.at(-1).x, arc.commands.at(-1).y], [.75, .75]);
   const [truncated] = draw(`<path d="M10 10 L20 20 Z l5 0 D0 0" stroke="black"/>`);
   assert.deepEqual(truncated.commands.slice(-2), [{ op: "move", x: 7.5, y: 7.5 }, { op: "line", x: 11.25, y: 7.5 }]);
+  for (const d of ["M0 0 L10 10 L,20 20 ?", "M0 0 L10 10,,20 20", "M0 0 L10 10,"]) {
+    const markup = `<svg width="40" height="40"><path d="${d}" stroke="black"/></svg>`;
+    assert.deepEqual(chartForgeXDrawing(markup).elements[0].commands, [{ op: "move", x: 0, y: 0 }, { op: "line", x: 7.5, y: 7.5 }]);
+    assert.throws(() => chartForgeXDrawing(markup, { unsupported: "reject" }), /PATH_DATA_TRUNCATED/);
+  }
   const [scaled] = draw(`<g transform="matrix(2 0 0 2 10 0) scale(.5)"><rect x="0" y="0" width="10" height="10" rx="2" fill="#000"/></g>`);
   assert.deepEqual(scaled.commands[0], { op: "move", x: 9, y: 0 });
   assert.equal(scaled.commands.filter(c => c.op === "cubic").length, 4);
@@ -164,12 +173,13 @@ test("SVG conversion preserves symbol viewports, resolved paint and painter orde
     <text x="0" y="70">A<tspan x="20" font-weight="bold">B</tspan>C</text>
   </svg>`, { onDiagnostic: d => diagnostics.push(d.code) });
   assert.equal(result.elements.length, 7);
-  assert.deepEqual(result.elements[0].commands[2], { op: "line", x: 30, y: 15 });
+  assert.deepEqual(result.elements[0].clip, { x: 15, y: 0, width: 15, height: 15 });
+  assert.deepEqual(result.elements[0].elements[0].commands[2], { op: "line", x: 30, y: 15 });
   assert.deepEqual(result.elements.slice(1, 3).map(path => [path.commands[0].x, path.fill, path.stroke]),
     [[3.75, "FFFFFF", "000000"], [11.25, "FFFFFF", "000000"]]);
   assert.equal(result.elements[3].fill, "FF8080");
   assert.equal(result.elements[4].text, "AB");
-  assert.deepEqual(diagnostics, ["OPACITY_FLATTENED", "TEXT_STYLE_MERGED"]);
+  assert.deepEqual(diagnostics, ["OPACITY_FLATTENED", "TEXT_POSITIONS_SIMPLIFIED", "TEXT_STYLE_MERGED"]);
 });
 
 test("SVG percentages use the active viewBox for geometry, clips and labels", () => {
@@ -181,11 +191,35 @@ test("SVG percentages use the active viewBox for geometry, clips and labels", ()
       <text x="50%" y="50%">Label</text>
     </svg>
   </svg>`);
-  const [group, circle, label] = drawing.elements;
+  const [group, circle, nested] = drawing.elements;
   assert.deepEqual(group.clip, { x: 0, y: 0, width: 75, height: 37.5 });
   assert.deepEqual(group.elements[0].commands[2], { op: "line", x: 75, y: 37.5 });
   assert.ok(Math.abs(circle.commands[0].x - (37.5 + Math.hypot(100, 50) / Math.SQRT2 * .15)) < 1e-9);
-  assert.deepEqual([label.x, label.y], [112.5, 56.25]);
+  assert.deepEqual(nested.clip, { x: 75, y: 37.5, width: 75, height: 37.5 });
+  assert.deepEqual([nested.elements[0].x, nested.elements[0].y], [112.5, 56.25]);
+});
+
+test("SVG text keeps visible segments and diagnoses advances and reflections it cannot paint", () => {
+  const diagnostics = [];
+  const drawing = chartForgeXDrawing(`<svg width="100" height="100">
+    <text y="20" visibility="hidden"><tspan visibility="visible">Total</tspan></text>
+    <text y="40">A<tspan x="25" visibility="hidden">B</tspan>C</text>
+    <text y="50" style="transform:rotate(.25turn)">co\u00adoperate</text>
+    <text y="60" transform="scale(-1,1)">Reflected</text>
+  </svg>`, { onDiagnostic: diagnostic => diagnostics.push(diagnostic.code) });
+  assert.deepEqual(drawing.elements.map(element => element.text), ["Total", "A", "C", "cooperate", "Reflected"]);
+  assert.equal(drawing.elements[3].rotation, 90);
+  assert.deepEqual(diagnostics, ["TEXT_POSITIONS_SIMPLIFIED", "TEXT_DISTORTED"]);
+});
+
+test("unrepresentable SVG paint is diagnosed and valid odd dash patterns are preserved", () => {
+  const diagnostics = [];
+  const drawing = chartForgeXDrawing(`<svg width="40" height="40">
+    <rect fill="oklab(0.5 1e103 0)" width="10" height="10"/>
+    <line x2="10" stroke="black" stroke-dasharray="1 2 3 4 5 6 7 8 9"/>
+  </svg>`, { onDiagnostic: diagnostic => diagnostics.push(diagnostic.code) });
+  assert.deepEqual(diagnostics, ["COLOR_UNSUPPORTED"]);
+  assert.deepEqual(drawing.elements.map(element => element.dash), [[.75, 1.5, 2.25, 3, 3.75, 4.5, 5.25, 6, 6.75]]);
 });
 
 test("SVG conversion applies drawing ceilings during reference expansion", async () => {
@@ -196,11 +230,32 @@ test("SVG conversion applies drawing ceilings during reference expansion", async
   await assert.rejects(exportChartForgeX(input, "pdf", { pdf: { limits: { maxVectorCommands: 6 } } }),
     { code: "RESOURCE_LIMIT", message: /maxVectorCommands/ });
   assert.equal(chartForgeXDrawing(marks, { limits: { maxDrawingElements: 1, maxVectorCommands: 12 } }).elements.length, 1);
+  const emptyClip = `<svg width="40" height="40"><rect width="10" height="10"/>
+    <defs><clipPath id="clip"><rect width="10" height="10"/></clipPath></defs><g clip-path="url(#clip)"/>
+  </svg>`;
+  assert.equal(chartForgeXDrawing(emptyClip, { limits: { maxDrawingElements: 1 } }).elements.length, 1);
+  const repeatedGradient = `<svg width="40" height="40">
+    <defs><linearGradient id="paint"><stop style="stop-color:red;${" ".repeat(18000)}"/></linearGradient></defs>
+    ${'<rect width="1" height="1" fill="url(#paint)"/>'.repeat(6)}
+  </svg>`;
+  assert.throws(() => chartForgeXDrawing(repeatedGradient, { limits: { maxDrawingElements: 12, maxVectorCommands: 30 } }),
+    { code: "RESOURCE_LIMIT", message: /conversion work limit/ });
 
   const refs = Array.from({ length: 12 }, (_, i) => `<g id="r${i + 1}"><use href="#r${i}"/><use href="#r${i}"/></g>`).join("");
   const emptyExpansion = `<svg width="40" height="40"><defs><g id="r0"/>${refs}</defs><use href="#r12"/></svg>`;
   assert.throws(() => chartForgeXDrawing(emptyExpansion, { limits: { maxDrawingElements: 1, maxVectorCommands: 12 } }),
     { code: "RESOURCE_LIMIT", message: /conversion work limit/ });
+});
+
+test("deep SVG clips produce a drawing that fits the PDF writer's group limit", async () => {
+  const svg = `<svg width="40" height="40"><defs><clipPath id="clip"><rect width="10" height="10"/></clipPath></defs>
+    ${'<g clip-path="url(#clip)">'.repeat(35)}<rect width="10" height="10"/>${"</g>".repeat(35)}</svg>`;
+  const diagnostics = [];
+  const pdf = await inspectPdf(await exportChartForgeX(capture(weekly, undefined, { svg }), "pdf", {
+    onDiagnostic: diagnostic => diagnostics.push(diagnostic.code)
+  }));
+  assert.match(pdf.pages[0].content, /7\.5 7\.5 re W n/);
+  assert.deepEqual(diagnostics, ["CLIP_DEPTH_IGNORED"]);
 });
 
 test("a ChartForgeX PDF carries the title, description and the chart as vector paths and text", async () => {

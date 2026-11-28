@@ -27,6 +27,8 @@ export const pdfLimitFields = ["maxRows", "maxCells", "maxTextCharacters", "maxO
 /** @internal Default ceilings shared by the drawing writer and its producers. */
 export const pdfDrawingLimits: Readonly<Required<Pick<PdfLimits, "maxVectorCommands" | "maxDrawingElements">>> =
   Object.freeze({ maxVectorCommands: 100000, maxDrawingElements: 100000 });
+/** @internal Maximum number of retained drawing levels including the leaf. */
+export const pdfDrawingMaxDepth = 32;
 
 /** @internal Capture supported structural properties once, including class-based options with prototype accessors. */
 export function capturePdfOptions<T extends object>(input: T): T {

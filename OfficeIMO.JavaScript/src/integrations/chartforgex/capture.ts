@@ -58,12 +58,13 @@ export function prepareChart(input: ChartForgeXCapture, maxPoints = 1048575): Pr
   const series = Array.from(capture.series as unknown[], (entry, index): PreparedSeries => {
     const value = record(entry, "series[" + index + "]"), points = value.points;
     if (!Array.isArray(points)) throw new TypeError("Chart capture series[" + index + "].points must be an array.");
-    if ((count += points.length) > maxPoints) throw new RangeError("Chart capture has more than " + maxPoints + " points.");
+    const pointCount = points.length;
+    if ((count += pointCount) > maxPoints) throw new RangeError("Chart capture has more than " + maxPoints + " points.");
     return {
       id: text(value.id, "series[" + index + "].id", true)!, name: text(value.name, "series[" + index + "].name", true)!,
       unit: text(value.unit, "series unit"), format: text(value.format, "series format"),
-      points: Array.from(points as unknown[], (raw, point): PreparedPoint => {
-        const item = record(raw, "point"), where = "series[" + index + "].points[" + point + "]";
+      points: Array.from({ length: pointCount }, (_, point): PreparedPoint => {
+        const item = record(points[point], "point"), where = "series[" + index + "].points[" + point + "]";
         const y = item.y;
         if (y !== null && y !== undefined && (typeof y !== "number" || !Number.isFinite(y))) throw new TypeError(where + ".y must be a finite number or null.");
         let x: Date | number | string | null = null, key: number | string | null = null;

@@ -9,7 +9,8 @@ export function multiply(m: Matrix, n: Matrix): Matrix {
     m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
 }
 export function apply(m: Matrix, x: number, y: number): [number, number] { return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
-export function scaleOf(m: Matrix): number { return Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])); }
+export function determinant(m: Matrix): number { return m[0] * m[3] - m[1] * m[2]; }
+export function scaleOf(m: Matrix): number { return Math.sqrt(Math.abs(determinant(m))); }
 
 const numberPattern = /[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/g;
 export function numbers(text: string): number[] { return (text.match(numberPattern) ?? []).map(Number); }
@@ -22,7 +23,23 @@ export function parseTransform(text: string | undefined): Matrix | undefined {
   while (rest) {
     const match = item.exec(rest);
     if (!match) return undefined;
-    const args = numbers(match[2]!.replace(/(deg|px)\b/g, "")), name = match[1]!;
+    const name = match[1]!, input = match[2]!.trim(), args: number[] = [];
+    const unitPattern = /([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)([a-z%]*)/gi;
+    let end = 0;
+    for (const arg of input.matchAll(unitPattern)) {
+      const separator = input.slice(end, arg.index);
+      if (!/^\s*,?\s*$/.test(separator) || !args.length && separator) return undefined;
+      const unit = arg[2]!.toLowerCase(), value = Number(arg[1]);
+      const angle = !args.length && (name === "rotate" || name === "skewX" || name === "skewY");
+      if (!unit || (unit === "px" && name === "translate")) args.push(value);
+      else if (angle && unit === "deg") args.push(value);
+      else if (angle && unit === "rad") args.push(value * 180 / Math.PI);
+      else if (angle && unit === "grad") args.push(value * .9);
+      else if (angle && unit === "turn") args.push(value * 360);
+      else return undefined;
+      end = arg.index + arg[0].length;
+    }
+    if (end !== input.length) return undefined;
     let next: Matrix;
     if (name === "matrix" && args.length === 6) next = args as unknown as Matrix;
     else if (name === "translate" && (args.length === 1 || args.length === 2)) next = [1, 0, 0, 1, args[0]!, args[1] ?? 0];
@@ -72,10 +89,23 @@ export function parsePathData(d: string): { readonly commands: UserCommand[]; re
   const out: UserCommand[] = [], tokens = /([MmLlHhVvCcSsQqTtAaZz])|([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)|([\s,]+)|(.)/g;
   const list: string[] = [];
   let malformed = false;
+  let comma = false;
   for (const match of d.matchAll(tokens)) {
-    if (match[4] !== undefined) { malformed = true; break; }
+    if (match[4] !== undefined || comma && match[1] !== undefined) { malformed = true; break; }
+    const separator = match[3];
+    if (separator?.includes(",")) {
+      const previous = list.at(-1);
+      if (previous === undefined || /^[A-Za-z]$/.test(previous) || separator.indexOf(",") !== separator.lastIndexOf(",")) {
+        malformed = true;
+        break;
+      }
+      comma = true;
+      continue;
+    }
     if (match[1] !== undefined || match[2] !== undefined) list.push(match[1] ?? match[2]!);
+    comma = false;
   }
+  malformed ||= comma;
   let i = 0, x = 0, y = 0, startX = 0, startY = 0, command = "", lastControl: [number, number] | undefined, lastQuad: [number, number] | undefined;
   let open = false;
   const isCommand = (value: string | undefined): boolean => value !== undefined && /^[A-Za-z]$/.test(value);
