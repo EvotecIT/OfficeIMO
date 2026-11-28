@@ -881,12 +881,12 @@ public partial class WordRtfConverterTests {
         table.Rows[1].Cells[2].VerticalAlignment = WordTableVerticalAlignment.Bottom;
         table.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("E6F2FF");
         table.Rows[0].Cells[0].ShadingPattern = WordShadingPattern.Percent37;
-        table.Rows[0].Cells[0]._tableCellProperties!.Shading!.Color = "00AA55";
+        table.Rows[0].Cells[0]._tableCell.TableCellProperties!.Shading!.Color = "00AA55";
         if (themeBacked) {
             A.ColorScheme scheme = word._wordprocessingDocument.MainDocumentPart!.ThemePart!.Theme.ThemeElements!.ColorScheme!;
             scheme.Accent1Color = new A.Accent1Color(new A.RgbColorModelHex { Val = "E6F2FF" });
             scheme.Accent2Color = new A.Accent2Color(new A.RgbColorModelHex { Val = "00AA55" });
-            Shading shading = table.Rows[0].Cells[0]._tableCellProperties!.Shading!;
+            Shading shading = table.Rows[0].Cells[0]._tableCell.TableCellProperties!.Shading!;
             shading.Fill = "112233";
             shading.Color = "445566";
             shading.ThemeFill = ThemeColorValues.Accent1;
@@ -996,7 +996,7 @@ public partial class WordRtfConverterTests {
         Assert.True(roundTripTable.Rows[0].Cells[0].FitText);
         Assert.Equal(WordTableVerticalAlignment.Bottom, roundTripTable.Rows[1].Cells[2].VerticalAlignment);
         Assert.Equal(OfficeColor.Parse("E6F2FF"), roundTripTable.Rows[0].Cells[0].ShadingFillColor);
-        Assert.Equal("00AA55", roundTripTable.Rows[0].Cells[0]._tableCellProperties?.Shading?.Color?.Value);
+        Assert.Equal("00AA55", roundTripTable.Rows[0].Cells[0]._tableCell.TableCellProperties?.Shading?.Color?.Value);
         Assert.Equal(WordShadingPattern.Percent37, roundTripTable.Rows[0].Cells[0].ShadingPattern);
         Assert.Equal((short?)120, checked((short?)(roundTripTable.Rows[0].Cells[0].MarginTop?.ToTwips())));
         Assert.Equal((short?)180, checked((short?)(roundTripTable.Rows[0].Cells[0].MarginLeft?.ToTwips())));

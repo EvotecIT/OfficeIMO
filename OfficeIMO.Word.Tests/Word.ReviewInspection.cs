@@ -939,7 +939,7 @@ namespace OfficeIMO.Tests {
 
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.AddTableCellProperties();
-            cell._tableCellProperties!.Append(new TableCellPropertiesChange(
+            cell._tableCell.TableCellProperties!.Append(new TableCellPropertiesChange(
                 new PreviousTableCellProperties(new TableCellWidth { Width = "1200", Type = TableWidthUnitValues.Dxa })) {
                 Id = "8105",
                 Author = author,

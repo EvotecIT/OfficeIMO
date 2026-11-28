@@ -8630,7 +8630,7 @@ namespace OfficeIMO.Tests {
                     table.Rows[0].Cells[0].AddParagraph("Merged", removeExistingParagraphs: true);
                     table.Rows[1].Cells[0].AddParagraph(string.Empty, removeExistingParagraphs: true);
                     table.Rows[0].Cells[0].MergeVertically(1);
-                    table.Rows[1].Cells[0]._tableCellProperties!.VerticalMerge!.Val = null;
+                    table.Rows[1].Cells[0]._tableCell.TableCellProperties!.VerticalMerge!.Val = null;
 
                     document.Save(docPath);
                 }

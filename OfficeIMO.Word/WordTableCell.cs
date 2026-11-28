@@ -18,8 +18,6 @@ namespace OfficeIMO.Word {
 
         internal TableCell _tableCell;
         internal OfficeXmlNode CellNode => OfficeXmlNode.FromSdk(_tableCell);
-        // Read live so wrappers never hold a stale tcPr and reads never create one.
-        internal TableCellProperties? _tableCellProperties => _tableCell.TableCellProperties;
 
         /// <summary>
         /// Gets all <see cref="WordParagraph"/> instances contained in the cell.

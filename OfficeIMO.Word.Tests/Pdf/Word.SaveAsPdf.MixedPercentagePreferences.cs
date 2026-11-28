@@ -31,7 +31,7 @@ public partial class Word {
                 cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(5.4D); cell.MarginRight = global::OfficeIMO.OfficeLength.Points(5.4D);
                 cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
                 bool percentage = (row == column) == percentageFirst;
-                cell._tableCellProperties!.TableCellWidth = new W.TableCellWidth {
+                cell._tableCell.TableCellProperties!.TableCellWidth = new W.TableCellWidth {
                     Type = percentage ? W.TableWidthUnitValues.Pct : W.TableWidthUnitValues.Dxa,
                     Width = percentage ? "2500" : (absolutePoints * 20).ToString()
                 };

@@ -22,7 +22,7 @@ public partial class Word {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Paragraphs[0].Text = column == 0 ? "SA" : phrase ? "SB SB" : "SB";
             ConfigurePartialColumnParagraph(cell.Paragraphs[0]);
-            cell._tableCellProperties!.TableCellWidth = new W.TableCellWidth {
+            cell._tableCell.TableCellProperties!.TableCellWidth = new W.TableCellWidth {
                 Type = W.TableWidthUnitValues.Pct, Width = column == 0 ? "3750" : "1250"
             };
         }

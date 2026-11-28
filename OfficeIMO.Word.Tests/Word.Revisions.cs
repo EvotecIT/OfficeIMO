@@ -949,9 +949,9 @@ namespace OfficeIMO.Tests {
 
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.AddTableCellProperties();
-            cell._tableCellProperties!.RemoveAllChildren<TableCellWidth>();
-            cell._tableCellProperties!.Append(new TableCellWidth { Width = "1800", Type = TableWidthUnitValues.Dxa });
-            cell._tableCellProperties.Append(new TableCellPropertiesChange(
+            cell._tableCell.TableCellProperties!.RemoveAllChildren<TableCellWidth>();
+            cell._tableCell.TableCellProperties!.Append(new TableCellWidth { Width = "1800", Type = TableWidthUnitValues.Dxa });
+            cell._tableCell.TableCellProperties.Append(new TableCellPropertiesChange(
                 new PreviousTableCellProperties(new TableCellWidth { Width = "1200", Type = TableWidthUnitValues.Dxa })) {
                 Id = "8205",
                 Author = author,

@@ -177,7 +177,7 @@ public partial class Word {
             cell.Paragraphs[0].Text = column == 0 ? "L" : "R";
             if (cellOverride) {
                 W.BorderValues overrideValue = borderSize == 0 ? W.BorderValues.Nil : W.BorderValues.Single;
-                cell._tableCellProperties!.TableCellBorders = column == 0
+                cell._tableCell.TableCellProperties!.TableCellBorders = column == 0
                     ? new W.TableCellBorders(new W.LeftBorder { Val = overrideValue, Size = (uint)borderSize })
                     : new W.TableCellBorders(new W.RightBorder { Val = overrideValue, Size = (uint)borderSize });
             }

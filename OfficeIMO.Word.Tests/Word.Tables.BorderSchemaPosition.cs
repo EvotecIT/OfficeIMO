@@ -56,7 +56,7 @@ public partial class Word {
         WordTableCell cell = table.Rows[0].Cells[0];
         cell.AddTableCellProperties();
         string w = $"xmlns:w=\"{TableExtensionWordNamespace}\"";
-        OpenXmlUnknownElement cellExtension = AddTableExtension(cell._tableCellProperties!,
+        OpenXmlUnknownElement cellExtension = AddTableExtension(cell._tableCell.TableCellProperties!,
             $"<w:tcBorders {w}><w:left w:val=\"double\" w:sz=\"24\" w:color=\"FF0000\"/></w:tcBorders>");
         OpenXmlUnknownElement tableExtension = AddTableExtension(table._tableProperties!,
             $"<w:tblBorders {w}><w:top w:val=\"double\" w:sz=\"24\"/></w:tblBorders>" +
@@ -78,7 +78,7 @@ public partial class Word {
         details.SetCustomBorders(topStyle: WordBorderStyle.Dotted);
         details.MarginDefaultTop = OfficeIMO.OfficeLength.Points(5);
         details.ShadingFillColor = OfficeIMO.OfficeColor.Parse("#0000FF");
-        Assert.Equal(BorderValues.Single, cell._tableCellProperties!.TableCellBorders!.LeftBorder!.Val!.Value);
+        Assert.Equal(BorderValues.Single, cell._tableCell.TableCellProperties!.TableCellBorders!.LeftBorder!.Val!.Value);
         Assert.Equal(BorderValues.Dotted, table._tableProperties!.TableBorders!.TopBorder!.Val!.Value);
         Assert.Equal("100", table._tableProperties.TableCellMarginDefault!.TopMargin!.Width!.Value);
         Assert.Equal("0000FF", table._tableProperties.GetFirstChild<Shading>()!.Fill!.Value);
@@ -88,7 +88,7 @@ public partial class Word {
         // Applying the table's borders copies only its own top border to the cell.
         details.ApplyBordersToAllCells();
         Assert.Equal(WordBorderStyle.Dotted, cell.Borders.TopStyle);
-        Assert.Null(cell._tableCellProperties.TableCellBorders.BottomBorder);
+        Assert.Null(cell._tableCell.TableCellProperties.TableCellBorders.BottomBorder);
     }
 
     [Fact]
@@ -147,11 +147,11 @@ public partial class Word {
 
         Assert.ThrowsAny<ArgumentException>(() => cell.Borders.LeftStyle = (WordBorderStyle)(-1));
         Assert.ThrowsAny<ArgumentException>(() => cell.Borders.LeftSize = OfficeIMO.OfficeLength.Points(-1));
-        Assert.Null(cell._tableCellProperties?.TableCellBorders);
+        Assert.Null(cell._tableCell.TableCellProperties?.TableCellBorders);
 
         // Both a w:left and a w:start can be set; w:left comes first, as Word writes it.
         cell.Borders.StartStyle = WordBorderStyle.Single;
         cell.Borders.LeftStyle = WordBorderStyle.Dotted;
-        Assert.Equal(new[] { "left", "start" }, cell._tableCellProperties!.TableCellBorders!.ChildElements.Select(edge => edge.LocalName));
+        Assert.Equal(new[] { "left", "start" }, cell._tableCell.TableCellProperties!.TableCellBorders!.ChildElements.Select(edge => edge.LocalName));
     }
 }

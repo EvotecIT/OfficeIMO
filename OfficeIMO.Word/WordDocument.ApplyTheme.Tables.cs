@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -12,8 +13,10 @@ public partial class WordDocument {
         Table? table = row?.Ancestors<Table>().FirstOrDefault();
         if (row == null || table == null) return false;
         TableHeader? declared = row.TableRowProperties?.GetFirstChild<TableHeader>();
-        if (declared != null && WordTableRow.ReadOnOff(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(declared))) return true;
-        if (!ReferenceEquals(WordTableContent.Rows(table).FirstOrDefault(), row) || !WordTable.HasFirstRowFormatting(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(table))) return false;
+        if (declared != null && WordTableRow.ReadOnOff(OfficeXmlNode.FromSdk(declared))) return true;
+        OfficeXmlNode tableNode = OfficeXmlNode.FromSdk(table);
+        object? firstRow = WordTableXml.Rows(tableNode).FirstOrDefault(static node => node.SdkElement is TableRow).SdkElement;
+        if (!ReferenceEquals(firstRow, row) || !WordTable.HasFirstRowFormatting(tableNode)) return false;
         // Native first-row look defaults select style regions; they do not declare a header by themselves.
         OpenXmlPartRootElement? root = table.Ancestors<OpenXmlPartRootElement>().LastOrDefault();
         Styles? styles = (root?.OpenXmlPart?.OpenXmlPackage as WordprocessingDocument)?.MainDocumentPart?.StyleDefinitionsPart?.Styles;
@@ -32,8 +35,9 @@ public partial class WordDocument {
         properties.Shading = new Shading { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "FFFFFF" };
         TableStyleProperties header = appearance.Elements<TableStyleProperties>().Single(part => part.Type?.Value == TableStyleOverrideValues.FirstRow);
         int bodyIndex = 0;
-        foreach (TableRow row in WordTableContent.Rows(table)) {
-            TableCell[] cells = WordTableContent.Cells(row).ToArray();
+        foreach (OfficeXmlNode row in WordTableXml.Rows(OfficeXmlNode.FromSdk(table))) {
+            if (row.SdkElement is not TableRow) continue;
+            TableCell[] cells = WordTableXml.Cells(row).Select(static node => node.SdkElement).OfType<TableCell>().ToArray();
             bool isHeader = cells.Length > 0 && IsThemeHeaderCell(cells[0]);
             string fill = isHeader ? theme.TableStyle.HeaderFill.Resolve(theme).ToRgbHex() :
                 theme.TableStyle.Banding && bodyIndex % 2 == 1

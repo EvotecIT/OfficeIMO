@@ -58,7 +58,7 @@ public partial class Word {
         }
         WordTableRow row = table.AddRow();
         row.Cells[0].MergeHorizontally(1);
-        row.Cells[0]._tableCellProperties!.TableCellWidth = new W.TableCellWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
+        row.Cells[0]._tableCell.TableCellProperties!.TableCellWidth = new W.TableCellWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
         row.Cells[0].Paragraphs[0].Text = string.Join(" ", Enumerable.Repeat("AAA BBB CCCC", 8));
         ConfigurePartialColumnParagraph(row.Cells[0].Paragraphs[0]);
         var fonts = new OfficeIMO.Pdf.PdfCreateOptions();
@@ -203,7 +203,7 @@ public partial class Word {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Paragraphs[0].Text = "S" + (char)('A' + column);
             ConfigurePartialColumnParagraph(cell.Paragraphs[0]);
-            cell._tableCellProperties!.TableCellWidth = new W.TableCellWidth {
+            cell._tableCell.TableCellProperties!.TableCellWidth = new W.TableCellWidth {
                 Type = W.TableWidthUnitValues.Pct, Width = (percentages[column] * 50).ToString()
             };
         }
@@ -213,7 +213,7 @@ public partial class Word {
             WordTableCell cell = mergedRow.Cells[column];
             cell.Paragraphs[0].Text = column == 0 ? "Top" : "SB";
             ConfigurePartialColumnParagraph(cell.Paragraphs[0]);
-            cell._tableCellProperties!.TableCellWidth = new W.TableCellWidth {
+            cell._tableCell.TableCellProperties!.TableCellWidth = new W.TableCellWidth {
                 Type = W.TableWidthUnitValues.Pct, Width = column == 0 ? columns == 2 ? "5000" : "3750" : "1250"
             };
         }
@@ -241,7 +241,7 @@ public partial class Word {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Paragraphs[0].Text = column == 0 ? left : right;
             ConfigurePartialColumnParagraph(cell.Paragraphs[0]);
-            cell._tableCellProperties!.TableCellWidth = new W.TableCellWidth {
+            cell._tableCell.TableCellProperties!.TableCellWidth = new W.TableCellWidth {
                 Type = W.TableWidthUnitValues.Pct, Width = column == 0 ? "3750" : "1250"
             };
         }
