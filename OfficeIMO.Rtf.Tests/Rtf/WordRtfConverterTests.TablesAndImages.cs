@@ -18,11 +18,11 @@ public partial class WordRtfConverterTests {
         word.AddParagraph("Before");
         WordTable table = word.AddTable(2, 2);
         table.CheckTableProperties();
-        table._tableProperties!.TableCellMarginDefault = new TableCellMarginDefault {
+        table._table.TableProperties!.TableCellMarginDefault = new TableCellMarginDefault {
             TableCellLeftMargin = new TableCellLeftMargin { Width = 300, Type = TableWidthValues.Dxa },
             TableCellRightMargin = new TableCellRightMargin { Width = 300, Type = TableWidthValues.Dxa }
         };
-        table._tableProperties.TableIndentation = new TableIndentation { Width = 1020, Type = TableWidthUnitValues.Dxa };
+        table._table.TableProperties.TableIndentation = new TableIndentation { Width = 1020, Type = TableWidthUnitValues.Dxa };
         table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
         table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
         table.Rows[1].Cells[0].AddParagraph("A2", removeExistingParagraphs: true);
@@ -63,10 +63,10 @@ public partial class WordRtfConverterTests {
         Assert.Contains(@"\cellx4800", rtf, StringComparison.Ordinal);
 
         WordTable roundTripTable = Assert.Single(roundTrip.Tables);
-        Assert.Null(roundTripTable._tableProperties?.TableCellSpacing);
-        Assert.Equal((short?)300, roundTripTable._tableProperties?.TableCellMarginDefault?.TableCellLeftMargin?.Width?.Value);
-        Assert.Equal((short?)300, roundTripTable._tableProperties?.TableCellMarginDefault?.TableCellRightMargin?.Width?.Value);
-        Assert.Equal(1020, roundTripTable._tableProperties?.TableIndentation?.Width?.Value);
+        Assert.Null(roundTripTable._table.TableProperties?.TableCellSpacing);
+        Assert.Equal((short?)300, roundTripTable._table.TableProperties?.TableCellMarginDefault?.TableCellLeftMargin?.Width?.Value);
+        Assert.Equal((short?)300, roundTripTable._table.TableProperties?.TableCellMarginDefault?.TableCellRightMargin?.Width?.Value);
+        Assert.Equal(1020, roundTripTable._table.TableProperties?.TableIndentation?.Width?.Value);
         Assert.Equal(WordTableWidthKind.Length, roundTripTable.Rows[0].Cells[0].Width?.Kind);
         Assert.Equal(1800, roundTripTable.Rows[0].Cells[0].Width?.ToNativeValue());
         Assert.Equal(WordTableWidthKind.Length, roundTripTable.Rows[0].Cells[1].Width?.Kind);
@@ -82,7 +82,7 @@ public partial class WordRtfConverterTests {
         using WordDocument word = WordDocument.Create();
         WordTable table = word.AddTable(1, 1);
         table.CheckTableProperties();
-        table._tableProperties!.TableCellSpacing = new TableCellSpacing { Width = "300", Type = TableWidthUnitValues.Dxa };
+        table._table.TableProperties!.TableCellSpacing = new TableCellSpacing { Width = "300", Type = TableWidthUnitValues.Dxa };
         table.Rows[0].Cells[0].AddParagraph("SPACED", removeExistingParagraphs: true);
 
         RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();
@@ -92,7 +92,7 @@ public partial class WordRtfConverterTests {
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "WordRtfTableCellSpacingOmitted");
         Assert.True(result.Report.HasLoss);
         Assert.Equal("SPACED", converted.Rows[0].Cells[0].Paragraphs[0].ToPlainText());
-        Assert.Equal("300", table._tableProperties.TableCellSpacing.Width?.Value);
+        Assert.Equal("300", table._table.TableProperties.TableCellSpacing.Width?.Value);
     }
 
     [Fact]
@@ -118,10 +118,10 @@ public partial class WordRtfConverterTests {
         RtfDocument roundTrip = word.ToRtf();
 
         WordTable wordTable = Assert.Single(word.Tables);
-        Assert.Null(wordTable._tableProperties?.TableCellSpacing);
-        Assert.Equal((short?)300, wordTable._tableProperties?.TableCellMarginDefault?.TableCellLeftMargin?.Width?.Value);
-        Assert.Equal((short?)300, wordTable._tableProperties?.TableCellMarginDefault?.TableCellRightMargin?.Width?.Value);
-        Assert.Equal(720, wordTable._tableProperties?.TableIndentation?.Width?.Value);
+        Assert.Null(wordTable._table.TableProperties?.TableCellSpacing);
+        Assert.Equal((short?)300, wordTable._table.TableProperties?.TableCellMarginDefault?.TableCellLeftMargin?.Width?.Value);
+        Assert.Equal((short?)300, wordTable._table.TableProperties?.TableCellMarginDefault?.TableCellRightMargin?.Width?.Value);
+        Assert.Equal(720, wordTable._table.TableProperties?.TableIndentation?.Width?.Value);
         Assert.Equal(WordTableWidthKind.Length, wordTable.Rows[0].Cells[0].Width?.Kind);
         Assert.Equal(1800, wordTable.Rows[0].Cells[0].Width?.ToNativeValue());
         Assert.False(wordTable.Rows[0].Cells[0].WrapText);
@@ -881,12 +881,12 @@ public partial class WordRtfConverterTests {
         table.Rows[1].Cells[2].VerticalAlignment = WordTableVerticalAlignment.Bottom;
         table.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("E6F2FF");
         table.Rows[0].Cells[0].ShadingPattern = WordShadingPattern.Percent37;
-        table.Rows[0].Cells[0]._tableCell.TableCellProperties!.Shading!.Color = "00AA55";
+        table.Rows[0].Cells[0].SdkCell().TableCellProperties!.Shading!.Color = "00AA55";
         if (themeBacked) {
             A.ColorScheme scheme = word._wordprocessingDocument.MainDocumentPart!.ThemePart!.Theme.ThemeElements!.ColorScheme!;
             scheme.Accent1Color = new A.Accent1Color(new A.RgbColorModelHex { Val = "E6F2FF" });
             scheme.Accent2Color = new A.Accent2Color(new A.RgbColorModelHex { Val = "00AA55" });
-            Shading shading = table.Rows[0].Cells[0]._tableCell.TableCellProperties!.Shading!;
+            Shading shading = table.Rows[0].Cells[0].SdkCell().TableCellProperties!.Shading!;
             shading.Fill = "112233";
             shading.Color = "445566";
             shading.ThemeFill = ThemeColorValues.Accent1;
@@ -996,7 +996,7 @@ public partial class WordRtfConverterTests {
         Assert.True(roundTripTable.Rows[0].Cells[0].FitText);
         Assert.Equal(WordTableVerticalAlignment.Bottom, roundTripTable.Rows[1].Cells[2].VerticalAlignment);
         Assert.Equal(OfficeColor.Parse("E6F2FF"), roundTripTable.Rows[0].Cells[0].ShadingFillColor);
-        Assert.Equal("00AA55", roundTripTable.Rows[0].Cells[0]._tableCell.TableCellProperties?.Shading?.Color?.Value);
+        Assert.Equal("00AA55", roundTripTable.Rows[0].Cells[0].SdkCell().TableCellProperties?.Shading?.Color?.Value);
         Assert.Equal(WordShadingPattern.Percent37, roundTripTable.Rows[0].Cells[0].ShadingPattern);
         Assert.Equal((short?)120, checked((short?)(roundTripTable.Rows[0].Cells[0].MarginTop?.ToTwips())));
         Assert.Equal((short?)180, checked((short?)(roundTripTable.Rows[0].Cells[0].MarginLeft?.ToTwips())));

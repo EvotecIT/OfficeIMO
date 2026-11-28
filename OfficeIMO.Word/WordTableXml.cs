@@ -14,6 +14,7 @@ internal static class WordTableXml {
     internal static OfficeXmlNode CellAtIndex(OfficeXmlNode row, int columnIndex) {
         int remaining = columnIndex;
         foreach (OfficeXmlNode child in row.Children()) {
+            if (!child.IsModelElement()) continue;
             if (child.Is(W, "tc")) {
                 if (remaining-- == 0) return child;
             } else if (child.Is(W, "sdt") || child.Is(W, "customXml")) {
@@ -41,6 +42,7 @@ internal static class WordTableXml {
 
     private static IEnumerable<OfficeXmlNode> LogicalChildren(OfficeXmlNode parent, string name, int depth) {
         foreach (OfficeXmlNode child in parent.Children()) {
+            if (!child.IsModelElement()) continue;
             if (child.Is(W, name)) {
                 yield return child;
                 continue;
@@ -111,8 +113,15 @@ internal static class WordTableXml {
         return anchor;
     }
 
-    internal static OfficeXmlNode TerminalExtension(OfficeXmlNode parent) =>
-        parent.LastChild.LocalName == "extLst" ? parent.LastChild : default;
+    internal static OfficeXmlNode TerminalExtension(OfficeXmlNode parent) {
+        if (parent.LastChild.LocalName != "extLst") return default;
+        OfficeXmlNode first = default;
+        foreach (OfficeXmlNode child in parent.Children()) {
+            if (child.LocalName != "extLst") first = default;
+            else if (first.IsNone) first = child;
+        }
+        return first;
+    }
 
     internal static OfficeXmlNode AppendContent(OfficeXmlNode parent, string name) =>
         parent.InsertBefore(parent.CreateElement(W, name), TerminalExtension(parent));

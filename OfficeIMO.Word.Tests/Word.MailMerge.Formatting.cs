@@ -170,12 +170,12 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("{{#each Projects}}");
                 WordTable table = document.AddTable(1, 2);
                 ReplaceCellContentForFormattingTest(
-                    table.Rows[0].Cells[0]._tableCell,
+                    table.Rows[0].Cells[0].SdkCell(),
                     new Paragraph(
                         new Run(new Text("Project: ")),
                         CreateSimpleMergeFieldForFormattingTest("ProjectName", new RunProperties(new Bold(), new Color { Val = "1F4E79" }))));
                 ReplaceCellContentForFormattingTest(
-                    table.Rows[0].Cells[1]._tableCell,
+                    table.Rows[0].Cells[1].SdkCell(),
                     new Paragraph(new Run(new Text("{{#each Tasks}}"))),
                     new Paragraph(
                         new Run(new Text("Task: ")),

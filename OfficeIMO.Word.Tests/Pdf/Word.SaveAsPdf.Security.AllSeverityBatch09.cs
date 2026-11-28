@@ -26,7 +26,7 @@ public partial class Word {
             document.AddParagraph("Duplicate paragraph style survives").SetStyleId("DuplicateParagraphStyle");
             document.AddParagraph().AddText("Duplicate character style survives").SetCharacterStyleId("DuplicateCharacterStyle");
             WordTable table = document.AddTable(1, 1);
-            table._tableProperties!.TableStyle = new TableStyle { Val = "DuplicateTableStyle" };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = "DuplicateTableStyle" };
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Duplicate table style survives";
 
             MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;

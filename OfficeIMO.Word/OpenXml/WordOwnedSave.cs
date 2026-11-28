@@ -1,11 +1,12 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word.OpenXml;
 
 /// <summary>
 /// The changes a load and save through the SDK path make to a document the owned layer holds, applied to the owned
 /// package so both paths write the same XML: a body without final section properties gets Word's default ones, section
-/// breaks without a revision identifier get one, the final section properties move to the end of the body, and
+/// breaks without a revision identifier get one, the final section properties move before trailing extensions, and
 /// absolute relationship targets become relative, as <see cref="WordPackageCompatibility"/> writes them.
 /// </summary>
 internal static class WordOwnedSave {
@@ -92,7 +93,7 @@ internal static class WordOwnedSave {
         OrderNumbering(model);
         EnsureBodySectionProperties(model);
         EnsureSectionRevisionIds(model);
-        MoveFinalSectionPropertiesToEnd(model);
+        PlaceFinalSectionProperties(model);
         NormalizeRelationshipTargets(model, PackageRelationshipsPart, prefix: "/", strip: 1);
         NormalizeRelationshipTargets(model, MainDocumentRelationshipsPart, prefix: "/word/", strip: 6);
     }
@@ -121,7 +122,8 @@ internal static class WordOwnedSave {
         document.SetAttribute(margins, W, "footer", "720");
         document.SetAttribute(margins, W, "gutter", "0");
         document.Append(sectPr, margins);
-        document.Append(body, sectPr);
+        var bodyNode = new OfficeXmlNode(document, body);
+        document.InsertBefore(body, sectPr, WordTableXml.TerminalExtension(bodyNode).Node);
         model.MarkChanged();
     }
 
@@ -139,19 +141,11 @@ internal static class WordOwnedSave {
         }
     }
 
-    private static void MoveFinalSectionPropertiesToEnd(WordPackageModel model) {
+    private static void PlaceFinalSectionProperties(WordPackageModel model) {
         OfficeXmlTree document = model.Document;
-        int body = model.Body;
-        int last = LastElementChild(document, body);
-        if (last != OfficeXmlTree.NoNode && document.IsElement(last, W, "sectPr")) return;
-        int sectPr = OfficeXmlTree.NoNode;
-        for (int child = document.FirstChildOf(body); child != OfficeXmlTree.NoNode; child = document.NextSiblingOf(child)) {
-            if (document.IsElement(child, W, "sectPr")) sectPr = child;
-        }
-        if (sectPr == OfficeXmlTree.NoNode) return;
-        document.Remove(sectPr);
-        document.Append(body, sectPr);
-        model.MarkChanged();
+        int version = document.Version;
+        WordDocument.GetBodyInsertionBoundary(new OfficeXmlNode(document, model.Body));
+        if (document.Version != version) model.MarkChanged();
     }
 
     /// <summary>
@@ -200,13 +194,6 @@ internal static class WordOwnedSave {
             "num" => 2,
             _ => -1
         };
-    }
-
-    internal static int LastElementChild(OfficeXmlTree tree, int parent) {
-        for (int child = tree.LastChildOf(parent); child != OfficeXmlTree.NoNode; child = tree.PreviousSiblingOf(child)) {
-            if (tree.KindOf(child) == OfficeXmlTreeNodeKind.Element) return child;
-        }
-        return OfficeXmlTree.NoNode;
     }
 
     private static void NormalizeRelationshipTargets(WordPackageModel model, string relationshipsPart, string prefix, int strip) {

@@ -194,8 +194,8 @@ public partial class Word {
             tableWidth.SetAttribute(new OpenXmlAttribute("w", "type", WordWidthNamespace, type));
             cellWidth.SetAttribute(new OpenXmlAttribute("w", "type", WordWidthNamespace, type));
         }
-        table._tableProperties!.TableWidth = tableWidth;
-        table.Rows[0].Cells[0]._tableCell.TableCellProperties!.TableCellWidth = cellWidth;
+        table._table.TableProperties!.TableWidth = tableWidth;
+        table.Rows[0].Cells[0].SdkCell().TableCellProperties!.TableCellWidth = cellWidth;
         string tableXml = tableWidth.OuterXml, cellXml = cellWidth.OuterXml;
         Assert.Equal(kind, table.Width!.Value.Kind);
         Assert.Equal(kind, table.Rows[0].Cells[0].Width!.Value.Kind);
@@ -205,8 +205,8 @@ public partial class Word {
         Assert.Equal(tableXml, tableWidth.OuterXml);
         Assert.Equal(cellXml, cellWidth.OuterXml);
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.Equal(tableXml, reopened.Tables[0]._tableProperties!.TableWidth!.OuterXml);
-        Assert.Equal(cellXml, reopened.Tables[0].Rows[0].Cells[0]._tableCell.TableCellProperties!.TableCellWidth!.OuterXml);
+        Assert.Equal(tableXml, reopened.Tables[0]._table.TableProperties!.TableWidth!.OuterXml);
+        Assert.Equal(cellXml, reopened.Tables[0].Rows[0].Cells[0].SdkCell().TableCellProperties!.TableCellWidth!.OuterXml);
         Assert.Equal(kind, reopened.Tables[0].Width!.Value.Kind);
     }
 
@@ -221,15 +221,15 @@ public partial class Word {
         var cellWidth = new W.TableCellWidth { Width = value };
         tableWidth.SetAttribute(new OpenXmlAttribute("w", "type", WordWidthNamespace, type));
         cellWidth.SetAttribute(new OpenXmlAttribute("w", "type", WordWidthNamespace, type));
-        table._tableProperties!.TableWidth = tableWidth;
-        table.Rows[0].Cells[0]._tableCell.TableCellProperties!.TableCellWidth = cellWidth;
+        table._table.TableProperties!.TableWidth = tableWidth;
+        table.Rows[0].Cells[0].SdkCell().TableCellProperties!.TableCellWidth = cellWidth;
         string tableXml = tableWidth.OuterXml, cellXml = cellWidth.OuterXml;
         Assert.Throws<NotSupportedException>(() => { _ = table.Width; });
         Assert.Throws<NotSupportedException>(() => { _ = table.Rows[0].Cells[0].Width; });
         table.RefreshGrid();
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.Equal(tableXml, reopened.Tables[0]._tableProperties!.TableWidth!.OuterXml);
-        Assert.Equal(cellXml, reopened.Tables[0].Rows[0].Cells[0]._tableCell.TableCellProperties!.TableCellWidth!.OuterXml);
+        Assert.Equal(tableXml, reopened.Tables[0]._table.TableProperties!.TableWidth!.OuterXml);
+        Assert.Equal(cellXml, reopened.Tables[0].Rows[0].Cells[0].SdkCell().TableCellProperties!.TableCellWidth!.OuterXml);
     }
 
     [Fact]
@@ -243,10 +243,10 @@ public partial class Word {
         Assert.Null(cell.Width);
         Assert.Equal("auto", WordTableWidthNative.ResolveType(default));
         Assert.Equal("auto", WordTableWidthNative.ResolveCellType(default));
-        table._tableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa };
-        cell._tableCell.TableCellProperties!.TableCellWidth = new W.TableCellWidth { Type = W.TableWidthUnitValues.Dxa };
-        Assert.Equal("auto", WordTableWidthNative.ResolveType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(table._tableProperties.TableWidth)));
-        Assert.Equal("dxa", WordTableWidthNative.ResolveCellType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(cell._tableCell.TableCellProperties.TableCellWidth)));
+        table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa };
+        cell.SdkCell().TableCellProperties!.TableCellWidth = new W.TableCellWidth { Type = W.TableWidthUnitValues.Dxa };
+        Assert.Equal("auto", WordTableWidthNative.ResolveType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(table._table.TableProperties.TableWidth)));
+        Assert.Equal("dxa", WordTableWidthNative.ResolveCellType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(cell.SdkCell().TableCellProperties.TableCellWidth)));
         Assert.Equal(0D, WordTableWidthNative.AbsoluteCellPoints(cell));
         cell.Width = default(WordTableWidth);
         Assert.Equal(WordTableWidth.Length(OfficeLength.Zero), cell.Width);
@@ -258,10 +258,10 @@ public partial class Word {
         cell.Width = WordTableWidth.Auto;
         Assert.False(WordTableWidthNative.PreservesCellGrid(cell));
         Assert.True(WordTableWidthNative.CanDisableCellWrapping(cell));
-        table._tableProperties.TableWidth.SetAttribute(new OpenXmlAttribute("w", "type", WordWidthNamespace, "futureWidth"));
-        Assert.Null(WordTableWidthNative.ResolveType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(table._tableProperties.TableWidth)));
-        cell._tableCell.TableCellProperties!.TableCellWidth!.SetAttribute(new OpenXmlAttribute("w", "type", WordWidthNamespace, "futureWidth"));
-        Assert.Null(WordTableWidthNative.ResolveCellType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(cell._tableCell.TableCellProperties.TableCellWidth)));
+        table._table.TableProperties.TableWidth.SetAttribute(new OpenXmlAttribute("w", "type", WordWidthNamespace, "futureWidth"));
+        Assert.Null(WordTableWidthNative.ResolveType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(table._table.TableProperties.TableWidth)));
+        cell.SdkCell().TableCellProperties!.TableCellWidth!.SetAttribute(new OpenXmlAttribute("w", "type", WordWidthNamespace, "futureWidth"));
+        Assert.Null(WordTableWidthNative.ResolveCellType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(cell.SdkCell().TableCellProperties.TableCellWidth)));
     }
 
     [Fact]
@@ -285,7 +285,7 @@ public partial class Word {
         Assert.Null(reopened.Tables[0].Width);
         Assert.Equal(expected, reopened.Tables[0].ColumnWidth);
         Assert.Equal(grid, reopened.Tables[0]._table.GetFirstChild<W.TableGrid>()!.OuterXml);
-        Assert.Null(reopened.Tables[0].Rows[0].Cells[1]._tableCell.TableCellProperties!.TableCellWidth);
+        Assert.Null(reopened.Tables[0].Rows[0].Cells[1].SdkCell().TableCellProperties!.TableCellWidth);
     }
 
     [Fact]
@@ -295,9 +295,9 @@ public partial class Word {
         table.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(30), WordTableWidth.Percent(70) };
         table.Width = WordTableWidth.Length(OfficeLength.Points(200));
         Assert.Equal(new[] { OfficeLength.Points(60), OfficeLength.Points(140) }, table.GridColumnWidth);
-        string preferences = string.Concat(table.Rows[0].Cells.Select(cell => cell._tableCell.TableCellProperties!.TableCellWidth!.OuterXml));
+        string preferences = string.Concat(table.Rows[0].Cells.Select(cell => cell.SdkCell().TableCellProperties!.TableCellWidth!.OuterXml));
         table.Width = WordTableWidth.Percent(50);
-        Assert.Equal(preferences, string.Concat(table.Rows[0].Cells.Select(cell => cell._tableCell.TableCellProperties!.TableCellWidth!.OuterXml)));
+        Assert.Equal(preferences, string.Concat(table.Rows[0].Cells.Select(cell => cell.SdkCell().TableCellProperties!.TableCellWidth!.OuterXml)));
         Assert.Equal(table.EstimateTableWidthInDxa(), table.GridColumnWidth.Sum(width => width.ToTwips()));
         table.Width = WordTableWidth.Length(OfficeLength.Points(200));
         Assert.Equal(new[] { OfficeLength.Points(60), OfficeLength.Points(140) }, table.GridColumnWidth);

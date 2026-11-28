@@ -142,7 +142,7 @@ public partial class WordSection {
         WordSection preceding = sections[sections.Count - 1];
         OfficeXmlNode final = preceding.EditSectionNode();
         OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
-        MoveFinalSectionToEnd(body, final);
+        PlaceFinalSection(body, final);
         OfficeXmlNode paragraph = body.CreateElement(SectionNamespace, "p");
         OfficeXmlNode properties = paragraph.Append(paragraph.CreateElement(SectionNamespace, "pPr"));
         OfficeXmlNode boundary = properties.Append(properties.CreateElement(SectionNamespace, "sectPr"));
@@ -164,16 +164,14 @@ public partial class WordSection {
         OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
         OfficeXmlNode boundary = FindOwnedBodyBoundary(body);
         if (boundary.IsNone) return null;
-        if (boundary.Is(SectionNamespace, "sectPr")) MoveFinalSectionToEnd(body, boundary);
+        if (boundary.Is(SectionNamespace, "sectPr")) PlaceFinalSection(body, boundary);
         WordParagraph result = WordOwnedParagraphs.AddParagraph(_document, model, newRun, boundary.Node);
         result.Parent = this;
         return result;
     }
 
-    private static void MoveFinalSectionToEnd(OfficeXmlNode body, OfficeXmlNode final) {
-        if (body.LastChild == final) return;
-        final.Remove();
-        body.Append(final);
+    private static void PlaceFinalSection(OfficeXmlNode body, OfficeXmlNode final) {
+        WordDocument.PlaceClosingSection(body, final, WordTableXml.TerminalExtension(body));
     }
 
     private bool TryReadOwnedSectionParagraphs(out List<WordParagraph> paragraphs) {

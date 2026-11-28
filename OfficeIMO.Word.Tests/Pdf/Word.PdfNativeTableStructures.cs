@@ -27,7 +27,7 @@ public partial class Word {
         WordTable right = AddNativeInputTable(document, "PhysicalRight");
         right.Alignment = WordTableAlignment.Right;
         WordTable logical = AddNativeInputTable(document, "LogicalCell");
-        logical._tableProperties!.AddChild(new W.BiDiVisual { Val = rightToLeft ? W.OnOffOnlyValues.On : W.OnOffOnlyValues.Off }, true);
+        logical._table.TableProperties!.AddChild(new W.BiDiVisual { Val = rightToLeft ? W.OnOffOnlyValues.On : W.OnOffOnlyValues.Off }, true);
         W.TableJustification declaration = new();
         declaration.SetAttribute(new OpenXmlAttribute("w", "val", "http://schemas.openxmlformats.org/wordprocessingml/2006/main", token));
         if (inherited) {
@@ -37,10 +37,10 @@ public partial class Word {
                 new W.StyleTableProperties(declaration)) {
                     Type = W.StyleValues.Table, StyleId = "LogicalAlignment"
                 });
-            logical._tableProperties!.TableStyle = new W.TableStyle { Val = "LogicalAlignment" };
-            logical._tableProperties.TableJustification = null;
+            logical._table.TableProperties!.TableStyle = new W.TableStyle { Val = "LogicalAlignment" };
+            logical._table.TableProperties.TableJustification = null;
         } else {
-            logical._tableProperties!.TableJustification = declaration;
+            logical._table.TableProperties!.TableJustification = declaration;
             Assert.Equal((token == "end") != rightToLeft ? WordTableAlignment.Right : WordTableAlignment.Left,
                 logical.Alignment);
         }
@@ -56,7 +56,7 @@ public partial class Word {
         Assert.Equal(token, (inherited
             ? loaded._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<W.Style>()
                 .Single(style => style.StyleId == "LogicalAlignment").GetFirstChild<W.StyleTableProperties>()!.GetFirstChild<W.TableJustification>()!
-            : loaded.Tables.Last()._tableProperties!.TableJustification!).Val!.InnerText);
+            : loaded.Tables.Last()._table.TableProperties!.TableJustification!).Val!.InnerText);
     }
 
     [Theory]
@@ -78,7 +78,7 @@ public partial class Word {
         table.Rows[0].Cells[0].Paragraphs[0].Text = "LeftCell";
         table.Rows[0].Cells[1].Paragraphs[0].Text = "ControlledCell";
         table.Rows[0].Cells[1].VerticalAlignment = WordTableVerticalAlignment.Bottom;
-        W.TableCell controlled = table.Rows[0].Cells[1]._tableCell;
+        W.TableCell controlled = table.Rows[0].Cells[1].SdkCell();
         controlled.Parent!.ReplaceChild(new W.SdtCell(new W.SdtProperties(new W.Tag { Val = "inert-cell" }),
             new W.SdtContentCell((W.TableCell)controlled.CloneNode(true))), controlled);
         if (wrappedRow) {
@@ -116,7 +116,7 @@ public partial class Word {
         anchor.Paragraphs[0].Text = "MergedAnchor";
         table.Rows[1].Cells[0].VerticalMerge = WordCellMerge.Continue;
         foreach (WordTableRow row in table.Rows) {
-            W.TableCell first = row.Cells[0]._tableCell;
+            W.TableCell first = row.Cells[0].SdkCell();
             first.Parent!.ReplaceChild(new W.SdtCell(new W.SdtContentCell((W.TableCell)first.CloneNode(true))), first);
         }
         WordTable nested = table.Rows[0].Cells[1].AddTable(1, 3, WordTableStyle.TableGrid);

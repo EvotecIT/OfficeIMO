@@ -1,5 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
@@ -16,8 +18,7 @@ namespace OfficeIMO.Word {
                 element.Remove();
             }
 
-            OpenXmlElement? boundary = GetFinalSectionPropertiesInsertionBoundary(body)
-                ?? (body.LastChild?.LocalName == "extLst" ? body.LastChild : null);
+            OpenXmlElement? boundary = GetBodyInsertionBoundary(body);
             if (boundary != null) {
                 InsertBodyBlockBefore(body, element, boundary);
             } else {
@@ -37,21 +38,27 @@ namespace OfficeIMO.Word {
             _lastAppendedBodyBlock = element;
         }
 
-        internal SectionProperties? GetFinalSectionPropertiesInsertionBoundary() => GetFinalSectionPropertiesInsertionBoundary(BodyRoot);
+        internal OpenXmlElement? GetBodyInsertionBoundary() => GetBodyInsertionBoundary(BodyRoot);
 
-        private static SectionProperties? GetFinalSectionPropertiesInsertionBoundary(Body body) {
-            var finalSectionProperties = body.LastChild as SectionProperties;
-            if (finalSectionProperties != null) {
-                return finalSectionProperties;
-            }
+        private static OpenXmlElement? GetBodyInsertionBoundary(Body body) =>
+            body.LastChild is SectionProperties final ? final : GetBodyInsertionBoundary(OfficeXmlNode.FromSdk(body)).SdkElement as OpenXmlElement;
 
-            finalSectionProperties = body.Elements<SectionProperties>().LastOrDefault();
-            if (finalSectionProperties != null && !ReferenceEquals(body.ChildElements.LastOrDefault(), finalSectionProperties)) {
-                finalSectionProperties.Remove();
-                body.AppendChild(finalSectionProperties);
-            }
+        internal static OfficeXmlNode GetBodyInsertionBoundary(OfficeXmlNode body) {
+            OfficeXmlNode last = body.LastChild;
+            if (last.Is(W, "sectPr") && last.IsModelElement()) return last;
+            OfficeXmlNode extensions = WordTableXml.TerminalExtension(body);
+            OfficeXmlNode beforeExtensions = extensions.PreviousSibling;
+            if (beforeExtensions.Is(W, "sectPr") && beforeExtensions.IsModelElement()) return beforeExtensions;
+            OfficeXmlNode closing = body.ModelChildren("sectPr").LastOrDefault();
+            if (closing.IsNone) return extensions;
+            PlaceClosingSection(body, closing, extensions);
+            return closing;
+        }
 
-            return finalSectionProperties;
+        internal static void PlaceClosingSection(OfficeXmlNode body, OfficeXmlNode closing, OfficeXmlNode extensions) {
+            if (closing.Parent == body && closing.NextSibling == extensions) return;
+            closing.Remove();
+            body.InsertBefore(closing, extensions);
         }
     }
 }

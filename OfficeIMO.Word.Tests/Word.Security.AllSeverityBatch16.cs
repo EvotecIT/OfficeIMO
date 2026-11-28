@@ -13,7 +13,7 @@ public sealed class WordAllSeverityBatch16SecurityTests {
         using WordDocument document = WordDocument.Create();
         WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
         cell.AddTableCellProperties();
-        cell._tableCell.TableCellProperties!.TableCellMargin = new TableCellMargin(
+        cell.SdkCell().TableCellProperties!.TableCellMargin = new TableCellMargin(
             new TopMargin { Width = "not-a-number" },
             new BottomMargin { Width = "999999999999" });
 

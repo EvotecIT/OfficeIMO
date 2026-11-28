@@ -244,8 +244,8 @@ namespace OfficeIMO.Tests {
                         new Run(new Break(), new Text("BodyAfterSameRun"))));
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                table.Rows[0].Cells[0]._tableCell.RemoveAllChildren<Paragraph>();
-                table.Rows[0].Cells[0]._tableCell.Append(
+                table.Rows[0].Cells[0].SdkCell().RemoveAllChildren<Paragraph>();
+                table.Rows[0].Cells[0].SdkCell().Append(
                     new Paragraph(
                         new Run(new Text("CellBefore")),
                         new Run(new Break(), new Text("CellAfterSameRun"))));

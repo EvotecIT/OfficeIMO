@@ -10,7 +10,7 @@ using W15 = DocumentFormat.OpenXml.Office2013.Word;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
-        public void Merge_KeepsBothTerminalBodyExtensionsAfterImportedContent() {
+        public void Merge_KeepsTerminalBodyExtensionsAfterRepeatedAppends() {
             using WordDocument destination = WordDocument.Create();
             destination.AddParagraph("Destination");
             AddExtension(destination, "Destination extension");
@@ -19,12 +19,28 @@ namespace OfficeIMO.Tests {
             AddExtension(source, "Source extension");
 
             destination.AppendDocument(source);
+            destination.AddParagraph("Between appends");
+            AssertTerminalExtensions(destination.BodyRoot, "Source extension", "Destination extension");
 
-            OpenXmlElementList children = destination.BodyRoot.ChildElements;
-            OpenXmlElement[] suffix = children.Skip(children.Count - 3).ToArray();
-            Assert.IsType<SectionProperties>(suffix[0]);
-            Assert.Equal(new[] { "Source extension", "Destination extension" }, suffix.Skip(1).Select(element => element.InnerText));
-            Assert.All(suffix.Skip(1), element => Assert.Equal("extLst", element.LocalName));
+            using WordDocument next = WordDocument.Create();
+            next.AddParagraph("Next source");
+            AddExtension(next, "Next source first extension");
+            AddExtension(next, "Next source second extension");
+            destination.AppendDocument(next);
+            string[] expected = { "Next source first extension", "Next source second extension", "Source extension", "Destination extension" };
+            AssertTerminalExtensions(destination.BodyRoot, expected);
+            using var bytes = new MemoryStream(destination.ToBytes());
+            using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
+            AssertTerminalExtensions(saved.MainDocumentPart!.Document.Body!, expected);
+
+            static void AssertTerminalExtensions(Body body, params string[] expected) {
+                OpenXmlElementList children = body.ChildElements;
+                Assert.Equal(expected.Length, children.Count(element => element.LocalName == "extLst"));
+                OpenXmlElement[] suffix = children.Skip(children.Count - expected.Length - 1).ToArray();
+                Assert.IsType<SectionProperties>(suffix[0]);
+                Assert.Equal(expected, suffix.Skip(1).Select(element => element.InnerText));
+                Assert.All(suffix.Skip(1), element => Assert.Equal("extLst", element.LocalName));
+            }
 
             static void AddExtension(WordDocument document, string text) {
                 var markup = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:merge-trivia");

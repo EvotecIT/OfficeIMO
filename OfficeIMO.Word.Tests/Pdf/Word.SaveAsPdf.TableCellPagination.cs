@@ -72,7 +72,7 @@ public partial class Word {
                     table.ConditionalFormattingLastRow = true;
                 }
                 styles.Append(tableStyle);
-                table._tableProperties!.TableStyle = new TableStyle { Val = tableStyle.StyleId };
+                table._table.TableProperties!.TableStyle = new TableStyle { Val = tableStyle.StyleId };
                 if (sourceLevel is "paragraph" or "direct") {
                     styles.Append(new Style(new StyleName { Val = "Cell paragraph" }, new StyleParagraphProperties(new WidowControl())) {
                         Type = StyleValues.Paragraph, StyleId = "CellPaginationParagraph"

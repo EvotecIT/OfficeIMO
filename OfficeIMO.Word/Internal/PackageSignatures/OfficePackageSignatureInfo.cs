@@ -220,8 +220,7 @@ namespace OfficeIMO.Word {
             bool verifyDigests = true,
             Func<bool>? readCurrentApplicationMetadata = null) {
             WordSignatureParts.Part? originPart = source.Origin;
-            bool storedApplicationMetadata = source.HasApplicationMetadata;
-            bool hasApplicationSignatureMetadata = readCurrentApplicationMetadata?.Invoke() ?? storedApplicationMetadata;
+            bool hasApplicationSignatureMetadata = readCurrentApplicationMetadata?.Invoke() ?? source.HasApplicationMetadata;
             int maxSignedReferences = options.MaxSignedReferences;
             long maxTotalDigestBytes = options.MaxTotalDigestBytes;
             int maxCertificates = options.MaxCertificates;

@@ -3373,8 +3373,8 @@ namespace OfficeIMO.Tests {
                     document.AddParagraph("Body before table cell level bookmark");
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordTableCell cell = table.Rows[0].Cells[0];
-                    cell._tableCell.RemoveAllChildren<Paragraph>();
-                    cell._tableCell.Append(new SdtBlock(
+                    cell.SdkCell().RemoveAllChildren<Paragraph>();
+                    cell.SdkCell().Append(new SdtBlock(
                         new SdtProperties(new SdtAlias { Val = "Legacy DOC table cell content control bookmark" }),
                         new SdtContentBlock(
                             new BookmarkStart { Id = "57", Name = "TableCellLevelBookmark" },
@@ -3401,7 +3401,7 @@ namespace OfficeIMO.Tests {
                     reloadedCell.Paragraphs,
                     AssertBookmarkStartId(firstParagraph, "TableCellLevelBookmark"));
                 AssertParagraphBoundaryBookmarkContent(firstParagraph, secondParagraph, "TableCellLevelBookmark", "CellBoundaryOne", "CellBoundaryTwo");
-                Assert.Empty(reloadedCell._tableCell.Descendants<SdtBlock>());
+                Assert.Empty(reloadedCell.SdkCell().Descendants<SdtBlock>());
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -4591,8 +4591,8 @@ namespace OfficeIMO.Tests {
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordTableCell cell = table.Rows[0].Cells[0];
-                    cell._tableCell.RemoveAllChildren<Paragraph>();
-                    cell._tableCell.Append(new Paragraph(CreateInlineContentControl(
+                    cell.SdkCell().RemoveAllChildren<Paragraph>();
+                    cell.SdkCell().Append(new Paragraph(CreateInlineContentControl(
                         "Legacy DOC table cell inline content control",
                         CreateTextRun("CellInlineOne"),
                         CreateInlineContentControl("Legacy DOC nested table cell inline content control", CreateTextRun("CellInlineNested")),
@@ -7806,7 +7806,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                    table._tableProperties!.TableStyle = new TableStyle {
+                    table._table.TableProperties!.TableStyle = new TableStyle {
                         Val = "TableNormal"
                     };
                     table.Rows[0].Cells[0].AddParagraph("Normal", removeExistingParagraphs: true);
@@ -7896,7 +7896,7 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
                     table.Rows[1].Cells[0].AddParagraph("A2", removeExistingParagraphs: true);
@@ -7958,7 +7958,7 @@ namespace OfficeIMO.Tests {
                     styles.Append(childStyle);
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = childStyleId };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = childStyleId };
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
                     table.Rows[1].Cells[0].AddParagraph("A2", removeExistingParagraphs: true);
@@ -8014,7 +8014,7 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
                     table.Rows[1].Cells[0].AddParagraph("A2", removeExistingParagraphs: true);
@@ -8064,7 +8064,7 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
                     table.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("FF0000");
                     table.Rows[0].Cells[0].AddParagraph("direct", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("styled", removeExistingParagraphs: true);
@@ -8501,14 +8501,14 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable styledTable = document.AddTable(1, 2, WordTableStyle.TableNormal);
-                    styledTable._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    styledTable._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
                     styledTable.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1440) * 635)));
                     styledTable.Rows[0].Cells[0].AddParagraph("Styled layout", removeExistingParagraphs: true);
                     styledTable.Rows[0].Cells[1].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1440) * 635)));
                     styledTable.Rows[0].Cells[1].AddParagraph("Table", removeExistingParagraphs: true);
 
                     WordTable directTable = document.AddTable(1, 1, WordTableStyle.TableNormal);
-                    directTable._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    directTable._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
                     directTable.Alignment = WordTableAlignment.Center;
                     directTable.StyleDetails!.TableIndentation = global::OfficeIMO.OfficeLength.Points(12);
                     directTable.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2160) * 635)));
@@ -8630,7 +8630,7 @@ namespace OfficeIMO.Tests {
                     table.Rows[0].Cells[0].AddParagraph("Merged", removeExistingParagraphs: true);
                     table.Rows[1].Cells[0].AddParagraph(string.Empty, removeExistingParagraphs: true);
                     table.Rows[0].Cells[0].MergeVertically(1);
-                    table.Rows[1].Cells[0]._tableCell.TableCellProperties!.VerticalMerge!.Val = null;
+                    table.Rows[1].Cells[0].SdkCell().TableCellProperties!.VerticalMerge!.Val = null;
 
                     document.Save(docPath);
                 }
@@ -8919,14 +8919,14 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable styledTable = document.AddTable(1, 2, WordTableStyle.TableNormal);
-                    styledTable._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    styledTable._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
                     styledTable.Rows[0].Cells[0].AddParagraph("Styled defaults", removeExistingParagraphs: true);
                     styledTable.Rows[0].Cells[1].AddParagraph("Styled override", removeExistingParagraphs: true);
                     styledTable.Rows[0].Cells[1].MarginLeft = global::OfficeIMO.OfficeLength.Points(12D);
 
                     WordTable directSpacingTable = document.AddTable(1, 1, WordTableStyle.TableNormal);
-                    directSpacingTable._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                    directSpacingTable._tableProperties.TableCellSpacing = new TableCellSpacing {
+                    directSpacingTable._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    directSpacingTable._table.TableProperties.TableCellSpacing = new TableCellSpacing {
                         Width = "80",
                         Type = TableWidthUnitValues.Dxa
                     };
@@ -8982,7 +8982,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                    table._tableProperties!.TableCellSpacing = new TableCellSpacing {
+                    table._table.TableProperties!.TableCellSpacing = new TableCellSpacing {
                         Type = TableWidthUnitValues.Auto,
                         Width = "0"
                     };
@@ -9099,7 +9099,7 @@ namespace OfficeIMO.Tests {
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
                     table.Rows[1].Cells[0].AddParagraph("A2", removeExistingParagraphs: true);
                     table.Rows[1].Cells[1].AddParagraph("B2", removeExistingParagraphs: true);
-                    table._tableProperties!.TableBorders = new TableBorders(
+                    table._table.TableProperties!.TableBorders = new TableBorders(
                         new TopBorder { Val = BorderValues.Single, Color = "FF0000", Size = 4U, Space = 1U },
                         new BottomBorder { Val = BorderValues.Dotted, Color = "000000", Size = 5U },
                         new InsideHorizontalBorder { Val = BorderValues.Dashed, Color = "00FF00", Size = 6U },
@@ -9154,7 +9154,7 @@ namespace OfficeIMO.Tests {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
                     table.Rows[0].Cells[0].AddParagraph("NoTop", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("Inherited", removeExistingParagraphs: true);
-                    table._tableProperties!.TableBorders = new TableBorders(
+                    table._table.TableProperties!.TableBorders = new TableBorders(
                         new TopBorder { Val = BorderValues.Single, Color = "FF0000", Size = 4U },
                         new BottomBorder { Val = BorderValues.Single, Color = "0000FF", Size = 4U });
                     table.Rows[0].Cells[0].Borders.TopStyle = WordBorderStyle.Nil;
@@ -9223,8 +9223,8 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                    table._tableProperties.TableLook = new TableLook { FirstRow = true, LastRow = false, FirstColumn = false, LastColumn = false, NoHorizontalBand = true, NoVerticalBand = true };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties.TableLook = new TableLook { FirstRow = true, LastRow = false, FirstColumn = false, LastColumn = false, NoHorizontalBand = true, NoVerticalBand = true };
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
                     table.Rows[1].Cells[0].AddParagraph("A2", removeExistingParagraphs: true);
@@ -9278,8 +9278,8 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                    table._tableProperties.TableLook = new TableLook { FirstRow = false, LastRow = false, FirstColumn = true, LastColumn = false, NoHorizontalBand = true, NoVerticalBand = true };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties.TableLook = new TableLook { FirstRow = false, LastRow = false, FirstColumn = true, LastColumn = false, NoHorizontalBand = true, NoVerticalBand = true };
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
                     table.Rows[1].Cells[0].AddParagraph("A2", removeExistingParagraphs: true);
@@ -9337,8 +9337,8 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                    table._tableProperties.TableLook = new TableLook { FirstRow = true, LastRow = false, FirstColumn = false, LastColumn = false, NoHorizontalBand = true, NoVerticalBand = true };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties.TableLook = new TableLook { FirstRow = true, LastRow = false, FirstColumn = false, LastColumn = false, NoHorizontalBand = true, NoVerticalBand = true };
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].VerticalAlignment = WordTableVerticalAlignment.Center;
@@ -9401,8 +9401,8 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                    table._tableProperties.TableLook = new TableLook { FirstRow = true, LastRow = false, FirstColumn = false, LastColumn = false, NoHorizontalBand = true, NoVerticalBand = true };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties.TableLook = new TableLook { FirstRow = true, LastRow = false, FirstColumn = false, LastColumn = false, NoHorizontalBand = true, NoVerticalBand = true };
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     WordParagraph directOverride = table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
                     directOverride._run!.RunProperties ??= new RunProperties();
@@ -9462,8 +9462,8 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                    table._tableProperties.TableLook = new TableLook { FirstRow = true, LastRow = false, FirstColumn = false, LastColumn = false, NoHorizontalBand = true, NoVerticalBand = true };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties.TableLook = new TableLook { FirstRow = true, LastRow = false, FirstColumn = false, LastColumn = false, NoHorizontalBand = true, NoVerticalBand = true };
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     WordParagraph directOverride = table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
                     directOverride._run!.RunProperties ??= new RunProperties();
@@ -9523,8 +9523,8 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                    table._tableProperties.TableLook = new TableLook { FirstRow = true, LastRow = false, FirstColumn = false, LastColumn = false, NoHorizontalBand = true, NoVerticalBand = true };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties.TableLook = new TableLook { FirstRow = true, LastRow = false, FirstColumn = false, LastColumn = false, NoHorizontalBand = true, NoVerticalBand = true };
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     WordParagraph directOverride = table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
                     directOverride.ParagraphAlignment = WordParagraphAlignment.Right;
@@ -9596,8 +9596,8 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(3, 3, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                    table._tableProperties.TableLook = new TableLook {
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties.TableLook = new TableLook {
                         FirstRow = false,
                         LastRow = false,
                         FirstColumn = false,
@@ -9652,8 +9652,8 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                    table._tableProperties.TableLook = new TableLook { Val = "0020" };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties.TableLook = new TableLook { Val = "0020" };
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
                     table.Rows[1].Cells[0].AddParagraph("A2", removeExistingParagraphs: true);
@@ -9705,8 +9705,8 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                    table._tableProperties.TableLook = new TableLook {
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties.TableLook = new TableLook {
                         FirstRow = true,
                         LastRow = false,
                         FirstColumn = true,
@@ -9764,8 +9764,8 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                    table._tableProperties.TableLook = new TableLook { Val = "0140" };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties.TableLook = new TableLook { Val = "0140" };
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
                     table.Rows[1].Cells[0].AddParagraph("A2", removeExistingParagraphs: true);
@@ -9806,8 +9806,8 @@ namespace OfficeIMO.Tests {
                 document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-                table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                table._tableProperties.TableLook = new TableLook { Val = "not-hex" };
+                table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                table._table.TableProperties.TableLook = new TableLook { Val = "not-hex" };
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
                 NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
@@ -9838,8 +9838,8 @@ namespace OfficeIMO.Tests {
                 document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-                table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                table._tableProperties.TableLook = new TableLook { Val = "0800" };
+                table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                table._table.TableProperties.TableLook = new TableLook { Val = "0800" };
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
                 NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
@@ -9872,8 +9872,8 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(2, 1, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                    table._tableProperties.TableLook = new TableLook { FirstRow = true };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties.TableLook = new TableLook { FirstRow = true };
                     table.Rows[0].Cells[0].AddParagraph("Styled header", removeExistingParagraphs: true);
                     table.Rows[1].Cells[0].AddParagraph("Styled body", removeExistingParagraphs: true);
 
@@ -9937,8 +9937,8 @@ namespace OfficeIMO.Tests {
                     styles.Append(childStyle);
 
                     WordTable table = document.AddTable(2, 1, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = childStyleId };
-                    table._tableProperties.TableLook = new TableLook { FirstRow = true };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = childStyleId };
+                    table._table.TableProperties.TableLook = new TableLook { FirstRow = true };
                     table.Rows[0].Cells[0].AddParagraph("Inherited header", removeExistingParagraphs: true);
                     table.Rows[1].Cells[0].AddParagraph("Inherited body", removeExistingParagraphs: true);
 
@@ -9992,8 +9992,8 @@ namespace OfficeIMO.Tests {
                 document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-                table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                table._tableProperties.TableLook = new TableLook { FirstColumn = true };
+                table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                table._table.TableProperties.TableLook = new TableLook { FirstColumn = true };
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
                 NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
@@ -10025,8 +10025,8 @@ namespace OfficeIMO.Tests {
                 document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-                table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                table._tableProperties.TableLook = new TableLook { FirstRow = true };
+                table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                table._table.TableProperties.TableLook = new TableLook { FirstRow = true };
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
                 NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
@@ -10056,7 +10056,7 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
                     table.Rows[0].Cells[0].AddParagraph("Inherited", removeExistingParagraphs: true);
                     WordParagraph directOverride = table.Rows[0].Cells[1].AddParagraph("Direct", removeExistingParagraphs: true);
                     directOverride.ParagraphAlignment = WordParagraphAlignment.Right;
@@ -10103,7 +10103,7 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
                     table.Rows[0].Cells[0].AddParagraph("Inherited", removeExistingParagraphs: true);
                     WordParagraph directOverride = table.Rows[0].Cells[1].AddParagraph("Direct", removeExistingParagraphs: true);
                     directOverride._run!.RunProperties ??= new RunProperties();
@@ -10170,7 +10170,7 @@ namespace OfficeIMO.Tests {
                 document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+                table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
                 // Table-level shading paints cell gaps. With no cell spacing
@@ -10211,7 +10211,7 @@ namespace OfficeIMO.Tests {
                     styles.Append(childStyle);
 
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = childStyleId };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = childStyleId };
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
 
@@ -10254,7 +10254,7 @@ namespace OfficeIMO.Tests {
                 styles.Append(childStyle);
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-                table._tableProperties!.TableStyle = new TableStyle { Val = childStyleId };
+                table._table.TableProperties!.TableStyle = new TableStyle { Val = childStyleId };
                 table.Rows[0].Cells[0].AddParagraph("Inherited spacing", removeExistingParagraphs: true);
 
                 NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
@@ -10282,7 +10282,7 @@ namespace OfficeIMO.Tests {
                 document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+                table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
                 table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
                 NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
@@ -10310,7 +10310,7 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
                     table.Rows[0].Cells[0].AddParagraph("Styled", removeExistingParagraphs: true);
 
                     document.Save(docPath);
@@ -11634,8 +11634,8 @@ namespace OfficeIMO.Tests {
                     document.AddParagraph("Body with table cell content control");
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordTableCell cell = table.Rows[0].Cells[0];
-                    cell._tableCell.RemoveAllChildren<Paragraph>();
-                    cell._tableCell.Append(new SdtBlock(
+                    cell.SdkCell().RemoveAllChildren<Paragraph>();
+                    cell.SdkCell().Append(new SdtBlock(
                         new SdtProperties(new SdtAlias { Val = "Legacy DOC table cell content control" }),
                         new SdtContentBlock(
                             new Paragraph(new Run(new Text("Controlled cell paragraph one"))),
@@ -11652,7 +11652,7 @@ namespace OfficeIMO.Tests {
                 WordTableCell reloadedCell = reloadedTable.Rows[0].Cells[0];
                 Assert.Contains(reloadedCell.Paragraphs, paragraph => paragraph.Text == "Controlled cell paragraph one");
                 Assert.Contains(reloadedCell.Paragraphs, paragraph => paragraph.Text == "Controlled cell paragraph two");
-                Assert.Empty(reloadedCell._tableCell.Descendants<SdtBlock>());
+                Assert.Empty(reloadedCell.SdkCell().Descendants<SdtBlock>());
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -11667,8 +11667,8 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Body with unsupported table cell section");
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                 WordTableCell cell = table.Rows[0].Cells[0];
-                cell._tableCell.RemoveAllChildren<Paragraph>();
-                cell._tableCell.Append(new SdtBlock(
+                cell.SdkCell().RemoveAllChildren<Paragraph>();
+                cell.SdkCell().Append(new SdtBlock(
                     new SdtProperties(new SdtAlias { Val = "Legacy DOC unsupported table cell section" }),
                     new SdtContentBlock(
                         new Paragraph(

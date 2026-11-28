@@ -107,7 +107,7 @@ namespace OfficeIMO.Word {
         }
 
         private OpenXmlElement? GetFinalSectionBoundaryElement() {
-            return _document.GetFinalSectionPropertiesInsertionBoundary()
+            return _document.GetBodyInsertionBoundary()
                 ?? (_sectionProperties.Parent is Body ? _sectionProperties : null);
         }
 

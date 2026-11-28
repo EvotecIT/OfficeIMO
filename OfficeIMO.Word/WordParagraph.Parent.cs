@@ -62,7 +62,7 @@ namespace OfficeIMO.Word {
 
             var wordTable = new WordTable(document, table, initializeChildren: false);
             var wordRow = new WordTableRow(wordTable, OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(row), document);
-            return new WordTableCell(document, wordTable, wordRow, tableCell, ensureCellProperties: false);
+            return new WordTableCell(document, wordTable, wordRow, OfficeXmlNode.FromSdk(tableCell));
         }
 
         private static WordSection? FindSection(WordDocument document, Paragraph paragraph) {

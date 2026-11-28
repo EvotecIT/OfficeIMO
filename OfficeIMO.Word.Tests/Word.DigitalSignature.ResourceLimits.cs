@@ -42,6 +42,27 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_DigitalSignature_ValidatesPendingReplacementOfOversizedApplicationProperties() {
+            string filePath = Path.Combine(_directoryWithFiles, "WordSignaturePendingApplicationReplacement.docx");
+            using (WordDocument author = WordDocument.Create(filePath)) {
+                author.ApplicationProperties.Application = new string('x', 8192);
+                author.Save();
+            }
+
+            using WordDocument document = WordDocument.Load(filePath);
+            ExtendedFilePropertiesPart part = document._wordprocessingDocument.ExtendedFilePropertiesPart!;
+            using var contents = new MemoryStream(Encoding.UTF8.GetBytes(
+                "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><DigSig /></Properties>"));
+            part.FeedData(contents);
+
+            WordSignatureValidationReport report = document.ValidateSignatures(SecurityProvider,
+                new WordSignatureValidationOptions { MaxPartBytes = 4096 });
+
+            Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "signature-resource-limit-exceeded");
+            Assert.True(report.SignatureInfo.HasApplicationSignatureMetadata);
+        }
+
+        [Fact]
         public void Test_DigitalSignature_RejectsOversizedPendingApplicationProperties() {
             using WordDocument document = WordDocument.Create();
             document.ApplicationProperties.HasDigitalSignatureMetadata = true;

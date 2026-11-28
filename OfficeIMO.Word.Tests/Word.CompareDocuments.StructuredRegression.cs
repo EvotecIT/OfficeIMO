@@ -493,8 +493,8 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_cell_paragraph_separator.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordTable table = doc.AddTable(1, 1);
-                table.Rows[0].Cells[0]._tableCell.RemoveAllChildren<Paragraph>();
-                table.Rows[0].Cells[0]._tableCell.Append(
+                table.Rows[0].Cells[0].SdkCell().RemoveAllChildren<Paragraph>();
+                table.Rows[0].Cells[0].SdkCell().Append(
                     new Paragraph(new Run(new Text("A"))),
                     new Paragraph(new Run(new Text("B"))));
                 doc.Save();
@@ -503,8 +503,8 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_cell_paragraph_separator.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable table = doc.AddTable(1, 1);
-                table.Rows[0].Cells[0]._tableCell.RemoveAllChildren<Paragraph>();
-                table.Rows[0].Cells[0]._tableCell.Append(
+                table.Rows[0].Cells[0].SdkCell().RemoveAllChildren<Paragraph>();
+                table.Rows[0].Cells[0].SdkCell().Append(
                     new Paragraph(
                         new Run(new Text("A")),
                         new Run(new Break()),
@@ -711,8 +711,8 @@ namespace OfficeIMO.Tests {
         }
 
         private static void ReplaceCellWithBlockContentControl(WordTableCell cell, string text) {
-            cell._tableCell.RemoveAllChildren<Paragraph>();
-            cell._tableCell.Append(new SdtBlock(
+            cell.SdkCell().RemoveAllChildren<Paragraph>();
+            cell.SdkCell().Append(new SdtBlock(
                 new SdtProperties(new SdtAlias { Val = "Evidence" }),
                 new SdtContentBlock(new Paragraph(new Run(new Text(text))))));
         }

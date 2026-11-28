@@ -14,13 +14,14 @@ internal static partial class WordRunFormatting {
         ResolveTableCellBorder(cell, null, descending);
 
     private static BorderType? ResolveTableCellBorder(WordTableCell cell, WordTableBorderSide? side, bool? descending) {
-        Table? table = cell._tableCell.Ancestors<Table>().FirstOrDefault();
+        var cellMarkup = (TableCell)cell.CellNode.SdkElement!;
+        Table? table = cellMarkup.Ancestors<Table>().FirstOrDefault();
         bool rightToLeft = WordTableAlignmentResolver.IsRightToLeft(OfficeXmlNode.FromSdk(table?.GetFirstChild<TableProperties>()));
-        BorderType? direct = ReadBorder(cell._tableCell.TableCellProperties?.TableCellBorders);
+        BorderType? direct = ReadBorder(cellMarkup.TableCellProperties?.TableCellBorders);
         if (direct != null || table == null) return direct;
         TableRunPaintState state = GetTableRunPaintState(table, WordStyleCatalog.For(cell.Document));
         if (state.HasConditionalFormatting) {
-            foreach (TableStyleOverrideValues condition in EnumerateTableRunConditions(state, cell._tableCell)) {
+            foreach (TableStyleOverrideValues condition in EnumerateTableRunConditions(state, cellMarkup)) {
                 foreach (Style style in state.Chain) {
                     foreach (TableStyleProperties conditional in style.Elements<TableStyleProperties>()
                                  .Where(properties => properties.Type?.Value == condition).Reverse()) {
@@ -34,7 +35,7 @@ internal static partial class WordRunFormatting {
             BorderType? border = ReadBorder(style.GetFirstChild<StyleTableCellProperties>()?.GetFirstChild<TableCellBorders>());
             if (border != null) return border;
         }
-        if (!side.HasValue || !state.Cells.TryGetValue(cell._tableCell, out var position)) return null;
+        if (!side.HasValue || !state.Cells.TryGetValue(cellMarkup, out var position)) return null;
         int physicalColumn = rightToLeft ? state.ColumnCount - position.Column - position.Span : position.Column;
         BorderType? tableBorder = ReadTableBorder(table.GetFirstChild<TableProperties>()?.TableBorders);
         if (tableBorder != null) return tableBorder;

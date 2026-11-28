@@ -22,6 +22,7 @@ public partial class WordTable {
         if (cell.IsNone) throw new ArgumentOutOfRangeException(nameof(columnIndex));
 
         OfficeXmlNode paragraph = cell.WChild("p");
+        if (paragraph.Exists && !paragraph.IsModelElement()) paragraph = paragraph.NextModelSibling("p");
         if (paragraph.IsNone) paragraph = WordTableXml.AppendContent(cell, "p");
 
         OfficeXmlNode first = paragraph.FirstChild;

@@ -272,12 +272,12 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordTable table = Assert.Single(document.Tables);
                 Assert.Equal(3, table.Rows.Count);
-                Assert.Equal("Consulting", table.Rows[1].Cells[0]._tableCell.InnerText);
-                Assert.Equal("2", table.Rows[1].Cells[1]._tableCell.InnerText);
-                Assert.Equal("100", table.Rows[1].Cells[2]._tableCell.InnerText);
-                Assert.Equal("Support", table.Rows[2].Cells[0]._tableCell.InnerText);
-                Assert.Equal("1", table.Rows[2].Cells[1]._tableCell.InnerText);
-                Assert.Equal("50", table.Rows[2].Cells[2]._tableCell.InnerText);
+                Assert.Equal("Consulting", table.Rows[1].Cells[0].SdkCell().InnerText);
+                Assert.Equal("2", table.Rows[1].Cells[1].SdkCell().InnerText);
+                Assert.Equal("100", table.Rows[1].Cells[2].SdkCell().InnerText);
+                Assert.Equal("Support", table.Rows[2].Cells[0].SdkCell().InnerText);
+                Assert.Equal("1", table.Rows[2].Cells[1].SdkCell().InnerText);
+                Assert.Equal("50", table.Rows[2].Cells[2].SdkCell().InnerText);
                 Assert.DoesNotContain(document.Fields, field => field.FieldType == WordFieldType.MergeField);
             }
         }
@@ -304,8 +304,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordTable table = Assert.Single(document.Tables);
                 Assert.Equal(2, table.Rows.Count);
-                Assert.EndsWith("Alice", table.Rows[0].Cells[0]._tableCell.InnerText);
-                Assert.EndsWith("Bob", table.Rows[1].Cells[0]._tableCell.InnerText);
+                Assert.EndsWith("Alice", table.Rows[0].Cells[0].SdkCell().InnerText);
+                Assert.EndsWith("Bob", table.Rows[1].Cells[0].SdkCell().InnerText);
                 Assert.Equal(new[] { "Alice", "Bob" }, document.Fields
                     .Where(field => field.FieldType == WordFieldType.MergeField)
                     .Select(field => field.Text)
@@ -321,18 +321,18 @@ namespace OfficeIMO.Tests {
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Description";
                 table.Rows[0].Cells[1].Paragraphs[0].Text = "Amount";
 
-                ReplaceCellContent(table.Rows[1].Cells[0]._tableCell,
+                ReplaceCellContent(table.Rows[1].Cells[0].SdkCell(),
                     new Paragraph(
                         new Run(
                             new RunProperties(new Bold(), new Color { Val = "1F4E79" }),
                             new Text("Category: ")),
                         CreateSimpleMergeField("Category", new RunProperties(new Bold(), new Color { Val = "1F4E79" }))));
-                ReplaceCellContent(table.Rows[1].Cells[1]._tableCell, new Paragraph(new Run(new Text(string.Empty))));
+                ReplaceCellContent(table.Rows[1].Cells[1].SdkCell(), new Paragraph(new Run(new Text(string.Empty))));
 
-                ReplaceCellContent(table.Rows[2].Cells[0]._tableCell,
+                ReplaceCellContent(table.Rows[2].Cells[0].SdkCell(),
                     new Paragraph(
                         CreateSimpleMergeField("Item", new RunProperties(new Italic(), new Color { Val = "008000" }))));
-                ReplaceCellContent(table.Rows[2].Cells[1]._tableCell,
+                ReplaceCellContent(table.Rows[2].Cells[1].SdkCell(),
                     new Paragraph(
                         CreateSimpleMergeField("Amount", new RunProperties(new Italic(), new Color { Val = "008000" }))));
 
@@ -408,11 +408,11 @@ namespace OfficeIMO.Tests {
                     CreateSimpleMergeField("Item", new RunProperties(new Bold(), new Color { Val = "7030A0" }))));
 
                 WordTable table = document.AddTable(1, 2);
-                ReplaceCellContent(table.Rows[0].Cells[0]._tableCell,
+                ReplaceCellContent(table.Rows[0].Cells[0].SdkCell(),
                     new Paragraph(
                         new Run(new Text("Qty: ")),
                         CreateSimpleMergeField("Quantity", new RunProperties(new Italic(), new Color { Val = "008000" }))));
-                ReplaceCellContent(table.Rows[0].Cells[1]._tableCell,
+                ReplaceCellContent(table.Rows[0].Cells[1].SdkCell(),
                     new Paragraph(
                         new Run(new Text("Price: ")),
                         CreateSimpleMergeField("Price", new RunProperties(new Italic(), new Color { Val = "008000" }))));

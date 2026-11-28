@@ -18,8 +18,9 @@ namespace OfficeIMO.Word {
                 var list = new List<WordParagraph>();
                 foreach (OfficeXmlNode row in WordTableXml.Rows(TableNode)) {
                     foreach (OfficeXmlNode cell in WordTableXml.Cells(row)) {
-                        foreach (OfficeXmlNode paragraph in cell.Children(W, "p"))
-                            list.AddRange(_document.ConvertParagraphNodeToWordParagraphs(paragraph));
+                        foreach (OfficeXmlNode paragraph in cell.Children(W, "p")) {
+                            if (paragraph.IsModelElement()) list.AddRange(_document.ConvertParagraphNodeToWordParagraphs(paragraph));
+                        }
                     }
                 }
                 return list;
@@ -233,12 +234,6 @@ namespace OfficeIMO.Word {
             return wordRow;
         }
 
-        internal TableProperties? _tableProperties {
-            get {
-                return _table.ChildElements.OfType<TableProperties>().FirstOrDefault();
-            }
-        }
-
         private WordDocument _document;
         internal WordDocument Document => _document;
         /// <summary>
@@ -413,17 +408,16 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Initializes a new instance of <see cref="WordTable"/> inside the specified <see cref="TableCell"/>.
+        /// Initializes a new instance of <see cref="WordTable"/> inside the specified cell.
         /// </summary>
         /// <param name="document">Parent document.</param>
-        /// <param name="wordTableCell">Table cell that will host the table.</param>
+        /// <param name="cell">XML node of the table cell that will host the table.</param>
         /// <param name="rows">Number of rows.</param>
         /// <param name="columns">Number of columns.</param>
         /// <param name="tableStyle">Style applied to the table.</param>
-        internal WordTable(WordDocument document, TableCell wordTableCell, int rows, int columns, WordTableStyle tableStyle) {
+        internal WordTable(WordDocument document, OfficeXmlNode cell, int rows, int columns, WordTableStyle tableStyle) {
             _document = document;
 
-            OfficeXmlNode cell = OfficeXmlNode.FromSdk(wordTableCell);
             TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle, GetCellTextWidthTwips(document, cell)));
 
             // Establish Position property

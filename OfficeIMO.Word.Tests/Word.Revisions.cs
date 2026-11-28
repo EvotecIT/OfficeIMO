@@ -929,8 +929,8 @@ namespace OfficeIMO.Tests {
             WordTable table = document.AddTable(1, 1);
             table.Rows[0].Cells[0].Paragraphs[0].SetText(label + " table formatting target");
             table.CheckTableProperties();
-            table._tableProperties!.TableWidth = new TableWidth { Width = "5000", Type = TableWidthUnitValues.Pct };
-            table._tableProperties.TablePropertiesChange = new TablePropertiesChange(
+            table._table.TableProperties!.TableWidth = new TableWidth { Width = "5000", Type = TableWidthUnitValues.Pct };
+            table._table.TableProperties.TablePropertiesChange = new TablePropertiesChange(
                 new PreviousTableProperties(new TableWidth { Width = "2500", Type = TableWidthUnitValues.Pct })) {
                 Id = "8203",
                 Author = author,
@@ -949,9 +949,9 @@ namespace OfficeIMO.Tests {
 
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.AddTableCellProperties();
-            cell._tableCell.TableCellProperties!.RemoveAllChildren<TableCellWidth>();
-            cell._tableCell.TableCellProperties!.Append(new TableCellWidth { Width = "1800", Type = TableWidthUnitValues.Dxa });
-            cell._tableCell.TableCellProperties.Append(new TableCellPropertiesChange(
+            cell.SdkCell().TableCellProperties!.RemoveAllChildren<TableCellWidth>();
+            cell.SdkCell().TableCellProperties!.Append(new TableCellWidth { Width = "1800", Type = TableWidthUnitValues.Dxa });
+            cell.SdkCell().TableCellProperties.Append(new TableCellPropertiesChange(
                 new PreviousTableCellProperties(new TableCellWidth { Width = "1200", Type = TableWidthUnitValues.Dxa })) {
                 Id = "8205",
                 Author = author,

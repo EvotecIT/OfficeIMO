@@ -420,7 +420,7 @@ namespace OfficeIMO.Tests {
             WordTable table = document.AddTable(1, 1);
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Paragraphs[0].Text = "Cell before";
-            cell._tableCell.Append(
+            cell.SdkCell().Append(
                 new SdtBlock(new SdtContentBlock(new Paragraph(new Run(new Text("Controlled table"))))),
                 new Paragraph(new Run(new Text("Cell after"))));
             document.AddParagraph("After control");

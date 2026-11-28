@@ -167,12 +167,10 @@ namespace OfficeIMO.Word {
         private static void PlaceContent(OfficeXmlNode body, Body staging, OfficeXmlNode sourceSection) {
             OfficeXmlNode closing = body.WElements("sectPr").LastOrDefault();
             if (closing.Exists) closing.Remove();
-            OfficeXmlNode terminal = WordTableXml.TerminalExtension(body);
-            OfficeXmlNode importedExtension = WordTableXml.TerminalExtension(OfficeXmlNode.FromSdk(staging));
             // Detach the terminal markup once so appending the body blocks does not rescan the growing body.
-            if (terminal.Exists) terminal.Remove();
-            if (importedExtension.Exists) importedExtension.Remove();
+            List<OfficeXmlNode>? terminal = DetachExtensions(body);
             try {
+                List<OfficeXmlNode>? imported = DetachExtensions(OfficeXmlNode.FromSdk(staging));
                 if (sourceSection.Exists) {
                     if (HasBodyContent(body)) AttachSectionBreak(body, closing.Exists ? closing : body.CreateElement(W, "sectPr"));
                     closing = sourceSection;
@@ -183,9 +181,27 @@ namespace OfficeIMO.Word {
                     body.Append(OfficeXmlNode.FromSdk(child));
                 }
                 if (closing.Exists) body.Append(closing);
-                if (importedExtension.Exists) body.Append(importedExtension);
+                AppendExtensions(body, imported);
             } finally {
-                if (terminal.Exists) body.Append(terminal);
+                AppendExtensions(body, terminal);
+            }
+
+            static List<OfficeXmlNode>? DetachExtensions(OfficeXmlNode parent) {
+                OfficeXmlNode child = WordTableXml.TerminalExtension(parent);
+                if (child.IsNone) return null;
+                var extensions = new List<OfficeXmlNode>();
+                while (child.Exists) {
+                    OfficeXmlNode next = child.NextSibling;
+                    child.Remove();
+                    extensions.Add(child);
+                    child = next;
+                }
+                return extensions;
+            }
+
+            static void AppendExtensions(OfficeXmlNode body, List<OfficeXmlNode>? extensions) {
+                if (extensions == null) return;
+                foreach (OfficeXmlNode element in extensions) body.Append(element);
             }
         }
 

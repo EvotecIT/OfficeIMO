@@ -72,14 +72,14 @@ public sealed class HtmlAllSeverityBatch16SecurityTests {
         const int depth = 5_000;
         using WordDocument document = WordDocument.Create();
         WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
-        cell._tableCell.RemoveAllChildren();
+        cell.SdkCell().RemoveAllChildren();
         OpenXmlElement nested = new Paragraph(new Run(new Text("deep-table-cell")));
         for (int index = 0; index < depth; index++) {
             var content = new SdtContentBlock();
             content.Append(nested);
             nested = new SdtBlock(new SdtProperties(), content);
         }
-        cell._tableCell.Append(nested);
+        cell.SdkCell().Append(nested);
 
         string html = document.ToHtml(new WordHtmlExportOptions {
             MaxDocumentElements = 100_000

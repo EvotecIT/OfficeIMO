@@ -58,9 +58,9 @@ public partial class Word {
         WordTable inner = parent.AddTable(1, 2, WordTableStyle.TableGrid);
         ConfigureNestedLayoutTable(inner, 2000 + 4 * childMarginTwips,
             900 + 2 * childMarginTwips, 2100 + 2 * childMarginTwips);
-        inner._tableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
+        inner._table.TableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
         if (separateBorders)
-            inner._tableProperties.TableCellSpacing = new W.TableCellSpacing { Width = "60", Type = W.TableWidthUnitValues.Dxa };
+            inner._table.TableProperties.TableCellSpacing = new W.TableCellSpacing { Width = "60", Type = W.TableWidthUnitValues.Dxa };
         foreach (WordTableCell cell in inner.Rows[0].Cells) cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points((childMarginTwips) / 20D);
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[0].Paragraphs[0], "X");
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[1].Paragraphs[0], "Y");
@@ -105,8 +105,8 @@ public partial class Word {
         ConfigureNestedLayoutTable(inner, 3000, 900, 2100);
         inner.Width = WordTableWidth.Percent((2500) / 50d);
         inner.LayoutMode = automatic ? WordTableLayoutMode.AutoFit : WordTableLayoutMode.Fixed;
-        inner._tableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
-        inner._tableProperties.TableBorders = new W.TableBorders(
+        inner._table.TableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
+        inner._table.TableProperties.TableBorders = new W.TableBorders(
             new W.TopBorder { Val = W.BorderValues.Single, Size = 8U },
             new W.LeftBorder { Val = W.BorderValues.Single, Size = 8U },
             new W.BottomBorder { Val = W.BorderValues.Single, Size = 8U },
@@ -159,9 +159,9 @@ public partial class Word {
         ConfigureNestedLayoutParagraph(parent.Paragraphs[0], "FRAMEANCHOR");
         WordTable inner = parent.AddTable(1, 2, WordTableStyle.TableGrid);
         ConfigureNestedLayoutTable(inner, declaredWidthTwips, 900, 2100);
-        inner._tableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
-        inner._tableProperties.TableCellSpacing = new W.TableCellSpacing { Width = "60", Type = W.TableWidthUnitValues.Dxa };
-        inner._tableProperties.TableBorders = new W.TableBorders(
+        inner._table.TableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
+        inner._table.TableProperties.TableCellSpacing = new W.TableCellSpacing { Width = "60", Type = W.TableWidthUnitValues.Dxa };
+        inner._table.TableProperties.TableBorders = new W.TableBorders(
             new W.TopBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint },
             new W.LeftBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint },
             new W.BottomBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint },
@@ -200,7 +200,7 @@ public partial class Word {
         ConfigureNestedLayoutParagraph(parent.Paragraphs[0], "FRAMEANCHOR");
         WordTable inner = parent.AddTable(1, 2, WordTableStyle.TableGrid);
         ConfigureNestedLayoutTable(inner, 3000, 900, 2100);
-        inner._tableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
+        inner._table.TableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
         if (percentage) {
             inner.Width = WordTableWidth.Percent((2500) / 50d);
         }

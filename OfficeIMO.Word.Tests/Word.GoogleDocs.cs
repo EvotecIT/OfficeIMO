@@ -108,9 +108,9 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create(filePath);
             WordTable table = document.AddTable(2, 4);
             WordTableCell leadingCell = table.Rows[0].Cells[0];
-            leadingCell._tableCell.TableCellProperties ??= new TableCellProperties();
-            leadingCell._tableCell.TableCellProperties.GridSpan = new GridSpan { Val = 2 };
-            table.Rows[0].Cells[1]._tableCell.Remove();
+            leadingCell.SdkCell().TableCellProperties ??= new TableCellProperties();
+            leadingCell.SdkCell().TableCellProperties.GridSpan = new GridSpan { Val = 2 };
+            table.Rows[0].Cells[1].SdkCell().Remove();
 
             WordTableCell restartCell = table.Rows[0].Cells[1];
             restartCell.VerticalMerge = WordCellMerge.Restart;
@@ -133,16 +133,16 @@ namespace OfficeIMO.Tests {
             verticalRestart.VerticalMerge = WordCellMerge.Restart;
             verticalTable.Rows[1].AddTableRowProperties().Append(OfficeXmlNode.FromSdk(new GridBefore { Val = 1 }));
             WordTableCell verticalContinuation = verticalTable.Rows[1].Cells[0];
-            verticalContinuation._tableCell.TableCellProperties ??= new TableCellProperties();
-            verticalContinuation._tableCell.TableCellProperties.VerticalMerge = new VerticalMerge();
-            verticalTable.Rows[1].Cells[1]._tableCell.Remove();
+            verticalContinuation.SdkCell().TableCellProperties ??= new TableCellProperties();
+            verticalContinuation.SdkCell().TableCellProperties.VerticalMerge = new VerticalMerge();
+            verticalTable.Rows[1].Cells[1].SdkCell().Remove();
 
             WordTable horizontalTable = document.AddTable(1, 3);
             WordTableCell horizontalRestart = horizontalTable.Rows[0].Cells[0];
             horizontalRestart.HorizontalMerge = WordCellMerge.Restart;
             WordTableCell horizontalContinuation = horizontalTable.Rows[0].Cells[1];
-            horizontalContinuation._tableCell.TableCellProperties ??= new TableCellProperties();
-            horizontalContinuation._tableCell.TableCellProperties.HorizontalMerge = new HorizontalMerge();
+            horizontalContinuation.SdkCell().TableCellProperties ??= new TableCellProperties();
+            horizontalContinuation.SdkCell().TableCellProperties.HorizontalMerge = new HorizontalMerge();
 
             Assert.Equal(WordCellMerge.Continue, verticalContinuation.VerticalMerge);
             Assert.Equal(2, verticalRestart.RowSpan);

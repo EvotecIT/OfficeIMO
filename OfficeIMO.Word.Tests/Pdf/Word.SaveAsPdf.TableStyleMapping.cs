@@ -16,7 +16,7 @@ public partial class Word {
 
         WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
         table.Width = WordTableWidth.Percent((5000) / 50d);
-        table._tableProperties!.TableLayout?.Remove();
+        table._table.TableProperties!.TableLayout?.Remove();
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Worksheet";
         table.Rows[0].Cells[1].Paragraphs[0].Text = "Purpose";
         table.Rows[1].Cells[0].Paragraphs[0].Text = "Action plan";
@@ -34,7 +34,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeConfiguredAutofitMinimums.docx"));
 
         WordTable table = document.AddTable(1, 3, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle?.Remove();
+        table._table.TableProperties!.TableStyle?.Remove();
         table.Width = WordTableWidth.Percent((5000) / 50d);
         table.LayoutMode = WordTableLayoutMode.AutoFit;
         table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1200) * 635)));
@@ -102,13 +102,13 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativePercentStringTableWidth.docx"));
 
         WordTable percentString = document.AddTable(1, 2, WordTableStyle.TableGrid);
-        percentString._tableProperties!.TableWidth = new TableWidth {
+        percentString._table.TableProperties!.TableWidth = new TableWidth {
             Type = TableWidthUnitValues.Pct,
             Width = "75%"
         };
 
         WordTable fiftiethsPercent = document.AddTable(1, 2, WordTableStyle.TableGrid);
-        fiftiethsPercent._tableProperties!.TableWidth = new TableWidth {
+        fiftiethsPercent._table.TableProperties!.TableWidth = new TableWidth {
             Type = TableWidthUnitValues.Pct,
             Width = "3750"
         };
@@ -152,8 +152,8 @@ public partial class Word {
         { Type = StyleValues.Table, StyleId = "GenericAutofitLayoutTable" });
 
         WordTable styledTable = document.AddTable(1, 2, WordTableStyle.TableGrid);
-        styledTable._tableProperties!.TableStyle = new TableStyle { Val = "GenericAutofitLayoutTable" };
-        styledTable._tableProperties.TableLayout?.Remove();
+        styledTable._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericAutofitLayoutTable" };
+        styledTable._table.TableProperties.TableLayout?.Remove();
         styledTable.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2160) * 635)));
         styledTable.Rows[0].Cells[1].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2160) * 635)));
 
@@ -162,7 +162,7 @@ public partial class Word {
         Assert.True(styled.AutoFitColumns);
 
         WordTable directFixedTable = document.AddTable(1, 2, WordTableStyle.TableGrid);
-        directFixedTable._tableProperties!.TableStyle = new TableStyle { Val = "GenericAutofitLayoutTable" };
+        directFixedTable._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericAutofitLayoutTable" };
         directFixedTable.LayoutMode = WordTableLayoutMode.Fixed;
         directFixedTable.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2160) * 635)));
         directFixedTable.Rows[0].Cells[1].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2160) * 635)));
@@ -176,7 +176,7 @@ public partial class Word {
     public void SaveAsPdf_OfficeIMOEngine_Maps_NonUniform_Table_Borders_To_Cell_Borders() {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeNonUniformTableBorders.docx"));
         WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
-        table._tableProperties!.TableBorders = new TableBorders(
+        table._table.TableProperties!.TableBorders = new TableBorders(
             new TopBorder { Val = BorderValues.Single, Color = "FF0000", Size = 16U },
             new LeftBorder { Val = BorderValues.Single, Color = "000000", Size = 8U },
             new BottomBorder { Val = BorderValues.Single, Color = "0000FF", Size = 20U },
@@ -222,7 +222,7 @@ public partial class Word {
         { Type = StyleValues.Table, StyleId = "GenericFirstRowTable" });
 
         WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "GenericFirstRowTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericFirstRowTable" };
         table.ConditionalFormattingFirstRow = true;
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
@@ -244,7 +244,7 @@ public partial class Word {
         { Type = StyleValues.Table, StyleId = "MergedFirstRowTable" });
 
         WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "MergedFirstRowTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "MergedFirstRowTable" };
         table.ConditionalFormattingFirstRow = true;
         table.Rows[0].Cells[0].MergeVertically(1);
 
@@ -273,7 +273,7 @@ public partial class Word {
         { Type = StyleValues.Table, StyleId = "GenericLastRowTable" });
 
         WordTable table = document.AddTable(3, 2, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "GenericLastRowTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericLastRowTable" };
         table.ConditionalFormattingLastRow = true;
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
@@ -301,7 +301,7 @@ public partial class Word {
         { Type = StyleValues.Table, StyleId = "GenericRowBorderTable" });
 
         WordTable table = document.AddTable(3, 2, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "GenericRowBorderTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericRowBorderTable" };
         table.ConditionalFormattingFirstRow = true;
         table.ConditionalFormattingLastRow = true;
 
@@ -343,7 +343,7 @@ public partial class Word {
         { Type = StyleValues.Table, StyleId = "GenericColumnConditionalTable" });
 
         WordTable table = document.AddTable(2, 3, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "GenericColumnConditionalTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericColumnConditionalTable" };
         table.ConditionalFormattingFirstColumn = true;
         table.ConditionalFormattingLastColumn = true;
 
@@ -376,7 +376,7 @@ public partial class Word {
         { Type = StyleValues.Table, StyleId = "GenericColumnBorderTable" });
 
         WordTable table = document.AddTable(2, 3, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "GenericColumnBorderTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericColumnBorderTable" };
         table.ConditionalFormattingFirstColumn = true;
         table.ConditionalFormattingLastColumn = true;
 
@@ -415,7 +415,7 @@ public partial class Word {
         { Type = StyleValues.Table, StyleId = "GenericBandBorderTable" });
 
         WordTable table = document.AddTable(4, 4, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "GenericBandBorderTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericBandBorderTable" };
         table.ConditionalFormattingNoHorizontalBand = false;
         table.ConditionalFormattingNoVerticalBand = false;
 
@@ -470,7 +470,7 @@ public partial class Word {
         { Type = StyleValues.Table, StyleId = "GenericConditionalMarginTable" });
 
         WordTable table = document.AddTable(4, 3, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "GenericConditionalMarginTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericConditionalMarginTable" };
         table.ConditionalFormattingFirstRow = true;
         table.ConditionalFormattingLastColumn = true;
         table.ConditionalFormattingNoHorizontalBand = false;
@@ -501,7 +501,7 @@ public partial class Word {
     public void SaveAsPdf_OfficeIMOEngine_Uses_Configured_Default_Table_Style_For_Unstyled_Native_Table() {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeDefaultTableStyle.docx"));
         WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle?.Remove();
+        table._table.TableProperties!.TableStyle?.Remove();
         table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
 
         var configuredStyle = new PdfCore.PdfTableStyle {
@@ -543,9 +543,9 @@ public partial class Word {
     public void SaveAsPdf_OfficeIMOEngine_Clones_Configured_Default_Table_Style_For_Native_Table() {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeDefaultTableStyleClone.docx"));
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle?.Remove();
+        table._table.TableProperties!.TableStyle?.Remove();
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1440) * 635)));
-        table._tableProperties.TableCellSpacing = new TableCellSpacing { Width = "120", Type = TableWidthUnitValues.Dxa };
+        table._table.TableProperties.TableCellSpacing = new TableCellSpacing { Width = "120", Type = TableWidthUnitValues.Dxa };
 
         var configuredStyle = new PdfCore.PdfTableStyle {
             HeaderRowCount = 0,
@@ -624,7 +624,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = "GenericDerivedTable" });
 
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "GenericDerivedTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericDerivedTable" };
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
 
@@ -648,7 +648,7 @@ public partial class Word {
         { Type = StyleValues.Table, StyleId = "GenericIndentedTable" });
 
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "GenericIndentedTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericIndentedTable" };
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
 
@@ -668,7 +668,7 @@ public partial class Word {
         { Type = StyleValues.Table, StyleId = "GenericWidthTable" });
 
         WordTable directTable = document.AddTable(1, 1, WordTableStyle.TableGrid);
-        directTable._tableProperties!.TableStyle = new TableStyle { Val = "GenericWidthTable" };
+        directTable._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericWidthTable" };
         directTable.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
 
         PdfCore.PdfTableStyle direct = CreateNativeTableStyleForTest(directTable);
@@ -690,15 +690,15 @@ public partial class Word {
         { Type = StyleValues.Table, StyleId = "GenericSpacedTable" });
 
         WordTable styledTable = document.AddTable(1, 2, WordTableStyle.TableGrid);
-        styledTable._tableProperties!.TableStyle = new TableStyle { Val = "GenericSpacedTable" };
+        styledTable._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericSpacedTable" };
 
         PdfCore.PdfTableStyle styled = CreateNativeTableStyleForTest(styledTable);
 
         Assert.Equal(12D, styled.CellSpacing.ToPoints());
 
         WordTable directTable = document.AddTable(1, 2, WordTableStyle.TableGrid);
-        directTable._tableProperties!.TableStyle = new TableStyle { Val = "GenericSpacedTable" };
-        directTable._tableProperties.TableCellSpacing = new TableCellSpacing {
+        directTable._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericSpacedTable" };
+        directTable._table.TableProperties.TableCellSpacing = new TableCellSpacing {
             Width = "80",
             Type = TableWidthUnitValues.Dxa
         };
@@ -719,7 +719,7 @@ public partial class Word {
         { Type = StyleValues.Table, StyleId = "GenericExactSpacingTable" });
 
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "GenericExactSpacingTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericExactSpacingTable" };
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
 
@@ -739,7 +739,7 @@ public partial class Word {
         { Type = StyleValues.Table, StyleId = "GenericAtLeastSpacingTable" });
 
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "GenericAtLeastSpacingTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericAtLeastSpacingTable" };
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
 
@@ -766,7 +766,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = "GenericAutoSpacingDerivedTable" });
 
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "GenericAutoSpacingDerivedTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericAutoSpacingDerivedTable" };
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
 

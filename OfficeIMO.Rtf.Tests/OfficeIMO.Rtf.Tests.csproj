@@ -59,4 +59,7 @@
   </PropertyGroup>
 
   <ItemGroup><ProjectReference Include="..\OfficeIMO.Word.Pdf\OfficeIMO.Word.Pdf.csproj" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\TestSupport\OpenXml\WordTableFixtureMarkup.cs" Link="Shared\WordTableFixtureMarkup.cs" />
+  </ItemGroup>
 </Project>
