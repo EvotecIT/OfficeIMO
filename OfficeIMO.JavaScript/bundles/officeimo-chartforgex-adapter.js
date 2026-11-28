@@ -801,7 +801,7 @@ _modules.set("2c6037214546690b8229cc78b71cf9a1c37a1ab4c9a8170cb298c48024d52ec1",
 return _exports;
 })();
 
-const _m12 = _modules.get("0defe90728db4cf16c234d663981204dbfbd0ba2de85964b23335043b24b9f18") ?? (() => {
+const _m12 = _modules.get("3baf6b6e03bf6f801b268a13d06fbc835b97a7712d28c009b71667b34c4ed3fb") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _c8;
 
 const { checkAbort } = _c9;
@@ -821,7 +821,7 @@ const { winAnsiText } = _m18;
 const inherited = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "paint-order",
     "stroke-dasharray", "stroke-dashoffset", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "alignment-baseline",
     "color", "visibility", "white-space"]);
-const own = ["opacity", "display", "clip-path", "mask", "filter", "marker-start", "marker-mid", "marker-end", "vector-effect", "transform", "transform-origin", "overflow"];
+const own = ["opacity", "display", "clip-path", "mask", "filter", "marker-start", "marker-mid", "marker-end", "vector-effect", "overflow"];
 const skipped = new Set(["defs", "clipPath", "mask", "marker", "pattern", "linearGradient", "radialGradient", "symbol", "script", "title", "desc",
     "metadata", "filter", "stop", "font", "font-face"]);
 const shapes = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon"]);
@@ -908,12 +908,31 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         chargeText(inline);
         return parseStyle(inline);
     }
-    function readTransform(value, element) {
+    function localTransform(node, declared, parent, fontSize) {
+        const read = (name) => declared.get(name) ?? attribute(node, name);
+        const value = read("transform");
         chargeText(value);
         const matrix = parseTransform(value);
-        if (!matrix)
-            diagnose("TRANSFORM_UNSUPPORTED", element);
-        return matrix ?? identity;
+        if (!matrix) {
+            diagnose("TRANSFORM_UNSUPPORTED", node.local);
+            return undefined;
+        }
+        if (matrix[0] === 1 && matrix[1] === 0 && matrix[2] === 0 && matrix[3] === 1)
+            return matrix;
+        const box = read("transform-box") ?? "view-box";
+        if (parent.viewportOriginZero && ["view-box", "initial", "unset"].includes(box)) {
+            const origin = read("transform-origin");
+            if (origin === undefined)
+                return matrix;
+            chargeText(origin);
+            const [first, second, third, extra] = origin.trim().split(/\s+/, 4);
+            const x = length(first, fontSize, parent.userWidth), y = length(second, fontSize, parent.userHeight);
+            if (x !== undefined && y !== undefined && (third === undefined || /^0(?:px)?$/.test(third)) && extra === undefined)
+                return [matrix[0], matrix[1], matrix[2], matrix[3], matrix[4] + x - matrix[0] * x - matrix[2] * y,
+                    matrix[5] + y - matrix[1] * x - matrix[3] * y];
+        }
+        diagnose("TRANSFORM_ORIGIN_IGNORED", node.local);
+        return undefined;
     }
     function cascade(node, parent) {
         const declared = declarations(node), values = new Map();
@@ -944,14 +963,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             return undefined;
         const size = read("font-size");
         const fontSize = size === "initial" ? 16 : size !== undefined ? fontSizeOf(size, parent.fontSize) : parent.fontSize;
-        const transformValue = values.get("transform");
-        const transform = readTransform(transformValue, node.local);
-        const origin = values.get("transform-origin");
-        const box = read("transform-box") ?? "view-box";
-        const pivotAffectsTransform = transform[0] !== 1 || transform[1] !== 0 || transform[2] !== 0 || transform[3] !== 1;
-        const zeroOffset = origin === undefined || /^0(?:px|%)?\s+0(?:px|%)?(?:\s+0(?:px)?)?$/.test(origin.trim());
-        if (pivotAffectsTransform && (!parent.viewportOriginZero || !["view-box", "initial", "unset"].includes(box) || !zeroOffset))
-            diagnose("TRANSFORM_ORIGIN_IGNORED", node.local);
+        const transform = localTransform(node, declared, parent, fontSize) ?? identity;
         const overflow = values.get("overflow")?.trim();
         const nestedViewport = (node.local === "svg" || node.local === "symbol") && node !== root;
         const overflowVisible = overflow === "inherit" ? parent.overflowVisible :
@@ -1327,7 +1339,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         const clipStyle = declarations(clip);
         const clipVisibility = clipStyle.get("visibility") ?? attribute(clip, "visibility");
         let rect;
-        let rectStyle;
+        let rectStyle = initial;
         for (const child of clip.children) {
             charge();
             if (typeof child === "string")
@@ -1352,17 +1364,21 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             diagnose("CLIP_IGNORED", element);
             return undefined;
         }
-        const clipTransform = clipStyle.get("transform") ?? attribute(clip, "transform");
-        const rectTransform = rectStyle?.get("transform") ?? attribute(rect, "transform");
-        const m = multiply(context.matrix, readTransform(clipTransform, clip.local));
-        const r = multiply(m, readTransform(rectTransform, rect.local));
-        const a = (name, reference) => length(rectStyle?.get(name) ?? attribute(rect, name), context.fontSize, reference) ?? 0;
-        const x = a("x", context.userWidth), y = a("y", context.userHeight);
-        const width = a("width", context.userWidth), height = a("height", context.userHeight);
-        if (width > 0 && height > 0 && (a("rx", context.userWidth) > 0 || a("ry", context.userHeight) > 0)) {
+        const a = (name, reference) => length(rectStyle.get(name) ?? attribute(rect, name), context.fontSize, reference);
+        const width = a("width", context.userWidth) ?? 0, height = a("height", context.userHeight) ?? 0;
+        if (width <= 0 || height <= 0)
+            return null;
+        const rx = a("rx", context.userWidth), ry = a("ry", context.userHeight);
+        if ((rx ?? ry ?? 0) > 0 && (ry ?? rx ?? 0) > 0) {
             diagnose("CLIP_IGNORED", element);
             return undefined;
         }
+        const clipTransform = localTransform(clip, clipStyle, context, context.fontSize);
+        const rectTransform = localTransform(rect, rectStyle, context, context.fontSize);
+        if (!clipTransform || !rectTransform)
+            return undefined;
+        const r = multiply(context.matrix, multiply(clipTransform, rectTransform));
+        const x = a("x", context.userWidth) ?? 0, y = a("y", context.userHeight) ?? 0;
         const shape = rectangularClip(r, x, y, width, height);
         if (shape === undefined)
             diagnose("CLIP_IGNORED", element);
@@ -1490,7 +1506,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
     return { version: 1, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
 }
 const _exports = Object.freeze({ svgToPdfDrawing: svgToPdfDrawing });
-_modules.set("0defe90728db4cf16c234d663981204dbfbd0ba2de85964b23335043b24b9f18", _exports);
+_modules.set("3baf6b6e03bf6f801b268a13d06fbc835b97a7712d28c009b71667b34c4ed3fb", _exports);
 return _exports;
 })();
 
@@ -1640,7 +1656,7 @@ _modules.set("7f95b63decec4e2ba1f42fe3a3a9681568d33fb28d1017e9dd158b93eba26d36",
 return _exports;
 })();
 
-const _m0 = _modules.get("4f71ff138edb058f6f0c003b38656631fb0e50e1cc59ebef0e74df88c2a5a954") ?? (() => {
+const _m0 = _modules.get("0019c8f0712ee3f1286088ea1167dab45432bb48a5a281f30f219fc593bacd98") ?? (() => {
 const { BlobByteSink, checkAbort } = _c0;
 
 const { captureFields } = _c1;
@@ -1732,7 +1748,7 @@ async function exportChartForgeX(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ PdfFont: _c14.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
-_modules.set("4f71ff138edb058f6f0c003b38656631fb0e50e1cc59ebef0e74df88c2a5a954", _exports);
+_modules.set("0019c8f0712ee3f1286088ea1167dab45432bb48a5a281f30f219fc593bacd98", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

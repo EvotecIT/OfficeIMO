@@ -271,6 +271,13 @@ test("SVG clips use displayed rectangular geometry with inline transforms", () =
   assert.equal(drawing.elements.length, 1);
   assert.deepEqual(drawing.elements[0].clip, { x: 9, y: 0, width: 7.5, height: 7.5 });
   assert.throws(() => chartForgeXDrawing(svg.replace('style="transform:translate(10px)"', 'rx="2"'), { unsupported: "reject" }), /CLIP_IGNORED/);
+  const rotated = `<svg width="40" height="40"><defs>
+    <clipPath id="turned"><rect width="10" height="10" rx="0" ry="2"
+      style="transform:rotate(180deg);transform-origin:5px 5px"/></clipPath>
+    </defs><rect width="40" height="40" clip-path="url(#turned)"/></svg>`;
+  const clip = chartForgeXDrawing(rotated, { unsupported: "reject" }).elements[0].clip;
+  for (const key of ["x", "y", "width", "height"])
+    assert.ok(Math.abs(clip[key] - (key === "width" || key === "height" ? 7.5 : 0)) < 1e-8);
 });
 
 test("unrepresentable SVG paint is diagnosed and valid odd dash patterns are preserved", () => {
