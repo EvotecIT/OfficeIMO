@@ -13,6 +13,7 @@ public sealed class XzLzipArchiveTests {
     [InlineData("mixed-blocks.xz", "mixed.bin", XzCheck.Crc64, 6)]
     [InlineData("mixed-threads.xz", "mixed.bin", XzCheck.Crc64, 3)]
     [InlineData("samples-delta.xz", "samples.bin", XzCheck.Crc64, 1)]
+    [InlineData("samples-delta2.xz", "samples.bin", XzCheck.Crc64, 1)]
     [InlineData("text-dict4k.xz", "text.txt", XzCheck.Crc64, 1)]
     [InlineData("empty.xz", "empty.bin", XzCheck.Crc64, 0)]
     public void DecodesXzFilesWrittenByXzUtils(string fixture, string input, XzCheck check, int blocks) {
@@ -158,6 +159,32 @@ public sealed class XzLzipArchiveTests {
         OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), new ArchiveReadOptions { MaxDecompressionWorkBytes = 1024 * 1024 }));
         Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), error.LimitName);
+    }
+
+    [Fact]
+    public void EmptyXzStreamsAreChargedAsDecodeWork() {
+        byte[] empty = ReadFixture("empty.xz");
+        byte[] source = Enumerable.Repeat(empty, 1000).SelectMany(stream => stream).ToArray();
+
+        Assert.Equal(1000, XzArchive.Decompress(new MemoryStream(source), new MemoryStream()).StreamCount);
+        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), new ArchiveReadOptions { MaxDecompressionWorkBytes = 1024 * 1024 }));
+        Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), error.LimitName);
+    }
+
+    [Fact]
+    public void CancellationOnTheLastCompressedReadPublishesNothing() {
+        // The block's compressed data ends at byte 6,868; the decoder holds all output until the end marker.
+        byte[] source = ReadFixture("text-preset6-crc64.xz");
+        using var cancellation = new CancellationTokenSource();
+        var budget = new ArchiveOperationBudget();
+        var output = new MemoryStream();
+
+        Assert.ThrowsAny<OperationCanceledException>(() => XzArchive.Decompress(new CancelAtStream(source, 6868, cancellation), output,
+            new ArchiveReadOptions { OperationBudget = budget }, cancellation.Token));
+
+        Assert.Equal(0, output.Length);
+        Assert.Equal(0, budget.Usage.SelectedBytes);
     }
 
     [Fact]

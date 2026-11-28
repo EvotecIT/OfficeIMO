@@ -53,6 +53,14 @@ internal sealed class XzDecoder {
     private bool SkipStreamPadding() {
         long start = Offset;
         long padding = 0;
+        // Most streams follow each other directly, so one byte is checked before reading ahead.
+        int first = _source.ReadByte();
+        if (first < 0) return true;
+        if (first != 0) {
+            _source.Position--;
+            return false;
+        }
+        padding++;
         while (true) {
             // Padding can be as long as the input, so it is scanned a buffer at a time with a cancellation check each time.
             _settings.CancellationToken.ThrowIfCancellationRequested();
@@ -70,7 +78,11 @@ internal sealed class XzDecoder {
         return _source.Position == _source.Length;
     }
 
+    /// <summary>Work charged for each stream, so many empty streams still cost decode work.</summary>
+    private const int StreamWork = 4096;
+
     private XzCheck DecodeStream(ref int blockTotal) {
+        _settings.Budget.Charge(0, StreamWork);
         long headerOffset = Offset;
         ReadExact(_buffer, 12, headerOffset, "the 12-byte stream header");
         for (int index = 0; index < HeaderMagic.Length; index++)
@@ -122,7 +134,7 @@ internal sealed class XzDecoder {
         if ((flags & 0x80) != 0)
             declaredUncompressed = ReadVarint(_buffer, ref position, headerSize - 4, blockOffset, "the block uncompressed size");
 
-        int deltaDistance = 0;
+        var deltaDistances = new List<int>();
         uint dictionary = 0;
         for (int filter = 0; filter < filterCount; filter++) {
             long filterOffset = blockOffset + position;
@@ -136,8 +148,8 @@ internal sealed class XzDecoder {
                 dictionary = LzmaFolderDecoder.Lzma2DictionarySize(_buffer[position]);
             } else if (id == FilterDelta) {
                 if (last) throw Corrupt(filterOffset, "an LZMA2 filter last in the chain");
-                if (propertiesSize != 1 || deltaDistance != 0) throw Corrupt(filterOffset, "one delta filter with one property byte");
-                deltaDistance = _buffer[position] + 1;
+                if (propertiesSize != 1) throw Corrupt(filterOffset, "one delta filter property byte");
+                deltaDistances.Add(_buffer[position] + 1);
             } else if (id is >= 0x04 and <= 0x0B) {
                 throw new NotSupportedException($"xz branch/call/jump filter 0x{id:x2} is unsupported.");
             } else {
@@ -153,14 +165,21 @@ internal sealed class XzDecoder {
             throw ArchiveLimits.Exceeded(_settings.OutputLimitName, _settings.MaximumOutput);
 
         long dataOffset = Offset;
-        using var sink = new XzBlockSink(_destination, check, deltaDistance, _settings, _total, declaredUncompressed, () => Corrupt(dataOffset,
+        long remaining = _source.Length - _source.Position;
+        if (declaredCompressed > remaining)
+            throw Corrupt(dataOffset, $"{declaredCompressed} bytes of compressed block data as declared, found {remaining}");
+        using var sink = new XzBlockSink(_destination, check, deltaDistances, _settings, _total, declaredUncompressed, () => Corrupt(dataOffset,
             $"no more than the declared {declaredUncompressed} uncompressed bytes in the block"));
         var decoder = LzmaFolderDecoder.CreateStreaming(dictionary, sink, _settings.Budget);
+        // A declared compressed size bounds what LZMA2 may read, so a block cannot consume the bytes that follow it.
+        using Stream? bounded = declaredCompressed < 0 ? null
+            : new OfficeIMO.Core.Internal.SeekableReadWindowStream(_source, _source.Position, declaredCompressed, cancellationToken: _settings.CancellationToken);
         try {
-            decoder.DecodeLzma2Streaming(_source, _settings.Budget, _settings.CancellationToken);
+            decoder.DecodeLzma2Streaming(bounded ?? _source, _settings.Budget, _settings.CancellationToken);
         } catch (InvalidDataException error) {
             throw new ArchiveCorruptionException(FormatName, dataOffset, "valid LZMA2 data in the block: " + error.Message, error);
         }
+        if (bounded != null) _source.Position = _start + dataOffset + bounded.Position;
         long compressed = Offset - dataOffset;
         long uncompressed = sink.Written;
         if (declaredCompressed >= 0 && compressed != declaredCompressed)
@@ -273,14 +292,16 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
     private readonly long _before;
     private readonly long _declared;
     private readonly Func<Exception> _overrun;
-    private readonly byte[]? _delta;
-    private readonly int _deltaDistance;
+    // Delta filters in chain order; decoding applies the last one first, each with its own 256-byte history.
+    private readonly int[] _deltaDistances;
+    private readonly byte[][] _deltaHistories;
     private int _deltaPosition;
+    private byte[] _filtered = Array.Empty<byte>();
     private uint _crc32 = OfficePngCrc32.Begin();
     private ulong _crc64 = Crc64.Begin();
     private readonly IncrementalHash? _sha256;
 
-    internal XzBlockSink(Stream destination, XzCheck check, int deltaDistance, CompressedStreamSettings settings, long before,
+    internal XzBlockSink(Stream destination, XzCheck check, IReadOnlyList<int> deltaDistances, CompressedStreamSettings settings, long before,
         long declared, Func<Exception> overrun) {
         _destination = destination;
         _check = check;
@@ -288,8 +309,9 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
         _before = before;
         _declared = declared;
         _overrun = overrun;
-        _deltaDistance = deltaDistance;
-        if (deltaDistance > 0) _delta = new byte[256];
+        _deltaDistances = deltaDistances.ToArray();
+        _deltaHistories = new byte[_deltaDistances.Length][];
+        for (int index = 0; index < _deltaHistories.Length; index++) _deltaHistories[index] = new byte[256];
         if (check == XzCheck.Sha256) _sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
     }
 
@@ -299,19 +321,27 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
     }
 
     protected override void Consume(byte[] buffer, int offset, int count) {
-        _settings.Budget.Charge(count, count);
+        // Nothing is published or charged once cancellation has arrived, including the final flush after the end marker.
+        _settings.CancellationToken.ThrowIfCancellationRequested();
+        // Decode work was charged before the bytes were decoded; publishing charges them as expanded output.
+        _settings.Budget.Charge(count, 0);
         _settings.Select?.Invoke(count);
-        if (_delta != null) {
-            // out[i] = in[i] + out[i - distance], with the history starting as zeros. The decoder still needs its own
+        if (_deltaDistances.Length > 0) {
+            // out[i] = in[i] + out[i - distance], with each history starting as zeros. The decoder still needs its own
             // bytes as LZMA history, so the filtered bytes go to a separate buffer.
-            var filtered = new byte[count];
+            if (_filtered.Length < count) _filtered = new byte[count];
             for (int index = 0; index < count; index++) {
-                byte value = (byte)(buffer[offset + index] + _delta[(_deltaPosition - _deltaDistance) & 0xFF]);
-                _delta[_deltaPosition & 0xFF] = value;
+                byte value = buffer[offset + index];
+                int at = _deltaPosition & 0xFF;
+                for (int filter = _deltaDistances.Length - 1; filter >= 0; filter--) {
+                    byte[] history = _deltaHistories[filter];
+                    value = (byte)(value + history[(_deltaPosition - _deltaDistances[filter]) & 0xFF]);
+                    history[at] = value;
+                }
                 _deltaPosition++;
-                filtered[index] = value;
+                _filtered[index] = value;
             }
-            buffer = filtered;
+            buffer = _filtered;
             offset = 0;
         }
         switch (_check) {

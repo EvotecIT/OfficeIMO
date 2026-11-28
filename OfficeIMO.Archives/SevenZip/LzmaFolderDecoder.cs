@@ -10,6 +10,10 @@ internal sealed class LzmaFolderDecoder {
     private byte[] _output;
     private readonly uint _dictionarySize;
     private readonly LzmaOutputSink? _sink;
+    // Streaming decoders charge decode work before they do it; 7z folders are charged by their caller.
+    private readonly ArchiveBlockBudget? _budget;
+    // lzip requires the end marker's match length to be 2.
+    private bool _strictEndMarker;
     private int _flushed;
     private readonly ushort[] _matches = new ushort[12 * PositionContextCount];
     private readonly ushort[] _shortRepeats = new ushort[12 * PositionContextCount];
@@ -28,32 +32,38 @@ internal sealed class LzmaFolderDecoder {
     private int _literalPositionMask;
     private int _positionMask;
 
-    private LzmaFolderDecoder(byte[] output, uint dictionarySize, LzmaOutputSink? sink = null) {
+    private LzmaFolderDecoder(byte[] output, uint dictionarySize, LzmaOutputSink? sink = null, ArchiveBlockBudget? budget = null) {
         _output = output;
         _dictionarySize = dictionarySize;
         _sink = sink;
+        _budget = budget;
     }
 
     /// <summary>Total bytes produced so far, including bytes already written to the sink.</summary>
     internal long Produced => (_sink?.Written ?? 0) + _position - _flushed;
 
     /// <summary>Work charged for each streaming decoder before it is created: its initial 64 KiB history buffer and
-    /// fixed models. A block or member that produces nothing still pays it.</summary>
+    /// fixed models. A block or member that produces nothing still pays it. Streaming decoders also charge each LZMA2
+    /// chunk (its packed and plain sizes) or LZMA slice before decoding it, and the history they copy when it slides or
+    /// grows; the sink charges the output it publishes as expanded bytes.</summary>
     internal const int StreamingSetupWork = 64 * 1024 + 4096;
 
     /// <summary>Creates a decoder that streams through a sliding dictionary. History is allocated as output grows, up
     /// to the dictionary size plus one maximum LZMA2 chunk.</summary>
     internal static LzmaFolderDecoder CreateStreaming(uint dictionarySize, LzmaOutputSink sink, ArchiveBlockBudget budget) {
         budget.Charge(0, StreamingSetupWork);
-        return new(new byte[64 * 1024], Math.Max(4096u, dictionarySize), sink);
+        return new(new byte[64 * 1024], Math.Max(4096u, dictionarySize), sink, budget);
     }
 
     /// <summary>Decodes one LZMA stream that ends with an end marker (lzip) and leaves the source at the byte after it.</summary>
     internal void DecodeLzmaUntilEndMarker(Stream source, int properties, ArchiveBlockBudget budget, CancellationToken token) {
         ConfigureModels(properties, lzma2: false, budget);
+        _strictEndMarker = true;
         var reader = new LzmaRangeDecoder(source, source.Length - source.Position);
         while (true) {
             token.ThrowIfCancellationRequested();
+            // The output size is unknown until the end marker, so each slice is charged as a full slice before it is decoded.
+            budget.Charge(0, StreamingSlice + MaxMatchLength);
             EnsureFits(StreamingSlice + MaxMatchLength, exact: false);
             int softEnd = _position + StreamingSlice;
             int hardEnd = _output.Length;
@@ -113,6 +123,8 @@ internal sealed class LzmaFolderDecoder {
 
             if (control is 1 or 2) {
                 int plainSize = ReadChunkSize(source);
+                // Copying an uncompressed chunk reads and writes each byte once.
+                decoder._budget?.Charge(0, 2L * plainSize);
                 decoder.EnsureFits(plainSize);
                 SevenZipInput.Fill(source, decoder._output, decoder._position, plainSize, token);
                 // An uncompressed chunk updates the history without rebuilding the range models.
@@ -127,6 +139,7 @@ internal sealed class LzmaFolderDecoder {
             bool resetModels = control >= 0xa0;
             if (requireProperties && !newProperties)
                 throw new InvalidDataException("The 7z LZMA2 chunk is missing new properties after a dictionary reset.");
+            decoder._budget?.Charge(0, (long)packedLength + plainLength);
             if (resetModels) {
                 // Many short runs that reset the probability tables cost more than their output size.
                 if (newProperties) decoder.ConfigureModels(Octet(source), lzma2: true, budget);
@@ -206,7 +219,10 @@ internal sealed class LzmaFolderDecoder {
         if (reader.Bit(_repeatKinds, kind) == 0) {
             length = _newLength.Read(reader, context);
             uint distance = ReadDistance(reader, length - 2);
-            if (distance == uint.MaxValue) return false;
+            if (distance == uint.MaxValue) {
+                if (_strictEndMarker && length != 2) throw new InvalidDataException("The LZMA end marker has a match length other than 2.");
+                return false;
+            }
             Remember(3, distance);
             _state = _state < 7 ? 7 : 10;
         } else {
@@ -270,14 +286,16 @@ internal sealed class LzmaFolderDecoder {
     /// <summary>Makes room for <paramref name="count"/> more bytes. An exact count is a declared chunk size and is
     /// checked against the output limit; a working slice is checked when it is written.</summary>
     private void EnsureFits(int count, bool exact = true) {
+        // A declared chunk is admitted before it is decoded, whether or not it fits in the current buffer.
+        if (exact && _sink != null) _sink.Admit(Produced + count);
         if (count <= _output.Length - _position) return;
         if (_sink == null) throw new InvalidDataException("A 7z compressed chunk exceeds its declared output size.");
-        if (exact) _sink.Admit(Produced + count);
         Flush();
         // Keep the reachable history: the dictionary, or everything since the last dictionary reset if that is shorter.
         int keep = (int)Math.Min(_position, Math.Min(_dictionarySize, _position - _historyStart));
         int shift = _position - keep;
         if (shift > 0) {
+            _budget?.Charge(0, keep);
             Buffer.BlockCopy(_output, shift, _output, 0, keep);
             _position = keep;
             _flushed = keep;
@@ -287,6 +305,7 @@ internal sealed class LzmaFolderDecoder {
             long needed = (long)_position + count;
             long grown = Math.Max(needed, Math.Min(2L * _output.Length, (long)_dictionarySize + 2 * (2 * 1024 * 1024 + MaxMatchLength + StreamingSlice)));
             if (grown > int.MaxValue - 64) throw new InvalidDataException("The LZMA dictionary does not fit in memory.");
+            _budget?.Charge(0, _output.Length);
             Array.Resize(ref _output, (int)grown);
         }
         // Keep the distance from the last reset bounded so long streams cannot overflow it; the low bits select contexts.

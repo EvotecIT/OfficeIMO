@@ -86,6 +86,7 @@ $fixtures = @(
     @{ File = 'mixed-blocks.xz'; Tool = $Xz; Input = 'mixed.bin'; Arguments = @('-6', '--block-size=16KiB') }
     @{ File = 'mixed-threads.xz'; Tool = $Xz; Input = 'mixed.bin'; Arguments = @('-6', '-T2', '--block-size=32KiB') }
     @{ File = 'samples-delta.xz'; Tool = $Xz; Input = 'samples.bin'; Arguments = @('--delta=dist=2', '--lzma2=preset=6') }
+    @{ File = 'samples-delta2.xz'; Tool = $Xz; Input = 'samples.bin'; Arguments = @('--delta=dist=1', '--delta=dist=2', '--lzma2=preset=6') }
     @{ File = 'text-x86.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('--x86', '--lzma2=preset=6') }
     @{ File = 'text-dict128m.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('--lzma2=preset=6,dict=128MiB') }
     @{ File = 'text-dict4k.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('--lzma2=preset=6,dict=4KiB') }

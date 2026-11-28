@@ -115,7 +115,10 @@ internal sealed class LzipDecoder {
         }
 
         protected override void Consume(byte[] buffer, int offset, int count) {
-            _settings.Budget.Charge(count, count);
+            // Nothing is published or charged once cancellation has arrived, including the final flush after the end marker.
+            _settings.CancellationToken.ThrowIfCancellationRequested();
+            // Decode work was charged before the bytes were decoded; publishing charges them as expanded output.
+            _settings.Budget.Charge(count, 0);
             _settings.Select?.Invoke(count);
             _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
             _destination.Write(buffer, offset, count);
