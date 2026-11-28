@@ -7,6 +7,7 @@ internal sealed class LzmaFolderDecoder {
     private const int LiteralModelSize = 768;
     private const int MaxMatchLength = 273;
     private const int StreamingSlice = 64 * 1024;
+    private const int ExpansionStep = 4096;
     private byte[] _output;
     private readonly uint _dictionarySize;
     private readonly LzmaOutputSink? _sink;
@@ -45,7 +46,8 @@ internal sealed class LzmaFolderDecoder {
     /// <summary>Work charged for each streaming decoder before it is created: its initial 64 KiB history buffer and
     /// fixed models. A block or member that produces nothing still pays it. Streaming decoders also charge each LZMA2
     /// chunk (its packed and plain sizes) or LZMA slice before decoding it, and the history they copy when it slides or
-    /// grows; the sink charges the output it publishes as expanded bytes.</summary>
+    /// grows. Expanded bytes are charged as they are decoded: each LZMA2 chunk's declared size before it is decoded, and
+    /// LZMA output every 4 KiB. The sink charges selected bytes when it publishes them.</summary>
     internal const int StreamingSetupWork = 64 * 1024 + 4096;
 
     /// <summary>Creates a decoder that streams through a sliding dictionary. History is allocated as output grows, up
@@ -67,13 +69,22 @@ internal sealed class LzmaFolderDecoder {
             EnsureFits(StreamingSlice + MaxMatchLength, exact: false);
             int softEnd = _position + StreamingSlice;
             int hardEnd = _output.Length;
+            // The output size is unknown, so expansion is charged in small steps as it is decoded, before it is published.
+            int charged = _position;
             while (_position < softEnd) {
+                if (_position - charged >= ExpansionStep) {
+                    token.ThrowIfCancellationRequested();
+                    budget.Charge(_position - charged, 0);
+                    charged = _position;
+                }
                 if (!DecodeSymbol(reader, hardEnd)) {
                     if (!reader.CodeIsZero) throw new InvalidDataException("The LZMA end marker is not followed by a flushed range coder.");
+                    budget.Charge(_position - charged, 0);
                     Flush();
                     return;
                 }
             }
+            budget.Charge(_position - charged, 0);
         }
     }
 
@@ -124,7 +135,7 @@ internal sealed class LzmaFolderDecoder {
             if (control is 1 or 2) {
                 int plainSize = ReadChunkSize(source);
                 // Copying an uncompressed chunk reads and writes each byte once.
-                decoder._budget?.Charge(0, 2L * plainSize);
+                decoder._budget?.Charge(plainSize, 2L * plainSize);
                 decoder.EnsureFits(plainSize);
                 SevenZipInput.Fill(source, decoder._output, decoder._position, plainSize, token);
                 // An uncompressed chunk updates the history without rebuilding the range models.
@@ -139,7 +150,7 @@ internal sealed class LzmaFolderDecoder {
             bool resetModels = control >= 0xa0;
             if (requireProperties && !newProperties)
                 throw new InvalidDataException("The 7z LZMA2 chunk is missing new properties after a dictionary reset.");
-            decoder._budget?.Charge(0, (long)packedLength + plainLength);
+            decoder._budget?.Charge(plainLength, (long)packedLength + plainLength);
             if (resetModels) {
                 // Many short runs that reset the probability tables cost more than their output size.
                 if (newProperties) decoder.ConfigureModels(Octet(source), lzma2: true, budget);

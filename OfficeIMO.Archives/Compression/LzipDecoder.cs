@@ -94,6 +94,8 @@ internal sealed class LzipDecoder {
             if (read <= 0) throw Corrupt(offset, $"{count} bytes of {structure}, found {total}");
             total += read;
         }
+        // A read can take long enough for cancellation to arrive; nothing is validated or charged after it does.
+        _settings.CancellationToken.ThrowIfCancellationRequested();
     }
 
     private sealed class LzipSink : LzmaOutputSink {
@@ -117,8 +119,7 @@ internal sealed class LzipDecoder {
         protected override void Consume(byte[] buffer, int offset, int count) {
             // Nothing is published or charged once cancellation has arrived, including the final flush after the end marker.
             _settings.CancellationToken.ThrowIfCancellationRequested();
-            // Decode work was charged before the bytes were decoded; publishing charges them as expanded output.
-            _settings.Budget.Charge(count, 0);
+            // Decode work and expansion were charged as the bytes were decoded; publishing selects them.
             _settings.Select?.Invoke(count);
             _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
             _destination.Write(buffer, offset, count);

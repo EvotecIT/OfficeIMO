@@ -55,7 +55,7 @@ internal sealed class XzDecoder {
         long padding = 0;
         // Most streams follow each other directly, so one byte is checked before reading ahead.
         int first = _source.ReadByte();
-        if (first < 0) return true;
+        if (first < 0) return EndOfInput(start);
         if (first != 0) {
             _source.Position--;
             return false;
@@ -64,8 +64,13 @@ internal sealed class XzDecoder {
         while (true) {
             // Padding can be as long as the input, so it is scanned a buffer at a time with a cancellation check each time.
             _settings.CancellationToken.ThrowIfCancellationRequested();
+            // Scanning is decode work too, so a long suffix is bounded by the work limit as well as the input limit.
+            _settings.Budget.Charge(0, _buffer.Length);
             int read = _source.Read(_buffer, 0, _buffer.Length);
-            if (read <= 0) break;
+            if (read <= 0) {
+                EndOfInput(start + padding);
+                break;
+            }
             int zeros = 0;
             while (zeros < read && _buffer[zeros] == 0) zeros++;
             padding += zeros;
@@ -76,6 +81,14 @@ internal sealed class XzDecoder {
         }
         if (padding % 4 != 0) throw Corrupt(start, "stream padding in multiples of four null bytes");
         return _source.Position == _source.Length;
+    }
+
+    /// <summary>Accepts the end of input only where the admitted input ends, so a source that shrank cannot drop a
+    /// stream and still report success.</summary>
+    private bool EndOfInput(long offset) {
+        if (_source.Position < _source.Length)
+            throw Corrupt(offset, $"the {_source.Length} bytes of input measured when decoding started");
+        return true;
     }
 
     /// <summary>Work charged for each stream, so many empty streams still cost decode work.</summary>
@@ -266,6 +279,7 @@ internal sealed class XzDecoder {
     private int ReadByte(long offset, string structure) {
         int value = _source.ReadByte();
         if (value < 0) throw Corrupt(offset, structure);
+        _settings.CancellationToken.ThrowIfCancellationRequested();
         return value;
     }
 
@@ -278,6 +292,8 @@ internal sealed class XzDecoder {
             if (read <= 0) throw Corrupt(offset, $"{count} bytes of {structure}, found {total}");
             total += read;
         }
+        // A read can take long enough for cancellation to arrive; nothing is validated or charged after it does.
+        _settings.CancellationToken.ThrowIfCancellationRequested();
     }
 
     private static uint ReadUInt32(byte[] data, int offset) =>
@@ -323,8 +339,7 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
     protected override void Consume(byte[] buffer, int offset, int count) {
         // Nothing is published or charged once cancellation has arrived, including the final flush after the end marker.
         _settings.CancellationToken.ThrowIfCancellationRequested();
-        // Decode work was charged before the bytes were decoded; publishing charges them as expanded output.
-        _settings.Budget.Charge(count, 0);
+        // Decode work and expansion were charged as the bytes were decoded; publishing selects them.
         _settings.Select?.Invoke(count);
         if (_deltaDistances.Length > 0) {
             // out[i] = in[i] + out[i - distance], with each history starting as zeros. The decoder still needs its own

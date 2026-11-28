@@ -22,7 +22,7 @@ public sealed class ArchiveReadOptions {
     /// plus its largest possible output (the block maximum for a compressed block), at least 4 KiB per block. It also
     /// charges 4 KiB per skippable frame, the dictionary copied into every frame that uses one, and the history copied
     /// when it grows or when a long window slides. xz and lzip charge every decoded byte, 68 KiB before each block or
-    /// member decoder is created, and each reset of the LZMA models. Defaults to 2 GiB.</summary>
+    /// member decoder is created, each reset of the LZMA models, 4 KiB per xz stream and the xz stream padding they scan. Defaults to 2 GiB.</summary>
     public long MaxDecompressionWorkBytes { get; set; } = 2L * 1024 * 1024 * 1024;
     /// <summary>Maximum history window or dictionary a compressed stream may declare, checked before any history is
     /// allocated. Defaults to 64 MiB. For Zstandard that covers zstd's default parameters at levels up to 19; levels 20 to

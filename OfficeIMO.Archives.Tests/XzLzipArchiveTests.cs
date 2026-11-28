@@ -1,3 +1,4 @@
+using OfficeIMO.Archives.SevenZip;
 using OfficeIMO.Archives.Compression;
 
 namespace OfficeIMO.Archives.Tests;
@@ -188,6 +189,44 @@ public sealed class XzLzipArchiveTests {
     }
 
     [Fact]
+    public void XzSourceThatShrinksBetweenStreamsIsCorrupt() {
+        byte[] stream = ReadFixture("text-preset0.xz");
+        var source = new MemoryStream();
+        source.Write(stream, 0, stream.Length);
+        source.Write(stream, 0, stream.Length);
+        source.Position = 0;
+
+        // The first block's output arrives before its index, so the second stream is gone before the decoder reaches it.
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
+            XzArchive.Decompress(source, new TruncatingStream(source, stream.Length)));
+        Assert.Equal(stream.Length, error.Offset);
+    }
+
+    [Fact]
+    public void XzStreamPaddingIsChargedAsDecodeWork() {
+        byte[] source = ReadFixture("text-preset0.xz").Concat(new byte[4 * 1024 * 1024]).ToArray();
+        var options = new ArchiveReadOptions { MaxDecompressionWorkBytes = 1024 * 1024 };
+
+        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), options));
+        Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), error.LimitName);
+    }
+
+    [Theory]
+    [InlineData("text-level0.lz", 6)]
+    [InlineData("text-preset0.xz", 13)]
+    public void CancellationWithTheLastHeaderByteChargesNoDecoderSetup(string fixture, long headerEnd) {
+        using var cancellation = new CancellationTokenSource();
+        var budget = new ArchiveOperationBudget();
+
+        Assert.ThrowsAny<OperationCanceledException>(() => Decompress(fixture, new ArchiveReadOptions { OperationBudget = budget },
+            new CancelAtStream(ReadFixture(fixture), headerEnd, cancellation), cancellationToken: cancellation.Token));
+
+        Assert.InRange(budget.Usage.DecompressionWorkBytes, 0, LzmaFolderDecoder.StreamingSetupWork - 1);
+        Assert.Equal(0, budget.Usage.ExpandedBytes);
+    }
+
+    [Fact]
     public void CancellationStopsALongStreamPaddingScan() {
         byte[] stream = ReadFixture("text-preset0.xz");
         byte[] source = stream.Concat(new byte[1024 * 1024]).ToArray();
@@ -230,12 +269,13 @@ public sealed class XzLzipArchiveTests {
         Assert.Equal(0x995DC9BBDF1939FAUL, Crc64.Compute(digits, 0, digits.Length));
     }
 
-    private static object Decompress(string fixture, ArchiveReadOptions? options, Stream? source = null, Stream? output = null) {
+    private static object Decompress(string fixture, ArchiveReadOptions? options, Stream? source = null, Stream? output = null,
+        CancellationToken cancellationToken = default) {
         source ??= Open(fixture);
         output ??= new MemoryStream();
         return fixture.EndsWith(".xz", StringComparison.Ordinal)
-            ? XzArchive.Decompress(source, output, options)
-            : LzipArchive.Decompress(source, output, options);
+            ? XzArchive.Decompress(source, output, options, cancellationToken)
+            : LzipArchive.Decompress(source, output, options, cancellationToken);
     }
 
     private static Stream Open(string fixture) => new MemoryStream(ReadFixture(fixture), writable: false);
@@ -298,6 +338,20 @@ public sealed class XzLzipArchiveTests {
             for (int bit = 0; bit < 8; bit++) crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
         }
         return ~crc;
+    }
+
+    /// <summary>Output that truncates the source once output arrives, as if the file shrank mid-read.</summary>
+    private sealed class TruncatingStream : MemoryStream {
+        private readonly MemoryStream _source;
+        private readonly long _length;
+        public TruncatingStream(MemoryStream source, long length) {
+            _source = source;
+            _length = length;
+        }
+        public override void Write(byte[] buffer, int offset, int count) {
+            base.Write(buffer, offset, count);
+            if (_source.Length > _length) _source.SetLength(_length);
+        }
     }
 
     private sealed class CancelAtStream : MemoryStream {
