@@ -13,15 +13,17 @@ namespace OfficeIMO.Tests;
 public sealed class WordMarkdownLoadedTypesTests {
     private const string WordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
-    [Fact]
-    public void ARubyFieldKeepsAnEmptyBorderedParagraphARule() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARubyFieldKeepsAnEmptyBorderedParagraphARule(bool inCompatibilityBranch) {
         using var source = WordDocument.Create();
         source.AddParagraph("Before");
         WordParagraph empty = source.AddParagraph();
         source.AddParagraph("After");
         empty._paragraph.PrependChild(new W.ParagraphProperties(
             new W.ParagraphBorders(new W.BottomBorder { Val = W.BorderValues.Single })));
-        empty._paragraph.AppendChild(RubyFieldRun());
+        empty._paragraph.AppendChild(RubyFieldRun(inCompatibilityBranch));
 
         using WordDocument document = Reload(source);
         string markdown = document.ToMarkdown().ToMarkdown();
@@ -29,12 +31,14 @@ public sealed class WordMarkdownLoadedTypesTests {
         Assert.Contains(markdown.Split('\n'), line => line.Trim() == "---");
     }
 
-    [Fact]
-    public void ARubyFieldInAHeaderIsNotOmittedRunningContent() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARubyFieldInAHeaderIsNotOmittedRunningContent(bool inCompatibilityBranch) {
         using var source = WordDocument.Create();
         source.AddParagraph("Body text");
         WordParagraph header = source.PageSetup.Header.AddParagraph();
-        header._paragraph.AppendChild(RubyFieldRun());
+        header._paragraph.AppendChild(RubyFieldRun(inCompatibilityBranch));
 
         using WordDocument document = Reload(source);
         string markdown = document.ToMarkdown(new WordMarkdownExportOptions { FailOnLoss = true }).ToMarkdown();
@@ -42,8 +46,10 @@ public sealed class WordMarkdownLoadedTypesTests {
         Assert.Contains("Body text", markdown, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void EmbeddedChartDataIsNotAChartReference() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EmbeddedChartDataIsNotAChartReference(bool inCompatibilityBranch) {
         using var source = WordDocument.Create();
         source.AddParagraph("Body text");
         var run = new W.Run();
@@ -52,7 +58,8 @@ public sealed class WordMarkdownLoadedTypesTests {
             "<wp:extent cx=\"1\" cy=\"1\"/><wp:docPr id=\"9\" name=\"Data\"/>" +
             "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
             "<a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">" +
-            "<c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:chart/></c:chartSpace>" +
+            "<c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">" +
+            (inCompatibilityBranch ? CompatibilityBranch("<c:chart/>") : "<c:chart/>") + "</c:chartSpace>" +
             "</a:graphicData></a:graphic></wp:inline></w:drawing>";
         source.AddParagraph()._paragraph.AppendChild(run);
 
@@ -107,10 +114,17 @@ public sealed class WordMarkdownLoadedTypesTests {
         Assert.Contains("Unsupported Word content: chart", markdown, StringComparison.Ordinal);
     }
 
-    private static W.Run RubyFieldRun() => new(new W.Ruby(
-        new W.RubyProperties(),
-        new W.RubyContent(new W.SimpleFieldRuby { Instruction = "PAGE" }),
-        new W.RubyBase()));
+    private static W.Run RubyFieldRun(bool inCompatibilityBranch) {
+        const string field = "<w:fldSimple w:instr=\"PAGE\"/>";
+        var run = new W.Run();
+        run.InnerXml = $"<w:ruby xmlns:w=\"{WordNamespace}\"><w:rubyPr/><w:rt>" +
+            (inCompatibilityBranch ? CompatibilityBranch(field) : field) + "</w:rt><w:rubyBase/></w:ruby>";
+        return run;
+    }
+
+    private static string CompatibilityBranch(string content) =>
+        "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\">" +
+        $"<mc:Choice Requires=\"w\">{content}</mc:Choice></mc:AlternateContent>";
 
     private static WordDocument Reload(WordDocument document) {
         var stream = new MemoryStream();

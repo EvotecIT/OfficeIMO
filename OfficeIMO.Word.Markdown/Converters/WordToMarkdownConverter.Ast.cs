@@ -1192,20 +1192,28 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         // Name-matched walks also reach elements held untyped inside unknown markup; the model's typed walks never did.
-        // A w:fldSimple held in w:rt or w:rubyBase, directly or through ruby-level containers, is a ruby field, which
-        // isn't a simple field; anything else between them (a run, math) makes it an ordinary one again.
+        // A w:fldSimple held in w:rt or w:rubyBase, directly or through ruby-level containers and compatibility
+        // branches, is a ruby field, which isn't a simple field; anything else between them (a run, math) makes it an
+        // ordinary one again.
         private static bool IsRubyContent(OfficeXmlNode element) {
             foreach (OfficeXmlNode ancestor in element.Ancestors()) {
                 if (ancestor.IsW("rt") || ancestor.IsW("rubyBase")) return true;
+                if (IsCompatibilityMarkup(ancestor)) continue;
                 if (!(ancestor.IsW("fldSimple") || ancestor.IsW("hyperlink") || ancestor.IsW("sdt") || ancestor.IsW("sdtContent")
                       || ancestor.IsW("customXml") || ancestor.IsW("smartTag"))) return false;
             }
             return false;
         }
 
-        // A c:chart inside embedded c:chartSpace data is the chart itself; anywhere else it references a chart part.
+        // A c:chart inside embedded c:chartSpace data, directly or in a compatibility branch, is the chart itself;
+        // anywhere else it references a chart part.
         private static bool IsChartReference(OfficeXmlNode chart) =>
-            chart.IsModelElement() && !chart.Parent.Is(WordXml.C, "chartSpace");
+            chart.IsModelElement()
+            && !(chart.Ancestors().SkipWhile(IsCompatibilityMarkup).FirstOrDefault() is { IsNone: false } container
+                 && container.Is(WordXml.C, "chartSpace"));
+
+        private static bool IsCompatibilityMarkup(OfficeXmlNode element) =>
+            element.Is(WordXml.Mc, "AlternateContent") || element.Is(WordXml.Mc, "Choice") || element.Is(WordXml.Mc, "Fallback");
 
         private static bool HasModelDescendant(OfficeXmlNode element, int namespaceId, string localName) =>
             element.DescendantElements(namespaceId, localName).Any(WordConverterNodes.IsModelElement);
