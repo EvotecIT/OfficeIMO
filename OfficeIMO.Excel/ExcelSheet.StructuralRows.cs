@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -304,7 +305,7 @@ namespace OfficeIMO.Excel {
                         $"Cannot delete the header row of table '{tableName}'. Remove or resize the table first.");
                 }
 
-                bool hasTotalsRow = HasActiveTotalsRow(table);
+                bool hasTotalsRow = HasActiveTotalsRow(OfficeXmlNode.FromSdk(table));
                 if (hasTotalsRow && tableLastRow >= firstDeletedRow && tableLastRow <= lastDeletedRow) {
                     throw new InvalidOperationException(
                         $"Cannot delete the totals row of table '{tableName}'. Disable totals or resize the table first.");

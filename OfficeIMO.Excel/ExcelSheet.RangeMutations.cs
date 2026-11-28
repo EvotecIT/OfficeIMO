@@ -239,9 +239,9 @@ namespace OfficeIMO.Excel {
             ExcelReference range,
             string message,
             MutationPlanScanBudget? budget = null,
-            Table? excludedTable = null) {
+            string? excludedTablePartName = null) {
             bool conflict = InspectMutationPlanElements(_worksheetPart.TableDefinitionParts, budget)
-                    .Any(part => !ReferenceEquals(part.Table, excludedTable)
+                    .Any(part => !string.Equals(part.Uri.OriginalString, excludedTablePartName, StringComparison.Ordinal)
                         && ExcelReference.TryParse(part.Table?.Reference?.Value, out ExcelReference? table)
                         && table!.Intersects(range))
                 || InspectMutationPlanElements(WorksheetRoot.MetadataDescendants<MergeCell>(), budget)

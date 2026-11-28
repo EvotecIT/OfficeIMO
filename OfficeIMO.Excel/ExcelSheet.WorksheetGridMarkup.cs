@@ -14,12 +14,16 @@ namespace OfficeIMO.Excel {
         private static bool ReadLayoutBoolean(OfficeXmlNode node, string name) =>
             node.Attribute(name) is string text && XmlConvert.ToBoolean(text);
 
+        private static bool? ReadLayoutOptionalBoolean(OfficeXmlNode node, string name) =>
+            node.Attribute(name) is string text ? XmlConvert.ToBoolean(text) : null;
+
         private static double? ReadLayoutDouble(OfficeXmlNode node, string name) =>
             node.Attribute(name) is string text ? XmlConvert.ToDouble(text) : null;
     }
 
     public partial class ExcelDocument {
         private WorksheetGridMarkupSnapshot? _worksheetGridMarkupSnapshot;
+        private DeferredAutoFilterSnapshot? _deferredAutoFilterSnapshot;
 
         internal void AssignDefaultColumnWidth(OfficeXmlNode column, double width) =>
             DefaultWidthColumns.Add(column.SdkElement!, new AssignedColumnWidth(width));
@@ -28,6 +32,52 @@ namespace OfficeIMO.Excel {
             if (column.SdkElement is { } backing) return DefaultWidthColumns.TryGetValue(backing, out assigned);
             assigned = null;
             return false;
+        }
+
+        internal bool TryReadDeferredAutoFilters(ExcelSheet sheet, out IReadOnlyList<ExcelAutoFilterInfo> filters) {
+            if (_deferredPackageBytes is not { } bytes || sheet.DeferredEntry is not { } entry) {
+                Volatile.Write(ref _deferredAutoFilterSnapshot, null);
+                filters = Array.Empty<ExcelAutoFilterInfo>();
+                return false;
+            }
+
+            DeferredAutoFilterSnapshot? cached = Volatile.Read(ref _deferredAutoFilterSnapshot);
+            if (cached != null && cached.Matches(bytes, entry.PartName)) {
+                filters = cached.Filters;
+                return true;
+            }
+
+            using var stream = new MemoryStream(bytes, writable: false);
+            using var package = OfficeOpcPackage.Open(stream);
+            var result = new List<ExcelAutoFilterInfo>();
+            ExcelSheet.AddAutoFilter(GetDeferredWorksheetGridMarkup(package, bytes, entry.PartName), null, result);
+            foreach (OfficeOpcRelationship relationship in package.GetRelationships(entry.PartName)) {
+                if (relationship.Type != ExcelTablePart.TableRelationshipType || relationship.IsExternal
+                    || relationship.TargetPartName is not string partName || !package.PartExists(partName)) continue;
+
+                using OfficePooledBytes content = package.ReadPart(partName);
+                OfficeXmlNode table = ExcelWorksheetLayoutProjection.ReadTableFilter(content.Array, content.Length, package.Namespaces);
+                ExcelSheet.AddAutoFilter(table, table.Attribute("displayName") ?? table.Attribute("name"), result);
+            }
+            filters = result.AsReadOnly();
+            Volatile.Write(ref _deferredAutoFilterSnapshot, new DeferredAutoFilterSnapshot(bytes, entry.PartName, filters));
+            return true;
+        }
+
+        private sealed class DeferredAutoFilterSnapshot {
+            private readonly WeakReference<byte[]> _package;
+            private readonly string _worksheetPart;
+
+            internal DeferredAutoFilterSnapshot(byte[] package, string worksheetPart, IReadOnlyList<ExcelAutoFilterInfo> filters) {
+                _package = new WeakReference<byte[]>(package);
+                _worksheetPart = worksheetPart;
+                Filters = filters;
+            }
+
+            internal IReadOnlyList<ExcelAutoFilterInfo> Filters { get; }
+
+            internal bool Matches(byte[] package, string worksheetPart) =>
+                _worksheetPart == worksheetPart && _package.TryGetTarget(out byte[]? source) && ReferenceEquals(source, package);
         }
 
         internal T ReadWorksheetGridStream<T>(ExcelSheet sheet, Func<Stream, T> read) {
@@ -49,20 +99,24 @@ namespace OfficeIMO.Excel {
             ThrowIfDisposed();
             if (_deferredPackageBytes is { } bytes && sheet.DeferredEntry is { } entry) {
                 WorksheetGridMarkupSnapshot? snapshot = Volatile.Read(ref _worksheetGridMarkupSnapshot);
-                if (snapshot == null || !snapshot.Matches(bytes, entry.PartName)) {
-                    using var stream = new MemoryStream(bytes, writable: false);
-                    using var package = OfficeOpcPackage.Open(stream);
-                    using OfficePooledBytes content = package.ReadPart(entry.PartName);
-                    byte[] markup = content.Array.AsSpan(0, content.Length).ToArray();
-                    var tree = OfficeXmlTree.Parse(markup, markup.Length, package.Namespaces);
-                    snapshot = new WorksheetGridMarkupSnapshot(bytes, entry.PartName, new OfficeXmlNode(tree, tree.Root));
-                    Volatile.Write(ref _worksheetGridMarkupSnapshot, snapshot);
-                }
-                return read(snapshot.Root);
+                if (snapshot != null && snapshot.Matches(bytes, entry.PartName)) return read(snapshot.Root);
+                using var stream = new MemoryStream(bytes, writable: false);
+                using var package = OfficeOpcPackage.Open(stream);
+                return read(GetDeferredWorksheetGridMarkup(package, bytes, entry.PartName));
             }
 
             if (_worksheetGridMarkupSnapshot != null) Volatile.Write(ref _worksheetGridMarkupSnapshot, null);
             return read(sheet.WorksheetGridRoot);
+        }
+
+        private OfficeXmlNode GetDeferredWorksheetGridMarkup(OfficeOpcPackage package, byte[] bytes, string partName) {
+            WorksheetGridMarkupSnapshot? snapshot = Volatile.Read(ref _worksheetGridMarkupSnapshot);
+            if (snapshot != null && snapshot.Matches(bytes, partName)) return snapshot.Root;
+
+            using OfficePooledBytes content = package.ReadPart(partName);
+            OfficeXmlNode root = ExcelWorksheetLayoutProjection.Read(content.Array, content.Length, package.Namespaces);
+            Volatile.Write(ref _worksheetGridMarkupSnapshot, new WorksheetGridMarkupSnapshot(bytes, partName, root));
+            return root;
         }
 
         private sealed class WorksheetGridMarkupSnapshot {
