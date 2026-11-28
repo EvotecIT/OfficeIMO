@@ -78,12 +78,13 @@ jobs:
       packages: read
       pages: write
       id-token: write
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-deploy.yml@3ae63d59af0954407e5a04c99dfd3ba699f0206c
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-deploy.yml@4eaf18921b832be525329c2f11f2c364d85ca965
     with:
       website_root: Website
       # Match PR validation for cold API-reference social-card generation.
       build_timeout_minutes: 120
       source_ref: ${{ github.sha }}
+      skip_superseded_pages_deployments: true
       pipeline_config: Website/pipeline.json
       site_output_path: Website/_site
       post_deploy_pipeline_config: ${{ needs.resolve-post-deploy.outputs.post_deploy_pipeline_config }}
@@ -102,7 +103,7 @@ jobs:
       cloudflare_zone_id: ${{ secrets.CLOUDFLARE_ZONE_ID_OFFICEIMO }}
 
   # The API docs shards and the Pages upload (about 540 MB) only carry work between jobs of this run; the reports stay.
-  # A failed run keeps them so "Re-run failed jobs" can still deploy.
+  # A failed run keeps them so "Re-run failed jobs" can still deploy. A superseded publish no longer needs the transfers.
   artifact-cleanup:
     name: Delete transfer artifacts
     needs: website-deploy
