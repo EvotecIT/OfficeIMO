@@ -47,10 +47,10 @@ namespace OfficeIMO.Word.Markdown {
         private static Dictionary<string, string> BuildHeadingAnchorSlugs(WordDocument document) {
             var map = new Dictionary<string, string>(StringComparer.Ordinal);
             var registry = MarkdownSlug.CreateRegistry();
-            OfficeXmlNode body = document.BodyNode();
+            OfficeXmlNode body = document.MainBodyNode();
             if (body.IsNone) return map;
             foreach (OfficeXmlNode paragraph in body.ModelDescendants("p")) {
-                string? styleId = paragraph.WChild("pPr").ChildVal("pStyle");
+                string? styleId = paragraph.ModelChild("pPr").ModelChild("pStyle").WVal();
                 if (document.GetHeadingLevel(styleId) == 0) continue;
                 // Headings inside table cells are not Markdown headings, so they take no slug.
                 if (paragraph.Ancestor(WordXml.W, "tc").Exists) continue;

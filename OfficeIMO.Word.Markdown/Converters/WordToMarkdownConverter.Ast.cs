@@ -512,7 +512,7 @@ namespace OfficeIMO.Word.Markdown {
 
         private static bool IsHorizontalRuleParagraph(WordParagraph paragraph) {
             OfficeXmlNode paragraphElement = paragraph.Node();
-            string? bottom = paragraphElement.WChild("pPr").WChild("pBdr").WChild("bottom").WVal();
+            string? bottom = paragraphElement.ModelChild("pPr").ModelChild("pBdr").ModelChild("bottom").WVal();
             if (bottom == null
                 || !WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(bottom, out WordBorderStyle bottomStyle)
                 || bottomStyle is WordBorderStyle.None or WordBorderStyle.Nil) return false;
@@ -522,7 +522,7 @@ namespace OfficeIMO.Word.Markdown {
                 && !HasModelDescendant(paragraphElement, WordXml.W, "object")
                 && !HasModelDescendant(paragraphElement, WordXml.W, "fldChar")
                 && !HasModelDescendant(paragraphElement, WordXml.W, "fldSimple")
-                && !paragraphElement.ModelDescendants("sdt").Any(sdt => sdt.IsRunContentControl())
+                && !paragraphElement.ModelDescendants("sdt").Any(WordConverterNodes.IsInlineContentControl)
                 && !HasModelDescendant(paragraphElement, WordXml.M, "oMath");
         }
 
@@ -709,7 +709,7 @@ namespace OfficeIMO.Word.Markdown {
             string? preferredCodeFont = ResolveConfiguredCodeFont(options.FontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
             bool checkboxPending = hasCheckbox;
-            List<OfficeXmlNode> paragraphChildren = paragraph.Node().Elements().ToList();
+            List<OfficeXmlNode> paragraphChildren = WordConverterNodes.ChildNodesIncludingMarkup(paragraph.Node());
             IReadOnlyList<WordEquationOccurrence> equations = paragraph._document.EquationOccurrences(paragraph.Node());
             var expandedEquationContainers = new HashSet<OfficeXmlNode>();
 
@@ -940,7 +940,7 @@ namespace OfficeIMO.Word.Markdown {
             var sequence = CreateInlineSequence();
             string? preferredCodeFont = ResolveConfiguredCodeFont(options.FontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
-            List<OfficeXmlNode> paragraphChildren = paragraph.Node().Elements().ToList();
+            List<OfficeXmlNode> paragraphChildren = WordConverterNodes.ChildNodesIncludingMarkup(paragraph.Node());
             IReadOnlyList<WordEquationOccurrence> equations = paragraph._document.EquationOccurrences(paragraph.Node());
             var expandedEquationContainers = new HashSet<OfficeXmlNode>();
 
@@ -1111,7 +1111,7 @@ namespace OfficeIMO.Word.Markdown {
                 return;
             }
 
-            if (artifact.IsRunContentControl() &&
+            if (WordConverterNodes.IsInlineContentControl(artifact) &&
                 !string.IsNullOrEmpty(segment.ArtifactVisibleText)) {
                 AppendRunInlines(
                     sequence,
@@ -1684,7 +1684,7 @@ namespace OfficeIMO.Word.Markdown {
                 cell.ColumnSpan > 1 || cell.RowSpan > 1 ||
                 cell.HasHorizontalMerge || cell.HasVerticalMerge));
             bool hasCellBorders = table.Rows.Any(row => row.Cells.Any(cell =>
-                cell.Node().WChild("tcPr").WChild("tcBorders").HasChildren()));
+                HasChildrenIncludingMarkup(cell.Node().ModelChild("tcPr").ModelChild("tcBorders"))));
             bool hasTableBorders = HasAuthoredTableBorders(table);
             if (hasMergedCells)
                 options.OnWarning?.Invoke("Word table cell merges cannot be represented by a Markdown table; cell layout was flattened.");
@@ -1722,24 +1722,28 @@ namespace OfficeIMO.Word.Markdown {
             return markdownTable;
         }
 
+        /// <summary>Whether the element has any child, an XML comment or processing instruction included, as the model counts them.</summary>
+        private static bool HasChildrenIncludingMarkup(OfficeXmlNode element) =>
+            element.Exists && WordConverterNodes.FirstChildIncludingMarkup(element).Exists;
+
         private static bool HasAuthoredTableBorders(WordTable table) {
             OfficeXmlNode tableProperties = table.PropertiesNode();
-            if (tableProperties.WChild("tblBorders").HasChildren()) return true;
+            if (HasChildrenIncludingMarkup(tableProperties.ModelChild("tblBorders"))) return true;
 
             WordStyleCatalog styles = WordStyleCatalog.For(table.Document);
-            string? styleId = tableProperties.ChildVal("tblStyle") ?? styles.DefaultStyleId("table");
+            string? styleId = tableProperties.ModelChild("tblStyle").WVal() ?? styles.DefaultStyleId("table");
             var visited = new HashSet<string>(StringComparer.Ordinal);
             while (!string.IsNullOrWhiteSpace(styleId) && visited.Add(styleId!)) {
                 OfficeXmlNode style = styles.FindStyleNodeById(styleId);
                 if (style.IsNone) break;
-                if (style.WChild("tblPr").WChild("tblBorders").HasChildren())
+                if (HasChildrenIncludingMarkup(style.ModelChild("tblPr").ModelChild("tblBorders")))
                     return true;
-                if (style.WElements("tblStylePr").Any(properties =>
+                if (style.ModelChildren("tblStylePr").Any(properties =>
                     IsActiveConditionalTableStyle(properties.WAttr("type"), table) &&
-                    (properties.ModelDescendants("tblBorders").Any(borders => borders.HasChildren()) ||
-                     properties.ModelDescendants("tcBorders").Any(borders => borders.HasChildren()))))
+                    (properties.ModelDescendants("tblBorders").Any(HasChildrenIncludingMarkup) ||
+                     properties.ModelDescendants("tcBorders").Any(HasChildrenIncludingMarkup))))
                     return true;
-                styleId = style.ChildVal("basedOn");
+                styleId = style.ModelChild("basedOn").WVal();
             }
             return false;
         }

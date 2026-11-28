@@ -54,7 +54,7 @@ namespace OfficeIMO.Word.Markdown {
         private static void EnsureCodeParagraphStyle(WordDocument document, string styleId, string? language, string monoFont) {
             document.EnsureStyleDefinitionsInitialized();
             OfficeXmlNode styles = document.StylesNode();
-            if (styles.IsNone || styles.WElements("style").Any(style => string.Equals(style.WAttr("styleId"), styleId, StringComparison.Ordinal))) {
+            if (styles.IsNone || styles.ModelChildren("style").Any(style => string.Equals(style.WAttr("styleId"), styleId, StringComparison.Ordinal))) {
                 return;
             }
 

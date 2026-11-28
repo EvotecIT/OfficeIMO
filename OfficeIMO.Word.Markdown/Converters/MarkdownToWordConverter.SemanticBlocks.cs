@@ -428,11 +428,11 @@ namespace OfficeIMO.Word.Markdown {
                 for (int column = 0; column < columns; column++) {
                     double longestWord = 0;
                     double cellTotal = 0;
-                    foreach (OfficeXmlNode paragraph in row.Cells[column].Node().WElements("p")) {
+                    foreach (OfficeXmlNode paragraph in row.Cells[column].Node().ModelChildren("p")) {
                         double current = 0;
                         foreach (OfficeXmlNode run in paragraph.ModelDescendants("r")) {
-                            string runText = string.Concat(run.WElements("t").Select(text => text.InnerText));
-                            double factor = IsMonospaceFont(run.WChild("rPr").WChild("rFonts").WAttr("ascii")) ? MonospaceWidthFactor : 1D;
+                            string runText = string.Concat(run.ModelChildren("t").Select(text => text.InnerText));
+                            double factor = IsMonospaceFont(run.ModelChild("rPr").ModelChild("rFonts").WAttr("ascii")) ? MonospaceWidthFactor : 1D;
                             foreach (char character in runText) {
                                 if (char.IsWhiteSpace(character)) {
                                     longestWord = Math.Max(longestWord, current);

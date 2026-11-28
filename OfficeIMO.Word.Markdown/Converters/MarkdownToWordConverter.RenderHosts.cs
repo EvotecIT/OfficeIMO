@@ -147,7 +147,7 @@ namespace OfficeIMO.Word.Markdown {
                 block = _anchor.Parent.InsertBefore(block, _anchor);
 
                 OfficeXmlNode body = BodyRoot(_document);
-                _document._tableOfContentIndex = body.Elements().ToList().IndexOf(block);
+                _document._tableOfContentIndex = WordConverterNodes.ChildNodesIncludingMarkup(body).IndexOf(block);
                 return true;
             }
 
@@ -166,8 +166,8 @@ namespace OfficeIMO.Word.Markdown {
             private WordParagraph CreateSeedParagraph() => _document.ParagraphView(InsertParagraphBeforeAnchor());
 
             private OfficeXmlNode InsertParagraphBeforeAnchor() {
-                OfficeXmlNode parent = _anchor.Parent;
-                return parent.InsertBefore(parent.CreateElement(WordXml.W, "p"), _anchor);
+                // Built as a typed paragraph: created from a markup-compatibility branch it would be held untyped.
+                return _anchor.Parent.InsertBefore(WordConverterNodes.CreateDetachedParagraph(), _anchor);
             }
         }
     }

@@ -92,22 +92,24 @@ namespace OfficeIMO.Word.Markdown {
 
             OfficeXmlNode body = BodyRoot(document);
             OfficeXmlNode marker = body.CreateElement(WordXml.W, "p");
-            OfficeXmlNode sectionProperties = body.WElements("sectPr").LastOrDefault();
+            OfficeXmlNode sectionProperties = body.ModelChildren("sectPr").LastOrDefault();
             marker = body.InsertBefore(marker, sectionProperties);
 
             return new TemplateInsertion(marker, removeAfterRender: true);
         }
 
-        /// <summary>The main document body; throws when the document has none, as the model's body accessor does.</summary>
+        /// <summary>
+        /// The body of the main part's current root; throws when the document has none, as the model's body accessor does.
+        /// </summary>
         private static OfficeXmlNode BodyRoot(WordDocument document) {
-            OfficeXmlNode body = document.BodyNode();
+            OfficeXmlNode body = document.MainBodyNode();
             return body.Exists ? body : throw new InvalidOperationException("Document body is missing.");
         }
 
         private static OfficeXmlNode FindBlockContentControl(WordDocument document, MarkdownWordExportOptions options) {
             return BodyRoot(document)
                 .ModelDescendants("sdt")
-                .Where(sdt => sdt.ContentControlLevel() == WordContentControlLevel.Block)
+                .Where(WordConverterNodes.IsBlockContentControl)
                 .FirstOrDefault(sdt =>
                     MatchesContentControlTag(sdt, options.ContentControlTag) &&
                     MatchesContentControlAlias(sdt, options.ContentControlAlias));
@@ -118,7 +120,7 @@ namespace OfficeIMO.Word.Markdown {
                 return true;
             }
 
-            var actual = sdt.WChild("sdtPr").ChildVal("tag");
+            var actual = sdt.ModelChild("sdtPr").ModelChild("tag").WVal();
             return string.Equals(actual, tag, StringComparison.Ordinal);
         }
 
@@ -127,7 +129,7 @@ namespace OfficeIMO.Word.Markdown {
                 return true;
             }
 
-            var actual = sdt.WChild("sdtPr").ChildVal("alias");
+            var actual = sdt.ModelChild("sdtPr").ModelChild("alias").WVal();
             return string.Equals(actual, alias, StringComparison.Ordinal);
         }
 

@@ -34,6 +34,9 @@ internal static class WordConverterNodes {
     /// <summary>The <c>w:body</c> element, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode BodyNode(this WordDocument document) => Wrap(document._document?.Body);
 
+    /// <summary>The body of the main part's current root, which follows a root the caller replaced, or <see cref="OfficeXmlNode.None"/>.</summary>
+    internal static OfficeXmlNode MainBodyNode(this WordDocument document) => Wrap(document.TryGetBodyRoot());
+
     private static MainDocumentPart? Main(WordDocument? document) => document?._wordprocessingDocument?.MainDocumentPart;
 
     /// <summary>The <c>w:settings</c> root, or <see cref="OfficeXmlNode.None"/>.</summary>
@@ -529,6 +532,10 @@ internal static class WordConverterNodes {
     /// </summary>
     internal static bool IsInlineContentControl(OfficeXmlNode element) =>
         element.SdkElement is { } sdk ? sdk is W.SdtRun : OpenXml.WordXml.IsRunContentControl(element);
+
+    /// <summary>Whether the element is a block content control as the model types it (<c>SdtBlock</c>).</summary>
+    internal static bool IsBlockContentControl(OfficeXmlNode element) =>
+        element.SdkElement is { } sdk ? sdk is W.SdtBlock : element.ContentControlLevel() == OpenXml.WordContentControlLevel.Block;
 
     /// <summary>Whether the element backs the equation, as <see cref="WordEquation.IsBackingElement"/>.</summary>
     internal static bool IsBackingNode(this WordEquation equation, OfficeXmlNode element) =>
