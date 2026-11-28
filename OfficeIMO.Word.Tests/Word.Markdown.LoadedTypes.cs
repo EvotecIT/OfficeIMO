@@ -63,6 +63,50 @@ public sealed class WordMarkdownLoadedTypesTests {
         Assert.DoesNotContain("Unsupported Word content: chart", markdown, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AFieldInsideMathUnderRubyTextIsASimpleField() {
+        using var source = WordDocument.Create();
+        source.AddParagraph("Before");
+        WordParagraph empty = source.AddParagraph();
+        source.AddParagraph("After");
+        empty._paragraph.PrependChild(new W.ParagraphProperties(
+            new W.ParagraphBorders(new W.BottomBorder { Val = W.BorderValues.Single })));
+        var run = new W.Run();
+        run.InnerXml =
+            $"<w:ruby xmlns:w=\"{WordNamespace}\"><w:rubyPr/><w:rt>" +
+            "<m:acc xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:e>" +
+            "<w:fldSimple w:instr=\"PAGE\"/></m:e></m:acc></w:rt><w:rubyBase/></w:ruby>";
+        empty._paragraph.AppendChild(run);
+
+        using WordDocument document = Reload(source);
+        string markdown = document.ToMarkdown().ToMarkdown();
+
+        Assert.DoesNotContain(markdown.Split('\n'), line => line.Trim() == "---");
+    }
+
+    [Fact]
+    public void AChartReferenceInsideACompatibilityChoiceIsReported() {
+        using var source = WordDocument.Create();
+        source.AddParagraph("Body text");
+        var run = new W.Run();
+        run.InnerXml =
+            $"<w:ruby xmlns:w=\"{WordNamespace}\"><w:rubyPr/><w:rt><w:r><w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\">" +
+            "<wp:extent cx=\"1\" cy=\"1\"/><wp:docPr id=\"9\" name=\"Chart\"/>" +
+            "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
+            "<a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">" +
+            "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice Requires=\"c\" " +
+            "xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">" +
+            "<c:chart xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:id=\"rIdMissing\"/>" +
+            "</mc:Choice></mc:AlternateContent></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:rt><w:rubyBase/></w:ruby>";
+        source.AddParagraph()._paragraph.AppendChild(run);
+
+        using WordDocument document = Reload(source);
+        var options = new WordMarkdownExportOptions { UnsupportedContentMode = WordMarkdownUnsupportedContentMode.Placeholder };
+        string markdown = document.ToMarkdown(options).ToMarkdown();
+
+        Assert.Contains("Unsupported Word content: chart", markdown, StringComparison.Ordinal);
+    }
+
     private static W.Run RubyFieldRun() => new(new W.Ruby(
         new W.RubyProperties(),
         new W.RubyContent(new W.SimpleFieldRuby { Instruction = "PAGE" }),

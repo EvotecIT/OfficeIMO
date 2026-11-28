@@ -1192,13 +1192,20 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         // Name-matched walks also reach elements held untyped inside unknown markup; the model's typed walks never did.
-        // Under w:rt and w:rubyBase the package types w:fldSimple as a ruby field, which isn't a simple field.
-        private static bool IsRubyContent(OfficeXmlNode element) =>
-            element.Ancestors().Any(ancestor => ancestor.IsW("rt") || ancestor.IsW("rubyBase"));
+        // A w:fldSimple held in w:rt or w:rubyBase, directly or through ruby-level containers, is a ruby field, which
+        // isn't a simple field; anything else between them (a run, math) makes it an ordinary one again.
+        private static bool IsRubyContent(OfficeXmlNode element) {
+            foreach (OfficeXmlNode ancestor in element.Ancestors()) {
+                if (ancestor.IsW("rt") || ancestor.IsW("rubyBase")) return true;
+                if (!(ancestor.IsW("fldSimple") || ancestor.IsW("hyperlink") || ancestor.IsW("sdt") || ancestor.IsW("sdtContent")
+                      || ancestor.IsW("customXml") || ancestor.IsW("smartTag"))) return false;
+            }
+            return false;
+        }
 
-        // c:chart references a chart part only directly under a:graphicData; inside embedded c:chartSpace data it is the chart itself.
+        // A c:chart inside embedded c:chartSpace data is the chart itself; anywhere else it references a chart part.
         private static bool IsChartReference(OfficeXmlNode chart) =>
-            chart.IsModelElement() && chart.Parent.Is(WordXml.A, "graphicData");
+            chart.IsModelElement() && !chart.Parent.Is(WordXml.C, "chartSpace");
 
         private static bool HasModelDescendant(OfficeXmlNode element, int namespaceId, string localName) =>
             element.DescendantElements(namespaceId, localName).Any(WordConverterNodes.IsModelElement);
