@@ -1,6 +1,8 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -46,9 +48,10 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            foreach (OpenXmlElement child in WorksheetRoot.ChildElements) {
-                if (child is not (SheetProperties or SheetDimension or SheetViews or SheetFormatProperties
-                    or Columns or SheetData or PageMargins or DocumentFormat.OpenXml.Spreadsheet.PageSetup or PrintOptions or HeaderFooter or TableParts)) return false;
+            foreach (OfficeXmlNode child in WorksheetGridRoot.Children()) {
+                if (child.NamespaceId != OfficeXmlNamespaces.SpreadsheetML
+                    || child.LocalName is not ("sheetPr" or "dimension" or "sheetViews" or "sheetFormatPr"
+                        or "cols" or "sheetData" or "pageMargins" or "pageSetup" or "printOptions" or "headerFooter" or "tableParts")) return false;
             }
 
             WorksheetPart edited = _worksheetPart;
@@ -59,9 +62,10 @@ namespace OfficeIMO.Excel {
                     || part.TableDefinitionParts.Any()
                     || part.PivotTableParts.Any()) return false;
                 bool isEdited = ReferenceEquals(part, edited);
-                foreach (CellFormula formula in ExcelWorksheetScan.CellFormulas(worksheet)) {
-                    if (formula.FormulaType != null) return false;
-                    if (!isEdited && (formula.Text ?? string.Empty).IndexOf('!') >= 0) return false;
+                foreach (var existing in ExcelWorksheetScan.CellFormulas(worksheet)) {
+                    OfficeXmlNode formula = OfficeXmlNode.FromSdk(existing);
+                    if (formula.Attribute("t") != null) return false;
+                    if (!isEdited && formula.InnerText.IndexOf('!') >= 0) return false;
                 }
             }
             return true;

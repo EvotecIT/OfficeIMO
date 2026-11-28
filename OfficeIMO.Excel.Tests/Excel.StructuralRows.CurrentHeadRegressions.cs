@@ -157,18 +157,32 @@ namespace OfficeIMO.Tests
                 rule,
                 new Xm.ReferenceSequence("C2:C3"));
             var formattings = new X14.ConditionalFormattings(formatting);
-            sheet.WorksheetPart.Worksheet.Append(
-                new ExtensionList(
-                    new Extension(formattings) {
-                        Uri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}"
-                    }));
+            var knownExtension = new Extension(formattings) { Uri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}" };
+            sheet.WorksheetPart.Worksheet.Append(new ExtensionList(knownExtension));
+            ExcelRowMutationPlan baseline = sheet.PlanInsertRows(2);
 
+            var inactiveFormula = new Xm.Formula("A2>0");
+            var inactiveRange = new Xm.ReferenceSequence("C2:C3");
+            var inactiveRule = new X14.ConditionalFormattingRule(inactiveFormula) {
+                Type = ConditionalFormatValues.Expression,
+                Priority = 2,
+                Id = "{4C7EEC02-2795-4199-A021-B1301A2AB225}"
+            };
+            var choice = new AlternateContentChoice(new X14.ConditionalFormattings(
+                new X14.ConditionalFormatting(inactiveRule, inactiveRange))) { Requires = "unknown" };
+            choice.AddNamespaceDeclaration("unknown", "urn:example:unused-excel-rule");
+            knownExtension.Append(new AlternateContent(choice));
+
+            Assert.Equal(baseline.Impacts.Select(impact => (impact.Category, impact.ItemCount)),
+                sheet.PlanInsertRows(2).Impacts.Select(impact => (impact.Category, impact.ItemCount)));
             sheet.InsertRows(2);
 
             Assert.Equal("C3:C4", formatting.GetFirstChild<Xm.ReferenceSequence>()!.Text);
             Xm.Formula[] formulas = rule.Elements<Xm.Formula>().ToArray();
             Assert.Equal("A3>0", formulas[0].Text);
             Assert.Equal("Other!A2>0", formulas[1].Text);
+            Assert.Equal("C2:C3", inactiveRange.Text);
+            Assert.Equal("A2>0", inactiveFormula.Text);
 
             sheet.DeleteRows(2);
 

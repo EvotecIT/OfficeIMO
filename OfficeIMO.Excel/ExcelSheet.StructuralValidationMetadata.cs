@@ -3,8 +3,8 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private const string Validation2010Namespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
-        private const string ValidationFormulaNamespace = "http://schemas.microsoft.com/office/excel/2006/main";
+        private const string Spreadsheet2010Namespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
+        private const string ExcelFormulaNamespace = "http://schemas.microsoft.com/office/excel/2006/main";
         private const string Validation2010Extension = "{CCE6A557-97BC-4B89-ADB6-D9C93CAAB3DF}";
 
         private void RemapShiftedDataValidations(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
@@ -15,11 +15,22 @@ namespace OfficeIMO.Excel {
 
             // Office 2010 stores its active validation records in a known worksheet extension.
             // Other extensions and compatibility branches can carry unrelated payloads with the same element names.
-            foreach (OfficeXmlNode extensions in worksheet.Children(spreadsheet, "extLst")) {
+            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Validation2010Extension, "dataValidations")) {
+                RemapValidationGroup(group, extended: true, firstAffectedRow, rowDelta, lastDeletedRow);
+            }
+        }
+
+        private IEnumerable<OfficeXmlNode> ReadWorksheetExtensionGroups(string uri, string groupName) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode extensions in WorksheetGridRoot.Children(spreadsheet, "extLst")) {
                 foreach (OfficeXmlNode extension in extensions.Children(spreadsheet, "ext")) {
-                    if (!string.Equals(extension.Attribute("uri"), Validation2010Extension, StringComparison.OrdinalIgnoreCase)) continue;
-                    OfficeXmlNode group = extension.Child(Validation2010Namespace, "dataValidations");
-                    if (group.Exists) RemapValidationGroup(group, extended: true, firstAffectedRow, rowDelta, lastDeletedRow);
+                    if (!string.Equals(extension.Attribute("uri"), uri, StringComparison.OrdinalIgnoreCase)) continue;
+                    for (OfficeXmlNode group = extension.Child(Spreadsheet2010Namespace, groupName);
+                        group.Exists;) {
+                        OfficeXmlNode next = group.NextSibling;
+                        if (group.Is(Spreadsheet2010Namespace, groupName)) yield return group;
+                        group = next;
+                    }
                 }
             }
         }
@@ -33,7 +44,7 @@ namespace OfficeIMO.Excel {
             while (validation.Exists) {
                 OfficeXmlNode next = validation.NextSibling;
                 if (validation.Is(validationNamespace, "dataValidation")) {
-                    OfficeXmlNode target = extended ? validation.Child(ValidationFormulaNamespace, "sqref") : default;
+                    OfficeXmlNode target = extended ? validation.Child(ExcelFormulaNamespace, "sqref") : default;
                     string? references = extended ? target.InnerText : validation.Attribute("sqref");
                     if (references == null || !TryGetReferenceListAnchorRow(references, out int oldAnchorRow)) {
                         count++;
@@ -56,11 +67,11 @@ namespace OfficeIMO.Excel {
                             OfficeXmlNode first = validation.Child(validationNamespace, "formula1");
                             OfficeXmlNode second = validation.Child(validationNamespace, "formula2");
                             if (extended) {
-                                first = first.Child(ValidationFormulaNamespace, "f");
-                                second = second.Child(ValidationFormulaNamespace, "f");
+                                first = first.Child(ExcelFormulaNamespace, "f");
+                                second = second.Child(ExcelFormulaNamespace, "f");
                             }
-                            RemapValidationFormula(first, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta, sourceRowDelta);
-                            RemapValidationFormula(second, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta, sourceRowDelta);
+                            RewriteAnchoredFormulaText(first, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta, relativeFormulaSourceRowDelta: sourceRowDelta);
+                            RewriteAnchoredFormulaText(second, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta, relativeFormulaSourceRowDelta: sourceRowDelta);
                         }
                         count++;
                     }
@@ -75,16 +86,6 @@ namespace OfficeIMO.Excel {
             } else {
                 validations.SetUInt32Attribute("count", count);
             }
-        }
-
-        private void RemapValidationFormula(
-            OfficeXmlNode formula, int firstAffectedRow, int rowDelta, int? lastDeletedRow, int anchorRowDelta, int sourceRowDelta) {
-            if (formula.IsNone) return;
-            string text = formula.InnerText;
-            if (text.Length == 0) return;
-            string updated = RewriteAnchoredFormulaReferences(text, firstAffectedRow, rowDelta, lastDeletedRow, Name, anchorRowDelta,
-                relativeReferencesFollowAnchor: false, relativeFormulaSourceRowDelta: sourceRowDelta);
-            if (!string.Equals(text, updated, StringComparison.Ordinal)) formula.SetInnerText(updated);
         }
     }
 }

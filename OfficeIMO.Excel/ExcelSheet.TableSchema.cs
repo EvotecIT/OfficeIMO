@@ -403,6 +403,7 @@ namespace OfficeIMO.Excel {
             int targetDataLastRow = targetBounds.r2 - totalsRows;
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             List<OfficeXmlNode> states = table.ContentDescendants(spreadsheet, "sortState");
+            List<OfficeXmlNode>? emptiedAlternates = null;
             foreach (OfficeXmlNode element in states.Concat(states.SelectMany(TableSortConditions)).ToArray()) {
                 if (!ExcelReference.TryParse(element.Attribute("ref"), out ExcelReference? reference)) continue;
                 reference!.GetBounds(out int r1, out int c1, out int r2, out int c2);
@@ -411,7 +412,7 @@ namespace OfficeIMO.Excel {
                 bool intersectsTarget = r1 <= targetBounds.r2 && r2 >= targetBounds.r1
                     && c1 <= targetBounds.c2 && c2 >= targetBounds.c1;
                 if (!intersectsTarget) {
-                    element.Remove();
+                    RemoveSortReference(element);
                     continue;
                 }
                 int mappedR1 = r1 == currentBounds.r1
@@ -427,40 +428,118 @@ namespace OfficeIMO.Excel {
                         : Math.Min(r2, targetBounds.r2);
                 int mappedC2 = c2 == currentBounds.c2 ? targetBounds.c2 : Math.Min(c2, targetBounds.c2);
                 if (mappedR1 > mappedR2 || mappedC1 > mappedC2) {
-                    element.Remove();
+                    RemoveSortReference(element);
                     continue;
                 }
                 element.SetAttribute("ref",
                     reference.WithCoordinates(reference.Kind, mappedR1, mappedC1, mappedR2, mappedC2).ToString());
             }
 
+            if (emptiedAlternates != null) {
+                foreach (OfficeXmlNode alternate in emptiedAlternates) RemoveEmptyTableSortCompatibility(alternate);
+            }
             foreach (OfficeXmlNode state in states) {
                 if (state.Parent.Exists && state.FirstChild.IsNone) state.Remove();
             }
+
+            void RemoveSortReference(OfficeXmlNode element) {
+                OfficeXmlNode alternate = GetTableCompatibilityWrapper(element);
+                if (alternate.Exists) (emptiedAlternates ??= new List<OfficeXmlNode>()).Add(alternate);
+                element.Remove();
+            }
         }
+
         private static IEnumerable<OfficeXmlNode> TableSortConditions(OfficeXmlNode state) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            const int compatibility = OfficeXmlNamespaces.MarkupCompatibility;
-            const string excel2010 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
+            foreach (OfficeXmlNode child in ReadCompatibleTableChildren(state)) {
+                if (child.Is(spreadsheet, "sortCondition") || child.Is(Spreadsheet2010Namespace, "sortCondition")) yield return child;
+            }
+        }
 
-            foreach (OfficeXmlNode child in state.Children()) {
-                if (child.Is(spreadsheet, "sortCondition") || child.Is(excel2010, "sortCondition")) {
-                    yield return child;
-                } else if (child.Is(compatibility, "AlternateContent")) {
-                    // The table schema allows the Office 2010 sort condition alongside its SpreadsheetML
-                    // fallback. Keep their bounds consistent without inspecting arbitrary extension payloads.
-                    foreach (OfficeXmlNode choice in child.Children(compatibility, "Choice")) {
-                        foreach (OfficeXmlNode condition in choice.Children()) {
-                            if (condition.Is(excel2010, "sortCondition")) yield return condition;
-                        }
+        internal static IEnumerable<OfficeXmlNode> ReadTableColumnFormulas(OfficeXmlNode table) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode column in table.Child(spreadsheet, "tableColumns").Children(spreadsheet, "tableColumn")) {
+                foreach (OfficeXmlNode formula in ReadCompatibleTableChildren(column)) {
+                    if (formula.NamespaceId == spreadsheet && formula.LocalName is ("calculatedColumnFormula" or "totalsRowFormula")) {
+                        yield return formula;
                     }
-                    OfficeXmlNode fallback = child.Child(compatibility, "Fallback");
-                    foreach (OfficeXmlNode condition in fallback.Children(spreadsheet, "sortCondition")) yield return condition;
                 }
             }
         }
 
+        private static IEnumerable<OfficeXmlNode> ReadCompatibleTableChildren(OfficeXmlNode owner) {
+            const int compatibility = OfficeXmlNamespaces.MarkupCompatibility;
+            Stack<(OfficeXmlNode Child, int Depth)>? pending = null;
+            OfficeXmlNode current = owner.FirstChild;
+            int depth = 0;
+            while (current.Exists) {
+                OfficeXmlNode next = current.NextSibling;
+                if (!current.Is(compatibility, "AlternateContent")) {
+                    yield return current;
+                } else if (depth < 1024) {
+                    if (next.Exists) (pending ??= new Stack<(OfficeXmlNode Child, int Depth)>()).Push((next, depth));
+                    // Update the standard fallback as well as the supported choice, for readers of either representation.
+                    next = current.Child(compatibility, "Fallback").FirstChild;
+                    depth++;
+                    foreach (OfficeXmlNode choice in current.Children(compatibility, "Choice")) {
+                        if (!IsSupportedTableChoice(choice)) continue;
+                        if (choice.FirstChild.Exists) {
+                            if (next.Exists) (pending ??= new Stack<(OfficeXmlNode Child, int Depth)>()).Push((next, depth));
+                            next = choice.FirstChild;
+                        }
+                        break;
+                    }
+                }
+                if (next.IsNone && pending is { Count: > 0 }) (next, depth) = pending.Pop();
+                current = next;
+            }
+        }
+
+        private static bool IsSupportedTableChoice(OfficeXmlNode choice) {
+            string? requires = choice.Attribute("Requires");
+            if (string.IsNullOrWhiteSpace(requires)) return false;
+            foreach (string prefix in requires!.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)) {
+                string? uri = null;
+                OfficeXmlNode scope = choice;
+                for (int depth = 0; scope.Exists && depth < 1024; depth++, scope = scope.Parent) {
+                    uri = scope.Attribute(OfficeXmlNamespaces.Xmlns, prefix);
+                    if (uri != null) break;
+                }
+                if (uri != Spreadsheet2010Namespace
+                    && uri != "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+                    && uri != "http://purl.oclc.org/ooxml/spreadsheetml/main") return false;
+            }
+            return true;
+        }
+
+        private static void RemoveEmptyTableSortCompatibility(OfficeXmlNode alternate) {
+            const int compatibility = OfficeXmlNamespaces.MarkupCompatibility;
+            for (int depth = 0; alternate.Parent.Exists && depth < 1024; depth++) {
+                if (alternate.Attributes().Count != 0) return;
+                foreach (OfficeXmlNode branch in alternate.Children()) {
+                    if (branch.FirstChild.Exists) return;
+                    if (branch.Is(compatibility, "Fallback")) {
+                        if (branch.Attributes().Count != 0) return;
+                    } else if (!branch.Is(compatibility, "Choice") || !IsSupportedTableChoice(branch)
+                        || branch.Attributes().Any(attribute => attribute.NamespaceUri.Length != 0 || attribute.LocalName != "Requires")) {
+                        return;
+                    }
+                }
+                OfficeXmlNode outer = GetTableCompatibilityWrapper(alternate);
+                alternate.Remove();
+                alternate = outer;
+            }
+        }
+
+        private static OfficeXmlNode GetTableCompatibilityWrapper(OfficeXmlNode child) {
+            const int compatibility = OfficeXmlNamespaces.MarkupCompatibility;
+            OfficeXmlNode branch = child.Parent;
+            if (!branch.Is(compatibility, "Choice") && !branch.Is(compatibility, "Fallback")) return default;
+            OfficeXmlNode alternate = branch.Parent;
+            return alternate.Is(compatibility, "AlternateContent") ? alternate : default;
+        }
     }
+
 
     public partial class ExcelDocument {
         internal void RewriteTableNameReferences(IEnumerable<string> oldNames, string newName) {
@@ -534,17 +613,13 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool RewriteTableFormulaMarkup(OfficeXmlNode table, Func<string, string> rewrite) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             bool changed = false;
-            foreach (OfficeXmlNode column in table.Child(spreadsheet, "tableColumns").Children(spreadsheet, "tableColumn")) {
-                foreach (OfficeXmlNode formula in column.Children()) {
-                    if (formula.NamespaceId != spreadsheet || formula.LocalName is not ("calculatedColumnFormula" or "totalsRowFormula")) continue;
-                    string text = formula.InnerText;
-                    string updated = rewrite(text);
-                    if (string.Equals(text, updated, StringComparison.Ordinal)) continue;
-                    formula.SetInnerText(updated);
-                    changed = true;
-                }
+            foreach (OfficeXmlNode formula in ExcelSheet.ReadTableColumnFormulas(table)) {
+                string text = formula.InnerText;
+                string updated = rewrite(text);
+                if (string.Equals(text, updated, StringComparison.Ordinal)) continue;
+                formula.SetInnerText(updated);
+                changed = true;
             }
             return changed;
         }

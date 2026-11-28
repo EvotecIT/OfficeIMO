@@ -91,11 +91,15 @@ namespace OfficeIMO.Tests {
             Assert.Empty(document.OpenXmlSdkFallbacks);
         }
 
-        [Fact]
-        public void ResizingATableUpdatesItsCompatibilitySortConditions() {
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void ResizingATableUpdatesItsCompatibilitySortConditions(bool removeSortedColumn, bool preserveSortMetadata) {
             XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
             XNamespace compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
             XNamespace excel2010 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
+            XNamespace vendor = "urn:officeimo:sort-metadata";
             using var seed = ExcelDocument.Create();
             ExcelSheet sheet = seed.AddSheet("Data");
             sheet.SetValues(new (int Row, int Column, object Value)[] {
@@ -104,35 +108,131 @@ namespace OfficeIMO.Tests {
             sheet.AddTable("A1:B3", name: "Orders");
             byte[] source = RewriteTables(seed.ToBytes(), xml => {
                 XElement table = XElement.Parse(xml);
-                var sorting = new XElement(spreadsheet + "sortState", new XAttribute("ref", "A2:B3"),
-                    new XElement(compatibility + "AlternateContent",
-                        new XAttribute(XNamespace.Xmlns + "mc", compatibility.NamespaceName),
+                string sortedColumn = removeSortedColumn ? "B2:B3" : "A2:A3";
+                var alternate = new XElement(compatibility + "AlternateContent",
+                    new XAttribute(XNamespace.Xmlns + "mc", compatibility.NamespaceName),
+                    new XAttribute(XNamespace.Xmlns + "x14", excel2010.NamespaceName),
+                    new XAttribute(XNamespace.Xmlns + "unknown", "urn:unsupported-sort-condition"),
+                    new XElement(compatibility + "Choice", new XAttribute("Requires", "x14"),
+                        new XElement(excel2010 + "sortCondition", new XAttribute("ref", sortedColumn))),
+                    new XElement(compatibility + "Fallback",
+                        new XElement(spreadsheet + "sortCondition", new XAttribute("ref", sortedColumn))));
+                if (!removeSortedColumn) {
+                    alternate.AddFirst(new XElement(compatibility + "Choice", new XAttribute("Requires", "x14 unknown"),
+                        new XElement(excel2010 + "sortCondition", new XAttribute("ref", "B2:B3"))));
+                }
+                var sorting = new XElement(spreadsheet + "sortState", new XAttribute("ref", "A2:B3"), alternate);
+                if (preserveSortMetadata) {
+                    sorting.Add(new XElement(compatibility + "AlternateContent",
+                        new XAttribute(XNamespace.Xmlns + "vendor", vendor.NamespaceName),
                         new XAttribute(XNamespace.Xmlns + "x14", excel2010.NamespaceName),
-                        new XAttribute(XNamespace.Xmlns + "unknown", "urn:unsupported-sort-condition"),
-                        new XElement(compatibility + "Choice", new XAttribute("Requires", "unknown"),
-                            new XElement(spreadsheet + "sortCondition", new XAttribute("ref", "B2:B3"))),
-                        new XElement(compatibility + "Choice", new XAttribute("Requires", "x14"),
-                            new XElement(excel2010 + "sortCondition", new XAttribute("ref", "A2:A3"))),
-                        new XElement(compatibility + "Fallback",
-                            new XElement(spreadsheet + "sortCondition", new XAttribute("ref", "A2:A3")))));
+                        new XAttribute(compatibility + "Ignorable", "vendor"),
+                        new XAttribute(vendor + "marker", "keep"),
+                        new XElement(compatibility + "Choice", new XAttribute("Requires", "x14")),
+                        new XElement(compatibility + "Fallback")));
+                }
                 table.Element(spreadsheet + "tableColumns")!.AddBeforeSelf(sorting);
                 return table.ToString(SaveOptions.DisableFormatting);
             });
             using var workbook = ExcelDocument.Load(new MemoryStream(source));
-            workbook.Sheets[0].ResizeTable("Orders", "A1:B5");
+            workbook.Sheets[0].ResizeTable("Orders", removeSortedColumn ? "A1:A3" : "A1:B5");
 
             using var archive = new ZipArchive(new MemoryStream(workbook.ToBytes()), ZipArchiveMode.Read);
             ZipArchiveEntry tableEntry = Assert.Single(archive.Entries, entry => entry.FullName.StartsWith("xl/tables/", StringComparison.Ordinal));
             using Stream tableStream = tableEntry.Open();
             XElement tableRoot = XElement.Load(tableStream);
+            if (removeSortedColumn) {
+                if (preserveSortMetadata) {
+                    XElement nonemptyState = Assert.Single(tableRoot.Elements(spreadsheet + "sortState"));
+                    XElement unrelated = Assert.Single(nonemptyState.Elements(compatibility + "AlternateContent"));
+                    Assert.Equal("keep", (string?)unrelated.Attribute(vendor + "marker"));
+                    Assert.DoesNotContain(nonemptyState.Descendants(), node => node.Name.LocalName == "sortCondition");
+                } else {
+                    Assert.Empty(tableRoot.Elements(spreadsheet + "sortState"));
+                }
+                return;
+            }
             XElement sortState = Assert.Single(tableRoot.Elements(spreadsheet + "sortState"));
             Assert.Equal("A2:B5", (string?)sortState.Attribute("ref"));
             XElement alternate = Assert.Single(sortState.Elements(compatibility + "AlternateContent"));
             XElement[] choices = alternate.Elements(compatibility + "Choice").ToArray();
             Assert.Equal(2, choices.Length);
-            Assert.Equal("B2:B3", (string?)choices[0].Element(spreadsheet + "sortCondition")?.Attribute("ref"));
+            Assert.Equal("B2:B3", (string?)choices[0].Element(excel2010 + "sortCondition")?.Attribute("ref"));
             Assert.Equal("A2:A5", (string?)choices[1].Element(excel2010 + "sortCondition")?.Attribute("ref"));
             Assert.Equal("A2:A5", (string?)alternate.Element(compatibility + "Fallback")?.Element(spreadsheet + "sortCondition")?.Attribute("ref"));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AddingATableFilterCriterionKeepsSortStateAndExtensionsLast(bool compatibleSort) {
+            XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            using var seed = ExcelDocument.Create();
+            ExcelSheet sheet = seed.AddSheet("Data");
+            sheet.Cell(1, 1).SetValue("Amount");
+            sheet.Cell(2, 1).SetValue(5);
+            sheet.AddTable("A1:A2", name: "Orders");
+            byte[] source = RewriteTables(seed.ToBytes(), xml => {
+                XElement table = XElement.Parse(xml);
+                var sort = new XElement(ns + "sortState", new XAttribute("ref", "A2"),
+                    new XElement(ns + "sortCondition", new XAttribute("ref", "A2")));
+                table.Element(ns + "autoFilter")!.Add(compatibleSort
+                    ? new XElement(mc + "AlternateContent",
+                        new XAttribute(XNamespace.Xmlns + "unknown", "urn:unsupported-autofilter-sort"),
+                        new XElement(mc + "Choice", new XAttribute("Requires", "unknown"), new XElement(sort)),
+                        new XElement(mc + "Fallback", sort))
+                    : sort, new XElement(ns + "extLst"));
+                return table.ToString(SaveOptions.DisableFormatting);
+            });
+
+            using var workbook = ExcelDocument.Load(new MemoryStream(source));
+            workbook.Sheets[0].ApplyAutoFilterValueCriteria("A1:A2", 0, new[] { "5" });
+
+            using var archive = new ZipArchive(new MemoryStream(workbook.ToBytes()), ZipArchiveMode.Read);
+            ZipArchiveEntry tableEntry = Assert.Single(archive.Entries, entry => entry.FullName.StartsWith("xl/tables/", StringComparison.Ordinal));
+            using Stream stream = tableEntry.Open();
+            XElement filter = XElement.Load(stream).Element(ns + "autoFilter")!;
+            Assert.Equal(new[] { "filterColumn", compatibleSort ? "AlternateContent" : "sortState", "extLst" }, filter.Elements().Select(child => child.Name.LocalName));
+        }
+
+        [Fact]
+        public void RenamingATableColumnRewritesTheCompatibilityFallbackFormula() {
+            XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            XNamespace compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            using var seed = ExcelDocument.Create();
+            ExcelSheet sheet = seed.AddSheet("Data");
+            sheet.Cell(1, 1).SetValue("Amount");
+            sheet.Cell(2, 1).SetValue(5);
+            sheet.AddTable("A1:A2", name: "Orders");
+            byte[] source = RewriteTables(seed.ToBytes(), xml => {
+                XElement table = XElement.Parse(xml);
+                XElement column = Assert.Single(table.Descendants(spreadsheet + "tableColumn"));
+                column.Add(new XElement(compatibility + "AlternateContent",
+                    new XAttribute(XNamespace.Xmlns + "mc", compatibility.NamespaceName),
+                    new XAttribute(XNamespace.Xmlns + "unknown", "urn:unsupported-table-formula"),
+                    new XElement(compatibility + "Choice", new XAttribute("Requires", "unknown"),
+                        new XElement(spreadsheet + "calculatedColumnFormula", "Orders[Amount]")),
+                    new XElement(compatibility + "Fallback", new XElement(compatibility + "AlternateContent",
+                        new XElement(compatibility + "Choice", new XAttribute("Requires", "unknown"),
+                            new XElement(spreadsheet + "calculatedColumnFormula", "Orders[Amount]")),
+                        new XElement(compatibility + "Fallback",
+                            new XElement(spreadsheet + "calculatedColumnFormula", "Orders[Amount]"))))));
+                return table.ToString(SaveOptions.DisableFormatting);
+            });
+
+            using var workbook = ExcelDocument.Load(new MemoryStream(source));
+            workbook.Sheets[0].SetTableSchema("Orders", new[] { "Net" });
+
+            using var archive = new ZipArchive(new MemoryStream(workbook.ToBytes()), ZipArchiveMode.Read);
+            ZipArchiveEntry tableEntry = Assert.Single(archive.Entries, entry => entry.FullName.StartsWith("xl/tables/", StringComparison.Ordinal));
+            using Stream stream = tableEntry.Open();
+            XElement savedColumn = Assert.Single(XElement.Load(stream).Descendants(spreadsheet + "tableColumn"));
+            XElement compatibilityFormula = Assert.Single(savedColumn.Elements(compatibility + "AlternateContent"));
+            XElement nested = Assert.Single(compatibilityFormula.Element(compatibility + "Fallback")!.Elements(compatibility + "AlternateContent"));
+            Assert.Equal("Orders[Net]", (string?)nested.Element(compatibility + "Fallback")?.Element(spreadsheet + "calculatedColumnFormula"));
+            Assert.Equal("Orders[Amount]", (string?)nested.Element(compatibility + "Choice")?.Element(spreadsheet + "calculatedColumnFormula"));
+            Assert.Equal("Orders[Amount]", (string?)compatibilityFormula.Element(compatibility + "Choice")?.Element(spreadsheet + "calculatedColumnFormula"));
         }
 
         [Fact]

@@ -155,8 +155,8 @@ namespace OfficeIMO.Excel {
                 validation.SetAttribute("sqref", range);
                 if (!string.IsNullOrEmpty(errorTitle) || !string.IsNullOrEmpty(errorMessage)) {
                     validation.SetBooleanAttribute("showErrorMessage", true);
-                    validation.SetAttribute("errorTitle", errorTitle ?? string.Empty);
-                    validation.SetAttribute("error", errorMessage ?? string.Empty);
+                    validation.SetAttribute("errorTitle", errorTitle);
+                    validation.SetAttribute("error", errorMessage);
                 }
 
                 validation.Append(validation.CreateElement(ValidationNamespace, "formula1")).SetInnerText(formula1);
@@ -222,19 +222,17 @@ namespace OfficeIMO.Excel {
             "items");
 
         private static void InsertDataValidations(OfficeXmlNode worksheet, OfficeXmlNode validations) {
-            OfficeXmlNode tableParts = worksheet.Child(ValidationNamespace, "tableParts");
-            if (tableParts.Exists) {
-                worksheet.InsertBefore(validations, tableParts);
-                return;
+            foreach (OfficeXmlNode child in worksheet.Children()) {
+                if (child.NamespaceId != ValidationNamespace) continue;
+                if (child.LocalName is "hyperlinks" or "printOptions" or "pageMargins" or "pageSetup" or "headerFooter"
+                    or "rowBreaks" or "colBreaks" or "customProperties" or "cellWatches" or "ignoredErrors" or "smartTags"
+                    or "drawing" or "legacyDrawing" or "legacyDrawingHF" or "drawingHF" or "picture" or "oleObjects"
+                    or "controls" or "webPublishItems" or "tableParts" or "pivotTableParts" or "extLst") {
+                    worksheet.InsertBefore(validations, child);
+                    return;
+                }
             }
-
-            OfficeXmlNode preceding = default;
-            foreach (OfficeXmlNode conditional in worksheet.Children(ValidationNamespace, "conditionalFormatting")) preceding = conditional;
-            if (preceding.IsNone) preceding = worksheet.Child(ValidationNamespace, "autoFilter");
-            if (preceding.IsNone) preceding = worksheet.Child(ValidationNamespace, "sheetData");
-            OfficeXmlNode last = worksheet.LastChild;
-            worksheet.InsertBefore(validations, preceding.Exists ? preceding.NextSibling
-                : last.Is(ValidationNamespace, "extLst") ? last : default);
+            worksheet.Append(validations);
         }
     }
 }

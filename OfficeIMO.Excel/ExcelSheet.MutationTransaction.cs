@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using System.Text;
 using System.Xml;
 using DocumentFormat.OpenXml;
@@ -54,7 +55,7 @@ namespace OfficeIMO.Excel {
                         _excelDocument.InvalidateTableLayouts();
                         ResetPendingPartsAfterMutationRollback();
                         ResetMutationCaches(drawingHandles);
-                        RestoreDynamicSpillMutationState(_excelDocument.WorkbookPartRoot, dynamicSpillState);
+                        RestoreDynamicSpillMutationState(dynamicSpillState);
                         _excelDocument.RestoreDefaultWidthColumns(defaultWidthColumns);
                     }
                     throw;
@@ -600,13 +601,16 @@ namespace OfficeIMO.Excel {
                 if (!DynamicSpillOwnerships.TryGetValue(part, out DynamicSpillOwnership? ownership)) continue;
                 ownership.WriteIndexInitialized = false;
                 var moved = new Dictionary<long, DynamicSpillCacheSnapshot>();
+                OfficeXmlNode worksheet = OfficeXmlNode.FromSdk(part.Worksheet);
                 foreach (DynamicSpillCacheSnapshot snapshot in ownership.Cells.Values) {
-                    Cell? cell = snapshot.SourceCell;
-                    if (cell?.CellReference?.Value is string reference
-                        && cell.Ancestors<Worksheet>().FirstOrDefault() == part.Worksheet
-                        && MatchesDynamicSpillSnapshot(cell, snapshot)
-                        && ExcelA1.TryParseCellReferenceFast(reference, out int row, out int column))
+                    ExcelFormulaCell cell = snapshot.SourceCell;
+                    if (cell.Record == null || !ExcelA1.TryParseCellReferenceFast(cell.Reference, out int row, out int column)) continue;
+                    // The transaction owns the existing worksheet elements. Compare their identity after a move
+                    // instead of trusting a new cell that happens to carry the same value or position.
+                    OfficeXmlNode element = OfficeXmlNode.FromSdk(cell.Record.Identity);
+                    if (element.Parent.Parent.Parent == worksheet && MatchesDynamicSpillSnapshot(cell, snapshot)) {
                         moved[DynamicCellKey(row, column)] = snapshot;
+                    }
                 }
                 ownership.Cells.Clear();
                 foreach (var item in moved) ownership.Cells.Add(item.Key, item.Value);
@@ -644,16 +648,17 @@ namespace OfficeIMO.Excel {
             return state;
         }
 
-        private static void RestoreDynamicSpillMutationState(WorkbookPart workbook,
-            Dictionary<Uri, DynamicSpillOwnership> state) {
-            foreach (WorksheetPart part in workbook.WorksheetParts) {
+        private void RestoreDynamicSpillMutationState(Dictionary<Uri, DynamicSpillOwnership> state) {
+            foreach (ExcelSheet sheet in EnumerateDynamicSpillMutationSheets()) {
+                WorksheetPart part = sheet._worksheetPart;
                 DynamicSpillOwnerships.Remove(part);
                 if (!state.TryGetValue(part.Uri, out DynamicSpillOwnership? ownership)) continue;
-                foreach (Cell cell in part.Worksheet?.Descendants<Cell>() ?? Enumerable.Empty<Cell>()) {
-                    if (cell.CellReference?.Value is string reference
-                        && ExcelA1.TryParseCellReferenceFast(reference, out int row, out int column)
-                        && ownership.Cells.TryGetValue(DynamicCellKey(row, column), out DynamicSpillCacheSnapshot? snapshot)
-                        && MatchesDynamicSpillSnapshot(cell, snapshot)) snapshot.SourceCell = cell;
+                ExcelFormulaSheetModel model = sheet.FormulaModel;
+                foreach (var entry in ownership.Cells) {
+                    int row = (int)(entry.Key >> 15);
+                    int column = (int)(entry.Key & 0x7FFF);
+                    var cell = new ExcelFormulaCell(model.Find(row, column));
+                    if (cell.Record != null && MatchesDynamicSpillSnapshot(cell, entry.Value)) entry.Value.SourceCell = cell;
                 }
                 DynamicSpillOwnerships.Add(part, ownership);
             }

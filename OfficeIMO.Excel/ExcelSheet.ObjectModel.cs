@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using OfficeIMO.Spreadsheet;
 using System.Text;
@@ -115,7 +116,7 @@ namespace OfficeIMO.Excel {
             var stylesheet = WorkbookPartRoot?.WorkbookStylesPart?.Stylesheet;
             var format = styleIndex <= int.MaxValue ? stylesheet?.CellFormats?.Elements<CellFormat>().ElementAtOrDefault((int)styleIndex) : null;
             uint numberFormatId = format?.NumberFormatId?.Value ?? 0U;
-            string? formatCode = stylesheet != null ? GetNumberFormatCode(stylesheet, numberFormatId) : null;
+            string? formatCode = stylesheet != null ? GetNumberFormatCode(OfficeXmlNode.FromSdk(stylesheet), numberFormatId) : null;
             if (cell?.DataType?.Value == CellValues.Date
                 && !string.IsNullOrWhiteSpace(formatCode) && !string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase)
                 && ExcelIsoDateText.TryParseForDisplay(cell.CellValue?.Text, _excelDocument.DateSystem, out DateTime date, out double serial)) {

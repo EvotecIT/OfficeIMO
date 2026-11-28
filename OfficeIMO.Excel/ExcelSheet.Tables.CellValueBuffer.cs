@@ -1,5 +1,6 @@
-using DocumentFormat.OpenXml.Spreadsheet;
-using XCellValues = DocumentFormat.OpenXml.Spreadsheet.CellValues;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -44,39 +45,38 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private Cell? InspectTableCell(int row, int column) {
+        // Returns null for cells that do not participate in numeric column detection.
+        private bool? IsNumericTableCell(int row, int column) {
             ExcelCellValueBuffer? buffer = _pendingCellValueDirectSaveBuffer;
-            int cellIndex = buffer?.FindCell(row, column) ?? -1;
-            if (cellIndex < 0) {
-                return buffer == null ? TryGetExistingCell(row, column) : null;
+            if (buffer != null) {
+                int cellIndex = buffer.FindCell(row, column);
+                if (cellIndex < 0) return null;
+                ExcelBufferedCell buffered = buffer.GetCell(cellIndex);
+                switch (buffered.Kind) {
+                    case ExcelBufferedCellKind.StyleOnly:
+                        return null;
+                    case ExcelBufferedCellKind.Text:
+                    case ExcelBufferedCellKind.Blank:
+                    case ExcelBufferedCellKind.Boolean:
+                        return false;
+                }
+
+                if (buffered.Reference is not DirectFormulaCellValue) return true;
+                uint style = GetEffectiveBufferedStyle(buffer, cellIndex);
+                return style != 0U && GetCellStyleByIndex(style).NumberFormatId != 0U ? true : null;
             }
 
-            ExcelBufferedCell buffered = buffer!.GetCell(cellIndex);
-            var cell = new Cell { StyleIndex = GetEffectiveBufferedStyle(buffer, cellIndex) };
-            switch (buffered.Kind) {
-                case ExcelBufferedCellKind.StyleOnly:
-                    break;
-                case ExcelBufferedCellKind.Text:
-                case ExcelBufferedCellKind.Blank:
-                    cell.DataType = XCellValues.String;
-                    cell.CellValue = new CellValue(Utilities.ExcelSanitizer.EncodeXString(buffered.Reference as string ?? string.Empty));
-                    break;
-                case ExcelBufferedCellKind.Boolean:
-                    cell.DataType = XCellValues.Boolean;
-                    cell.CellValue = new CellValue("0");
-                    break;
-                default:
-                    if (buffered.Reference is DirectFormulaCellValue formula) {
-                        cell.CellFormula = new CellFormula(formula.Formula);
-                    } else {
-                        cell.DataType = XCellValues.Number;
-                        cell.CellValue = new CellValue("0");
-                    }
-
-                    break;
-            }
-
-            return cell;
+            var existing = TryGetExistingCell(row, column);
+            if (existing == null) return null;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode cell = OfficeXmlNode.FromSdk(existing);
+            string? type = cell.Attribute("t");
+            bool numericType = type is null or "n" or "d";
+            if (cell.Child(spreadsheet, "is").Exists) return false;
+            if (cell.Child(spreadsheet, "v").Exists) return numericType;
+            if (!numericType || !cell.Child(spreadsheet, "f").Exists) return null;
+            uint styleIndex = cell.UInt32Attribute("s") ?? 0U;
+            return styleIndex != 0U && GetCellStyleByIndex(styleIndex).NumberFormatId != 0U ? true : null;
         }
 
         private bool HasHorizontalAlignment(int row, int column) {
@@ -87,9 +87,13 @@ namespace OfficeIMO.Excel {
             }
 
             uint style = buffer!.GetStyle(cellIndex);
-            return style != 0U
-                && _excelDocument.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet?.CellFormats?.Elements<CellFormat>()
-                    .ElementAtOrDefault((int)style)?.Alignment?.Horizontal != null;
+            if (style == 0U) return false;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode styles = ExcelPartRef.Workbook(_excelDocument).WorkbookStyles.Root;
+            foreach (OfficeXmlNode format in styles.Child(spreadsheet, "cellXfs").Children(spreadsheet, "xf")) {
+                if (style-- == 0U) return format.Child(spreadsheet, "alignment").Attribute("horizontal") != null;
+            }
+            return false;
         }
     }
 }

@@ -86,10 +86,10 @@ namespace OfficeIMO.Excel {
 
         private static void WriteInitialFilterCriteria(OfficeXmlNode filter, Dictionary<uint, IEnumerable<string>>? criteria) {
             if (criteria == null) return;
-            foreach ((uint id, IEnumerable<string> literals) in criteria) {
-                OfficeXmlNode column = AppendFilterColumn(filter, id);
+            foreach (var criterion in criteria) {
+                OfficeXmlNode column = AppendFilterColumn(filter, criterion.Key);
                 OfficeXmlNode values = column.Append(column.CreateElement(FilterNamespace, "filters"));
-                foreach (string literal in literals) {
+                foreach (string literal in criterion.Value) {
                     OfficeXmlNode value = values.Append(values.CreateElement(FilterNamespace, "filter"));
                     value.SetAttribute("val", literal ?? string.Empty);
                 }
@@ -257,8 +257,13 @@ namespace OfficeIMO.Excel {
         private static OfficeXmlNode AppendFilterColumn(OfficeXmlNode filter, uint columnId) {
             OfficeXmlNode column = filter.CreateElement(FilterNamespace, "filterColumn");
             column.SetUInt32Attribute("colId", columnId);
-            OfficeXmlNode last = filter.LastChild;
-            return filter.InsertBefore(column, last.Is(FilterNamespace, "extLst") ? last : default);
+            foreach (OfficeXmlNode child in filter.Children()) {
+                if (child.Is(FilterNamespace, "sortState") || child.Is(FilterNamespace, "extLst")
+                    || child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
+                    return filter.InsertBefore(column, child);
+                }
+            }
+            return filter.Append(column);
         }
 
         private OfficeXmlNode GetOrReplaceAutoFilter(string range, out ExcelPartRef tablePart) {

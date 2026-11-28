@@ -186,7 +186,7 @@ namespace OfficeIMO.Excel {
                     inline.Append(openXmlRun);
                 }
 
-                PrepareTableHeaderRichText(row, column, inline);
+                PrepareTableHeaderRichText(row, column, OfficeXmlNode.FromSdk(inline));
                 var cell = GetCell(row, column);
                 ClearCellValueMetadata(cell);
                 cell.CellFormula = null;

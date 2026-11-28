@@ -589,10 +589,10 @@ namespace OfficeIMO.Excel {
                         || (options.SuppressDropDown.HasValue && ReadLayoutOptionalBoolean(validation, "showDropDown") != options.SuppressDropDown.Value);
                     if (!validationChanged) continue;
 
-                    validation.SetAttribute("promptTitle", options.PromptTitle ?? string.Empty);
-                    validation.SetAttribute("prompt", options.Prompt ?? string.Empty);
-                    validation.SetAttribute("errorTitle", options.ErrorTitle ?? string.Empty);
-                    validation.SetAttribute("error", options.Error ?? string.Empty);
+                    validation.SetAttribute("promptTitle", options.PromptTitle);
+                    validation.SetAttribute("prompt", options.Prompt);
+                    validation.SetAttribute("errorTitle", options.ErrorTitle);
+                    validation.SetAttribute("error", options.Error);
                     validation.SetBooleanAttribute("showInputMessage", showInputMessage);
                     validation.SetBooleanAttribute("showErrorMessage", showErrorMessage);
                     if (options.ErrorStyle.HasValue) validation.SetAttribute("errorStyle", options.ErrorStyle.Value.ToOpenXmlToken());

@@ -280,29 +280,23 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>
-        /// Gives the sheet a default row height once any row has a custom height.
-        /// </summary>
-        /// <param name="customHeightSet">True when the caller has just given a row a custom height, which makes the
-        /// scan over every row for an existing custom height unnecessary.</param>
+        /// <summary>Gives the sheet a default row height once any row has a custom height.</summary>
+        /// <param name="customHeightSet">True when the caller has just given a row a custom height, avoiding a row scan.</param>
         private void UpdateSheetFormat(bool customHeightSet = false) {
-            var worksheet = WorksheetRoot;
-            EnsureDefaultSheetView(worksheet);
-            var sheetFormat = worksheet.GetFirstChild<SheetFormatProperties>();
-
-            bool anyCustom = customHeightSet || worksheet.GetFirstChild<SheetData>()?.Elements<Row>()
-                .Any(r => r.CustomHeight != null && r.CustomHeight.Value) == true;
-
-            if (anyCustom) {
-                if (sheetFormat == null) {
-                    sheetFormat = new SheetFormatProperties();
-                    worksheet.AddChild(sheetFormat, true);
+            EnsureDefaultSheetView(WorksheetRoot);
+            if (!customHeightSet) {
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode sheetData = WorksheetGridRoot.Child(spreadsheet, "sheetData");
+                foreach (OfficeXmlNode row in sheetData.Children(spreadsheet, "row")) {
+                    if (!ReadLayoutBoolean(row, "customHeight")) continue;
+                    customHeightSet = true;
+                    break;
                 }
-                if (sheetFormat.DefaultRowHeight == null || sheetFormat.DefaultRowHeight.Value < 0) {
-                    sheetFormat.DefaultRowHeight = 15D;
-                }
-                // Do not set CustomHeight here; it's for default height semantics, not per-row
             }
+            if (!customHeightSet) return;
+
+            OfficeXmlNode format = GetOrCreateSheetFormatProperties();
+            if ((ReadLayoutDouble(format, "defaultRowHeight") ?? -1D) < 0D) format.SetDoubleAttribute("defaultRowHeight", 15D);
         }
 
         /// <summary>

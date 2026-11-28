@@ -34,6 +34,32 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ValidationWritesOnlySuppliedMessagesInWorksheetOrder() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            Worksheet worksheet = sheet.WorksheetPart.Worksheet;
+            worksheet.Append(new MergeCells(new MergeCell { Reference = "C1:D1" }), new PageMargins());
+            sheet.Range("A1").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 10, errorMessage: "Use 1-10");
+
+            DataValidations validations = Assert.Single(worksheet.Elements<DataValidations>());
+            Assert.IsType<MergeCells>(validations.PreviousSibling());
+            Assert.IsType<PageMargins>(validations.NextSibling());
+            Assert.Null(Assert.Single(sheet.GetDataValidations()).ErrorTitle);
+
+            sheet.UpdateDataValidationMessages("A1", message => message.Prompt = "Choose a value");
+            DataValidation validation = Assert.Single(validations.Elements<DataValidation>());
+            Assert.Null(validation.PromptTitle);
+            Assert.Equal("Choose a value", validation.Prompt!.Value);
+            sheet.UpdateDataValidationMessages("A1", message => {
+                message.Prompt = null;
+                message.PromptTitle = string.Empty;
+            });
+            Assert.Null(validation.Prompt);
+            Assert.Equal(string.Empty, validation.PromptTitle!.Value);
+            Assert.Equal("Use 1-10", validation.Error!.Value);
+        }
+
+        [Fact]
         public void ValidationWholeNumberBetween() {
             string filePath = Path.Combine(_directoryWithFiles, "ValidationWholeNumber.xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {

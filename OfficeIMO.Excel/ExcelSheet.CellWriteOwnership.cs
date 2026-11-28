@@ -285,10 +285,10 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Renames the schema while retaining rich-run properties and canonical trimming.</summary>
-        private void PrepareTableHeaderRichText(int row, int column, InlineString inline) {
+        private void PrepareTableHeaderRichText(int row, int column, OfficeXmlNode inline) {
             if (!TryGetTableHeader(row, column, out OfficeXmlNode table, out int index)) return;
-            Text[] nodes = EnumerateRichTextNodes(inline).ToArray();
-            string[] segments = nodes.Select(node => Utilities.ExcelSanitizer.DecodeXString(node.Text ?? string.Empty)).ToArray();
+            OfficeXmlNode[] nodes = EnumerateRichTextNodes(inline).ToArray();
+            string[] segments = nodes.Select(node => Utilities.ExcelSanitizer.DecodeXString(node.InnerText)).ToArray();
             string text = string.Concat(segments);
             string name = SetTableHeaderValue(table, index, text);
             if (string.Equals(text, name, StringComparison.Ordinal)) return;
@@ -299,7 +299,7 @@ namespace OfficeIMO.Excel {
                 string segment = segments[part];
                 int start = Math.Min(segment.Length, Math.Max(0, first - offset));
                 int end = Math.Min(segment.Length, Math.Max(start, last - offset));
-                nodes[part].Text = Utilities.ExcelSanitizer.EncodeXString(segment.Substring(start, end - start));
+                nodes[part].SetInnerText(Utilities.ExcelSanitizer.EncodeXString(segment.Substring(start, end - start)));
                 offset += segment.Length;
             }
         }
@@ -378,23 +378,23 @@ namespace OfficeIMO.Excel {
             SpillOwnership.Cells;
 
         private sealed class DynamicSpillCacheSnapshot {
-            internal Cell? SourceCell;
-            internal CellValues? Type;
+            internal ExcelCellValueType? Type;
             internal string? Value;
             internal uint? ValueMetaIndex;
+            internal ExcelFormulaCell SourceCell;
         }
 
-        private static DynamicSpillCacheSnapshot SnapshotDynamicSpillCell(Cell cell) => new DynamicSpillCacheSnapshot {
-            SourceCell = cell,
-            Type = cell.DataType?.Value,
-            Value = ExcelWorksheetScan.FindValue(cell)?.Text,
-            ValueMetaIndex = cell.ValueMetaIndex?.Value
+        private static DynamicSpillCacheSnapshot SnapshotDynamicSpillCell(ExcelFormulaCell cell) => new DynamicSpillCacheSnapshot {
+            Type = cell.ValueType,
+            Value = cell.ValueText,
+            ValueMetaIndex = cell.ValueMetaIndex,
+            SourceCell = cell
         };
 
-        private static bool MatchesDynamicSpillSnapshot(Cell cell, DynamicSpillCacheSnapshot snapshot) =>
-            cell.DataType?.Value == snapshot.Type
-            && string.Equals(ExcelWorksheetScan.FindValue(cell)?.Text, snapshot.Value, StringComparison.Ordinal)
-            && cell.ValueMetaIndex?.Value == snapshot.ValueMetaIndex;
+        private static bool MatchesDynamicSpillSnapshot(ExcelFormulaCell cell, DynamicSpillCacheSnapshot snapshot) =>
+            cell.ValueType == snapshot.Type
+            && string.Equals(cell.ValueText, snapshot.Value, StringComparison.Ordinal)
+            && cell.ValueMetaIndex == snapshot.ValueMetaIndex;
 
         private void InvalidateDynamicArrayWriteIndex() => SpillOwnership.WriteIndexInitialized = false;
 
@@ -402,13 +402,13 @@ namespace OfficeIMO.Excel {
             DynamicSpillOwnership ownership = SpillOwnership;
             if (ownership.WriteIndexInitialized) return;
             ownership.WriteRanges.Clear();
-            if (_excelDocument.WorkbookPartRoot.CellMetadataPart != null) {
+            if (_excelDocument.HasCellMetadataPart) {
                 ExcelCellMetadataIndex? metadata = _excelDocument.FormulaWorkbookModel.CellMetadata;
-                foreach (Cell cell in ExcelWorksheetScan.FormulaCells(WorksheetRoot)) {
-                    if (ExcelWorksheetScan.FindFormula(cell)?.FormulaType?.Value != CellFormulaValues.Array
-                        || cell.CellMetaIndex == null
-                        || ExcelCellMetadataIndex.ArrayInfo(WrapFormulaCell(cell), metadata)?.IsDynamic != true
-                        || !TryFixedArrayBounds(ExcelWorksheetScan.FindFormula(cell)!.Reference?.Value ?? "",
+                foreach (ExcelFormulaCell cell in EnumerateFormulaCells()) {
+                    if (cell.FormulaKind != ExcelFormulaKind.Array
+                        || !cell.HasCellMetaIndex
+                        || ExcelCellMetadataIndex.ArrayInfo(cell, metadata)?.IsDynamic != true
+                        || !TryFixedArrayBounds(cell.FormulaReference ?? string.Empty,
                             out int top, out int left, out int bottom, out int right)) continue;
                     ownership.WriteRanges.Add((top, left, bottom, right));
                 }
@@ -439,78 +439,79 @@ namespace OfficeIMO.Excel {
         }
 
         private void WriteDynamicArrayFormulaCache(DynamicArrayPlan plan) {
-            Cell anchor = SdkCell(plan.Owner.Cell);
+            ExcelFormulaSheetModel sheet = FormulaModel;
+            ExcelFormulaCell anchor = plan.Owner.Cell;
+            ExcelFormulaCellRecord anchorRecord = anchor.Record!;
             SpillOwnership.WrittenOwners.Add(DynamicCellKey(plan.Owner.Top, plan.Owner.Left));
-            string? previousReference = ExcelWorksheetScan.FindFormula(anchor)?.Reference?.Value;
+            string? previousReference = anchor.FormulaReference;
             if (plan.ErrorSubtype != 0) {
-                ExcelWorksheetScan.FindFormula(anchor)!.Reference = anchor.CellReference!.Value!;
+                anchorRecord.SetFormulaReference(anchor.Reference!);
                 TryWriteRichFormulaError(anchor, "#SPILL!", plan);
             } else {
                 FormulaArrayValue array = plan.Array!;
-                ExcelWorksheetScan.FindFormula(anchor)!.Reference = ExcelA1.CellReference(plan.Top, plan.Left) + ":"
-                    + ExcelA1.CellReference(plan.Bottom, plan.Right);
-                for (int row = plan.Top; row <= plan.Bottom; row++)
+                anchorRecord.SetFormulaReference(ExcelA1.CellReference(plan.Top, plan.Left) + ":"
+                    + ExcelA1.CellReference(plan.Bottom, plan.Right));
+                for (int row = plan.Top; row <= plan.Bottom; row++) {
                     for (int column = plan.Left; column <= plan.Right; column++) {
-                        Cell cell = row == plan.Top && column == plan.Left ? anchor : GetCell(row, column);
-                        cell.InlineString = null;
-                        cell.ValueMetaIndex = null;
-                        SetFormulaCachedValue(WrapFormulaCell(cell), array.Values[(row - plan.Top) * array.Columns + column - plan.Left]);
-                        if (cell != anchor)
-                            DynamicSpillCacheSnapshots[DynamicCellKey(row, column)] = SnapshotDynamicSpillCell(cell);
+                        bool isAnchor = row == plan.Top && column == plan.Left;
+                        ExcelFormulaCellRecord record = isAnchor ? anchorRecord : sheet.GetOrCreate(row, column);
+                        record.ClearInlineString();
+                        record.ClearValueMetaIndex();
+                        var cell = new ExcelFormulaCell(record);
+                        SetFormulaCachedValue(cell, array.Values[(row - plan.Top) * array.Columns + column - plan.Left]);
+                        if (!isAnchor) DynamicSpillCacheSnapshots[DynamicCellKey(row, column)] = SnapshotDynamicSpillCell(cell);
                     }
+                }
             }
+
             FixedArraySheetIndex index = GetFixedArraySheetIndex();
-            for (int row = plan.Owner.Top; row <= plan.Owner.Bottom; row++)
+            for (int row = plan.Owner.Top; row <= plan.Owner.Bottom; row++) {
                 for (int column = plan.Owner.Left; column <= plan.Owner.Right; column++) {
                     if (row == plan.Owner.Top && column == plan.Owner.Left) continue;
                     if (plan.Array != null && row <= plan.Bottom && column <= plan.Right) continue;
-                    if (!index.Cells.TryGetValue(DynamicCellKey(row, column), out ExcelFormulaCell handle)) continue;
-                    Cell cell = SdkCell(handle);
                     long key = DynamicCellKey(row, column);
-                    if (!IsOwnedDynamicSpillCachedCell(cell, key)) continue;
-                    cell.CellValue = null;
-                    cell.InlineString = null;
-                    cell.DataType = null;
-                    cell.ValueMetaIndex = null;
+                    if (!index.Cells.TryGetValue(key, out ExcelFormulaCell cell) || !IsOwnedDynamicSpillCachedCell(cell, key)) continue;
+                    ExcelFormulaCellRecord record = cell.Record!;
+                    record.SetValue(null, null);
+                    record.ClearInlineString();
+                    record.ClearValueMetaIndex();
                     DynamicSpillCacheSnapshots.Remove(key);
-                    if (cell.StyleIndex == null && !cell.HasChildren) cell.Remove();
+                    sheet.RemoveIfEmpty(record);
                 }
-            if (!string.Equals(previousReference, ExcelWorksheetScan.FindFormula(anchor)?.Reference?.Value, StringComparison.Ordinal))
+            }
+            if (!string.Equals(previousReference, anchor.FormulaReference, StringComparison.Ordinal))
                 InvalidateDynamicArrayWriteIndex();
         }
 
-        private bool IsDynamicSpillObstacle(FixedArrayOwner owner, ExcelFormulaCell handle, int row, int column,
+        private bool IsDynamicSpillObstacle(FixedArrayOwner owner, ExcelFormulaCell cell, int row, int column,
             FormulaArgumentValue expected) {
-            Cell cell = SdkCell(handle);
             if (row >= owner.Top && row <= owner.Bottom && column >= owner.Left && column <= owner.Right)
                 return !IsOwnedDynamicSpillCachedCell(cell, DynamicCellKey(row, column), expected);
-            return ExcelWorksheetScan.FindValue(cell) != null || cell.InlineString != null || cell.ValueMetaIndex != null
-                || ExcelWorksheetScan.FindFormula(cell) != null || cell.CellMetaIndex != null;
+            return cell.HasContent;
         }
 
-        private bool IsOwnedDynamicSpillCachedCell(ExcelFormulaCell handle, long key, FormulaArgumentValue? expected = null) =>
-            IsOwnedDynamicSpillCachedCell(SdkCell(handle), key, expected);
-
-        private bool IsOwnedDynamicSpillCachedCell(Cell cell, long key, FormulaArgumentValue? expected = null) {
-            if (ExcelWorksheetScan.FindFormula(cell) != null || cell.CellMetaIndex != null || cell.InlineString != null) return false;
+        private bool IsOwnedDynamicSpillCachedCell(ExcelFormulaCell cell, long key, FormulaArgumentValue? expected = null) {
+            if (cell.HasFormula || cell.HasCellMetaIndex || cell.HasInlineString) return false;
             if (DynamicSpillCacheSnapshots.TryGetValue(key, out DynamicSpillCacheSnapshot? snapshot))
                 return MatchesDynamicSpillSnapshot(cell, snapshot);
-            if (ExcelWorksheetScan.FindValue(cell) == null && cell.ValueMetaIndex == null) return true;
+            if (!cell.HasValue && cell.ValueMetaIndex == null) return true;
             if (expected == null) return false;
             FormulaArgumentValue value = expected.Value;
             if (value.IsError)
-                return cell.DataType?.Value == CellValues.Error
-                    && ResolveRichValueError(cell, ExcelWorksheetScan.FindValue(cell)?.Text) == value.ErrorCode;
+                return cell.ValueType == ExcelCellValueType.Error
+                    && cell.Record!.ResolveRichValueError(cell.ValueText) == value.ErrorCode;
             if (cell.ValueMetaIndex != null) return false;
             if (value.IsBoolean)
-                return cell.DataType?.Value == CellValues.Boolean
-                    && ExcelWorksheetScan.FindValue(cell)?.Text == (value.Number == 0 ? "0" : "1");
+                return cell.ValueType == ExcelCellValueType.Boolean
+                    && cell.ValueText == (value.Number == 0 ? "0" : "1");
             if (value.Number.HasValue)
-                return (cell.DataType == null
-                        || cell.DataType.Value == CellValues.Number)
-                    && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(ExcelWorksheetScan.FindValue(cell)?.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double numeric)
+                return cell.ValueType is null or ExcelCellValueType.Number
+                    && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(cell.ValueText, System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out double numeric)
                     && numeric == value.Number.Value;
-            return value.Text != null && string.Equals(GetCellText(cell), value.Text, StringComparison.Ordinal);
+            if (value.Text == null || !cell.Record!.TryGetPosition(out int row, out int column)) return false;
+            string text = FormulaModel.ReadValue(row, column).CachedText ?? string.Empty;
+            return string.Equals(text, value.Text, StringComparison.Ordinal);
         }
 
     }
@@ -629,8 +630,7 @@ namespace OfficeIMO.Excel {
                 if (state.Valid && state.AnchorSeen)
                     foreach (var entry in state.Cells)
                         if (!ownership.Cells.ContainsKey(entry.Key)) {
-                            if (sheetIndex.Cells.TryGetValue(entry.Key, out ExcelFormulaCell source))
-                                entry.Value.SourceCell = (source.Record as SdkFormulaCellRecord)?.Cell;
+                            if (sheetIndex.Cells.TryGetValue(entry.Key, out ExcelFormulaCell source)) entry.Value.SourceCell = source;
                             ownership.Cells.Add(entry.Key, entry.Value);
                         }
         }
@@ -638,29 +638,39 @@ namespace OfficeIMO.Excel {
         private bool ReadOriginalDynamicSpillCells(
             Dictionary<long, OriginalDynamicOwnerCaches> anchors,
             Dictionary<long, OriginalDynamicOwnerCaches> children) {
+            var buffer = new ExcelPartBuffer();
             try {
-                using Stream stream = _worksheetPart.GetStream(FileMode.Open, FileAccess.Read);
-                if (!stream.CanSeek || stream.Length > MaxOriginalDynamicSpillXmlBytes) return false;
-                using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
-                    DtdProcessing = DtdProcessing.Prohibit,
-                    XmlResolver = null,
-                    IgnoreComments = true,
-                    IgnoreProcessingInstructions = true,
-                    MaxCharactersInDocument = MaxOriginalDynamicSpillXmlBytes
-                });
-                int sheetDataDepth = -1;
+                ExcelPartRef part = ExcelPartRef.FromSdk(_worksheetPart);
+                using (Stream stream = part.OpenRead()) {
+                    if (!stream.CanSeek || stream.Length > MaxOriginalDynamicSpillXmlBytes) return false;
+                    buffer.ReadFrom(stream);
+                }
+                var reader = new OfficeXmlPullReader(buffer.Buffer, buffer.ContentLength,
+                    processMarkupCompatibility: part.ProcessesMarkupCompatibility);
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                while (reader.Read() && reader.NodeKind != OfficeXmlNodeKind.StartElement) { }
+                if (!reader.IsElement(spreadsheet, "worksheet")) return false;
+                bool inGrid = false;
+                bool inRow = false;
                 while (reader.Read()) {
-                    if (reader.NodeType == XmlNodeType.EndElement && reader.Depth == sheetDataDepth
-                        && reader.LocalName == "sheetData") sheetDataDepth = -1;
-                    if (reader.NodeType != XmlNodeType.Element || !IsSpreadsheetMainNamespace(reader.NamespaceURI))
-                        continue;
-                    if (reader.LocalName == "sheetData") {
-                        sheetDataDepth = reader.Depth;
+                    if (reader.NodeKind == OfficeXmlNodeKind.EndElement) {
+                        if (reader.Depth == 3) inRow = false;
+                        if (reader.Depth == 2) inGrid = false;
                         continue;
                     }
-                    if (sheetDataDepth < 0 || reader.LocalName != "c") continue;
-                    if (!TryParseCellReference(reader.GetAttribute("r") ?? "", out int row, out int column))
+                    if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
+                    if (reader.Depth == 2) {
+                        inGrid = reader.IsElement(spreadsheet, "sheetData") && !reader.IsEmptyElement;
+                        if (!inGrid) reader.SkipElement();
                         continue;
+                    }
+                    if (reader.Depth == 3 && inGrid) {
+                        inRow = reader.IsElement(spreadsheet, "row") && !reader.IsEmptyElement;
+                        if (!inRow) reader.SkipElement();
+                        continue;
+                    }
+                    if (!inRow || reader.Depth != 4 || !reader.IsElement(spreadsheet, "c")) continue;
+                    if (!TryParseCellReference(ReadSpillAttribute(reader, "r") ?? string.Empty, out int row, out int column)) continue;
                     long key = DynamicCellKey(row, column);
                     if (anchors.TryGetValue(key, out OriginalDynamicOwnerCaches? anchor)) {
                         if (anchor.AnchorSeen) anchor.Valid = false;
@@ -673,73 +683,83 @@ namespace OfficeIMO.Excel {
                         child.Valid = false;
                         continue;
                     }
-                    if (TryReadOriginalPlainCache(reader, out DynamicSpillCacheSnapshot? snapshot))
-                        child.Cells.Add(key, snapshot!);
+                    if (TryReadOriginalPlainCache(reader, out DynamicSpillCacheSnapshot? snapshot)) child.Cells.Add(key, snapshot!);
                 }
                 return true;
             } catch (Exception ex) when (ex is IOException || ex is InvalidOperationException
                 || ex is XmlException || ex is NotSupportedException) {
                 return false;
+            } finally {
+                buffer.Release();
             }
         }
 
-        private static bool OriginalDynamicAnchorMatches(XmlReader reader, FixedArrayOwner owner) {
-            string? cellMetadata = reader.GetAttribute("cm");
-            if (!uint.TryParse(cellMetadata, out uint metadata)
-                || metadata != owner.Cell.CellMetaIndex) return false;
+        private static string? ReadSpillAttribute(OfficeXmlPullReader reader, string name) =>
+            reader.TryGetAttribute(OfficeXmlNamespaces.None, name, out string value) ? value : null;
+
+        private static bool OriginalDynamicAnchorMatches(OfficeXmlPullReader reader, FixedArrayOwner owner) {
+            if (!uint.TryParse(ReadSpillAttribute(reader, "cm"), out uint metadata)
+                || metadata != owner.Cell.CellMetaIndex || reader.IsEmptyElement) return false;
             string expectedRange = ExcelA1.CellReference(owner.Top, owner.Left) + ":"
                 + ExcelA1.CellReference(owner.Bottom, owner.Right);
-            using XmlReader child = reader.ReadSubtree();
-            while (child.Read()) {
-                if (child.NodeType != XmlNodeType.Element || child.LocalName != "f"
-                    || !IsSpreadsheetMainNamespace(child.NamespaceURI)) continue;
-                string? type = child.GetAttribute("t");
-                string? range = child.GetAttribute("ref");
-                string formula = child.ReadElementContentAsString();
-                return type == "array" && string.Equals(range, expectedRange, StringComparison.Ordinal)
+            int cellDepth = reader.Depth;
+            while (reader.Read() && reader.Depth > cellDepth) {
+                if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != cellDepth + 1
+                    || !reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "f")) continue;
+                return ReadSpillAttribute(reader, "t") == "array"
+                    && string.Equals(ReadSpillAttribute(reader, "ref"), expectedRange, StringComparison.Ordinal)
+                    && TryReadSpillText(reader, out string formula)
                     && string.Equals(formula, owner.Cell.FormulaText, StringComparison.Ordinal);
             }
             return false;
         }
 
-        private static bool TryReadOriginalPlainCache(XmlReader reader, out DynamicSpillCacheSnapshot? snapshot) {
+        private static bool TryReadOriginalPlainCache(OfficeXmlPullReader reader, out DynamicSpillCacheSnapshot? snapshot) {
             snapshot = null;
-            if (reader.GetAttribute("cm") != null) return false;
-            string? type = reader.GetAttribute("t");
-            CellValues? parsedType = type switch {
-                null => null,
-                "b" => CellValues.Boolean,
-                "d" => CellValues.Date,
-                "e" => CellValues.Error,
-                "n" => CellValues.Number,
-                "s" => CellValues.SharedString,
-                "str" => CellValues.String,
-                _ => null
-            };
-            if (type != null && parsedType == null) return false;
+            if (ReadSpillAttribute(reader, "cm") != null) return false;
+            string? type = ReadSpillAttribute(reader, "t");
+            ExcelCellValueType? parsedType = null;
+            if (type != null) {
+                if (!ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(type, out ExcelCellValueType valueType)
+                    || valueType == ExcelCellValueType.InlineString) return false;
+                parsedType = valueType;
+            }
             uint? valueMetadata = null;
-            if (reader.GetAttribute("vm") is string vm) {
+            if (ReadSpillAttribute(reader, "vm") is string vm) {
                 if (!uint.TryParse(vm, out uint parsed)) return false;
                 valueMetadata = parsed;
             }
 
             string? value = null;
-            bool hasValue = false;
-            using XmlReader child = reader.ReadSubtree();
-            while (child.Read()) {
-                if (child.NodeType != XmlNodeType.Element || child.Depth != 1) continue;
-                if (child.LocalName != "v" || hasValue
-                    || !IsSpreadsheetMainNamespace(child.NamespaceURI)) return false;
-                hasValue = true;
-                value = child.ReadElementContentAsString();
+            int cellDepth = reader.Depth;
+            if (!reader.IsEmptyElement) {
+                while (reader.Read() && reader.Depth > cellDepth) {
+                    if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != cellDepth + 1) continue;
+                    if (value != null || !reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "v")
+                        || !TryReadSpillText(reader, out value)) return false;
+                }
             }
-            if (!hasValue && valueMetadata == null) return false;
-            snapshot = new DynamicSpillCacheSnapshot {
-                Type = parsedType,
-                Value = value,
-                ValueMetaIndex = valueMetadata
-            };
+            if (value == null && valueMetadata == null) return false;
+            snapshot = new DynamicSpillCacheSnapshot { Type = parsedType, Value = value, ValueMetaIndex = valueMetadata };
             return true;
+        }
+
+        private static bool TryReadSpillText(OfficeXmlPullReader reader, out string text) {
+            text = string.Empty;
+            if (reader.IsEmptyElement) return true;
+            int depth = reader.Depth;
+            System.Text.StringBuilder? segments = null;
+            while (reader.Read()) {
+                if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) {
+                    if (segments != null) text = segments.ToString();
+                    return true;
+                }
+                if (reader.NodeKind == OfficeXmlNodeKind.StartElement) return false;
+                if (reader.NodeKind != OfficeXmlNodeKind.Text) continue;
+                if (text.Length == 0) text = reader.GetText();
+                else (segments ??= new System.Text.StringBuilder(text)).Append(reader.GetText());
+            }
+            return false;
         }
 
         private static bool IsSpreadsheetMainNamespace(string namespaceUri) =>

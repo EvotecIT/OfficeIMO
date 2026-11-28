@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel {
         /// <exception cref="System.InvalidOperationException">The worksheet was removed or no longer belongs to the current workbook package.</exception>
         public IReadOnlyList<ExcelTableInfo> GetTables() {
             if (DeferredEntry is { } entry && _excelDocument.TryGetDeferredTables(entry, out List<ExcelTableInfo> deferred)) return deferred;
-            WorksheetPart worksheetPart = _worksheetPart;
+            ExcelPartRef worksheetPart = ExcelPartRef.FromSdk(_worksheetPart);
             return _excelDocument.TryGetDirectTabularSaveCandidateTable(this, worksheetPart, out ExcelTableInfo? pending)
                 ? new[] { pending! }
                 : _excelDocument.GetTables(worksheetPart);

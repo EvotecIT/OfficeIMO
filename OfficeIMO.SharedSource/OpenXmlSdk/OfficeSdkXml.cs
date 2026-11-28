@@ -102,6 +102,12 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal static string? GetAttribute(object element, int namespaceId, string localName) {
             OpenXmlElement value = E(element);
+            if (namespaceId == OfficeXmlNamespaces.Xmlns) {
+                foreach (var declaration in value.NamespaceDeclarations) {
+                    if (string.Equals(declaration.Key, localName, StringComparison.Ordinal)) return declaration.Value;
+                }
+                return null;
+            }
             if (!value.HasAttributes) return null;
             string uri = Uri(namespaceId);
             var key = (value.GetType(), localName, uri);

@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Xml.Linq;
 using OfficeIMO.Excel;
 using Xunit;
 
@@ -250,6 +252,59 @@ namespace OfficeIMO.Tests {
             AssertWorkbookOpensViaExcelComWhenAvailable(path,
                 "An unchanged loaded spill must shrink without retaining old child values.",
                 new Dictionary<string, string> { ["G1"] = "1", ["H1"] = "2" });
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void DynamicArrays_LoadedSpillUsesOnlyActiveGridCells(bool processCompatibility) {
+            using var source = ExcelDocument.Create();
+            ExcelSheet original = source.AddSheet("Data");
+            original.Cell("A1").SetValue(2);
+            original.SetDynamicArrayFormula("G1", "SEQUENCE(A1,2)");
+            source.RecalculateSupportedFormulas();
+
+            using var package = new MemoryStream();
+            byte[] bytes = source.ToBytes();
+            package.Write(bytes, 0, bytes.Length);
+            using (var zip = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+                const string partName = "xl/worksheets/sheet1.xml";
+                ZipArchiveEntry part = zip.GetEntry(partName)!;
+                XElement worksheet;
+                using (Stream input = part.Open()) worksheet = XElement.Load(input);
+                XNamespace ns = worksheet.Name.Namespace;
+                XElement extensions = worksheet.Element(ns + "extLst") ?? new XElement(ns + "extLst");
+                if (extensions.Parent == null) worksheet.Add(extensions);
+                extensions.Add(new XElement(ns + "ext", new XAttribute("uri", "{42CDDB32-5A64-438A-8F22-D4916E5836A1}"),
+                    new XElement(ns + "sheetData", new XElement(ns + "row", new XElement(ns + "c",
+                        new XAttribute("r", "H2"), new XElement(ns + "v", "444"))))));
+                if (processCompatibility) {
+                    XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+                    XElement active = Assert.Single(worksheet.Element(ns + "sheetData")!.Elements(ns + "row")
+                        .Elements(ns + "c"), cell => (string?)cell.Attribute("r") == "H2");
+                    active.ReplaceWith(new XElement(mc + "AlternateContent",
+                        new XAttribute(XNamespace.Xmlns + "unrecognized", "urn:example:worksheet-feature"),
+                        new XElement(mc + "Choice", new XAttribute("Requires", "unrecognized"),
+                            new XElement(ns + "c", new XAttribute("r", "H2"), new XElement(ns + "v", "555"))),
+                        new XElement(mc + "Fallback", new XElement(active))));
+                }
+                part.Delete();
+                using Stream output = zip.CreateEntry(partName).Open();
+                worksheet.Save(output, SaveOptions.DisableFormatting);
+            }
+
+            package.Position = 0;
+            using var workbook = ExcelDocument.Load(package, processCompatibility ? new ExcelLoadOptions {
+                OpenSettings = new OfficeOpenXmlLoadSettings { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly }
+            } : null);
+            ExcelSheet sheet = workbook.Sheets[0];
+            sheet.Cell("A1").SetValue(1);
+            workbook.RecalculateSupportedFormulas();
+
+            Assert.Equal("G1:H1", Assert.Single(sheet.InspectFormulas().Formulas).Array!.Range);
+            Assert.True(sheet.TryGetCellText(1, 8, out string child));
+            Assert.Equal("2", child);
+            Assert.False(sheet.TryGetCellText(2, 8, out _));
         }
 
         [Fact]
