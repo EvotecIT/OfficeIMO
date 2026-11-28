@@ -513,7 +513,9 @@ namespace OfficeIMO.Word.Markdown {
         private static bool IsHorizontalRuleParagraph(WordParagraph paragraph) {
             OfficeXmlNode paragraphElement = paragraph.Node();
             string? bottom = paragraphElement.WChild("pPr").WChild("pBdr").WChild("bottom").WVal();
-            if (bottom == null || bottom == "none" || bottom == "nil") return false;
+            if (bottom == null
+                || !WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(bottom, out WordBorderStyle bottomStyle)
+                || bottomStyle is WordBorderStyle.None or WordBorderStyle.Nil) return false;
             if (paragraphElement.ModelDescendants("t").Any(text => !string.IsNullOrWhiteSpace(text.InnerText))) return false;
             return !HasModelDescendant(paragraphElement, WordXml.W, "drawing")
                 && !HasModelDescendant(paragraphElement, WordXml.W, "pict")
