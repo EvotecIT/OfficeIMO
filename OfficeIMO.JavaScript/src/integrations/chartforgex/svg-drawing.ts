@@ -120,21 +120,25 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     let style = parent.style, changed = false;
     const read = (name: string): string | undefined => declared.get(name) ?? attribute(node, name);
     for (const name of inherited) {
-      const value = read(name);
-      if (value === undefined || value === "inherit" || value === parent.style.get(name)) continue;
+      const authored = read(name);
+      if (authored === undefined || authored === "inherit" || authored === "unset") continue;
+      const value = authored === "initial" ? initial.get(name) : authored;
+      if (value === parent.style.get(name)) continue;
       if (!changed) { style = new Map(parent.style); changed = true; }
-      (style as Map<string, string>).set(name, value);
+      if (value === undefined) (style as Map<string, string>).delete(name);
+      else (style as Map<string, string>).set(name, value);
     }
     for (const name of own) { const value = read(name); if (value !== undefined) values.set(name, value); }
     if (values.get("display") === "none") return undefined;
     const size = read("font-size");
-    const fontSize = size !== undefined && size !== "inherit" ? fontSizeOf(size, parent.fontSize) : parent.fontSize;
+    const fontSize = size === "initial" ? 16 : size !== undefined ? fontSizeOf(size, parent.fontSize) : parent.fontSize;
     const transformValue = values.get("transform");
     const transform = readTransform(transformValue, node.local);
     const origin = values.get("transform-origin");
     const box = read("transform-box") ?? "view-box";
-    if (origin && transformValue && transformValue !== "none" &&
-      (!parent.viewportOriginZero || box !== "view-box" || !/^0(?:px|%)?\s+0(?:px|%)?(?:\s+0(?:px)?)?$/.test(origin.trim())))
+    const pivotAffectsTransform = transform[0] !== 1 || transform[1] !== 0 || transform[2] !== 0 || transform[3] !== 1;
+    const zeroOffset = origin === undefined || /^0(?:px|%)?\s+0(?:px|%)?(?:\s+0(?:px)?)?$/.test(origin.trim());
+    if (pivotAffectsTransform && (!parent.viewportOriginZero || !["view-box", "initial", "unset"].includes(box) || !zeroOffset))
       diagnose("TRANSFORM_ORIGIN_IGNORED", node.local);
     const overflow = values.get("overflow")?.trim();
     const nestedViewport = (node.local === "svg" || node.local === "symbol") && node !== root;
@@ -259,7 +263,8 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
       if (join === "round" || join === "bevel") path.lineJoin = join;
       else {
         const limit = Number(context.style.get("stroke-miterlimit") ?? "4");
-        if (limit >= 1 && limit <= 1000000) path.miterLimit = limit;
+        if (limit >= 0 && limit < 1) path.lineJoin = "bevel";
+        else if (limit >= 1 && limit <= 1000000) path.miterLimit = limit;
         else { diagnose("MITER_LIMIT_UNSUPPORTED", node.local); path.miterLimit = 4; }
       }
       const paintOrder = context.style.get("paint-order");
@@ -300,6 +305,10 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     let x = 0, y = 0, current: Run | undefined;
     let hiddenAdvance = false, hiddenSpace = false;
     const visible = (at: Context): boolean => at.style.get("visibility") !== "hidden" && at.style.get("visibility") !== "collapse" && at.opacity > 0;
+    const finishRun = (): void => {
+      const anchor = current?.context.style.get("text-anchor");
+      if (hiddenAdvance && current?.text && (anchor === "middle" || anchor === "end")) diagnose("TEXT_POSITIONS_SIMPLIFIED", "text");
+    };
     const walk = (element: SvgNode, at: Context, first: boolean): void => {
       charge();
       const preserve = at.xmlSpace === "preserve" || /^pre/.test(at.style.get("white-space") ?? "");
@@ -311,6 +320,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
       // Without x, a move is relative to where the unmeasured earlier text ends.
       if (!first && positioned && !xs.length && current?.text.trim()) diagnose("TEXT_POSITIONS_SIMPLIFIED", element.local);
       if (positioned) {
+        finishRun();
         if (xs.length) { x = xs[0]!; hiddenAdvance = false; hiddenSpace = false; }
         if (ys.length) y = ys[0]!;
         x += dxs[0] ?? 0; y += dys[0] ?? 0;
@@ -347,6 +357,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
       }
     };
     walk(node, context, true);
+    finishRun();
     for (const run of runs) {
       const style = run.context.style, { preserve } = run;
       let text = run.text.replace(/\t/g, " ").replace(/[\r\n]/g, preserve ? " " : "");
@@ -404,20 +415,35 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     if (clip?.local !== "clipPath") {
       diagnose("CLIP_IGNORED", element); return undefined;
     }
+    const clipStyle = declarations(clip);
+    const clipVisibility = clipStyle.get("visibility") ?? attribute(clip, "visibility");
     let rect: SvgNode | undefined;
+    let rectStyle: ReadonlyMap<string, string> | undefined;
     for (const child of clip.children) {
       charge();
       if (typeof child === "string") continue;
+      const style = declarations(child);
+      if ((style.get("display") ?? attribute(child, "display")) === "none") continue;
+      const localVisibility = style.get("visibility") ?? attribute(child, "visibility");
+      const visibility = localVisibility === undefined || localVisibility === "inherit" || localVisibility === "unset" ? clipVisibility : localVisibility;
+      if (visibility === "hidden" || visibility === "collapse") continue;
       if (rect || child.local !== "rect") { diagnose("CLIP_IGNORED", element); return undefined; }
       rect = child;
+      rectStyle = style;
     }
     if (!rect) return null;
     if (clip.attributes.get("clipPathUnits") === "objectBoundingBox") { diagnose("CLIP_IGNORED", element); return undefined; }
-    const m = multiply(context.matrix, readTransform(clip.attributes.get("transform"), clip.local));
-    const r = multiply(m, readTransform(rect.attributes.get("transform"), rect.local));
-    const a = (name: string, reference: number): number => length(rect.attributes.get(name), context.fontSize, reference) ?? 0;
+    const clipTransform = clipStyle.get("transform") ?? attribute(clip, "transform");
+    const rectTransform = rectStyle?.get("transform") ?? attribute(rect, "transform");
+    const m = multiply(context.matrix, readTransform(clipTransform, clip.local));
+    const r = multiply(m, readTransform(rectTransform, rect.local));
+    const a = (name: string, reference: number): number => length(rectStyle?.get(name) ?? attribute(rect, name), context.fontSize, reference) ?? 0;
     const x = a("x", context.userWidth), y = a("y", context.userHeight);
-    const shape = rectangularClip(r, x, y, a("width", context.userWidth), a("height", context.userHeight));
+    const width = a("width", context.userWidth), height = a("height", context.userHeight);
+    if (width > 0 && height > 0 && (a("rx", context.userWidth) > 0 || a("ry", context.userHeight) > 0)) {
+      diagnose("CLIP_IGNORED", element); return undefined;
+    }
+    const shape = rectangularClip(r, x, y, width, height);
     if (shape === undefined) diagnose("CLIP_IGNORED", element);
     return shape;
   }

@@ -60,7 +60,7 @@ export interface ChartForgeXSvgOptions {
 }
 export interface ChartForgeXWriteOptions {
   /** `wide`: one row per x value and a column per series. `long`: one row per point. `auto` (default) picks wide unless
-   * a series repeats an x value, a date/number point has no x, or series captions disagree for a shared x. */
+   * a series repeats an x value, a point has no x, or series captions disagree for a shared x. */
   readonly layout?: "auto" | "wide" | "long";
   readonly signal?: AbortSignal;
   readonly limits?: ExportLimits;

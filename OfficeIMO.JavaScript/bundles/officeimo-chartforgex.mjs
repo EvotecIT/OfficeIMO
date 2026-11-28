@@ -10450,7 +10450,13 @@ function dashPattern(value, offset) {
     });
     if (lengths.every(length => length === "0"))
         throw new TypeError("Drawing dash needs a positive length after PDF rounding.");
-    return "[" + lengths.join(" ") + "] " + n(coordinate(offset ?? 0)) + " d\n";
+    let phase = coordinate(offset ?? 0);
+    if (phase < 0) {
+        // Work in serialized thousandths of a point. Odd arrays repeat twice before the paint state repeats.
+        const period = lengths.reduce((sum, length) => sum + Math.round(Number(length) * 1000), 0) * (lengths.length % 2 ? 2 : 1);
+        phase = ((Math.round(phase * 1000) % period + period) % period) / 1000;
+    }
+    return "[" + lengths.join(" ") + "] " + n(phase) + " d\n";
 }
 async function cooperate(settings) {
     if (taskYieldDue())
@@ -12378,14 +12384,20 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         let style = parent.style, changed = false;
         const read = (name) => declared.get(name) ?? attribute(node, name);
         for (const name of inherited) {
-            const value = read(name);
-            if (value === undefined || value === "inherit" || value === parent.style.get(name))
+            const authored = read(name);
+            if (authored === undefined || authored === "inherit" || authored === "unset")
+                continue;
+            const value = authored === "initial" ? initial.get(name) : authored;
+            if (value === parent.style.get(name))
                 continue;
             if (!changed) {
                 style = new Map(parent.style);
                 changed = true;
             }
-            style.set(name, value);
+            if (value === undefined)
+                style.delete(name);
+            else
+                style.set(name, value);
         }
         for (const name of own) {
             const value = read(name);
@@ -12395,13 +12407,14 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         if (values.get("display") === "none")
             return undefined;
         const size = read("font-size");
-        const fontSize = size !== undefined && size !== "inherit" ? fontSizeOf(size, parent.fontSize) : parent.fontSize;
+        const fontSize = size === "initial" ? 16 : size !== undefined ? fontSizeOf(size, parent.fontSize) : parent.fontSize;
         const transformValue = values.get("transform");
         const transform = readTransform(transformValue, node.local);
         const origin = values.get("transform-origin");
         const box = read("transform-box") ?? "view-box";
-        if (origin && transformValue && transformValue !== "none" &&
-            (!parent.viewportOriginZero || box !== "view-box" || !/^0(?:px|%)?\s+0(?:px|%)?(?:\s+0(?:px)?)?$/.test(origin.trim())))
+        const pivotAffectsTransform = transform[0] !== 1 || transform[1] !== 0 || transform[2] !== 0 || transform[3] !== 1;
+        const zeroOffset = origin === undefined || /^0(?:px|%)?\s+0(?:px|%)?(?:\s+0(?:px)?)?$/.test(origin.trim());
+        if (pivotAffectsTransform && (!parent.viewportOriginZero || !["view-box", "initial", "unset"].includes(box) || !zeroOffset))
             diagnose("TRANSFORM_ORIGIN_IGNORED", node.local);
         const overflow = values.get("overflow")?.trim();
         const nestedViewport = (node.local === "svg" || node.local === "symbol") && node !== root;
@@ -12573,7 +12586,9 @@ function svgToPdfDrawing(svg, options = {}, signal) {
                 path.lineJoin = join;
             else {
                 const limit = Number(context.style.get("stroke-miterlimit") ?? "4");
-                if (limit >= 1 && limit <= 1000000)
+                if (limit >= 0 && limit < 1)
+                    path.lineJoin = "bevel";
+                else if (limit >= 1 && limit <= 1000000)
                     path.miterLimit = limit;
                 else {
                     diagnose("MITER_LIMIT_UNSUPPORTED", node.local);
@@ -12621,6 +12636,11 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         let x = 0, y = 0, current;
         let hiddenAdvance = false, hiddenSpace = false;
         const visible = (at) => at.style.get("visibility") !== "hidden" && at.style.get("visibility") !== "collapse" && at.opacity > 0;
+        const finishRun = () => {
+            const anchor = current?.context.style.get("text-anchor");
+            if (hiddenAdvance && current?.text && (anchor === "middle" || anchor === "end"))
+                diagnose("TEXT_POSITIONS_SIMPLIFIED", "text");
+        };
         const walk = (element, at, first) => {
             charge();
             const preserve = at.xmlSpace === "preserve" || /^pre/.test(at.style.get("white-space") ?? "");
@@ -12634,6 +12654,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             if (!first && positioned && !xs.length && current?.text.trim())
                 diagnose("TEXT_POSITIONS_SIMPLIFIED", element.local);
             if (positioned) {
+                finishRun();
                 if (xs.length) {
                     x = xs[0];
                     hiddenAdvance = false;
@@ -12690,6 +12711,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             }
         };
         walk(node, context, true);
+        finishRun();
         for (const run of runs) {
             const style = run.context.style, { preserve } = run;
             let text = run.text.replace(/\t/g, " ").replace(/[\r\n]/g, preserve ? " " : "");
@@ -12766,16 +12788,27 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             diagnose("CLIP_IGNORED", element);
             return undefined;
         }
+        const clipStyle = declarations(clip);
+        const clipVisibility = clipStyle.get("visibility") ?? attribute(clip, "visibility");
         let rect;
+        let rectStyle;
         for (const child of clip.children) {
             charge();
             if (typeof child === "string")
+                continue;
+            const style = declarations(child);
+            if ((style.get("display") ?? attribute(child, "display")) === "none")
+                continue;
+            const localVisibility = style.get("visibility") ?? attribute(child, "visibility");
+            const visibility = localVisibility === undefined || localVisibility === "inherit" || localVisibility === "unset" ? clipVisibility : localVisibility;
+            if (visibility === "hidden" || visibility === "collapse")
                 continue;
             if (rect || child.local !== "rect") {
                 diagnose("CLIP_IGNORED", element);
                 return undefined;
             }
             rect = child;
+            rectStyle = style;
         }
         if (!rect)
             return null;
@@ -12783,11 +12816,18 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             diagnose("CLIP_IGNORED", element);
             return undefined;
         }
-        const m = multiply(context.matrix, readTransform(clip.attributes.get("transform"), clip.local));
-        const r = multiply(m, readTransform(rect.attributes.get("transform"), rect.local));
-        const a = (name, reference) => length(rect.attributes.get(name), context.fontSize, reference) ?? 0;
+        const clipTransform = clipStyle.get("transform") ?? attribute(clip, "transform");
+        const rectTransform = rectStyle?.get("transform") ?? attribute(rect, "transform");
+        const m = multiply(context.matrix, readTransform(clipTransform, clip.local));
+        const r = multiply(m, readTransform(rectTransform, rect.local));
+        const a = (name, reference) => length(rectStyle?.get(name) ?? attribute(rect, name), context.fontSize, reference) ?? 0;
         const x = a("x", context.userWidth), y = a("y", context.userHeight);
-        const shape = rectangularClip(r, x, y, a("width", context.userWidth), a("height", context.userHeight));
+        const width = a("width", context.userWidth), height = a("height", context.userHeight);
+        if (width > 0 && height > 0 && (a("rx", context.userWidth) > 0 || a("ry", context.userHeight) > 0)) {
+            diagnose("CLIP_IGNORED", element);
+            return undefined;
+        }
+        const shape = rectangularClip(r, x, y, width, height);
         if (shape === undefined)
             diagnose("CLIP_IGNORED", element);
         return shape;
@@ -12956,7 +12996,7 @@ function canWiden(chart) {
     for (const series of chart.series) {
         const seen = new Set();
         for (const point of series.points) {
-            if (point.key === null && chart.kind !== "category")
+            if (point.key === null)
                 return false;
             if (seen.has(point.key))
                 return false;
@@ -12977,7 +13017,7 @@ function chartTable(chart, layout = "auto", limits) {
         throw new TypeError("Chart layout must be auto, wide or long.");
     const wide = layout !== "long" && canWiden(chart);
     if (layout === "wide" && !wide)
-        throw new TypeError("A wide chart sheet needs unique x values in every series, consistent x captions, and no missing numeric or date x values.");
+        throw new TypeError("A wide chart sheet needs unique x values in every series, consistent x captions, and no missing x values.");
     const budget = new ExportBudget(limits);
     const headingRows = chart.title ? 2 : 1;
     function checkRows(count) {

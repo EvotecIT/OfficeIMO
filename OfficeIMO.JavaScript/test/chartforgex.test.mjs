@@ -92,6 +92,11 @@ test("long sheets preserve repeated missing categories, per-series units and con
   const singleUnit = await sheet(await exportChartForgeX({ ...input, series: [series[0]] }, "xlsx"));
   assert.equal(singleUnit.cells.get("E2").value, "Duration (s)");
   assert.equal(singleUnit.cells.has("F2"), false);
+  const unresolvedCategories = { ...input, series: series.map((s, i) => ({ ...s, points: [{ x: null, y: i + 1 }] })) };
+  const unresolvedRows = (await sheet(await exportChartForgeX(unresolvedCategories, "xlsx"))).cells;
+  assert.deepEqual([3, 4].map(i => ["B", "C", "D"].map(column => unresolvedRows.get(column + i).value)),
+    [["a", null, 1], ["b", null, 2]]);
+  await assert.rejects(exportChartForgeX(unresolvedCategories, "xlsx", { layout: "wide" }), /missing x values/);
 });
 
 test("XLSX row limits reject a sparse wide projection before writing", async () => {
@@ -226,6 +231,10 @@ test("SVG text keeps visible segments and diagnoses advances and reflections it 
   const localOrigin = `<svg width="40" height="40"><rect x="10" width="10" height="10"
     style="transform: scale(2); transform-origin: 0% 0%; transform-box: fill-box"/></svg>`;
   assert.throws(() => chartForgeXDrawing(localOrigin, { unsupported: "reject" }), /TRANSFORM_ORIGIN_IGNORED/);
+  assert.throws(() => chartForgeXDrawing(localOrigin.replace("transform-origin: 0% 0%; ", ""), { unsupported: "reject" }), /TRANSFORM_ORIGIN_IGNORED/);
+  const tail = `<svg width="40" height="40"><text x="20" text-anchor="end">A<tspan visibility="hidden">B</tspan></text></svg>`;
+  assert.throws(() => chartForgeXDrawing(tail, { unsupported: "reject" }), /TEXT_POSITIONS_SIMPLIFIED/);
+  assert.equal(chartForgeXDrawing(tail.replace('text-anchor="end"', ''), { unsupported: "reject" }).elements[0].text, "A");
   const tabs = `<svg width="40" height="40"><text>A&#9;B</text></svg>`;
   assert.equal(chartForgeXDrawing(tabs).elements[0].text, "A B");
 });
@@ -245,6 +254,23 @@ test("SVG distinguishes inherited visible overflow from empty and off-canvas cli
   assert.equal(visible.commands[2].x, 15);
   assert.deepEqual(clipped.clip, { x: 0, y: 0, width: 7.5, height: 7.5 });
   assert.equal(clipped.elements.length, 1);
+});
+
+test("SVG clips use displayed rectangular geometry with inline transforms", () => {
+  const svg = `<svg width="40" height="40"><defs>
+    <clipPath id="hidden"><rect width="10" height="10" style="display:none"/></clipPath>
+    <clipPath id="visible" transform="translate(1)" style="transform:translate(2px)">
+      <rect width="10" height="10" visibility="hidden"/>
+      <rect width="10" height="10" transform="translate(3)" style="transform:translate(10px)"/>
+    </clipPath>
+  </defs>
+  <rect width="40" height="40" clip-path="url(#hidden)"/>
+  <rect width="40" height="40" clip-path="url(#visible)"/>
+  </svg>`;
+  const drawing = chartForgeXDrawing(svg, { unsupported: "reject" });
+  assert.equal(drawing.elements.length, 1);
+  assert.deepEqual(drawing.elements[0].clip, { x: 9, y: 0, width: 7.5, height: 7.5 });
+  assert.throws(() => chartForgeXDrawing(svg.replace('style="transform:translate(10px)"', 'rx="2"'), { unsupported: "reject" }), /CLIP_IGNORED/);
 });
 
 test("unrepresentable SVG paint is diagnosed and valid odd dash patterns are preserved", () => {
@@ -332,6 +358,14 @@ test("SVG strokes retain their miter limits and report unsupported paint order",
   </g></svg>`;
   const pdf = await inspectPdf(await exportChartForgeX(capture(weekly, undefined, { svg }), "pdf", { pdf: { compression: false } }));
   assert.deepEqual([...pdf.pages[0].content.matchAll(/^(\d+) M$/gm)].map(match => match[1]), ["4", "2"]);
+  const bevel = chartForgeXDrawing(`<svg width="40" height="40"><polyline stroke="black" stroke-miterlimit=".5" points="0,10 5,0 6,10"/></svg>`,
+    { unsupported: "reject" });
+  assert.equal(bevel.elements[0].lineJoin, "bevel");
   const strokeFirst = `<svg width="40" height="40"><rect width="10" height="10" fill="white" stroke="black" paint-order="stroke"/></svg>`;
   assert.throws(() => chartForgeXDrawing(strokeFirst, { unsupported: "reject" }), /PAINT_ORDER_IGNORED/);
+  const inherited = `<svg width="40" height="40"><g paint-order="stroke">
+    <rect width="10" height="10" fill="white" stroke="black" paint-order="unset"/>
+  </g></svg>`;
+  assert.throws(() => chartForgeXDrawing(inherited, { unsupported: "reject" }), /PAINT_ORDER_IGNORED/);
+  assert.equal(chartForgeXDrawing(inherited.replace('paint-order="unset"', 'paint-order="normal"'), { unsupported: "reject" }).elements.length, 1);
 });

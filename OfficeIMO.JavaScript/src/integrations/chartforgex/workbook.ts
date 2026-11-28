@@ -37,7 +37,7 @@ function canWiden(chart: PreparedChart): boolean {
   for (const series of chart.series) {
     const seen = new Set<PreparedPoint["key"]>();
     for (const point of series.points) {
-      if (point.key === null && chart.kind !== "category") return false;
+      if (point.key === null) return false;
       if (seen.has(point.key)) return false;
       seen.add(point.key);
       if (point.xCaption !== undefined) {
@@ -55,7 +55,7 @@ export function chartTable(chart: PreparedChart, layout: "auto" | "wide" | "long
   if (layout !== "auto" && layout !== "wide" && layout !== "long") throw new TypeError("Chart layout must be auto, wide or long.");
   const wide = layout !== "long" && canWiden(chart);
   if (layout === "wide" && !wide)
-    throw new TypeError("A wide chart sheet needs unique x values in every series, consistent x captions, and no missing numeric or date x values.");
+    throw new TypeError("A wide chart sheet needs unique x values in every series, consistent x captions, and no missing x values.");
   const budget = new ExportBudget(limits);
   const headingRows = chart.title ? 2 : 1;
   function checkRows(count: number): void {

@@ -5956,7 +5956,13 @@ function dashPattern(value, offset) {
     });
     if (lengths.every(length => length === "0"))
         throw new TypeError("Drawing dash needs a positive length after PDF rounding.");
-    return "[" + lengths.join(" ") + "] " + n(coordinate(offset ?? 0)) + " d\n";
+    let phase = coordinate(offset ?? 0);
+    if (phase < 0) {
+        // Work in serialized thousandths of a point. Odd arrays repeat twice before the paint state repeats.
+        const period = lengths.reduce((sum, length) => sum + Math.round(Number(length) * 1000), 0) * (lengths.length % 2 ? 2 : 1);
+        phase = ((Math.round(phase * 1000) % period + period) % period) / 1000;
+    }
+    return "[" + lengths.join(" ") + "] " + n(phase) + " d\n";
 }
 async function cooperate(settings) {
     if (taskYieldDue())

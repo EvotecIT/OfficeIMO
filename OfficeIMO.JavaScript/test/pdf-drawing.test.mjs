@@ -63,6 +63,11 @@ test("standard-font drawing text measures anchors, turns baselines and dashes st
   assert.match(content, /1 0 0 -1 163\.554 90 Tm/, "Helvetica-Bold End is 26.446 pt wide at 14 pt");
   assert.match(content, /0\.866 0\.5 0\.5 -0\.866 10 25 Tm/);
   assert.match(content, /\[4 2\] 1 d\n-20 0 m/);
+  const phases = await inspectPdf(await writePdfDocument([block([
+    { ...path, dash: [4, 2], dashOffset: -1 }, { ...path, dash: [4], dashOffset: -1 }
+  ])], options));
+  assert.match(phases.pages[0].content, /\[4 2\] 5 d\n/);
+  assert.match(phases.pages[0].content, /\[4\] 7 d\n/);
   assert.equal(pdf.text.replace(/\s+/g, " ").trim(), "AB End Slant");
   assert.ok([...pdf.objects.values()].some(object => /\/BaseFont \/Helvetica-Bold /.test(object.body)));
   const mixed = await inspectPdf(await writePdfDocument(blocks, { ...options, fonts: { regular: fonts.regular } }));

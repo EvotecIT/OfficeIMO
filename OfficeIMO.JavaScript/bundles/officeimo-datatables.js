@@ -10627,7 +10627,7 @@ _modules.set("9ba2dfd6f5c8ef9b1a51427ddee0d0971b139afdd49a175bf6525812ca7d87c8",
 return _exports;
 })();
 
-const _m88 = _modules.get("19cc9eb3c9e0c790541e5573e4090c7b8d12f7e17c8691d78d1df4585391c2c5") ?? (() => {
+const _m88 = _modules.get("0798e4ec037332f9eb504beb24897c2d68c5860fe46bd17559c5e2ee61965567") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
@@ -10670,7 +10670,13 @@ function dashPattern(value, offset) {
     });
     if (lengths.every(length => length === "0"))
         throw new TypeError("Drawing dash needs a positive length after PDF rounding.");
-    return "[" + lengths.join(" ") + "] " + n(coordinate(offset ?? 0)) + " d\n";
+    let phase = coordinate(offset ?? 0);
+    if (phase < 0) {
+        // Work in serialized thousandths of a point. Odd arrays repeat twice before the paint state repeats.
+        const period = lengths.reduce((sum, length) => sum + Math.round(Number(length) * 1000), 0) * (lengths.length % 2 ? 2 : 1);
+        phase = ((Math.round(phase * 1000) % period + period) % period) / 1000;
+    }
+    return "[" + lengths.join(" ") + "] " + n(phase) + " d\n";
 }
 async function cooperate(settings) {
     if (taskYieldDue())
@@ -10912,7 +10918,7 @@ async function prepareDrawing(drawing, settings, fonts, used) {
     return { width: captured.width, height: captured.height, content: fragments.join(""), commands: captured.commands, elements: captured.elements };
 }
 const _exports = Object.freeze({ checkDrawingBlock: checkDrawingBlock, prepareDrawing: prepareDrawing });
-_modules.set("19cc9eb3c9e0c790541e5573e4090c7b8d12f7e17c8691d78d1df4585391c2c5", _exports);
+_modules.set("0798e4ec037332f9eb504beb24897c2d68c5860fe46bd17559c5e2ee61965567", _exports);
 return _exports;
 })();
 
@@ -11366,7 +11372,7 @@ _modules.set("a3ebee86ff33369e9ebc8b994d71bad32497a55433a313c426676277cb660d2f",
 return _exports;
 })();
 
-const _m84 = _modules.get("d113af42b2fb6da01283a3e82f7056758b1b3479fd362130f363d16e243bb39c") ?? (() => {
+const _m84 = _modules.get("c2ef671ea108f98ba0e85cd1f75ddef0a1a1e24135fa22d77408d708bd986956") ?? (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { OfficeIMOError } = _m2;
@@ -11656,11 +11662,11 @@ function captureTableOptions(options) {
     return { ...captured, ...(captured.wideTable === undefined ? {} : { wideTable: captureWideTable(captured.wideTable) }) };
 }
 const _exports = Object.freeze({ pdfTable: pdfTable, writePdfDocument: writePdfDocument, writePdfDocumentTo: writePdfDocumentTo });
-_modules.set("d113af42b2fb6da01283a3e82f7056758b1b3479fd362130f363d16e243bb39c", _exports);
+_modules.set("c2ef671ea108f98ba0e85cd1f75ddef0a1a1e24135fa22d77408d708bd986956", _exports);
 return _exports;
 })();
 
-const _m83 = _modules.get("dec0eef7fcd498785b5d5a94555d0d7a5f8a81b1a7dba6648df417d1eca7bdf0") ?? (() => {
+const _m83 = _modules.get("250809c190e7faf73cab08ecbd3fb44ad0ce5a71bdca1aa80e8d5afeaedf250e") ?? (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { BlobByteSink } = _m3;
@@ -11706,7 +11712,7 @@ async function writeGroupedPdfTo(report, destination, configuration) {
     return writePdfDocumentTo([pdfGroupedTable(report, tableOptions)], destination, documentOptions);
 }
 const _exports = Object.freeze({ pdfGroupedTable: _m92.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo });
-_modules.set("dec0eef7fcd498785b5d5a94555d0d7a5f8a81b1a7dba6648df417d1eca7bdf0", _exports);
+_modules.set("250809c190e7faf73cab08ecbd3fb44ad0ce5a71bdca1aa80e8d5afeaedf250e", _exports);
 return _exports;
 })();
 
@@ -11750,10 +11756,10 @@ _modules.set("3d777096288d1be55a05a80bc015d4674212e587703f25a7e7cf99a8065feb86",
 return _exports;
 })();
 
-const _m54 = _modules.get("9f3fdcd261f3c80b322ec4c498be24a1070259b2aac18678050af27a867dc69a") ?? (() => {
+const _m54 = _modules.get("99c8ea53878f2a8f23142b00aae6a5b13526594accde604251a9efdf2ecfd363") ?? (() => {
 
 const _exports = Object.freeze({ writePdf: _m55.writePdf, writePdfTo: _m55.writePdfTo, writeGroupedPdf: _m83.writeGroupedPdf, writeGroupedPdfTo: _m83.writeGroupedPdfTo, pdfGroupedTable: _m83.pdfGroupedTable, createGroupedReport: _m8.createGroupedReport, writePdfDocument: _m84.writePdfDocument, writePdfDocumentTo: _m84.writePdfDocumentTo, pdfTable: _m84.pdfTable, PdfFont: _m63.PdfFont, preflightPdfText: _m93.preflightPdfText, ExportCell: _m5.ExportCell, saveBlob: _m1.saveBlob });
-_modules.set("9f3fdcd261f3c80b322ec4c498be24a1070259b2aac18678050af27a867dc69a", _exports);
+_modules.set("99c8ea53878f2a8f23142b00aae6a5b13526594accde604251a9efdf2ecfd363", _exports);
 return _exports;
 })();
 
@@ -12172,7 +12178,7 @@ _modules.set("2ab57874b786ef4d2b4841b9072fedd27d40c308f72c6548962810139359deb9",
 return _exports;
 })();
 
-const _m0 = _modules.get("82af7f9ef8a1d2cd311b6eb1d6241cc2332851529acdbf6a0dae0517e54e840b") ?? (() => {
+const _m0 = _modules.get("baaa6cd8396ea22aa37471d94d57274041ac0633e6d51f9cb462809f6e8d5958") ?? (() => {
 const { BlobByteSink, checkAbort, saveBlob } = _m1;
 
 const { notifyProgress } = _m14;
@@ -12355,7 +12361,7 @@ function registerDataTablesButtons(host, options = {}) {
     }
 }
 const _exports = Object.freeze({ createDataTablesExport: _m96.createDataTablesExport, ExportCell: _m5.ExportCell, PdfFont: _m63.PdfFont, writeDataTableTo: writeDataTableTo, exportDataTable: exportDataTable, registerDataTablesButtons: registerDataTablesButtons });
-_modules.set("82af7f9ef8a1d2cd311b6eb1d6241cc2332851529acdbf6a0dae0517e54e840b", _exports);
+_modules.set("baaa6cd8396ea22aa37471d94d57274041ac0633e6d51f9cb462809f6e8d5958", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);
