@@ -37,30 +37,25 @@ internal static partial class SpreadsheetXmlOptionsCodec {
         if (protection.BooleanAttribute("selectLockedCells") == true) {
             target.Add(new XElement(X + "EnableSelection", protection.BooleanAttribute("selectUnlockedCells") == true ? "NoSelection" : "UnlockedCells"));
         } else if (protection.BooleanAttribute("selectUnlockedCells") == true) context.Omitted("selecting only locked cells");
-        InspectOpenXml(protection, context, new[] { "sheet", "objects", "scenarios", "selectLockedCells", "selectUnlockedCells" }.Concat(ProtectionPermissions.Values).ToArray());
-    }
-
-    private static void InspectOpenXml(OfficeXmlNode element, SpreadsheetXmlContext context, params string[] attributes) {
-        foreach (OfficeXmlAttribute attribute in element.Attributes())
-            if (attribute.NamespaceUri.Length != 0 || !attributes.Contains(attribute.LocalName)) context.Omitted(element.LocalName + " attribute " + attribute.LocalName);
+        context.InspectAttributes(protection, new[] { "sheet", "objects", "scenarios", "selectLockedCells", "selectUnlockedCells" }.Concat(ProtectionPermissions.Values).ToArray());
     }
 
     internal static void InspectNested(OfficeXmlNode worksheet, SpreadsheetXmlContext context) {
         if (worksheet.Child(Ns, "sheetPr") is { Exists: true } properties) {
-            InspectOpenXml(properties, context);
+            context.InspectAttributes(properties);
             foreach (OfficeXmlNode child in properties.Children()) {
                 if (child.Is(Ns, "pageSetUpPr")) InspectOpenXml(child, context, "fitToPage");
                 else context.Omitted("sheetPr/" + child.LocalName);
             }
         }
         if (worksheet.Child(Ns, "sheetFormatPr") is { Exists: true } format)
-            InspectOpenXml(format, context, "baseColWidth", "defaultColWidth", "defaultRowHeight", "customHeight");
+            context.InspectAttributes(format, "baseColWidth", "defaultColWidth", "defaultRowHeight", "customHeight");
         if (worksheet.Child(Ns, "pageSetup") is { Exists: true } setup)
-            InspectOpenXml(setup, context, "paperSize", "orientation", "firstPageNumber", "useFirstPageNumber", "scale", "fitToWidth", "fitToHeight", "horizontalDpi", "verticalDpi", "blackAndWhite", "draft", "pageOrder");
-        if (worksheet.Child(Ns, "printOptions") is { Exists: true } print) InspectOpenXml(print, context, "gridLines", "headings", "horizontalCentered", "verticalCentered");
-        if (worksheet.Child(Ns, "pageMargins") is { Exists: true } margins) InspectOpenXml(margins, context, "left", "right", "top", "bottom", "header", "footer");
+            context.InspectAttributes(setup, "paperSize", "orientation", "firstPageNumber", "useFirstPageNumber", "scale", "fitToWidth", "fitToHeight", "horizontalDpi", "verticalDpi", "blackAndWhite", "draft", "pageOrder");
+        if (worksheet.Child(Ns, "printOptions") is { Exists: true } print) context.InspectAttributes(print, "gridLines", "headings", "horizontalCentered", "verticalCentered");
+        if (worksheet.Child(Ns, "pageMargins") is { Exists: true } margins) context.InspectAttributes(margins, "left", "right", "top", "bottom", "header", "footer");
         if (worksheet.Child(Ns, "headerFooter") is { Exists: true } headerFooter) {
-            InspectOpenXml(headerFooter, context);
+            context.InspectAttributes(headerFooter);
             foreach (OfficeXmlNode child in headerFooter.Children())
                 if (child.NamespaceId != Ns || child.LocalName is not ("oddHeader" or "oddFooter")) context.Omitted("headerFooter/" + child.LocalName);
         }

@@ -444,7 +444,8 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryCreateDeferredPackageBytesCore((ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, long? limit,
-            out byte[] bytes, string? updatedContentType = null, bool commitToOwner = false, bool forReading = false) {
+            out byte[] bytes, string? updatedContentType = null, bool commitToOwner = false, bool forReading = false,
+            bool includePendingCustomProperties = false) {
             bytes = Array.Empty<byte>();
             ExcelDeferredWorkbook workbook = _deferredWorkbook!;
 
@@ -452,66 +453,20 @@ namespace OfficeIMO.Excel {
                 OfficeOpcEditablePackage editable = GetEditableWorkbookPackage();
                 using OfficeOpcEditablePackage.Edit transaction = editable.BeginEdit();
                 if (updatedContentType != null) editable.SetOverride(workbook.WorkbookPartName, updatedContentType);
-                string? sharedStringsPart = editable.GetRelatedPartName(workbook.WorkbookPartName, SharedStringsRelationshipType);
-                string? stylesPart = editable.GetRelatedPartName(workbook.WorkbookPartName, StylesRelationshipType);
                 string? corePart = editable.GetRelatedPartName(null, OfficeOpcPackage.CorePropertiesRelationshipType);
                 bool applicationPropertiesRelated = editable.GetRelatedPartName(null, ApplicationPropertiesRelationshipType) != null;
-                if (sharedStringsPart != null && !editable.PartExists(sharedStringsPart)) return Decline("the shared strings relationship has no part");
-                if (stylesPart != null && !editable.PartExists(stylesPart)) return Decline("the styles relationship has no part");
                 // The model's save sets the modification time in the core properties, which it creates when missing.
                 if (corePart != null && !editable.PartExists(corePart)) return Decline("the core properties relationship has no part");
                 if (corePart == null && editable.PartExists(NewCorePropertiesPartName)) return Decline("the core properties part is not related to the package");
 
-                ExcelDeferredSharedStrings? sharedStrings = ExcelDeferredSharedStrings.Load(editable, sharedStringsPart);
-                if (sharedStrings == null) return Decline("the shared strings markup needs the model");
-                ExcelOwnedStyles? styles = null;
-                bool stylesLoaded = false;
-
-                // Shared strings are added in the order values were written, as the model adds them; a cell's last value
-                // wins and its style changes apply in turn when the worksheet is merged.
-                foreach ((_, ExcelDeferredCellStore store) in edits) {
-                    for (int index = 0; index < store.Count; index++) {
-                        ref ExcelDeferredCellEdit edit = ref store[index];
-                        if (edit.Kind == ExcelDeferredCellKind.Text) {
-                            sharedStrings.TryGetOrAdd(edit.Text, ExcelSheet.CellValuePlainStringPromotionSharedStringCount, out _);
-                        } else if (edit.Kind is ExcelDeferredCellKind.Date or ExcelDeferredCellKind.Style && !stylesLoaded) {
-                            styles = ExcelOwnedStyles.Load(editable, stylesPart);
-                            stylesLoaded = true;
-                            if (styles == null) return Decline("the stylesheet needs the model");
-                        }
-                    }
-                }
-
-                ExcelDateSystem dateSystem = DateSystem;
-                long changedBytes = 0;
-                foreach ((ExcelSheet sheet, ExcelDeferredCellStore store) in edits) {
-                    ExcelDeferredSheet entry = sheet.DeferredEntry ?? throw new InvalidOperationException("A recorded worksheet is bound to the model.");
-                    var cells = new ExcelDeferredSheetCells(store, sharedStrings.IndexOf, date => ExcelDateSystemConverter.ToSerial(date, dateSystem));
-                    byte[] merged;
-                    int mergedLength;
-                    using (OfficePooledBytes worksheet = editable.GetParsedXml(entry.PartName) == null ? editable.ReadPart(entry.PartName) : default) {
-                        byte[] input = worksheet.Array ?? editable.ReadPartBytes(entry.PartName);
-                        int inputLength = worksheet.Array == null ? input.Length : worksheet.Length;
-                        byte[]? result = ExcelDeferredWorksheetWriter.TryMerge(input, inputLength, cells,
-                            (baseStyle, operation) => styles?.Apply(baseStyle, operation), out mergedLength,
-                            out int addedSharedReferences, out int removedSharedReferences, out string? mergeReason);
-                        if (result == null) return Decline(entry.Name + ": " + mergeReason);
-                        merged = result;
-                        changedBytes += mergedLength;
-                        sharedStrings.AddedReferences += addedSharedReferences;
-                        sharedStrings.RemovedReferences += removedSharedReferences;
-                    }
-                    editable.ReplacePart(entry.PartName, merged, mergedLength, pooled: true);
-                }
+                if (!TryApplyOwnedCellEdits(editable, workbook, edits, out long changedBytes)) return false;
 
                 if (!forReading && (_ownedWorkbookRequiresCalculationChainRemoval || edits.Length != 0 || updatedContentType != null)) {
                     RemoveCalculationChain(editable, workbook.WorkbookPartName);
                 }
-                if (!sharedStrings.TryWrite(editable, workbook.WorkbookPartName)) return Decline("the shared strings part cannot take new items");
-                styles?.Write();
+                if (!forReading && _deferredCreated) CreateApplicationPropertiesIfMissing(editable, applicationPropertiesRelated);
+                if (SourceFormat == ExcelFileFormat.Xlsx && (!forReading || includePendingCustomProperties)) WriteOwnedCustomProperties(editable);
                 if (!forReading) {
-                    if (_deferredCreated) CreateApplicationPropertiesIfMissing(editable, applicationPropertiesRelated);
-                    if (SourceFormat == ExcelFileFormat.Xlsx) WriteOwnedCustomProperties(editable);
                     if (corePart == null) {
                         CreateCoreProperties(editable);
                     } else {
@@ -530,6 +485,60 @@ namespace OfficeIMO.Excel {
                 && !exception.Data.Contains(PackageMaterializationLimitMarker)) {
                 return Decline(exception.Message);
             }
+        }
+
+        private bool TryApplyOwnedCellEdits(OfficeOpcEditablePackage editable, ExcelDeferredWorkbook workbook,
+            (ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, out long changedBytes) {
+            changedBytes = 0;
+            string? sharedStringsPart = editable.GetRelatedPartName(workbook.WorkbookPartName, SharedStringsRelationshipType);
+            string? stylesPart = editable.GetRelatedPartName(workbook.WorkbookPartName, StylesRelationshipType);
+            if (sharedStringsPart != null && !editable.PartExists(sharedStringsPart)) return Decline("the shared strings relationship has no part");
+            if (stylesPart != null && !editable.PartExists(stylesPart)) return Decline("the styles relationship has no part");
+
+            ExcelDeferredSharedStrings? sharedStrings = ExcelDeferredSharedStrings.Load(editable, sharedStringsPart);
+            if (sharedStrings == null) return Decline("the shared strings markup needs the model");
+            ExcelOwnedStyles? styles = null;
+            bool stylesLoaded = false;
+
+            // Shared strings are added in the order values were written, as the model adds them; a cell's last value
+            // wins and its style changes apply in turn when the worksheet is merged.
+            foreach ((_, ExcelDeferredCellStore store) in edits) {
+                for (int index = 0; index < store.Count; index++) {
+                    ref ExcelDeferredCellEdit edit = ref store[index];
+                    if (edit.Kind == ExcelDeferredCellKind.Text) {
+                        sharedStrings.TryGetOrAdd(edit.Text, ExcelSheet.CellValuePlainStringPromotionSharedStringCount, out _);
+                    } else if (edit.Kind is ExcelDeferredCellKind.Date or ExcelDeferredCellKind.Style && !stylesLoaded) {
+                        styles = ExcelOwnedStyles.Load(editable, stylesPart);
+                        stylesLoaded = true;
+                        if (styles == null) return Decline("the stylesheet needs the model");
+                    }
+                }
+            }
+
+            ExcelDateSystem dateSystem = DateSystem;
+            foreach ((ExcelSheet sheet, ExcelDeferredCellStore store) in edits) {
+                ExcelDeferredSheet entry = sheet.DeferredEntry ?? throw new InvalidOperationException("A recorded worksheet is bound to the model.");
+                var cells = new ExcelDeferredSheetCells(store, sharedStrings.IndexOf, date => ExcelDateSystemConverter.ToSerial(date, dateSystem));
+                byte[] merged;
+                int mergedLength;
+                using (OfficePooledBytes worksheet = editable.GetParsedXml(entry.PartName) == null ? editable.ReadPart(entry.PartName) : default) {
+                    byte[] input = worksheet.Array ?? editable.ReadPartBytes(entry.PartName);
+                    int inputLength = worksheet.Array == null ? input.Length : worksheet.Length;
+                    byte[]? result = ExcelDeferredWorksheetWriter.TryMerge(input, inputLength, cells,
+                        (baseStyle, operation) => styles?.Apply(baseStyle, operation), out mergedLength,
+                        out int addedSharedReferences, out int removedSharedReferences, out string? mergeReason);
+                    if (result == null) return Decline(entry.Name + ": " + mergeReason);
+                    merged = result;
+                    changedBytes += mergedLength;
+                    sharedStrings.AddedReferences += addedSharedReferences;
+                    sharedStrings.RemovedReferences += removedSharedReferences;
+                }
+                editable.ReplacePart(entry.PartName, merged, mergedLength, pooled: true);
+            }
+
+            if (!sharedStrings.TryWrite(editable, workbook.WorkbookPartName)) return Decline("the shared strings part cannot take new items");
+            styles?.Write();
+            return true;
         }
 
         private const string NewCorePropertiesPartName = "/docProps/core.xml";

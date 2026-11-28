@@ -98,21 +98,23 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private byte[]? SnapshotIncludingRecordedCells(long? maximumBytes = null) {
+        private byte[]? SnapshotIncludingRecordedCells(long? maximumBytes = null, bool includePendingCustomProperties = false) {
             if (_deferredWorkbook == null) return null;
 
+            bool customProperties = includePendingCustomProperties && _customDocumentPropertiesDirty;
             (ExcelSheet Sheet, ExcelDeferredCellStore Store)[] records;
             long version;
             lock (_deferredEditsGate) {
-                if (_deferredEditedSheets.Count == 0) return GetOwnedWorkbookSnapshot(maximumBytes);
+                if (_deferredEditedSheets.Count == 0 && !customProperties) return GetOwnedWorkbookSnapshot(maximumBytes);
                 version = _deferredEditsVersion;
-                if (_recordedCellsSnapshot is { } cached && cached.Version == version) return cached.Bytes;
+                if (!customProperties && _recordedCellsSnapshot is { } cached && cached.Version == version) return cached.Bytes;
                 records = TakeDeferredEdits();
             }
             try {
                 var edits = CopyTabularEdits(records);
-                if (!TryCreateDeferredPackageBytesCore(edits, maximumBytes ?? int.MaxValue, out byte[] bytes, forReading: true)) return null;
-                _recordedCellsSnapshot = (version, bytes);
+                if (!TryCreateDeferredPackageBytesCore(edits, maximumBytes ?? int.MaxValue, out byte[] bytes,
+                    forReading: true, includePendingCustomProperties: customProperties)) return null;
+                if (!customProperties) _recordedCellsSnapshot = (version, bytes);
                 return bytes;
             } finally {
                 RestoreDeferredEdits(records);

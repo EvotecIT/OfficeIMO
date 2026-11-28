@@ -32,7 +32,7 @@ internal static class SpreadsheetXmlWriter {
         }
 
         OfficeXmlNode properties = workbook.Child(Ns, "workbookPr");
-        if (properties.Exists) InspectAttributes(properties, context, "date1904");
+        if (properties.Exists) context.InspectAttributes(properties, "date1904");
         if (workbook.Child(Ns, "calcPr").HasAttributes) context.Omitted("workbook calculation settings");
         if (workbook.Child(Ns, "bookViews").Children().ToList().Any(view => view.HasAttributes)) context.Omitted("workbook views");
         if (snapshot.HasCoreProperties()) context.Omitted("core document properties");
@@ -134,7 +134,7 @@ internal static class SpreadsheetXmlWriter {
             int rowIndex = source.Index;
             writer.WriteStartElement("Row", Ss.NamespaceName);
             Attribute(writer, "Index", rowIndex.ToString(CultureInfo.InvariantCulture));
-            InspectAttributes(row, context, "r", "ht", "customHeight", "hidden", "spans", "s", "customFormat");
+            context.InspectAttributes(row, "r", "ht", "customHeight", "hidden", "spans", "s", "customFormat");
             if (row.BooleanAttribute("hidden") == true) Attribute(writer, "Hidden", "1");
             if (row.DoubleAttribute("ht") is double height && (height != 0 || row.BooleanAttribute("customHeight") == true))
                 Attribute(writer, "Height", OfficeRoundTripText.Format(height, CultureInfo.InvariantCulture));
@@ -148,7 +148,7 @@ internal static class SpreadsheetXmlWriter {
             foreach (KeyValuePair<int, OfficeXmlNode> item in source.Cells) {
                 int column = item.Key;
                 OfficeXmlNode cell = item.Value;
-                InspectAttributes(cell, context, "r", "s", "t");
+                context.InspectAttributes(cell, "r", "s", "t");
                 writer.WriteStartElement("Cell", Ss.NamespaceName); Attribute(writer, "Index", column.ToString(CultureInfo.InvariantCulture));
                 uint? explicitStyle = cell.UInt32Attribute("s");
                 uint style = explicitStyle ?? 0;
@@ -156,7 +156,7 @@ internal static class SpreadsheetXmlWriter {
                 if (explicitStyle != null || rowStyle == null && columnStyles[column] == null)
                     Attribute(writer, "StyleID", SpreadsheetXmlStyles.StyleId(style));
                 if (cell.Child(Ns, "f") is { Exists: true } formulaNode) {
-                    InspectAttributes(formulaNode, context, "t");
+                    context.InspectAttributes(formulaNode, "t");
                     if (formulaNode.Attribute("t") is not (null or "normal")) {
                         context.Omitted("shared, array or data-table formula structures");
                     } else {
@@ -243,10 +243,4 @@ internal static class SpreadsheetXmlWriter {
     }
 
     private static void Attribute(XmlWriter writer, string name, string value) => writer.WriteAttributeString("ss", name, Ss.NamespaceName, value);
-
-    private static void InspectAttributes(OfficeXmlNode element, SpreadsheetXmlContext context, params string[] supported) {
-        foreach (OfficeXmlAttribute attribute in element.Attributes())
-            if (!string.IsNullOrEmpty(attribute.NamespaceUri) || !supported.Contains(attribute.LocalName))
-                context.Omitted(element.LocalName + " attribute " + attribute.LocalName);
-    }
 }

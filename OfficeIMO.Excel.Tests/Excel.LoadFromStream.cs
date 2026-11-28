@@ -232,6 +232,7 @@ namespace OfficeIMO.Tests
 
                 using (var document = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose }))
                 {
+                    Assert.True(document.IsSdkDeferred);
                     var sheet = document.Sheets[0];
                     sheet.Cell(1, 1).SetValue("Updated");
                 }

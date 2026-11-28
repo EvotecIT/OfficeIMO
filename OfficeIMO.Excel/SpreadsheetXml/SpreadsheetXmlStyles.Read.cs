@@ -10,7 +10,7 @@ internal static partial class SpreadsheetXmlStyles {
         if (source.Element(Ss + "Font") is XElement fontXml) {
             context.Inspect(fontXml, Array.Empty<string>(), new[] { "FontName", "Size", "Color", "Bold", "Italic", "Underline", "StrikeThrough", "VerticalAlign", (X + "CharSet").ToString(), (X + "Family").ToString() });
             OfficeXmlNode fonts = styles.Child(Ns, "fonts");
-            OfficeXmlNode font = fonts.Children(Ns, "font").ToList()[(int)(cell.UInt32Attribute("fontId") ?? 0)].Clone();
+            OfficeXmlNode font = StyleAt(fonts, "font", cell.UInt32Attribute("fontId") ?? 0).Clone();
             if (Text(fontXml, "FontName") is string name) GetOrAdd(font, "name").SetAttribute("val", name);
             if (Text(fontXml, "Size") is string size) GetOrAdd(font, "sz").SetDoubleAttribute("val", Positive(size, 409));
             if (Text(fontXml, "Color") is string color) GetOrAdd(font, "color").SetAttribute("rgb", Color(color));
@@ -40,7 +40,7 @@ internal static partial class SpreadsheetXmlStyles {
         if (source.Element(Ss + "Interior") is XElement interior) {
             context.Inspect(interior, Array.Empty<string>(), new[] { "Color", "Pattern", "PatternColor" });
             OfficeXmlNode fills = styles.Child(Ns, "fills");
-            OfficeXmlNode fill = fills.Children(Ns, "fill").ToList()[(int)(cell.UInt32Attribute("fillId") ?? 0)].Clone();
+            OfficeXmlNode fill = StyleAt(fills, "fill", cell.UInt32Attribute("fillId") ?? 0).Clone();
             OfficeXmlNode pattern = GetOrAdd(fill, "patternFill");
             if (Text(interior, "Pattern") is string name) pattern.SetAttribute("patternType", Pattern(name));
             else if (pattern.Attribute("patternType") == null) pattern.SetAttribute("patternType", "none");

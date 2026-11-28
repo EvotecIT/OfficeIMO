@@ -2,10 +2,10 @@ namespace OfficeIMO.Excel {
     // Convenience bridge methods exposing read helpers on an open ExcelDocument to avoid re-opening files.
     public partial class ExcelDocument {
         /// <summary>
-        /// Creates a reader over the live data of this workbook.
+        /// Creates a reader over the current contents of this workbook.
         /// Caller should dispose the reader after use; it will not close this document.
         /// </summary>
-        public ExcelDocumentReader CreateReader(ExcelReaderOptions? options = null) {
+        internal ExcelDocumentReader CreateReader(ExcelReaderOptions? options = null) {
             ExcelReaderOptions resolved = options ?? new ExcelReaderOptions();
             if (IsSdkDeferred && resolved.CellValueConverter == null && AcquireReadSnapshot() is { } snapshot) {
                 return ExcelDocumentReader.Wrap(snapshot, resolved, readOnlySnapshot: FileOpenAccess == FileAccess.Read);

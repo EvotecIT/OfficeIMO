@@ -44,7 +44,7 @@ public partial class ExcelDocument {
         resolved.CancellationToken.ThrowIfCancellationRequested();
         EnsureLegacyXlsSaveDoesNotDropImportedContent(options: null);
         if (IsSdkDeferred && !RequiresDeferredMaterialization) {
-            byte[]? owned = WithDeferredOpenGate(() => SnapshotIncludingRecordedCells(resolved.MaxInputBytes));
+            byte[]? owned = WithDeferredOpenGate(() => SnapshotIncludingRecordedCells(resolved.MaxInputBytes, includePendingCustomProperties: true));
             if (owned != null) return SpreadsheetXmlWriter.Write(owned, resolved, _sourceMaxCharactersInPart);
         }
         bool readOnly = FileOpenAccess == FileAccess.Read;

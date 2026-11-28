@@ -7,7 +7,9 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         /// <summary>Indicates whether the workbook contains a VBA project.</summary>
-        public bool HasMacros => WorkbookPartRoot?.VbaProjectPart != null;
+        public bool HasMacros => TryReadDeferredDocumentType(out _, out bool hasMacros)
+            ? hasMacros
+            : WorkbookPartRoot?.VbaProjectPart != null;
 
         /// <summary>Inspects the attached VBA project without executing macro code.</summary>
         public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false) {

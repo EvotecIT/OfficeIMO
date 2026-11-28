@@ -32,7 +32,7 @@ internal static partial class SpreadsheetXmlStyles {
             if (parent == null && name != "Default" && definitions.ContainsKey("Default")) parent = "Default";
             uint inherited = parent != null ? Resolve(parent, active) : 0;
             OfficeXmlNode cellFormats = styles.Child(Ns, "cellXfs");
-            OfficeXmlNode cell = cellFormats.Children(Ns, "xf").ToList()[(int)inherited].Clone();
+            OfficeXmlNode cell = StyleAt(cellFormats, "xf", inherited).Clone();
             ReadAppearance(element, cell, styles, context);
             XElement? format = element.Element(Ss + "NumberFormat");
             if (format != null) {
@@ -43,9 +43,9 @@ internal static partial class SpreadsheetXmlStyles {
             if (name == "Default" && cell.UInt32Attribute("fontId") is uint fontId) {
                 // Font zero defines worksheet column metrics in Open XML, independently of the cell XF.
                 OfficeXmlNode fonts = styles.Child(Ns, "fonts");
-                List<OfficeXmlNode> entries = fonts.Children(Ns, "font").ToList();
-                fonts.InsertBefore(entries[(int)fontId].Clone(), entries[0]);
-                entries[0].Remove();
+                OfficeXmlNode originalFont = fonts.Child(Ns, "font");
+                fonts.InsertBefore(StyleAt(fonts, "font", fontId).Clone(), originalFont);
+                originalFont.Remove();
             }
             uint value = AppendUnique(cellFormats, cell);
             active.Remove(name); result[name] = value;
@@ -56,7 +56,7 @@ internal static partial class SpreadsheetXmlStyles {
     internal static uint EnsureDateStyle(OfficeXmlNode styles, uint original, SpreadsheetXmlContext context) {
         if (context.DateStyles.TryGetValue(original, out uint existing)) return existing;
         OfficeXmlNode cellFormats = styles.Child(Ns, "cellXfs");
-        OfficeXmlNode format = cellFormats.Children(Ns, "xf").ToList()[(int)original].Clone();
+        OfficeXmlNode format = StyleAt(cellFormats, "xf", original).Clone();
         if ((format.UInt32Attribute("numFmtId") ?? 0) != 0) return original;
         format.SetUInt32Attribute("numFmtId", NumberFormat(styles, "yyyy-mm-dd\\Thh:mm:ss", context));
         format.SetBooleanAttribute("applyNumberFormat", true);
@@ -96,6 +96,14 @@ internal static partial class SpreadsheetXmlStyles {
     private static OfficeXmlNode GetOrAdd(OfficeXmlNode parent, string name) {
         OfficeXmlNode child = parent.Child(Ns, name);
         return child.Exists ? child : parent.Append(parent.CreateElement(Ns, name));
+    }
+
+    private static OfficeXmlNode StyleAt(OfficeXmlNode collection, string itemName, uint index) {
+        foreach (OfficeXmlNode item in collection.Children(Ns, itemName)) {
+            if (index == 0) return item;
+            index--;
+        }
+        throw new InvalidDataException("Invalid SpreadsheetML style index.");
     }
 
     private static uint AppendUnique(OfficeXmlNode collection, OfficeXmlNode value) {

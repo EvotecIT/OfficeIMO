@@ -42,7 +42,7 @@ namespace OfficeIMO.Excel {
             Date1904 = date1904;
         }
 
-        internal bool Date1904 { get; }
+        internal bool Date1904 { get; set; }
 
         internal bool HasCustomProperties { get; set; }
 

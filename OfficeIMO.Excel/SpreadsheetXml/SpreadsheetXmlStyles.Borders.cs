@@ -9,7 +9,7 @@ internal static partial class SpreadsheetXmlStyles {
     private static void ReadBorders(XElement source, OfficeXmlNode cell, OfficeXmlNode styles, SpreadsheetXmlContext context) {
         context.Inspect(source, new[] { "Border" }, Array.Empty<string>());
         OfficeXmlNode borders = styles.Child(Ns, "borders");
-        OfficeXmlNode border = borders.Children(Ns, "border").ToList()[(int)(cell.UInt32Attribute("borderId") ?? 0)].Clone();
+        OfficeXmlNode border = StyleAt(borders, "border", cell.UInt32Attribute("borderId") ?? 0).Clone();
         foreach (XElement item in source.Elements(Ss + "Border")) {
             context.Inspect(item, Array.Empty<string>(), new[] { "Position", "LineStyle", "Weight", "Color" });
             string position = Text(item, "Position") ?? throw new InvalidDataException("Missing border position.");

@@ -2,7 +2,8 @@ using System.Globalization;
 using System.Data;
 using System.IO.Compression;
 using System.Text;
-using Xs = DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -123,33 +124,33 @@ namespace OfficeIMO.Excel {
             /// uses for another code move to a free id; only the direct cell formats refer to them. Returns null when
             /// both stylesheets define differential formats.
             /// </summary>
-            internal static string? CreateExtendedStylesXml(DirectStylePlan stylePlan, Xs.Stylesheet? workbookStyles, OfficeTheme? theme) {
+            internal static string? CreateExtendedStylesXml(DirectStylePlan stylePlan, OfficeXmlNode workbookStyles, OfficeTheme? theme) {
+                const int ns = OfficeXmlNamespaces.SpreadsheetML;
                 string stylesXml = CreateStylesXml(stylePlan, theme);
-                var differentialFormats = workbookStyles?.DifferentialFormats;
-                bool hasDifferentialFormats = differentialFormats?.HasChildren == true;
+                OfficeXmlNode differentialFormats = workbookStyles.Child(ns, "dxfs");
+                bool hasDifferentialFormats = differentialFormats.FirstChild.Exists;
                 var workbookFormats = new Dictionary<uint, string>();
-                foreach (var format in workbookStyles?.NumberingFormats?.Elements<Xs.NumberingFormat>() ?? Enumerable.Empty<Xs.NumberingFormat>()) {
-                    if (format.NumberFormatId?.Value is uint id) workbookFormats[id] = format.FormatCode?.Value ?? string.Empty;
+                foreach (OfficeXmlNode format in workbookStyles.Child(ns, "numFmts").Children(ns, "numFmt")) {
+                    if (format.UInt32Attribute("numFmtId") is uint id) workbookFormats[id] = format.Attribute("formatCode") ?? string.Empty;
                 }
+                if (!hasDifferentialFormats && workbookFormats.Count == 0) return stylesXml;
 
-                if (!hasDifferentialFormats && workbookFormats.Count == 0) {
-                    return stylesXml;
-                }
+                byte[] bytes = Encoding.UTF8.GetBytes(stylesXml);
+                OfficeXmlTree tree = OfficeXmlTree.Parse(bytes, bytes.Length, new OfficeXmlNamespaces.Table());
+                var stylesheet = new OfficeXmlNode(tree, tree.Root);
+                OfficeXmlNode directDifferentials = stylesheet.Child(ns, "dxfs");
+                if (hasDifferentialFormats && directDifferentials.FirstChild.Exists) return null;
 
-                var stylesheet = new Xs.Stylesheet(stylesXml);
-                if (hasDifferentialFormats && stylesheet.DifferentialFormats?.HasChildren == true) {
-                    return null;
-                }
-
-                var directFormats = stylesheet.NumberingFormats?.Elements<Xs.NumberingFormat>().ToList() ?? new List<Xs.NumberingFormat>();
-                uint nextId = Math.Max(164U, Math.Max(
-                    workbookFormats.Count == 0 ? 0U : workbookFormats.Keys.Max(),
-                    directFormats.Count == 0 ? 0U : directFormats.Max(format => format.NumberFormatId?.Value ?? 0U)) + 1U);
+                OfficeXmlNode existingFormats = stylesheet.Child(ns, "numFmts");
+                List<OfficeXmlNode> directFormats = existingFormats.Children(ns, "numFmt").ToList();
+                uint highestId = Math.Max(workbookFormats.Keys.DefaultIfEmpty(163U).Max(),
+                    directFormats.Select(format => format.UInt32Attribute("numFmtId") ?? 0U).DefaultIfEmpty(163U).Max());
+                uint nextId = Math.Max(164U, checked(highestId + 1));
                 var moved = new Dictionary<uint, uint>();
                 var merged = new SortedDictionary<uint, string>(workbookFormats);
-                foreach (var format in directFormats) {
-                    uint id = format.NumberFormatId?.Value ?? 0U;
-                    string code = format.FormatCode?.Value ?? string.Empty;
+                foreach (OfficeXmlNode format in directFormats) {
+                    uint id = format.UInt32Attribute("numFmtId") ?? 0U;
+                    string code = format.Attribute("formatCode") ?? string.Empty;
                     if (!workbookFormats.TryGetValue(id, out string? workbookCode)) {
                         merged[id] = code;
                     } else if (!string.Equals(workbookCode, code, StringComparison.Ordinal)) {
@@ -158,25 +159,37 @@ namespace OfficeIMO.Excel {
                             target = nextId++;
                             merged[target] = code;
                         }
-
                         moved[id] = target;
                     }
                 }
 
-                var numberingFormats = new Xs.NumberingFormats { Count = (uint)merged.Count };
-                foreach (var pair in merged) numberingFormats.Append(new Xs.NumberingFormat { NumberFormatId = pair.Key, FormatCode = pair.Value });
-                stylesheet.NumberingFormats = numberingFormats;
+                OfficeXmlNode numberingFormats = stylesheet.CreateElement(ns, "numFmts");
+                numberingFormats.SetInt32Attribute("count", merged.Count);
+                foreach (KeyValuePair<uint, string> pair in merged) {
+                    OfficeXmlNode format = numberingFormats.CreateElement(ns, "numFmt");
+                    format.SetUInt32Attribute("numFmtId", pair.Key);
+                    format.SetAttribute("formatCode", pair.Value);
+                    numberingFormats.Append(format);
+                }
+                stylesheet.InsertBefore(numberingFormats, existingFormats.Exists ? existingFormats : stylesheet.FirstChild);
+                if (existingFormats.Exists) existingFormats.Remove();
+
                 if (moved.Count != 0) {
-                    foreach (var cellFormat in stylesheet.Descendants<Xs.CellFormat>()) {
-                        if (cellFormat.NumberFormatId?.Value is uint id && moved.TryGetValue(id, out uint target)) cellFormat.NumberFormatId = target;
+                    foreach (OfficeXmlNode section in stylesheet.Children()) {
+                        if (section.NamespaceId != ns || section.LocalName is not ("cellXfs" or "cellStyleXfs")) continue;
+                        foreach (OfficeXmlNode cellFormat in section.Children(ns, "xf")) {
+                            if (cellFormat.UInt32Attribute("numFmtId") is uint id && moved.TryGetValue(id, out uint target))
+                                cellFormat.SetUInt32Attribute("numFmtId", target);
+                        }
                     }
                 }
-
                 if (hasDifferentialFormats) {
-                    stylesheet.DifferentialFormats = (Xs.DifferentialFormats)differentialFormats!.CloneNode(true);
+                    OfficeXmlNode anchor = directDifferentials.Exists ? directDifferentials : stylesheet.Child(ns, "tableStyles");
+                    stylesheet.InsertBefore(differentialFormats.Clone(), anchor);
+                    if (directDifferentials.Exists) directDifferentials.Remove();
                 }
 
-                return stylesheet.OuterXml;
+                return Encoding.UTF8.GetString(stylesheet.OuterXml());
             }
 
             internal static void WriteExtendedSharedStrings(ExcelPackageArchive archive, ExtendedDirectWritePlan plan) {
