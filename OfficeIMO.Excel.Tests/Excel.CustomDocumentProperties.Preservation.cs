@@ -72,7 +72,7 @@ public partial class Excel {
             Assert.Equal("text", (string?)properties["LegacyText"].Attribute(metadata + "marker"));
             Assert.Equal("1234567890.1234567890123456789", (string?)properties["ExactDecimal"].Element(vt + "decimal"));
             Assert.Equal("20", (string?)properties["ExactDecimal"].Attribute("pid"));
-            Assert.Equal("42", (string?)properties["Integer"].Element(vt + "i4"));
+            Assert.Equal("42", (string?)properties["Integer"].Element(vt + "i8"));
             Assert.Equal("-3", (string?)properties["Short"].Element(vt + "i2"));
             Assert.Equal("18446744073709551615", (string?)properties["Unsigned"].Element(vt + "ui8"));
             Assert.Equal("1", (string?)properties["Reviewed"].Element(vt + "bool"));
