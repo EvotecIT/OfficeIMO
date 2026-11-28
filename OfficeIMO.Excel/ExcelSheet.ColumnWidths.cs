@@ -1,3 +1,6 @@
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>
@@ -25,14 +28,19 @@ namespace OfficeIMO.Excel {
                         "Column indexes must be within the worksheet and widths must be positive and finite.");
                 }
                 indexes[i] = index;
-                widths[i] = width;
+                widths[i] = Math.Min(width, MaxExcelColumnWidth);
                 increasing &= index > previous;
                 previous = index;
             }
             if (!increasing) Array.Sort(indexes, widths);
 
             _excelDocument.MaterializeDeferredDataSetImport();
-            WriteLock(() => SetColumnWidthsCore(indexes, widths, bestFit: false));
+            Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
+                bool canReuse = _excelDocument.CanReuseWorksheetMetadataSnapshots;
+                OfficeXmlNode columns = SetColumnWidthsCore(indexes, widths, bestFit: false);
+                MarkRequiresSavePreparation();
+                if (canReuse && columns.Exists) _excelDocument.RememberAuthoredColumnWidths(ExcelPartRef.WorksheetForMetadata(this), columns, indexes, widths);
+            });
         }
     }
 }

@@ -86,6 +86,7 @@ namespace OfficeIMO.Excel {
             => _requiresSavePreparation && _excelDocument.IsPackageDirty && !_excelDocument.HasMaterializedDirectDataSetFastSaveModel;
 
         internal void MarkRequiresSavePreparation() {
+            _excelDocument.InvalidateWorksheetMetadataSnapshots();
             if (CanSkipSavePreparationMark) {
                 return;
             }
@@ -95,6 +96,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal void MarkRequiresWorksheetPreparation() {
+            _excelDocument.InvalidateWorksheetMetadataSnapshots();
             if (CanSkipSavePreparationMark) {
                 return;
             }

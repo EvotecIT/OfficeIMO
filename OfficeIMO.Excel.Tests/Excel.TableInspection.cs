@@ -7,6 +7,27 @@ namespace OfficeIMO.Tests;
 
 public sealed class ExcelWorksheetTableInspectionTests {
     [Fact]
+    public void TableInspectionRefreshesAfterChangingTableColumnsAndRenamingTheSheet() {
+        using var workbook = ExcelDocument.Create();
+        var sheet = workbook.AddSheet("Orders");
+        sheet.Cell(1, 1).SetValue("Item");
+        sheet.Cell(1, 2).SetValue("Count");
+        sheet.Cell(2, 1).SetValue("Alpha");
+        sheet.Cell(2, 2).SetValue(2);
+        sheet.AddTable("A1:B2", true, "OrderItems", ExcelTableStyle.TableStyleMedium9);
+
+        var before = Assert.Single(sheet.GetTables());
+        Assert.Equal(new[] { "Item", "Count" }, before.Columns.Select(column => column.Name));
+        sheet.SetTableSchema("OrderItems", new[] { "Item", "Quantity" });
+        Assert.Equal(new[] { "Item", "Quantity" }, Assert.Single(sheet.GetTables()).Columns.Select(column => column.Name));
+
+        sheet.Name = "Current Orders";
+        Assert.Equal("Current Orders", Assert.Single(sheet.GetTables()).SheetName);
+        Assert.Equal("Orders", before.SheetName);
+        Assert.Equal("Count", before.Columns[1].Name);
+    }
+
+    [Fact]
     public void RemovedWorksheetDoesNotInspectReplacementWithSameName() {
         using var workbook = ExcelDocument.Create();
         var original = workbook.AddSheet("Orders");

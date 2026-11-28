@@ -5,6 +5,31 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
+        [Fact]
+        public void Test_SetColumnWidths_PublishesDefinitionsThenKeepsLaterEditsVisible() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Widths");
+            sheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> {
+                [2] = ExcelColumnWidth.Characters(19),
+                [1] = ExcelColumnWidth.Characters(400)
+            });
+
+            IReadOnlyList<ExcelColumnInfo> before = sheet.GetColumnDefinitions();
+            Assert.Equal(new[] { 1, 2 }, before.Select(column => column.StartIndex));
+            Assert.Equal(255D, before[0].Width?.CharacterCount);
+            Assert.True(before[0].CustomWidth);
+
+            sheet.SetColumnHidden(1, true);
+            Assert.True(sheet.GetColumnDefinitions()[0].Hidden);
+            Assert.False(before[0].Hidden);
+
+            ExcelSheet rawSheet = document.AddSheet("External");
+            rawSheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> { [1] = ExcelColumnWidth.Characters(13) });
+            var rawWorksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Last().Worksheet;
+            rawWorksheet.GetFirstChild<Columns>()!.GetFirstChild<Column>()!.Width = 27;
+            Assert.Equal(27D, Assert.Single(rawSheet.GetColumnDefinitions()).Width?.CharacterCount);
+        }
+
         [Theory]
         [InlineData(12D)]
         [InlineData(0D)]

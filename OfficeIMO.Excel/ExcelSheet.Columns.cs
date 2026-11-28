@@ -102,10 +102,10 @@ namespace OfficeIMO.Excel {
             FinishColumnWidths(columns);
         }
 
-        private void SetColumnWidthsCore(IReadOnlyList<int> columnIndexes, double[] widths, bool bestFit = true) =>
+        private OfficeXmlNode SetColumnWidthsCore(IReadOnlyList<int> columnIndexes, double[] widths, bool bestFit = true) =>
             SetColumnWidthsCore(GetWorksheetColumns(), columnIndexes, widths, bestFit);
 
-        private static void SetColumnWidthsCore(OfficeXmlNode columns, IReadOnlyList<int> columnIndexes, double[] widths, bool bestFit = true) {
+        private static OfficeXmlNode SetColumnWidthsCore(OfficeXmlNode columns, IReadOnlyList<int> columnIndexes, double[] widths, bool bestFit = true) {
             if (columns.Child(OfficeXmlNamespaces.SpreadsheetML, "col").IsNone && AreColumnIndexesIncreasing(columnIndexes)) {
                 OfficeXmlNode last = columns.LastChild;
                 OfficeXmlNode terminalExtension = last.Is(OfficeXmlNamespaces.SpreadsheetML, "extLst") ? last : default;
@@ -123,7 +123,7 @@ namespace OfficeIMO.Excel {
                     columns.InsertBefore(column, terminalExtension);
                 }
                 if (columns.Parent.Exists && columns.FirstChild.IsNone) columns.Remove();
-                return;
+                return columns;
             }
 
             // AutoFit ordinarily creates individual columns. Index them once rather than searching a growing list.
@@ -149,6 +149,7 @@ namespace OfficeIMO.Excel {
             }
 
             FinishColumnWidths(columns);
+            return default;
         }
 
         private static bool AreColumnIndexesIncreasing(IReadOnlyList<int> indexes) {

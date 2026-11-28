@@ -19,6 +19,7 @@ namespace OfficeIMO.Excel {
             _excelDocument.ExecuteReadAfterMaterializing(() => GetColumnDefinitionsCore(cancellationToken), cancellationToken);
 
         private IReadOnlyList<ExcelColumnInfo> GetColumnDefinitionsCore(CancellationToken cancellationToken) {
+            if (_excelDocument.TryReadAuthoredColumnWidths(this, cancellationToken) is { } written) return written;
             return _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadColumnDefinitions(worksheet, cancellationToken));
         }
 

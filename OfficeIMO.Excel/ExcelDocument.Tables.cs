@@ -84,10 +84,11 @@ namespace OfficeIMO.Excel {
         internal IReadOnlyList<ExcelTableInfo> GetTables(ExcelPartRef selectedWorksheet) {
             return ExecuteReadAfterMaterializing(() => {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-                var result = new List<ExcelTableInfo>();
                 ExcelPartRef workbookPart = ExcelPartRef.FromSdk(_spreadSheetDocument);
-                if (workbookPart.IsNone) return result;
+                if (workbookPart.IsNone) return new List<ExcelTableInfo>();
+                if (TryReadTableCatalog(workbookPart, selectedWorksheet) is { } cached) return cached;
 
+                var result = new List<ExcelTableInfo>();
                 OfficeXmlNode workbook = workbookPart.Root;
                 if (workbook.IsNone) throw new InvalidOperationException("Workbook is missing.");
                 OfficeXmlNode sheets = workbook.Child(spreadsheet, "sheets");
@@ -104,6 +105,7 @@ namespace OfficeIMO.Excel {
                         throw new InvalidOperationException(
                             "The worksheet is no longer part of the current workbook package. Obtain a current worksheet from ExcelDocument.Sheets before inspecting or exporting it.");
                     }
+                    RememberTableCatalog(workbookPart, selectedWorksheet, result);
                     return result;
                 }
 
@@ -122,6 +124,7 @@ namespace OfficeIMO.Excel {
                     AppendTableInfos(worksheet, sheetInfo.Name ?? string.Empty, sheetInfo.Name == null ? -1 : sheetInfo.Index, result);
                 }
 
+                RememberTableCatalog(workbookPart, selectedWorksheet, result);
                 return result;
             });
         }
