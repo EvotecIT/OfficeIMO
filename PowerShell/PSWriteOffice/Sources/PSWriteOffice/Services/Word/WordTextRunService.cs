@@ -110,24 +110,13 @@ internal static class WordTextRunService
     private static void ApplyBaseline(WordParagraph run, string? baseline)
     {
         var value = ResolveBaseline(baseline);
-        if (value == null)
+        if (value.HasValue)
         {
-            return;
-        }
-
-        if (value == VerticalPositionValues.Superscript)
-        {
-            run.SetSuperscript();
-            return;
-        }
-
-        if (value == VerticalPositionValues.Subscript)
-        {
-            run.SetSubscript();
+            run.VerticalTextAlignment = value;
         }
     }
 
-    private static VerticalPositionValues? ResolveBaseline(string? baseline)
+    private static WordVerticalTextPosition? ResolveBaseline(string? baseline)
     {
         if (string.IsNullOrWhiteSpace(baseline))
         {
@@ -142,10 +131,10 @@ internal static class WordTextRunService
             case "superscript":
             case "super":
             case "sup":
-                return VerticalPositionValues.Superscript;
+                return WordVerticalTextPosition.Superscript;
             case "subscript":
             case "sub":
-                return VerticalPositionValues.Subscript;
+                return WordVerticalTextPosition.Subscript;
             default:
                 throw new PSArgumentException($"Unsupported Word baseline '{baseline}'.", nameof(baseline));
         }
