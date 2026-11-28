@@ -6,6 +6,10 @@ using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 namespace OfficeIMO.Excel.SpreadsheetXml;
 
 internal static partial class SpreadsheetXmlStyles {
+    private static readonly string[] BorderChildOrder = {
+        "start", "end", "left", "right", "top", "bottom", "diagonal", "vertical", "horizontal"
+    };
+
     private static void ReadBorders(XElement source, OfficeXmlNode cell, OfficeXmlNode styles, SpreadsheetXmlContext context) {
         context.Inspect(source, new[] { "Border" }, Array.Empty<string>());
         OfficeXmlNode borders = styles.Child(Ns, "borders");
@@ -17,7 +21,7 @@ internal static partial class SpreadsheetXmlStyles {
                 "Left" => "left", "Right" => "right", "Top" => "top", "Bottom" => "bottom",
                 "DiagonalLeft" or "DiagonalRight" => "diagonal",
                 _ => throw new InvalidDataException("Invalid border position.")
-            });
+            }, BorderChildOrder);
             if (position == "DiagonalLeft") border.SetBooleanAttribute("diagonalDown", true);
             if (position == "DiagonalRight") border.SetBooleanAttribute("diagonalUp", true);
             int weight = Nonnegative(Text(item, "Weight") ?? "1", 3);

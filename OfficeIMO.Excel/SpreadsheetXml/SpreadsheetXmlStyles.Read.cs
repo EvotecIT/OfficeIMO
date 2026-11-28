@@ -6,30 +6,36 @@ using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 namespace OfficeIMO.Excel.SpreadsheetXml;
 
 internal static partial class SpreadsheetXmlStyles {
+    private static readonly string[] FontChildOrder = {
+        "b", "i", "strike", "condense", "extend", "outline", "shadow", "u", "vertAlign",
+        "sz", "color", "name", "family", "charset", "scheme"
+    };
+    private static readonly string[] PatternColorOrder = { "fgColor", "bgColor" };
+
     private static void ReadAppearance(XElement source, OfficeXmlNode cell, OfficeXmlNode styles, SpreadsheetXmlContext context) {
         if (source.Element(Ss + "Font") is XElement fontXml) {
             context.Inspect(fontXml, Array.Empty<string>(), new[] { "FontName", "Size", "Color", "Bold", "Italic", "Underline", "StrikeThrough", "VerticalAlign", (X + "CharSet").ToString(), (X + "Family").ToString() });
             OfficeXmlNode fonts = styles.Child(Ns, "fonts");
             OfficeXmlNode font = StyleAt(fonts, "font", cell.UInt32Attribute("fontId") ?? 0).Clone();
-            if (Text(fontXml, "FontName") is string name) GetOrAdd(font, "name").SetAttribute("val", name);
-            if (Text(fontXml, "Size") is string size) GetOrAdd(font, "sz").SetDoubleAttribute("val", Positive(size, 409));
-            if (Text(fontXml, "Color") is string color) GetOrAdd(font, "color").SetAttribute("rgb", Color(color));
-            if (Text(fontXml, "Bold") is string bold) GetOrAdd(font, "b").SetBooleanAttribute("val", Flag(bold));
-            if (Text(fontXml, "Italic") is string italic) GetOrAdd(font, "i").SetBooleanAttribute("val", Flag(italic));
-            if (Text(fontXml, "StrikeThrough") is string strike) GetOrAdd(font, "strike").SetBooleanAttribute("val", Flag(strike));
-            if (Text(fontXml, "Underline") is string underline) GetOrAdd(font, "u").SetAttribute("val", underline switch {
+            if (Text(fontXml, "FontName") is string name) GetOrAdd(font, "name", FontChildOrder).SetAttribute("val", name);
+            if (Text(fontXml, "Size") is string size) GetOrAdd(font, "sz", FontChildOrder).SetDoubleAttribute("val", Positive(size, 409));
+            if (Text(fontXml, "Color") is string color) GetOrAdd(font, "color", FontChildOrder).SetAttribute("rgb", Color(color));
+            if (Text(fontXml, "Bold") is string bold) GetOrAdd(font, "b", FontChildOrder).SetBooleanAttribute("val", Flag(bold));
+            if (Text(fontXml, "Italic") is string italic) GetOrAdd(font, "i", FontChildOrder).SetBooleanAttribute("val", Flag(italic));
+            if (Text(fontXml, "StrikeThrough") is string strike) GetOrAdd(font, "strike", FontChildOrder).SetBooleanAttribute("val", Flag(strike));
+            if (Text(fontXml, "Underline") is string underline) GetOrAdd(font, "u", FontChildOrder).SetAttribute("val", underline switch {
                 "None" => "none", "Single" => "single", "Double" => "double",
                 "SingleAccounting" => "singleAccounting", "DoubleAccounting" => "doubleAccounting",
                 _ => throw new InvalidDataException("Invalid font underline.")
             });
-            if (Text(fontXml, "VerticalAlign") is string vertical) GetOrAdd(font, "vertAlign").SetAttribute("val", vertical switch {
+            if (Text(fontXml, "VerticalAlign") is string vertical) GetOrAdd(font, "vertAlign", FontChildOrder).SetAttribute("val", vertical switch {
                 "Subscript" => "subscript", "Superscript" => "superscript", "None" => "baseline",
                 _ => throw new InvalidDataException("Invalid font vertical alignment.")
             });
             if ((string?)fontXml.Attribute(X + "CharSet") is string charset)
-                GetOrAdd(font, "charset").SetInt32Attribute("val", int.Parse(charset, CultureInfo.InvariantCulture));
+                GetOrAdd(font, "charset", FontChildOrder).SetInt32Attribute("val", int.Parse(charset, CultureInfo.InvariantCulture));
             if ((string?)fontXml.Attribute(X + "Family") is string family)
-                GetOrAdd(font, "family").SetInt32Attribute("val", family switch {
+                GetOrAdd(font, "family", FontChildOrder).SetInt32Attribute("val", family switch {
                     "Roman" => 1, "Swiss" => 2, "Modern" => 3, "Script" => 4, "Decorative" => 5, "Automatic" => 0,
                     _ => throw new InvalidDataException("Invalid font family classification.")
                 });
@@ -44,8 +50,8 @@ internal static partial class SpreadsheetXmlStyles {
             OfficeXmlNode pattern = GetOrAdd(fill, "patternFill");
             if (Text(interior, "Pattern") is string name) pattern.SetAttribute("patternType", Pattern(name));
             else if (pattern.Attribute("patternType") == null) pattern.SetAttribute("patternType", "none");
-            if (Text(interior, "Color") is string foreground) GetOrAdd(pattern, "fgColor").SetAttribute("rgb", Color(foreground));
-            if (Text(interior, "PatternColor") is string background) GetOrAdd(pattern, "bgColor").SetAttribute("rgb", Color(background));
+            if (Text(interior, "Color") is string foreground) GetOrAdd(pattern, "fgColor", PatternColorOrder).SetAttribute("rgb", Color(foreground));
+            if (Text(interior, "PatternColor") is string background) GetOrAdd(pattern, "bgColor", PatternColorOrder).SetAttribute("rgb", Color(background));
             cell.SetUInt32Attribute("fillId", AppendUnique(fills, fill));
             cell.SetBooleanAttribute("applyFill", true);
         }

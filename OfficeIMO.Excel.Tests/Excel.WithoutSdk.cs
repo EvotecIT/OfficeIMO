@@ -683,7 +683,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void AStyleOnANewWorkbookMovesItsBufferedValuesToTheModelInOrder() {
+        public void AStyleOnANewWorkbookKeepsItsBufferedValuesInOrderWithoutTheSdk() {
             static byte[] Build(bool throughSdk) {
                 using var output = new MemoryStream();
                 using (var document = ExcelDocument.Create(output)) {
@@ -697,8 +697,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(3, 2).SetValue("Replaced");
                     sheet.Cell(201, 1).SetValue(new DateTime(2024, 5, 6));
                     document.Save();
-                    // The style moves the new workbook to the model once; the values written before it come along.
-                    if (!throughSdk) Assert.Single(document.OpenXmlSdkFallbacks);
+                    if (!throughSdk) Assert.Empty(document.OpenXmlSdkFallbacks);
                 }
                 return output.ToArray();
             }

@@ -92,7 +92,7 @@ namespace OfficeIMO.Excel {
                 sharing.SetAttribute("userName", userName);
                 sharing.SetAttribute("reservationPassword", hash);
                 return true;
-            });
+            }, preserveCalculationChain: true);
         }
 
         /// <summary>
@@ -105,7 +105,7 @@ namespace OfficeIMO.Excel {
                 if (sharing.IsNone) return false;
                 sharing.Remove();
                 return true;
-            });
+            }, preserveCalculationChain: true);
         }
     }
 }

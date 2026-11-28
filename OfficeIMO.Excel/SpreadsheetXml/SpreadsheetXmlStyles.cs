@@ -93,9 +93,21 @@ internal static partial class SpreadsheetXmlStyles {
         return next;
     }
 
-    private static OfficeXmlNode GetOrAdd(OfficeXmlNode parent, string name) {
+    private static OfficeXmlNode GetOrAdd(OfficeXmlNode parent, string name, string[]? childOrder = null) {
         OfficeXmlNode child = parent.Child(Ns, name);
-        return child.Exists ? child : parent.Append(parent.CreateElement(Ns, name));
+        if (child.Exists) return child;
+
+        OfficeXmlNode before = default;
+        if (childOrder != null) {
+            int index = Array.IndexOf(childOrder, name);
+            foreach (OfficeXmlNode sibling in parent.Children()) {
+                if (sibling.NamespaceId == Ns && Array.IndexOf(childOrder, sibling.LocalName) > index) {
+                    before = sibling;
+                    break;
+                }
+            }
+        }
+        return parent.InsertBefore(parent.CreateElement(Ns, name), before);
     }
 
     private static OfficeXmlNode StyleAt(OfficeXmlNode collection, string itemName, uint index) {

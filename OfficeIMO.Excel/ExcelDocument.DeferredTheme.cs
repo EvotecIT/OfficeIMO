@@ -22,14 +22,14 @@ namespace OfficeIMO.Excel {
                 if (theme == null || !package.PartExists(theme)) WriteOwnedTheme(package, workbookPartName, DefaultThemeBytes.Value);
                 EnsureOwnedDefaultStyles(package, workbookPartName);
                 return true;
-            }, canRewriteAsTabular: true);
+            }, canRewriteAsTabular: true, preserveCalculationChain: true);
         }
 
         private bool TrySetDeferredWorkbookThemeXml(string themeXml) => TryEditOwnedPackage((package, workbookPartName) => {
             WriteOwnedTheme(package, workbookPartName, Encoding.UTF8.GetBytes(themeXml));
             EnsureOwnedDefaultStyles(package, workbookPartName);
             return true;
-        }, canRewriteAsTabular: true);
+        }, canRewriteAsTabular: true, preserveCalculationChain: true);
 
         private static void WriteOwnedTheme(OfficeOpcEditablePackage package, string workbook, byte[] theme) {
             string? current = package.GetRelatedPartName(workbook, ThemeRelationshipType);

@@ -113,7 +113,7 @@ namespace OfficeIMO.Excel {
                         return ReadPartRoot(package, partName);
                     });
                     return true;
-                })) return;
+                }, preserveCalculationChain: true)) return;
 
                 ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
                 var updatedWorksheets = new List<ExcelPartRef>();
