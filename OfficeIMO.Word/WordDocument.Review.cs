@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Office2013.Word;
 using DocumentFormat.OpenXml.Packaging;
@@ -49,16 +51,15 @@ namespace OfficeIMO.Word {
             }
 
             List<Comment> commentElements = commentsPart.Comments.Elements<Comment>().ToList();
-            List<CommentEx> commentExElements = mainPart.WordprocessingCommentsExPart?.CommentsEx?.Elements<CommentEx>().ToList()
-                ?? new List<CommentEx>();
-            Dictionary<string, CommentEx> commentExByParagraphId =
-                WordComment.IndexCommentExByParagraphId(commentExElements);
+            IReadOnlyList<OfficeXmlNode> commentExElements = mainPart.WordprocessingCommentsExPart?.CommentsEx?.Elements<CommentEx>()
+                .Select(extension => OfficeXmlNode.FromSdk(extension)).ToList() ?? new List<OfficeXmlNode>();
+            var commentExByParagraphId = WordComment.IndexCommentExByParagraphId(commentExElements);
             var comments = new List<WordCommentInfo>();
 
             for (int i = 0; i < commentElements.Count; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 Comment comment = commentElements[i];
-                CommentEx? commentEx = WordComment.FindCommentExForComment(comment, commentExElements,
+                OfficeXmlNode commentEx = WordComment.FindCommentExForComment(OfficeXmlNode.FromSdk(comment), commentExElements,
                     commentExByParagraphId, i);
                 string? id = comment.Id?.Value;
                 commentTargets.TryGetValue(id ?? string.Empty, out CommentTargetInfo? target);
@@ -70,9 +71,9 @@ namespace OfficeIMO.Word {
                     initials: comment.Initials?.Value,
                     dateTime: comment.Date?.Value,
                     text: NormalizeText(comment.InnerText),
-                    paraId: commentEx?.ParaId?.Value,
-                    parentParaId: commentEx?.ParaIdParent?.Value,
-                    isResolved: commentEx?.Done?.Value,
+                    paraId: commentEx.Attr(WordXml.W15, "paraId"),
+                    parentParaId: commentEx.Attr(WordXml.W15, "paraIdParent"),
+                    isResolved: WordXml.ParseOnOff(commentEx.Attr(WordXml.W15, "done")),
                     targetText: target?.Text ?? string.Empty,
                     targetLocationKind: target?.LocationKind,
                     targetPartUri: target?.PartUri,

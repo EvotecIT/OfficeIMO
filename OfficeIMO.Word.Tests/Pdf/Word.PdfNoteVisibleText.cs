@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -26,7 +27,7 @@ public partial class Word {
         var main = document._wordprocessingDocument.MainDocumentPart!;
         string bodyBefore = main.Document.OuterXml;
         string notesBefore = main.EndnotesPart!.Endnotes!.OuterXml;
-        Assert.Equal("BODYREFERENCEBODYKEPT", WordParagraph.ReadVisibleText(main.Document.Body!.Elements<W.Paragraph>().First()));
+        Assert.Equal("BODYREFERENCEBODYKEPT", WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(main.Document.Body!.Elements<W.Paragraph>().First())));
         var options = FootnoteDiagnosticOptions();
         options.TrackedChanges = view;
         var result = document.ConvertToPdfWithEvidence(options);

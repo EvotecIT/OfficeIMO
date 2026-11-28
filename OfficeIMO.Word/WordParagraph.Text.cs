@@ -1,3 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Drawing;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -5,7 +8,6 @@ using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
 using System.Text;
 using Break = DocumentFormat.OpenXml.Wordprocessing.Break;
 using Hyperlink = DocumentFormat.OpenXml.Wordprocessing.Hyperlink;
-using M = DocumentFormat.OpenXml.Math;
 using OfficeMath = DocumentFormat.OpenXml.Math.OfficeMath;
 using Ovml = DocumentFormat.OpenXml.Vml.Office;
 using Paragraph = DocumentFormat.OpenXml.Wordprocessing.Paragraph;
@@ -15,7 +17,6 @@ using RunProperties = DocumentFormat.OpenXml.Wordprocessing.RunProperties;
 using SdtContentPicture = DocumentFormat.OpenXml.Wordprocessing.SdtContentPicture;
 using TabStop = DocumentFormat.OpenXml.Wordprocessing.TabStop;
 using Text = DocumentFormat.OpenXml.Wordprocessing.Text;
-using V = DocumentFormat.OpenXml.Vml;
 using W14 = DocumentFormat.OpenXml.Office2010.Word;
 using W15 = DocumentFormat.OpenXml.Office2013.Word;
 using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
@@ -63,7 +64,7 @@ namespace OfficeIMO.Word {
             get {
                 if (_ownedTree != null && TryGetOwnedText(out string ownedText)) return ownedText;
                 if (_run != null) {
-                    return ReadVisibleText(_visibleRun ?? _run);
+                    return ReadVisibleText(OfficeXmlNode.FromSdk(_visibleRun ?? _run));
                 }
 
                 if (_stdRun != null) {
@@ -71,7 +72,7 @@ namespace OfficeIMO.Word {
                         return string.Empty;
                     }
 
-                    return ReadVisibleText(_stdRun);
+                    return ReadVisibleText(OfficeXmlNode.FromSdk(_stdRun));
                 }
 
                 if (_stdRun != null) {
@@ -79,15 +80,15 @@ namespace OfficeIMO.Word {
                         return string.Empty;
                     }
 
-                    return ReadVisibleText(_stdRun);
+                    return ReadVisibleText(OfficeXmlNode.FromSdk(_stdRun));
                 }
 
                 if (_hyperlink != null) {
-                    return ReadVisibleText(_hyperlink);
+                    return ReadVisibleText(OfficeXmlNode.FromSdk(_hyperlink));
                 }
 
                 if (_simpleField != null) {
-                    return ReadVisibleText(_simpleField);
+                    return ReadVisibleText(OfficeXmlNode.FromSdk(_simpleField));
                 }
 
                 if (_runs != null) {
@@ -95,11 +96,11 @@ namespace OfficeIMO.Word {
                 }
 
                 if (_officeMath != null) {
-                    return ReadVisibleText(_officeMath);
+                    return ReadVisibleText(OfficeXmlNode.FromSdk(_officeMath));
                 }
 
                 if (_mathParagraph != null) {
-                    return ReadVisibleText(_mathParagraph);
+                    return ReadVisibleText(OfficeXmlNode.FromSdk(_mathParagraph));
                 }
 
                 return string.Empty;
@@ -107,12 +108,12 @@ namespace OfficeIMO.Word {
             set {
                 if (_ownedTree != null && TrySetOwnedText(value)) return;
                 if (_officeMath != null) {
-                    WordMath.SetText(_officeMath, value);
+                    WordMath.SetText(OfficeXmlNode.FromSdk(_officeMath), value);
                     return;
                 }
 
                 if (_mathParagraph != null) {
-                    WordMath.SetText(_mathParagraph, value);
+                    WordMath.SetText(OfficeXmlNode.FromSdk(_mathParagraph), value);
                     return;
                 }
 
@@ -155,7 +156,7 @@ namespace OfficeIMO.Word {
                         switch (child) {
                             case Text textNode:
                                 textNode.Remove();
-                                contentNodesEncountered += CountContentUnits(ReadWordprocessingText(textNode));
+                                contentNodesEncountered += CountContentUnits(ReadWordprocessingText(OfficeXmlNode.FromSdk(textNode)));
                                 break;
                             case TabChar:
                             case PositionalTab:
@@ -381,95 +382,82 @@ namespace OfficeIMO.Word {
             return resultRuns.Count > 0 ? resultRuns : runs;
         }
 
-        internal static string ReadVisibleText(OpenXmlElement element) {
-            if (element is Text text) {
-                return ReadWordprocessingText(text);
+        private static readonly char[] XmlTextEdgeWhitespace = { ' ', '\t', '\r', '\n' };
+        private const int MaximumVisibleTextDepth = 256;
+
+        internal static string ReadVisibleText(OfficeXmlNode element) {
+            if (element.Is(W, "t")) return ReadWordprocessingText(element);
+            if (element.Is(W, "r")) {
+                OfficeXmlNode child = element.FirstChild;
+                if (child.Is(W, "rPr")) child = child.NextSibling;
+                if (child.Is(W, "t") && child.NextSibling.IsNone) return ReadWordprocessingText(child);
             }
-
-            if (element is Run run && !IsHiddenCommentReferenceRun(run)) {
-                OpenXmlElementList children = run.ChildElements;
-                if (children.Count == 1 && children[0] is Text onlyText) {
-                    return ReadWordprocessingText(onlyText);
-                }
-
-                if (children.Count == 2 &&
-                    children[0] is RunProperties &&
-                    children[1] is Text formattedText) {
-                    return ReadWordprocessingText(formattedText);
-                }
-            }
-
             var builder = new StringBuilder();
             AppendVisibleText(builder, element);
             return builder.ToString();
         }
 
-        private static void AppendVisibleText(StringBuilder builder, OpenXmlElement element, IDictionary<int, WordBreakType>? nonTextBreaks = null,
-            Action<OpenXmlElement, int>? observeElement = null) {
-            observeElement?.Invoke(element, builder.Length);
-            switch (element) {
-                case Run run when IsHiddenCommentReferenceRun(run):
-                    return;
-                case Text text:
-                    builder.Append(ReadWordprocessingText(text));
-                    return;
-                case M.Text mathText:
-                    builder.Append(mathText.Text);
-                    return;
-                case TabChar:
-                case PositionalTab:
-                    builder.Append('\t');
-                    return;
-                case CarriageReturn:
-                    builder.Append(NormalizedLineFeed);
-                    return;
-                case NoBreakHyphen:
-                    builder.Append('\u2011');
-                    return;
-                case SoftHyphen:
-                    builder.Append('\u00ad');
-                    return;
-                case Break breakNode:
-                    if (!IsTextWrappingBreak(breakNode) && nonTextBreaks != null)
-                        nonTextBreaks[builder.Length] = breakNode.Type?.Value == BreakValues.Page ? WordBreakType.Page : WordBreakType.Column;
-                    builder.Append(IsTextWrappingBreak(breakNode) ? NormalizedLineFeed : NonTextBreakPlaceholder);
-                    return;
-                case CommentReference:
-                    return;
-                case FieldCode:
-                case FieldChar:
-                case DeletedRun:
-                case MoveFromRun:
-                    return;
-                // A grouped drawing owns its labels; they are not part of the enclosing paragraph's text.
-                case DocumentFormat.OpenXml.Office2010.Word.DrawingGroup.WordprocessingGroup:
-                case DocumentFormat.OpenXml.Office2010.Word.DrawingGroup.GroupShape:
-                case V.Group:
-                    return;
-                case AlternateContent alternate:
-                    OpenXmlCompositeElement? branch = WordAlternateContentResolver.SelectBranch(alternate);
-                    if (branch != null) AppendVisibleText(builder, branch, nonTextBreaks, observeElement);
-                    return;
-            }
+        internal static string NormalizeWordprocessingText(string text, bool preserveWhitespace) =>
+            preserveWhitespace ? text : text.Trim(XmlTextEdgeWhitespace);
 
-            if (element.NamespaceUri == WordMath.MathNamespace) {
-                builder.Append(WordMath.GetText(element));
+        private static string ReadWordprocessingText(OfficeXmlNode text) =>
+            NormalizeWordprocessingText(text.InnerText, text.Attribute(OfficeXmlNamespaces.Xml, "space") == "preserve");
+
+        private static void AppendVisibleText(StringBuilder builder, OfficeXmlNode element,
+            IDictionary<int, WordBreakType>? nonTextBreaks = null, Action<OfficeXmlNode, int>? observeElement = null, int depth = 0) {
+            if (element.IsNone || element.LocalName == "extLst") return;
+            if (depth >= MaximumVisibleTextDepth) throw new InvalidDataException("Word inline text exceeds the supported depth.");
+            observeElement?.Invoke(element, builder.Length);
+            if (element.NamespaceId == W) {
+                switch (element.LocalName) {
+                    case "r" when IsHiddenCommentReferenceRun(element):
+                    case "commentReference":
+                    case "instrText":
+                    case "fldChar":
+                    case "del":
+                    case "moveFrom":
+                        return;
+                    case "t":
+                        builder.Append(ReadWordprocessingText(element));
+                        return;
+                    case "tab":
+                    case "ptab":
+                        builder.Append('\t');
+                        return;
+                    case "cr":
+                        builder.Append(NormalizedLineFeed);
+                        return;
+                    case "noBreakHyphen":
+                        builder.Append('\u2011');
+                        return;
+                    case "softHyphen":
+                        builder.Append('\u00ad');
+                        return;
+                    case "br":
+                        string? type = element.Attribute(W, "type");
+                        bool textWrapping = type == null || type == "textWrapping";
+                        if (!textWrapping && nonTextBreaks != null)
+                            nonTextBreaks[builder.Length] = type == "page" ? WordBreakType.Page : WordBreakType.Column;
+                        builder.Append(textWrapping ? NormalizedLineFeed : NonTextBreakPlaceholder);
+                        return;
+                }
+            }
+            if (element.NamespaceId == OfficeXmlNamespaces.Math) {
+                builder.Append(element.LocalName == "t" ? element.InnerText : WordMath.GetText(element));
                 return;
             }
+            // Grouped drawings own their labels.
+            if (element.Is(OfficeXmlNamespaces.Vml, "group") || element.Is(WordXml.Wpg, "wgp") ||
+                element.Is(WordXml.Wpg, "grpSp")) return;
 
-            foreach (OpenXmlElement child in element.ChildElements) {
-                AppendVisibleText(builder, child, nonTextBreaks, observeElement);
-            }
+            if (element.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent"))
+                element = WordAlternateContentResolver.SelectBranch(element);
+            for (OfficeXmlNode child = element.FirstChild; !child.IsNone; child = child.NextSibling)
+                AppendVisibleText(builder, child, nonTextBreaks, observeElement, depth + 1);
         }
 
-        private static bool IsHiddenCommentReferenceRun(Run run) {
-            // Most runs hold no comment reference; answer for them without resolving run properties.
-            if (!WordElementWalker.HasDirectCommentReference(run)) return false;
-            Vanish? vanish = run.RunProperties?.GetFirstChild<Vanish>();
-            return vanish != null &&
-                   (vanish.Val == null || vanish.Val.Value) &&
-                   run.Elements<CommentReference>().Any();
-        }
+        internal static bool IsHiddenCommentReferenceRun(OfficeXmlNode run) =>
+            !run.Child(W, "commentReference").IsNone && run.Child(W, "rPr").Child(W, "vanish").OnOff() == true;
 
         private static string ReadComplexFieldResultText(IReadOnlyList<Run> runs, IDictionary<int, WordBreakType>? nonTextBreaks = null) {
             var builder = new StringBuilder();
@@ -501,7 +489,7 @@ namespace OfficeIMO.Word {
                     }
 
                     if (sawSeparator && fieldDepth > 0) {
-                        AppendVisibleText(builder, child, nonTextBreaks);
+                        AppendVisibleText(builder, OfficeXmlNode.FromSdk(child), nonTextBreaks);
                     }
                 }
             }

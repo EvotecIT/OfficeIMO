@@ -17,6 +17,7 @@ public partial class Word {
     public void SaveAsPdf_ExactLineAlignmentKeepsUniformListMarkersWithTheirBody(string alignment) {
         const string family = "OfficeIMO list device alignment";
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         var list = document.AddCustomList();
         var level = new WordListLevel(WordListLevelKind.DecimalDot) { LevelText = "A", LevelSuffix = WordListLevelSuffix.Tab };
         list.Numbering.AddLevel(level);

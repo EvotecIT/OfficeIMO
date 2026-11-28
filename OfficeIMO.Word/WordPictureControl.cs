@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Wordprocessing;
 using DocumentFormat.OpenXml;
 using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
@@ -60,12 +61,12 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordImage? Image {
             get {
-                var visibility = WordComplexFieldRunVisibility.ForParagraph(_paragraph);
+                var visibility = WordComplexFieldRunVisibility.ForParagraph(OfficeXmlNode.FromSdk(_paragraph));
                 foreach (Run run in _paragraph.Descendants<Run>()
                     .Where(run => ReferenceEquals(run.Ancestors<Paragraph>().FirstOrDefault(), _paragraph))) {
-                    Run? visible = visibility.GetVisibleRun(run, out IReadOnlyList<OpenXmlElement>? sourceChildren);
-                    if (visible == null || !run.Ancestors<SdtRun>().Any(control => ReferenceEquals(control, _sdtRun))) continue;
-                    IEnumerable<OpenXmlElement> children = sourceChildren ?? run.ChildElements;
+                    OfficeXmlNode visible = visibility.GetVisibleRun(OfficeXmlNode.FromSdk(run), out var sourceChildren);
+                    if (visible.IsNone || !run.Ancestors<SdtRun>().Any(control => ReferenceEquals(control, _sdtRun))) continue;
+                    IEnumerable<OpenXmlElement> children = sourceChildren?.Select(node => (OpenXmlElement)node.SdkElement!) ?? run.ChildElements;
                     WordDrawing? drawing = children.SelectMany(child => child.Descendants<WordDrawing>().Prepend(child).OfType<WordDrawing>())
                         .FirstOrDefault();
                     if (drawing != null) return new WordImage(_document, drawing);

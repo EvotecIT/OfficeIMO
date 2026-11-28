@@ -45,6 +45,7 @@ public sealed class WordPdfListMarkerKerningTests {
     private static void AssertMarkerAdvance(string route, uint? defaultThreshold, uint? markerThreshold,
         uint? paragraphMarkThreshold, bool fullOverride, double advance, bool tabSuffix = false) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults =
             new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
                 new RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },

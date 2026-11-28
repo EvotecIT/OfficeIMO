@@ -1,6 +1,7 @@
 using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -19,7 +20,7 @@ namespace OfficeIMO.Word {
                 List<WordListLevel> levels = new List<WordListLevel>();
                 // Levels are children of the definition; nothing below them holds a w:lvl.
                 foreach (OfficeXmlNode level in _abstractNum.Children(W, "lvl")) {
-                    levels.Add(new WordListLevel(level));
+                    levels.Add(new WordListLevel(level, _model));
                 }
                 return levels;
             }
@@ -29,6 +30,7 @@ namespace OfficeIMO.Word {
         /// The abstract number, which is the parent of the levels.
         /// </summary>
         private readonly OfficeXmlNode _abstractNum;
+        private readonly WordPackageModel? _model;
 
         /// <summary>
         /// Gets the abstract numbering identifier.
@@ -65,8 +67,10 @@ namespace OfficeIMO.Word {
         /// Initializes a new instance based on the provided <c>w:abstractNum</c> definition.
         /// </summary>
         /// <param name="abstractNum">Numbering definition to wrap.</param>
-        internal WordListNumbering(OfficeXmlNode abstractNum) {
+        /// <param name="model">The owned package to mark when numbering changes, if present.</param>
+        internal WordListNumbering(OfficeXmlNode abstractNum, WordPackageModel? model = null) {
             _abstractNum = abstractNum;
+            _model = model;
         }
 
         /// <summary>
@@ -86,7 +90,7 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode abstractNum = numbering.CreateElement(W, "abstractNum");
             abstractNum.SetAttribute(W, "abstractNumId", newId.ToString(CultureInfo.InvariantCulture));
-            return new WordListNumbering(numbering.Append(abstractNum));
+            return new WordListNumbering(WordParagraph.InsertBeforeTerminalExtension(numbering, abstractNum), document._ownedModel);
         }
 
         /// <summary>
@@ -105,7 +109,7 @@ namespace OfficeIMO.Word {
 
             foreach (OfficeXmlNode abstractNum in numbering.Children(W, "abstractNum")) {
                 if (OfficeXmlViewValues.ParseInt32(abstractNum.Attribute(W, "abstractNumId")) == abstractNumberId) {
-                    return new WordListNumbering(abstractNum);
+                    return new WordListNumbering(abstractNum, document._ownedModel);
                 }
             }
             return null;
@@ -126,6 +130,7 @@ namespace OfficeIMO.Word {
             levelText.SetAttribute(W, "val", (levelText.Attribute(W, "val") ?? string.Empty)
                 .Replace("%CurrentLevel", "%" + (levelIndex + 1).ToString(CultureInfo.InvariantCulture)));
             wordListLevel.Node = Append(wordListLevel.Node, levelIndex);
+            wordListLevel.Model = _model;
             return wordListLevel;
         }
 
@@ -141,8 +146,8 @@ namespace OfficeIMO.Word {
 
         private OfficeXmlNode Append(OfficeXmlNode level, int levelIndex) {
             level.SetAttribute(W, "ilvl", levelIndex.ToString(CultureInfo.InvariantCulture));
-            OfficeXmlNode added = _abstractNum.Append(level);
-            WordListNumberingResolver.InvalidateNumbering(_abstractNum.AncestorOrSelf(W, "numbering").SdkElement);
+            OfficeXmlNode added = WordParagraph.InsertBeforeTerminalExtension(_abstractNum, level);
+            NotifyChanged(_abstractNum.Parent, _model);
             return added;
         }
 
@@ -151,7 +156,12 @@ namespace OfficeIMO.Word {
         /// </summary>
         public void RemoveAllLevels() {
             _abstractNum.RemoveChildren(W, "lvl");
-            WordListNumberingResolver.InvalidateNumbering(_abstractNum.AncestorOrSelf(W, "numbering").SdkElement);
+            NotifyChanged(_abstractNum.Parent, _model);
+        }
+        internal static void NotifyChanged(OfficeXmlNode numbering, WordPackageModel? model) {
+            if (numbering.IsNone) return;
+            model?.MarkChanged();
+            WordListNumberingResolver.InvalidateNumbering(numbering.SdkElement);
         }
     }
 }

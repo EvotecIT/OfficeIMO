@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -248,7 +249,7 @@ namespace OfficeIMO.Word {
             // Walk runs and simple fields together so a field's insertion index uses the
             // same run sequence that is stored in the inspection snapshot.
             int runIndex = 0;
-            var fieldVisibility = WordComplexFieldRunVisibility.ForParagraph(paragraph._paragraph);
+            var fieldVisibility = WordComplexFieldRunVisibility.ForParagraph(paragraph.ParagraphNode);
             foreach (OpenXmlElement item in EnumerateInspectionInlineItems(paragraph._paragraph)) {
                 if (item is SimpleField field) {
                     Hyperlink? containingLink = field.Ancestors<Hyperlink>().FirstOrDefault();
@@ -258,9 +259,10 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                IReadOnlyList<OpenXmlElement>? visibleSourceChildren = null;
+                IReadOnlyList<OfficeXmlNode>? sourceChildren = null;
                 Run? visibleRun = item is Run sourceRun
-                    ? fieldVisibility.GetVisibleRun(sourceRun, out visibleSourceChildren) : null;
+                    ? fieldVisibility.GetVisibleRun(OfficeXmlNode.FromSdk(sourceRun), out sourceChildren).SdkElement as Run : null;
+                IReadOnlyList<OpenXmlElement>? visibleSourceChildren = sourceChildren?.Select(node => (OpenXmlElement)node.SdkElement!).ToArray();
                 if (item is Run && visibleRun == null) continue;
                 if (item is SdtRun && !fieldVisibility.IsVisible) continue;
                 var run = visibleRun != null
@@ -330,7 +332,7 @@ namespace OfficeIMO.Word {
                 snapshot.AddInlineField(new WordInlineFieldInfo {
                     RunIndex = index,
                     Instruction = field.Instruction?.Value ?? string.Empty,
-                    ResultText = WordParagraph.ReadVisibleText(field),
+                    ResultText = WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(field)),
                     IsLocked = field.FieldLock?.Value ?? false,
                     IsDirty = field.Dirty?.Value ?? false,
                     HasUnsupportedContainer = nestedInHyperlink || fieldVisibility.HasOpenField,

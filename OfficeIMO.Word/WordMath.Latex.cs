@@ -1,17 +1,17 @@
-using DocumentFormat.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Text;
-using M = DocumentFormat.OpenXml.Math;
 
 namespace OfficeIMO.Word {
     internal static partial class WordMath {
-        internal static string ToLatex(OpenXmlElement element) {
+        internal static string ToLatex(OfficeXmlNode element) {
+            EnsureMaximumProjectionDepth(element, DefaultMaximumProjectionDepth);
             var builder = new StringBuilder();
             AppendLatex(builder, element);
             return builder.ToString();
         }
-        private static void AppendLatex(StringBuilder builder, OpenXmlElement element) {
-            if (element is M.Text text) {
-                builder.Append(EscapeLatex(text.Text));
+        private static void AppendLatex(StringBuilder builder, OfficeXmlNode element) {
+            if (element.Is(MathNamespaceId, "t")) {
+                builder.Append(EscapeLatex(MathTokenText(element)));
                 return;
             }
 
@@ -39,9 +39,9 @@ namespace OfficeIMO.Word {
                     AppendLatexChild(builder, element, "e");
                     return;
                 case "rad":
-                    OpenXmlElement? degree = FindFirstChild(element, "deg");
+                    OfficeXmlNode degree = FindFirstChild(element, "deg");
                     builder.Append("\\sqrt");
-                    if (degree != null && GetText(degree).Length > 0) {
+                    if (!degree.IsNone && GetText(degree).Length > 0) {
                         builder.Append('[');
                         AppendLatex(builder, degree);
                         builder.Append(']');
@@ -91,12 +91,12 @@ namespace OfficeIMO.Word {
                     return;
             }
 
-            foreach (OpenXmlElement child in element.ChildElements) {
+            foreach (OfficeXmlNode child in MathChildren(element)) {
                 AppendLatex(builder, child);
             }
         }
 
-        private static void AppendLatexCommandWithTwoChildren(StringBuilder builder, string command, OpenXmlElement element, string first, string second) {
+        private static void AppendLatexCommandWithTwoChildren(StringBuilder builder, string command, OfficeXmlNode element, string first, string second) {
             builder.Append(command);
             builder.Append('{');
             AppendLatexChild(builder, element, first);
@@ -105,7 +105,7 @@ namespace OfficeIMO.Word {
             builder.Append('}');
         }
 
-        private static void AppendFractionLatex(StringBuilder builder, OpenXmlElement element) {
+        private static void AppendFractionLatex(StringBuilder builder, OfficeXmlNode element) {
             switch (ReadFractionType(element)) {
                 case MathFractionType.Linear:
                     builder.Append('{');
@@ -134,21 +134,21 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void AppendLatexChild(StringBuilder builder, OpenXmlElement element, string localName) {
-            OpenXmlElement? child = FindFirstChild(element, localName);
-            if (child != null) AppendLatex(builder, child);
+        private static void AppendLatexChild(StringBuilder builder, OfficeXmlNode element, string localName) {
+            OfficeXmlNode child = FindFirstChild(element, localName);
+            if (!child.IsNone) AppendLatex(builder, child);
         }
 
-        private static void AppendLatexScript(StringBuilder builder, char marker, OpenXmlElement element, string localName) {
-            OpenXmlElement? child = FindFirstChild(element, localName);
-            if (child == null || GetText(child).Length == 0) return;
+        private static void AppendLatexScript(StringBuilder builder, char marker, OfficeXmlNode element, string localName) {
+            OfficeXmlNode child = FindFirstChild(element, localName);
+            if (child.IsNone || GetText(child).Length == 0) return;
             builder.Append(marker);
             builder.Append('{');
             AppendLatex(builder, child);
             builder.Append('}');
         }
 
-        private static void AppendNaryLatex(StringBuilder builder, OpenXmlElement element) {
+        private static void AppendNaryLatex(StringBuilder builder, OfficeXmlNode element) {
             string operatorText = ReadNaryOperatorText(element);
             builder.Append(operatorText switch {
                 "sum" => "\\sum",
@@ -158,14 +158,14 @@ namespace OfficeIMO.Word {
             });
             AppendLatexScript(builder, '_', element, "sub");
             AppendLatexScript(builder, '^', element, "sup");
-            OpenXmlElement? expression = FindFirstChild(element, "e");
-            if (expression != null && GetText(expression).Length > 0) {
+            OfficeXmlNode expression = FindFirstChild(element, "e");
+            if (!expression.IsNone && GetText(expression).Length > 0) {
                 builder.Append(" ");
                 AppendLatex(builder, expression);
             }
         }
 
-        private static void AppendAccentLatex(StringBuilder builder, OpenXmlElement element) {
+        private static void AppendAccentLatex(StringBuilder builder, OfficeXmlNode element) {
             string accent = ReadCharacterOrDefault(element, "chr", "\u0302");
             string command = accent switch {
                 "^" => "\\hat",
@@ -184,14 +184,14 @@ namespace OfficeIMO.Word {
             builder.Append('}');
         }
 
-        private static void AppendDelimiterLatex(StringBuilder builder, OpenXmlElement element) {
+        private static void AppendDelimiterLatex(StringBuilder builder, OfficeXmlNode element) {
             MathCharacter begin = ReadCharacter(element, "begChr");
             MathCharacter end = ReadCharacter(element, "endChr");
             builder.Append("\\left");
             builder.Append(ToLatexDelimiter(begin.Present ? begin.Value : "("));
             string separator = ReadDelimiterSeparator(element);
             bool first = true;
-            foreach (OpenXmlElement expression in FindChildren(element, "e")) {
+            foreach (OfficeXmlNode expression in FindChildren(element, "e")) {
                 if (!first && separator.Length > 0) {
                     builder.Append("\\middle");
                     builder.Append(ToLatexDelimiter(separator));
@@ -203,7 +203,7 @@ namespace OfficeIMO.Word {
             builder.Append(ToLatexDelimiter(end.Present ? end.Value : ")"));
         }
 
-        private static void AppendGroupCharacterLatex(StringBuilder builder, OpenXmlElement element) {
+        private static void AppendGroupCharacterLatex(StringBuilder builder, OfficeXmlNode element) {
             string character = ReadCharacterOrDefault(element, "chr", "\u23df");
             string command = character switch {
                 "\u23de" => "\\overbrace",
@@ -218,13 +218,13 @@ namespace OfficeIMO.Word {
             builder.Append('}');
         }
 
-        private static void AppendMatrixLatex(StringBuilder builder, OpenXmlElement element) {
+        private static void AppendMatrixLatex(StringBuilder builder, OfficeXmlNode element) {
             builder.Append("\\begin{matrix}");
             bool firstRow = true;
-            foreach (OpenXmlElement row in FindChildren(element, "mr")) {
+            foreach (OfficeXmlNode row in FindChildren(element, "mr")) {
                 if (!firstRow) builder.Append(" \\\\ ");
                 bool firstCell = true;
-                foreach (OpenXmlElement cell in FindChildren(row, "e")) {
+                foreach (OfficeXmlNode cell in FindChildren(row, "e")) {
                     if (!firstCell) builder.Append(" & ");
                     AppendLatex(builder, cell);
                     firstCell = false;
@@ -234,10 +234,10 @@ namespace OfficeIMO.Word {
             builder.Append("\\end{matrix}");
         }
 
-        private static void AppendEquationArrayLatex(StringBuilder builder, OpenXmlElement element) {
+        private static void AppendEquationArrayLatex(StringBuilder builder, OfficeXmlNode element) {
             builder.Append("\\begin{aligned}");
             bool first = true;
-            foreach (OpenXmlElement expression in FindChildren(element, "e")) {
+            foreach (OfficeXmlNode expression in FindChildren(element, "e")) {
                 if (!first) builder.Append(" \\\\ ");
                 AppendLatex(builder, expression);
                 first = false;

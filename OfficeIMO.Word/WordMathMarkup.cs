@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
-using System.Xml.Linq;
-using M = DocumentFormat.OpenXml.Math;
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     /// <summary>Converts between Word's native OMML and the reusable OfficeIMO math expression tree.</summary>
@@ -16,10 +17,31 @@ namespace OfficeIMO.Word {
             ArgumentException.ThrowIfNullOrWhiteSpace(omml);
             ArgumentOutOfRangeException.ThrowIfLessThan(maximumDepth, 1);
             OfficeMathMarkup.ValidateXmlDepth(omml, maximumDepth);
-            XElement root = XElement.Parse(omml, LoadOptions.PreserveWhitespace);
-            if (root.Name.LocalName == "oMath") return WordMath.ToExpression(new M.OfficeMath(omml));
-            if (root.Name.LocalName == "oMathPara") return WordMath.ToExpression(new M.Paragraph(omml));
+            OfficeXmlNode root = ParseFragment(omml);
+            if (root.Is(OfficeXmlNamespaces.Math, "oMath") || root.Is(OfficeXmlNamespaces.Math, "oMathPara"))
+                return WordMath.ToExpression(root);
             throw new FormatException("The OMML root must be m:oMath or m:oMathPara.");
+        }
+
+        /// <summary>Reads an equation fragment before it is attached to a document.</summary>
+        internal static OfficeXmlNode ParseAuthoredEquation(string omml) {
+            try {
+                OfficeMathMarkup.ValidateXmlDepth(omml, OfficeMathMarkup.DefaultMaximumParseDepth);
+            } catch (FormatException exception) when (exception.InnerException is System.Xml.XmlException) {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception.InnerException!).Throw();
+            }
+            OfficeXmlNode root = ParseFragment(omml);
+            if (!root.Is(OfficeXmlNamespaces.Math, "oMath") && !root.Is(OfficeXmlNamespaces.Math, "oMathPara"))
+                throw new ArgumentException("The OMML root must be m:oMath or m:oMathPara.", nameof(omml));
+
+            WordMath.ValidateAuthoredElements(root, nameof(omml));
+            return root;
+        }
+
+        internal static OfficeXmlNode ParseFragment(string omml) {
+            byte[] bytes = Encoding.UTF8.GetBytes(omml);
+            OfficeXmlTree tree = OfficeXmlTree.Parse(bytes, bytes.Length, new OfficeXmlNamespaces.Table());
+            return new OfficeXmlNode(tree, tree.Root);
         }
     }
 }

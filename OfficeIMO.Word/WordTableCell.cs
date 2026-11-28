@@ -570,7 +570,7 @@ namespace OfficeIMO.Word {
                                           !HasMeaningfulParagraphContent(insertionAnchor._paragraph);
             WordList wordList = new WordList(
                 this._document,
-                this._tableCell,
+                OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(this._tableCell),
                 insertionAnchor,
                 replaceInsertionAnchor);
             wordList.AddList(style);

@@ -59,6 +59,7 @@ public sealed class WordPdfBarTabTests {
     [InlineData("cleared", false)]
     public void SaveAsPdf_BarPaintAndLossUseTheSameNumberingOriginWinners(string origin, bool visible) {
         using WordDocument document = CreateDocument();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordListLevel level = list.Numbering.Levels[0];

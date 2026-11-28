@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Drawing;
 using DocumentFormat.OpenXml.Drawing.Wordprocessing;
@@ -381,6 +382,25 @@ namespace OfficeIMO.Word {
                     ImageName = imageName
                 };
             });
+        }
+
+        /// <summary>Stores an image in the owned package and relates it to the part that uses it.</summary>
+        internal static string StoreOwnedImage(WordPackageModel model, string owner, Stream content,
+            OfficeImageFormat format, string directory) {
+            string extension = OfficeImageInfo.GetDefaultExtension(format);
+            string path = directory + "image" + extension;
+            for (int suffix = 2; model.Package.PartExists(path); suffix++)
+                path = directory + "image" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
+
+            byte[] image = OfficeStreamReader.ReadRemainingBytes(content);
+            string contentType = OfficeImageInfo.GetMimeType(format);
+            model.Package.AddDefaultContentType(extension.Substring(1), contentType);
+            model.Package.CreateBinaryPart(path,
+                model.Package.GetContentType(path) == contentType ? null : contentType, image);
+            string relationshipId = model.Package.AddRelationship(owner, WordPackageView.ImageRelationshipType, path,
+                id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+            model.MarkChanged();
+            return relationshipId;
         }
 
         internal static void ValidateImagePayload(Stream imageStream, string fileName) =>

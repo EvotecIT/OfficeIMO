@@ -1,6 +1,9 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using System.Text;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     /// <summary>Identifies the native representation that backs a Word equation.</summary>
@@ -16,10 +19,10 @@ namespace OfficeIMO.Word {
     /// </summary>
     public class WordEquation : WordElement {
         /// <summary>Gets the paragraph handle containing this equation.</summary>
-        public WordParagraph Paragraph => _mathParagraph != null
+        public WordParagraph Paragraph => _ownedParagraph ?? (_mathParagraph != null
             ? new WordParagraph(_document, _paragraph, _mathParagraph)
             : _officeMath != null ? new WordParagraph(_document, _paragraph, _officeMath)
-            : FieldParagraph ?? throw new InvalidOperationException("The equation has no attached paragraph.");
+            : FieldParagraph ?? throw new InvalidOperationException("The equation has no attached paragraph."));
 
         private readonly WordDocument _document;
         private readonly Paragraph _paragraph;
@@ -27,6 +30,17 @@ namespace OfficeIMO.Word {
         private readonly DocumentFormat.OpenXml.Math.Paragraph? _mathParagraph;
         private SimpleField? _simpleField;
         private List<Run>? _runs;
+
+        private readonly WordParagraph? _ownedParagraph;
+        private readonly OfficeXmlNode _ownedEquation;
+        private const int M = OfficeXmlNamespaces.Math;
+
+        internal WordEquation(WordParagraph paragraph, OfficeXmlNode equation) {
+            _ownedParagraph = paragraph;
+            _ownedEquation = equation;
+            _document = paragraph._document;
+            _paragraph = null!;
+        }
 
         /// <summary>Initializes an equation backed by an Office Math element.</summary>
         internal WordEquation(WordDocument document, Paragraph paragraph, DocumentFormat.OpenXml.Math.OfficeMath officeMath) {
@@ -63,7 +77,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Gets the native equation representation.</summary>
-        public WordEquationRepresentation Representation => MathElement == null
+        public WordEquationRepresentation Representation => MathNode.IsNone
             ? WordEquationRepresentation.EquationField
             : WordEquationRepresentation.Omml;
 
@@ -73,13 +87,14 @@ namespace OfficeIMO.Word {
         /// </summary>
         public string Text {
             get {
-                OpenXmlElement? math = MathElement;
-                if (math != null) return WordMath.GetText(math);
+                OfficeXmlNode math = MathNode;
+                if (!math.IsNone) return WordMath.GetText(math);
                 return FieldParagraph?.Text ?? string.Empty;
             }
             set {
-                OpenXmlElement? math = MathElement;
-                if (math != null) {
+                OfficeXmlNode math = MathNode;
+                if (!math.IsNone) {
+                    _ownedParagraph?.MarkInlineEdit(math);
                     WordMath.SetText(math, value);
                     return;
                 }
@@ -87,37 +102,37 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal string GetText(int maxDepth) => MathElement != null
-            ? WordMath.GetText(MathElement, maxDepth)
+        internal string GetText(int maxDepth) => !MathNode.IsNone
+            ? WordMath.GetText(MathNode, maxDepth)
             : FieldParagraph?.Text ?? string.Empty;
 
-        internal string GetText(long maxCharacters, int maxDepth) => MathElement != null
-            ? WordMath.GetText(MathElement, maxCharacters, maxDepth)
+        internal string GetText(long maxCharacters, int maxDepth) => !MathNode.IsNone
+            ? WordMath.GetText(MathNode, maxCharacters, maxDepth)
             : FieldParagraph?.Text ?? string.Empty;
 
         /// <summary>Gets raw OMML when the equation is backed by DOCX math markup; otherwise <c>null</c>.</summary>
-        public string? Omml => MathElement?.OuterXml;
+        public string? Omml => MathNode.IsNone ? null : Encoding.UTF8.GetString(MathNode.OuterXml());
 
         /// <summary>Gets the raw EQ field instruction when the equation is field-backed; otherwise <c>null</c>.</summary>
         public string? FieldInstruction => FieldParagraph?.Field?.Field;
 
         /// <summary>Projects the equation to LaTeX. Field-backed equations fall back to their cached display text.</summary>
-        public string ToLatex() => MathElement != null ? WordMath.ToLatex(MathElement) : Text;
+        public string ToLatex() => !MathNode.IsNone ? WordMath.ToLatex(MathNode) : Text;
 
         /// <summary>Projects the equation to MathML. Field-backed equations use a safe <c>mtext</c> fallback.</summary>
         public string ToMathMl() => ToMathMl(long.MaxValue);
 
-        internal string ToMathMl(long maxCharacters) => MathElement != null
-            ? WordMath.ToMathMl(MathElement, maxCharacters)
+        internal string ToMathMl(long maxCharacters) => !MathNode.IsNone
+            ? WordMath.ToMathMl(MathNode, maxCharacters)
             : WordMath.ToMathMlText(Text, maxCharacters);
 
-        internal string ToMathMl(long maxCharacters, int maxDepth) => MathElement != null
-            ? WordMath.ToMathMl(MathElement, maxCharacters, maxDepth)
+        internal string ToMathMl(long maxCharacters, int maxDepth) => !MathNode.IsNone
+            ? WordMath.ToMathMl(MathNode, maxCharacters, maxDepth)
             : WordMath.ToMathMlText(Text, maxCharacters);
 
         /// <summary>Projects this equation into the reusable OfficeIMO math expression tree.</summary>
-        public OfficeMathExpression ToExpression() => MathElement != null
-            ? WordMath.ToExpression(MathElement)
+        public OfficeMathExpression ToExpression() => !MathNode.IsNone
+            ? WordMath.ToExpression(MathNode)
             : OfficeIMO.Drawing.OfficeMath.Text(Text);
 
         /// <summary>Renders this equation through the shared dependency-free math renderer.</summary>
@@ -126,29 +141,16 @@ namespace OfficeIMO.Word {
         /// <summary>Replaces this equation with an editable OMML representation of a shared expression.</summary>
         public WordEquation SetExpression(OfficeMathExpression expression) {
             ArgumentNullException.ThrowIfNull(expression);
-            var replacement = new DocumentFormat.OpenXml.Math.OfficeMath(WordMathMarkup.ToOmml(expression));
-            if (_officeMath != null) {
-                _officeMath.RemoveAllChildren();
-                foreach (OpenXmlElement child in replacement.ChildElements.ToList()) _officeMath.Append(child.CloneNode(true));
-                CopyCompatibilityMetadata(replacement, _officeMath);
-                return this;
-            }
-            if (_mathParagraph != null) {
-                OpenXmlElement[] existingEquations = _mathParagraph.ChildElements
-                    .Where(child => child.LocalName == "oMath")
-                    .ToArray();
-                if (existingEquations.Length > 0) {
-                    _mathParagraph.InsertBefore(replacement, existingEquations[0]);
-                    foreach (OpenXmlElement existing in existingEquations) existing.Remove();
-                } else {
-                    OpenXmlElement? paragraphProperties = _mathParagraph.ChildElements
-                        .FirstOrDefault(child => child.LocalName == "oMathParaPr");
-                    if (paragraphProperties != null) _mathParagraph.InsertAfter(replacement, paragraphProperties);
-                    else _mathParagraph.Append(replacement);
-                }
+            string omml = WordMathMarkup.ToOmml(expression);
+            OfficeXmlNode target = MathNode;
+            if (!target.IsNone) {
+                OfficeXmlNode authored = WordMathMarkup.ParseFragment(omml);
+                _ownedParagraph?.MarkInlineEdit(target);
+                WordMath.ReplaceWithExpression(target, authored);
                 return this;
             }
 
+            var replacement = new DocumentFormat.OpenXml.Math.OfficeMath(omml);
             OpenXmlElement? firstBacking = (OpenXmlElement?)_simpleField ?? _runs?.FirstOrDefault();
             OpenXmlCompositeElement insertionParent = ResolveReplacementParent(firstBacking);
             OpenXmlElement insertionAnchor = ResolveReplacementAnchor(insertionParent, firstBacking);
@@ -159,23 +161,6 @@ namespace OfficeIMO.Word {
             _simpleField = null;
             _runs = null;
             return this;
-        }
-
-        private static void CopyCompatibilityMetadata(OpenXmlElement source, OpenXmlElement target) {
-            foreach (KeyValuePair<string, string> declaration in source.NamespaceDeclarations) {
-                if (target.NamespaceDeclarations.Any(existing => existing.Key == declaration.Key)) {
-                    target.RemoveNamespaceDeclaration(declaration.Key);
-                }
-                target.AddNamespaceDeclaration(declaration.Key, declaration.Value);
-            }
-            string? sourceIgnorable = source.MCAttributes?.Ignorable?.Value;
-            if (string.IsNullOrWhiteSpace(sourceIgnorable)) return;
-            MarkupCompatibilityAttributes attributes = target.MCAttributes ?? new MarkupCompatibilityAttributes();
-            attributes.Ignorable = string.Join(" ",
-                ((attributes.Ignorable?.Value ?? string.Empty) + " " + sourceIgnorable)
-                    .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
-                    .Distinct(StringComparer.Ordinal));
-            target.MCAttributes = attributes;
         }
 
         private OpenXmlCompositeElement ResolveReplacementParent(OpenXmlElement? firstBacking) {
@@ -193,12 +178,17 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Projects OMML to a legacy Word EQ instruction, or returns the existing EQ instruction.</summary>
-        public string ToEquationFieldInstruction() => MathElement != null
-            ? WordMath.ToEquationFieldInstruction(MathElement)
+        public string ToEquationFieldInstruction() => !MathNode.IsNone
+            ? WordMath.ToEquationFieldInstruction(MathNode)
             : FieldInstruction ?? " EQ ";
 
         /// <summary>Removes the equation and its backing markup from the document.</summary>
         public void Remove() {
+            if (_ownedParagraph != null) {
+                _ownedParagraph.MarkInlineEdit(_ownedEquation);
+                _ownedEquation.Remove();
+                return;
+            }
             _officeMath?.Remove();
             _mathParagraph?.Remove();
             _simpleField?.Remove();
@@ -207,7 +197,34 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal OpenXmlElement? MathElement => (OpenXmlElement?)_officeMath ?? _mathParagraph;
+        private OfficeXmlNode MathNode => _ownedEquation.IsNone
+            ? OfficeXmlNode.FromSdk((OpenXmlElement?)_officeMath ?? _mathParagraph)
+            : _ownedEquation;
+
+        internal void TransformMathText(OfficeTextCase textCase, System.Globalization.CultureInfo? culture) {
+            OfficeXmlNode math = MathNode;
+            if (math.IsNone) return;
+            List<OfficeXmlNode> text = math.ContentDescendants(M, "t");
+            IReadOnlyList<string> transformed = OfficeTextCaseTransformer.ApplySegments(
+                text.Select(node => node.InnerText).ToArray(), textCase, culture);
+            _ownedParagraph?.MarkInlineEdit(math);
+            for (int index = 0; index < text.Count; index++) text[index].SetInnerText(transformed[index]);
+        }
+
+        internal static List<WordEquation> Collect(WordDocument document, IEnumerable<WordParagraph> paragraphs) {
+            var equations = new List<WordEquation>();
+            var seenParagraphs = new HashSet<OfficeXmlNode>();
+            foreach (WordParagraph paragraph in paragraphs) {
+                OfficeXmlNode node = paragraph.ParagraphNode;
+                if (node.Tree != null) {
+                    if (paragraph.Equation is { } equation) equations.Add(equation);
+                } else if (seenParagraphs.Add(node) && node.SdkElement is Paragraph legacyParagraph) {
+                    foreach (WordEquationOccurrence occurrence in GetOccurrences(document, legacyParagraph))
+                        equations.Add(occurrence.Equation);
+                }
+            }
+            return equations;
+        }
 
         internal static IReadOnlyList<WordEquationOccurrence> GetOccurrences(WordDocument document, Paragraph paragraph) {
             ArgumentNullException.ThrowIfNull(document);

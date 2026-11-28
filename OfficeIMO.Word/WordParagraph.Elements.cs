@@ -10,7 +10,7 @@ namespace OfficeIMO.Word {
     /// </summary>
     public partial class WordParagraph {
         /// <summary>The paragraph element.</summary>
-        private OfficeXmlNode ParagraphNode =>
+        internal OfficeXmlNode ParagraphNode =>
             OwnedModel != null ? new OfficeXmlNode(_ownedTree!, _ownedParagraphNode) : OfficeXmlNode.FromSdk(SdkParagraphElement);
 
         /// <summary>Whether the paragraph wraps a run.</summary>
@@ -82,6 +82,37 @@ namespace OfficeIMO.Word {
             }
             model.MarkChanged();
             return new OfficeXmlNode(tree, properties);
+        }
+
+        private OfficeXmlNode InlineRunNode => OwnedModel != null
+            ? new OfficeXmlNode(_ownedTree!, _ownedRunNode) : CurrentInlineRunNode;
+
+        /// <summary>Ensures the paragraph has a run where the current wrapper expects one.</summary>
+        private void EnsureInlineRun() {
+            if (OwnedModel is not { } model) {
+                VerifyRunNode();
+                return;
+            }
+            if (_ownedRunNode != NoNode) return;
+
+            WordOwnedEdits.PrepareBodyEdit(model);
+            OfficeXmlNode paragraph = new OfficeXmlNode(_ownedTree!, _ownedParagraphNode);
+            _ownedRunNode = InsertBeforeTerminalExtension(paragraph, paragraph.CreateElement(W, "r")).Node;
+            model.MarkChanged();
+        }
+
+        /// <summary>Marks a mutation of this paragraph's active owned part.</summary>
+        internal void MarkInlineEdit(OfficeXmlNode node) {
+            if (node.Tree != null && ReferenceEquals(node.Tree, _ownedTree) && OwnedModel is { } model) {
+                WordOwnedEdits.PrepareBodyEdit(model);
+                model.MarkChanged();
+            }
+        }
+
+        /// <summary>Appends content while keeping a terminal extension list last.</summary>
+        internal static OfficeXmlNode InsertBeforeTerminalExtension(OfficeXmlNode parent, OfficeXmlNode child) {
+            OfficeXmlNode last = parent.LastChild;
+            return parent.InsertBefore(child, last.LocalName == "extLst" ? last : OfficeXmlNode.None);
         }
     }
 }

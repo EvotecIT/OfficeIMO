@@ -10,6 +10,7 @@ public sealed class PdfListMarkerAnchorTests {
     [Fact]
     public void HyphenatedFirstListWordRetainsTheContinuationMinimumInAutomaticTables() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
@@ -55,6 +56,7 @@ public sealed class PdfListMarkerAnchorTests {
     [InlineData(true, false, 4)]
     public void NumberingLevelTabsRespectParagraphClearsAndFullOverrides(bool table, bool inline, int mode) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
@@ -111,6 +113,7 @@ public sealed class PdfListMarkerAnchorTests {
     public void TabSuffixUsesTheNextStopWhenTheMarkerOverrunsTheBodyIndent(
         WordListLevelAlignment alignment, bool table, bool inline, int defaultTabTwips, int explicitTabTwips, double expectedBodyOffset) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         document.Settings.DefaultTabStop = defaultTabTwips;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(12));
@@ -150,6 +153,7 @@ public sealed class PdfListMarkerAnchorTests {
     [InlineData(true, false)]
     public void OmittedNumberingJustificationRetainsLeftAlignment(bool table, bool inline) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
@@ -188,6 +192,7 @@ public sealed class PdfListMarkerAnchorTests {
     [InlineData(WordListLevelAlignment.Left, WordListLevelSuffix.Space, 12, 50)]
     public void SpaceAndNothingSuffixesFollowEachItemsActualMarkerWidth(WordListLevelAlignment alignment, WordListLevelSuffix suffix, int markerFontSize, int widthPercentage) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(9));
         WordListLevel level = list.Numbering.Levels[0];
@@ -231,6 +236,7 @@ public sealed class PdfListMarkerAnchorTests {
     [InlineData(true, 40)]
     public void ListMarkerTrackingUsesTheParagraphMarkInsteadOfDirectBodyRunFormatting(bool table, int markerSpacingTwips) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
@@ -269,6 +275,7 @@ public sealed class PdfListMarkerAnchorTests {
     [InlineData(WordListLevelAlignment.Center, 0)]
     public void TableListMarkersKeepTheirAnchorSeparateFromTheBodyIndent(WordListLevelAlignment alignment, int hangingTwips) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
@@ -311,6 +318,7 @@ public sealed class PdfListMarkerAnchorTests {
     [InlineData(WordListLevelAlignment.Center, 0, true)]
     public void BodyListMarkersAlignAtTheAuthoredHangingAnchor(WordListLevelAlignment alignment, int hangingTwips, bool inline) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];

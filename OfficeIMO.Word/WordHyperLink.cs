@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -245,7 +246,7 @@ namespace OfficeIMO.Word {
                 if (run != null) {
                     var text = run.ChildElements.OfType<Text>().FirstOrDefault();
                     if (text != null) {
-                        return WordParagraph.ReadVisibleText(text);
+                        return WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(text));
                     }
                 }
                 return "";

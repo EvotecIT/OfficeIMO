@@ -32,6 +32,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void DirectListLevelOutranksLinkedLevelWhenNumberIdIsInherited() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         for (int level = 0; level <= 3; level++) {
             list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
@@ -54,6 +55,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void OmittedNumberingSuffixUsesTabSemantics() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D);
@@ -97,6 +99,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void PdfHeaderNestedTextBoxMarkerStylesFollowFlattenedTextOrder() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList nestedList = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"), global::OfficeIMO.OfficeLength.Points(18));
         nestedList.Numbering.Levels[0].OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>()?.Append(new Bold());
         WordList laterList = document.AddCustomBulletList('◆', "Arial", OfficeColor.Parse("0000FF"), global::OfficeIMO.OfficeLength.Points(10));
@@ -184,6 +187,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [InlineData(WordListLevelSuffix.Space, "* HeaderSuffix")]
     public void PdfHeaderListMarkerHonorsNumberingSuffix(WordListLevelSuffix suffix, string expected) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         _ = document.PageSetup.Header;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         Level level = list.Numbering.Levels[0].OpenXmlLevel();
@@ -200,6 +204,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void PdfHeaderListMarkerPreservesMarkerSpecificFormatting() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"), global::OfficeIMO.OfficeLength.Points(18));
         list.Numbering.Levels[0].OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>()?.Append(new Bold());
         WordParagraph header = document.PageSetup.Header.AddParagraph("HeaderStyledMarker");
@@ -245,6 +250,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [InlineData(WordListLevelAlignment.Center)]
     public void PdfHeaderNumberingHonorsLevelJustification(WordListLevelAlignment alignment) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         _ = document.PageSetup.Header;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(9));
@@ -296,6 +302,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void PdfHeaderTextBoxPreservesInnerMarkerStyle() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"), global::OfficeIMO.OfficeLength.Points(18));
         list.Numbering.Levels[0].OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>()?.Append(new Bold());
         WordParagraph host = document.PageSetup.Header.AddParagraph("Before ");
@@ -337,6 +344,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [InlineData(WordListLevelAlignment.Center)]
     public void TextBoxNumberingHonorsLevelJustificationInPdf(WordListLevelAlignment alignment) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(9));
         WordListLevel level = list.Numbering.Levels[0];
@@ -529,6 +537,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [InlineData(WordListLevelSuffix.Tab, 10D, 15D)]
     public void PdfTableCellListMarkerHonorsNumberingSuffix(WordListLevelSuffix suffix, double minimumGap, double maximumGap) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         Level level = list.Numbering.Levels[0].OpenXmlLevel();
         level.GetFirstChild<LevelSuffix>()?.Remove();

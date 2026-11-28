@@ -1,7 +1,6 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using System.Globalization;
-using M = DocumentFormat.OpenXml.Math;
 
 namespace OfficeIMO.Word {
     // Offers methods to modify run properties.
@@ -183,10 +182,7 @@ namespace OfficeIMO.Word {
         public WordParagraph TransformTextCase(OfficeIMO.Drawing.OfficeTextCase textCase, CultureInfo? culture = null) {
             WordEquation? equation = Equation;
             if (equation?.Representation == WordEquationRepresentation.Omml) {
-                M.Text[] textNodes = equation.MathElement?.Descendants<M.Text>().ToArray() ?? Array.Empty<M.Text>();
-                IReadOnlyList<string> transformed = OfficeIMO.Drawing.OfficeTextCaseTransformer.ApplySegments(
-                    textNodes.Select(node => node.Text ?? string.Empty).ToArray(), textCase, culture);
-                for (int index = 0; index < textNodes.Length; index++) textNodes[index].Text = transformed[index];
+                equation.TransformMathText(textCase, culture);
                 return this;
             }
 

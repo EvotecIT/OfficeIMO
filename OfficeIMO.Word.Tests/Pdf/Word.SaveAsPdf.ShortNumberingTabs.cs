@@ -23,6 +23,7 @@ public sealed class PdfShortNumberingTabTests {
     public void ShortNumberingTabsKeepFirstLineIndependentOfContinuationIndent(
         WordCompatibilityMode mode, bool ignoreIndent, bool table, bool inline, bool authored, double firstLineAdvance) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         document.CompatibilitySettings.CompatibilityMode = mode;
         document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = ignoreIndent;
         WordList list = document.AddCustomList();
@@ -52,6 +53,7 @@ public sealed class PdfShortNumberingTabTests {
     public void PlainRunningListsUseParagraphNumberingTabsAndMarkerTypography(
         bool footer, WordCompatibilityMode mode, bool authored, double firstLineAdvance) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         document.CompatibilitySettings.CompatibilityMode = mode;
         document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = true;
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
@@ -84,6 +86,7 @@ public sealed class PdfShortNumberingTabTests {
     [InlineData(true)]
     public void NumberedRunningStoriesKeepBoundedExportWhenPageOverridesConsumeTheirTextFrame(bool footer) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordList list = story.AddList(WordListStyle.Custom);
         ConfigureShortNumbering(list, true);
@@ -113,6 +116,7 @@ public sealed class PdfShortNumberingTabTests {
     public void AlignedNumberingAnchorsIncludeTheSpaceSuffixAndRetainItsText(
         string scope, WordListLevelAlignment alignment, WordListLevelSuffix suffix) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = scope == "header" ? document.PageSetup.Header.AddList(WordListStyle.Custom) : document.AddCustomList();
         ConfigureShortNumbering(list, false);
         WordListLevel level = list.Numbering.Levels[0];

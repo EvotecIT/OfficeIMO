@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using System.Text;
 
@@ -29,8 +30,8 @@ public partial class WordParagraph {
             }
             images = projectedImages;
         }
-        AppendVisibleText(new StringBuilder(), contentRun, observeElement: (element, offset) => {
-            if (images.TryGetValue(element, out WordImage? image)) result.Add((offset, image));
+        AppendVisibleText(new StringBuilder(), OfficeXmlNode.FromSdk(contentRun), observeElement: (element, offset) => {
+            if (element.SdkElement is OpenXmlElement xml && images.TryGetValue(xml, out WordImage? image)) result.Add((offset, image));
         });
         return result;
     }

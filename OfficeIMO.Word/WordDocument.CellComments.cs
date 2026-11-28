@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.OpenXml.Internal;
 using System.Xml;
 using DocumentFormat.OpenXml.Office2013.Word;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -34,7 +35,7 @@ public partial class WordDocument {
         Comments? existing = main.WordprocessingCommentsPart?.Comments;
         CommentsEx? existingEx = main.WordprocessingCommentsExPart?.CommentsEx;
         long maximumId = 0;
-        WordCommentIdentityPlan identities = WordCommentIdentityPlan.Prepare(existing, existingEx, cancellationToken);
+        WordCommentIdentityPlan identities = WordCommentIdentityPlan.Prepare(OfficeXmlNode.FromSdk(existing), OfficeXmlNode.FromSdk(existingEx), cancellationToken);
         uint maximumParagraphId = identities.LastParagraphIdentifier;
         foreach (Comment comment in existing?.Elements<Comment>() ?? Enumerable.Empty<Comment>()) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -60,10 +61,10 @@ public partial class WordDocument {
         cancellationToken.ThrowIfCancellationRequested();
         Comments destination = WordComment.GetCommentsPart(this);
         CommentsEx destinationEx = WordComment.GetCommentsExPart(this);
-        identities.Apply(destinationEx);
+        identities.Apply(OfficeXmlNode.FromSdk(destinationEx));
         for (int index = 0; index < prepared.Count; index++) {
             var item = prepared[index];
-            item.Comment.AppendTo(destination, destinationEx);
+            item.Comment.AppendTo(OfficeXmlNode.FromSdk(destination), OfficeXmlNode.FromSdk(destinationEx));
             definitions[index].Cell.ParentTable.InsertComment(item.Comment, item.First, item.Last, item.Last);
         }
         destination.Save();

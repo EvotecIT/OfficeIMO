@@ -112,6 +112,7 @@ public sealed class WordPdfRunSpacingReviewTests {
 
     private static Letter[] RenderList(string route, int scale, int spacing, int? markerScale = null, int? markerSpacing = null, bool fullOverride = false) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddList(WordListStyle.Numbered);
         WordListLevel level = list.Numbering.Levels[0];
         level.StartNumberingValue = 12;

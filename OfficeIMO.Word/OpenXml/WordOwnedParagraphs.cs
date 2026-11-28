@@ -125,7 +125,11 @@ internal static class WordOwnedParagraphs {
             int nested = NoNode;
             int namespaceId = tree.NamespaceOf(current);
             string name = tree.LocalNameOf(current);
-            if (namespaceId == OfficeXmlNamespaces.Math && name is "oMath" or "oMathPara") return false;
+            if (namespaceId == OfficeXmlNamespaces.Math && name is "oMath" or "oMathPara")
+                list.Add(WordParagraph.CreateOwnedEquation(document, tree, paragraph, current));
+            if (namespaceId == OfficeXmlNamespaces.MarkupCompatibility && name == "AlternateContent") {
+                nested = WordAlternateContentResolver.SelectBranch(new OfficeXmlNode(tree, current)).FirstChild.Node;
+            }
             if (namespaceId == W) {
                 switch (name) {
                     case "r":
@@ -154,6 +158,8 @@ internal static class WordOwnedParagraphs {
             }
             nested = NoNode;
             for (int ancestor = current; ancestor != element; ancestor = tree.ParentOf(ancestor)) {
+                if (tree.NamespaceOf(ancestor) == OfficeXmlNamespaces.MarkupCompatibility &&
+                    tree.LocalNameOf(ancestor) is "Choice" or "Fallback") continue;
                 nested = NextElement(tree, tree.NextSiblingOf(ancestor));
                 if (nested != NoNode) break;
             }

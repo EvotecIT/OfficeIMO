@@ -77,21 +77,45 @@ namespace OfficeIMO.Word {
 
         // ---- Text --------------------------------------------------------------------------------------------------
 
+        private OfficeXmlNode _ownedEquation;
+        private OfficeXmlNode _ownedVisibleRun;
+
+        internal static WordParagraph CreateOwnedEquation(WordDocument document, OfficeXmlTree tree, int paragraph, int equation) {
+            WordParagraph view = CreateOwned(document, tree, paragraph);
+            view._ownedEquation = new OfficeXmlNode(tree, equation);
+            return view;
+        }
+
         private bool TryGetOwnedText(out string text) {
             text = string.Empty;
             if (OwnedModel == null) return false;
+            if (!_ownedEquation.IsNone) {
+                text = WordMath.GetText(_ownedEquation);
+                return true;
+            }
+            if (!_ownedVisibleRun.IsNone) {
+                text = ReadVisibleText(_ownedVisibleRun);
+                return true;
+            }
             // A paragraph without a run (an empty paragraph or a bookmark) has no text, as on the SDK path.
             if (_ownedRunNode == NoNode) {
                 if (_ownedFieldProjection) text = _authoredField!.Text;
                 return true;
             }
-            return WordOwnedText.TryRead(_ownedTree!, _ownedRunNode, out text);
+            if (!WordOwnedText.TryRead(_ownedTree!, _ownedRunNode, out text))
+                text = ReadVisibleText(new OfficeXmlNode(_ownedTree!, _ownedRunNode));
+            return true;
         }
 
         private bool TrySetOwnedText(string? value) {
             if (_ownedFieldProjection) return false;
             WordPackageModel? model = OwnedModel;
             if (model == null) return false;
+            if (!_ownedEquation.IsNone) {
+                MarkInlineEdit(_ownedEquation);
+                WordMath.SetText(_ownedEquation, value);
+                return true;
+            }
             OfficeXmlTree tree = _ownedTree!;
             if (_ownedRunNode != NoNode && !WordOwnedText.CanWrite(tree, _ownedRunNode)) return false;
             WordOwnedEdits.PrepareBodyEdit(model);
@@ -104,7 +128,7 @@ namespace OfficeIMO.Word {
         private int EnsureOwnedRun(OfficeXmlTree tree) {
             if (_ownedRunNode == NoNode) {
                 int run = tree.CreateElement(W, "r");
-                tree.Append(_ownedParagraphNode, run);
+                InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
                 _ownedRunNode = run;
             }
             return _ownedRunNode;
@@ -119,7 +143,7 @@ namespace OfficeIMO.Word {
             if (text.IndexOf('\n') < 0) {
                 int run = tree.CreateElement(W, "r");
                 WordOwnedText.Write(tree, run, text);
-                tree.Append(_ownedParagraphNode, run);
+                InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
                 model.MarkChanged();
                 return CreateOwned(_document, tree, _ownedParagraphNode, run);
             }
@@ -130,13 +154,13 @@ namespace OfficeIMO.Word {
                 if (index > 0) {
                     int breakRun = tree.CreateElement(W, "r");
                     tree.Append(breakRun, tree.CreateElement(W, "br"));
-                    tree.Append(_ownedParagraphNode, breakRun);
+                    InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, breakRun));
                     last = CreateOwned(_document, tree, _ownedParagraphNode, breakRun);
                 }
                 if (lines[index].Length > 0) {
                     int run = tree.CreateElement(W, "r");
                     WordOwnedText.Write(tree, run, lines[index]);
-                    tree.Append(_ownedParagraphNode, run);
+                    InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
                     last = CreateOwned(_document, tree, _ownedParagraphNode, run);
                 }
             }

@@ -184,6 +184,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void PdfTextBoxMarkersUseLevelFormatting() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"));
         list.Numbering.Levels[0].OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>()!
             .Append(new Bold(), new FontSize { Val = "36" });
@@ -284,6 +285,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void PdfTableMarkersUseLevelFormatting() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"));
         WordListLevel level = list.Numbering.Levels[0];
         level.OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>()!.Append(new Bold(), new FontSize { Val = "36" });
@@ -349,6 +351,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void FullLevelOverrideDoesNotInheritOmittedAbstractProperties() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('\uf0b7', "Symbol", OfficeColor.Parse("FF0000"));
         WordParagraph item = list.AddItem("Override replacement");
         Level abstractLevel = list.Numbering.Levels[0].OpenXmlLevel();
@@ -447,6 +450,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void NumberingLevelLinkedStyleNeedsNoStyleNumberingProperties() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510OnlyLevelLinked" });
@@ -511,6 +515,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void StyleLinkedNumberingLevelOverridesStyleNumPrLevel() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));

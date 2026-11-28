@@ -71,7 +71,7 @@ namespace OfficeIMO.Word {
             alignment ??= WordTabAlignment.Left;
             leader ??= WordTabLeader.None;
             var wordTab = new WordTabStop(this);
-            wordTab.AddTab(position, alignment.Value.ToOpenXml(), leader.Value.ToOpenXml());
+            wordTab.AddTab(position, alignment.Value, leader.Value);
             return wordTab;
         }
 
@@ -79,10 +79,7 @@ namespace OfficeIMO.Word {
         /// Adds a Tab to a paragraph
         /// </summary>
         /// <returns>The paragraph this is called on.</returns>
-        public WordParagraph AddTab() {
-            var wordParagraph = WordTabChar.AddTab(this._document, this);
-            return wordParagraph;
-        }
+        public WordParagraph AddTab() => AppendInlineRun("tab", type: null, inheritParent: false);
 
         /// <summary>
         /// Add a list after this paragraph.

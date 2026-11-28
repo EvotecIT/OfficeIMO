@@ -488,19 +488,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all equations within the section.
         /// </summary>
-        public List<WordEquation> Equations {
-            get {
-                var list = new List<WordEquation>();
-                foreach (Paragraph paragraph in Paragraphs
-                    .Select(wordParagraph => wordParagraph._paragraph)
-                    .Distinct()) {
-                    list.AddRange(WordEquation
-                        .GetOccurrences(_document, paragraph)
-                        .Select(occurrence => occurrence.Equation));
-                }
-                return list;
-            }
-        }
+        public List<WordEquation> Equations => WordEquation.Collect(_document, Paragraphs);
 
         /// <summary>
         /// Gets all structured document tags within the section.

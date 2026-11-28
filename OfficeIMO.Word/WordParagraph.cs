@@ -1,3 +1,6 @@
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Drawing;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -23,6 +26,55 @@ namespace OfficeIMO.Word {
     /// Represents a paragraph within a Word document.
     /// </summary>
     public partial class WordParagraph : WordElement {
+        private OfficeXmlNode CurrentInlineRunNode => OfficeXmlNode.FromSdk(_run);
+
+        private OfficeXmlNode FindInlineBreak(OfficeXmlNode run) {
+            if (run.Tree == null && _visibleRunSourceChildren != null) {
+                foreach (var child in _visibleRunSourceChildren) {
+                    OfficeXmlNode node = OfficeXmlNode.FromSdk(child);
+                    if (node.Is(W, "br")) return node;
+                }
+                return default;
+            }
+            return run.Child(W, "br");
+        }
+
+        private WordParagraph WrapInlineRun(OfficeXmlNode paragraph, OfficeXmlNode run, bool inheritParent) =>
+            paragraph.Tree is { } tree
+                ? CreateOwned(_document, tree, paragraph.Node, run.Node)
+                : new WordParagraph(_document, (Paragraph)paragraph.SdkElement!, (Run)run.SdkElement!,
+                    inheritParent ? Parent : null);
+
+        internal static bool IsStoryParagraph(OfficeXmlNode node) {
+            if (!node.Is(W, "p")) return false;
+            if (node.IsSdk) return node.SdkElement is Paragraph;
+            OfficeXmlNode parent = node.Parent;
+            while (parent.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility &&
+                parent.LocalName is "Choice" or "Fallback" or "AlternateContent") parent = parent.Parent;
+            return parent.NamespaceId == W &&
+                parent.LocalName is "body" or "hdr" or "ftr" or "tc" or "txbxContent" or "footnote" or "endnote" or "comment" or
+                    "sdtContent" or "customXml";
+        }
+
+        internal static WordParagraph Wrap(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode run = default) =>
+            paragraph.Tree is { } tree
+                ? CreateOwned(document, tree, paragraph.Node, run.IsNone ? OfficeXmlTree.NoNode : run.Node)
+                : run.IsNone
+                    ? new WordParagraph(document, (Paragraph)paragraph.SdkElement!)
+                    : new WordParagraph(document, (Paragraph)paragraph.SdkElement!, (Run)run.SdkElement!);
+
+        private WordEquation WrapInlineEquation(OfficeXmlNode paragraph, OfficeXmlNode equation) {
+            if (paragraph.Tree is { } tree) {
+                WordParagraph view = CreateOwnedEquation(_document, tree, paragraph.Node, equation.Node);
+                return new WordEquation(view, equation);
+            }
+
+            return equation.SdkElement is OfficeMath math
+                ? new WordEquation(_document, (Paragraph)paragraph.SdkElement!, math)
+                : new WordEquation(_document, (Paragraph)paragraph.SdkElement!,
+                    (DocumentFormat.OpenXml.Math.Paragraph)equation.SdkElement!);
+        }
+
         internal WordDocument _document = null!;
         private Paragraph? _paragraphValue;
 
@@ -55,6 +107,10 @@ namespace OfficeIMO.Word {
         }
 
         internal void RefreshParent() {
+            if (TryResolveOwnedBodyParent(out WordSection? section)) {
+                Parent = section;
+                return;
+            }
             if (_document != null && _paragraph != null) {
                 _parentElement = ResolveParent(_document, _paragraph);
             } else {
@@ -204,21 +260,21 @@ namespace OfficeIMO.Word {
             }
             set {
                 if (!value.HasValue) {
-                    _paragraphProperties?.GetFirstChild<NumberingProperties>()?.GetFirstChild<NumberingLevelReference>()?.Remove();
+                    OfficeXmlNode level = ParagraphPropertiesNode.Child(W, "numPr").Child(W, "ilvl");
+                    if (!level.IsNone) {
+                        level.Remove();
+                        MarkInlineEdit(level);
+                    }
                     return;
                 }
+                if (!WordListNumberingResolver.TryResolve(this, out WordListNumberingResolver.ResolvedNumbering numbering)) return;
 
-                if (!WordListNumberingResolver.TryResolve(this, out WordListNumberingResolver.ResolvedNumbering numbering)) {
-                    return;
-                }
-
-                _paragraph.ParagraphProperties ??= new ParagraphProperties();
-                _paragraph.ParagraphProperties.NumberingProperties ??= new NumberingProperties();
-                NumberingProperties direct = _paragraph.ParagraphProperties.NumberingProperties;
-                direct.NumberingLevelReference ??= new NumberingLevelReference();
-                direct.NumberingLevelReference.Val = value.Value;
-                direct.NumberingId ??= new NumberingId();
-                direct.NumberingId.Val = numbering.NumberId;
+                OfficeXmlNode properties = EditParagraphProperties().GetOrAddChild(W, "numPr", WPPrView.Order);
+                properties.GetOrPrependChild(W, "ilvl").SetAttribute(W, "val",
+                    value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                OfficeXmlNode id = properties.Child(W, "numId");
+                if (id.IsNone) id = InsertBeforeTerminalExtension(properties, properties.CreateElement(W, "numId"));
+                id.SetAttribute(W, "val", numbering.NumberId.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
         }
 

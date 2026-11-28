@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using System.Text;
@@ -16,7 +17,7 @@ public partial class WordParagraph {
     }
 
     /// <summary>Reads visible XML text with a selected separator only at actual page and column break positions.</summary>
-    internal static string ReadVisibleText(OpenXmlElement element, char nonTextBreakReplacement) {
+    internal static string ReadVisibleText(OfficeXmlNode element, char nonTextBreakReplacement) {
         var text = new StringBuilder();
         var breaks = new Dictionary<int, WordBreakType>();
         AppendVisibleText(text, element, breaks);
@@ -38,7 +39,7 @@ public partial class WordParagraph {
         element ??= (OpenXmlElement?)_stdRun ?? _officeMath ?? (OpenXmlElement?)_mathParagraph;
         if (element == null || !ContainsNonTextWrappingBreak(element)) return null;
         var breaks = new Dictionary<int, WordBreakType>();
-        AppendVisibleText(new StringBuilder(), element, breaks);
+        AppendVisibleText(new StringBuilder(), OfficeXmlNode.FromSdk(element), breaks);
         return breaks.Count == 0 ? null : breaks;
     }
 

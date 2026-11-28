@@ -1,68 +1,43 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
-    /// <summary>
-    /// Represents a break in the text.
-    /// Be it page break, soft break, column or text wrapping
-    /// </summary>
+    /// <summary>Represents a page, column or text-wrapping break.</summary>
     public class WordBreak : WordElement {
-        private WordDocument _document;
-        private readonly Paragraph _paragraph;
-        private readonly Run _run;
-        private readonly Break? _selectedBreak;
+        private const int W = OfficeXmlNamespaces.WordprocessingML;
+        private readonly WordParagraph _owner;
+        private readonly OfficeXmlNode _run;
+        private readonly OfficeXmlNode _break;
 
-        /// <summary>
-        /// Get type of Break in given paragraph
-        /// </summary>
-        public WordBreakType? BreakType {
-            get {
-                if (_run != null) {
-                    var brake = _selectedBreak ?? _run.ChildElements.OfType<Break>().FirstOrDefault();
-                    if (brake == null) {
-                        return null;
-                    }
-
-                    return brake.Type?.Value.ToOfficeEnum();
-                }
-
-                return null;
-            }
+        internal WordBreak(WordParagraph owner, OfficeXmlNode run, OfficeXmlNode selectedBreak) {
+            _owner = owner;
+            _run = run;
+            _break = selectedBreak;
         }
 
-        /// <summary>
-        /// Create new instance of WordBreak
-        /// </summary>
-        /// <param name="document"></param>
-        /// <param name="paragraph"></param>
-        /// <param name="run"></param>
-        /// <param name="selectedBreak">The visible break in the source run, when field projection is active.</param>
-        internal WordBreak(WordDocument document, Paragraph paragraph, Run run, Break? selectedBreak = null) {
-            this._document = document;
-            this._paragraph = paragraph;
-            this._run = run;
-            _selectedBreak = selectedBreak;
-        }
+        /// <summary>Gets the explicitly authored break type.</summary>
+        public WordBreakType? BreakType => _break.Attribute(W, "type") switch {
+            null => null,
+            "page" => WordBreakType.Page,
+            "column" => WordBreakType.Column,
+            "textWrapping" => WordBreakType.TextWrapping,
+            string token => throw new FormatException($"Invalid Word break type '{token}'.")
+        };
 
-        /// <summary>
-        /// Remove the break from WordDocument. By default it removes break without removing paragraph.
-        /// If you want paragraph removed please use IncludingParagraph bool.
-        /// Please remember a paragraph can hold multiple other elements.
-        /// </summary>
-        /// <param name="includingParagraph"></param>
+        /// <summary>Removes the break and, when requested, the containing paragraph.</summary>
+        /// <param name="includingParagraph">Whether to remove the containing paragraph.</param>
         public void Remove(bool includingParagraph = false) {
+            _owner.MarkInlineEdit(_run);
+            OfficeXmlNode paragraph = _owner.ParagraphNode;
             if (includingParagraph) {
-                this._paragraph.Remove();
+                paragraph.Remove();
+            } else if (!_run.FirstChild.IsNone && _run.FirstChild == _run.LastChild) {
+                _run.Remove();
+                if (paragraph.Child(W, "r").IsNone && paragraph.Child(W, "hyperlink").IsNone &&
+                    paragraph.FirstChild == paragraph.LastChild)
+                    paragraph.Remove();
             } else {
-                if (_run.ChildElements.Count == 1) {
-                    this._run.Remove();
-                    if (!_paragraph.ChildElements.OfType<Run>().Any() &&
-                        _paragraph.ChildElements.OfType<Hyperlink>().Any() == false &&
-                        _paragraph.ChildElements.Count <= 1) {
-                        _paragraph.Remove();
-                    }
-                } else {
-                    (_selectedBreak ?? this._run.ChildElements.OfType<Break>().FirstOrDefault())?.Remove();
-                }
+                _break.Remove();
             }
         }
     }

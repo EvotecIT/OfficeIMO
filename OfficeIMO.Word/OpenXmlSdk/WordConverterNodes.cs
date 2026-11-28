@@ -250,7 +250,6 @@ internal static class WordConverterNodes {
         Wrap(WordStyleCatalog.For(document).DocumentDefaults);
 
     /// <summary>The <c>w:tabs</c> of the paragraph's numbering level, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode LevelTabStopsNode(this WordDocumentTraversal.ListInfo info) => Wrap(info.LevelTabStops);
 
     /// <summary>The element the field was read from.</summary>
     internal static OfficeXmlNode SourceNode(this WordFieldInventory.FieldInfoCandidate field) => Wrap(field.SourceElement);
@@ -281,15 +280,8 @@ internal static class WordConverterNodes {
             ? Wrap(WordAlternateContentResolver.SelectBranch(alternate))
             : default;
 
-    /// <summary>The element's visible text, as <see cref="WordParagraph.ReadVisibleText(OpenXmlElement)"/>.</summary>
-    internal static string VisibleText(this OfficeXmlNode element) => WordParagraph.ReadVisibleText((OpenXmlElement)element.SdkElement!);
-
-    /// <summary>The element's visible text with non-text breaks replaced, as <c>WordParagraph.ReadVisibleText</c>.</summary>
-    internal static string VisibleText(this OfficeXmlNode element, char nonTextBreakReplacement) =>
-        WordParagraph.ReadVisibleText((OpenXmlElement)element.SdkElement!, nonTextBreakReplacement);
-
     /// <summary>The text of the Office Math below <paramref name="element"/>.</summary>
-    internal static string MathText(OfficeXmlNode element) => WordMath.GetText((OpenXmlElement)element.SdkElement!);
+    internal static string MathText(OfficeXmlNode element) => WordMath.GetText(element);
 
     // ---- Model views over nodes -----------------------------------------------------------------------------------
 
@@ -389,12 +381,8 @@ internal static class WordConverterNodes {
     /// A tab stop of <paramref name="paragraph"/> over a detached copy of a <c>w:tab</c>. An alignment or leader token
     /// the schema doesn't define is left out of the copy, so it reads as missing.
     /// </summary>
-    internal static WordTabStop DetachedTabStop(WordParagraph paragraph, OfficeXmlNode tabStop) {
-        var copy = (W.TabStop)((W.TabStop)tabStop.SdkElement!).CloneNode(true);
-        if (copy.Val is { HasValue: false }) copy.Val = null;
-        if (copy.Leader is { HasValue: false }) copy.Leader = null;
-        return new WordTabStop(paragraph, copy);
-    }
+    internal static WordTabStop DetachedTabStop(WordParagraph paragraph, OfficeXmlNode tabStop) =>
+        WordTabStop.FromDetachedCopy(paragraph, tabStop);
 
     // ---- Detached elements ----------------------------------------------------------------------------------------
 
@@ -416,16 +404,6 @@ internal static class WordConverterNodes {
         return copy;
     }
 
-    /// <summary>Lets detached paragraph copies resolve the list information of the paragraphs they were copied from.</summary>
-    internal static IDisposable UseListParagraphAliases(WordDocument document, IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode> copiesToSources) {
-        var aliases = new Dictionary<W.Paragraph, W.Paragraph>(copiesToSources.Count);
-        foreach (KeyValuePair<OfficeXmlNode, OfficeXmlNode> alias in copiesToSources) {
-            // Paragraphs the model can't wrap have no list information to resolve.
-            if (alias.Key.SdkElement is W.Paragraph copy && alias.Value.SdkElement is W.Paragraph source) aliases[copy] = source;
-        }
-        return WordDocumentTraversal.UseListParagraphAliases(document, aliases);
-    }
-
     /// <summary>
     /// Lets the detached copy <paramref name="root"/> resolve its relationships against the part that holds
     /// <paramref name="source"/>.
@@ -438,15 +416,15 @@ internal static class WordConverterNodes {
 
     /// <summary>The complex-field visibility at the start of <paramref name="paragraph"/>.</summary>
     internal static WordComplexFieldRunVisibility FieldVisibilityForParagraph(OfficeXmlNode paragraph) =>
-        WordComplexFieldRunVisibility.ForParagraph((W.Paragraph)paragraph.SdkElement!);
+        WordComplexFieldRunVisibility.ForParagraph(paragraph);
 
     /// <summary>Whether no enclosing field hides <paramref name="element"/>.</summary>
     internal static bool IsFieldVisibleBefore(OfficeXmlNode element) =>
-        WordComplexFieldRunVisibility.IsVisibleBefore((OpenXmlElement)element.SdkElement!);
+        WordComplexFieldRunVisibility.IsVisibleBefore(element);
 
     /// <summary>The <c>w:fldChar</c> that began the innermost open field, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode BeginMarkerNode(this WordComplexFieldRunVisibility visibility) =>
-        Wrap(visibility.CurrentState?.BeginMarker);
+        visibility.CurrentState?.BeginMarker ?? default;
 
     /// <summary>
     /// The visible form of <paramref name="run"/>: the run itself, a projection holding only its visible children, or
@@ -454,23 +432,16 @@ internal static class WordConverterNodes {
     /// </summary>
     internal static OfficeXmlNode GetVisibleRunNode(this WordComplexFieldRunVisibility visibility, OfficeXmlNode run,
         out IReadOnlyList<OfficeXmlNode>? visibleSourceChildren) {
-        W.Run? visible = visibility.GetVisibleRun((W.Run)run.SdkElement!, out IReadOnlyList<OpenXmlElement>? children);
-        visibleSourceChildren = children == null ? null : ToNodes(children);
-        return Wrap(visible);
+        return visibility.GetVisibleRun(run, out visibleSourceChildren);
     }
 
-    /// <summary>Advances the field state past the <c>w:r</c> <paramref name="run"/>, observing its field characters.</summary>
+    /// <summary>Advances the field state past the run, observing its field characters.</summary>
     internal static void ObserveRun(this WordComplexFieldRunVisibility visibility, OfficeXmlNode run) =>
-        visibility.GetVisibleRun((W.Run)run.SdkElement!);
+        visibility.GetVisibleRun(run);
 
-    /// <summary>Advances the field state over the runs below <paramref name="container"/>.</summary>
-    internal static void ObserveDescendantRuns(this WordComplexFieldRunVisibility visibility, OfficeXmlNode container) =>
-        visibility.ObserveDescendantRuns((OpenXmlElement)container.SdkElement!);
-
-    /// <summary>Carries the source paragraph's field state onto the two fragments split at <paramref name="boundary"/>.</summary>
+    /// <summary>Carries the source paragraph's field state onto the fragments split at the boundary.</summary>
     internal static void PreserveFragmentContext(OfficeXmlNode source, OfficeXmlNode before, OfficeXmlNode after, OfficeXmlNode boundary) =>
-        WordComplexFieldRunVisibility.PreserveFragmentContext((W.Paragraph)source.SdkElement!, (W.Paragraph)before.SdkElement!,
-            (W.Paragraph)after.SdkElement!, (OpenXmlElement)boundary.SdkElement!);
+        WordComplexFieldRunVisibility.PreserveFragmentContext(source, before, after, boundary);
 
     // ---- Equations and content controls ---------------------------------------------------------------------------
 
@@ -1006,7 +977,7 @@ internal static class WordConverterNodes {
 
     /// <summary>The EQ field instruction for an Office Math element, as <see cref="WordMath.ToEquationFieldInstruction"/>.</summary>
     internal static string MathEquationFieldInstruction(OfficeXmlNode element) =>
-        WordMath.ToEquationFieldInstruction((OpenXmlElement)element.SdkElement!);
+        WordMath.ToEquationFieldInstruction(element);
 
     /// <summary>The footnote the <c>w:footnoteReference</c> <paramref name="footnoteReference"/> in this run names.</summary>
     internal static WordFootNote FootNoteView(this WordParagraph run, OfficeXmlNode footnoteReference) =>
@@ -1018,7 +989,7 @@ internal static class WordConverterNodes {
 
     /// <summary>A comment holding the detached <c>w:p</c> elements <paramref name="paragraphs"/>, as <c>WordComment.Create</c> adds it.</summary>
     internal static WordComment CreateComment(WordDocument document, string author, string initials, IReadOnlyList<OfficeXmlNode> paragraphs) =>
-        WordComment.Create(document, author, initials, paragraphs.Select(paragraph => (W.Paragraph)paragraph.SdkElement!).ToList());
+        WordComment.Create(document, author, initials, paragraphs);
 
     /// <summary>A <c>w:shd</c> pattern color resolved against the document theme, as RGB hex, or null.</summary>
     internal static string? ResolveShadingForegroundColorHex(OfficeXmlNode shading, WordDocument document) =>

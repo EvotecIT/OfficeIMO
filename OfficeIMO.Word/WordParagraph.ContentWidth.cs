@@ -46,7 +46,7 @@ namespace OfficeIMO.Word {
                     throw new InvalidOperationException("The shared header/footer belongs to sections with different content widths. Use explicit drawing dimensions.");
                 }
             } else {
-                WordSection? section = FindBodySection(_document, _paragraph);
+                WordSection? section = GetBodySection();
                 if (section == null) {
                     throw new InvalidOperationException("The paragraph has no supported owning section geometry. Use explicit drawing dimensions.");
                 }

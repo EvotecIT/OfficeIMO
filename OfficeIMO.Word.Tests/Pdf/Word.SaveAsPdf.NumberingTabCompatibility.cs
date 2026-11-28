@@ -20,6 +20,7 @@ public sealed class PdfNumberingTabCompatibilityTests {
     public void NumberingTabsRespectLegacyCompatibilityWithoutMovingContinuationIndent(
         WordCompatibilityMode mode, bool ignoreIndent, bool table, bool inline, double bodyOffset) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         document.CompatibilitySettings.CompatibilityMode = mode;
         document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = ignoreIndent;
         WordList list = document.AddCustomList();

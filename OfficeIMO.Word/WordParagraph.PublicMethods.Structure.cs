@@ -17,14 +17,14 @@ namespace OfficeIMO.Word {
         /// <param name="breakType">Optional argument to add a specific type of break.</param>
         /// <returns>The new WordParagraph that this method creates.</returns>
         public WordParagraph AddBreak(WordBreakType? breakType = null) {
-            Run run;
-            if (breakType != null) {
-                run = new Run(new Break() { Type = breakType.Value.ToOpenXml() });
-            } else {
-                run = new Run(new Break());
-            }
-            this._paragraph.Append(run);
-            return new WordParagraph(this._document, this._paragraph, run, Parent);
+            string? token = breakType switch {
+                null => null,
+                WordBreakType.Page => "page",
+                WordBreakType.Column => "column",
+                WordBreakType.TextWrapping => "textWrapping",
+                _ => throw new ArgumentOutOfRangeException(nameof(breakType))
+            };
+            return AppendInlineRun("br", token, inheritParent: true);
         }
 
         /// <summary>

@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using System.Text;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -164,7 +165,7 @@ namespace OfficeIMO.Word {
 
                 StringBuilder builder = t_replacementBuilder ??= new StringBuilder();
                 for (int index = 0; index < nodes.Count; index++) {
-                    string value = WordParagraph.ReadVisibleText(nodes[index]);
+                    string value = WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(nodes[index]));
                     int found = value.IndexOf(textToFind, stringComparison);
                     if (found < 0) continue;
                     builder.Clear();
@@ -197,7 +198,7 @@ namespace OfficeIMO.Word {
         private sealed class VisibleTextList : IReadOnlyList<string> {
             private readonly List<Text> _nodes;
             internal VisibleTextList(List<Text> nodes) => _nodes = nodes;
-            public string this[int index] => WordParagraph.ReadVisibleText(_nodes[index]);
+            public string this[int index] => WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(_nodes[index]));
             public int Count => _nodes.Count;
             public IEnumerator<string> GetEnumerator() {
                 for (int index = 0; index < _nodes.Count; index++) yield return this[index];

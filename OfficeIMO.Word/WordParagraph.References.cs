@@ -31,6 +31,9 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordEquation? Equation {
             get {
+                if (OwnedModel != null && !_ownedFieldProjection)
+                    return _ownedEquation.IsNone ? null : new WordEquation(this, _ownedEquation);
+
                 if (_officeMath is not null && _mathParagraph is not null) return new WordEquation(_document, _paragraph, _officeMath, _mathParagraph);
                 if (_officeMath is not null) return new WordEquation(_document, _paragraph, _officeMath);
                 if (_mathParagraph is not null) return new WordEquation(_document, _paragraph, _mathParagraph);

@@ -14,6 +14,7 @@ public partial class Word {
     [InlineData("numbered", true)]
     public void SaveAsPdf_ParagraphBorderGroupDoesNotRemoveEdgesBesideAlternateRenderers(string route, bool specialFirst) {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordParagraph special;
         if (route == "numbered") {
             WordList list = document.AddCustomList();

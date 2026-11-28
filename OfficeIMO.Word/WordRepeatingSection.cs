@@ -150,7 +150,7 @@ namespace OfficeIMO.Word {
         private static string GetItemText(OpenXmlElement item) {
             var typedText = item.Descendants<Text>().ToList();
             if (typedText.Count > 0) {
-                return string.Concat(typedText.Select(WordParagraph.ReadVisibleText));
+                return string.Concat(typedText.Select(text => WordParagraph.NormalizeWordprocessingText(text.Text, text.Space?.Value == SpaceProcessingModeValues.Preserve)));
             }
 
             if (!string.IsNullOrWhiteSpace(item.OuterXml)) {
@@ -158,11 +158,8 @@ namespace OfficeIMO.Word {
                     var xml = System.Xml.Linq.XElement.Parse(item.OuterXml);
                     System.Xml.Linq.XNamespace wordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
                     return string.Concat(xml.Descendants(wordNamespace + "t").Select(element =>
-                        WordParagraph.ReadVisibleText(new Text(element.Value) {
-                            Space = (string?)element.Attribute(System.Xml.Linq.XNamespace.Xml + "space") == "preserve"
-                                ? SpaceProcessingModeValues.Preserve
-                                : SpaceProcessingModeValues.Default
-                        })));
+                        WordParagraph.NormalizeWordprocessingText(element.Value,
+                            (string?)element.Attribute(System.Xml.Linq.XNamespace.Xml + "space") == "preserve")));
                 } catch (System.Xml.XmlException) {
                     return string.Empty;
                 }
