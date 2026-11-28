@@ -17,13 +17,20 @@ namespace OfficeIMO.Word {
         public WordTableCellBorder Borders => _borders ??= new WordTableCellBorder(_document, this);
 
         internal TableCell _tableCell;
+        internal OfficeXmlNode CellNode => OfficeXmlNode.FromSdk(_tableCell);
         // Read live so wrappers never hold a stale tcPr and reads never create one.
         internal TableCellProperties? _tableCellProperties => _tableCell.TableCellProperties;
 
         /// <summary>
         /// Gets all <see cref="WordParagraph"/> instances contained in the cell.
         /// </summary>
-        public List<WordParagraph> Paragraphs => WordSection.ConvertParagraphsToWordParagraphs(_document, _tableCell.ChildElements.OfType<Paragraph>());
+        public List<WordParagraph> Paragraphs {
+            get {
+                var paragraphs = new List<WordParagraph>();
+                foreach (OfficeXmlNode child in CellNode.Children(W, "p")) paragraphs.AddRange(_document.ConvertParagraphNodeToWordParagraphs(child));
+                return paragraphs;
+            }
+        }
         /// <summary>
         /// Gets the direct child elements contained in the cell in document order.
         /// </summary>
@@ -138,17 +145,14 @@ namespace OfficeIMO.Word {
         /// <returns>A reference to the added paragraph.</returns>
         public WordParagraph AddParagraph(WordParagraph? paragraph = null, bool removeExistingParagraphs = false) {
             if (removeExistingParagraphs) {
-                var paragraphs = _tableCell.ChildElements.OfType<Paragraph>().ToList();
-                foreach (var wordParagraph in paragraphs) {
-                    wordParagraph.Remove();
-                }
+                foreach (OfficeXmlNode child in CellNode.WElements("p").ToArray()) child.Remove();
             }
             if (paragraph == null) {
                 paragraph = new WordParagraph(this._document, newParagraph: true, newRun: false);
             }
             WordParagraph.EnsureParagraphCanBeInserted(this._document, _tableCell, paragraph,
                 "append a paragraph to the table cell");
-            _tableCell.Append(paragraph._paragraph);
+            CellNode.InsertBefore(paragraph.ParagraphNode, WordTableXml.TerminalExtension(CellNode));
             paragraph.Parent = this;
             return paragraph;
         }
@@ -165,16 +169,15 @@ namespace OfficeIMO.Word {
 
         private List<WordElement> GetWordElements() {
             var elements = new List<WordElement>();
-            foreach (var element in _tableCell.ChildElements) {
-                if (element is Paragraph paragraph) {
-                    elements.AddRange(WordSection.ConvertParagraphToWordParagraphs(_document, paragraph));
-                } else if (element is AltChunk altChunk) {
-                    elements.Add(new WordEmbeddedDocument(_document, altChunk));
-                } else if (element is SdtBlock sdtBlock) {
-                    elements.Add(WordSection.ConvertStdBlockToWordElements(_document, sdtBlock));
-                } else if (element is Table table) {
-                    elements.Add(new WordTable(_document, table, initializeChildren: !_wordTable.IsReadOnlyView,
-                        readOnly: _wordTable.IsReadOnlyView));
+            foreach (OfficeXmlNode element in CellNode.Children()) {
+                if (element.Is(W, "p")) {
+                    elements.AddRange(_document.ConvertParagraphNodeToWordParagraphs(element));
+                } else if (element.Is(W, "altChunk")) {
+                    elements.Add(new WordEmbeddedDocument(_document, (AltChunk)element.SdkElement!));
+                } else if (element.Is(W, "sdt")) {
+                    elements.AddRange(WordConverterNodes.WrapBlockElements(_document, new[] { element }));
+                } else if (element.Is(W, "tbl")) {
+                    elements.Add(WrapNestedTable(element));
                 }
             }
 
@@ -259,7 +262,7 @@ namespace OfficeIMO.Word {
             });
         }
 
-        private static readonly OfficeIMO.Core.Internal.OpenXml.OfficeXmlChildOrder CellMarginOrder = new(
+        internal static readonly OfficeIMO.Core.Internal.OpenXml.OfficeXmlChildOrder CellMarginOrder = new(
             new[] { W, W, W, W, W, W }, new[] { "top", "left", "start", "bottom", "right", "end" });
 
         private OfficeLength? ReadMargin(string name) {
@@ -324,23 +327,14 @@ namespace OfficeIMO.Word {
         /// <param name="wordTable"></param>
         /// <param name="wordTableRow"></param>
         internal WordTableCell(WordDocument document, WordTable wordTable, WordTableRow wordTableRow) {
-            TableCell tableCell = new TableCell();
             // A new cell takes the width of the grid column it lands in.
-            int columnIndex = wordTableRow._tableRow.Elements<TableCell>().Count();
-            string? gridWidth = wordTable._table.GetFirstChild<TableGrid>()?.Elements<GridColumn>()
-                .ElementAtOrDefault(columnIndex)?.Width?.Value;
-            TableCellProperties tableCellProperties = new TableCellProperties(new TableCellWidth() { Type = TableWidthUnitValues.Dxa, Width = string.IsNullOrEmpty(gridWidth) ? "2400" : gridWidth });
-
-            // Specify the width property of the table cell.
-            tableCell.Append(tableCellProperties);
-
-            WordParagraph paragraph = new WordParagraph();
-
-            tableCell.Append(paragraph._paragraph);
-
-            wordTableRow._tableRow.Append(tableCell);
-
-            _tableCell = tableCell;
+            OfficeXmlNode row = wordTableRow.RowNode;
+            int columnIndex = row.WElements("tc").Count();
+            string? gridWidth = wordTable.TableNode.WChild("tblGrid").WElements("gridCol")
+                .ElementAtOrDefault(columnIndex).WAttr("w");
+            OfficeXmlNode cell = WordTableXml.AppendContent(row, "tc");
+            WordTable.AddAuthoredCellContent(cell, string.IsNullOrEmpty(gridWidth) ? "2400" : gridWidth!, initializeParagraph: true);
+            _tableCell = (TableCell)cell.SdkElement!;
             _wordTable = wordTable;
             _wordTableRow = wordTableRow;
             _document = document;
@@ -358,9 +352,7 @@ namespace OfficeIMO.Word {
         /// <param name="ensureCellProperties">When true, provisions missing table cell properties to support editing.</param>
         internal WordTableCell(WordDocument document, WordTable wordTable, WordTableRow wordTableRow, TableCell tableCell, bool ensureCellProperties = true) {
             _tableCell = tableCell;
-            if (ensureCellProperties && tableCell.TableCellProperties == null) {
-                tableCell.TableCellProperties = new TableCellProperties();
-            }
+            if (ensureCellProperties) CellNode.GetOrPrependChild(W, "tcPr");
 
             _wordTable = wordTable;
             _wordTableRow = wordTableRow;
@@ -371,37 +363,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Ensure that TableCellProperties exist for current cell
         /// </summary>
-        internal void AddTableCellProperties() {
-            GetOrCreateTableCellProperties(_tableCell);
-        }
+        internal void AddTableCellProperties() => CellNode.GetOrPrependChild(W, "tcPr");
 
-        private static TableCellProperties GetOrCreateTableCellProperties(TableCell cell) {
-            if (cell.TableCellProperties == null) {
-                cell.InsertAt(new TableCellProperties(), 0);
-            }
-            return cell.TableCellProperties!;
-        }
+        internal void NormalizeTableCellPropertiesOrder() => WordTableCellPropertiesNormalizer.Normalize(CellNode.WChild("tcPr"));
 
-        internal void NormalizeTableCellPropertiesOrder() {
-            if (_tableCellProperties == null) {
-                return;
-            }
-
-            WordTableCellPropertiesNormalizer.Normalize(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(_tableCellProperties));
-        }
-
-        internal static void NormalizeTableCellPropertiesOrder(TableCellProperties tableCellProperties) {
-            WordTableCellPropertiesNormalizer.Normalize(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(tableCellProperties));
-        }
-
-        /// <summary>
-        /// Remove TableCellProperties from current cell (used mostly for testing)
-        /// </summary>
-        internal void RemoveTableCellProperties() {
-            if (_tableCell.TableCellProperties != null) {
-                _tableCell.TableCellProperties.Remove();
-            }
-        }
+        /// <summary>Removes the cell's direct properties.</summary>
+        internal void RemoveTableCellProperties() => WordXmlEdits.RemoveChild(CellNode, "tcPr");
 
         /// <summary>
         /// Remove a cell from a table
@@ -419,50 +386,40 @@ namespace OfficeIMO.Word {
         /// <param name="removePrecedingParagraph"></param>
         /// <returns></returns>
         public WordTable AddTable(int rows, int columns, WordTableStyle tableStyle = WordTableStyle.TableGrid, bool removePrecedingParagraph = false) {
-            // Remove preceding empty paragraph by default (safe), or when explicitly requested.
-            var paragraph = _tableCell.ChildElements.OfType<Paragraph>().LastOrDefault();
-            if (paragraph != null) {
-                if (removePrecedingParagraph || !HasMeaningfulParagraphContent(paragraph)) {
-                    paragraph.Remove();
-                }
-            }
-            //this.Paragraphs[this.Paragraphs.Count - 1].Remove();
-            WordTable wordTable = new WordTable(this._document, _tableCell, rows, columns, tableStyle);
-            // Append a trailing empty paragraph (required by Word), but force zero spacing
-            var trailing = new Paragraph();
-            trailing.ParagraphProperties = trailing.ParagraphProperties ?? new ParagraphProperties();
-            trailing.ParagraphProperties.SpacingBetweenLines = new SpacingBetweenLines() {
-                Before = "0",
-                After = "0",
-                Line = "0"
-            };
-            _tableCell.Append(trailing);
-            return wordTable;
+            OfficeXmlNode cell = CellNode;
+            OfficeXmlNode paragraph = cell.LastChild(W, "p");
+            if (paragraph.Exists && (removePrecedingParagraph || !HasMeaningfulParagraphContent(paragraph))) paragraph.Remove();
+
+            var table = new WordTable(_document, _tableCell, rows, columns, tableStyle);
+            // Word requires a trailing paragraph after a table in a cell.
+            OfficeXmlNode trailing = WordTableXml.AppendContent(cell, "p");
+            OfficeXmlNode spacing = WordTableXml.AppendContent(WordTableXml.AppendContent(trailing, "pPr"), "spacing");
+            spacing.SetAttribute(W, "before", "0");
+            spacing.SetAttribute(W, "after", "0");
+            spacing.SetAttribute(W, "line", "0");
+            return table;
         }
 
-        internal static bool HasMeaningfulParagraphContent(Paragraph paragraph) {
-            ParagraphProperties? paragraphProperties = paragraph.ParagraphProperties;
-            if (paragraphProperties != null &&
-                (paragraphProperties.HasChildren || paragraphProperties.HasAttributes)) {
-                return true;
-            }
-
-            foreach (var element in paragraph.Descendants()) {
-                if (element is Text text) {
-                    if (!string.IsNullOrWhiteSpace(text.Text)) return true;
-                    continue;
+        internal static bool HasMeaningfulParagraphContent(OfficeXmlNode paragraph) {
+            OfficeXmlNode properties = paragraph.WChild("pPr");
+            if (properties.FirstChild.Exists || WordXmlNodes.AnyAttribute(properties, static (_, _, _) => true) ||
+                HasOpaqueChild(paragraph)) return true;
+            foreach (OfficeXmlNode element in WordFieldInventory.EnumerateFieldContent(paragraph)) {
+                if (HasOpaqueChild(element)) return true;
+                if (element.Is(W, "t")) {
+                    if (!string.IsNullOrWhiteSpace(element.InnerText)) return true;
+                } else if (element.NamespaceId != W || element.LocalName is not ("pPr" or "r" or "rPr")) {
+                    return true;
                 }
-
-                if (element is ParagraphProperties || element is Run || element is RunProperties) {
-                    continue;
-                }
-
-                // Drawings, fields, bookmarks, hyperlinks, and other non-text content are data,
-                // even when the paragraph has no w:t descendants.
-                return true;
             }
-
             return false;
+
+            static bool HasOpaqueChild(OfficeXmlNode element) {
+                foreach (OfficeXmlNode child in element.Children()) {
+                    if (child.IsExtensionMarkup()) return true;
+                }
+                return false;
+            }
         }
 
         /// <summary>
@@ -475,7 +432,7 @@ namespace OfficeIMO.Word {
             WordParagraph? insertionAnchor = paragraphs.Count > 0 ? paragraphs[paragraphs.Count - 1] : null;
             bool replaceInsertionAnchor = paragraphs.Count == 1 &&
                                           insertionAnchor != null &&
-                                          !HasMeaningfulParagraphContent(insertionAnchor._paragraph);
+                                          !HasMeaningfulParagraphContent(insertionAnchor.ParagraphNode);
             WordList wordList = new WordList(
                 this._document,
                 this._tableCell,
@@ -488,42 +445,21 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets information whether the cell contains other nested tables
         /// </summary>
-        public bool HasNestedTables {
-            get {
-                return _tableCell.Descendants<Table>().Count() > 0;
-            }
-        }
+        public bool HasNestedTables => EnumerateNestedTables().Any();
 
-        /// <summary>
-        /// Get all nested tables in the cell
-        /// </summary>
-        public List<WordTable> NestedTables {
-            get {
-                var listReturn = new List<WordTable>();
-                var list = _tableCell.Descendants<Table>().ToList();
-                foreach (var table in list) {
-                    listReturn.Add(new WordTable(this._document, table, initializeChildren: !_wordTable.IsReadOnlyView,
-                        readOnly: _wordTable.IsReadOnlyView));
-                }
-                return listReturn;
-            }
-        }
+        /// <summary>Gets all nested tables in the cell.</summary>
+        public List<WordTable> NestedTables => EnumerateNestedTables().Select(WrapNestedTable).ToList();
 
-        internal List<WordTable> DirectNestedTables {
-            get {
-                var tables = new List<WordTable>();
-                foreach (Table table in _tableCell.Descendants<Table>()) {
-                    if (!ReferenceEquals(table.Ancestors<TableCell>().FirstOrDefault(), _tableCell)) {
-                        continue;
-                    }
+        internal List<WordTable> DirectNestedTables => EnumerateNestedTables()
+            .Where(table => table.Parent.AncestorOrSelf(W, "tc") == CellNode)
+            .Select(WrapNestedTable).ToList();
 
-                    tables.Add(new WordTable(_document, table, initializeChildren: !_wordTable.IsReadOnlyView,
-                        readOnly: _wordTable.IsReadOnlyView));
-                }
+        private IEnumerable<OfficeXmlNode> EnumerateNestedTables() =>
+            WordFieldInventory.EnumerateFieldContent(CellNode).Where(element => element.Is(W, "tbl"));
 
-                return tables;
-            }
-        }
+        private WordTable WrapNestedTable(OfficeXmlNode table) => _wordTable.IsReadOnlyView
+            ? _document.ReadOnlyTableView(table)
+            : WordConverterNodes.CreateTable(_document, table);
 
         /// <summary>
         /// Determines whether this instance and another cell reference the same underlying OpenXML cell.
@@ -531,14 +467,14 @@ namespace OfficeIMO.Word {
         public bool Equals(WordTableCell? other) {
             if (other is null) return false;
             if (ReferenceEquals(this, other)) return true;
-            return ReferenceEquals(_tableCell, other._tableCell);
+            return CellNode == other.CellNode;
         }
 
         /// <inheritdoc/>
         public override bool Equals(object? obj) => obj is WordTableCell other && Equals(other);
 
         /// <inheritdoc/>
-        public override int GetHashCode() => _tableCell?.GetHashCode() ?? 0;
+        public override int GetHashCode() => CellNode.GetHashCode();
 
         /// <summary>
         /// Compares two cells for equality based on the underlying OpenXML cell reference.

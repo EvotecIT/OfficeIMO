@@ -423,7 +423,12 @@ namespace OfficeIMO.Word {
             foreach (var attribute in listIndentation.Attributes()) {
                 string edge = Edge(attribute.LocalName);
                 if (edge != "firstLine" && !directEdges.Contains(edge)) {
-                    directIndentation.SetAttribute(new OpenXmlAttribute("w", attribute.LocalName, attribute.NamespaceUri, attribute.Value));
+                    string prefix = attribute.NamespaceUri switch {
+                        "http://www.w3.org/XML/1998/namespace" => "xml",
+                        "http://schemas.openxmlformats.org/wordprocessingml/2006/main" => "w",
+                        _ => string.Empty
+                    };
+                    directIndentation.SetAttribute(new OpenXmlAttribute(prefix, attribute.LocalName, attribute.NamespaceUri, attribute.Value));
                 }
             }
             return directIndentation;

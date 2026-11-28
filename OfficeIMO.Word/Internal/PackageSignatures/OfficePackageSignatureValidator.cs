@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -28,11 +27,11 @@ namespace OfficeIMO.Word {
         };
 
         internal static IReadOnlyList<WordSignaturePartValidationResult> Validate(
-            DigitalSignatureOriginPart? originPart,
-            byte[] packageBytes,
+            WordSignatureParts source,
             WordSignatureInfo signatureInfo,
             IOfficeSecurityProvider securityProvider,
             WordSignatureValidationOptions options) {
+            WordSignatureParts.Part? originPart = source.Origin;
             if (originPart == null || signatureInfo.SignatureParts.Count == 0) {
                 return Array.Empty<WordSignaturePartValidationResult>();
             }
@@ -41,27 +40,20 @@ namespace OfficeIMO.Word {
                 throw new InvalidDataException("The package contains more than " + options.MaxSignatureParts + " XML signature parts.");
             }
 
-            if (packageBytes.LongLength > options.MaxPackageBytes) {
-                throw new InvalidDataException("The OPC package exceeds the " + options.MaxPackageBytes + " byte validation limit.");
-            }
-            using var archive = new OfficePackageSignatureArchive(
-                packageBytes,
-                options.MaxPackageParts,
-                options.MaxPartBytes,
-                securityProvider);
+            OfficePackageSignatureArchive archive = source.Archive;
             var certificateByteBudget = new OfficePackageCertificateByteBudget(options.MaxTotalCertificateBytes);
             var timestampBudget = new OfficePackageTimestampValidationBudget(
                 options.MaxTimestampTokens,
                 options.MaxTimestampBytes);
             var digestWorkBudget = new OfficePackageDigestWorkBudget(options.MaxTotalDigestBytes);
             digestWorkBudget.Reserve(signatureInfo.InspectionDigestWorkBytes);
-            Dictionary<string, XmlSignaturePart> packageParts = originPart.XmlSignatureParts
+            Dictionary<string, WordSignatureParts.Part> packageParts = originPart.XmlSignatureParts
                 .ToDictionary(part => OfficePackageSignatureArchive.NormalizePartUri(part.Uri.ToString()), StringComparer.OrdinalIgnoreCase);
             var results = new List<WordSignaturePartValidationResult>(signatureInfo.SignatureParts.Count);
             foreach (WordSignaturePartInfo signaturePartInfo in signatureInfo.SignatureParts) {
                 if (!packageParts.TryGetValue(
                     OfficePackageSignatureArchive.NormalizePartUri(signaturePartInfo.Uri),
-                    out XmlSignaturePart? signaturePart)) {
+                    out WordSignatureParts.Part? signaturePart)) {
                     results.Add(FailedMissingPart(signaturePartInfo));
                     continue;
                 }
@@ -79,7 +71,7 @@ namespace OfficeIMO.Word {
         }
 
         private static WordSignaturePartValidationResult ValidateSignaturePart(
-            XmlSignaturePart signaturePart,
+            WordSignatureParts.Part signaturePart,
             WordSignaturePartInfo signaturePartInfo,
             OfficePackageSignatureArchive archive,
             IOfficeSecurityProvider securityProvider,
@@ -302,7 +294,7 @@ namespace OfficeIMO.Word {
             (!revocationCheckRequired || validation.RevocationStatus == SecurityValidationStatus.Valid);
 
         private static IEnumerable<X509Certificate2> ReadCertificates(
-            XmlSignaturePart signaturePart,
+            WordSignatureParts.Part signaturePart,
             XmlDocument signatureXml,
             int maxCertificates,
             long maxCertificateBytes,
@@ -319,19 +311,14 @@ namespace OfficeIMO.Word {
                 }
 
                 int declaredCertificateCount = embedded.Count;
-                foreach (IdPartPair relationship in signaturePart.Parts) {
-                    OpenXmlPart relatedPart = relationship.OpenXmlPart;
+                foreach (WordSignatureParts.Part relatedPart in signaturePart.Parts) {
                     if (!IsCertificatePart(relatedPart)) continue;
                     declaredCertificateCount++;
                     if (declaredCertificateCount > maxCertificates) throw new InvalidDataException("The XML signature exceeds the " + maxCertificates + " certificate limit.");
                     try {
-                        using Stream stream = relatedPart.GetStream(FileMode.Open, FileAccess.Read);
-                        if (stream.CanSeek && stream.Length > maxCertificateBytes) {
+                        if (relatedPart.Length > maxCertificateBytes)
                             throw new InvalidDataException("The related signature certificate exceeds the " + maxCertificateBytes + " byte limit.");
-                        }
-                        using var buffer = new MemoryStream();
-                        CopyBounded(stream, buffer, maxCertificateBytes);
-                        byte[] certificateBytes = buffer.ToArray();
+                        byte[] certificateBytes = relatedPart.Read(maxCertificateBytes);
                         certificateByteBudget.Reserve(certificateBytes.LongLength);
                         result.Add(LoadCertificate(certificateBytes));
                     } catch (InvalidDataException) {
@@ -462,7 +449,7 @@ namespace OfficeIMO.Word {
 #endif
         }
 
-        private static bool IsCertificatePart(OpenXmlPart part) =>
+        private static bool IsCertificatePart(WordSignatureParts.Part part) =>
             part.RelationshipType.EndsWith("/digital-signature/certificate", StringComparison.OrdinalIgnoreCase) ||
             part.Uri.ToString().EndsWith(".cer", StringComparison.OrdinalIgnoreCase);
 
@@ -606,15 +593,6 @@ namespace OfficeIMO.Word {
             exception is IOException or InvalidDataException or InvalidOperationException or ArgumentException or
                 CryptographicException or XmlException or NotSupportedException;
 
-        private static void CopyBounded(Stream source, Stream destination, long maxBytes) {
-            byte[] buffer = new byte[81920];
-            long total = 0;
-            int read;
-            while ((read = source.Read(buffer, 0, buffer.Length)) > 0) {
-                total += read;
-                if (total > maxBytes) throw new InvalidDataException("The related signature certificate exceeds the " + maxBytes + " byte limit.");
-                destination.Write(buffer, 0, read);
-            }
-        }
+
     }
 }

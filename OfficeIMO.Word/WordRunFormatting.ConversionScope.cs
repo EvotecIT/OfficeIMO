@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
@@ -137,7 +138,7 @@ internal static partial class WordRunFormatting {
                 int column = Math.Max(0, row.TableRowProperties?.GetFirstChild<GridBefore>()?.Val?.Value ?? 0);
                 foreach (TableCell cell in WordTableContent.Cells(row)) {
                     if ((Cells.Count & 255) == 0) token.ThrowIfCancellationRequested();
-                    Cells.Add(cell, (rowIndex, column, WordTableCellSpanResolver.GetColumnSpan(cell)));
+                    Cells.Add(cell, (rowIndex, column, WordTableCellSpanResolver.GetColumnSpan(OfficeXmlNode.FromSdk(cell))));
                     column = checked(column + Math.Max(1, cell.TableCellProperties?.GridSpan?.Val?.Value ?? 1));
                 }
                 column = checked(column + Math.Max(0, row.TableRowProperties?.GetFirstChild<GridAfter>()?.Val?.Value ?? 0));

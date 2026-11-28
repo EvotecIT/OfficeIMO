@@ -26,7 +26,7 @@ public partial class WordTableStyleDetails {
     internal WordTableStyleDetails(WordTable table) {
         _table = table ?? throw new ArgumentNullException(nameof(table));
         _table.CheckTableProperties();
-        _properties = OfficeXmlNode.FromSdk(table._tableProperties ?? throw new InvalidOperationException("Table properties could not be initialized."));
+        _properties = table.TableNode.WChild("tblPr");
     }
 
     /// <summary>

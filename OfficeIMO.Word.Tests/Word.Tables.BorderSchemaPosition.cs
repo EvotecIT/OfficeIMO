@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
@@ -81,6 +83,29 @@ public partial class Word {
         Assert.Equal(originalExtension, extension.OuterXml);
         Assert.Equal(originalParagraphExtension, paragraphExtension.OuterXml);
         Assert.Same(paragraphExtension, first.Paragraphs[0]._paragraph.LastChild);
+    }
+
+    [Fact]
+    public void SavingRepairsEmptyTablesWithoutChangingAnOpaqueTable() {
+        using var document = WordDocument.Create();
+        WordTable table = document.AddTable(1, 1);
+        document.AddTable(0, 1);
+        var extension = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:test");
+        extension.InnerXml = $"<w:tbl xmlns:w=\"{TableExtensionWordNamespace}\"><w:tr/></w:tbl>";
+        table._table.Append(extension);
+
+        using var output = new MemoryStream();
+        document.Save(output);
+        output.Position = 0;
+        using var archive = new ZipArchive(output, ZipArchiveMode.Read);
+        using Stream part = archive.GetEntry("word/document.xml")!.Open();
+        XNamespace w = TableExtensionWordNamespace;
+        XNamespace x = "urn:officeimo:test";
+        var savedBody = XDocument.Load(part).Root!.Element(w + "body")!;
+        XElement savedTable = Assert.Single(savedBody.Elements(w + "tbl"));
+        Assert.Single(savedTable.Elements(w + "tr"));
+        XElement opaqueTable = Assert.Single(savedTable.Element(x + "extLst")!.Elements(w + "tbl"));
+        Assert.Empty(Assert.Single(opaqueTable.Elements(w + "tr")).Elements());
     }
 
     [Fact]

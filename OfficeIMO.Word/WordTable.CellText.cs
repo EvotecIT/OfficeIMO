@@ -18,7 +18,7 @@ public partial class WordTable {
     public WordTable SetCellText(int rowIndex, int columnIndex, string? text, bool bold = false) {
         ArgumentOutOfRangeException.ThrowIfNegative(columnIndex);
         OfficeXmlNode row = GetIndexedRowNode(rowIndex);
-        OfficeXmlNode cell = WordTableXml.Cells(row).ElementAtOrDefault(columnIndex);
+        OfficeXmlNode cell = WordTableXml.CellAtIndex(row, columnIndex);
         if (cell.IsNone) throw new ArgumentOutOfRangeException(nameof(columnIndex));
 
         OfficeXmlNode paragraph = cell.WChild("p");
@@ -28,11 +28,7 @@ public partial class WordTable {
         OfficeXmlNode run = first.NextSibling;
         // Generated cells already have an empty run. A populated run still takes the replacement path.
         if (!first.Is(W, "pPr") || !run.Is(W, "r") || run.FirstChild.Exists || run.NextSibling.Exists) {
-            for (OfficeXmlNode child = first; child.Exists;) {
-                OfficeXmlNode next = child.NextSibling;
-                if (!child.Is(W, "pPr") && !child.IsExtensionMarkup()) child.Remove();
-                child = next;
-            }
+            WordTemplateStories.ClearSelectedChildren(paragraph, keep: "pPr");
             run = WordTableXml.AppendContent(paragraph, "r");
         }
         if (bold) WordTableXml.AppendContent(WordTableXml.AppendContent(run, "rPr"), "b");

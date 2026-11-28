@@ -1,7 +1,6 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
-using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
     // Represents a table in a Word document and exposes various
@@ -19,7 +18,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         internal int EstimateTableWidthInDxa() {
             // For nested tables, use the containing cell's width as the reference
-            if (GetWidthHostCell() != null) {
+            if (GetWidthHostCell().Exists) {
                 int container = EstimateContainingCellContentWidthInDxa();
                 if (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "dxa" && TableWidthNativeValue > 0) {
                     return Math.Min(TableWidthNativeValue, container);
@@ -56,7 +55,7 @@ namespace OfficeIMO.Word {
         /// table cell, before the table's own authored width is applied.
         /// </summary>
         internal int EstimateAvailableContainerWidthInDxa() =>
-            GetWidthHostCell() != null
+            GetWidthHostCell().Exists
                 ? EstimateContainingCellContentWidthInDxa()
                 : EstimateContentAreaWidthInDxa();
 
@@ -83,21 +82,16 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Estimates the usable content width of a specific table cell in DXA (twips).
         /// </summary>
-        internal static int? EstimateCellContentWidthInDxa(
-            WordDocument document,
-            DocumentFormat.OpenXml.Wordprocessing.TableCell cell) {
+        internal static int? EstimateCellContentWidthInDxa(WordDocument document, OfficeXmlNode cell) {
             try {
-                var row = cell.Parent as DocumentFormat.OpenXml.Wordprocessing.TableRow;
-                var parentTable = row?.Parent as DocumentFormat.OpenXml.Wordprocessing.Table;
-                if (row != null && parentTable != null &&
+                OfficeXmlNode row = cell.Parent;
+                OfficeXmlNode table = row.Parent;
+                if (row.Is(W, "tr") && table.Is(W, "tbl") &&
                     WordTableCellSpanResolver.TryGetLogicalColumn(cell, out int gridIndex)) {
-                    int spanThis = WordTableCellSpanResolver.GetColumnSpan(cell);
-                    return CreateCellContentWidthEstimatorInDxa(document, parentTable)(
-                        cell,
-                        gridIndex,
-                        spanThis);
+                    int span = WordTableCellSpanResolver.GetColumnSpan(cell);
+                    return CreateCellContentWidthEstimatorInDxa(document, table)(cell, gridIndex, span);
                 }
-            } catch { /* ignore */ }
+            } catch { }
             return null;
         }
 
@@ -105,80 +99,49 @@ namespace OfficeIMO.Word {
         /// Creates a table-scoped cell-width estimator that materializes grid widths and the
         /// fallback table width once, then resolves cells by their known grid position.
         /// </summary>
-        internal static Func<DocumentFormat.OpenXml.Wordprocessing.TableCell, int, int, int?>
-            CreateCellContentWidthEstimatorInDxa(
-                WordDocument document,
-                DocumentFormat.OpenXml.Wordprocessing.Table table) {
-            int[] gridWidths = table
-                .GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.TableGrid>()?
-                .Elements<DocumentFormat.OpenXml.Wordprocessing.GridColumn>()
-                .Select(column => int.TryParse(column.Width?.Value ?? "0", out int width)
-                    ? width
-                    : 0)
-                .ToArray() ?? Array.Empty<int>();
+        internal static Func<OfficeXmlNode, int, int, int?> CreateCellContentWidthEstimatorInDxa(WordDocument document, OfficeXmlNode table) {
+            int[] gridWidths = table.WChild("tblGrid").WElements("gridCol")
+                .Select(column => int.TryParse(column.WAttr("w"), out int width) ? width : 0).ToArray();
             int? fallbackWidth = null;
             try {
-                var parent = new WordTable(document, table, initializeChildren: false);
+                var parent = WordConverterNodes.CreateTable(document, table);
                 fallbackWidth = Math.Max(1, parent.EstimateTableWidthInDxa());
-            } catch { /* ignore */ }
+            } catch { /* Preserve an indeterminate width for imported data with unresolved geometry. */ }
 
-            var tableProperties = table
-                .GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.TableProperties>();
-            var defaultMargins = tableProperties?.TableCellMarginDefault;
+            OfficeXmlNode defaultMargins = table.WChild("tblPr").WChild("tblCellMar");
             return (cell, gridIndex, gridSpan) => {
                 try {
                     int sum = 0;
-                    int normalizedSpan = Math.Max(Math.Max(1, gridSpan), WordTableCellSpanResolver.GetColumnSpan(cell));
-                    for (int index = 0;
-                         index < normalizedSpan && gridIndex + index < gridWidths.Length;
-                         index++) {
+                    int span = Math.Max(Math.Max(1, gridSpan), WordTableCellSpanResolver.GetColumnSpan(cell));
+                    for (int index = 0; index < span && gridIndex + index < gridWidths.Length; index++) {
                         sum += gridWidths[gridIndex + index];
                     }
-                    if (sum <= 0) {
-                        return fallbackWidth;
-                    }
+                    if (sum <= 0) return fallbackWidth;
 
-                    int leftMargin = 0, rightMargin = 0;
-                    int leftBorder = 0, rightBorder = 0;
-                    var cellMargins = cell.TableCellProperties?.TableCellMargin;
-                    if (cellMargins?.LeftMargin?.Width?.Value != null) {
-                        int.TryParse(cellMargins.LeftMargin.Width.Value, out leftMargin);
-                    }
-                    if (cellMargins?.RightMargin?.Width?.Value != null) {
-                        int.TryParse(cellMargins.RightMargin.Width.Value, out rightMargin);
-                    }
-                    if (leftMargin == 0 && defaultMargins?.TableCellLeftMargin?.Width != null) {
-                        leftMargin = defaultMargins.TableCellLeftMargin.Width.Value;
-                    }
-                    if (rightMargin == 0 && defaultMargins?.TableCellRightMargin?.Width != null) {
-                        rightMargin = defaultMargins.TableCellRightMargin.Width.Value;
-                    }
-                    if (leftMargin == 0) leftMargin = 108;
-                    if (rightMargin == 0) rightMargin = 108;
-
-                    var cellBorders = cell.TableCellProperties?.TableCellBorders;
-                    if (cellBorders?.LeftBorder?.Size != null) {
-                        leftBorder = SizeUnitsToTwips(cellBorders.LeftBorder.Size.Value);
-                    }
-                    if (cellBorders?.RightBorder?.Size != null) {
-                        rightBorder = SizeUnitsToTwips(cellBorders.RightBorder.Size.Value);
-                    }
-                    if (leftBorder == 0) leftBorder = 10;
-                    if (rightBorder == 0) rightBorder = 10;
-
-                    return Math.Max(
-                        1,
-                        sum - leftMargin - rightMargin - leftBorder - rightBorder);
+                    OfficeXmlNode properties = cell.WChild("tcPr");
+                    OfficeXmlNode margins = properties.WChild("tcMar");
+                    int leftMargin = MarginWidth(margins.WChild("left"), defaultMargins.WChild("left"));
+                    int rightMargin = MarginWidth(margins.WChild("right"), defaultMargins.WChild("right"));
+                    OfficeXmlNode borders = properties.WChild("tcBorders");
+                    int leftBorder = BorderWidth(borders.WChild("left"));
+                    int rightBorder = BorderWidth(borders.WChild("right"));
+                    return Math.Max(1, sum - leftMargin - rightMargin - leftBorder - rightBorder);
                 } catch {
                     return fallbackWidth;
                 }
             };
         }
 
-        private static int SizeUnitsToTwips(UInt32Value sizeUnits) {
-            // Border size is in eighths of a point. 1pt = 20 twips → 20/8 = 2.5 twips per unit.
-            // Round up to avoid fractional loss.
-            try { return (int)Math.Ceiling(sizeUnits.Value * 2.5); } catch { return 0; }
+        private static int MarginWidth(OfficeXmlNode cell, OfficeXmlNode fallback) {
+            if (int.TryParse(cell.WAttr("w"), out int twips) && twips != 0) return twips;
+            string? nativeDefault = fallback.WAttr("w");
+            short defaultTwips = nativeDefault == null ? (short)0 : short.Parse(nativeDefault, System.Globalization.CultureInfo.InvariantCulture);
+            return defaultTwips != 0 ? defaultTwips : 108;
+        }
+
+        private static int BorderWidth(OfficeXmlNode border) {
+            if (!uint.TryParse(border.WAttr("sz"), out uint size) || size == 0) return 10;
+            return (int)Math.Ceiling(size * 2.5);
         }
         /// <summary>
         /// Gets or sets a Title/Caption to a Table
@@ -292,7 +255,7 @@ namespace OfficeIMO.Word {
             set {
                 ArgumentNullException.ThrowIfNull(value);
                 string[] widths = value.Select(width => WordTableWidth.Length(width).ToNativeValue().ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-                OfficeXmlNode table = this.Node();
+                OfficeXmlNode table = TableNode;
                 OfficeXmlNode grid = table.WChild("tblGrid");
                 if (grid.IsNone) {
                     CheckTableProperties();
@@ -300,7 +263,7 @@ namespace OfficeIMO.Word {
                 }
                 grid.RemoveChildren(W, "gridCol");
                 foreach (string width in widths) WordTableXml.AppendContent(grid, "gridCol").SetAttribute(W, "w", width);
-                if (!_suppressGridRefresh) _table.RemoveAnnotations<DerivedGrid>();
+                if (!_suppressGridRefresh) ClearDerivedGrid();
             }
         }
 
@@ -386,31 +349,15 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets information whether the table is nested table (within TableCell)
         /// </summary>
-        public bool IsNestedTable {
-            get {
-                var openXmlElement = this._table.Parent;
-                if (openXmlElement != null) {
-                    var typeOfParent = openXmlElement.GetType();
-                    if (typeOfParent.FullName == "DocumentFormat.OpenXml.Wordprocessing.TableCell") {
-                        return true;
-                    }
-                }
-                return false;
-            }
-        }
+        public bool IsNestedTable => TableNode.Parent.Is(W, "tc");
 
         /// <summary>
         /// Gets nested table parent table if table is nested table
         /// </summary>
         public WordTable? ParentTable {
             get {
-                if (IsNestedTable) {
-                    if (this._table.Parent?.Parent?.Parent is Table table) {
-                        return new WordTable(this._document, table);
-                    }
-                }
-
-                return null;
+                OfficeXmlNode table = TableNode.Parent.Parent.Parent;
+                return IsNestedTable && table.Is(W, "tbl") ? WordConverterNodes.CreateTable(_document, table) : null;
             }
         }
 
@@ -451,13 +398,11 @@ namespace OfficeIMO.Word {
             EnumerateContentControlCells().SelectMany(cell => cell.Paragraphs);
 
         private IEnumerable<WordTableCell> EnumerateContentControlCells() {
-            foreach (var row in Rows) {
-                foreach (var cell in row.Cells) {
-                    yield return cell;
-                    foreach (var nestedTable in cell.DirectNestedTables) {
-                        foreach (var nestedCell in nestedTable.EnumerateContentControlCells()) yield return nestedCell;
-                    }
-                }
+            var pending = new Stack<WordTableCell>(Cells.AsEnumerable().Reverse());
+            while (pending.Count > 0) {
+                WordTableCell cell = pending.Pop();
+                yield return cell;
+                foreach (WordTableCell child in cell.DirectNestedTables.SelectMany(table => table.Cells).Reverse()) pending.Push(child);
             }
         }
     }

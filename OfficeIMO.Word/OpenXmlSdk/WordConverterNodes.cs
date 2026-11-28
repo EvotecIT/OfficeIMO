@@ -149,16 +149,16 @@ internal static class WordConverterNodes {
     internal static OfficeXmlNode Node(this WordTable table) => Wrap(table._table);
 
     /// <summary>The table's <c>w:tblPr</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode PropertiesNode(this WordTable table) => Wrap(table._tableProperties);
+    internal static OfficeXmlNode PropertiesNode(this WordTable table) => table.TableNode.Child(WordXml.W, "tblPr");
 
     /// <summary>The row's <c>w:tr</c>.</summary>
-    internal static OfficeXmlNode Node(this WordTableRow row) => Wrap(row._tableRow);
+    internal static OfficeXmlNode Node(this WordTableRow row) => row.RowNode;
 
     /// <summary>The cell's <c>w:tc</c>.</summary>
-    internal static OfficeXmlNode Node(this WordTableCell cell) => Wrap(cell._tableCell);
+    internal static OfficeXmlNode Node(this WordTableCell cell) => cell.CellNode;
 
     /// <summary>The cell's <c>w:tcPr</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode PropertiesNode(this WordTableCell cell) => Wrap(cell._tableCellProperties);
+    internal static OfficeXmlNode PropertiesNode(this WordTableCell cell) => cell.CellNode.Child(WordXml.W, "tcPr");
 
     /// <summary>The section's <c>w:sectPr</c>.</summary>
     internal static OfficeXmlNode Node(this WordSection section) => Wrap(section._sectionProperties);
@@ -363,7 +363,11 @@ internal static class WordConverterNodes {
 
     /// <summary>The canonical paragraph views of a <c>w:p</c>, bookmarks included.</summary>
     internal static List<WordParagraph> ConvertParagraphNodeToWordParagraphs(this WordDocument document, OfficeXmlNode paragraph) =>
-        WordSection.ConvertParagraphToWordParagraphs(document, (W.Paragraph)paragraph.SdkElement!);
+        document.ConvertParagraphNodeToWordParagraphs(paragraph, default);
+
+    internal static List<WordParagraph> ConvertParagraphNodeToWordParagraphs(this WordDocument document, OfficeXmlNode paragraph,
+        CancellationToken cancellationToken) =>
+        WordSection.ConvertParagraphToWordParagraphs(document, (W.Paragraph)paragraph.SdkElement!, cancellationToken: cancellationToken);
 
     /// <summary>A table object for a <c>w:tbl</c>.</summary>
     internal static WordTable CreateTable(WordDocument document, OfficeXmlNode table) => new(document, (W.Table)table.SdkElement!);
@@ -549,8 +553,7 @@ internal static class WordConverterNodes {
     /// <summary>The elements a block content control shows, as <see cref="WordDocumentTraversal.GetBlockContentElements"/> projects them.</summary>
     internal static IReadOnlyList<WordElement> GetBlockContentElements(WordDocument document, OfficeXmlNode block,
         Func<OfficeXmlNode, bool>? includeParagraph = null) =>
-        WordDocumentTraversal.GetBlockContentElements(document, (W.SdtBlock?)block.SdkElement,
-            includeParagraph == null ? null : paragraph => includeParagraph(Wrap(paragraph)));
+        WordDocumentTraversal.GetBlockContentElements(document, block, includeParagraph);
 
     // ---- Notes ----------------------------------------------------------------------------------------------------
 
@@ -634,11 +637,11 @@ internal static class WordConverterNodes {
 
     /// <summary>The table alignment token of a <c>w:jc</c> in table properties, as <see cref="WordTableAlignmentResolver.Read"/>.</summary>
     internal static string? ReadTableAlignment(OfficeXmlNode justification, bool rightToLeft) =>
-        EnumToken(WordTableAlignmentResolver.Read(justification.SdkElement as W.TableJustification, rightToLeft));
+        WordTableAlignmentResolver.Read(justification, rightToLeft)?.ToOpenXmlToken();
 
     /// <summary>Whether table properties lay the table out right to left, as <see cref="WordTableAlignmentResolver.IsRightToLeft"/>.</summary>
     internal static bool IsTableRightToLeft(OfficeXmlNode tableProperties) =>
-        WordTableAlignmentResolver.IsRightToLeft(tableProperties.SdkElement as W.TableProperties);
+        WordTableAlignmentResolver.IsRightToLeft(tableProperties);
 
     // ---- Drawings and packages ------------------------------------------------------------------------------------
 
@@ -963,16 +966,14 @@ internal static class WordConverterNodes {
 
     /// <summary>The usable content width of a <c>w:tc</c> in twips, or null when it can't be estimated.</summary>
     internal static int? EstimateCellContentWidthInDxa(WordDocument document, OfficeXmlNode cell) =>
-        WordTable.EstimateCellContentWidthInDxa(document, (W.TableCell)cell.SdkElement!);
+        WordTable.EstimateCellContentWidthInDxa(document, cell);
 
     /// <summary>
     /// A cell-width estimator for one <c>w:tbl</c>: given a <c>w:tc</c>, its grid column and its span, the usable content
     /// width in twips.
     /// </summary>
-    internal static Func<OfficeXmlNode, int, int, int?> CreateCellContentWidthEstimatorInDxa(WordDocument document, OfficeXmlNode table) {
-        Func<W.TableCell, int, int, int?> estimate = WordTable.CreateCellContentWidthEstimatorInDxa(document, (W.Table)table.SdkElement!);
-        return (cell, gridIndex, span) => estimate((W.TableCell)cell.SdkElement!, gridIndex, span);
-    }
+    internal static Func<OfficeXmlNode, int, int, int?> CreateCellContentWidthEstimatorInDxa(WordDocument document, OfficeXmlNode table) =>
+        WordTable.CreateCellContentWidthEstimatorInDxa(document, table);
 
     /// <summary>Adds an internal hyperlink to <paramref name="anchor"/> holding <paramref name="inlineContent"/>.</summary>
     internal static WordParagraph AddHyperLinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, string anchor,

@@ -525,11 +525,10 @@ namespace OfficeIMO.Word {
         }
 
         private static WordSignatureInfo InspectPackageSignatures(string filePath) {
-            using WordprocessingDocument document = WordprocessingDocument.Open(filePath, false);
-            DigitalSignatureOriginPart? origin = document.DigitalSignatureOriginPart;
-            bool hasApplicationMetadata = document.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null;
-            return WordSignatureInspector.Inspect(document, origin, hasApplicationMetadata,
-                packageBytes: null, verifyDigests: false);
+            using var stream = File.OpenRead(filePath);
+            var options = new WordSignatureValidationOptions();
+            using var parts = new WordSignatureParts(stream, options.MaxPackageParts, options.MaxPartBytes);
+            return WordSignatureInspector.Inspect(parts, options, verifyDigests: false);
         }
 
         private static bool TryResolveSignTool(string? configuredPath, out string path, out string detail) {

@@ -243,7 +243,7 @@ namespace OfficeIMO.Word {
         /// <param name="paragraph">Paragraph to inspect.</param>
         /// <returns>List info for the paragraph or null when paragraph isn't a list item.</returns>
         public static ListInfo? GetListInfo(WordParagraph paragraph) {
-            if (paragraph?._paragraph == null || paragraph._document == null) return null;
+            if (paragraph == null || paragraph._document == null || paragraph.ParagraphNode.IsNone) return null;
             ListInfoSnapshot? snapshot = ActiveListInfoSnapshot.Value;
             if (snapshot != null && ReferenceEquals(snapshot.Document, paragraph._document))
                 return snapshot.Markers.TryGetValue(paragraph, out ResolvedListMarker marker) ? marker.Info : null;

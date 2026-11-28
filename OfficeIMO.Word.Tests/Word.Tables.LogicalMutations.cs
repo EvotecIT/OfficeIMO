@@ -87,6 +87,26 @@ public sealed class WordLogicalTableMutationTests {
         Assert.Null(table.Rows[2].Cells[0].VerticalMerge);
     }
 
+    [Fact]
+    public void RemovingARowKeepsAVerticalMergeAfterAnOmittedLeadingColumn() {
+        using WordDocument document = WordDocument.Create();
+        WordTable table = CreateTable(document, 2, 3);
+        WordTableRow first = table.FirstRow;
+        WordTableRow second = table.Rows[1];
+        first.Cells[0].VerticalMerge = WordCellMerge.Restart;
+        second.Cells[0]._tableCell.Remove();
+        second.RowNode.GetOrPrependChild(OfficeIMO.Word.OpenXml.WordXml.W, "trPr")
+            .GetOrPrependChild(OfficeIMO.Word.OpenXml.WordXml.W, "gridBefore")
+            .SetAttribute(OfficeIMO.Word.OpenXml.WordXml.W, "val", "1");
+        second.Cells[0].VerticalMerge = WordCellMerge.Continue;
+
+        first.Remove();
+
+        WordTableCell retained = Assert.Single(table.Rows).Cells[0];
+        Assert.Equal(WordCellMerge.Continue, retained.VerticalMerge);
+        Assert.Equal("R1C1", CellText(retained));
+    }
+
     [Theory]
     [InlineData("cell")]
     [InlineData("row")]

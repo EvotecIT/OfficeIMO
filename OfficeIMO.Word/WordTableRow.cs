@@ -11,6 +11,7 @@ namespace OfficeIMO.Word {
     /// </summary>
     public class WordTableRow : System.IEquatable<WordTableRow> {
         internal readonly TableRow _tableRow;
+        internal OfficeXmlNode RowNode => OfficeXmlNode.FromSdk(_tableRow);
 
         /// <summary>
         /// Gets the row's cells in document order, including cells inside content controls and custom XML.
@@ -26,25 +27,25 @@ namespace OfficeIMO.Word {
         /// <param name="readOnly">Kept for compatibility; reads are non-mutating either way.</param>
         public List<WordTableCell> GetCells(bool readOnly = false) {
             var list = new List<WordTableCell>(_tableRow.ChildElements.Count);
-            foreach (TableCell cell in WordTableContent.Cells(_tableRow)) {
-                list.Add(GetOrCreateCell(cell));
+            foreach (OfficeXmlNode cell in WordTableXml.Cells(RowNode)) {
+                list.Add(GetOrCreateCell((TableCell)cell.SdkElement!));
             }
             return list;
         }
         /// <summary>
         /// Return first cell for given row
         /// </summary>
-        public WordTableCell FirstCell => GetOrCreateCell(WordTableContent.Cells(_tableRow).First());
+        public WordTableCell FirstCell => GetOrCreateCell((TableCell)WordTableXml.Cells(RowNode).First().SdkElement!);
 
         /// <summary>
         /// Return last cell for given row
         /// </summary>
-        public WordTableCell LastCell => GetOrCreateCell(WordTableContent.Cells(_tableRow).Last());
+        public WordTableCell LastCell => GetOrCreateCell((TableCell)WordTableXml.Cells(RowNode).Last().SdkElement!);
 
         /// <summary>
         /// Gets cells count
         /// </summary>
-        public int CellsCount => WordTableContent.Cells(_tableRow).Count();
+        public int CellsCount => WordTableXml.Cells(RowNode).Count();
 
         /// <summary>
         /// Gets the declared row height as a physical length, or sets an exact height. Null removes the height constraint.
@@ -181,7 +182,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public void Remove() {
             _wordTable.ReleaseVerticalMerges(this.Node());
-            _wordTable.TrackRemovedRow(_tableRow);
+            _wordTable.InvalidateRowElements();
             WordDocument.RemoveWithOwnedParts(_tableRow);
         }
 

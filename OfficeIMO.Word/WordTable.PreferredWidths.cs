@@ -1,10 +1,8 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
-using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using System.Runtime.CompilerServices;
 
 namespace OfficeIMO.Word;
 
@@ -13,27 +11,57 @@ public partial class WordTable {
     // generated from preferences must continue to follow later edits to those preferences.
     private sealed class DerivedGrid { }
 
-    private bool HasDerivedGrid => _table.Annotation<DerivedGrid>() != null;
+    private static readonly ConditionalWeakTable<OfficeXmlTree, HashSet<int>> DerivedGridsByTree = new();
+    private static readonly ConditionalWeakTable<object, DerivedGrid> DerivedGridsByElement = new();
 
-    internal static void CopyGridNormalizationState(WordprocessingDocument source, WordprocessingDocument copy) {
-        Dictionary<Uri, OpenXmlPart> parts = copy.GetAllParts().GroupBy(part => part.Uri)
-            .ToDictionary(group => group.Key, group => group.First());
-        foreach (OpenXmlPart part in source.GetAllParts()) {
-            if (part.IsRootElementLoaded && part.RootElement is { } original && parts.TryGetValue(part.Uri, out OpenXmlPart? copiedPart) &&
-                copiedPart.RootElement is { } cloned) CopyGridNormalizationState(original, cloned);
+    private bool HasDerivedGrid => HasDerivedGridState(TableNode);
+
+    private void ClearDerivedGrid() => SetDerivedGridState(TableNode, false);
+
+    private static bool HasDerivedGridState(OfficeXmlNode table) =>
+        table.Tree is { } tree
+            ? DerivedGridsByTree.TryGetValue(tree, out HashSet<int>? ids) && ids.Contains(table.Node)
+            : table.SdkElement is { } element && DerivedGridsByElement.TryGetValue(element, out _);
+
+    private static void SetDerivedGridState(OfficeXmlNode table, bool derived) {
+        if (table.Tree is { } tree) {
+            if (derived) DerivedGridsByTree.GetOrCreateValue(tree).Add(table.Node);
+            else if (DerivedGridsByTree.TryGetValue(tree, out HashSet<int>? ids)) ids.Remove(table.Node);
+        } else if (table.SdkElement is { } element) {
+            if (derived) DerivedGridsByElement.GetValue(element, static _ => new DerivedGrid());
+            else DerivedGridsByElement.Remove(element);
         }
     }
 
-    internal static void CopyGridNormalizationState(OpenXmlElement source, OpenXmlElement copy) {
-        if (source is Table sourceTable && copy is Table copiedTable) Copy(sourceTable, copiedTable);
-        using var originals = source.Descendants<Table>().GetEnumerator();
-        using var copies = copy.Descendants<Table>().GetEnumerator();
-        while (originals.MoveNext() && copies.MoveNext()) Copy(originals.Current, copies.Current);
-
-        static void Copy(Table original, Table cloned) {
-            cloned.RemoveAnnotations<DerivedGrid>();
-            if (original.Annotation<DerivedGrid>() != null) cloned.AddAnnotation(new DerivedGrid());
+    internal static void CopyPackageGridNormalizationState(WordPackageView source, WordPackageView copy) {
+        var copiedParts = new Dictionary<string, WordPartView>(StringComparer.OrdinalIgnoreCase);
+        foreach (WordPartView part in EnumerateWordParts(copy.Main)) copiedParts.Add(part.PartName, part);
+        foreach (WordPartView part in EnumerateWordParts(source.Main)) {
+            OfficeXmlNode original = part.RootIfLoaded;
+            if (original.Exists && copiedParts.TryGetValue(part.PartName, out WordPartView? copiedPart) && copiedPart.Root.Exists)
+                CopyGridNormalizationState(original, copiedPart.Root);
         }
+
+        static IEnumerable<WordPartView> EnumerateWordParts(WordPartView? main) {
+            if (main == null) yield break;
+            var pending = new Stack<WordPartView>();
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            pending.Push(main);
+            while (pending.Count > 0) {
+                WordPartView part = pending.Pop();
+                if (!visited.Add(part.PartName)) continue;
+                yield return part;
+                foreach (WordPartView child in part.ChildParts()) pending.Push(child);
+            }
+        }
+    }
+
+    internal static void CopyGridNormalizationState(OfficeXmlNode source, OfficeXmlNode copy) {
+        if (source.Is(W, "tbl") && copy.Is(W, "tbl")) SetDerivedGridState(copy, HasDerivedGridState(source));
+        if (source.Tree is { } tree && !DerivedGridsByTree.TryGetValue(tree, out _)) return;
+        using var originals = source.ContentDescendants(W, "tbl").GetEnumerator();
+        using var copies = copy.ContentDescendants(W, "tbl").GetEnumerator();
+        while (originals.MoveNext() && copies.MoveNext()) SetDerivedGridState(copies.Current, HasDerivedGridState(originals.Current));
     }
 
     private int TableWidthNativeValue => WordTableWidthNative.NumericValue(this.PropertiesNode().WChild("tblW")) ?? 0;
@@ -46,18 +74,18 @@ public partial class WordTable {
         try {
             // Rows are walked lazily: the scan normally stops at the first row with full preferences,
             // so appending rows one at a time doesn't rebuild the whole row list per call.
-            if (!WordTableContent.Rows(_table).Any()) return;
+            if (!WordTableXml.Rows(TableNode).Any()) return;
             // Unknown native declarations are preserved rather than treated as Auto.
             if (WordTableWidthNative.NativeType(this.PropertiesNode().WChild("tblW")) == null) return;
-            int count = _table.GetFirstChild<TableGrid>()?.Elements<GridColumn>().Count() ?? 0;
+            int count = TableNode.WChild("tblGrid").WElements("gridCol").Count();
             if (count == 0) count = Rows.Max(row => row.Cells.Sum(cell => Math.Max(1, cell.ColumnSpan)));
             if (count <= 0) return;
             List<WordTableWidth?>? fallback = null;
             List<WordTableWidth?>? preferences = null;
-            foreach (TableRow tableRow in WordTableContent.Rows(_table)) {
-                WordTableRow row = GetOrCreateRow(tableRow);
+            foreach (WordTableRow row in EnumerateRows()) {
+                OfficeXmlNode tableRow = row.RowNode;
                 var widths = new List<WordTableWidth?>();
-                int offset = (int)(row._tableRow.TableRowProperties?.GetFirstChild<GridBefore>()?.Val?.Value ?? 0);
+                int offset = WordTableXml.GridBefore(tableRow);
                 for (int i = 0; i < offset && widths.Count < count; i++) widths.Add(null);
                 foreach (var cell in row.Cells) {
                     if (cell.HorizontalMerge == WordCellMerge.Continue) continue;
@@ -97,8 +125,7 @@ public partial class WordTable {
                 columns.Add(global::OfficeIMO.OfficeLength.Emus((long)twips * 635));
             }
             GridColumnWidth = columns;
-            _table.RemoveAnnotations<DerivedGrid>();
-            _table.AddAnnotation(new DerivedGrid());
+            SetDerivedGridState(TableNode, true);
         } catch (NotSupportedException) {
             // Unsupported native preferences retain their original declarations and grid.
         } catch (OverflowException) {

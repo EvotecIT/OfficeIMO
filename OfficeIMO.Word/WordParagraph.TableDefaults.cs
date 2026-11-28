@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word;
@@ -30,9 +31,9 @@ public partial class WordParagraph {
         if (firstRow == null || !numeric && !ReferenceEquals(sourceCell.Parent, firstRow)) return;
         TableHeader? repeat = firstRow.GetFirstChild<TableRowProperties>()?.GetFirstChild<TableHeader>();
         if (!WordTable.HasFirstRowFormatting(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(table)) && (repeat == null || !WordTableRow.ReadOnOff(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(repeat)))) return;
-        if (!WordTableCellSpanResolver.TryGetLogicalColumn(sourceCell, out int column)) return;
+        if (!WordTableCellSpanResolver.TryGetLogicalColumn(OfficeXmlNode.FromSdk(sourceCell), out int column)) return;
         TableCell? header = FindCell(firstRow, column);
-        if (header == null || WordTableCellSpanResolver.GetColumnSpan(header) != 1 || header.Elements<Table>().Any()) return;
+        if (header == null || WordTableCellSpanResolver.GetColumnSpan(OfficeXmlNode.FromSdk(header)) != 1 || header.Elements<Table>().Any()) return;
         Paragraph[] headerParagraphs = header.Elements<Paragraph>().ToArray();
         if (headerParagraphs.Length != 1) return;
         Paragraph paragraph = headerParagraphs[0];
@@ -41,7 +42,7 @@ public partial class WordParagraph {
         bool sawNumber = false;
         foreach (TableRow row in WordTableContent.Rows(table).Skip(1)) {
             TableCell? value = FindCell(row, column);
-            if (value == null || WordTableCellSpanResolver.GetColumnSpan(value) != 1 || value.Elements<Table>().Any() ||
+            if (value == null || WordTableCellSpanResolver.GetColumnSpan(OfficeXmlNode.FromSdk(value)) != 1 || value.Elements<Table>().Any() ||
                 value.Elements<Paragraph>().Count() != 1) return;
             string text = value.InnerText;
             if (string.IsNullOrWhiteSpace(text)) continue;
@@ -51,6 +52,6 @@ public partial class WordParagraph {
         if (sawNumber) new WordParagraph(_document, paragraph).ParagraphAlignment = alignment;
 
         static TableCell? FindCell(TableRow row, int column) => WordTableContent.Cells(row)
-            .FirstOrDefault(candidate => WordTableCellSpanResolver.TryGetLogicalColumn(candidate, out int start) && start == column);
+            .FirstOrDefault(candidate => WordTableCellSpanResolver.TryGetLogicalColumn(OfficeXmlNode.FromSdk(candidate), out int start) && start == column);
     }
 }

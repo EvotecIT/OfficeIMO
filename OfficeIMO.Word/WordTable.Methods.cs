@@ -1,7 +1,7 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using System.Globalization;
 
 namespace OfficeIMO.Word {
     // Represents a table in a Word document and provides methods for
@@ -14,49 +14,28 @@ namespace OfficeIMO.Word {
         /// <param name="initials">Provide initials of an author</param>
         /// <param name="comment">Provide comment to insert</param>
         public WordComment AddComment(string author, string initials, string comment) {
-            TableCell[] cells = WordTableContent.Rows(_table)
-                .SelectMany(static row => WordTableContent.Cells(row))
-                .ToArray();
-            TableCell? firstCell = cells.FirstOrDefault();
-            TableCell? lastCell = cells.LastOrDefault();
-            if (firstCell == null || lastCell == null) {
-                throw new InvalidOperationException("A table comment requires at least one cell.");
-            }
+            OfficeXmlNode[] cells = WordTableXml.Rows(TableNode).SelectMany(WordTableXml.Cells).ToArray();
+            if (cells.Length == 0) throw new InvalidOperationException("A table comment requires at least one cell.");
 
-            Paragraph firstParagraph = firstCell.Elements<Paragraph>().FirstOrDefault()
-                ?? firstCell.AppendChild(new Paragraph());
-            Paragraph lastParagraph = lastCell.Elements<Paragraph>().LastOrDefault()
-                ?? lastCell.AppendChild(new Paragraph());
+            OfficeXmlNode firstParagraph = cells[0].WChild("p");
+            if (firstParagraph.IsNone) firstParagraph = WordTableXml.AppendContent(cells[0], "p");
+            OfficeXmlNode lastParagraph = cells[cells.Length - 1].LastChild(W, "p");
+            if (lastParagraph.IsNone) lastParagraph = WordTableXml.AppendContent(cells[cells.Length - 1], "p");
             WordComment wordComment = WordComment.Create(_document, author, initials, comment);
-            InsertComment(wordComment,
-                firstParagraph,
-                lastParagraph,
-                lastParagraph);
+            InsertComment(wordComment, firstParagraph, lastParagraph, lastParagraph);
             return wordComment;
         }
 
-        internal void InsertComment(WordComment wordComment, OpenXmlElement rangeStart, OpenXmlElement rangeEnd, OpenXmlElement reference) {
-            // Specify the text range for the Comment.
-            // Insert the new CommentRangeStart before the first run of paragraph.
-            var commentStart = new CommentRangeStart { Id = wordComment.Id };
-            OpenXmlElement? firstChild = rangeStart.ChildElements.FirstOrDefault(child => child is not ParagraphProperties);
-            if (firstChild == null) {
-                rangeStart.Append(commentStart);
-            } else {
-                rangeStart.InsertBefore(commentStart, firstChild);
-            }
+        internal void InsertComment(WordComment comment, OfficeXmlNode rangeStart, OfficeXmlNode rangeEnd, OfficeXmlNode reference) {
+            OfficeXmlNode first = rangeStart.Elements().FirstOrDefault(child => !child.Is(W, "pPr"));
+            if (first.IsNone) first = WordTableXml.TerminalExtension(rangeStart);
+            OfficeXmlNode start = rangeStart.InsertBefore(rangeStart.CreateElement(W, "commentRangeStart"), first);
+            start.SetAttribute(W, "id", comment.Id);
 
-            // Insert the new CommentRangeEnd after last run of paragraph.
-            var cmtEnd = new CommentRangeEnd { Id = wordComment.Id };
-            OpenXmlElement? lastChild = rangeEnd.Elements().LastOrDefault();
-            if (lastChild == null) {
-                rangeEnd.Append(cmtEnd);
-            } else {
-                rangeEnd.InsertAfter(cmtEnd, lastChild);
-            }
-
-            // Compose a run with CommentReference and insert it.
-            reference.InsertAfter(new Run(new CommentReference() { Id = wordComment.Id }), cmtEnd);
+            OfficeXmlNode end = WordTableXml.AppendContent(rangeEnd, "commentRangeEnd");
+            end.SetAttribute(W, "id", comment.Id);
+            OfficeXmlNode run = reference.InsertBefore(reference.CreateElement(W, "r"), end.NextSibling);
+            WordTableXml.AppendContent(run, "commentReference").SetAttribute(W, "id", comment.Id);
         }
 
         /// <summary>
@@ -77,13 +56,13 @@ namespace OfficeIMO.Word {
             int targetTotalWidth = physical ? TableWidthNativeValue
                 : authoredType == "pct"
                     ? WordTableWidthNative.NumericValue(this.PropertiesNode().WChild("tblW"))
-                        ?? (_tableProperties?.TableWidth?.Width?.Value?.Trim().EndsWith("%", StringComparison.Ordinal) == true
+                        ?? (this.PropertiesNode().WChild("tblW").WAttr("w")?.Trim().EndsWith("%", StringComparison.Ordinal) == true
                             ? checked((int)Math.Round(TableWidthFraction * 5000d, MidpointRounding.AwayFromZero)) : 5000)
                     : 5000;
-            TableWidthUnitValues targetType = physical ? TableWidthUnitValues.Dxa : TableWidthUnitValues.Pct;
+            string targetType = physical ? "dxa" : "pct";
             // Install the complete preference without refreshing an intermediate grid.
-            _tableProperties!.TableWidth = new TableWidth { Type = targetType,
-                Width = targetTotalWidth.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+            OfficeXmlNode tableWidth = WordXmlEdits.ReplaceChild(this.PropertiesNode(), "tblW", WTblPrView.Order);
+            WriteNativeWidth(tableWidth, targetType, targetTotalWidth);
 
             // Calculate width per column, handling potential rounding for the last column
             int baseColumnWidth = targetTotalWidth / columnCount;
@@ -104,16 +83,8 @@ namespace OfficeIMO.Word {
                 if (row.Cells.Count == columnCount) {
                     for (int j = 0; j < columnCount; j++) {
                         var cell = row.Cells[j];
-                        // Ensure TableCellProperties and TableCellWidth exist
-                        var tcPr = cell._tableCellProperties ?? new TableCellProperties();
-                        if (cell._tableCellProperties == null) cell._tableCell.InsertAt(tcPr, 0);
-
-                        var tcW = tcPr.Elements<TableCellWidth>().FirstOrDefault() ?? new TableCellWidth();
-                        if (!tcPr.Elements<TableCellWidth>().Any()) tcPr.Append(tcW);
-
-                        // Set the calculated type and width for the cell
-                        tcW.Type = targetType;
-                        tcW.Width = newColumnWidths[j].ToString();
+                        OfficeXmlNode width = EnsureCellWidth(cell, ordered: false);
+                        WriteNativeWidth(width, targetType, newColumnWidths[j]);
                     }
                 }
             }
@@ -134,7 +105,8 @@ namespace OfficeIMO.Word {
             try {
                 bool explicitTableWidth = (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "dxa" && TableWidthNativeValue > 0)
                                        || (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "pct" && TableWidthFraction > 0);
-                bool columnWidthTypeSet = Rows.FirstOrDefault()?.Cells.FirstOrDefault()?._tableCellProperties?.TableCellWidth?.Type != null;
+                bool columnWidthTypeSet = Rows.FirstOrDefault()?.Cells.FirstOrDefault() is { } first &&
+                    first.PropertiesNode().WChild("tcW").WAttr("type") != null;
 
                 // Treat the library's constructor default (DXA 2400) as non-explicit.
                 bool anyExplicitCellWidths = false;
@@ -171,31 +143,29 @@ namespace OfficeIMO.Word {
         }
 
         private bool HasCompletePhysicalGrid() {
-            TableGrid? grid = _table.GetFirstChild<TableGrid>();
-            if (grid == null) return false;
+            OfficeXmlNode grid = TableNode.WChild("tblGrid");
+            if (grid.IsNone) return false;
             int columns = 0;
             long total = 0;
-            foreach (GridColumn column in grid.Elements<GridColumn>()) {
-                if (!int.TryParse(column.Width?.Value, out int width) || width <= 0) return false;
+            foreach (OfficeXmlNode column in grid.WElements("gridCol")) {
+                if (!int.TryParse(column.WAttr("w"), out int width) || width <= 0) return false;
                 total += width;
                 if (total > int.MaxValue) return false;
                 columns++;
             }
             if (columns == 0) return false;
-            foreach (TableRow row in WordTableContent.Rows(_table)) {
-                int occupied = 0;
-                foreach (OpenXmlElement offset in row.TableRowProperties?.Elements() ?? Enumerable.Empty<OpenXmlElement>()) {
-                    if (offset is not GridBefore && offset is not GridAfter) continue;
-                    string? value = offset is GridBefore before ? before.Val?.InnerText : ((GridAfter)offset).Val?.InnerText;
-                    if (!int.TryParse(value, out int count) || count < 0)
-                        return false;
+            foreach (OfficeXmlNode row in WordTableXml.Rows(TableNode)) {
+                long occupied = 0;
+                foreach (OfficeXmlNode offset in row.WChild("trPr").Children()) {
+                    if (offset.NamespaceId != W || offset.LocalName is not ("gridBefore" or "gridAfter")) continue;
+                    if (!int.TryParse(offset.WVal(), out int count) || count < 0) return false;
                     occupied += count;
                     if (occupied > columns) return false;
                 }
-                foreach (TableCell cell in WordTableContent.Cells(row)) {
+                foreach (OfficeXmlNode cell in WordTableXml.Cells(row)) {
                     int span = 1;
-                    if (cell.TableCellProperties?.GridSpan is { } declared &&
-                        (!int.TryParse(declared.Val?.InnerText, out span) || span <= 0)) return false;
+                    OfficeXmlNode declared = cell.WChild("tcPr").WChild("gridSpan");
+                    if (declared.Exists && (!int.TryParse(declared.WVal(), out span) || span <= 0)) return false;
                     occupied += span;
                     if (occupied > columns) return false;
                 }
@@ -203,100 +173,62 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        /// <summary>
-        /// Supplies fallback first-row top borders when no direct table or cell top border is declared.
-        /// </summary>
+        /// <summary>Supplies fallback first-row top borders when no direct table or cell top border is declared.</summary>
         private void EnsureFirstRowTopBorder() {
-            if (Rows.Count == 0 || _tableProperties?.TableBorders?.TopBorder != null) return;
-            var first = Rows[0];
-            foreach (var cell in first.Cells) {
-                // Do not overwrite if user already set something
-                if (cell._tableCell.TableCellProperties?.TableCellBorders?.TopBorder == null) {
-                    cell.Borders.TopStyle = WordBorderStyle.Single;
-                    cell.Borders.TopSize = global::OfficeIMO.OfficeLength.Points(0.5);
-                    // Let Word/consumers choose the default color; do not emit "auto" as an explicit hex.
-                    cell.Borders.TopColorValue = null;
-                }
+            if (this.PropertiesNode().WChild("tblBorders").WChild("top").Exists) return;
+            WordTableRow? first = Rows.FirstOrDefault();
+            if (first == null) return;
+            foreach (WordTableCell cell in first.Cells) {
+                if (cell.PropertiesNode().WChild("tcBorders").WChild("top").Exists) continue;
+                cell.Borders.TopStyle = WordBorderStyle.Single;
+                cell.Borders.TopSize = OfficeLength.Points(0.5);
+                cell.Borders.TopColorValue = null;
             }
         }
 
         /// <summary>Supplies missing host cell margins while preserving direct values, including zero.</summary>
         private void EnsureHostCellVerticalMargins(int twips) {
-            if (!IsNestedTable) return;
-            if (_table.Parent is not TableCell parentCell) return;
-            parentCell.TableCellProperties ??= new TableCellProperties();
-            var tcPr = parentCell.TableCellProperties!;
-            tcPr.TableCellMargin ??= new TableCellMargin();
-            var mar = tcPr.TableCellMargin!;
-            mar.TopMargin ??= new TopMargin { Width = twips.ToString(), Type = TableWidthUnitValues.Dxa };
-            mar.BottomMargin ??= new BottomMargin { Width = twips.ToString(), Type = TableWidthUnitValues.Dxa };
+            OfficeXmlNode parentCell = TableNode.Parent;
+            if (!parentCell.Is(W, "tc")) return;
+            OfficeXmlNode properties = parentCell.GetOrPrependChild(W, "tcPr");
+            OfficeXmlNode margins = properties.GetOrAddChild(W, "tcMar", WTcPrView.Order);
+            foreach (string name in new[] { "top", "bottom" }) {
+                if (margins.WChild(name).Exists) continue;
+                OfficeXmlNode margin = margins.GetOrAddChild(W, name, WordTableCell.CellMarginOrder);
+                WriteNativeWidth(margin, "dxa", twips);
+            }
         }
 
-        /// <summary>
-        /// Converts w:hMerge (restart/continue) patterns to w:gridSpan and removes
-        /// the continued cells. Many online viewers ignore hMerge but support gridSpan.
-        /// </summary>
+        /// <summary>Converts legacy horizontal merge declarations to grid spans for online viewers.</summary>
         private void ConvertHorizontalMergesToGridSpan() {
             try {
-                foreach (var row in Rows) {
-                    // Work on raw OpenXml cells list to allow removals during iteration
-                    var cells = WordTableContent.Cells(row._tableRow).ToList();
-                    for (int i = 0; i < cells.Count; i++) {
-                        var tc = cells[i];
-                        var tcPr = tc.TableCellProperties;
-                        if (tcPr?.HorizontalMerge?.Val?.Value == MergedCellValues.Restart) {
-                            // Identify the full run of continued cells so we can both compute
-                            // the span and opportunistically preserve styling information
-                            // (such as shading) that may have been applied to the merged-out cells.
-                            int span = 1;
-                            int groupEndIndex = i;
-                            for (int j = i + 1; j < cells.Count; j++) {
-                                var nextPr = cells[j].TableCellProperties;
-                                if (nextPr?.HorizontalMerge is { } merge && merge.Val?.Value != MergedCellValues.Restart) {
-                                    span++;
-                                    groupEndIndex = j;
-                                } else {
-                                    break;
-                                }
-                            }
+                foreach (OfficeXmlNode row in WordTableXml.Rows(TableNode)) {
+                    List<OfficeXmlNode> cells = WordTableXml.Cells(row).ToList();
+                    for (int index = 0; index < cells.Count; index++) {
+                        OfficeXmlNode properties = cells[index].WChild("tcPr");
+                        OfficeXmlNode merge = properties.WChild("hMerge");
+                        if (merge.WVal() != "restart") continue;
 
-                            // If there is a cell immediately after the merged run and it does not
-                            // have explicit shading, propagate shading from the last continued cell.
-                            // This preserves column-style shading that would otherwise be lost when
-                            // the continued cells are removed.
-                            if (groupEndIndex > i && groupEndIndex + 1 < cells.Count) {
-                                var lastContinuedCell = cells[groupEndIndex];
-                                var afterCell = cells[groupEndIndex + 1];
-
-                                var srcShading = lastContinuedCell.TableCellProperties?.Shading;
-                                if (srcShading?.Fill != null) {
-                                    afterCell.TableCellProperties ??= new TableCellProperties();
-                                    // Override any existing shading so that column-style
-                                    // colors applied to merged-out cells remain visible
-                                    // on the first non-merged neighbor (e.g. header C).
-                                    afterCell.TableCellProperties.Shading =
-                                        (Shading)srcShading.CloneNode(true);
-                                }
+                        int end = index + 1;
+                        while (end < cells.Count && WordTableXml.ContinuesMerge(cells[end], "hMerge")) end++;
+                        if (end > index + 1 && end < cells.Count) {
+                            OfficeXmlNode source = cells[end - 1].WChild("tcPr").WChild("shd");
+                            if (source.WAttr("fill") != null) {
+                                OfficeXmlNode target = cells[end].GetOrPrependChild(W, "tcPr");
+                                OfficeXmlNode old = target.WChild("shd");
+                                if (old.IsNone) target.InsertOrdered(source.Clone(), WTcPrView.Order);
+                                else { target.InsertBefore(source.Clone(), old); old.Remove(); }
                             }
-
-                            // Remove continued cells from DOM and local list, starting from the end
-                            for (int removeIndex = groupEndIndex; removeIndex > i; removeIndex--) {
-                                cells[removeIndex].Remove();
-                                cells.RemoveAt(removeIndex);
-                            }
-
-                            // Set gridSpan on the restart cell
-                            if (tc.TableCellProperties == null) tc.TableCellProperties = new TableCellProperties();
-                            var gridSpan = tc.TableCellProperties.GetFirstChild<GridSpan>();
-                            if (gridSpan == null) {
-                                tc.TableCellProperties.AppendChild(new GridSpan() { Val = span });
-                            } else {
-                                gridSpan.Val = span;
-                            }
-                            // Remove hMerge properties from the restart cell for clarity
-                            tc.TableCellProperties.HorizontalMerge?.Remove();
-                            WordTableCell.NormalizeTableCellPropertiesOrder(tc.TableCellProperties);
                         }
+
+                        for (int remove = end - 1; remove > index; remove--) {
+                            cells[remove].Remove();
+                            cells.RemoveAt(remove);
+                        }
+                        properties.GetOrAddChild(W, "gridSpan", WTcPrView.Order)
+                            .SetAttribute(W, "val", (end - index).ToString(CultureInfo.InvariantCulture));
+                        merge.Remove();
+                        WordTableCellPropertiesNormalizer.Normalize(properties);
                     }
                 }
             } catch { }
@@ -322,11 +254,7 @@ namespace OfficeIMO.Word {
             if (!string.IsNullOrEmpty(styleId)) {
                 _document.EnsureStyleDefinition(styleId);
                 CheckTableProperties();
-                if (_tableProperties!.TableStyle == null) {
-                    _tableProperties.TableStyle = new TableStyle() { Val = styleId };
-                } else {
-                    _tableProperties.TableStyle.Val = styleId;
-                }
+                this.PropertiesNode().GetOrAddChild(W, "tblStyle", WTblPrView.Order).SetAttribute(W, "val", styleId);
             }
             return this;
         }
@@ -335,10 +263,11 @@ namespace OfficeIMO.Word {
         /// A bookmark stays with the original, as it does when Word copies a table: its id and name must be
         /// unique in the document.
         /// </summary>
-        private void PrepareCopy(OpenXmlElement source, OpenXmlElement copy) {
-            CopyGridNormalizationState(source, copy);
+        private void PrepareCopy(OfficeXmlNode source, OfficeXmlNode copy) {
+            WordTable.CopyGridNormalizationState(source, copy);
             _document.AssignNewSdtIds(copy);
-            foreach (OpenXmlElement bookmark in copy.Descendants().Where(element => element is BookmarkStart or BookmarkEnd).ToList()) {
+            foreach (OfficeXmlNode bookmark in WordFieldInventory.EnumerateFieldContent(copy, reserveInactiveCompatibilityIds: true)
+                .Where(element => element.NamespaceId == W && element.LocalName is "bookmarkStart" or "bookmarkEnd").ToList()) {
                 bookmark.Remove();
             }
         }
@@ -349,26 +278,16 @@ namespace OfficeIMO.Word {
         /// <param name="row"></param>
         /// <returns></returns>
         public WordTableRow CopyRow(WordTableRow row) {
-            // Ensure the table and row are not null
-            if (_table == null || row == null) {
-                throw new InvalidOperationException("The table doesn't exists or rows doesn't exists");
-            }
+            if (row == null) throw new InvalidOperationException("The table doesn't exists or rows doesn't exists");
+            OfficeXmlNode last = WordTableXml.Rows(TableNode).LastOrDefault();
+            if (last.IsNone) throw new InvalidOperationException("The table does not contain any rows.");
 
-            // Get the last row in the table
-            var lastRow = WordTableContent.Rows(_table).LastOrDefault();
-            if (lastRow == null) {
-                throw new InvalidOperationException("The table does not contain any rows.");
-            }
-
-            // Clone the row to avoid the "part of a tree" error
-            var clonedRow = (TableRow)row._tableRow.CloneNode(true);
-            PrepareCopy(row._tableRow, clonedRow);
-
-            // Insert the new row after the last row
-            WordTableContent.InsertRowAfter(_table, lastRow, clonedRow);
+            OfficeXmlNode copy = row.RowNode.Clone();
+            PrepareCopy(row.RowNode, copy);
+            OfficeXmlNode inserted = WordTableXml.InsertionAnchor(TableNode, last, before: false).InsertAfterSelf(copy);
+            if (inserted != copy) WordTable.CopyGridNormalizationState(copy, inserted);
             InvalidateRowElements();
-
-            return GetOrCreateRow(clonedRow);
+            return LastRow;
         }
 
         /// <summary>
@@ -388,8 +307,8 @@ namespace OfficeIMO.Word {
 
             // Validate every selected row's logical containers before the first
             // horizontal merge changes the rectangle's content or declarations.
-            foreach (TableRow row in WordTableContent.Rows(_table).Skip(rowIndex).Take(rowSpan))
-                _ = WordTableContent.Cells(row).ToArray();
+            foreach (OfficeXmlNode row in WordTableXml.Rows(TableNode).Skip(rowIndex).Take(rowSpan))
+                _ = WordTableXml.Cells(row).ToArray();
 
             for (int r = rowIndex; r < rowIndex + rowSpan; r++) {
                 Rows[r].Cells[columnIndex].MergeHorizontally(colSpan - 1, copyParagraphs);
@@ -404,178 +323,52 @@ namespace OfficeIMO.Word {
         /// Sets the table to AutoFit to Contents
         /// </summary>
         public WordTable AutoFitToContents() {
-            CheckTableProperties();
-
-            // 1. Set Table Layout to Autofit
-            if (_tableProperties!.TableLayout == null) {
-                _tableProperties.TableLayout = new TableLayout();
+            SetLayoutAlgorithm("autofit");
+            SetNativeTableWidth("auto", 0);
+            foreach (WordTableCell cell in Cells) {
+                OfficeXmlNode properties = cell.CellNode.GetOrPrependChild(W, "tcPr");
+                WordXmlEdits.RemoveChild(properties, "tcW");
             }
-            _tableProperties.TableLayout.Type = TableLayoutValues.Autofit;
-
-            // 2. Set Table Width to Auto / 0
-            if (_tableProperties.TableWidth == null) {
-                _tableProperties.TableWidth = new TableWidth();
-            }
-            _tableProperties.TableWidth.Type = TableWidthUnitValues.Auto;
-            _tableProperties.TableWidth.Width = "0";
-
-            // 3. Clear Cell Widths (Set to Auto)
-            // This is crucial for contents to determine width
-            foreach (var row in Rows) {
-                foreach (var cell in row.Cells) {
-                    var tcPr = cell._tableCellProperties;
-                    // Ensure TableCellProperties exists
-                    if (tcPr == null) {
-                        tcPr = new TableCellProperties();
-                        cell._tableCell.InsertAt(tcPr, 0); // Insert if doesn't exist
-                    } else {
-                        // Clear existing width if present
-                        var existingWidth = tcPr.Elements<TableCellWidth>().FirstOrDefault();
-                        if (existingWidth != null) {
-                            existingWidth.Remove();
-                        }
-                    }
-                    // Setting tcW with type=auto and w=0 might be equivalent to removing it
-                    // Depending on Word's interpretation. Removing is often cleaner.
-                }
-            }
-            // Remove the complex/inaccurate content estimation for now
-            // AdjustColumnWidthsBasedOnContent();
             return this;
         }
 
-        /// <summary>
-        /// Analyzes the content of each cell and adjusts column widths accordingly
-        /// </summary>
-        private void AdjustColumnWidthsBasedOnContent() {
-            if (Rows.Count == 0) return;
-
-            int columnCount = Rows[0].Cells.Count;
-            List<int> maxContentWidths = new List<int>(new int[columnCount]);
-
-            // Calculate the maximum content width for each column
-            foreach (var row in Rows) {
-                for (int i = 0; i < Math.Min(row.Cells.Count, columnCount); i++) {
-                    var cell = row.Cells[i];
-                    int contentWidth = EstimateContentWidth(cell);
-                    maxContentWidths[i] = Math.Max(maxContentWidths[i], contentWidth);
-                }
-            }
-
-            // Apply calculated widths to columns
-            ApplyCalculatedWidths(maxContentWidths);
+        private void SetNativeTableWidth(string type, int width) {
+            OfficeXmlNode element = this.PropertiesNode().GetOrAddChild(W, "tblW", WTblPrView.Order);
+            WriteNativeWidth(element, type, width);
         }
 
-        /// <summary>
-        /// Estimates the width of content in a cell
-        /// </summary>
-        /// <param name="cell">The table cell to analyze</param>
-        /// <returns>Estimated width in DXA units</returns>
-        private int EstimateContentWidth(WordTableCell cell) {
-            int maxWidth = 0;
-
-            foreach (var paragraph in cell.Paragraphs) {
-                // Calculate the width based on text length
-                int textWidth = CalculateTextWidth(paragraph);
-                maxWidth = Math.Max(maxWidth, textWidth);
-            }
-
-            // Add some padding (minimum width of 1000 DXA units, ~0.7 inches)
-            return Math.Max(1000, maxWidth);
+        private static void WriteNativeWidth(OfficeXmlNode element, string type, int width) {
+            element.SetAttribute(W, "type", type);
+            element.SetAttribute(W, "w", width.ToString(CultureInfo.InvariantCulture));
         }
 
-        /// <summary>
-        /// Calculates approximate text width based on content
-        /// </summary>
-        /// <param name="paragraph">The paragraph to analyze</param>
-        /// <returns>Estimated width in DXA units</returns>
-        private int CalculateTextWidth(WordParagraph paragraph) {
-            // Simple estimation based on character count
-            // Average character is roughly 100 DXA units (~0.07 inches)
-            // This is a rough approximation - precise measurement would require font metrics
-            string text = paragraph.Text;
-            if (string.IsNullOrEmpty(text)) return 0;
-
-            // Start with a base width
-            int width = 0;
-
-            // Add width for each character (using average character width)
-            width += text.Length * 100;
-
-            // Add extra for formatting
-            if (paragraph.Bold == true) width += (int)(width * 0.1); // Bold text is wider
-            if (paragraph.Italic == true) width += (int)(width * 0.05); // Italic text is slightly wider
-
-            return width;
-        }
-
-        /// <summary>
-        /// Applies the calculated column widths to the table
-        /// </summary>
-        /// <param name="columnWidths">List of column widths in DXA units</param>
-        private void ApplyCalculatedWidths(List<int> columnWidths) {
-            // Set column widths
-            this.ColumnWidth = columnWidths.Select(width => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus((long)width * 635))).ToList();
-
-            // Ensure the overall table width is set appropriately
-            if (columnWidths.Sum() > 0) {
-                this.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus((long)columnWidths.Sum() * 635));
-            }
+        private static OfficeXmlNode EnsureCellWidth(WordTableCell cell, bool ordered) {
+            OfficeXmlNode properties = cell.CellNode.GetOrPrependChild(W, "tcPr");
+            OfficeXmlNode width = properties.WChild("tcW");
+            if (width.Exists) return width;
+            return ordered ? properties.InsertOrdered(properties.CreateElement(W, "tcW"), WTcPrView.Order)
+                : WordTableXml.AppendContent(properties, "tcW");
         }
 
         /// <summary>
         /// Sets the table to AutoFit to Window (100% width)
         /// </summary>
         public WordTable AutoFitToWindow() {
-            CheckTableProperties();
+            SetLayoutAlgorithm("fixed");
+            SetNativeTableWidth("pct", 5000);
+            WordXmlEdits.RemoveChild(this.PropertiesNode(), "tblInd");
 
-            // 1. Set Table Layout to Fixed (or ensure it exists)
-            if (_tableProperties!.TableLayout == null) {
-                _tableProperties.TableLayout = new TableLayout();
-            }
-            _tableProperties.TableLayout.Type = TableLayoutValues.Fixed;
-
-            // 2. Set Table Width to 100% Pct
-            if (_tableProperties.TableWidth == null) {
-                _tableProperties.TableWidth = new TableWidth();
-            }
-            _tableProperties.TableWidth.Type = TableWidthUnitValues.Pct;
-            _tableProperties.TableWidth.Width = "5000"; // 5000 = 100%
-
-            // 3. Remove Table Indentation (if exists)
-            _tableProperties.TableIndentation?.Remove();
-
-            // 4. Distribute columns evenly (as percentage)
-            if (Rows.Count > 0 && Rows[0].Cells.Count > 0) {
-                int columnCount = Rows[0].Cells.Count;
-                // Calculate width per column, handling potential rounding for the last column
-                int baseColumnWidthPct = 5000 / columnCount;
-                int remainder = 5000 % columnCount;
-
-                for (int i = 0; i < Rows.Count; i++) {
-                    var row = Rows[i];
-                    // Ensure row has the expected number of cells for safety
-                    if (row.Cells.Count == columnCount) {
-                        for (int j = 0; j < columnCount; j++) {
-                            var cell = row.Cells[j];
-                            var tcPr = cell._tableCellProperties;
-                            if (tcPr == null) {
-                                tcPr = new TableCellProperties();
-                                cell._tableCell.InsertAt(tcPr, 0);
-                            }
-
-                            // Ensure TableCellWidth exists
-                            var tcW = tcPr.Elements<TableCellWidth>().FirstOrDefault();
-                            if (tcW == null) {
-                                tcW = new TableCellWidth();
-                                tcPr.Append(tcW);
-                            }
-
-                            // Set type and width
-                            tcW.Type = TableWidthUnitValues.Pct;
-                            // Add remainder to the last column to ensure total is 5000
-                            tcW.Width = (j == columnCount - 1) ? (baseColumnWidthPct + remainder).ToString() : baseColumnWidthPct.ToString();
-                        }
+            List<WordTableRow> rows = Rows;
+            int columns = rows.FirstOrDefault()?.CellsCount ?? 0;
+            if (columns > 0) {
+                int baseWidth = 5000 / columns;
+                int remainder = 5000 % columns;
+                foreach (WordTableRow row in rows) {
+                    List<WordTableCell> cells = row.Cells;
+                    if (cells.Count != columns) continue;
+                    for (int column = 0; column < columns; column++) {
+                        int width = column == columns - 1 ? baseWidth + remainder : baseWidth;
+                        WriteNativeWidth(EnsureCellWidth(cells[column], ordered: false), "pct", width);
                     }
                 }
             }
@@ -591,19 +384,8 @@ namespace OfficeIMO.Word {
             if (percentage < 0) percentage = 0;
             if (percentage > 100) percentage = 100;
 
-            // Set table layout type to Fixed
-            CheckTableProperties();
-            if (_tableProperties!.TableLayout == null) {
-                _tableProperties.TableLayout = new TableLayout();
-            }
-            _tableProperties.TableLayout.Type = TableLayoutValues.Fixed;
-
-            // Set table width
-            if (_tableProperties.TableWidth == null) {
-                _tableProperties.TableWidth = new TableWidth();
-            }
-            _tableProperties.TableWidth.Type = TableWidthUnitValues.Pct;
-            _tableProperties.TableWidth.Width = (percentage * 50).ToString(); // Convert percentage to Word units (50 = 1%)
+            SetLayoutAlgorithm("fixed");
+            SetNativeTableWidth("pct", percentage * 50);
             RefreshGrid();
             return this;
         }
@@ -638,17 +420,8 @@ namespace OfficeIMO.Word {
                 throw new ArgumentException("At least one percentage must be greater than zero.", nameof(percentages));
             }
 
-            CheckTableProperties();
-            if (_tableProperties!.TableLayout == null) {
-                _tableProperties.TableLayout = new TableLayout();
-            }
-            _tableProperties.TableLayout.Type = TableLayoutValues.Fixed;
-
-            if (_tableProperties.TableWidth == null) {
-                _tableProperties.TableWidth = new TableWidth();
-            }
-            _tableProperties.TableWidth.Type = TableWidthUnitValues.Pct;
-            _tableProperties.TableWidth.Width = "5000"; // 100%
+            SetLayoutAlgorithm("fixed");
+            SetNativeTableWidth("pct", 5000);
 
             var widths = new int[columnCount];
             var remainders = new int[columnCount];
@@ -679,19 +452,7 @@ namespace OfficeIMO.Word {
                 }
 
                 for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
-                    var cell = row.Cells[columnIndex];
-                    var tcPr = cell._tableCellProperties;
-                    if (tcPr == null) {
-                        tcPr = new TableCellProperties();
-                        cell._tableCell.InsertAt(tcPr, 0);
-                    }
-
-                    if (tcPr.TableCellWidth == null) {
-                        tcPr.TableCellWidth = new TableCellWidth();
-                    }
-
-                    tcPr.TableCellWidth.Type = TableWidthUnitValues.Pct;
-                    tcPr.TableCellWidth.Width = widths[columnIndex].ToString();
+                    WriteNativeWidth(EnsureCellWidth(row.Cells[columnIndex], ordered: true), "pct", widths[columnIndex]);
                 }
             }
             RefreshGrid();
@@ -745,10 +506,7 @@ namespace OfficeIMO.Word {
         /// </code>
         /// </example>
         public WordTable CloneAfterSelf() {
-            var clonedTable = (Table)_table.CloneNode(true);
-            PrepareCopy(_table, clonedTable);
-            _table.InsertAfterSelf(clonedTable);
-            return new WordTable(_document, clonedTable);
+            return CloneRelativeTo(TableNode, after: true);
         }
 
         /// <summary>
@@ -761,10 +519,7 @@ namespace OfficeIMO.Word {
         /// </code>
         /// </example>
         public WordTable CloneBeforeSelf() {
-            var clonedTable = (Table)_table.CloneNode(true);
-            PrepareCopy(_table, clonedTable);
-            _table.InsertBeforeSelf(clonedTable);
-            return new WordTable(_document, clonedTable);
+            return CloneRelativeTo(TableNode, after: false);
         }
 
         /// <summary>
@@ -779,14 +534,7 @@ namespace OfficeIMO.Word {
         /// </code>
         /// </example>
         public WordTable Clone(WordParagraph paragraph, bool after = true) {
-            var clonedTable = (Table)_table.CloneNode(true);
-            PrepareCopy(_table, clonedTable);
-            if (after) {
-                paragraph._paragraph.InsertAfterSelf(clonedTable);
-            } else {
-                paragraph._paragraph.InsertBeforeSelf(clonedTable);
-            }
-            return new WordTable(_document, clonedTable);
+            return CloneRelativeTo(paragraph.ParagraphNode, after);
         }
 
         /// <summary>
@@ -801,14 +549,16 @@ namespace OfficeIMO.Word {
         /// </code>
         /// </example>
         public WordTable Clone(WordTable table, bool after = true) {
-            var clonedTable = (Table)_table.CloneNode(true);
-            PrepareCopy(_table, clonedTable);
-            if (after) {
-                table._table.InsertAfterSelf(clonedTable);
-            } else {
-                table._table.InsertBeforeSelf(clonedTable);
-            }
-            return new WordTable(_document, clonedTable);
+            return CloneRelativeTo(table.TableNode, after);
+        }
+
+        private WordTable CloneRelativeTo(OfficeXmlNode anchor, bool after) {
+            OfficeXmlNode copy = TableNode.Clone();
+            PrepareCopy(TableNode, copy);
+            OfficeXmlNode inserted = after ? anchor.InsertAfterSelf(copy) : anchor.Parent.InsertBefore(copy, anchor);
+            if (inserted != copy) WordTable.CopyGridNormalizationState(copy, inserted);
+            if (inserted.Tree != null) _document._ownedModel?.MarkChanged();
+            return WordConverterNodes.CreateTable(_document, inserted);
         }
     }
 }

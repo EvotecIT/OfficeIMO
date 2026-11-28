@@ -1,3 +1,6 @@
+using static OfficeIMO.Word.OpenXml.WordXml;
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -7,17 +10,18 @@ namespace OfficeIMO.Word {
     /// Imports the body of one Word package into another, reconciling styles, numbering, stories and identifiers.
     /// </summary>
     internal sealed partial class WordDocumentMerge {
-        private const string WordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-
         private readonly WordDocument _destination;
         private readonly MainDocumentPart _sourceMain;
+        private readonly WordPartView _sourceView;
         private readonly MainDocumentPart _destinationMain;
         private readonly WordDocumentMergeOptions _options;
         private readonly Dictionary<OpenXmlPart, OpenXmlPart> _partMap = new();
         private readonly Dictionary<(OpenXmlPartContainer Source, OpenXmlPartContainer Destination), Dictionary<string, string>> _relationshipMaps = new();
 
-        internal WordDocumentMerge(WordDocument destination, MainDocumentPart sourceMain, MainDocumentPart destinationMain, WordDocumentMergeOptions options) {
+        internal WordDocumentMerge(WordDocument destination, WordPartView sourceView, MainDocumentPart sourceMain,
+            MainDocumentPart destinationMain, WordDocumentMergeOptions options) {
             _destination = destination;
+            _sourceView = sourceView;
             _sourceMain = sourceMain;
             _destinationMain = destinationMain;
             _options = options;
@@ -25,61 +29,62 @@ namespace OfficeIMO.Word {
 
         internal void Append(Body sourceBody, Body destinationBody) {
             // Identifiers already in use are captured before anything is imported.
-            var identifiers = new DestinationIdentifiers(_destinationMain);
+            var identifiers = new DestinationIdentifiers(WordPackageView.For(_destination).Main!);
 
             var staging = new Body();
             foreach (OpenXmlElement element in sourceBody.ChildElements) {
                 if (element is not SectionProperties) {
                     OpenXmlElement clone = element.CloneNode(true);
-                    WordTable.CopyGridNormalizationState(element, clone);
+                    WordTable.CopyGridNormalizationState(OfficeXmlNode.FromSdk(element), OfficeXmlNode.FromSdk(clone));
                     staging.Append(clone);
                 }
             }
 
             var sourceSection = (SectionProperties?)sourceBody.Elements<SectionProperties>().LastOrDefault()?.CloneNode(true);
+            OfficeXmlNode stagingContent = OfficeXmlNode.FromSdk(staging);
+            OfficeXmlNode destinationContent = OfficeXmlNode.FromSdk(destinationBody);
             if (_options.SectionMode == WordMergeSectionMode.UseDestinationSections) {
-                RemoveSectionBreaks(staging);
+                RemoveSectionBreaks(stagingContent);
                 sourceSection = null;
             } else {
                 sourceSection ??= new SectionProperties();
             }
 
-            PlanStyles();
-            ImportNumbering();
+            PlanStyles(OfficeXmlNode.FromSdk(_sourceMain.StyleDefinitionsPart?.Styles));
+            ImportNumbering(_sourceView.FirstPart(WordPackageView.NumberingRelationshipType)?.Root ?? default);
             CommitStyles();
 
-            List<OpenXmlElement> notes = ImportNotes(staging);
-            List<OpenXmlElement> comments = ImportComments(new OpenXmlElement[] { staging }.Concat(notes));
+            List<OfficeXmlNode> notes = ImportNotes(stagingContent);
+            List<OfficeXmlNode> comments = ImportComments(new[] { stagingContent }.Concat(notes));
 
-            RemapRelationshipIds(staging, _sourceMain, _destinationMain);
+            RemapRelationshipIds(stagingContent, _sourceMain, _destinationMain);
             if (sourceSection != null) {
-                RemapRelationshipIds(sourceSection, _sourceMain, _destinationMain);
+                RemapRelationshipIds(OfficeXmlNode.FromSdk(sourceSection), _sourceMain, _destinationMain);
             }
 
-            List<OpenXmlElement> stories = GetImportedHeaderFooterRoots();
-            var roots = new List<OpenXmlElement> { staging };
+            var roots = new List<OfficeXmlNode> { stagingContent };
             roots.AddRange(notes);
             roots.AddRange(comments);
-            roots.AddRange(stories);
+            roots.AddRange(GetImportedHeaderFooterRoots().Select(static root => OfficeXmlNode.FromSdk(root)));
 
-            foreach (OpenXmlElement root in roots) {
+            foreach (OfficeXmlNode root in roots) {
                 RemapStyleReferences(root);
                 RemapNumberingReferences(root);
                 _destination.AssignNewSdtIds(root);
-                WordDrawingIdAllocator.Reassign(_destination, root);
+                WordDrawingIdAllocator.Reassign(_destination, (OpenXmlElement)root.SdkElement!);
             }
 
-            ApplyImplicitDefaultStyles(new OpenXmlElement[] { staging }.Concat(notes).Concat(comments).Concat(stories));
+            ApplyImplicitDefaultStyles(roots);
             RemapBookmarks(roots, identifiers);
             Dictionary<string, string> paragraphIds = RemapParagraphIds(roots, identifiers);
             ImportCommentExtensions(comments, paragraphIds);
             MergeImportedNamespaces();
 
-            if (sourceSection != null && destinationBody.ChildElements.Any(x => x is not SectionProperties)) {
-                SectionProperties firstSourceSection = staging.Descendants<SectionProperties>().FirstOrDefault() ?? sourceSection;
-                PreventDestinationHeaderFooterInheritance(destinationBody, firstSourceSection);
+            if (sourceSection != null && HasBodyContent(destinationContent)) {
+                OfficeXmlNode first = WordFieldInventory.EnumerateFieldContent(stagingContent).FirstOrDefault(node => node.Is(W, "sectPr"));
+                PreventDestinationHeaderFooterInheritance(destinationBody, first.SdkElement as SectionProperties ?? sourceSection);
             }
-            PlaceContent(destinationBody, staging, sourceSection);
+            PlaceContent(destinationContent, staging, OfficeXmlNode.FromSdk(sourceSection));
             _destination.MarkTableNormalizationRequired();
             _destination.InvalidateIdentifierState();
         }
@@ -88,6 +93,12 @@ namespace OfficeIMO.Word {
         /// Imported elements can carry attributes from newer Word namespaces (w14, w15, ...) that the source part
         /// declared as ignorable. The destination parts receive the same declarations so the markup stays valid.
         /// </summary>
+        private OfficeXmlNode EnsureDestinationStyles() {
+            StyleDefinitionsPart part = _destinationMain.StyleDefinitionsPart ?? _destinationMain.AddNewPart<StyleDefinitionsPart>();
+            part.Styles ??= new Styles();
+            return OfficeXmlNode.FromSdk(part.Styles);
+        }
+
         private void MergeImportedNamespaces() {
             MergeNamespaces(_sourceMain.Document, _destinationMain.Document);
             MergeNamespaces(_sourceMain.StyleDefinitionsPart?.Styles, _destinationMain.StyleDefinitionsPart?.Styles);
@@ -103,13 +114,7 @@ namespace OfficeIMO.Word {
                 return;
             }
 
-            var declared = destination.NamespaceDeclarations.ToDictionary(_ => _.Key, _ => _.Value, StringComparer.Ordinal);
-            foreach (KeyValuePair<string, string> declaration in source.NamespaceDeclarations) {
-                if (!declared.ContainsKey(declaration.Key)) {
-                    destination.AddNamespaceDeclaration(declaration.Key, declaration.Value);
-                    declared.Add(declaration.Key, declaration.Value);
-                }
-            }
+            HashSet<string> declared = MergeNamespaceDeclarations(source, destination);
 
             string? sourceIgnorable = source.MCAttributes?.Ignorable?.Value;
             if (string.IsNullOrWhiteSpace(sourceIgnorable)) {
@@ -121,7 +126,7 @@ namespace OfficeIMO.Word {
                 .ToList();
             bool changed = false;
             foreach (string prefix in sourceIgnorable!.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {
-                if (!ignorable.Contains(prefix) && declared.ContainsKey(prefix)) {
+                if (!ignorable.Contains(prefix) && declared.Contains(prefix)) {
                     ignorable.Add(prefix);
                     changed = true;
                 }
@@ -133,40 +138,46 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void RemoveSectionBreaks(OpenXmlElement root) {
-            foreach (SectionProperties sectionProperties in root.Descendants<SectionProperties>().ToList()) {
-                if (sectionProperties.Parent is ParagraphProperties) {
-                    sectionProperties.Remove();
-                }
+        private static void MergeNamespaceDeclarations(OfficeXmlNode source, OfficeXmlNode destination) =>
+            MergeNamespaceDeclarations((OpenXmlElement)source.SdkElement!, (OpenXmlElement)destination.SdkElement!);
+
+        private static HashSet<string> MergeNamespaceDeclarations(OpenXmlElement source, OpenXmlElement destination) {
+            var declared = new HashSet<string>(destination.NamespaceDeclarations.Select(declaration => declaration.Key), StringComparer.Ordinal);
+            foreach (KeyValuePair<string, string> declaration in source.NamespaceDeclarations) {
+                if (declared.Add(declaration.Key)) destination.AddNamespaceDeclaration(declaration.Key, declaration.Value);
             }
+            return declared;
         }
 
-        /// <summary>
-        /// Appends the staged content so every section keeps its own page setup: the destination's closing
-        /// section properties become a paragraph-level section break and the source's become the new closing ones.
-        /// </summary>
-        private void PlaceContent(Body destinationBody, Body staging, SectionProperties? sourceSection) {
-            SectionProperties? destinationSection = destinationBody.Elements<SectionProperties>().LastOrDefault();
-            destinationSection?.Remove();
-            bool destinationHasContent = destinationBody.ChildElements.Any(_ => _ is not SectionProperties);
+        private static void RemoveSectionBreaks(OfficeXmlNode root) {
+            foreach (OfficeXmlNode section in WordFieldInventory.EnumerateFieldContent(root)
+                .Where(node => node.Is(W, "sectPr") && node.Parent.Is(W, "pPr")).ToArray())
+                section.Remove();
+        }
 
-            SectionProperties? closingSection = destinationSection;
-            if (sourceSection != null) {
-                if (destinationHasContent) {
-                    AttachSectionBreak(destinationBody, destinationSection ?? new SectionProperties());
-                }
+        private static bool HasBodyContent(OfficeXmlNode body) =>
+            body.Elements().Any(node => !node.Is(W, "sectPr") && node.LocalName != "extLst");
 
-                closingSection = sourceSection;
+        // A package import copies the markup for every reader. Resolve references in both compatibility
+        // branches so a reader that uses the fallback can still use the imported definitions.
+        private static IEnumerable<OfficeXmlNode> EnumerateImportedReferences(OfficeXmlNode root) =>
+            WordFieldInventory.EnumerateFieldContent(root, reserveInactiveCompatibilityIds: true);
+
+        /// <summary>Appends the staged blocks and keeps the source and destination sections distinct.</summary>
+        private static void PlaceContent(OfficeXmlNode body, Body staging, OfficeXmlNode sourceSection) {
+            OfficeXmlNode closing = body.LastChild(W, "sectPr");
+            if (closing.Exists) closing.Remove();
+            OfficeXmlNode terminal = WordTableXml.TerminalExtension(body);
+            if (sourceSection.Exists) {
+                if (HasBodyContent(body)) AttachSectionBreak(body, closing.Exists ? closing : body.CreateElement(W, "sectPr"), terminal);
+                closing = sourceSection;
             }
-
-            foreach (OpenXmlElement element in staging.ChildElements.ToList()) {
-                element.Remove();
-                destinationBody.Append(element);
+            // The staged package content includes comments and processing instructions as well as elements.
+            while (staging.FirstChild is OpenXmlElement child) {
+                child.Remove();
+                body.InsertBefore(OfficeXmlNode.FromSdk(child), terminal);
             }
-
-            if (closingSection != null) {
-                destinationBody.Append(closingSection);
-            }
+            if (closing.Exists) body.InsertBefore(closing, terminal);
         }
 
         private void PreventDestinationHeaderFooterInheritance(Body destinationBody, SectionProperties firstSourceSection) {
@@ -190,14 +201,11 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void AttachSectionBreak(Body body, SectionProperties sectionProperties) {
-            if (body.LastChild is Paragraph lastParagraph && lastParagraph.ParagraphProperties?.SectionProperties == null) {
-                lastParagraph.ParagraphProperties ??= new ParagraphProperties();
-                lastParagraph.ParagraphProperties.SectionProperties = sectionProperties;
-                return;
-            }
-
-            body.Append(new Paragraph(new ParagraphProperties { SectionProperties = sectionProperties }));
+        private static void AttachSectionBreak(OfficeXmlNode body, OfficeXmlNode section, OfficeXmlNode terminal) {
+            OfficeXmlNode paragraph = terminal.Exists ? terminal.PreviousSibling : body.LastChild;
+            if (!paragraph.Is(W, "p") || paragraph.WChild("pPr").WChild("sectPr").Exists)
+                paragraph = body.InsertBefore(body.CreateElement(W, "p"), terminal);
+            paragraph.GetOrPrependChild(W, "pPr").InsertOrdered(section, WPPrView.Order);
         }
 
         private List<OpenXmlElement> GetImportedHeaderFooterRoots() {
@@ -214,30 +222,6 @@ namespace OfficeIMO.Word {
             }
 
             return roots;
-        }
-
-        private static bool IsWordElement(OpenXmlElement element, string localName) {
-            return string.Equals(element.LocalName, localName, StringComparison.Ordinal) &&
-                   string.Equals(element.NamespaceUri, WordNamespace, StringComparison.Ordinal);
-        }
-
-        private static string? GetWordValue(OpenXmlElement element) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
-                if (string.Equals(attribute.LocalName, "val", StringComparison.Ordinal) &&
-                    string.Equals(attribute.NamespaceUri, WordNamespace, StringComparison.Ordinal)) {
-                    if (string.IsNullOrEmpty(attribute.Value)) {
-                        return null;
-                    }
-
-                    return attribute.Value;
-                }
-            }
-
-            return null;
-        }
-
-        private static void SetWordValue(OpenXmlElement element, string value) {
-            element.SetAttribute(new OpenXmlAttribute("w", "val", WordNamespace, value));
         }
     }
 }

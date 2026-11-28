@@ -70,7 +70,7 @@ namespace OfficeIMO.Word {
                     OfficeXmlNode workingContainer = WordTemplateStories.CreateStagingContainer(container);
                     foreach (OfficeXmlNode templateElement in templateElements) {
                         OfficeXmlNode clonedElement = templateElement.Clone();
-                        WordPackageView.CopyGridNormalizationState(templateElement, clonedElement);
+                        WordTable.CopyGridNormalizationState(templateElement, clonedElement);
                         workingContainer.Append(clonedElement);
                     }
 

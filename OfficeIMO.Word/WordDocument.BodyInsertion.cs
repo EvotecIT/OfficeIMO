@@ -16,9 +16,10 @@ namespace OfficeIMO.Word {
                 element.Remove();
             }
 
-            var finalSectionProperties = GetFinalSectionPropertiesInsertionBoundary(body);
-            if (finalSectionProperties != null) {
-                InsertBodyBlockBefore(body, element, finalSectionProperties);
+            OpenXmlElement? boundary = GetFinalSectionPropertiesInsertionBoundary(body)
+                ?? (body.LastChild?.LocalName == "extLst" ? body.LastChild : null);
+            if (boundary != null) {
+                InsertBodyBlockBefore(body, element, boundary);
             } else {
                 body.AppendChild(element);
                 _lastAppendedBodyBlock = element;

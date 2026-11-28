@@ -245,7 +245,7 @@ namespace OfficeIMO.Word {
 
         private static void BindAndInsertRow(OfficeXmlNode source, OfficeXmlNode before, IDictionary<string, string> values, bool removeFields) {
             OfficeXmlNode clone = source.Clone();
-            WordPackageView.CopyGridNormalizationState(source, clone);
+            WordTable.CopyGridNormalizationState(source, clone);
             ReplaceMergeFields(clone, values, removeFields);
             before.Parent.InsertBefore(clone, before);
         }

@@ -1,99 +1,66 @@
-using DocumentFormat.OpenXml.Wordprocessing;
-using V = DocumentFormat.OpenXml.Vml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
-namespace OfficeIMO.Word {
-    // Helper methods that normalize documents for better rendering in Word Online and Google Docs.
-    public partial class WordDocument {
-        /// <summary>
-        /// Walks all tables in body and headers/footers and normalizes their grid/widths
-        /// so online viewers render them consistently.
-        /// </summary>
-        public void NormalizeTablesForOnline() => NormalizeTablesForOnline(knownTables: null);
+namespace OfficeIMO.Word;
 
-        /// <param name="knownTables">Tables already collected, in document order, for part roots that have not
-        /// changed since; the main document's entry is keyed by its <see cref="Document"/>.</param>
-        private void NormalizeTablesForOnline(Dictionary<OpenXmlElement, List<Table>>? knownTables) {
-            if (!_tableNormalizationRequired) return;
+public partial class WordDocument {
+    /// <summary>Normalizes table grid widths in the document body, headers, and footers for online viewers.</summary>
+    public void NormalizeTablesForOnline() => NormalizeTablesForOnline(knownTables: null);
 
-            try {
-                var main = _wordprocessingDocument.MainDocumentPart;
-                if (main == null) return;
-
-                Document? document = main.Document;
-                // The document root holds tables only inside its body.
-                NormalizeTablesForOnline(document != null && knownTables != null && knownTables.TryGetValue(document, out List<Table>? bodyTables)
-                    ? bodyTables
-                    : CollectTables(document?.Body));
-                foreach (var hp in main.HeaderParts) NormalizeTablesForOnline(KnownOrCollectedTables(hp.Header, knownTables));
-                foreach (var fp in main.FooterParts) NormalizeTablesForOnline(KnownOrCollectedTables(fp.Footer, knownTables));
-            } catch { }
-        }
-
-        private static List<Table> KnownOrCollectedTables(OpenXmlElement? root, Dictionary<OpenXmlElement, List<Table>>? knownTables) =>
-            root != null && knownTables != null && knownTables.TryGetValue(root, out List<Table>? tables) ? tables : CollectTables(root);
-
-        /// <summary>Tables in document order, as <c>Descendants&lt;Table&gt;()</c> returns them.</summary>
-        private static List<Table> CollectTables(OpenXmlElement? root) {
-            var tables = new List<Table>();
-            if (root == null) return tables;
-            for (OpenXmlElement? element = root.FirstChild; element != null;
-                 element = WordElementWalk.Next(element, root, descend: !WordElementWalk.IsFormattingOrText(element))) {
-                if (!WordElementWalk.IsCommonContent(element) && element is Table table) tables.Add(table);
+    private void NormalizeTablesForOnline(Dictionary<OfficeXmlNode, List<OfficeXmlNode>>? knownTables) {
+        if (!_tableNormalizationRequired) return;
+        try {
+            if (WordPackageView.For(this).Main is not { } main) return;
+            Normalize(main.Root, main.Root.WChild("body"));
+            foreach (string story in new[] { WordPackageView.HeaderRelationshipType, WordPackageView.FooterRelationshipType }) {
+                foreach (WordPartView part in main.Parts(story)) Normalize(part.Root, part.Root);
             }
-            return tables;
-        }
+        } catch { }
 
-        private void NormalizeTablesForOnline(List<Table> tables) {
-            foreach (Table t in tables) {
+        void Normalize(OfficeXmlNode root, OfficeXmlNode content) {
+            if (root.IsNone || content.IsNone) return;
+            if (knownTables == null || !knownTables.TryGetValue(root, out List<OfficeXmlNode>? tables)) {
+                tables = new List<OfficeXmlNode>();
+                CollectTableStructure(content, tables);
+            }
+            int version = root.Tree?.Version ?? 0;
+            foreach (OfficeXmlNode table in tables) {
                 try {
-                    if (IsCanonicalDefaultTable(t)) continue;
-                    var wt = new WordTable(this, t, initializeChildren: true);
-                    wt.NormalizeForOnline();
+                    if (!IsCanonicalDefaultTable(table)) WordConverterNodes.CreateTable(this, table).NormalizeForOnline();
                 } catch { }
             }
+            if (root.Tree != null && root.Tree.Version != version) _ownedModel?.MarkChanged();
         }
+    }
 
-        internal bool TableNormalizationRequired => _tableNormalizationRequired;
+    internal bool TableNormalizationRequired => _tableNormalizationRequired;
 
-        internal void MarkTableNormalizationRequired() => _tableNormalizationRequired = true;
+    internal void MarkTableNormalizationRequired() => _tableNormalizationRequired = true;
 
-        private static bool IsCanonicalDefaultTable(Table table) {
-            if (table.Parent is TableCell || HasMergedCells(table)) return false;
-            TableWidth? tableWidth = table.GetFirstChild<TableProperties>()?.TableWidth;
-            if (tableWidth?.Type?.Value != TableWidthUnitValues.Auto || tableWidth.Width?.Value != "0") return false;
+    private static bool IsCanonicalDefaultTable(OfficeXmlNode table) {
+        if (table.Parent.Is(W, "tc") || WordTableXml.WalkStructure(table).Any(node =>
+                node.NamespaceId == W && node.LocalName is "hMerge" or "gridSpan")) return false;
 
-            TableRow? firstRow = table.Elements<TableRow>().FirstOrDefault();
-            if (firstRow == null) return false;
-            int columnCount = firstRow.Elements<TableCell>().Count();
-            if (columnCount == 0) return false;
-            TableGrid? grid = table.GetFirstChild<TableGrid>();
-            // A freshly generated table has one uniform column width on its grid and cells.
-            string? uniformWidth = grid?.Elements<GridColumn>().FirstOrDefault()?.Width?.Value;
-            if (grid == null || uniformWidth == null || grid.Elements<GridColumn>().Count() != columnCount ||
-                grid.Elements<GridColumn>().Any(column => column.Width?.Value != uniformWidth)) return false;
+        OfficeXmlNode width = table.WChild("tblPr").WChild("tblW");
+        if (width.WAttr("type") != "auto" || width.WAttr("w") != "0") return false;
 
-            // Sibling loops rather than Elements<T>(), which allocates an enumerator for every row.
-            for (OpenXmlElement? rowElement = table.FirstChild; rowElement != null; rowElement = rowElement.NextSibling()) {
-                if (rowElement is not TableRow row) continue;
-                int cellCount = 0;
-                for (OpenXmlElement? cellElement = row.FirstChild; cellElement != null; cellElement = cellElement.NextSibling()) {
-                    if (cellElement is not TableCell cell) continue;
-                    cellCount++;
-                    // Plain child scans; the schema-driven property lookups cost more for every cell.
-                    TableCellWidth? width = WordElementWalk.FirstChild<TableCellProperties>(cell) is { } cellProperties ? WordElementWalk.FirstChild<TableCellWidth>(cellProperties) : null;
-                    if (width?.Type?.Value != TableWidthUnitValues.Dxa || width.Width?.Value != uniformWidth) return false;
-                }
-                if (cellCount != columnCount) return false;
+        int columnCount = table.WChild("tr").WElements("tc").Count();
+        if (columnCount == 0) return false;
+        OfficeXmlNode grid = table.WChild("tblGrid");
+        string? uniformWidth = grid.WChild("gridCol").WAttr("w");
+        if (uniformWidth == null || grid.WElements("gridCol").Count() != columnCount ||
+            grid.WElements("gridCol").Any(column => column.WAttr("w") != uniformWidth)) return false;
+
+        foreach (OfficeXmlNode row in table.Children(W, "tr")) {
+            int cellCount = 0;
+            foreach (OfficeXmlNode cell in row.Children(W, "tc")) {
+                cellCount++;
+                OfficeXmlNode cellWidth = cell.WChild("tcPr").WChild("tcW");
+                if (cellWidth.WAttr("type") != "dxa" || cellWidth.WAttr("w") != uniformWidth) return false;
             }
-            return true;
+            if (cellCount != columnCount) return false;
         }
-
-        private static bool HasMergedCells(Table table) {
-            for (OpenXmlElement? element = table.FirstChild; element != null;
-                 element = WordElementWalk.Next(element, table, descend: !WordElementWalk.IsFormattingOrText(element))) {
-                if (!WordElementWalk.IsCommonContent(element) && element is HorizontalMerge or GridSpan) return true;
-            }
-            return false;
-        }
+        return true;
     }
 }

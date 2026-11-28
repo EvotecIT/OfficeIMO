@@ -49,6 +49,7 @@ internal sealed partial class WordMl2003Projection {
             "tab" => "val pos",
             "lvl" or "lvlOverride" => "ilvl",
             "fitText" => "val",
+            "type" when node.Parent?.Name.LocalName == "sectPr" => "val",
             "bdr" or "top" or "left" or "bottom" or "right" or "between" or "bar" or "insideH" or "insideV" or "tl2br" or "tr2bl"
                 when node.Parent?.Name.LocalName is not ("tblCellMar" or "tcMar") => "val",
             "color" or "shd" or "sz" or "szCs" or "w" or "kern" or "position" or "highlight" or "effect" or "vertAlign" or "em" or
@@ -98,15 +99,18 @@ internal sealed partial class WordMl2003Projection {
                 or ("cols", "space") or ("col", "w" or "space") or ("hyphenationZone" or "kern" or "sz" or "szCs", "val")
                 or ("spacing", "before" or "after") or ("ind", "hanging" or "firstLine") => Measure(value, signed: false),
             ("pgMar", "top" or "bottom") or ("spacing", "val") => InRange(value, -31680, 31680),
-            ("fitText", "val") or ("spacing", "line")
+            ("fitText", "val") => InRange(value, 0, 31680),
+            ("spacing", "line")
                 or ("ind", "left" or "right" or "start" or "end") or ("position", "val")
                 or ("tblpPr", "leftFromText" or "rightFromText" or "topFromText" or "bottomFromText" or "tblpX" or "tblpY") => Measure(value, signed: true),
             ("tblW" or "tblInd" or "tblCellSpacing" or "tcW" or "wBefore" or "wAfter", "w") => PercentageOrMeasurement(value),
             (_, "w") when parent is "tblCellMar" or "tcMar" => PercentageOrMeasurement(value),
-            (_, "sz" or "space") when element == "bdr" || parent is "pBdr" or "tblBorders" or "tcBorders" or "pgBorders"
+            (_, "space") when element == "bdr" || parent is "pBdr" or "tblBorders" or "tcBorders" or "pgBorders" => InRange(value, 0, 31),
+            (_, "sz") when element == "bdr" || parent is "pBdr" or "tblBorders" or "tcBorders" or "pgBorders"
                 => OfficeXmlViewValues.ParseUInt32(value).HasValue ? null : InvalidScalar,
+            ("pgSz", "code") or ("paperSrc", "first" or "other") => InRange(value, 0, ushort.MaxValue),
             ("spacing", "beforeLines" or "afterLines") or ("ind", "startChars" or "endChars" or "hangingChars" or "firstLineChars")
-                or ("pgSz", "code") or ("paperSrc", "first" or "other") or ("pgNumType", "start" or "chapStyle")
+                or ("pgNumType", "start" or "chapStyle")
                 or ("lnNumType", "countBy" or "start") or ("docGrid", "linePitch" or "charSpace") or ("fitText", "id")
                 or ("gridSpan" or "gridBefore" or "gridAfter" or "numId" or "abstractNumId" or "start" or "startOverride" or
                     "lvlRestart" or "divId" or "tblStyleRowBandSize" or "tblStyleColBandSize" or "consecutiveHyphenLimit", "val")

@@ -56,6 +56,9 @@ internal sealed partial class WordPackageView {
 
     internal bool IsSdk => SdkDocument != null;
 
+    internal static void CopyGridNormalizationState(OfficeXmlNode source, OfficeXmlNode copy) =>
+        WordTable.CopyGridNormalizationState(source, copy);
+
     /// <summary>
     /// The package of <paramref name="document"/> as it is held now. A document that opens the SDK package later needs a
     /// new view; elements read through this one belong to the package it was made over.
@@ -154,6 +157,14 @@ internal sealed class WordPartView {
                 }
             }
             return _root;
+        }
+    }
+
+    internal OfficeXmlNode RootIfLoaded {
+        get {
+            if (SdkPart != null) return OfficeXmlNode.FromSdk(WordPackageView.SdkRootElement(SdkPart, onlyIfLoaded: true));
+            OfficeXmlTree? tree = Package.OwnedPackage.GetParsedXml(PartName);
+            return tree == null ? default : new OfficeXmlNode(tree, tree.Root);
         }
     }
 

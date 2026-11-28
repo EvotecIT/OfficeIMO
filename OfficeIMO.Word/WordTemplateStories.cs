@@ -17,9 +17,10 @@ internal static class WordTemplateStories {
         if (WordPackageView.For(document).Main is not { } main) yield break;
         OfficeXmlNode body = main.Root.WChild("body");
         if (body.Exists) yield return (body, main);
+        var visited = new HashSet<string>(StringComparer.Ordinal);
         foreach (string relationship in RunningStories) {
             foreach (WordPartView part in main.Parts(relationship)) {
-                if (part.Root.Exists) yield return (part.Root, part);
+                if (visited.Add(part.PartName) && part.Root.Exists) yield return (part.Root, part);
             }
         }
         if (main.FirstPart(WordPackageView.FootnotesRelationshipType) is { } footnotes && footnotes.Root.Exists)
@@ -54,7 +55,7 @@ internal static class WordTemplateStories {
         return text.ToString();
     }
 
-    internal static void ClearSelectedChildren(OfficeXmlNode container) {
+    internal static void ClearSelectedChildren(OfficeXmlNode container, string? keep = null) {
         var pending = new Stack<OfficeXmlNode>();
         pending.Push(container);
         while (pending.Count > 0) {
@@ -62,7 +63,7 @@ internal static class WordTemplateStories {
                 OfficeXmlNode next = child.NextSibling;
                 if (child.Is(Mc, "AlternateContent")) {
                     pending.Push(WordAlternateContentResolver.SelectBranch(child));
-                } else if (child.LocalName != "extLst") {
+                } else if (child.LocalName != "extLst" && (keep == null || !child.Is(W, keep))) {
                     child.Remove();
                 }
                 child = next;

@@ -11,6 +11,18 @@ internal static class WordTableXml {
 
     internal static IEnumerable<OfficeXmlNode> Cells(OfficeXmlNode row) => LogicalChildren(row, "tc", 0);
 
+    internal static OfficeXmlNode CellAtIndex(OfficeXmlNode row, int columnIndex) {
+        int remaining = columnIndex;
+        foreach (OfficeXmlNode child in row.Children()) {
+            if (child.Is(W, "tc")) {
+                if (remaining-- == 0) return child;
+            } else if (child.Is(W, "sdt") || child.Is(W, "customXml")) {
+                return Cells(row).ElementAtOrDefault(columnIndex);
+            }
+        }
+        return default;
+    }
+
     internal static IEnumerable<OfficeXmlNode> CellsAfter(OfficeXmlNode anchor, int count) =>
         Cells(anchor.Parent.AncestorOrSelf(W, "tr")).SkipWhile(cell => cell != anchor).Skip(1).Take(count);
 
@@ -42,6 +54,27 @@ internal static class WordTableXml {
         }
     }
 
+    internal static IEnumerable<OfficeXmlNode> WalkStructure(OfficeXmlNode root) {
+        for (OfficeXmlNode node = root.FirstChild; node.Exists;) {
+            OfficeXmlNode next = default;
+            if (node.Is(Mc, "AlternateContent")) {
+                next = WordAlternateContentResolver.SelectBranch(node).FirstChild;
+            } else if (node.LocalName != "extLst") {
+                yield return node;
+                if (node.NamespaceId != W || node.LocalName is not ("pPr" or "rPr" or "t" or "instrText"))
+                    next = node.FirstChild;
+            }
+            if (next.IsNone) {
+                for (OfficeXmlNode up = node; up.Exists && up != root; up = up.Parent) {
+                    if (up.Is(Mc, "Choice") || up.Is(Mc, "Fallback")) continue;
+                    next = up.NextSibling;
+                    if (next.Exists) break;
+                }
+            }
+            node = next;
+        }
+    }
+
     internal static int GridBefore(OfficeXmlNode row) => row.WChild("trPr").WChild("gridBefore").WInt32("val") ?? 0;
 
     internal static int GridSpan(OfficeXmlNode cell) => Math.Max(1, cell.WChild("tcPr").WChild("gridSpan").WInt32("val") ?? 1);
@@ -51,6 +84,7 @@ internal static class WordTableXml {
 
     internal static (OfficeXmlNode Cell, int Column)? CellAtColumn(OfficeXmlNode row, int column) {
         int offset = GridBefore(row);
+        if (column < offset) return null;
         foreach (OfficeXmlNode cell in Cells(row)) {
             int span = GridSpan(cell);
             if (column < offset + span) return (cell, offset);

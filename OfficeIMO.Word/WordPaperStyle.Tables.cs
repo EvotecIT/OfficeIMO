@@ -59,7 +59,13 @@ public sealed partial class WordPaperStyle {
                             if (old.Exists) old.Remove();
                             OfficeXmlNode spacing = properties.CreateElement(W14, "numSpacing", "w14");
                             WordXmlNodes.SetAttribute(spacing, "w14", W14, "val", "tabular");
-                            properties.InsertBefore(spacing, properties.LastChild.LocalName == "extLst" ? properties.LastChild : default);
+                            OfficeXmlNode following = properties.FirstChild;
+                            while (following.Exists && following.LocalName != "extLst" &&
+                                   !following.Is(W, "rPrChange") &&
+                                   !following.Is(W14, "stylisticSets") && !following.Is(W14, "cntxtAlts")) {
+                                following = following.NextSibling;
+                            }
+                            properties.InsertBefore(spacing, following);
                         }
                     }
                 }

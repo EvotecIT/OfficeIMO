@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
@@ -14,7 +15,7 @@ internal static partial class WordRunFormatting {
 
     private static BorderType? ResolveTableCellBorder(WordTableCell cell, WordTableBorderSide? side, bool? descending) {
         Table? table = cell._tableCell.Ancestors<Table>().FirstOrDefault();
-        bool rightToLeft = WordTableAlignmentResolver.IsRightToLeft(table?.GetFirstChild<TableProperties>());
+        bool rightToLeft = WordTableAlignmentResolver.IsRightToLeft(OfficeXmlNode.FromSdk(table?.GetFirstChild<TableProperties>()));
         BorderType? direct = ReadBorder(cell._tableCell.TableCellProperties?.TableCellBorders);
         if (direct != null || table == null) return direct;
         TableRunPaintState state = GetTableRunPaintState(table, WordStyleCatalog.For(cell.Document));

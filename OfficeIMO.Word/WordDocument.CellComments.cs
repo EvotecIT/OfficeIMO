@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using System.Xml;
 using DocumentFormat.OpenXml.Office2013.Word;
@@ -64,7 +65,8 @@ public partial class WordDocument {
         for (int index = 0; index < prepared.Count; index++) {
             var item = prepared[index];
             item.Comment.AppendTo(destination, destinationEx);
-            definitions[index].Cell.ParentTable.InsertComment(item.Comment, item.First, item.Last, item.Last);
+            OfficeXmlNode last = OfficeXmlNode.FromSdk(item.Last);
+            definitions[index].Cell.ParentTable.InsertComment(item.Comment, OfficeXmlNode.FromSdk(item.First), last, last);
         }
         destination.Save();
         destinationEx.Save();

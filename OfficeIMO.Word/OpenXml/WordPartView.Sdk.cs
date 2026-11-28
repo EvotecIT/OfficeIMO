@@ -17,7 +17,10 @@ internal sealed partial class WordPackageView {
 
     internal static string? SdkContentType(object part) => ((OpenXmlPart)part).ContentType;
 
-    internal static object? SdkRootElement(object part) => ((OpenXmlPart)part).RootElement;
+    internal static object? SdkRootElement(object part, bool onlyIfLoaded = false) {
+        var openXmlPart = (OpenXmlPart)part;
+        return onlyIfLoaded && !openXmlPart.IsRootElementLoaded ? null : openXmlPart.RootElement;
+    }
 
     /// <summary>Whether the part is a styles part the SDK has not loaded, in a package that reads markup as written.</summary>
     internal static bool SdkIsUnloadedStylesPart(object part) =>
@@ -226,13 +229,6 @@ internal sealed partial class WordPackageView {
     internal static void ReassignDrawingIds(object sdkDocument, OfficeXmlNode element) =>
         WordDrawingIdAllocator.Reassign((WordprocessingDocument)sdkDocument, (DocumentFormat.OpenXml.OpenXmlElement)element.SdkElement!);
 
-    /// <summary>Carries table grid normalization state from SDK elements to their copies.</summary>
-    internal static void CopyGridNormalizationState(OfficeXmlNode source, OfficeXmlNode copy) {
-        if (source.SdkElement is DocumentFormat.OpenXml.OpenXmlElement original && copy.SdkElement is DocumentFormat.OpenXml.OpenXmlElement cloned) {
-            WordTable.CopyGridNormalizationState(original, cloned);
-        }
-    }
-
     /// <summary>
     /// Copies <paramref name="target"/>'s package into a new document for an in-place redline, as the target stands,
     /// with its table grid normalization state.
@@ -243,7 +239,7 @@ internal sealed partial class WordPackageView {
         snapshot.Position = 0;
         WordDocument document = WordDocument.LoadPackageSnapshot(snapshot, target._wordprocessingDocument);
         try {
-            WordTable.CopyGridNormalizationState(target._wordprocessingDocument, document._wordprocessingDocument);
+            WordTable.CopyPackageGridNormalizationState(For(target), For(document));
             return document;
         } catch {
             document.Dispose();

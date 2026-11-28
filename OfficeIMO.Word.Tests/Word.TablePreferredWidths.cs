@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 
@@ -56,7 +57,7 @@ public partial class Word {
         Assert.False(sourceHeader.IsRootElementLoaded);
         Assert.False(copiedHeader.IsRootElementLoaded);
 
-        WordTable.CopyGridNormalizationState(source._wordprocessingDocument, copy._wordprocessingDocument);
+        WordTable.CopyPackageGridNormalizationState(WordPackageView.For(source), WordPackageView.For(copy));
 
         Assert.False(sourceHeader.IsRootElementLoaded);
         Assert.False(copiedHeader.IsRootElementLoaded);

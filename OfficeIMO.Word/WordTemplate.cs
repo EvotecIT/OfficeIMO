@@ -169,6 +169,7 @@ namespace OfficeIMO.Word {
             List<OfficeXmlNode> templateElements = elements
                 .Skip(block.StartIndex + 1)
                 .Take(block.EndIndex - block.StartIndex - 1)
+                .Where(element => element.LocalName != "extLst")
                 .ToList();
             OfficeXmlNode insertionPoint = elements[block.StartIndex];
             state.ReleaseRepeatedTemplateBookmarkNames(templateElements);
@@ -177,7 +178,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode working = WordTemplateStories.CreateStagingContainer(insertionPoint.Parent);
                 foreach (OfficeXmlNode templateElement in templateElements) {
                     OfficeXmlNode clone = templateElement.Clone();
-                    WordPackageView.CopyGridNormalizationState(templateElement, clone);
+                    WordTable.CopyGridNormalizationState(templateElement, clone);
                     working.Append(clone);
                 }
 
@@ -554,7 +555,9 @@ namespace OfficeIMO.Word {
 
                 foreach (OfficeXmlNode start in Descendants(root, "bookmarkStart")) {
                     string oldId = start.WAttr("id") ?? string.Empty;
-                    string newId = NextBookmarkId++.ToString(CultureInfo.InvariantCulture);
+                    int identifier = NextBookmarkId++;
+                    Document.ObserveBookmarkId(identifier);
+                    string newId = identifier.ToString(CultureInfo.InvariantCulture);
                     start.SetAttribute(W, "id", newId);
                     if (oldId.Length > 0) bookmarkIds[(CompatibilityBranch(start.Parent), oldId)] = newId;
 

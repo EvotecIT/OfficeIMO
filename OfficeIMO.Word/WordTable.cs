@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
@@ -14,11 +15,11 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> Paragraphs {
             get {
-                // Walk the cells' XML directly; row and cell wrappers are not needed to read paragraphs.
-                List<WordParagraph> list = new List<WordParagraph>();
-                foreach (TableRow row in WordTableContent.Rows(_table)) {
-                    foreach (TableCell cell in WordTableContent.Cells(row)) {
-                        list.AddRange(WordSection.ConvertParagraphsToWordParagraphs(_document, cell.ChildElements.OfType<Paragraph>()));
+                var list = new List<WordParagraph>();
+                foreach (OfficeXmlNode row in WordTableXml.Rows(TableNode)) {
+                    foreach (OfficeXmlNode cell in WordTableXml.Cells(row)) {
+                        foreach (OfficeXmlNode paragraph in cell.Children(W, "p"))
+                            list.AddRange(_document.ConvertParagraphNodeToWordParagraphs(paragraph));
                     }
                 }
                 return list;
@@ -65,17 +66,12 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordTableStyle? Style {
             get {
-                if (_tableProperties != null && _tableProperties.TableStyle != null) {
-                    var styleValue = _tableProperties.TableStyle.Val?.Value;
-                    if (styleValue is { Length: > 0 } s) {
-                        return WordTableStyles.TryGetStyle(s, out var style) ? style : null;
-                    }
-                }
-                return null;
+                string? styleId = this.PropertiesNode().WChild("tblStyle").WVal();
+                return styleId != null && WordTableStyles.TryGetStyle(styleId, out WordTableStyle style) ? style : null;
             }
             set {
                 if (value == null) {
-                    _tableProperties?.TableStyle?.Remove();
+                    WordXmlEdits.RemoveChild(this.PropertiesNode(), "tblStyle");
                     return;
                 }
                 SetStyleId(WordTableStyles.GetStyleId(value.Value));
@@ -88,23 +84,16 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordTableAlignment? Alignment {
             get {
-                if (_tableProperties != null && _tableProperties.TableJustification != null) {
-                    return WordTableAlignmentResolver.Read(_tableProperties.TableJustification,
-                        WordTableAlignmentResolver.IsRightToLeft(_tableProperties)).ToOfficeEnum();
-                }
-
-                return null;
+                OfficeXmlNode properties = this.PropertiesNode();
+                OfficeXmlNode justification = properties.WChild("jc");
+                return justification.IsNone ? null :
+                    WordTableAlignmentResolver.Read(justification, WordTableAlignmentResolver.IsRightToLeft(properties));
             }
             set {
                 CheckTableProperties();
-                if (_tableProperties!.TableJustification == null) {
-                    _tableProperties.TableJustification = new TableJustification();
-                }
-                if (value != null) {
-                    _tableProperties.TableJustification.Val = value.Value.ToOpenXml();
-                } else {
-                    _tableProperties.TableJustification.Remove();
-                }
+                OfficeXmlNode properties = this.PropertiesNode();
+                if (!value.HasValue) { WordXmlEdits.RemoveChild(properties, "jc"); return; }
+                properties.GetOrAddChild(W, "jc", WTblPrView.Order).SetAttribute(W, "val", value.Value.ToOpenXmlToken());
             }
         }
 
@@ -116,8 +105,8 @@ namespace OfficeIMO.Word {
             set {
                 CheckTableProperties();
                 if (!value.HasValue) {
-                    _tableProperties!.TableWidth?.Remove();
-                    if (!_suppressGridRefresh) _table.RemoveAnnotations<DerivedGrid>();
+                    WordXmlEdits.RemoveChild(this.PropertiesNode(), "tblW");
+                    if (!_suppressGridRefresh) ClearDerivedGrid();
                     return;
                 }
                 OfficeXmlNode width = WordXmlEdits.ReplaceChild(this.PropertiesNode(), "tblW", WTblPrView.Order);
@@ -185,7 +174,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the number of rows in the table.
         /// </summary>
-        public int RowCount => WordTableContent.Rows(_table).Count();
+        public int RowCount => WordTableXml.Rows(TableNode).Count();
 
         /// <summary>
         /// Gets the table's rows in document order, including rows inside content controls and custom XML.
@@ -194,9 +183,7 @@ namespace OfficeIMO.Word {
             get {
                 var list = new List<WordTableRow>(_table.ChildElements.Count);
 
-                foreach (TableRow row in WordTableContent.Rows(_table)) {
-                    list.Add(GetOrCreateRow(row));
-                }
+                list.AddRange(EnumerateRows());
 
                 return list;
             }
@@ -207,7 +194,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordTableRow FirstRow {
             get {
-                return GetOrCreateRow(WordTableContent.Rows(_table).First());
+                return GetOrCreateRow((TableRow)WordTableXml.Rows(TableNode).First().SdkElement!);
             }
         }
         /// <summary>
@@ -215,21 +202,28 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordTableRow LastRow {
             get {
-                return GetOrCreateRow(WordTableContent.Rows(_table).Last());
+                return GetOrCreateRow((TableRow)WordTableXml.Rows(TableNode).Last().SdkElement!);
             }
         }
 
         internal Table _table;
+        internal OfficeXmlNode TableNode => OfficeXmlNode.FromSdk(_table);
         // Conversion views read valid omitted properties without provisioning the
         // editing defaults used by ordinary public table wrappers.
         internal bool IsReadOnlyView { get; }
         private readonly ConditionalWeakTable<TableRow, WordTableRow> _rowCache = new();
-        private List<TableRow>? _rowElements;
+        // Multiple wrappers can point to the same table. Share the index so edits through any
+        // wrapper invalidate it. Direct package access makes structural edits unobservable.
+        private static readonly ConditionalWeakTable<Table, List<OfficeXmlNode>> IndexedRows = new();
 
         internal void TrackRow(WordTableRow row) {
             if (!_rowCache.TryGetValue(row._tableRow, out _)) {
                 _rowCache.Add(row._tableRow, row);
             }
+        }
+
+        private IEnumerable<WordTableRow> EnumerateRows() {
+            foreach (OfficeXmlNode row in WordTableXml.Rows(TableNode)) yield return GetOrCreateRow((TableRow)row.SdkElement!);
         }
 
         private WordTableRow GetOrCreateRow(TableRow row) {
@@ -250,31 +244,6 @@ namespace OfficeIMO.Word {
 
         private WordDocument _document;
         internal WordDocument Document => _document;
-        //internal string Text;
-        //private WordSection _section;
-
-        private Header? _header {
-            get {
-                var parent = _table.Parent;
-                if (parent is Header) {
-                    return (Header)parent;
-                }
-
-                return null;
-            }
-        }
-
-        private Footer? _footer {
-            get {
-                var parent = _table.Parent;
-                if (parent is Footer) {
-                    return (Footer)parent;
-                }
-
-                return null;
-            }
-        }
-
         /// <summary>
         /// Provides positioning information for the table within the document.
         /// </summary>
@@ -309,10 +278,9 @@ namespace OfficeIMO.Word {
             return width > MinimumDefaultColumnWidthTwips ? (int)Math.Min(width, int.MaxValue) : DefaultTableTextWidthTwips;
         }
 
-        private static int GetCellTextWidthTwips(WordDocument document, TableCell cell) {
-            TableCellWidth? width = cell.TableCellProperties?.TableCellWidth;
-            if (width?.Type?.Value == TableWidthUnitValues.Dxa &&
-                int.TryParse(width.Width?.Value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int twips) &&
+        private static int GetCellTextWidthTwips(WordDocument document, OfficeXmlNode cell) {
+            OfficeXmlNode width = cell.WChild("tcPr").WChild("tcW");
+            if (width.WAttr("type") == "dxa" && width.WInt32("w") is int twips &&
                 twips - DefaultCellHorizontalMarginsTwips > MinimumDefaultColumnWidthTwips) {
                 return twips - DefaultCellHorizontalMarginsTwips;
             }
@@ -326,47 +294,49 @@ namespace OfficeIMO.Word {
             GenerateTable(document, rows, columns, tableStyle, GetSectionTextWidthTwips(document));
 
         private Table GenerateTable(WordDocument document, int rows, int columns, WordTableStyle tableStyle, int textWidthTwips) {
-            string columnWidth = GetDefaultColumnWidthTwips(textWidthTwips, columns).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string columnWidth = GetDefaultColumnWidthTwips(textWidthTwips, columns).ToString(CultureInfo.InvariantCulture);
+            string styleId = WordTableStyles.GetStyleId(tableStyle);
             document.MarkTableNormalizationRequired();
-            document.EnsureStyleDefinition(WordTableStyles.GetStyleId(tableStyle));
-            Table table = new Table();
-            table.AddAnnotation(new DerivedGrid());
+            document.EnsureStyleDefinition(styleId);
+            var table = new Table();
+            SetDerivedGridState(OfficeXmlNode.FromSdk(table), true);
 
-            TableProperties tableProperties1 = new TableProperties();
-            TableStyle tableStyle1 = new TableStyle { Val = WordTableStyles.GetStyleId(tableStyle) };
-            TableWidth tableWidth1 = new TableWidth() { Width = "0", Type = TableWidthUnitValues.Auto };
-            TableLook tableLook1 = new TableLook { Val = NativeDefaultTableLook.ToString("X4", System.Globalization.CultureInfo.InvariantCulture) };
+            table.Append(new TableProperties(
+                new TableStyle { Val = styleId },
+                new TableWidth { Width = "0", Type = TableWidthUnitValues.Auto },
+                new TableLook { Val = NativeDefaultTableLook.ToString("X4", CultureInfo.InvariantCulture) }));
+            var grid = table.AppendChild(new TableGrid());
+            for (int column = 0; column < columns; column++) grid.Append(new GridColumn { Width = columnWidth });
 
-            tableProperties1.Append(tableStyle1);
-            tableProperties1.Append(tableWidth1);
-            tableProperties1.Append(tableLook1);
-
-            // Append the TableProperties object to the empty table.
-            table.AppendChild<TableProperties>(tableProperties1);
-
-            TableGrid tableGrid1 = new TableGrid();
-            for (int i = 0; i < columns; i++) {
-                GridColumn gridColumn1 = new GridColumn { Width = columnWidth };
-                tableGrid1.Append(gridColumn1);
-            }
-            table.Append(tableGrid1);
-
-            _rowElements = new List<TableRow>(rows);
-            for (int i = 0; i < rows; i++) {
+            var generatedRows = new List<OfficeXmlNode>(rows);
+            for (int index = 0; index < rows; index++) {
                 var row = new TableRow();
-                if (i == 0 && tableStyle == WordTableStyle.OfficeIMOModern) {
+                if (index == 0 && tableStyle == WordTableStyle.OfficeIMOModern) {
                     row.Append(new TableRowProperties(new TableHeader()));
                 }
-                _rowElements.Add(row);
                 table.Append(row);
-                for (int j = 0; j < columns; j++) {
+                generatedRows.Add(OfficeXmlNode.FromSdk(row));
+                for (int column = 0; column < columns; column++) {
                     row.Append(new TableCell(
                         new TableCellProperties(
                             new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = columnWidth }),
                         new Paragraph(new ParagraphProperties(), new Run())));
                 }
             }
+            IndexedRows.Add(table, generatedRows);
             return table;
+        }
+
+        internal static void AddAuthoredCellContent(OfficeXmlNode cell, string width, bool initializeParagraph) {
+            OfficeXmlNode properties = WordTableXml.AppendContent(cell, "tcPr");
+            OfficeXmlNode cellWidth = WordTableXml.AppendContent(properties, "tcW");
+            cellWidth.SetAttribute(W, "type", "dxa");
+            cellWidth.SetAttribute(W, "w", width);
+            OfficeXmlNode paragraph = WordTableXml.AppendContent(cell, "p");
+            if (initializeParagraph) {
+                WordTableXml.AppendContent(paragraph, "pPr");
+                WordTableXml.AppendContent(paragraph, "r");
+            }
         }
 
         // Prevents recursive RefreshTblGridFromColumnWidths() calls when setters adjust
@@ -452,12 +422,13 @@ namespace OfficeIMO.Word {
         internal WordTable(WordDocument document, TableCell wordTableCell, int rows, int columns, WordTableStyle tableStyle) {
             _document = document;
 
-            _table = GenerateTable(document, rows, columns, tableStyle, GetCellTextWidthTwips(document, wordTableCell));
+            OfficeXmlNode cell = OfficeXmlNode.FromSdk(wordTableCell);
+            _table = GenerateTable(document, rows, columns, tableStyle, GetCellTextWidthTwips(document, cell));
 
             // Establish Position property
             Position = new WordTablePosition(this);
 
-            wordTableCell.Append(_table);
+            cell.InsertBefore(TableNode, WordTableXml.TerminalExtension(cell));
         }
 
         internal WordTable(WordDocument document, Footer footer, int rows, int columns, WordTableStyle tableStyle) {
@@ -467,7 +438,8 @@ namespace OfficeIMO.Word {
             // Establish Position property
             Position = new WordTablePosition(this);
 
-            footer.Append(_table);
+            OfficeXmlNode story = OfficeXmlNode.FromSdk(footer);
+            story.InsertBefore(TableNode, WordTableXml.TerminalExtension(story));
         }
         internal WordTable(WordDocument document, Header header, int rows, int columns, WordTableStyle tableStyle) {
             _document = document;
@@ -476,7 +448,8 @@ namespace OfficeIMO.Word {
             // Establish Position property
             Position = new WordTablePosition(this);
 
-            header.Append(_table);
+            OfficeXmlNode story = OfficeXmlNode.FromSdk(header);
+            story.InsertBefore(TableNode, WordTableXml.TerminalExtension(story));
         }
 
         /// <summary>
@@ -485,25 +458,14 @@ namespace OfficeIMO.Word {
         /// <param name="cellsCount"></param>
         public WordTableRow AddRow(int cellsCount = 0) {
             WordTableRow row = new WordTableRow(_document, this);
-            List<TableRow> rowElements = GetRowElements();
-            _table.Append(row._tableRow);
-            rowElements.Add(row._tableRow);
+            TableNode.InsertBefore(row.RowNode, WordTableXml.TerminalExtension(TableNode));
+            InvalidateRowElements();
             // AddCells refreshes the grid once the cells exist.
             AddCells(row, cellsCount);
             return row;
         }
 
-        private List<TableRow> GetRowElements() {
-            return _rowElements ??= WordTableContent.Rows(_table).ToList();
-        }
-
-        internal void InvalidateRowElements() {
-            _rowElements = null;
-        }
-
-        internal void TrackRemovedRow(TableRow row) {
-            _rowElements?.Remove(row);
-        }
+        internal void InvalidateRowElements() => IndexedRows.Remove(_table);
 
         /// <summary>
         /// Add cells to an existing row
@@ -514,16 +476,13 @@ namespace OfficeIMO.Word {
             if (cellsCount == 0) {
                 // Match the previous row when available; otherwise use the
                 // declared grid width retained by an initially empty table.
-                // Read the preceding row from the current XML: other wrappers and direct package edits don't
-                // update this wrapper's row cache. Only a row wrapped in other markup needs the full row walk.
-                TableRow? previous = row._tableRow.PreviousSibling() switch {
-                    TableRow sibling => sibling,
-                    null or TableProperties or TableGrid => null,
-                    _ => WordTableContent.Rows(_table).TakeWhile(candidate => !ReferenceEquals(candidate, row._tableRow)).LastOrDefault()
-                };
-                cellsCount = previous != null
-                    ? WordTableContent.GridColumnCount(previous)
-                    : _table.GetFirstChild<TableGrid>()?.Elements<GridColumn>().Count() ?? 0;
+                OfficeXmlNode previous = row.RowNode.PreviousSibling;
+                if (previous.Exists && !previous.Is(W, "tr") && !previous.Is(W, "tblPr") && !previous.Is(W, "tblGrid")) {
+                    previous = WordTableXml.Rows(TableNode).TakeWhile(candidate => candidate != row.RowNode).LastOrDefault();
+                }
+                cellsCount = previous.Is(W, "tr")
+                    ? WordTableXml.GridColumnCount(previous)
+                    : TableNode.WChild("tblGrid").WElements("gridCol").Count();
             }
             for (int j = 0; j < cellsCount; j++) {
                 row.AddCell();
@@ -549,9 +508,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="row"></param>
         private void AddRow(WordTableRow row) {
-            List<TableRow> rowElements = GetRowElements();
-            _table.Append(row._tableRow);
-            rowElements.Add(row._tableRow);
+            TableNode.InsertBefore(row.RowNode, WordTableXml.TerminalExtension(TableNode));
+            InvalidateRowElements();
         }
 
         /// <summary>
@@ -562,18 +520,24 @@ namespace OfficeIMO.Word {
         }
 
         private OfficeIMO.OpenXml.Internal.OfficeXmlNode GetIndexedRowNode(int rowIndex) {
-            List<TableRow> rows = GetRowElements();
-            if ((uint)rowIndex >= (uint)rows.Count) throw new ArgumentOutOfRangeException(nameof(rowIndex));
-            return OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(rows[rowIndex]);
+            ArgumentOutOfRangeException.ThrowIfNegative(rowIndex);
+            OfficeXmlNode row;
+            if (_document._openXmlDocumentAccessed) {
+                row = WordTableXml.Rows(TableNode).ElementAtOrDefault(rowIndex);
+            } else {
+                List<OfficeXmlNode> rows = IndexedRows.GetValue(_table, static table =>
+                    WordTableXml.Rows(OfficeXmlNode.FromSdk(table)).ToList());
+                row = rowIndex < rows.Count ? rows[rowIndex] : default;
+            }
+            if (row.IsNone) throw new ArgumentOutOfRangeException(nameof(rowIndex));
+            return row;
         }
 
         /// <summary>
         /// Generate table properties for the table if it doesn't exists
         /// </summary>
         internal void CheckTableProperties() {
-            if (_tableProperties == null) {
-                _table.AddChild(new TableProperties(), true);
-            }
+            TableNode.GetOrPrependChild(W, "tblPr");
         }
     }
 }
