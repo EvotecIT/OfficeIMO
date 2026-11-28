@@ -79,6 +79,7 @@ function Invoke-Tool([string] $Tool, [string[]] $Arguments, [string] $InputName,
 $fixtures = @(
     @{ File = 'text-preset0.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('-0') }
     @{ File = 'text-preset6-crc64.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('-6') }
+    @{ File = 'text-single-thread.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('-6', '-T1') }
     @{ File = 'text-crc32.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('-6', '--check=crc32') }
     @{ File = 'text-sha256.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('-6', '--check=sha256') }
     @{ File = 'text-nocheck.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('-6', '--check=none') }

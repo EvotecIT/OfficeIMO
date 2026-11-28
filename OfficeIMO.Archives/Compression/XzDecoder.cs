@@ -56,6 +56,9 @@ internal sealed class XzDecoder {
         // Most streams follow each other directly, so one byte is checked before reading ahead.
         int first = _source.ReadByte();
         if (first < 0) return EndOfInput(start);
+        // Scanning is decode work too, charged by the bytes inspected so it does not depend on how reads fragment.
+        _settings.CancellationToken.ThrowIfCancellationRequested();
+        _settings.Budget.Charge(0, 1);
         if (first != 0) {
             _source.Position--;
             return false;
@@ -64,8 +67,6 @@ internal sealed class XzDecoder {
         while (true) {
             // Padding can be as long as the input, so it is scanned a buffer at a time with a cancellation check each time.
             _settings.CancellationToken.ThrowIfCancellationRequested();
-            // Scanning is decode work too, so a long suffix is bounded by the work limit as well as the input limit.
-            _settings.Budget.Charge(0, _buffer.Length);
             int read = _source.Read(_buffer, 0, _buffer.Length);
             if (read <= 0) {
                 EndOfInput(start + padding);
@@ -73,6 +74,9 @@ internal sealed class XzDecoder {
             }
             int zeros = 0;
             while (zeros < read && _buffer[zeros] == 0) zeros++;
+            _settings.CancellationToken.ThrowIfCancellationRequested();
+            // Only the bytes up to and including the first nonzero one are inspected; the rest are read again later.
+            _settings.Budget.Charge(0, zeros < read ? zeros + 1 : read);
             padding += zeros;
             if (zeros < read) {
                 _source.Position -= read - zeros;
@@ -330,6 +334,9 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
         for (int index = 0; index < _deltaHistories.Length; index++) _deltaHistories[index] = new byte[256];
         if (check == XzCheck.Sha256) _sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
     }
+
+    internal override long MaximumTotal =>
+        _declared >= 0 ? Math.Min(_declared, _settings.MaximumOutput - _before) : _settings.MaximumOutput - _before;
 
     internal override void Admit(long total) {
         if (_declared >= 0 && total > _declared) throw _overrun();

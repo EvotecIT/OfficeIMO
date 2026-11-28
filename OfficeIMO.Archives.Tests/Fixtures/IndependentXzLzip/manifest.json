@@ -22,6 +22,12 @@
       "sha256": "6aa9fdb936beed38f378efef531f2cd675a64c39ab426284cd1c52da8f885efb"
     },
     {
+      "file": "text-single-thread.xz",
+      "input": "inputs/text.txt",
+      "command": "xz -6 -T1 -c < inputs/text.txt",
+      "sha256": "f993f1ac4bbffd0034d49dee2bd959d81b65008f1ab2a6a1b757bafd28235c31"
+    },
+    {
       "file": "text-crc32.xz",
       "input": "inputs/text.txt",
       "command": "xz -6 --check=crc32 -c < inputs/text.txt",

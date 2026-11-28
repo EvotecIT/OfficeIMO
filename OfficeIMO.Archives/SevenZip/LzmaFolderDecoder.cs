@@ -15,6 +15,8 @@ internal sealed class LzmaFolderDecoder {
     private readonly ArchiveBlockBudget? _budget;
     // lzip requires the end marker's match length to be 2.
     private bool _strictEndMarker;
+    // Set when a literal or match would write past the output end the decoder was given.
+    private bool _reachedOutputEnd;
     private int _flushed;
     private readonly ushort[] _matches = new ushort[12 * PositionContextCount];
     private readonly ushort[] _shortRepeats = new ushort[12 * PositionContextCount];
@@ -68,22 +70,33 @@ internal sealed class LzmaFolderDecoder {
             budget.Charge(0, StreamingSlice + MaxMatchLength);
             EnsureFits(StreamingSlice + MaxMatchLength, exact: false);
             int softEnd = _position + StreamingSlice;
-            int hardEnd = _output.Length;
+            // The output limit applies before any literal or match is written to history, so decoding stops at it; an
+            // end marker exactly at the limit is still accepted.
+            long room = Math.Max(0, _sink!.MaximumTotal - Produced);
+            int hardEnd = (int)Math.Min(_output.Length, _position + room);
             // The output size is unknown, so expansion is charged in small steps as it is decoded, before it is published.
             int charged = _position;
-            while (_position < softEnd) {
-                if (_position - charged >= ExpansionStep) {
-                    token.ThrowIfCancellationRequested();
-                    budget.Charge(_position - charged, 0);
-                    charged = _position;
+            try {
+                while (_position < softEnd) {
+                    if (_position - charged >= ExpansionStep) {
+                        token.ThrowIfCancellationRequested();
+                        budget.Charge(_position - charged, 0);
+                        charged = _position;
+                    }
+                    if (!DecodeSymbol(reader, hardEnd)) {
+                        if (!reader.CodeIsZero) throw new InvalidDataException("The LZMA end marker is not followed by a flushed range coder.");
+                        token.ThrowIfCancellationRequested();
+                        budget.Charge(_position - charged, 0);
+                        Flush();
+                        return;
+                    }
                 }
-                if (!DecodeSymbol(reader, hardEnd)) {
-                    if (!reader.CodeIsZero) throw new InvalidDataException("The LZMA end marker is not followed by a flushed range coder.");
-                    budget.Charge(_position - charged, 0);
-                    Flush();
-                    return;
-                }
+            } catch (InvalidDataException) when (_reachedOutputEnd && hardEnd < _output.Length) {
+                // The symbol needs at most one maximum match beyond the limit, so this admission fails with the limit error.
+                _sink.Admit(Produced + MaxMatchLength + 1);
+                throw;
             }
+            token.ThrowIfCancellationRequested();
             budget.Charge(_position - charged, 0);
         }
     }
@@ -135,7 +148,7 @@ internal sealed class LzmaFolderDecoder {
             if (control is 1 or 2) {
                 int plainSize = ReadChunkSize(source);
                 // Copying an uncompressed chunk reads and writes each byte once.
-                decoder._budget?.Charge(plainSize, 2L * plainSize);
+                decoder.ChargeChunk(plainSize, 2L * plainSize, token);
                 decoder.EnsureFits(plainSize);
                 SevenZipInput.Fill(source, decoder._output, decoder._position, plainSize, token);
                 // An uncompressed chunk updates the history without rebuilding the range models.
@@ -150,15 +163,29 @@ internal sealed class LzmaFolderDecoder {
             bool resetModels = control >= 0xa0;
             if (requireProperties && !newProperties)
                 throw new InvalidDataException("The 7z LZMA2 chunk is missing new properties after a dictionary reset.");
-            decoder._budget?.Charge(plainLength, (long)packedLength + plainLength);
+            decoder.ChargeChunk(plainLength, (long)packedLength + plainLength, token);
             if (resetModels) {
                 // Many short runs that reset the probability tables cost more than their output size.
-                if (newProperties) decoder.ConfigureModels(Octet(source), lzma2: true, budget);
+                if (newProperties) {
+                    int properties = Octet(source);
+                    token.ThrowIfCancellationRequested();
+                    decoder.ConfigureModels(properties, lzma2: true, budget);
+                }
                 else decoder.ResetModels(budget);
                 requireProperties = false;
             }
             decoder.DecodeSegment(source, packedLength, plainLength, allowEndMarker: false, token);
         }
+    }
+
+    /// <summary>Charges a streaming LZMA2 chunk before it is decoded: cancellation first, then its work, then its declared
+    /// output against the local limit, and only then its expansion against the shared budget.</summary>
+    private void ChargeChunk(int plain, long work, CancellationToken token) {
+        if (_budget == null || _sink == null) return;
+        token.ThrowIfCancellationRequested();
+        _budget.Charge(0, work);
+        _sink.Admit(Produced + plain);
+        _budget.Charge(plain, 0);
     }
 
     private void ConfigureModels(int properties, bool lzma2, ArchiveBlockBudget budget) {
@@ -218,7 +245,7 @@ internal sealed class LzmaFolderDecoder {
         int context = (int)((_position - _historyStart) & _positionMask);
         int stateAndContext = _state * PositionContextCount + context;
         if (reader.Bit(_matches, stateAndContext) == 0) {
-            if (_position == end) throw new InvalidDataException("The LZMA stream exceeds its declared output size.");
+            if (_position == end) throw OutputEnd("The LZMA stream exceeds its declared output size.");
             byte literal = ReadLiteral(reader);
             _output[_position++] = literal;
             _state = _state < 4 ? 0 : _state - (_state < 10 ? 3 : 6);
@@ -247,10 +274,15 @@ internal sealed class LzmaFolderDecoder {
             if (!shortRepeat) length = _repeatLength.Read(reader, context);
             _state = _state < 7 ? (shortRepeat ? 9 : 8) : 11;
         }
-        if (length > end - _position) throw new InvalidDataException("An LZMA match exceeds its declared output size.");
+        if (length > end - _position) throw OutputEnd("An LZMA match exceeds its declared output size.");
         int from = HistoryOffset(_recent[0]);
         for (int i = 0; i < length; i++) _output[_position++] = _output[from++];
         return true;
+    }
+
+    private InvalidDataException OutputEnd(string message) {
+        _reachedOutputEnd = true;
+        return new InvalidDataException(message);
     }
 
     private byte ReadLiteral(LzmaRangeDecoder reader) {

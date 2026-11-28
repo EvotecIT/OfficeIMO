@@ -8,6 +8,9 @@ internal abstract class LzmaOutputSink {
     /// <summary>Checks that <paramref name="total"/> decoded bytes stay within the limit.</summary>
     internal abstract void Admit(long total);
 
+    /// <summary>The most decoded bytes the sink accepts in total.</summary>
+    internal abstract long MaximumTotal { get; }
+
     internal void Write(byte[] buffer, int offset, int count) {
         Admit(Written + count);
         Consume(buffer, offset, count);

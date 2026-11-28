@@ -112,6 +112,8 @@ internal sealed class LzipDecoder {
 
         internal uint Crc => OfficePngCrc32.Complete(_crc);
 
+        internal override long MaximumTotal => _settings.MaximumOutput - _before;
+
         internal override void Admit(long total) {
             if (total > _settings.MaximumOutput - _before) throw ArchiveLimits.Exceeded(_settings.OutputLimitName, _settings.MaximumOutput);
         }

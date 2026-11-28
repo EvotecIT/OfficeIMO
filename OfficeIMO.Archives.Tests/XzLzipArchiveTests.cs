@@ -7,6 +7,7 @@ public sealed class XzLzipArchiveTests {
     [Theory]
     [InlineData("text-preset0.xz", "text.txt", XzCheck.Crc64, 1)]
     [InlineData("text-preset6-crc64.xz", "text.txt", XzCheck.Crc64, 1)]
+    [InlineData("text-single-thread.xz", "text.txt", XzCheck.Crc64, 1)]
     [InlineData("text-crc32.xz", "text.txt", XzCheck.Crc32, 1)]
     [InlineData("text-sha256.xz", "text.txt", XzCheck.Sha256, 1)]
     [InlineData("text-nocheck.xz", "text.txt", XzCheck.None, 1)]
@@ -226,6 +227,44 @@ public sealed class XzLzipArchiveTests {
         Assert.Equal(0, budget.Usage.ExpandedBytes);
     }
 
+    [Theory]
+    [InlineData("text-level6.lz")]
+    [InlineData("text-single-thread.xz")]
+    public void TheOutputLimitStopsDecodingBeforeExpansionIsCharged(string fixture) {
+        var budget = new ArchiveOperationBudget();
+
+        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            Decompress(fixture, new ArchiveReadOptions { MaxExpandedBytes = 1, OperationBudget = budget }));
+
+        Assert.Equal(nameof(ArchiveReadOptions.MaxExpandedBytes), error.LimitName);
+        Assert.InRange(budget.Usage.ExpandedBytes, 0, 1);
+    }
+
+    [Fact]
+    public void CancellationWithAChunkHeaderWinsOverTheOutputLimit() {
+        // Single-threaded xz omits the block sizes, so the output limit is first checked at the chunk header.
+        byte[] source = ReadFixture("text-single-thread.xz");
+        // The first LZMA2 chunk header follows the 12-byte stream header and the block header; its packed size ends 5
+        // bytes in, before the property byte.
+        long chunkSizesEnd = 12 + (source[12] + 1) * 4 + 5;
+        using var cancellation = new CancellationTokenSource();
+
+        Assert.ThrowsAny<OperationCanceledException>(() => XzArchive.Decompress(new CancelAtStream(source, chunkSizesEnd, cancellation),
+            new MemoryStream(), new ArchiveReadOptions { MaxExpandedBytes = 1 }, cancellation.Token));
+    }
+
+    [Fact]
+    public void XzPaddingWorkDoesNotDependOnReadSize() {
+        byte[] source = ReadFixture("empty.xz").Concat(new byte[128]).ToArray();
+        var whole = new ArchiveOperationBudget();
+        var trickled = new ArchiveOperationBudget();
+
+        XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), new ArchiveReadOptions { OperationBudget = whole });
+        XzArchive.Decompress(new OneByteStream(source), new MemoryStream(), new ArchiveReadOptions { OperationBudget = trickled });
+
+        Assert.Equal(whole.Usage.DecompressionWorkBytes, trickled.Usage.DecompressionWorkBytes);
+    }
+
     [Fact]
     public void CancellationStopsALongStreamPaddingScan() {
         byte[] stream = ReadFixture("text-preset0.xz");
@@ -352,6 +391,11 @@ public sealed class XzLzipArchiveTests {
             base.Write(buffer, offset, count);
             if (_source.Length > _length) _source.SetLength(_length);
         }
+    }
+
+    private sealed class OneByteStream : MemoryStream {
+        public OneByteStream(byte[] data) : base(data, writable: false) { }
+        public override int Read(byte[] buffer, int offset, int count) => base.Read(buffer, offset, Math.Min(count, 1));
     }
 
     private sealed class CancelAtStream : MemoryStream {
