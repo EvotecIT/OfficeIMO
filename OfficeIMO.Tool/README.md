@@ -6,6 +6,8 @@ OfficeIMO.Tool is the installable command-line interface for OfficeIMO document 
 
 ## Install
 
+The tool needs the .NET 10 SDK or later to install and the .NET 10 runtime to run. The .NET 10 SDK includes that runtime; with a later SDK, install the .NET 10 runtime as well. NuGet delivers a ReadyToRun-compiled build for Windows, Linux (glibc and musl) and macOS on x64 and Arm64, so the first command spends much less time in the JIT compiler; a platform with no compatible build gets a portable one. The .NET 8 and 9 SDKs can't install it; version 3.6.2 was the last one they install.
+
 Install it globally from NuGet when you want `officeimo` available from any directory:
 
 ```powershell
@@ -189,7 +191,7 @@ officeimo workflow print-plan report.pdf --pages-per-sheet 6 --page-subset odd `
   --margin-left 24 --margin-right 24 --color grayscale
 ```
 
-Ordinary batches accept `--conflict fail|rename|replace`. Checkpoint jobs require `fail` and separate source, output and state trees. Changed completed inputs/settings/resources, altered or missing outputs and existing outputs without a verified receipt require inspection. Concurrency and execution budgets can change without discarding verified artifacts. Item failures produce a nonzero exit code. See [the batch contract](../OfficeIMO.Workflows/README.md#optional-checkpoints) for resource limits, diagnostics and recorded-artifact reuse across compatible engine updates.
+Ordinary batches accept `--conflict fail|rename|replace`. Checkpoint jobs require `fail` and separate source, output and state trees. Changed completed inputs/settings/resources, altered or missing outputs and existing outputs without a verified receipt require inspection. Concurrency and execution budgets can change without discarding verified artifacts. Item failures produce a nonzero exit code. See [the batch contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.workflows-guide.md#optional-checkpoints) for resource limits, diagnostics and recorded-artifact reuse across compatible engine updates.
 
 `print` accepts PDF and every format the conversion catalog turns into PDF; other formats are converted in memory and conversion warnings are written to standard error. `--printer` takes an installed queue name or an `ipp://` or `ipps://` printer URI. IPP printers and CUPS queues receive vector PDF where they accept it and PWG raster otherwise; CUPS queues are reached over IPP at the local scheduler, with `lp` as the fallback. Windows drivers receive one rasterized sheet at a time. Grayscale jobs (`--color grayscale`) go as vector PDF with `print-color-mode=monochrome` to IPP printers and IPP-reached CUPS queues that list it, and as gray raster otherwise; `--raster-grayscale` always sends gray raster, so the printout matches the preview exactly. Raster delivery uses up to `--dpi` (300 by default). Without `--paper`, sheets use the printer's default media. Attributes the printer ignored are written to standard error. `printers --capabilities <printer>` lists media, trays, duplex, color, collation, copies and resolutions; `printers --paper-sources <printer>` lists only the trays. Windows file printers require `--output-file` naming a new local file.
 
@@ -714,8 +716,8 @@ Install the [OfficeIMO Document Tools plugin](https://github.com/EvotecIT/Office
 Contributors can run the current checkout without installing the package:
 
 ```powershell
-dotnet run --project OfficeIMO.Tool/OfficeIMO.Tool.csproj --framework net8.0 -- help
-dotnet run --project OfficeIMO.Tool/OfficeIMO.Tool.csproj --framework net8.0 -- convert report.docx report.pdf
+dotnet run --project OfficeIMO.Tool/OfficeIMO.Tool.csproj -- help
+dotnet run --project OfficeIMO.Tool/OfficeIMO.Tool.csproj -- convert report.docx report.pdf
 ```
 
 The CLI remains a thin surface over the owning OfficeIMO packages; reusable conversion and extraction behavior belongs in those packages rather than in command handlers.
