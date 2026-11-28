@@ -177,34 +177,14 @@ namespace OfficeIMO.Word {
         /// </summary>
         internal string TopParent {
             get {
-                var test = _paragraph.Parent;
-                if (test == null) {
+                OfficeXmlNode parent = ParagraphNode.Parent;
+                if (parent.IsNone) {
                     throw new InvalidOperationException($"Paragraph with text '{Text}' has no parent.");
                 }
-                if (test is Body) {
-                    return "body";
-                }
-                if (test is Header) {
-                    return "header";
-                }
-                if (test is Footer) {
-                    return "footer";
-                }
-                var parent = test;
-                while (!(parent is Header) && !(parent is Footer) && !(parent is Body)) {
-                    parent = parent.Parent;
-                    if (parent == null) {
-                        throw new InvalidOperationException($"Unsupported parent chain for paragraph with text '{Text}'.");
-                    }
-                }
-                if (parent is Body) {
-                    return "body";
-                }
-                if (parent is Footer) {
-                    return "footer";
-                }
-                if (parent is Header) {
-                    return "header";
+                for (; parent.Exists; parent = parent.Parent) {
+                    if (parent.Is(W, "body")) return "body";
+                    if (parent.Is(W, "hdr")) return "header";
+                    if (parent.Is(W, "ftr")) return "footer";
                 }
                 throw new InvalidOperationException($"Unsupported parent chain for paragraph with text '{Text}'.");
             }

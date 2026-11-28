@@ -7,16 +7,6 @@ namespace OfficeIMO.Word {
     public partial class WordDocument {
         private static readonly TimeSpan DefaultRegexMatchTimeout = TimeSpan.FromSeconds(2);
         internal IEnumerable<WordParagraph> EnumerateBodyParagraphs() {
-            if (_ownedModel is { } model) {
-                foreach (WordParagraph paragraph in WordOwnedParagraphs.CollectStory(this, model.Document, model.Body)) {
-                    yield return paragraph;
-                }
-                foreach (WordParagraph paragraph in EnumerateOwnedTableParagraphs(WordInlineCollections.Body(this), includeNestedTables: true)) {
-                    yield return paragraph;
-                }
-                yield break;
-            }
-
             foreach (var paragraph in WordSection.EnumerateParagraphsOfAllSections(this)) {
                 yield return paragraph;
             }
@@ -29,7 +19,11 @@ namespace OfficeIMO.Word {
         }
 
         internal IEnumerable<WordParagraph> EnumerateAllParagraphs() {
-            foreach (var paragraph in EnumerateBodyParagraphs()) {
+            IEnumerable<WordParagraph> body = _ownedModel is { } model
+                ? WordOwnedParagraphs.CollectStory(this, model.Document, model.Body)
+                    .Concat(EnumerateOwnedTableParagraphs(WordInlineCollections.Body(this), includeNestedTables: true))
+                : EnumerateBodyParagraphs();
+            foreach (var paragraph in body) {
                 yield return paragraph;
             }
 

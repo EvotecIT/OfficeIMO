@@ -40,6 +40,7 @@ public partial class Word {
     public void SaveAsPdf_PageAnchoredTextBoxAdmitsFittingMixedRunSizes() {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
         using WordDocument control = CreateAnchoredRunningTextBoxControl(includeTextBox: false);
+        _ = document.OpenXmlDocument;
         WordTextBox textBox = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single();
         DW.Anchor anchor = document.Sections[1].PageSetup.FirstPageHeader.ChildElements
             .SelectMany(child => child.Descendants<DW.Anchor>()).Single();
