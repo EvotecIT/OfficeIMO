@@ -91,6 +91,8 @@ namespace OfficeIMO.Excel {
         internal bool TryEditOwnedPackage(Func<OfficeOpcEditablePackage, string, bool> edit,
             bool canRewriteAsTabular = false, bool corePropertiesOnly = false, bool preserveCalculationChain = false) {
             ArgumentNullException.ThrowIfNull(edit);
+            ThrowIfDisposed();
+            if (!IsSdkDeferred) return false;
             return Locking.ExecuteWrite(EnsureLock(), () => WithDeferredOpenGate(() => {
                 ThrowIfDisposed();
                 if (_deferredWorkbook is not { } workbook) return false;
