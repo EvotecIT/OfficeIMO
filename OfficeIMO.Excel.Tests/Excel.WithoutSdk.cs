@@ -740,7 +740,11 @@ namespace OfficeIMO.Tests {
             using var result = ExcelDocument.Load(new MemoryStream(saved));
             Assert.Equal(ExcelDateSystem.NineteenFour, result.DateSystem);
             Assert.Equal("Edited", result.Sheets[0].Cell(2, 1).GetValue<string>());
-            Assert.Equal(new DateTime(2024, 1, 2), result.Sheets[0].Cell(2, 3).GetValue<DateTime>());
+            XDocument savedGrid = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(saved, "xl/worksheets/sheet1.xml")));
+            XElement dateCell = savedGrid.Root!.Element(Main + "sheetData")!.Elements(Main + "row")
+                .SelectMany(row => row.Elements(Main + "c")).Single(cell => (string?)cell.Attribute("r") == "C2");
+            double serial = double.Parse(dateCell.Element(Main + "v")!.Value, CultureInfo.InvariantCulture);
+            Assert.Equal((new DateTime(2024, 1, 2) - new DateTime(1904, 1, 1)).TotalDays, serial);
         }
 
         [Fact]
