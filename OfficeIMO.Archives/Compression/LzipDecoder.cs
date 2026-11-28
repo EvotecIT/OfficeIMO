@@ -66,6 +66,8 @@ internal sealed class LzipDecoder {
         try {
             decoder.DecodeLzmaUntilEndMarker(_source, LzmaProperties, _settings.Budget, _settings.CancellationToken);
         } catch (InvalidDataException error) {
+            // Compressed data that ends early because cancellation arrived is cancellation, not corruption.
+            _settings.CancellationToken.ThrowIfCancellationRequested();
             throw new ArchiveCorruptionException(FormatName, dataOffset, "valid LZMA data ending with an end marker: " + error.Message, error);
         }
 
@@ -91,11 +93,12 @@ internal sealed class LzipDecoder {
         int total = 0;
         while (total < count) {
             int read = _source.Read(_buffer, total, count - total);
+            // A read that ends because cancellation arrived is reported as cancellation, not as truncated input, and
+            // nothing is validated or charged after it.
+            _settings.CancellationToken.ThrowIfCancellationRequested();
             if (read <= 0) throw Corrupt(offset, $"{count} bytes of {structure}, found {total}");
             total += read;
         }
-        // A read can take long enough for cancellation to arrive; nothing is validated or charged after it does.
-        _settings.CancellationToken.ThrowIfCancellationRequested();
     }
 
     private sealed class LzipSink : LzmaOutputSink {

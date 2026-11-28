@@ -266,6 +266,38 @@ public sealed class XzLzipArchiveTests {
     }
 
     [Fact]
+    public void ExpansionDecodedBeforeTheLzipOutputLimitStaysCharged() {
+        var budget = new ArchiveOperationBudget();
+
+        Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            Decompress("text-level6.lz", new ArchiveReadOptions { MaxExpandedBytes = 4097, OperationBudget = budget }));
+
+        // Everything decoded up to the symbol that would pass the limit is charged; that symbol is at most one match.
+        Assert.InRange(budget.Usage.ExpandedBytes, 4097 - 273, 4097);
+    }
+
+    [Theory]
+    [InlineData("text-level0.lz", 3)]
+    [InlineData("text-preset0.xz", 6)]
+    public void AReadThatCancelsAndEndsIsCancellation(string fixture, int length) {
+        // The source ends inside the header, and the read that finds the end is the one that cancels.
+        using var cancellation = new CancellationTokenSource();
+        byte[] source = ReadFixture(fixture).Take(length).ToArray();
+
+        Assert.ThrowsAny<OperationCanceledException>(() => Decompress(fixture, null, new CancelAtStream(source, length, cancellation),
+            cancellationToken: cancellation.Token));
+    }
+
+    [Fact]
+    public void HistoryGrowthStopsAtTheArrayLimitInsteadOfRejectingTheBlock() {
+        long limit = LzmaFolderDecoder.MaxHistoryBytes;
+        // A full 1 GiB buffer for a 3 GiB dictionary needs only a little more; doubling would pass the array limit.
+        Assert.Equal(limit, LzmaFolderDecoder.GrowthTarget(1 << 30, (1L << 30) + 4096, 3u << 30));
+        Assert.Equal(2L << 20, LzmaFolderDecoder.GrowthTarget(1 << 20, (1L << 20) + 1, 64u << 20));
+        Assert.Throws<NotSupportedException>(() => LzmaFolderDecoder.GrowthTarget(1 << 30, limit + 1, 3u << 30));
+    }
+
+    [Fact]
     public void CancellationStopsALongStreamPaddingScan() {
         byte[] stream = ReadFixture("text-preset0.xz");
         byte[] source = stream.Concat(new byte[1024 * 1024]).ToArray();

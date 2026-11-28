@@ -64,7 +64,8 @@ public static class XzArchive {
     /// Output is written as it is decoded, so a failure can leave a partial result in the destination.
     /// <paramref name="destination"/> must be a different stream from <paramref name="source"/>.</remarks>
     /// <exception cref="ArchiveCorruptionException">The input is not xz, is truncated, or fails a check.</exception>
-    /// <exception cref="NotSupportedException">The input uses a branch/call/jump filter or an unsupported check type.</exception>
+    /// <exception cref="NotSupportedException">The input uses a branch/call/jump filter or an unsupported check type, or a
+    /// block with a dictionary of 2 GiB or more needs more history than one buffer holds.</exception>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
     public static XzReadResult Decompress(Stream source, Stream destination, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {

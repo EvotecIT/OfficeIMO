@@ -92,8 +92,12 @@ internal sealed class LzmaFolderDecoder {
                     }
                 }
             } catch (InvalidDataException) when (_reachedOutputEnd && hardEnd < _output.Length) {
-                // The symbol needs at most one maximum match beyond the limit, so this admission fails with the limit error.
+                // Bytes decoded since the last checkpoint were attempted expansion, so they stay charged; then the
+                // symbol, which needs at most one maximum match beyond the limit, fails admission with the limit error.
+                budget.Charge(_position - charged, 0);
                 _sink.Admit(Produced + MaxMatchLength + 1);
+                throw;
+            } catch (Exception error) when (error is not OperationCanceledException && ChargeAttempted(budget, _position - charged)) {
                 throw;
             }
             token.ThrowIfCancellationRequested();
@@ -280,6 +284,16 @@ internal sealed class LzmaFolderDecoder {
         return true;
     }
 
+    /// <summary>Charges expansion decoded before a failure; never filters the exception. A shared limit it would break
+    /// leaves the original failure in place.</summary>
+    private static bool ChargeAttempted(ArchiveBlockBudget budget, int expanded) {
+        try {
+            if (expanded > 0) budget.Charge(expanded, 0);
+        } catch (OfficeIMO.OfficeInspectionResourceLimitException) {
+        }
+        return false;
+    }
+
     private InvalidDataException OutputEnd(string message) {
         _reachedOutputEnd = true;
         return new InvalidDataException(message);
@@ -345,9 +359,7 @@ internal sealed class LzmaFolderDecoder {
             _historyStart -= shift;
         }
         if (count > _output.Length - _position) {
-            long needed = (long)_position + count;
-            long grown = Math.Max(needed, Math.Min(2L * _output.Length, (long)_dictionarySize + 2 * (2 * 1024 * 1024 + MaxMatchLength + StreamingSlice)));
-            if (grown > int.MaxValue - 64) throw new InvalidDataException("The LZMA dictionary does not fit in memory.");
+            long grown = GrowthTarget(_output.Length, (long)_position + count, _dictionarySize);
             _budget?.Charge(0, _output.Length);
             Array.Resize(ref _output, (int)grown);
         }
@@ -357,6 +369,18 @@ internal sealed class LzmaFolderDecoder {
             long target = (long)_dictionarySize + 16;
             _historyStart = _position - (target + ((distance - target) & 15));
         }
+    }
+
+    /// <summary>Largest history buffer a single array can hold.</summary>
+    internal const long MaxHistoryBytes = int.MaxValue - 64;
+
+    /// <summary>Next history capacity: doubled, up to the dictionary plus two maximum chunks, at least what is needed
+    /// and at most what one array holds. Needing more than that is a decoder capacity limit, not corrupt input.</summary>
+    internal static long GrowthTarget(int length, long needed, uint dictionarySize) {
+        if (needed > MaxHistoryBytes)
+            throw new NotSupportedException("The LZMA history needs more than the 2 GiB a single buffer can hold.");
+        long grown = Math.Max(needed, Math.Min(2L * length, (long)dictionarySize + 2 * (2 * 1024 * 1024 + MaxMatchLength + StreamingSlice)));
+        return Math.Min(grown, MaxHistoryBytes);
     }
 
     private static int Octet(Stream stream) {

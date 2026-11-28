@@ -55,9 +55,9 @@ internal sealed class XzDecoder {
         long padding = 0;
         // Most streams follow each other directly, so one byte is checked before reading ahead.
         int first = _source.ReadByte();
+        _settings.CancellationToken.ThrowIfCancellationRequested();
         if (first < 0) return EndOfInput(start);
         // Scanning is decode work too, charged by the bytes inspected so it does not depend on how reads fragment.
-        _settings.CancellationToken.ThrowIfCancellationRequested();
         _settings.Budget.Charge(0, 1);
         if (first != 0) {
             _source.Position--;
@@ -68,13 +68,13 @@ internal sealed class XzDecoder {
             // Padding can be as long as the input, so it is scanned a buffer at a time with a cancellation check each time.
             _settings.CancellationToken.ThrowIfCancellationRequested();
             int read = _source.Read(_buffer, 0, _buffer.Length);
+            _settings.CancellationToken.ThrowIfCancellationRequested();
             if (read <= 0) {
                 EndOfInput(start + padding);
                 break;
             }
             int zeros = 0;
             while (zeros < read && _buffer[zeros] == 0) zeros++;
-            _settings.CancellationToken.ThrowIfCancellationRequested();
             // Only the bytes up to and including the first nonzero one are inspected; the rest are read again later.
             _settings.Budget.Charge(0, zeros < read ? zeros + 1 : read);
             padding += zeros;
@@ -194,6 +194,8 @@ internal sealed class XzDecoder {
         try {
             decoder.DecodeLzma2Streaming(bounded ?? _source, _settings.Budget, _settings.CancellationToken);
         } catch (InvalidDataException error) {
+            // Compressed data that ends early because cancellation arrived is cancellation, not corruption.
+            _settings.CancellationToken.ThrowIfCancellationRequested();
             throw new ArchiveCorruptionException(FormatName, dataOffset, "valid LZMA2 data in the block: " + error.Message, error);
         }
         if (bounded != null) _source.Position = _start + dataOffset + bounded.Position;
@@ -282,8 +284,8 @@ internal sealed class XzDecoder {
 
     private int ReadByte(long offset, string structure) {
         int value = _source.ReadByte();
-        if (value < 0) throw Corrupt(offset, structure);
         _settings.CancellationToken.ThrowIfCancellationRequested();
+        if (value < 0) throw Corrupt(offset, structure);
         return value;
     }
 
@@ -293,11 +295,12 @@ internal sealed class XzDecoder {
         int total = 0;
         while (total < count) {
             int read = _source.Read(buffer, start + total, count - total);
+            // A read that ends because cancellation arrived is reported as cancellation, not as truncated input, and
+            // nothing is validated or charged after it.
+            _settings.CancellationToken.ThrowIfCancellationRequested();
             if (read <= 0) throw Corrupt(offset, $"{count} bytes of {structure}, found {total}");
             total += read;
         }
-        // A read can take long enough for cancellation to arrive; nothing is validated or charged after it does.
-        _settings.CancellationToken.ThrowIfCancellationRequested();
     }
 
     private static uint ReadUInt32(byte[] data, int offset) =>
