@@ -2,6 +2,7 @@ using System.Data;
 using System.Globalization;
 using System.ComponentModel;
 using System.Text;
+using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
