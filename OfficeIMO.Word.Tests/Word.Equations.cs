@@ -563,7 +563,7 @@ namespace OfficeIMO.Tests {
                 segment => {
                     Assert.Equal("linked", segment.Equation?.Text);
                     Assert.Same(hyperlink, segment.SourceElement.SdkElement);
-                    Assert.True(segment.CreateSourceParagraph(document, paragraph._paragraph, paragraph).IsHyperLink);
+                    Assert.True(segment.CreateSourceParagraph(document, paragraph.ParagraphNode, paragraph).IsHyperLink);
                 },
                 segment => Assert.Equal("before-break", segment.Text),
                 segment => {
@@ -595,7 +595,7 @@ namespace OfficeIMO.Tests {
                 segment => segment.Equation != null);
 
             Assert.Same(contentControl, equationSegment.SourceElement.SdkElement);
-            WordParagraph source = equationSegment.CreateSourceParagraph(document, paragraph._paragraph, paragraph);
+            WordParagraph source = equationSegment.CreateSourceParagraph(document, paragraph.ParagraphNode, paragraph);
             Assert.True(source.IsStructuredDocumentTag);
             Assert.True(source.IsHyperLink);
             Assert.Equal("nested-equation-target", source.Hyperlink?.Anchor);

@@ -27,17 +27,17 @@ namespace OfficeIMO.Word {
         public WordBookmark? Bookmark =>
             _bookmarkStart is not null ? new WordBookmark(_document, _paragraph, _bookmarkStart) : null;
 
+        private OfficeXmlNode InlineEquationNode => OwnedModel != null
+            ? _ownedEquation
+            : OfficeXmlNode.FromSdk((OpenXmlElement?)_officeMath ?? _mathParagraph);
+
         /// <summary>
         /// Gets the mathematical equation contained in this paragraph, if any.
         /// </summary>
         public WordEquation? Equation {
             get {
-                OfficeXmlNode math = _ownedEquation;
-                OfficeXmlNode mathContainer = default;
-                if (OwnedModel == null) {
-                    math = OfficeXmlNode.FromSdk((OpenXmlElement?)_officeMath ?? _mathParagraph);
-                    mathContainer = OfficeXmlNode.FromSdk(_mathParagraph);
-                }
+                OfficeXmlNode math = InlineEquationNode;
+                OfficeXmlNode mathContainer = math.IsSdk ? OfficeXmlNode.FromSdk(_mathParagraph) : default;
                 if (!math.IsNone) return new WordEquation(this, math, mathContainer);
                 if (Field is { FieldType: WordFieldType.EQ } eqField) return new WordEquation(this, eqField);
                 OfficeXmlNode wrapper = InlineHyperlinkNode;

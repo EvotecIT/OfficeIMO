@@ -130,12 +130,14 @@ namespace OfficeIMO.Word {
             if (image.Parent.IsNone) throw new InvalidOperationException("The image occurrence is no longer attached to the document.");
             WordPartView? owner = GetContainingPart();
             string? relationshipId = _externalRelationshipId ?? RelationshipId;
-            string? svgRelationshipId = GetSvgRelationshipId();
+            string[] svgRelationshipIds = GetSvgRelationshipIds().Distinct(StringComparer.Ordinal).ToArray();
             image.Remove();
             MarkImageChanged();
             if (owner == null) return;
 
-            if (svgRelationshipId != null && svgRelationshipId != relationshipId) RemoveRelationship(svgRelationshipId);
+            foreach (string svgRelationshipId in svgRelationshipIds) {
+                if (svgRelationshipId != relationshipId) RemoveRelationship(svgRelationshipId);
+            }
             if (relationshipId != null && RemoveRelationship(relationshipId)) _externalRelationshipId = null;
 
             bool RemoveRelationship(string id) {

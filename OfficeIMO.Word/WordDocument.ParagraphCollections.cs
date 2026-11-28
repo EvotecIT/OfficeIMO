@@ -22,7 +22,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsPageBreaks {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsPageBreak).ToList();
+                return Paragraphs.Where(p => p.IsPageBreak).ToList();
             }
         }
 
@@ -31,7 +31,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsBreaks {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsBreak).ToList();
+                return Paragraphs.Where(p => p.IsBreak).ToList();
             }
         }
 
@@ -40,7 +40,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsHyperLinks {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsHyperLink).ToList();
+                return Paragraphs.Where(p => p.IsHyperLink).ToList();
             }
         }
 
@@ -49,7 +49,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsTabs {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsTab).ToList();
+                return Paragraphs.Where(p => p.IsTab).ToList();
             }
         }
 
@@ -58,7 +58,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsTabStops {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.TabStops.Count > 0).ToList();
+                return Paragraphs.Where(p => p.TabStops.Count > 0).ToList();
             }
         }
 
@@ -85,7 +85,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsEquations {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsEquation).ToList();
+                return Paragraphs.Where(p => p.IsEquation).ToList();
             }
         }
 
@@ -94,7 +94,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsStructuredDocumentTags {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsStructuredDocumentTag).ToList();
+                return Paragraphs.Where(p => p.IsStructuredDocumentTag).ToList();
             }
         }
 
@@ -103,7 +103,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsCheckBoxes {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsCheckBox).ToList();
+                return Paragraphs.Where(p => p.IsCheckBox).ToList();
             }
         }
 
@@ -112,7 +112,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsDatePickers {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsDatePicker).ToList();
+                return Paragraphs.Where(p => p.IsDatePicker).ToList();
             }
         }
 
@@ -121,7 +121,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsDropDownLists {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsDropDownList).ToList();
+                return Paragraphs.Where(p => p.IsDropDownList).ToList();
             }
         }
 
@@ -130,7 +130,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsComboBoxes {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsComboBox).ToList();
+                return Paragraphs.Where(p => p.IsComboBox).ToList();
             }
         }
 
@@ -139,7 +139,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsPictureControls {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsPictureControl).ToList();
+                return Paragraphs.Where(p => p.IsPictureControl).ToList();
             }
         }
 
@@ -148,7 +148,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsRepeatingSections {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsRepeatingSection).ToList();
+                return Paragraphs.Where(p => p.IsRepeatingSection).ToList();
             }
         }
         /// <summary>

@@ -1,25 +1,7 @@
-using OfficeIMO.Core.Internal.OpenXml;
-using OfficeIMO.Word.OpenXml;
-using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Drawing;
-using DocumentFormat.OpenXml.Wordprocessing;
-using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
 using System.Text;
-using Break = DocumentFormat.OpenXml.Wordprocessing.Break;
-using Hyperlink = DocumentFormat.OpenXml.Wordprocessing.Hyperlink;
-using OfficeMath = DocumentFormat.OpenXml.Math.OfficeMath;
-using Ovml = DocumentFormat.OpenXml.Vml.Office;
-using Paragraph = DocumentFormat.OpenXml.Wordprocessing.Paragraph;
-using ParagraphProperties = DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties;
-using Run = DocumentFormat.OpenXml.Wordprocessing.Run;
-using RunProperties = DocumentFormat.OpenXml.Wordprocessing.RunProperties;
-using SdtContentPicture = DocumentFormat.OpenXml.Wordprocessing.SdtContentPicture;
-using TabStop = DocumentFormat.OpenXml.Wordprocessing.TabStop;
-using Text = DocumentFormat.OpenXml.Wordprocessing.Text;
-using W14 = DocumentFormat.OpenXml.Office2010.Word;
-using W15 = DocumentFormat.OpenXml.Office2013.Word;
-using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public partial class WordParagraph {
@@ -30,27 +12,9 @@ namespace OfficeIMO.Word {
         // separator so that they remain discoverable during text operations and can be restored exactly.
         private const char NonTextBreakPlaceholder = '\u2028';
 
-        private static bool IsTextWrappingBreak(Break breakNode) {
-            return breakNode.Type is null || breakNode.Type.Value == BreakValues.TextWrapping;
-        }
-
-        private static bool ShouldEmitTextNode(string segment, int totalSegments, bool isLastSegment) {
-            // Emit text nodes for non-empty segments, retain a single empty segment when clearing text,
-            // and keep the trailing empty segment created by a terminal newline so that round-trips preserve it.
-            if (segment.Length > 0) {
-                return true;
-            }
-
-            if (totalSegments == 1) {
-                return true;
-            }
-
-            return isLastSegment;
-        }
-
         /// <summary>
         /// Gets or sets the text for this run.
-        /// Text-wrapping breaks (<c>null</c> or <c>BreakValues.TextWrapping</c>) are surfaced as <c>"\n"</c>
+        /// Text-wrapping breaks (<c>null</c> or <c>textWrapping</c>) are surfaced as <c>"\n"</c>
         /// in the returned string so callers receive the same representation on every platform. The setter
         /// accepts any mix of <c>"\r\n"</c>, <c>"\r"</c>, or <c>"\n"</c> and normalizes them to
         /// <c>"\n"</c> before updating the OpenXML elements. Non text-wrapping breaks—such as page or column
@@ -62,267 +26,69 @@ namespace OfficeIMO.Word {
         /// </summary>
         public string Text {
             get {
-                if (_ownedTree != null && TryGetOwnedText(out string ownedText)) return ownedText;
-                if (_run != null) {
-                    return ReadVisibleText(VisibleRunNode.IsNone ? InlineRunNode : VisibleRunNode);
+                OfficeXmlNode equation = InlineEquationNode;
+                if (!equation.IsNone) return WordMath.GetText(equation);
+                OfficeXmlNode run = VisibleRunNode.IsNone ? InlineRunNode : VisibleRunNode;
+                if (!run.IsNone) {
+                    if (run.Tree is { } tree && WordOwnedText.TryRead(tree, run.Node, out string text)) return text;
+                    return ReadVisibleText(run);
                 }
-
                 if (!InlineControl.IsNone) {
-                    if (InlineControlProperties.Elements(WordXml.W14, "checkbox").Any()) return string.Empty;
-                    return ReadVisibleText(InlineControl);
+                    return InlineControlProperties.Elements(WordXml.W14, "checkbox").Any()
+                        ? string.Empty : ReadVisibleText(InlineControl);
                 }
-
-                if (_hyperlink != null) {
-                    return ReadVisibleText(OfficeXmlNode.FromSdk(_hyperlink));
-                }
-
-                if (_simpleField != null) {
-                    return ReadVisibleText(OfficeXmlNode.FromSdk(_simpleField));
-                }
-
-                if (_runs != null) {
-                    return ReadComplexFieldResultText(_runs.Select(OfficeXmlNode.FromSdk));
-                }
-
-                if (_officeMath != null) {
-                    return ReadVisibleText(OfficeXmlNode.FromSdk(_officeMath));
-                }
-
-                if (_mathParagraph != null) {
-                    return ReadVisibleText(OfficeXmlNode.FromSdk(_mathParagraph));
-                }
-
-                return string.Empty;
+                OfficeXmlNode link = InlineHyperlinkNode;
+                if (!link.IsNone) return ReadVisibleText(link);
+                if (Field is not { } fieldValue) return string.Empty;
+                (OfficeXmlNode simple, List<OfficeXmlNode> runs) = fieldValue.CurrentNodes();
+                return simple.IsNone ? ReadComplexFieldResultText(runs) : ReadVisibleText(simple);
             }
             set {
-                if (_ownedTree != null && TrySetOwnedText(value)) return;
-                if (_officeMath != null) {
-                    WordMath.SetText(OfficeXmlNode.FromSdk(_officeMath), value);
+                OfficeXmlNode equation = InlineEquationNode;
+                if (!equation.IsNone) {
+                    MarkInlineEdit(equation);
+                    WordMath.SetText(equation, value);
                     return;
                 }
-
-                if (_mathParagraph != null) {
-                    WordMath.SetText(OfficeXmlNode.FromSdk(_mathParagraph), value);
-                    return;
-                }
-
-                Run run = ResolveTextSetterRun(out OpenXmlElement textContainer, out IReadOnlyList<Run>? contentRuns);
-                if (contentRuns == null && ReferenceEquals(textContainer, run) &&
-                    TrySetSimpleRunText(run, value ?? string.Empty)) {
-                    VisibleRunNode = default;
-                    VisibleRunSourceChildren = null;
-                    ApplyDefaultTableNumberAlignment();
-                    return;
-                }
-
-                var preservedBreaks = new List<(int ContentIndex, Break Break)>();
-                int contentNodesEncountered = 0;
-
-                static int CountContentUnits(string? text) {
-                    var segment = text ?? string.Empty;
-                    if (segment.Length == 0) {
-                        return 0;
-                    }
-
-                    int units = 0;
-                    var parts = segment.Split('\t');
-                    for (int partIndex = 0; partIndex < parts.Length; partIndex++) {
-                        if (parts[partIndex].Length > 0) {
-                            units++;
-                        }
-
-                        if (partIndex < parts.Length - 1) {
-                            units++;
-                        }
-                    }
-
-                    return units;
-                }
-
-                IEnumerable<Run> runsToClear = contentRuns ?? textContainer.Descendants<Run>().Prepend(textContainer).OfType<Run>().Distinct();
-                foreach (Run contentRun in runsToClear.ToList()) {
-                    foreach (var child in contentRun.ChildElements.ToList()) {
-                        switch (child) {
-                            case Text textNode:
-                                textNode.Remove();
-                                contentNodesEncountered += CountContentUnits(ReadWordprocessingText(OfficeXmlNode.FromSdk(textNode)));
-                                break;
-                            case TabChar:
-                            case PositionalTab:
-                                child.Remove();
-                                contentNodesEncountered++;
-                                break;
-                            case Break breakNode:
-                                if (IsTextWrappingBreak(breakNode)) {
-                                    breakNode.Remove();
-                                    contentNodesEncountered++;
-                                } else {
-                                    preservedBreaks.Add((contentNodesEncountered, breakNode));
-                                    breakNode.Remove();
-                                }
-                                break;
-                        }
-                    }
-                }
-
-                var normalized = (value ?? string.Empty)
-                    .Replace("\r\n", NormalizedLineFeed)
-                    .Replace("\r", NormalizedLineFeed);
-
-                static List<(string Text, bool EndsWithTextWrappingBreak)> BuildSegments(string source) {
-                    var result = new List<(string Text, bool EndsWithTextWrappingBreak)>();
-                    var blocks = source.Split(NonTextBreakPlaceholder);
-
-                    foreach (var block in blocks) {
-                        var lines = block.Split('\n');
-                        if (lines.Length == 0) {
-                            result.Add((string.Empty, false));
-                            continue;
-                        }
-
-                        for (int lineIndex = 0; lineIndex < lines.Length; lineIndex++) {
-                            var line = lines[lineIndex];
-                            bool endsWithBreak = lineIndex < lines.Length - 1;
-                            result.Add((line, endsWithBreak));
-                        }
-                    }
-
-                    return result;
-                }
-
-                var segments = BuildSegments(normalized);
-                int emittedContentCount = 0;
-                int preservedIndex = 0;
-
-                void AppendPreservedBreaksForContentIndex(int contentIndex) {
-                    while (preservedIndex < preservedBreaks.Count && preservedBreaks[preservedIndex].ContentIndex == contentIndex) {
-                        run.Append(preservedBreaks[preservedIndex].Break);
-                        preservedIndex++;
-                    }
-                }
-
-                void AppendTextWithTabs(string segment) {
-                    if (segment.Length == 0) {
-                        run.Append(new Text(string.Empty) { Space = SpaceProcessingModeValues.Preserve });
-                        emittedContentCount++;
-                        AppendPreservedBreaksForContentIndex(emittedContentCount);
-                        return;
-                    }
-
-                    var parts = segment.Split('\t');
-                    for (int partIndex = 0; partIndex < parts.Length; partIndex++) {
-                        if (parts[partIndex].Length > 0) {
-                            run.Append(new Text(parts[partIndex]) { Space = SpaceProcessingModeValues.Preserve });
-                            emittedContentCount++;
-                            AppendPreservedBreaksForContentIndex(emittedContentCount);
-                        }
-
-                        if (partIndex < parts.Length - 1) {
-                            run.Append(new TabChar());
-                            emittedContentCount++;
-                            AppendPreservedBreaksForContentIndex(emittedContentCount);
-                        }
-                    }
-                }
-
-                AppendPreservedBreaksForContentIndex(0);
-
-                for (int i = 0; i < segments.Count; i++) {
-                    var (segment, endsWithTextWrappingBreak) = segments[i];
-                    bool isLast = i == segments.Count - 1;
-                    bool shouldAddText = ShouldEmitTextNode(segment, segments.Count, isLast);
-
-                    if (shouldAddText) {
-                        AppendTextWithTabs(segment);
-                    }
-
-                    if (endsWithTextWrappingBreak) {
-                        run.Append(new Break());
-                        emittedContentCount++;
-                        AppendPreservedBreaksForContentIndex(emittedContentCount);
-                    }
-                }
-
-                while (preservedIndex < preservedBreaks.Count) {
-                    run.Append(preservedBreaks[preservedIndex].Break);
-                    preservedIndex++;
-                }
+                OfficeXmlNode run = ResolveTextSetterRun(out IReadOnlyList<OfficeXmlNode>? sourceRuns);
+                MarkInlineEdit(run);
+                WordOwnedText.Write(run, value ?? string.Empty, sourceRuns);
                 VisibleRunNode = default;
                 VisibleRunSourceChildren = null;
-                ApplyDefaultTableNumberAlignment();
+                if (run.IsSdk) ApplyDefaultTableNumberAlignment();
             }
         }
 
-        private static bool TrySetSimpleRunText(Run run, string value) {
-            if (value.IndexOfAny(SimpleRunUnsupportedCharacters) >= 0) return false;
-            Text? firstText = null;
-            foreach (OpenXmlElement child in run.ChildElements) {
-                if (child is RunProperties) continue;
-                if (child is not Text text) return false;
-                firstText ??= text;
+        private OfficeXmlNode ResolveTextSetterRun(out IReadOnlyList<OfficeXmlNode>? sourceRuns) {
+            sourceRuns = null;
+            OfficeXmlNode run = InlineRunNode;
+            if (!run.IsNone) return run;
+
+            if (!InlineControl.IsNone) {
+                OfficeXmlNode content = WordStructuredDocumentTag.Child(InlineControl, "sdtContent", create: true);
+                return ResolveContainerRun(content, out sourceRuns);
             }
 
-            if (firstText != null) {
-                OpenXmlElement? child = firstText.NextSibling();
-                while (child != null) {
-                    OpenXmlElement? next = child.NextSibling();
-                    if (child is Text) child.Remove();
-                    child = next;
+            OfficeXmlNode link = InlineHyperlinkNode;
+            if (!link.IsNone) return ResolveContainerRun(link, out sourceRuns);
+
+            if (Field is { } fieldValue) {
+                (OfficeXmlNode simple, List<OfficeXmlNode> runs) = fieldValue.CurrentNodes();
+                if (!simple.IsNone) return ResolveContainerRun(simple, out sourceRuns);
+                if (runs.Count > 0) {
+                    sourceRuns = GetComplexFieldResultRunNodes(runs);
+                    return sourceRuns[0];
                 }
             }
 
-            if (firstText == null) {
-                run.Append(new Text(value) { Space = SpaceProcessingModeValues.Preserve });
-            } else {
-                firstText.Text = value;
-                firstText.Space = SpaceProcessingModeValues.Preserve;
-            }
-            return true;
+            EnsureInlineRun();
+            return InlineRunNode;
         }
 
-        private Run ResolveTextSetterRun(out OpenXmlElement textContainer, out IReadOnlyList<Run>? contentRuns) {
-            contentRuns = null;
-            if (_run != null) {
-                textContainer = _run;
-                return _run;
-            }
-
-            if (_stdRun != null) {
-                SdtContentRun content = _stdRun.SdtContentRun ??= new SdtContentRun();
-                textContainer = content;
-                return EnsureTextRun(content);
-            }
-
-            if (_hyperlink != null) {
-                textContainer = _hyperlink;
-                return EnsureTextRun(_hyperlink);
-            }
-
-            if (_simpleField != null) {
-                textContainer = _simpleField;
-                return EnsureTextRun(_simpleField);
-            }
-
-            if (_runs != null && _runs.Count > 0) {
-                contentRuns = GetComplexFieldResultRunNodes(_runs.Select(OfficeXmlNode.FromSdk).ToArray())
-                    .Select(node => (Run)node.SdkElement!).ToArray();
-                textContainer = contentRuns.Count > 0 ? contentRuns[0] : _runs[0];
-                return contentRuns.Count > 0 ? contentRuns[0] : _runs[0];
-            }
-
-            textContainer = VerifyRun();
-            return (Run)textContainer;
-        }
-
-        private static Run EnsureTextRun(OpenXmlCompositeElement container) {
-            Run? run = container.Descendants<Run>().FirstOrDefault();
-            if (run != null) {
-                return run;
-            }
-
-            run = new Run();
-            container.Append(run);
-            return run;
+        private static OfficeXmlNode ResolveContainerRun(OfficeXmlNode container, out IReadOnlyList<OfficeXmlNode>? sourceRuns) {
+            List<OfficeXmlNode> runs = container.ContentDescendants(W, "r");
+            sourceRuns = runs.Count > 0 ? runs : null;
+            return runs.Count > 0 ? runs[0] : InsertBeforeTerminalExtension(container, container.CreateElement(W, "r"));
         }
 
         private static IReadOnlyList<OfficeXmlNode> GetComplexFieldResultRunNodes(IReadOnlyList<OfficeXmlNode> runs) {

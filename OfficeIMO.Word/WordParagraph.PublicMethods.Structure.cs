@@ -75,9 +75,10 @@ namespace OfficeIMO.Word {
 
             // Surviving opaque content can still reference a part even when it has no visible inline object.
             ids.ExceptWith(RelationshipIds(part.Root, includeOpaque: true));
+            foreach (string id in ids) part.RemoveImageRelationship(id);
             const string chart = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "chart";
             string[] targets = part.Relationships.Where(relationship => ids.Contains(relationship.Id) &&
-                    relationship.Type is WordPackageView.ImageRelationshipType or chart && !relationship.IsExternal)
+                    relationship.Type == chart && !relationship.IsExternal)
                 .Select(relationship => relationship.Target).OfType<string>().ToArray();
             if (targets.Length == 0) return;
 
@@ -128,14 +129,16 @@ namespace OfficeIMO.Word {
         /// <summary>Inserts a new, empty paragraph immediately after this paragraph.</summary>
         public WordParagraph AddParagraphAfterSelf() => CreateParagraphAfterSelf();
 
-        private WordParagraph CreateParagraphAfterSelf(string? text = null) {
+        private WordParagraph CreateParagraphAfterSelf(string? text = null) => CreateSiblingParagraph(text, after: true);
+
+        private WordParagraph CreateSiblingParagraph(string? text, bool after) {
             OfficeXmlNode source = ParagraphNode;
             if (source.Parent.IsNone) throw new InvalidOperationException("The paragraph must be attached before adding a sibling.");
             OfficeXmlNode paragraph = source.Parent.CreateElement(W, "p");
             paragraph.Append(paragraph.CreateElement(W, "pPr"));
             if (text != null) Wrap(_document, paragraph).Text = text;
             MarkInlineEdit(source);
-            OfficeXmlNode attached = source.InsertAfterSelf(paragraph);
+            OfficeXmlNode attached = source.Parent.InsertBefore(paragraph, after ? source.NextSibling : source);
             WordParagraph result = Wrap(_document, attached, attached.WElements("r").LastOrDefault());
             result.RefreshParent();
             return result;
@@ -342,12 +345,6 @@ namespace OfficeIMO.Word {
         /// Add a paragraph before the paragraph that AddParagraphBeforeSelf was called on.
         /// </summary>
         /// <returns>The inserted paragraph</returns>
-        public WordParagraph AddParagraphBeforeSelf() {
-            WordParagraph paragraph = new WordParagraph(this._document, true, false);
-            this._paragraph.InsertBeforeSelf(paragraph._paragraph);
-            //document.Paragraphs.Add(paragraph);
-            paragraph.RefreshParent();
-            return paragraph;
-        }
+        public WordParagraph AddParagraphBeforeSelf() => CreateSiblingParagraph(text: null, after: false);
     }
 }
