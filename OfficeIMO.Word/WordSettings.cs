@@ -178,19 +178,19 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets whether Word tracks revisions.</summary>
         public bool TrackRevisions {
-            get => ReadSetting("trackRevisions").Exists;
+            get => IsSettingEnabled("trackRevisions");
             set => SetSettingPresence("trackRevisions", value);
         }
 
         /// <summary>Gets or sets whether Word tracks formatting changes.</summary>
         public bool TrackFormatting {
-            get => ReadSetting("doNotTrackFormatting").IsNone;
+            get => !IsSettingEnabled("doNotTrackFormatting");
             set => SetSettingPresence("doNotTrackFormatting", !value);
         }
 
         /// <summary>Gets or sets whether Word tracks move operations.</summary>
         public bool TrackMoves {
-            get => ReadSetting("doNotTrackMoves").IsNone;
+            get => !IsSettingEnabled("doNotTrackMoves");
             set => SetSettingPresence("doNotTrackMoves", !value);
         }
 
@@ -204,14 +204,26 @@ namespace OfficeIMO.Word {
             return true;
         }
 
+        private bool IsSettingEnabled(string name) {
+            OfficeXmlNode setting = ReadSetting(name);
+            return setting.Exists && WordXml.ParseOnOff(setting.WVal()) != false;
+        }
+
         private void SetSettingPresence(string name, bool present) {
             if (!present) {
                 RemoveSetting(name);
                 return;
             }
             OfficeXmlNode settings = _document.GetSettingsRoot();
-            if (settings.IsNone || settings.WChild(name).Exists) return;
-            WordSettingsXml.AddChild(settings, name, WordSettingsXml.SettingsOrder);
+            if (settings.IsNone) return;
+
+            OfficeXmlNode setting = settings.WChild(name);
+            if (setting.IsNone) {
+                WordSettingsXml.AddChild(settings, name, WordSettingsXml.SettingsOrder);
+            } else {
+                if (WordXml.ParseOnOff(setting.WVal()) != false) return;
+                setting.SetAttribute(W, "val", null);
+            }
             MarkChanged();
         }
 

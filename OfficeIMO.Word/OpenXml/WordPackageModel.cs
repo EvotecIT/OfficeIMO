@@ -143,6 +143,9 @@ internal sealed class WordPackageModel : IDisposable {
     internal OfficeXmlNode StylesRoot(bool create) =>
         RootOf(RelatedShellPart(WordPackageView.StylesRelationshipType, "styles", create), "styles");
 
+    internal OfficeXmlNode NumberingRoot(bool create) =>
+        RootOf(RelatedShellPart(WordPackageView.NumberingRelationshipType, "numbering", create), "numbering");
+
     private static OfficeXmlNode RootOf(OfficeXmlTree? tree, string name) =>
         tree != null && tree.IsElement(tree.Root, OfficeXmlNamespaces.WordprocessingML, name)
             ? new OfficeXmlNode(tree, tree.Root)

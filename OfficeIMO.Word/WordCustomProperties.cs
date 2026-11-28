@@ -75,16 +75,17 @@ namespace OfficeIMO.Word {
 
                 (string token, string text) = property.Value;
                 OfficeXmlNode first = element.FirstChild;
+                while (first.Exists && !IsVariantValue(first)) first = first.NextSibling;
                 bool sameValue = first.Is(Variant, token) && !HasAdditionalValues(first)
                     && (token == "vector" ? Encoding.UTF8.GetString(first.OuterXml()) == text : first.InnerText == text);
                 if (!sameValue) {
                     OfficeXmlNode value = CreateValue(element, token, text);
+                    element.InsertBefore(value, first.Exists ? first : element.FirstChild);
                     for (OfficeXmlNode child = first; child.Exists;) {
                         OfficeXmlNode next = child.NextSibling;
-                        if (!child.IsExtensionMarkup()) child.Remove();
+                        if (IsVariantValue(child)) child.Remove();
                         child = next;
                     }
-                    element.InsertBefore(value, element.FirstChild);
                     changed = true;
                 }
             }
@@ -109,10 +110,12 @@ namespace OfficeIMO.Word {
 
         private static bool HasAdditionalValues(OfficeXmlNode value) {
             for (OfficeXmlNode sibling = value.NextSibling; sibling.Exists; sibling = sibling.NextSibling) {
-                if (!sibling.IsExtensionMarkup()) return true;
+                if (IsVariantValue(sibling)) return true;
             }
             return false;
         }
+
+        private static bool IsVariantValue(OfficeXmlNode node) => node.NamespaceId == Variant && !node.IsExtensionMarkup();
 
         private static bool SetAttribute(OfficeXmlNode node, string name, string value) {
             if (node.Attribute(name) == value) return false;

@@ -1,6 +1,7 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using System.Globalization;
+using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -59,13 +60,15 @@ public sealed partial class WordStyleCollection {
         IEnumerable<string>? styleIds = null) {
         ArgumentNullException.ThrowIfNull(source);
         if (ReferenceEquals(source, _document)) throw new ArgumentException("A document cannot import its own styles.", nameof(source));
-        Styles targetStyles = EnsureStyles();
-        Styles? sourceStyles = source._wordprocessingDocument?.MainDocumentPart?.StyleDefinitionsPart?.Styles;
+        OfficeXmlNode targetStyles = _document.GetStyleDefinitionsRoot(create: true);
+        OfficeXmlNode sourceStyles = source.GetStyleDefinitionsRoot();
         var plan = new ImportPlan(sourceStyles, targetStyles, conflictMode);
-        if (sourceStyles != null) {
+        if (sourceStyles.Exists) {
             plan.Select(styleIds);
-            plan.Commit(source._wordprocessingDocument!.MainDocumentPart!, _document._wordprocessingDocument.MainDocumentPart!);
+            plan.Commit(source, _document);
             _document.InvalidateBuiltInStyleIndex();
+            _document._ownedModel?.InvalidateOwnedStyles();
+            _document._ownedModel?.MarkChanged();
         } else if (styleIds?.Any() == true) {
             throw new KeyNotFoundException("The source document defines no styles.");
         }
@@ -73,23 +76,27 @@ public sealed partial class WordStyleCollection {
     }
 
     private sealed class ImportPlan {
-        private readonly Styles? _source;
-        private readonly Styles _target;
+        private const int W = WordXml.W;
+        private static readonly OfficeXmlChildOrder StyleOrder = WordXml.ChildOrder(W, "name", "aliases", "basedOn", "next", "link", "autoRedefine",
+            "hidden", "uiPriority", "semiHidden", "unhideWhenUsed", "qFormat", "locked", "personal", "personalCompose", "personalReply", "rsid",
+            "pPr", "rPr", "tblPr", "trPr", "tcPr", "tblStylePr");
+        private static readonly OfficeXmlChildOrder StylesOrder = WordXml.ChildOrder(W, "docDefaults", "latentStyles", "style");
+        private readonly OfficeXmlNode _source;
+        private readonly OfficeXmlNode _target;
         private readonly WordStyleConflictMode _mode;
-        private readonly Dictionary<string, Style> _sourceById = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, OfficeXmlNode> _sourceById = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _map = new(StringComparer.Ordinal);
-        private readonly List<(Style Source, string Id, string? Name, Style? Replaces)> _copies = new();
+        private readonly List<(OfficeXmlNode Source, string Id, string? Name, OfficeXmlNode Replaces)> _copies = new();
         private readonly List<string> _added = new(), _replaced = new(), _kept = new();
         private readonly Dictionary<string, string> _renamed = new(StringComparer.Ordinal);
         private readonly Dictionary<int, int> _numberingMap = new();
 
-        internal ImportPlan(Styles? source, Styles target, WordStyleConflictMode mode) {
+        internal ImportPlan(OfficeXmlNode source, OfficeXmlNode target, WordStyleConflictMode mode) {
             _source = source;
             _target = target;
             _mode = mode;
-            if (source == null) return;
-            foreach (Style style in source.Elements<Style>()) {
-                if (style.StyleId?.Value is { Length: > 0 } id && !_sourceById.ContainsKey(id)) _sourceById.Add(id, style);
+            foreach (OfficeXmlNode style in source.Children(W, "style")) {
+                if (style.WAttr("styleId") is { Length: > 0 } id && !_sourceById.ContainsKey(id)) _sourceById.Add(id, style);
             }
         }
 
@@ -97,7 +104,10 @@ public sealed partial class WordStyleCollection {
             var selected = new HashSet<string>(StringComparer.Ordinal);
             var explicitlyRequested = new HashSet<string>(StringComparer.Ordinal);
             var pending = new Queue<string>();
-            void Include(string id) { if (selected.Add(id)) pending.Enqueue(id); }
+            void Include(string id) {
+                if (selected.Add(id)) pending.Enqueue(id);
+            }
+
             if (requested == null) {
                 foreach (string id in _sourceById.Keys) Include(id);
             } else {
@@ -108,149 +118,208 @@ public sealed partial class WordStyleCollection {
                 }
             }
             while (pending.Count > 0) {
-                Style style = _sourceById[pending.Dequeue()];
-                foreach (string? related in new[] { style.BasedOn?.Val?.Value, style.LinkedStyle?.Val?.Value, style.NextParagraphStyle?.Val?.Value }) {
+                OfficeXmlNode style = _sourceById[pending.Dequeue()];
+                foreach (string name in ReferenceNames) {
+                    string? related = style.WChild(name).WVal();
                     if (!string.IsNullOrEmpty(related) && _sourceById.ContainsKey(related!)) Include(related!);
                 }
             }
 
-            var targetIds = new HashSet<string>(_target.Elements<Style>().Select(style => style.StyleId?.Value).OfType<string>(), StringComparer.Ordinal);
             // Selected source styles keep their identifiers when added, so a renamed copy must not take one of them.
-            targetIds.UnionWith(selected);
-            var targetNames = new HashSet<string>(_target.Elements<Style>().Select(style => style.StyleName?.Val?.Value?.Trim()).OfType<string>(), StringComparer.OrdinalIgnoreCase);
-            foreach (Style style in _source!.Elements<Style>()) {
-                string id = style.StyleId?.Value ?? string.Empty;
+            var targetIds = new HashSet<string>(selected, StringComparer.Ordinal);
+            var targetNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (OfficeXmlNode style in _target.Children(W, "style")) {
+                if (style.WAttr("styleId") is { } id) targetIds.Add(id);
+                if (StyleName(style) is { } name) targetNames.Add(name);
+            }
+
+            foreach (OfficeXmlNode style in _source.Children(W, "style")) {
+                string id = style.WAttr("styleId") ?? string.Empty;
                 if (!selected.Contains(id) || _map.ContainsKey(id)) continue;
-                Style? match = FindMatch(style, out bool typeClash);
-                // Styles pulled in only as dependencies never replace or duplicate a matching target style.
+                OfficeXmlNode match = FindMatch(style, out bool typeClash);
+                // Styles pulled in only as dependencies use the target's matching definition.
                 WordStyleConflictMode mode = requested == null || explicitlyRequested.Contains(id) ? _mode : WordStyleConflictMode.KeepTarget;
-                // A target style of another type with the same name is a clash too: names are unique across types.
-                string? sourceName = style.StyleName?.Val?.Value?.Trim();
-                if (match == null && sourceName != null && targetNames.Contains(sourceName)) typeClash = true;
-                if (match == null && !typeClash) {
+                string? sourceName = StyleName(style);
+                if (match.IsNone && sourceName != null && targetNames.Contains(sourceName)) typeClash = true;
+                if (match.IsNone && !typeClash) {
                     _map[id] = id;
                     targetIds.Add(id);
-                    if (style.StyleName?.Val?.Value is { } name) targetNames.Add(name.Trim());
-                    _copies.Add((style, id, null, null));
+                    if (sourceName != null) targetNames.Add(sourceName);
+                    _copies.Add((style, id, null, default));
                     _added.Add(id);
-                } else if (match != null && mode == WordStyleConflictMode.KeepTarget) {
-                    _map[id] = match.StyleId!.Value!;
-                    _kept.Add(match.StyleId!.Value!);
-                } else if (match != null && mode == WordStyleConflictMode.Overwrite) {
-                    _map[id] = match.StyleId!.Value!;
-                    _copies.Add((style, match.StyleId!.Value!, null, match));
-                    _replaced.Add(match.StyleId!.Value!);
+                } else if (match.Exists && mode == WordStyleConflictMode.KeepTarget) {
+                    string matchId = match.WAttr("styleId")!;
+                    _map[id] = matchId;
+                    _kept.Add(matchId);
+                } else if (match.Exists && mode == WordStyleConflictMode.Overwrite) {
+                    string matchId = match.WAttr("styleId")!;
+                    _map[id] = matchId;
+                    _copies.Add((style, matchId, null, match));
+                    _replaced.Add(matchId);
                 } else {
-                    (string newId, string newName) = CreateUniqueIdentity(style, targetIds, targetNames);
+                    (string newId, string newName) = CreateUniqueIdentity(id, sourceName ?? id, targetIds, targetNames);
                     _map[id] = newId;
-                    _copies.Add((style, newId, newName, null));
+                    _copies.Add((style, newId, newName, default));
                     _renamed.Add(id, newId);
                 }
             }
         }
 
-        private Style? FindMatch(Style source, out bool typeClash) {
-            typeClash = false;
-            StyleValues? type = source.Type?.Value;
-            string? name = source.StyleName?.Val?.Value?.Trim();
-            Style? byName = name == null ? null : _target.Elements<Style>().FirstOrDefault(style =>
-                style.Type?.Value == type && string.Equals(style.StyleName?.Val?.Value?.Trim(), name, StringComparison.OrdinalIgnoreCase));
-            if (byName != null) return byName;
-            Style? byId = _target.Elements<Style>().FirstOrDefault(style => string.Equals(style.StyleId?.Value, source.StyleId?.Value, StringComparison.Ordinal));
-            if (byId == null) return null;
-            if (byId.Type?.Value == type) return byId;
-            typeClash = true;
-            return null;
+        private static readonly string[] ReferenceNames = { "basedOn", "link", "next" };
+
+        private static string? StyleName(OfficeXmlNode style) => style.WChild("name").WVal()?.Trim();
+
+        private OfficeXmlNode FindMatch(OfficeXmlNode source, out bool typeClash) {
+            string? type = source.WAttr("type");
+            string? id = source.WAttr("styleId");
+            string? name = StyleName(source);
+            OfficeXmlNode byId = default;
+            foreach (OfficeXmlNode candidate in _target.Children(W, "style")) {
+                if (name != null && candidate.WAttr("type") == type && string.Equals(StyleName(candidate), name, StringComparison.OrdinalIgnoreCase)) {
+                    typeClash = false;
+                    return candidate;
+                }
+                if (byId.IsNone && candidate.WAttr("styleId") == id) byId = candidate;
+            }
+            typeClash = byId.Exists && byId.WAttr("type") != type;
+            return typeClash ? default : byId;
         }
 
-        private static (string Id, string Name) CreateUniqueIdentity(Style style, HashSet<string> ids, HashSet<string> names) {
-            string baseId = style.StyleId!.Value!;
-            string baseName = style.StyleName?.Val?.Value?.Trim() ?? baseId;
+        private static (string Id, string Name) CreateUniqueIdentity(string baseId, string baseName, HashSet<string> ids, HashSet<string> names) {
             for (int suffix = 1; ; suffix++) {
-                string id = baseId + "_" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                string name = baseName + " " + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                if (!ids.Contains(id) && !names.Contains(name)) {
-                    ids.Add(id);
-                    names.Add(name);
-                    return (id, name);
-                }
+                string digits = suffix.ToString(CultureInfo.InvariantCulture);
+                string id = baseId + "_" + digits;
+                string name = baseName + " " + digits;
+                if (ids.Contains(id) || names.Contains(name)) continue;
+                ids.Add(id);
+                names.Add(name);
+                return (id, name);
             }
         }
 
-        internal void Commit(MainDocumentPart sourceMain, MainDocumentPart targetMain) {
-            ImportNumbering(sourceMain, targetMain);
-            foreach ((Style source, string id, string? name, Style? replaces) in _copies) {
-                var clone = (Style)source.CloneNode(true);
-                clone.StyleId = id;
+        internal void Commit(WordDocument source, WordDocument destination) {
+            ImportNumbering(source, destination);
+            foreach ((OfficeXmlNode style, string id, string? name, OfficeXmlNode replaces) in _copies) {
+                OfficeXmlNode copy = style.Clone();
+                copy.SetAttribute(W, "styleId", id);
                 if (name != null) {
-                    clone.StyleName = new StyleName { Val = name };
-                    clone.CustomStyle = true;
+                    copy.GetOrAddChild(W, "name", StyleOrder).SetAttribute(W, "val", name);
+                    copy.SetAttribute(W, "customStyle", "true");
                 }
-                if (clone.BasedOn?.Val?.Value is { } basedOn) clone.BasedOn.Val = Map(basedOn);
-                if (clone.NextParagraphStyle?.Val?.Value is { } next) clone.NextParagraphStyle.Val = Map(next);
-                if (clone.LinkedStyle?.Val?.Value is { } linked) clone.LinkedStyle.Val = Map(linked);
-                foreach (NumberingId numbering in clone.Descendants<NumberingId>()) {
-                    if (numbering.Val?.Value is int numberId && _numberingMap.TryGetValue(numberId, out int mapped)) numbering.Val = mapped;
-                }
-                if (replaces != null) {
-                    // The target decides which style is its default; imported definitions do not move that choice.
-                    clone.Default = replaces.Default?.Value;
-                    replaces.InsertAfterSelf(clone);
-                    replaces.Remove();
-                } else {
-                    clone.Default = null;
-                    _target.Append(clone);
-                }
-            }
-            WordDocumentMerge.MergeNamespaces(sourceMain.StyleDefinitionsPart?.Styles, targetMain.StyleDefinitionsPart?.Styles);
-        }
-
-        private string Map(string sourceId) => _map.TryGetValue(sourceId, out string? mapped) ? mapped : sourceId;
-
-        /// <summary>Copies only the list definitions that copied styles number with.</summary>
-        private void ImportNumbering(MainDocumentPart sourceMain, MainDocumentPart targetMain) {
-            Numbering? sourceNumbering = sourceMain.NumberingDefinitionsPart?.Numbering;
-            if (sourceNumbering == null) return;
-            var used = new HashSet<int>(_copies.SelectMany(copy => copy.Source.Descendants<NumberingId>())
-                .Select(numbering => numbering.Val?.Value ?? 0).Where(id => id > 0));
-            if (used.Count == 0) return;
-
-            NumberingDefinitionsPart targetPart = targetMain.NumberingDefinitionsPart ?? targetMain.AddNewPart<NumberingDefinitionsPart>();
-            Numbering target = targetPart.Numbering ??= new Numbering();
-            int nextAbstract = target.Elements<AbstractNum>().Select(item => item.AbstractNumberId?.Value ?? -1).DefaultIfEmpty(-1).Max() + 1;
-            int nextNumber = target.Elements<NumberingInstance>().Select(item => item.NumberID?.Value ?? 0).DefaultIfEmpty(0).Max() + 1;
-            var abstractMap = new Dictionary<int, int>();
-            OpenXmlElement? abstractAnchor = target.Elements<NumberingInstance>().FirstOrDefault()
-                ?? (OpenXmlElement?)target.Elements<NumberingIdMacAtCleanup>().FirstOrDefault();
-
-            foreach (NumberingInstance instance in sourceNumbering.Elements<NumberingInstance>()) {
-                if (instance.NumberID?.Value is not int numberId || !used.Contains(numberId)) continue;
-                int? sourceAbstract = instance.AbstractNumId?.Val?.Value;
-                if (sourceAbstract is int abstractId && !abstractMap.ContainsKey(abstractId)) {
-                    AbstractNum? definition = sourceNumbering.Elements<AbstractNum>().FirstOrDefault(item => item.AbstractNumberId?.Value == abstractId);
-                    if (definition != null) {
-                        var abstractClone = (AbstractNum)definition.CloneNode(true);
-                        abstractClone.AbstractNumberId = nextAbstract;
-                        abstractMap[abstractId] = nextAbstract++;
-                        // Picture bullets live in the source package; fall back to the text bullet.
-                        foreach (LevelPictureBulletId picture in abstractClone.Descendants<LevelPictureBulletId>().ToList()) picture.Remove();
-                        foreach (ParagraphStyleId levelStyle in abstractClone.Descendants<ParagraphStyleId>()) {
-                            if (levelStyle.Val?.Value is { } styleId) levelStyle.Val = Map(styleId);
-                        }
-                        if (abstractAnchor != null) target.InsertBefore(abstractClone, abstractAnchor);
-                        else target.Append(abstractClone);
+                foreach (string reference in ReferenceNames) RemapStyleReference(copy.WChild(reference));
+                foreach (OfficeXmlNode numbering in copy.ContentDescendants(W, "numId")) {
+                    if (ReadInt(numbering, "val") is int numberId && _numberingMap.TryGetValue(numberId, out int mapped)) {
+                        SetInt(numbering, "val", mapped);
                     }
                 }
-                var instanceClone = (NumberingInstance)instance.CloneNode(true);
-                instanceClone.NumberID = nextNumber;
-                _numberingMap[numberId] = nextNumber++;
-                if (instanceClone.AbstractNumId?.Val?.Value is int oldAbstract && abstractMap.TryGetValue(oldAbstract, out int newAbstract))
-                    instanceClone.AbstractNumId.Val = newAbstract;
-                OpenXmlElement? numberAnchor = target.Elements<NumberingIdMacAtCleanup>().FirstOrDefault();
-                if (numberAnchor != null) target.InsertBefore(instanceClone, numberAnchor);
-                else target.Append(instanceClone);
+
+                // The target decides which definition is default.
+                copy.SetAttribute(W, "default", replaces.WAttr("default"));
+                if (replaces.Exists) {
+                    _target.InsertBefore(copy, replaces);
+                    replaces.Remove();
+                } else {
+                    _target.InsertOrdered(copy, StylesOrder);
+                }
             }
-            WordDocumentMerge.MergeNamespaces(sourceNumbering, target);
+            MergeCompatibilityDeclarations(_source, _target);
+        }
+
+        private void RemapStyleReference(OfficeXmlNode reference) {
+            if (reference.WVal() is { } id && _map.TryGetValue(id, out string? mapped)) reference.SetAttribute(W, "val", mapped);
+        }
+
+        /// <summary>Copies the list definitions referenced by the imported styles.</summary>
+        private void ImportNumbering(WordDocument source, WordDocument destination) {
+            OfficeXmlNode numbering = source.GetStyleNumberingRoot(create: false);
+            if (numbering.IsNone) return;
+            var used = new HashSet<int>();
+            foreach (var copy in _copies) {
+                foreach (OfficeXmlNode id in copy.Source.ContentDescendants(W, "numId")) {
+                    if (ReadInt(id, "val") is int numberId && numberId > 0) used.Add(numberId);
+                }
+            }
+            if (used.Count == 0) return;
+
+            OfficeXmlNode target = destination.GetStyleNumberingRoot(create: true);
+            int nextAbstract = NextId(target, "abstractNum", "abstractNumId", -1);
+            int nextNumber = NextId(target, "num", "numId", 0);
+            var abstractMap = new Dictionary<int, int>();
+
+            foreach (OfficeXmlNode number in numbering.Children(W, "num")) {
+                if (ReadInt(number, "numId") is not int numberId || !used.Contains(numberId)) continue;
+                int? sourceAbstract = ReadInt(number.WChild("abstractNumId"), "val");
+                if (sourceAbstract is int abstractId && !abstractMap.ContainsKey(abstractId)) {
+                    foreach (OfficeXmlNode definition in numbering.Children(W, "abstractNum")) {
+                        if (ReadInt(definition, "abstractNumId") != abstractId) continue;
+                        OfficeXmlNode copy = definition.Clone();
+                        SetInt(copy, "abstractNumId", nextAbstract);
+                        abstractMap.Add(abstractId, nextAbstract++);
+                        // Picture bullets live in the source package. The text bullet remains available.
+                        foreach (OfficeXmlNode picture in copy.ContentDescendants(W, "lvlPicBulletId")) picture.Remove();
+                        foreach (OfficeXmlNode style in copy.ContentDescendants(W, "pStyle")) RemapStyleReference(style);
+                        target.InsertOrdered(copy, WNumberingView.Order);
+                        break;
+                    }
+                }
+
+                OfficeXmlNode instance = number.Clone();
+                SetInt(instance, "numId", nextNumber);
+                _numberingMap[numberId] = nextNumber++;
+                if (sourceAbstract is int original && abstractMap.TryGetValue(original, out int mapped)) {
+                    SetInt(instance.WChild("abstractNumId"), "val", mapped);
+                }
+                target.InsertOrdered(instance, WNumberingView.Order);
+            }
+            MergeCompatibilityDeclarations(numbering, target);
+        }
+
+        private static int NextId(OfficeXmlNode root, string child, string name, int minimum) {
+            int maximum = minimum;
+            foreach (OfficeXmlNode node in root.Children(W, child)) {
+                if (ReadInt(node, name) is int id && id > maximum) maximum = id;
+            }
+            return checked(maximum + 1);
+        }
+
+        private static int? ReadInt(OfficeXmlNode node, string name) =>
+            int.TryParse(node.WAttr(name), NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? value : null;
+
+        private static void SetInt(OfficeXmlNode node, string name, int value) =>
+            node.SetAttribute(W, name, value.ToString(CultureInfo.InvariantCulture));
+
+        private static void MergeCompatibilityDeclarations(OfficeXmlNode source, OfficeXmlNode target) {
+            const int Mc = OfficeXmlNamespaces.MarkupCompatibility;
+            Dictionary<string, string> declared = ReadRootNamespaces(target);
+            foreach (KeyValuePair<string, string> declaration in ReadRootNamespaces(source)) {
+                if (declared.ContainsKey(declaration.Key)) continue;
+                declared.Add(declaration.Key, declaration.Value);
+                target.DeclareNamespace(declaration.Key, declaration.Value);
+            }
+
+            string? from = source.Attribute(Mc, "Ignorable");
+            if (string.IsNullOrWhiteSpace(from)) return;
+            var prefixes = new List<string>((target.Attribute(Mc, "Ignorable") ?? string.Empty)
+                .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+            bool changed = false;
+            foreach (string prefix in from!.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {
+                if (prefixes.Contains(prefix) || !declared.ContainsKey(prefix)) continue;
+                prefixes.Add(prefix);
+                changed = true;
+            }
+            if (changed) target.SetAttribute(Mc, "Ignorable", string.Join(" ", prefixes));
+        }
+
+        private static Dictionary<string, string> ReadRootNamespaces(OfficeXmlNode root) {
+            var declarations = new Dictionary<string, string>(StringComparer.Ordinal);
+            using var xml = new MemoryStream(root.OuterXml(), writable: false);
+            using XmlReader reader = XmlReader.Create(xml, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+            reader.MoveToContent();
+            while (reader.MoveToNextAttribute()) {
+                if (reader.Prefix == "xmlns") declarations[reader.LocalName] = reader.Value;
+                else if (reader.Name == "xmlns") declarations[string.Empty] = reader.Value;
+            }
+            return declarations;
         }
 
         internal WordStyleImportReport CreateReport() => new(_added, _replaced, _kept, _renamed);

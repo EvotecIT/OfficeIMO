@@ -37,13 +37,7 @@ namespace OfficeIMO.Word {
             }
 
             OfficeXmlNode variables = settings.WChild("docVars");
-            if (values.Count == 0) {
-                if (variables.Exists) {
-                    variables.Remove();
-                    document._ownedModel?.MarkChanged();
-                }
-                return;
-            }
+            if (variables.IsNone && values.Count == 0) return;
 
             bool changed = false;
             if (variables.IsNone) {
@@ -75,6 +69,10 @@ namespace OfficeIMO.Word {
                     node.SetAttribute(W, "val", pair.Value);
                     changed = true;
                 }
+            }
+            if (values.Count == 0 && variables.FirstChild.IsNone && !variables.HasAttributes && variables.InnerText.Length == 0) {
+                variables.Remove();
+                changed = true;
             }
             if (changed) document._ownedModel?.MarkChanged();
         }

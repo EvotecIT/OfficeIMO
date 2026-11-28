@@ -118,6 +118,51 @@ public partial class Word {
         Assert.Equal("Extension", (string?)settings.Element(extension + "extLst")?.Descendants(w + "docVar").Single().Attribute(w + "val"));
     }
 
+    [Fact]
+    public void RemovingTheLastDocumentVariablePreservesItsExtensionChildren() {
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        XNamespace extension = "urn:officeimo:variables";
+        using var source = CreatePackageWithSettingsMarkup(settings => {
+            settings.Element(w + "docVars")?.Remove();
+            settings.Add(new XElement(w + "docVars",
+                new XElement(w + "docVar", new XAttribute(w + "name", "Remove"), new XAttribute(w + "val", "Visible")),
+                new XElement(extension + "extLst", new XElement(w + "docVar",
+                    new XAttribute(w + "name", "Remove"), new XAttribute(w + "val", "Opaque")))));
+        });
+
+        using WordDocument document = WordDocument.Load(source);
+        Assert.True(document.DocumentVariables.Remove("Remove"));
+        using var archive = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
+        using Stream part = archive.GetEntry("word/settings.xml")!.Open();
+        XElement variables = XElement.Load(part).Element(w + "docVars")!;
+        Assert.Null(variables.Element(w + "docVar"));
+        Assert.Equal("Opaque", (string?)variables.Element(extension + "extLst")?.Element(w + "docVar")?.Attribute(w + "val"));
+    }
+
+    [Fact]
+    public void TrackingSettingsCanEnableExplicitlyDisabledFlags() {
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        using var source = CreatePackageWithSettingsMarkup(settings => {
+            foreach (string name in new[] { "trackRevisions", "doNotTrackFormatting", "doNotTrackMoves" }) {
+                settings.Element(w + name)?.Remove();
+                settings.Add(new XElement(w + name, new XAttribute(w + "val", "false")));
+            }
+        });
+
+        using WordDocument document = WordDocument.Load(source);
+        Assert.False(document.Settings.TrackRevisions);
+        Assert.True(document.Settings.TrackFormatting);
+        Assert.True(document.Settings.TrackMoves);
+        document.Settings.TrackRevisions = true;
+        document.Settings.TrackFormatting = false;
+        document.Settings.TrackMoves = false;
+
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.True(reopened.Settings.TrackRevisions);
+        Assert.False(reopened.Settings.TrackFormatting);
+        Assert.False(reopened.Settings.TrackMoves);
+    }
+
     private static MemoryStream CreatePackageWithSettingsMarkup(Action<XElement> edit) {
         using WordDocument document = WordDocument.Create();
         var source = new MemoryStream();

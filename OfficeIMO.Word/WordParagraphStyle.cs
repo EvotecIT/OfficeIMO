@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Wordprocessing;
-
 namespace OfficeIMO.Word {
     /// <summary>
     /// Lists built-in and custom paragraph styles.
@@ -64,27 +62,6 @@ namespace OfficeIMO.Word {
     /// Use <see cref="WordDocument.Styles"/> to create, inspect and change a document's styles.
     /// </summary>
     public static class WordParagraphStyle {
-        /// <summary>Creates OfficeIMO's library definition of a built-in paragraph style.</summary>
-        internal static Style? GetOpenXmlStyleDefinition(WordParagraphStyles style) {
-            return style switch {
-                WordParagraphStyles.Normal => StyleNormal,
-                WordParagraphStyles.Heading1 => WordThemeDefaults.CreateHeading(1, OfficeTheme.Default),
-                WordParagraphStyles.Heading2 => WordThemeDefaults.CreateHeading(2, OfficeTheme.Default),
-                WordParagraphStyles.Heading3 => WordThemeDefaults.CreateHeading(3, OfficeTheme.Default),
-                WordParagraphStyles.Heading4 => WordThemeDefaults.CreateHeading(4, OfficeTheme.Default),
-                WordParagraphStyles.Heading5 => WordThemeDefaults.CreateHeading(5, OfficeTheme.Default),
-                WordParagraphStyles.Heading6 => WordThemeDefaults.CreateHeading(6, OfficeTheme.Default),
-                WordParagraphStyles.Heading7 => StyleHeading7,
-                WordParagraphStyles.Heading8 => StyleHeading8,
-                WordParagraphStyles.Heading9 => StyleHeading9,
-                WordParagraphStyles.ListParagraph => StyleListParagraph,
-                WordParagraphStyles.Title => WordThemeDefaults.CreateTitle(OfficeTheme.Default),
-                WordParagraphStyles.Subtitle => WordThemeDefaults.CreateSubtitle(OfficeTheme.Default),
-                WordParagraphStyles.Custom => null,
-                _ => throw new ArgumentOutOfRangeException(nameof(style)),
-            };
-        }
-
         /// <summary>
         /// Converts an enumeration value to its style name string.
         /// </summary>
@@ -150,11 +127,5 @@ namespace OfficeIMO.Word {
             }
             throw new ArgumentOutOfRangeException("Level too high or too low: " + level + ". Only between 0 and 8 is possible.");
         }
-        private static Style StyleNormal => WordEmbeddedMarkup.CreateDefaultStyleElement("Normal", xml => new Style(xml));
-        private static Style StyleHeading7 => WordEmbeddedMarkup.CreateDefaultStyleElement("Heading7", xml => new Style(xml));
-        private static Style StyleHeading8 => WordEmbeddedMarkup.CreateDefaultStyleElement("Heading8", xml => new Style(xml));
-        private static Style StyleHeading9 => WordEmbeddedMarkup.CreateDefaultStyleElement("Heading9", xml => new Style(xml));
-        private static Style StyleListParagraph => WordEmbeddedMarkup.CreateDefaultStyleElement("ListParagraph", xml => new Style(xml));
-
     }
 }

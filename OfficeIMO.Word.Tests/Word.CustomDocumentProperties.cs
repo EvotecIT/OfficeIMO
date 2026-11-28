@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Xml.Linq;
 using DocumentFormat.OpenXml.CustomProperties;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Word;
@@ -18,10 +20,55 @@ namespace OfficeIMO.Tests {
             document.CustomProperties["Binary"] = new WordCustomProperty(value, WordCustomPropertyType.Undefined);
             using var package = new MemoryStream(document.ToBytes());
             Assert.Empty(document.OpenXmlSdkFallbacks);
+#if NET
+            Assert.True(document.IsSdkDeferred);
+#endif
 
             using WordDocument reopened = WordDocument.Load(package);
             Assert.Equal(value, reopened.CustomProperties["Binary"].Binary);
             Assert.Empty(reopened.OpenXmlSdkFallbacks);
+#if NET
+            Assert.True(reopened.IsSdkDeferred);
+#endif
+        }
+
+        [Fact]
+        public void CustomPropertyReplacementKeepsItsForeignChildren() {
+            XNamespace variant = "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes";
+            XNamespace extension = "urn:officeimo:custom-property";
+            using var package = new MemoryStream();
+            using (WordDocument document = WordDocument.Create()) {
+                document.CustomProperties["Owner"] = new WordCustomProperty("Before");
+                document.Save(package);
+            }
+            using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry entry = archive.GetEntry("docProps/custom.xml")!;
+                XElement root;
+                using (Stream input = entry.Open()) root = XElement.Load(input);
+                XElement owner = root.Elements().Single();
+                owner.Add(new XElement(extension + "annotation", "Keep"));
+                root.Add(new XElement(owner.Name, new XAttribute("name", "Vector"),
+                    new XAttribute("fmtid", owner.Attribute("fmtid")!.Value), new XAttribute("pid", 3),
+                    new XElement(variant + "vector", new XAttribute("baseType", "lpwstr"), new XAttribute("size", 1),
+                        new XElement(variant + "lpwstr", "Entry"))));
+                entry.Delete();
+                using Stream output = archive.CreateEntry("docProps/custom.xml").Open();
+                root.Save(output);
+            }
+
+            package.Position = 0;
+            using WordDocument opened = WordDocument.Load(package);
+            opened.CustomProperties["Owner"] = new WordCustomProperty("After");
+            WordCustomProperty vector = opened.CustomProperties["Vector"];
+            Assert.Null(vector.Text);
+            Assert.Equal("Entry", XElement.Parse(Assert.IsType<string>(vector.Value)).Value);
+            using var saved = new ZipArchive(new MemoryStream(opened.ToBytes()), ZipArchiveMode.Read);
+            using Stream savedPart = saved.GetEntry("docProps/custom.xml")!.Open();
+            XElement properties = XElement.Load(savedPart);
+            XElement property = properties.Elements().Single(element => (string?)element.Attribute("name") == "Owner");
+            Assert.Equal("After", property.Element(variant + "lpwstr")?.Value);
+            Assert.Equal("Keep", property.Element(extension + "annotation")?.Value);
+            Assert.Equal("Entry", properties.Descendants(variant + "vector").Single().Value);
         }
 
         [Fact]

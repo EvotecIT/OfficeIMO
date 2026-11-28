@@ -16,10 +16,10 @@ public sealed class WordTheme {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
     private const int R = OfficeXmlNamespaces.Relationships;
 
-    private static readonly OfficeXmlChildOrder ThemeOrder = WordXml.ChildOrder(A,
+    internal static readonly OfficeXmlChildOrder ThemeOrder = WordXml.ChildOrder(A,
         "themeElements", "objectDefaults", "extraClrSchemeLst", "custClrLst", "extLst"
     );
-    private static readonly OfficeXmlChildOrder ElementsOrder = WordXml.ChildOrder(A,
+    internal static readonly OfficeXmlChildOrder ElementsOrder = WordXml.ChildOrder(A,
         "clrScheme", "fontScheme", "fmtScheme", "extLst"
     );
     private static readonly OfficeXmlChildOrder ColorOrder = WordXml.ChildOrder(A,
@@ -60,6 +60,13 @@ public sealed class WordTheme {
     public WordTheme SetColor(WordThemeColor color, OfficeColor value) {
         string token = SlotToken(color);
         OfficeXmlNode scheme = EnsureScheme("clrScheme");
+        SetSchemeColor(scheme, token, value);
+        RefreshFallbacks();
+        return this;
+    }
+
+    /// <summary>Updates a palette slot while retaining its extension markup and namespace declarations.</summary>
+    internal static void SetSchemeColor(OfficeXmlNode scheme, string token, OfficeColor value) {
         OfficeXmlNode slot = scheme.GetOrAddChild(A, token, ColorOrder);
         for (OfficeXmlNode child = slot.FirstChild; child.Exists;) {
             OfficeXmlNode next = child.NextSibling;
@@ -67,8 +74,6 @@ public sealed class WordTheme {
             child = next;
         }
         slot.AddOrdered(A, "srgbClr", SlotOrder).SetAttribute("val", value.ToRgbHex());
-        RefreshFallbacks();
-        return this;
     }
 
     /// <summary>Gets or sets the Latin typeface of the major (headings) font.</summary>

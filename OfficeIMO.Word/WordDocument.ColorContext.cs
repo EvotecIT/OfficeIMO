@@ -1,6 +1,9 @@
 using System.Collections.Concurrent;
+using System.Text;
 using System.Xml;
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.Word;
@@ -99,8 +102,12 @@ public partial class WordDocument {
     }
 
     private static A.ColorScheme? ReadDefaultPackageColorScheme(WordprocessingDocumentType documentType) {
-        using var stream = new MemoryStream(GetDefaultThemedPackageBytes(documentType), writable: false);
-        using WordprocessingDocument package = WordprocessingDocument.Open(stream, false);
-        return package.MainDocumentPart?.ThemePart?.Theme?.ThemeElements?.ColorScheme?.CloneNode(true) as A.ColorScheme;
+        const int drawing = OfficeXmlNamespaces.DrawingML;
+        byte[] markup = WordDefaultPackage.ReadPart(GetDefaultThemedPackageBytes(documentType), "/word/theme/theme1.xml");
+        OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
+        int elements = tree.FindChild(tree.Root, drawing, "themeElements");
+        if (elements == OfficeXmlTree.NoNode) return null;
+        int scheme = tree.FindChild(elements, drawing, "clrScheme");
+        return scheme == OfficeXmlTree.NoNode ? null : new A.ColorScheme(Encoding.UTF8.GetString(tree.WriteElement(scheme)));
     }
 }

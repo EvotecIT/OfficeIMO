@@ -7,7 +7,10 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the raw value of the custom property.
         /// </summary>
-        /// <remarks>The actual type is defined by <see cref="PropertyType"/>.</remarks>
+        /// <remarks>
+        /// The actual type is defined by <see cref="PropertyType"/>. For a vector read from a document,
+        /// this property holds the standalone <c>vt:vector</c> XML as a string.
+        /// </remarks>
         public object Value { get; set; } = string.Empty;
         /// <summary>
         /// Gets or sets the kind of custom property.
@@ -66,15 +69,7 @@ namespace OfficeIMO.Word {
         /// Gets the value as text when the property type is textual.
         /// </summary>
         /// <remarks>Returns <see langword="null"/> if the value does not contain text.</remarks>
-        public string? Text {
-            get {
-                if ((Value) is string) {
-                    return (string)Value;
-                }
-
-                return null;
-            }
-        }
+        public string? Text => Value is string text && !string.Equals(text, VectorMarkup, StringComparison.Ordinal) ? text : null;
 
         /// <summary>
         /// Gets the value as a boolean when the property type is <see cref="WordCustomPropertyType.YesNo"/>.

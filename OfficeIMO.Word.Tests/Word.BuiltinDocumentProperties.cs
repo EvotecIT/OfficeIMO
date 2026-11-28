@@ -1,8 +1,29 @@
+using System.IO.Compression;
 ﻿using OfficeIMO.Word;
 using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
+        [Fact]
+        public void InvalidApplicationPropertiesRootDoesNotMarkTheDocumentSigned() {
+            using var package = new MemoryStream();
+            using (WordDocument source = WordDocument.Create()) {
+                source.ApplicationProperties.Company = "Example";
+                source.Save(package);
+            }
+            using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+                archive.GetEntry("docProps/app.xml")!.Delete();
+                using var output = new StreamWriter(archive.CreateEntry("docProps/app.xml").Open());
+                output.Write("<Unexpected/>");
+            }
+
+            package.Position = 0;
+            using WordDocument document = WordDocument.Load(package);
+            document.ApplicationProperties.HasDigitalSignatureMetadata = true;
+            Assert.False(document.ApplicationProperties.HasDigitalSignatureMetadata);
+            Assert.NotEmpty(document.ToBytes());
+        }
+
         [Fact]
         public void Test_SimpleWordDocumentCreationWithProperties() {
             string filePath = Path.Combine(_directoryWithFiles, "SimpleWordDocumentCreationWithProperties.docx");

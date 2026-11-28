@@ -91,7 +91,7 @@ internal static class WordXml {
         if (element.IsNone) yield break;
         OfficeXmlNode node = element.FirstChild;
         while (!node.IsNone) {
-            bool skip = excludeUnknownContent && (node.IsExtensionMarkup() || !IsWordStoryMarkup(node));
+            bool skip = excludeUnknownContent && (node.LocalName == "extLst" || !IsWordStoryMarkup(node));
             if (!skip) yield return node;
             OfficeXmlNode next = skip ? default : node.FirstChild;
             if (next.IsNone) {
@@ -106,10 +106,15 @@ internal static class WordXml {
         }
     }
 
-    private static bool IsWordStoryMarkup(OfficeXmlNode node) => node.NamespaceId is
-        W or A or Wp or OfficeXmlNamespaces.Math or OfficeXmlNamespaces.Vml or OfficeXmlNamespaces.VmlOffice
-        or OfficeXmlNamespaces.VmlWord or OfficeXmlNamespaces.DrawingCompatibility
-        || node.NamespaceUri is Wps or Wpg or Wpc or W14 or W15 or A14;
+    // With compatibility processing disabled, the SDK types known content in both branches. Processed packages
+    // reach this walk with only the selected content. An unknown wrapper keeps its descendants opaque in either case.
+    internal static bool IsWordStoryMarkup(OfficeXmlNode node) {
+        if (node.IsSdk && !node.IsModelElement()) return false;
+        return node.NamespaceId is W or A or Wp or OfficeXmlNamespaces.Math or OfficeXmlNamespaces.Vml
+            or OfficeXmlNamespaces.VmlOffice or OfficeXmlNamespaces.VmlWord or OfficeXmlNamespaces.DrawingCompatibility
+            || node.NamespaceId == Mc && node.LocalName is "AlternateContent" or "Choice" or "Fallback"
+            || node.NamespaceUri is Wps or Wpg or Wpc or W14 or W15 or A14;
+    }
 
     /// <summary>The elements with this name below this one, depth first in document order, read lazily.</summary>
     internal static IEnumerable<OfficeXmlNode> DescendantElements(this OfficeXmlNode element, int namespaceId, string localName) {

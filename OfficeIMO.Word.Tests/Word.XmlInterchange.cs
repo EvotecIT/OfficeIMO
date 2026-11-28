@@ -87,13 +87,20 @@ public sealed class WordXmlInterchangeTests {
         using WordDocument document = await WordDocument.LoadAsync(source);
         Assert.Equal(WordFileFormat.FlatOpc, document.SourceFormat);
         Assert.Equal("Word.FlatOpc", document.SourceFormatDescriptor.Id);
+#if NET
+        Assert.True(document.IsSdkDeferred);
+#endif
         Assert.Single(document.Paragraphs).SetText("Edited package");
         Assert.Throws<InvalidOperationException>(() => document.Save());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => document.SaveAsync());
         Assert.Throws<InvalidOperationException>(() => document.Save(source));
         await Assert.ThrowsAsync<InvalidOperationException>(() => document.SaveAsync(source));
         Assert.Equal(original, source.ToArray());
 
         byte[] exported = document.ExportFlatOpc();
+#if NET
+        Assert.True(document.IsSdkDeferred);
+#endif
         using var exportedStream = new MemoryStream(exported);
         XDocument xml = XDocument.Load(exportedStream);
         XNamespace pkg = "http://schemas.microsoft.com/office/2006/xmlPackage";
@@ -226,6 +233,7 @@ public sealed class WordXmlInterchangeTests {
     [InlineData("depth")]
     [InlineData("part-uri")]
     [InlineData("relationship-uri")]
+    [InlineData("content-type")]
     public void InvalidFlatOpcFailsAtWordLoad(string boundary) {
         string xml = boundary switch {
             "duplicate" => FlatOpc().Replace("</pkg:package>", """
@@ -237,6 +245,10 @@ public sealed class WordXmlInterchangeTests {
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"),
             "part-uri" => FlatOpc().Replace("pkg:name=\"/word/document.xml\"", "pkg:name=\"/word/\""),
             "relationship-uri" => FlatOpc().Replace("Target=\"word/document.xml\"", "Target=\"word/\""),
+            "content-type" => FlatOpc().Replace("</pkg:package>", """
+                  <pkg:part pkg:name="/word/additional.bin" pkg:contentType="invalid"><pkg:binaryData>AQ==</pkg:binaryData></pkg:part>
+                </pkg:package>
+                """),
             _ => FlatOpc().Replace("Producer package", string.Concat(Enumerable.Repeat("<nested>", 130)) +
                 string.Concat(Enumerable.Repeat("</nested>", 130)))
         };
@@ -247,6 +259,7 @@ public sealed class WordXmlInterchangeTests {
             "spreadsheet" => "Word main document part",
             "part-uri" => "part name",
             "relationship-uri" => "Word main",
+            "content-type" => "content type",
             _ => "MaxDepth"
         }, error.Message);
     }
@@ -358,6 +371,33 @@ public sealed class WordXmlInterchangeTests {
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission &&
             diagnostic.Location?.EndsWith("}sectPr", StringComparison.Ordinal) == true);
         Assert.Throws<OfficeConversionException>(() => WordDocument.Load(source, new WordLoadOptions { FailOnLoss = true }));
+    }
+
+    [Fact]
+    public void FlatOpcExportKeepsXhtmlAlternateChunksAsTheirOriginalBytes() {
+        byte[] payload = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(
+            "<?xml version=\"1.0\" encoding=\"utf-16\"?><html xmlns=\"http://www.w3.org/1999/xhtml\"><body>Chunk</body></html>")).ToArray();
+        string flat = FlatOpc()
+            .Replace("</w:body>", """
+                <w:altChunk xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rIdChunk"/></w:body>
+                """)
+            .Replace("</pkg:package>", $"""
+                <pkg:part pkg:name="/word/_rels/document.xml.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">
+                  <pkg:xmlData><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+                    <Relationship Id="rIdChunk" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/aFChunk" Target="additional.xhtml"/>
+                  </Relationships></pkg:xmlData>
+                </pkg:part>
+                <pkg:part pkg:name="/word/additional.xhtml" pkg:contentType="application/xhtml+xml">
+                  <pkg:binaryData>{Convert.ToBase64String(payload)}</pkg:binaryData>
+                </pkg:part>
+                </pkg:package>
+                """);
+        using WordDocument document = WordDocument.Load(new MemoryStream(Encoding.UTF8.GetBytes(flat)));
+        using var exported = new MemoryStream(document.ExportFlatOpc());
+        XNamespace pkg = "http://schemas.microsoft.com/office/2006/xmlPackage";
+        XElement chunk = XDocument.Load(exported).Root!.Elements(pkg + "part")
+            .Single(part => (string?)part.Attribute(pkg + "name") == "/word/additional.xhtml");
+        Assert.Equal(payload, Convert.FromBase64String(chunk.Element(pkg + "binaryData")!.Value));
     }
 
     private static string FlatOpc() => """

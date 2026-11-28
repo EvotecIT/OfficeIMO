@@ -80,7 +80,7 @@ namespace OfficeIMO.Word {
             get => Read("DigSig").Exists;
             set {
                 Write("DigSig", value ? string.Empty : null, replace: true);
-                if (_document._ownedModel is { } model) model.HasApplicationSignatureMetadata = value;
+                if (_document._ownedModel is { } model) model.HasApplicationSignatureMetadata = Read("DigSig").Exists;
             }
         }
 

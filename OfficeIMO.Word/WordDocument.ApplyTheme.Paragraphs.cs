@@ -5,7 +5,7 @@ namespace OfficeIMO.Word;
 public partial class WordDocument {
     private static void ApplyThemeParagraph(Paragraph paragraph, ThemeTextRole role, Style appearance, OfficeTheme theme) {
         ParagraphProperties properties = paragraph.ParagraphProperties ??= new ParagraphProperties();
-        WordThemeDefaults.SetVisualChild(properties, appearance.StyleParagraphProperties!.SpacingBetweenLines!);
+        SetThemeVisualChild(properties, appearance.StyleParagraphProperties!.SpacingBetweenLines!);
         if (role == ThemeTextRole.Code) {
             properties.Shading = new Shading { Val = ShadingPatternValues.Clear, Color = "auto",
                 Fill = (theme.IsDark ? OfficeTheme.Modern.Surfaces.Surface : theme.Surfaces.Surface).Resolve(theme).ToRgbHex() };

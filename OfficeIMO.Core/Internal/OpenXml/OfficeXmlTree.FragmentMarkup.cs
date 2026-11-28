@@ -1,0 +1,62 @@
+namespace OfficeIMO.Core.Internal.OpenXml;
+
+internal sealed partial class OfficeXmlTree {
+    private Dictionary<int, byte[]>? _fragmentLeadingMarkup;
+    private Dictionary<int, byte[]>? _fragmentTrailingMarkup;
+
+    /// <summary>Copies a parsed fragment into a tree that shares its namespaces, including its comments and instructions.</summary>
+    internal int ImportFragment(OfficeXmlTree source, int element) {
+        if (!ReferenceEquals(source.Namespaces, Namespaces)) throw new ArgumentException("The trees must share their namespace table.", nameof(source));
+        int copy = ImportOrClone(source, element, source.Namespaces.GetName(source._nodes[element].Name));
+        PreserveFragmentBindings(source, element, copy);
+        PreserveFragmentGaps(source, element, copy);
+        return copy;
+    }
+
+    /// <summary>Writes a standalone element with its comments, instructions and inherited compatibility prefixes.</summary>
+    internal byte[] WriteFragment(int element) {
+        OfficeXmlTree fragment = new(Namespaces, 32, 32);
+        fragment.Root = fragment.ImportFragment(this, element);
+        return fragment.WriteElement(fragment.Root);
+    }
+
+    private void PreserveFragmentBindings(OfficeXmlTree source, int element, int copy) {
+        HashSet<string>? prefixes = null;
+        source.CollectCompatibilityPrefixes(element, ref prefixes);
+        if (prefixes == null) return;
+        foreach (string prefix in prefixes) {
+            if (prefix.Length != 0 && FindAttribute(copy, OfficeXmlNamespaces.Xmlns, prefix) < 0
+                && source.TryFindBinding(element, prefix, out _, out int uri) && uri != OfficeXmlNamespaces.None) {
+                DeclareNamespace(copy, prefix, source.Namespaces.GetUriById(uri));
+            }
+        }
+    }
+
+    private void PreserveFragmentGaps(OfficeXmlTree source, int element, int copy) {
+        var pending = new Stack<(int Source, int Copy)>();
+        pending.Push((element, copy));
+        while (pending.Count > 0) {
+            (int from, int to) = pending.Pop();
+            ReadOnlySpan<byte> tail = source.FragmentGap(from, leading: false);
+            if (!tail.IsEmpty) (_fragmentTrailingMarkup ??= new Dictionary<int, byte[]>()).Add(to, tail.ToArray());
+            int originalChild = source.FirstChildOf(from);
+            for (int child = FirstChildOf(to); child != NoNode; child = NextSiblingOf(child)) {
+                ReadOnlySpan<byte> before = source.FragmentGap(originalChild, leading: true);
+                if (!before.IsEmpty) (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>()).Add(child, before.ToArray());
+                if (KindOf(child) == OfficeXmlTreeNodeKind.Element) pending.Push((originalChild, child));
+                originalChild = source.NextSiblingOf(originalChild);
+            }
+        }
+    }
+
+    private ReadOnlySpan<byte> FragmentGap(int node, bool leading) {
+        Dictionary<int, byte[]>? stored = leading ? _fragmentLeadingMarkup : _fragmentTrailingMarkup;
+        if (stored != null && stored.TryGetValue(node, out byte[]? bytes)) return bytes;
+        if (_source == null || node >= _sourceNodeCount) return default;
+
+        ref Span span = ref _spans[node];
+        int start = leading ? span.GapStart : span.TrailingGapStart;
+        int end = leading ? span.StartTagStart : span.EndTagStart;
+        return start >= 0 && end > start ? _source.AsSpan(start, end - start) : default;
+    }
+}

@@ -63,7 +63,8 @@ public partial class WordDocument {
             return null;
         }
         if (_defaultPackageAppendedStyle == null) {
-            return DefaultPackageStyleCatalogs.GetOrAdd(_defaultPackageType, ReadDefaultPackageStyles);
+            if (DefaultPackageStyleCatalogs.TryGetValue(_defaultPackageType, out DefaultPackageStyles? cached)) return cached;
+            return DefaultPackageStyleCatalogs.GetOrAdd(_defaultPackageType, _ => ReadDefaultPackageStyles(part));
         }
         return ExtendedPackageStyleCatalogs.TryGetValue((_defaultPackageType, _defaultPackageAppendedStyle), out DefaultPackageStyles? extended)
             ? extended
@@ -128,11 +129,14 @@ public partial class WordDocument {
         }
     }
 
-    private static DefaultPackageStyles ReadDefaultPackageStyles(WordprocessingDocumentType documentType) {
-        using var stream = new MemoryStream(GetDefaultThemedPackageBytes(documentType), writable: false);
-        using WordprocessingDocument package = WordprocessingDocument.Open(stream, false);
-        Styles styles = package.MainDocumentPart?.StyleDefinitionsPart?.Styles
-            ?? throw new InvalidOperationException("The default Word package has no style catalog.");
-        return new DefaultPackageStyles((Styles)styles.CloneNode(true));
+    private static DefaultPackageStyles ReadDefaultPackageStyles(StyleDefinitionsPart part) {
+        try {
+            Styles styles = part.Styles ?? throw new InvalidOperationException("The default Word package has no style catalog.");
+            return new DefaultPackageStyles((Styles)styles.CloneNode(true));
+        } finally {
+            // Opening the part in its own package preserves the Word version's attribute names. The caller still needs
+            // its unparsed style part for the cached fast path.
+            part.UnloadRootElement();
+        }
     }
 }

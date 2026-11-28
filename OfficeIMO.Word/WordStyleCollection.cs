@@ -72,20 +72,42 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     /// <returns><see langword="true"/> when the style existed and was removed.</returns>
     /// <exception cref="InvalidOperationException">The style is the default style of its type.</exception>
     public bool Remove(string styleId) {
-        WordStyle? style = FindById(styleId);
-        if (style == null) return false;
-        style.EnsureEditable();
-        if (style.IsDefault) throw new InvalidOperationException($"'{styleId}' is the default {style.Type.ToString().ToLowerInvariant()} style and cannot be removed.");
-
-        string? parent = style.BasedOnStyleId;
-        foreach (WordStyle other in this) {
-            if (ReferenceEquals(other.Element, style.Element)) continue;
-            if (string.Equals(other.BasedOnStyleId, styleId, StringComparison.Ordinal)) other.Element.BasedOn = parent == null ? null : new BasedOn { Val = parent };
-            if (string.Equals(other.NextStyleId, styleId, StringComparison.Ordinal)) other.Element.NextParagraphStyle = null;
-            if (string.Equals(other.LinkedStyleId, styleId, StringComparison.Ordinal)) other.Element.LinkedStyle = null;
+        OfficeXmlNode styles = _document.GetStyleDefinitionsRoot();
+        OfficeXmlNode style = default;
+        foreach (OfficeXmlNode candidate in styles.Children(WordXml.W, "style")) {
+            if (candidate.WAttr("styleId") == styleId) {
+                style = candidate;
+                break;
+            }
         }
-        style.Element.Remove();
+        if (style.IsNone) return false;
+        if (_document.FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document's styles cannot be changed.");
+        if (WordXml.ParseOnOff(style.WAttr("default")) == true) {
+            string kind = style.WAttr("type") switch {
+                "character" => "character",
+                "table" => "table",
+                "numbering" => "numbering",
+                _ => "paragraph"
+            };
+            throw new InvalidOperationException($"'{styleId}' is the default {kind} style and cannot be removed.");
+        }
+
+        string? parent = style.WChild("basedOn").WVal();
+        foreach (OfficeXmlNode definition in styles.Children(WordXml.W, "style")) {
+            if (definition == style) continue;
+            OfficeXmlNode basedOn = definition.WChild("basedOn");
+            if (basedOn.WVal() == styleId) {
+                if (parent == null) basedOn.Remove();
+                else basedOn.SetAttribute(WordXml.W, "val", parent);
+            }
+            OfficeXmlNode next = definition.WChild("next");
+            if (next.WVal() == styleId) next.Remove();
+            OfficeXmlNode linked = definition.WChild("link");
+            if (linked.WVal() == styleId) linked.Remove();
+        }
+        style.Remove();
         _document.InvalidateBuiltInStyleIndex();
+        _document.MarkStyleDefinitionsEdited();
 
         if (WordPackageView.For(_document).Main is { } main) {
             foreach (OfficeXmlNode root in EnumerateContentNodes(main)) {

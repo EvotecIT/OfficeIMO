@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Core.Internal;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
@@ -167,20 +168,18 @@ namespace OfficeIMO.Word {
         }
 
         private static WordDocument CreateInternal(string? filePath, Stream? stream, WordprocessingDocumentType documentType, DocumentPersistenceMode persistenceMode, OfficeTheme? theme) {
-            // The implicit native defaults are deterministic, so reuse a package that already carries them instead of
-            // parsing, cloning and reserializing the style catalog and theme part for every new document.
             bool themeApplied = theme == null;
-            if (themeApplied && documentType == WordprocessingDocumentType.Document
-                && TryCreateWithoutSdk(filePath, stream, persistenceMode, GetDefaultThemedPackageBytes(documentType)) is { } owned) {
-                return owned;
+            byte[] package = themeApplied ? GetDefaultThemedPackageBytes(documentType) : GetDefaultPackageBytes(documentType);
+            if (documentType == WordprocessingDocumentType.Document
+                && TryCreateWithoutSdk(filePath, stream, persistenceMode, package) is { } owned) {
+                return ApplyTemplateCreationTheme(owned, theme);
             }
             return CreateInternal(filePath, stream, documentType, persistenceMode, theme,
-                themeApplied ? GetDefaultThemedPackageBytes(documentType) : GetDefaultPackageBytes(documentType),
-                themeApplied);
+                package, themeApplied);
         }
 
         private static WordDocument CreateInternal(string? filePath, Stream? stream, WordprocessingDocumentType documentType, DocumentPersistenceMode persistenceMode, OfficeTheme? theme,
-            byte[] templateBytes, bool themeApplied, bool applyDefaultTheme = true) {
+            byte[] templateBytes, bool themeApplied) {
             var packageStream = new MemoryStream(templateBytes.Length + 4096);
             packageStream.Write(templateBytes, 0, templateBytes.Length);
             packageStream.Position = 0;
@@ -216,7 +215,6 @@ namespace OfficeIMO.Word {
                     word._defaultPackageType = documentType;
                 }
                 else if (theme != null) word.ApplyCreationTheme(theme);
-                else if (applyDefaultTheme) word.ApplyDefaultCreationTheme();
                 return word;
             } catch {
                 word.Dispose();
@@ -240,116 +238,19 @@ namespace OfficeIMO.Word {
             _ => throw new ArgumentOutOfRangeException(nameof(documentType), documentType, "Unsupported Word document type.")
         };
 
-        private static byte[] CreateDefaultThemedPackageBytes(WordprocessingDocumentType documentType) {
-            using WordDocument document = CreateInternal(filePath: null, stream: null, documentType, DocumentPersistenceMode.Explicit,
-                null, GetDefaultPackageBytes(documentType), themeApplied: false);
-            using var packageStream = new MemoryStream();
-            using (WordPackageSnapshot.Clone(document._wordprocessingDocument, packageStream)) {
-            }
+        private static byte[] CreateDefaultThemedPackageBytes(WordprocessingDocumentType type) =>
+            WordDefaultPackage.Create(GetMainContentType(type), themed: true);
 
-            packageStream.Position = 0;
-            WordPackageCompatibility.NormalizeOpenOfficeRelationships(packageStream);
-            return packageStream.ToArray();
-        }
+        private static byte[] CreateDefaultPackageBytes(WordprocessingDocumentType type) =>
+            WordDefaultPackage.Create(GetMainContentType(type), themed: false);
 
-        private static byte[] CreateDefaultPackageBytes(WordprocessingDocumentType documentType) {
-            using WordDocument document = CreateUncached(
-                filePath: null,
-                stream: null,
-                documentType,
-                DocumentPersistenceMode.Explicit);
-            using var packageStream = new MemoryStream();
-            using (WordPackageSnapshot.Clone(document._wordprocessingDocument, packageStream)) {
-            }
-
-            packageStream.Position = 0;
-            WordPackageCompatibility.NormalizeOpenOfficeRelationships(packageStream);
-            return packageStream.ToArray();
-        }
-
-        private static WordDocument CreateUncached(string? filePath, Stream? stream, WordprocessingDocumentType documentType, DocumentPersistenceMode persistenceMode) {
-            WordDocument word = new WordDocument();
-            if (stream != null) {
-                word.OriginalStream = stream;
-            }
-
-            var packageStream = new MemoryStream();
-            WordprocessingDocument wordDocument = WordprocessingDocument.Create(packageStream, documentType, autoSave: false);
-
-            wordDocument.AddMainDocumentPart();
-            var mainPart = wordDocument.MainDocumentPart!;
-            mainPart.Document = new Document() {
-                MCAttributes = new MarkupCompatibilityAttributes() { Ignorable = "w14 w15 w16se w16cid w16 w16cex w16sdtdh wp14" }
-            };
-            mainPart.Document.AddNamespaceDeclaration("wpc", "http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas");
-            mainPart.Document.AddNamespaceDeclaration("cx", "http://schemas.microsoft.com/office/drawing/2014/chartex");
-            mainPart.Document.AddNamespaceDeclaration("cx1", "http://schemas.microsoft.com/office/drawing/2015/9/8/chartex");
-            mainPart.Document.AddNamespaceDeclaration("cx2", "http://schemas.microsoft.com/office/drawing/2015/10/21/chartex");
-            mainPart.Document.AddNamespaceDeclaration("cx3", "http://schemas.microsoft.com/office/drawing/2016/5/9/chartex");
-            mainPart.Document.AddNamespaceDeclaration("cx4", "http://schemas.microsoft.com/office/drawing/2016/5/10/chartex");
-            mainPart.Document.AddNamespaceDeclaration("cx5", "http://schemas.microsoft.com/office/drawing/2016/5/11/chartex");
-            mainPart.Document.AddNamespaceDeclaration("cx6", "http://schemas.microsoft.com/office/drawing/2016/5/12/chartex");
-            mainPart.Document.AddNamespaceDeclaration("cx7", "http://schemas.microsoft.com/office/drawing/2016/5/13/chartex");
-            mainPart.Document.AddNamespaceDeclaration("cx8", "http://schemas.microsoft.com/office/drawing/2016/5/14/chartex");
-            mainPart.Document.AddNamespaceDeclaration("mc", "http://schemas.openxmlformats.org/markup-compatibility/2006");
-            mainPart.Document.AddNamespaceDeclaration("aink", "http://schemas.microsoft.com/office/drawing/2016/ink");
-            mainPart.Document.AddNamespaceDeclaration("am3d", "http://schemas.microsoft.com/office/drawing/2017/model3d");
-            mainPart.Document.AddNamespaceDeclaration("o", "urn:schemas-microsoft-com:office:office");
-            mainPart.Document.AddNamespaceDeclaration("oel", "http://schemas.microsoft.com/office/2019/extlst");
-            mainPart.Document.AddNamespaceDeclaration("r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
-            mainPart.Document.AddNamespaceDeclaration("m", "http://schemas.openxmlformats.org/officeDocument/2006/math");
-            mainPart.Document.AddNamespaceDeclaration("v", "urn:schemas-microsoft-com:vml");
-            mainPart.Document.AddNamespaceDeclaration("wp14", "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing");
-            mainPart.Document.AddNamespaceDeclaration("wp", "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing");
-            mainPart.Document.AddNamespaceDeclaration("w10", "urn:schemas-microsoft-com:office:word");
-            mainPart.Document.AddNamespaceDeclaration("w", "http://schemas.openxmlformats.org/wordprocessingml/2006/main");
-            mainPart.Document.AddNamespaceDeclaration("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
-            mainPart.Document.AddNamespaceDeclaration("w15", "http://schemas.microsoft.com/office/word/2012/wordml");
-            mainPart.Document.AddNamespaceDeclaration("w16cex", "http://schemas.microsoft.com/office/word/2018/wordml/cex");
-            mainPart.Document.AddNamespaceDeclaration("w16cid", "http://schemas.microsoft.com/office/word/2016/wordml/cid");
-            mainPart.Document.AddNamespaceDeclaration("w16", "http://schemas.microsoft.com/office/word/2018/wordml");
-            mainPart.Document.AddNamespaceDeclaration("w16sdtdh", "http://schemas.microsoft.com/office/word/2020/wordml/sdtdatahash");
-            mainPart.Document.AddNamespaceDeclaration("w16se", "http://schemas.microsoft.com/office/word/2015/wordml/symex");
-            mainPart.Document.AddNamespaceDeclaration("wpg", "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup");
-            mainPart.Document.AddNamespaceDeclaration("wpi", "http://schemas.microsoft.com/office/word/2010/wordprocessingInk");
-            mainPart.Document.AddNamespaceDeclaration("wne", "http://schemas.microsoft.com/office/word/2006/wordml");
-            mainPart.Document.AddNamespaceDeclaration("wps", "http://schemas.microsoft.com/office/word/2010/wordprocessingShape");
-
-            mainPart.Document.Body = new DocumentFormat.OpenXml.Wordprocessing.Body();
-
-            word.FilePath = filePath;
-            word._ownedPackageStream = packageStream;
-            word._packageContentTypesAdvertiseXmlSignatures = false;
-            word._wordprocessingDocument = wordDocument;
-            word._document = mainPart.Document;
-            word._persistenceMode = persistenceMode;
-            word.InitializeSdtIdState();
-
-            StyleDefinitionsPart styleDefinitionsPart1 = mainPart.AddNewPart<StyleDefinitionsPart>("rId1");
-            GenerateStyleDefinitionsPart1Content(styleDefinitionsPart1);
-
-            WebSettingsPart webSettingsPart1 = mainPart.AddNewPart<WebSettingsPart>("rId3");
-            GenerateWebSettingsPart1Content(webSettingsPart1);
-
-            DocumentSettingsPart documentSettingsPart1 = mainPart.AddNewPart<DocumentSettingsPart>("rId2");
-            GenerateDocumentSettingsPart1Content(documentSettingsPart1);
-
-            EndnotesPart endnotesPart1 = mainPart.AddNewPart<EndnotesPart>("rId4");
-            GenerateEndNotesPart1Content(endnotesPart1);
-
-            FootnotesPart footnotesPart1 = mainPart.AddNewPart<FootnotesPart>("rId5");
-            GenerateFootNotesPart1Content(footnotesPart1);
-
-            FontTablePart fontTablePart1 = mainPart.AddNewPart<FontTablePart>("rId6");
-            GenerateFontTablePart1Content(fontTablePart1);
-
-            ThemePart themePart1 = mainPart.AddNewPart<ThemePart>("rId7");
-            GenerateThemePart1Content(themePart1);
-
-            InitializeNewDocumentFacade(word);
-
-            return word;
-        }
+        private static string GetMainContentType(WordprocessingDocumentType type) => type switch {
+            WordprocessingDocumentType.Document => WordPackageModel.DocumentMainContentType,
+            WordprocessingDocumentType.Template => WordFormatCatalog.TemplateContentType,
+            WordprocessingDocumentType.MacroEnabledDocument => WordFormatCatalog.MacroDocumentContentType,
+            WordprocessingDocumentType.MacroEnabledTemplate => WordFormatCatalog.MacroTemplateContentType,
+            _ => throw new ArgumentOutOfRangeException(nameof(type))
+        };
 
         private static void InitializeNewDocumentFacade(WordDocument word) {
             // Settings are created on first use; the default package already has a settings part, so parsing it
@@ -357,7 +258,6 @@ namespace OfficeIMO.Word {
             new WordBuiltinDocumentProperties(word);
             if (word._ownedSections != null) word.LoadSections();
             else new WordSection(word, null!);
-            new WordBackground(word);
         }
 
         /// <summary>
@@ -391,7 +291,6 @@ namespace OfficeIMO.Word {
             _ = CustomProperties;
             _ = DocumentVariables;
             new WordBibliography(this);
-            new WordBackground(this);
             //CustomProperties customDocumentProperties = new CustomProperties(this);
             LoadSections();
         }

@@ -24,18 +24,19 @@ namespace OfficeIMO.Word {
             if (FileOpenAccess == FileAccess.Read) {
                 throw new InvalidOperationException("Document is read only, and cannot be saved.");
             }
+            string target = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
+                ?? throw new InvalidOperationException("This document is not associated with a file path. Provide a file path or save to a writable stream.");
             if (_ownedModel != null) {
-                string? ownedTarget = string.IsNullOrEmpty(filePath) ? FilePath : filePath;
-                if (ownedTarget != null && TryCreateBytesWithoutSdk(ownedTarget, options, "Save", out byte[] ownedBytes)) {
-                    EnsureDestinationFileWritable(ownedTarget);
-                    OfficeFileCommit.WriteAllBytes(ownedTarget, ownedBytes);
-                    FilePath = ownedTarget;
+                if (TryCreateBytesWithoutSdk(target, options, "Save", out byte[] ownedBytes)) {
+                    EnsureDestinationFileWritable(target);
+                    OfficeFileCommit.WriteAllBytes(target, ownedBytes);
+                    FilePath = target;
                     _loadedPassword = null;
                     return;
                 }
-                if (ownedTarget != null && TryCreateLegacyDocFileBytesWithoutSdk(ownedTarget, options, out byte[] legacyDocBytes)) {
-                    OfficeFileCommit.WriteAllBytes(ownedTarget, legacyDocBytes);
-                    FilePath = ownedTarget;
+                if (TryCreateLegacyDocFileBytesWithoutSdk(target, options, out byte[] legacyDocBytes)) {
+                    OfficeFileCommit.WriteAllBytes(target, legacyDocBytes);
+                    FilePath = target;
                     _loadedPassword = null;
                     return;
                 }
@@ -47,9 +48,6 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("Document couldn't be saved as WordDocument wasn't provided.");
             }
 
-            string? resolvedPath = string.IsNullOrEmpty(filePath) ? FilePath : filePath;
-            string target = resolvedPath
-                ?? throw new InvalidOperationException("This document is not associated with a file path. Provide a file path or save to a writable stream.");
             if (ResolveSavePassword(options) is string password) {
                 if (IsLegacyDocPath(target)) throw new NotSupportedException("Password-protected DOC output is not supported.");
                 SaveEncrypted(target, password, options);
@@ -150,6 +148,11 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("Document is read only, and cannot be saved.");
             }
             ArgumentException.ThrowIfNullOrEmpty(filePath);
+            if (TryCreateBytesWithoutSdk(filePath, options, "SaveCopy", out byte[] bytes, alignCopyType: true)) {
+                EnsureDestinationFileWritable(filePath);
+                OfficeFileCommit.WriteAllBytes(filePath, bytes);
+                return;
+            }
             if (TryCreateLegacyDocFileBytesWithoutSdk(filePath, options, out byte[] legacyDocBytes)) {
                 OfficeFileCommit.WriteAllBytes(filePath, legacyDocBytes);
                 return;
@@ -194,6 +197,12 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("Document is read only, and cannot be saved.");
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
+            if (TryCreateBytesWithoutSdk(filePath, options, "SaveCopyAsync", out byte[] ownedBytes, alignCopyType: true)) {
+                EnsureDestinationFileWritable(filePath);
+                await OfficeFileCommit.WriteAllBytesAsync(filePath, ownedBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+                return;
+            }
             if (TryCreateLegacyDocFileBytesWithoutSdk(filePath, options, out byte[] legacyDocBytes)) {
                 await OfficeFileCommit.WriteAllBytesAsync(filePath, legacyDocBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
                 return;
@@ -269,18 +278,19 @@ namespace OfficeIMO.Word {
                 return;
             }
 
+            string target = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
+                ?? throw new InvalidOperationException("This document is not associated with a file path. Provide a file path or save to a writable stream.");
             if (_ownedModel != null) {
-                string? ownedTarget = string.IsNullOrEmpty(filePath) ? FilePath : filePath;
-                if (ownedTarget != null && TryCreateBytesWithoutSdk(ownedTarget, options, "SaveAsync", out byte[] ownedBytes)) {
-                    EnsureDestinationFileWritable(ownedTarget);
-                    await OfficeFileCommit.WriteAllBytesAsync(ownedTarget, ownedBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    FilePath = ownedTarget;
+                if (TryCreateBytesWithoutSdk(target, options, "SaveAsync", out byte[] ownedBytes)) {
+                    EnsureDestinationFileWritable(target);
+                    await OfficeFileCommit.WriteAllBytesAsync(target, ownedBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    FilePath = target;
                     _loadedPassword = null;
                     return;
                 }
-                if (ownedTarget != null && TryCreateLegacyDocFileBytesWithoutSdk(ownedTarget, options, out byte[] legacyDocBytes)) {
-                    await OfficeFileCommit.WriteAllBytesAsync(ownedTarget, legacyDocBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    FilePath = ownedTarget;
+                if (TryCreateLegacyDocFileBytesWithoutSdk(target, options, out byte[] legacyDocBytes)) {
+                    await OfficeFileCommit.WriteAllBytesAsync(target, legacyDocBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    FilePath = target;
                     _loadedPassword = null;
                     return;
                 }
@@ -292,9 +302,6 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("Document couldn't be saved as WordDocument wasn't provided.");
             }
 
-            string? resolvedPath = string.IsNullOrEmpty(filePath) ? FilePath : filePath;
-            string target = resolvedPath
-                ?? throw new InvalidOperationException("This document is not associated with a file path. Provide a file path or save to a writable stream.");
             byte[] bytes = CreatePathBytesAfterPreflight(target, options);
             string? outputPassword = ResolveSavePassword(options);
             if (outputPassword != null) {

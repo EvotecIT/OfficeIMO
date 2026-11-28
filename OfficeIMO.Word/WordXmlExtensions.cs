@@ -1,4 +1,7 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using System.Globalization;
+using System.Text;
+using System.Xml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -12,7 +15,13 @@ namespace OfficeIMO.Word {
         /// <returns>Outer XML of the underlying Open XML element.</returns>
         public static string ToXml(this WordParagraph paragraph) {
             ArgumentNullException.ThrowIfNull(paragraph);
-            return paragraph._paragraph?.OuterXml ?? string.Empty;
+            OfficeXmlNode element = paragraph.ParagraphNode;
+            byte[] markup = element.OuterXmlPreservingMarkup();
+            if (element.Tree == null) return Encoding.UTF8.GetString(markup);
+
+            using var input = new MemoryStream(markup, writable: false);
+            using XmlReader reader = XmlReader.Create(input, ParagraphReaderSettings());
+            return NormalizeMarkup(reader);
         }
 
         /// <summary>
@@ -24,12 +33,23 @@ namespace OfficeIMO.Word {
         public static WordParagraph AddParagraphFromXml(this WordDocument document, string xml) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentException.ThrowIfNullOrWhiteSpace(xml);
-            var paragraph = new Paragraph(xml);
-            var wordParagraph = new WordParagraph(document, paragraph);
-            document.AddParagraph(wordParagraph);
-            // The imported markup can carry bookmark, comment and drawing identifiers.
-            document.InvalidateIdentifierState();
-            return wordParagraph;
+            using var input = new StringReader(xml);
+            using XmlReader reader = XmlReader.Create(input, ParagraphReaderSettings());
+            return document.AppendParagraphMarkup(NormalizeMarkup(reader));
+        }
+
+        private static XmlReaderSettings ParagraphReaderSettings() => new() {
+            DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, IgnoreWhitespace = true
+        };
+
+        private static string NormalizeMarkup(XmlReader reader) {
+            using var output = new StringWriter(CultureInfo.InvariantCulture);
+            using (XmlWriter writer = XmlWriter.Create(output, new XmlWriterSettings { OmitXmlDeclaration = true })) {
+                reader.MoveToContent();
+                writer.WriteNode(reader, defattr: false);
+            }
+            while (reader.Read()) { }
+            return output.ToString();
         }
     }
 }

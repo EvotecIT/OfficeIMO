@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word.OpenXml;
 
@@ -50,8 +51,8 @@ internal static class WordOwnedSave {
         while (node != OfficeXmlTree.NoNode) {
             if (tree.KindOf(node) == OfficeXmlTreeNodeKind.Element) {
                 if (tree.IsElement(node, W, localName)) return true;
-                if (tree.LocalNameOf(node) != "extLst"
-                    && !tree.IsElement(node, OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
+                if (tree.LocalNameOf(node) != "extLst" &&
+                    (tree.NamespaceOf(node) == W || WordXml.IsWordStoryMarkup(new OfficeXmlNode(tree, node)))) {
                     int child = tree.FirstChildOf(node);
                     if (child != OfficeXmlTree.NoNode) {
                         node = child;
@@ -116,7 +117,7 @@ internal static class WordOwnedSave {
         document.SetAttribute(margins, W, "footer", "720");
         document.SetAttribute(margins, W, "gutter", "0");
         document.Append(sectPr, margins);
-        document.Append(body, sectPr);
+        document.InsertBefore(body, sectPr, TerminalExtensionList(document, body));
         model.MarkChanged();
     }
 
@@ -138,6 +139,13 @@ internal static class WordOwnedSave {
         OfficeXmlTree document = model.Document;
         int body = model.Body;
         int last = LastElementChild(document, body);
+        int extension = OfficeXmlTree.NoNode;
+        if (last != OfficeXmlTree.NoNode && document.LocalNameOf(last) == "extLst") {
+            extension = last;
+            do {
+                last = document.PreviousSiblingOf(last);
+            } while (last != OfficeXmlTree.NoNode && document.KindOf(last) != OfficeXmlTreeNodeKind.Element);
+        }
         if (last != OfficeXmlTree.NoNode && document.IsElement(last, W, "sectPr")) return;
         int sectPr = OfficeXmlTree.NoNode;
         for (int child = document.FirstChildOf(body); child != OfficeXmlTree.NoNode; child = document.NextSiblingOf(child)) {
@@ -145,8 +153,13 @@ internal static class WordOwnedSave {
         }
         if (sectPr == OfficeXmlTree.NoNode) return;
         document.Remove(sectPr);
-        document.Append(body, sectPr);
+        document.InsertBefore(body, sectPr, extension);
         model.MarkChanged();
+    }
+
+    private static int TerminalExtensionList(OfficeXmlTree document, int body) {
+        int last = LastElementChild(document, body);
+        return last != OfficeXmlTree.NoNode && document.LocalNameOf(last) == "extLst" ? last : OfficeXmlTree.NoNode;
     }
 
     /// <summary>

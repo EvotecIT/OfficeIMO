@@ -13,14 +13,11 @@ namespace OfficeIMO.Word {
         /// Provides access to the document background settings.
         /// </summary>
         public WordBackground Background {
-            get {
-                if (_ownedModel != null) OpenSdkPackage(null);
-                return _background;
-            }
+            get => _background ??= new WordBackground(this);
             set => _background = value;
         }
 
-        private WordBackground _background = null!;
+        private WordBackground? _background;
 
         /// <summary>
         /// Indicates whether the document passes Open XML validation.
