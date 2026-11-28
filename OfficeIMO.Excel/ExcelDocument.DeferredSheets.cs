@@ -15,7 +15,8 @@ namespace OfficeIMO.Excel {
         /// Adds a worksheet to the package of a workbook that has not opened its SDK package, as the model adds one: a
         /// part holding the default sheet view and an empty grid, its relationship, and the workbook's sheet entry.
         /// </summary>
-        private ExcelSheet AddDeferredSheet(string name, byte[]? worksheetBytes = null, string? visibility = null) => WithDeferredOpenGate(() => {
+        private ExcelSheet AddDeferredSheet(string name, byte[]? worksheetBytes = null, string? visibility = null,
+            int copiedSharedReferences = 0) => WithDeferredOpenGate(() => {
             ExcelDeferredWorkbook workbook = _deferredWorkbook!;
             if (name.Length == 0) name = "Sheet1";
             System.Xml.XmlConvert.VerifyXmlChars(name);
@@ -23,6 +24,7 @@ namespace OfficeIMO.Excel {
             foreach (var existing in id) sheetId = Math.Max(sheetId, existing.Value + 1U);
             ExcelDeferredSheet? entry = null;
             if (!TryEditOwnedPackage((package, workbookPartName) => {
+                if (copiedSharedReferences > 0) AddCopiedSharedStringReferences(package, workbookPartName, copiedSharedReferences);
                 OfficeXmlTree tree = package.GetXml(workbookPartName);
                 int sheets = tree.FindChild(tree.Root, OfficeXmlNamespaces.SpreadsheetML, "sheets");
                 if (sheets == OfficeXmlTree.NoNode) {

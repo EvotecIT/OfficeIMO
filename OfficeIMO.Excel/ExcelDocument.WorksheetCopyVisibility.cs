@@ -91,8 +91,8 @@ namespace OfficeIMO.Excel {
             EditWorkbookMarkup(workbook => {
                 List<OfficeXmlNode> tabs = GetWorkbookTabs(workbook);
                 bool changed = false;
-                if (tabs.All(IsHiddenTab)) {
-                    OfficeXmlNode firstCopy = tabs.Find(tab => tab.Attribute("name") == firstCopiedSheet.Name);
+                if (tabs.All(IsHiddenTab) && GetActiveWorksheetRelationshipId(firstCopiedSheet) is { } copiedId) {
+                    OfficeXmlNode firstCopy = tabs.Find(tab => tab.Attribute(OfficeXmlNamespaces.Relationships, "id") == copiedId);
                     if (firstCopy.Exists) {
                         firstCopy.SetAttribute("state", null);
                         changed = true;
@@ -105,8 +105,9 @@ namespace OfficeIMO.Excel {
                 IReadOnlyList<ExcelSheet> worksheets = GetSheetsForLockedOperation();
                 foreach (OfficeXmlNode tab in tabs) {
                     if (IsHiddenTab(tab)) continue;
-                    string? name = tab.Attribute("name");
-                    activate = worksheets.FirstOrDefault(sheet => sheet.Name == name);
+                    string? relationshipId = tab.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                    if (relationshipId == null) continue;
+                    activate = worksheets.FirstOrDefault(sheet => GetActiveWorksheetRelationshipId(sheet) == relationshipId);
                     if (activate != null) return changed;
                 }
 

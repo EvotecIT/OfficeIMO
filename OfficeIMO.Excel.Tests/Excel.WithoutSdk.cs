@@ -724,14 +724,23 @@ namespace OfficeIMO.Tests {
                 workbook.Save();
             }
 
-            original.Position = 0;
-            using var document = ExcelDocument.Load(original);
+            byte[] source = original.ToArray();
+            const string stringsPath = "xl/sharedStrings.xml";
+            XDocument strings = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(source, stringsPath)));
+            strings.Root!.SetAttributeValue("count", 1);
+            string? uniqueCount = (string?)strings.Root.Attribute("uniqueCount");
+            source = WithEntry(source, stringsPath, strings.ToString(SaveOptions.DisableFormatting));
+
+            using var document = ExcelDocument.Load(new MemoryStream(source));
             ExcelSheet copied = document.CopyWorksheet("Data", "Copy");
             using var saved = new MemoryStream();
             document.Save(saved);
             Assert.True(document.IsSdkDeferred);
             Assert.Empty(document.OpenXmlSdkFallbacks);
 
+            XElement savedStrings = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(saved.ToArray(), stringsPath))).Root!;
+            Assert.Equal(2U, (uint)savedStrings.Attribute("count")!);
+            Assert.Equal(uniqueCount, (string?)savedStrings.Attribute("uniqueCount"));
             saved.Position = 0;
             using var check = ExcelDocument.Load(saved);
             Assert.Equal(new[] { "Data", "Copy" }, check.GetSheetNames());

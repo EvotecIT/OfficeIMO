@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -8,7 +9,7 @@ namespace OfficeIMO.Excel {
             return Locking.ExecuteWrite<ExcelSheet?>(EnsureLock(), () => {
                 if (source.DeferredEntry is not { } entry || SourceFormat != ExcelFileFormat.Xlsx
                     || HasRecordedDeferredCellEdits()) return null;
-                if (!TryReadOwnedPackage<(byte[]? Xml, string? Visibility)>((package, workbook) => {
+                if (!TryReadOwnedPackage<(byte[]? Xml, string? Visibility, int SharedReferences)>((package, workbook) => {
                     if (!workbook.Sheets.Contains(entry)
                         || !package.PartExists(entry.PartName)
                         || package.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(entry.PartName))) {
@@ -20,7 +21,11 @@ namespace OfficeIMO.Excel {
                     if (root.Child(ns, "definedNames").Child(ns, "definedName").Exists) return default;
 
                     OfficeXmlNode worksheet = ReadPartRoot(package, entry.PartName);
-                    if (!CanCopyOwnedWorksheet(worksheet)) return default;
+                    if (!CanCopyOwnedWorksheet(worksheet, out int sharedReferences)) return default;
+                    if (sharedReferences > 0) {
+                        string? strings = package.GetRelatedPartName(workbook.WorkbookPartName, SharedStringsRelationshipType);
+                        if (strings == null || !package.PartExists(strings)) return default;
+                    }
 
                     string? visibility = null;
                     foreach (OfficeXmlNode tab in root.Child(ns, "sheets").Children(ns, "sheet")) {
@@ -29,18 +34,19 @@ namespace OfficeIMO.Excel {
                         break;
                     }
 
-                    return (Xml: (byte[]?)package.ReadPartBytes(entry.PartName), Visibility: visibility);
+                    return (Xml: (byte[]?)package.ReadPartBytes(entry.PartName), Visibility: visibility, SharedReferences: sharedReferences);
                 }, out var copy) || copy.Xml == null) return null;
 
                 EnsureSheetCacheInitialized(_lock);
                 string validated = ValidateOrSanitizeSheetName(name, validationMode, currentSheetName: null);
-                ExcelSheet copied = AddDeferredSheet(validated, copy.Xml, copy.Visibility);
+                ExcelSheet copied = AddDeferredSheet(validated, copy.Xml, copy.Visibility, copy.SharedReferences);
                 EnsureVisibleActiveWorksheetAfterCopy(copied);
                 return copied;
             });
         }
 
-        private static bool CanCopyOwnedWorksheet(OfficeXmlNode worksheet) {
+        private static bool CanCopyOwnedWorksheet(OfficeXmlNode worksheet, out int sharedReferences) {
+            sharedReferences = 0;
             const int ns = OfficeXmlNamespaces.SpreadsheetML;
             if (!worksheet.Is(ns, "worksheet")) return false;
             foreach (OfficeXmlNode child in worksheet.Children()) {
@@ -52,10 +58,30 @@ namespace OfficeIMO.Excel {
                 foreach (OfficeXmlNode row in data.Children(ns, "row")) {
                     foreach (OfficeXmlNode cell in row.Children(ns, "c")) {
                         if (cell.Child(ns, "f").Exists || cell.Attribute("cm") != null || cell.Attribute("vm") != null) return false;
+                        if (cell.Attribute("t") == "s") sharedReferences++;
                     }
                 }
             }
             return true;
+        }
+
+        private static void AddCopiedSharedStringReferences(OfficeOpcEditablePackage package, string workbookPartName, int count) {
+            string partName = package.GetRelatedPartName(workbookPartName, SharedStringsRelationshipType)
+                ?? throw new InvalidDataException("A shared string table is missing.");
+            using OfficePooledBytes bytes = package.ReadPart(partName, serializeParsedXml: true);
+            var reader = new OfficeXmlPullReader(bytes.Array, bytes.Length, processMarkupCompatibility: false);
+            while (reader.Read()) {
+                if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
+                if (!reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "sst")
+                    || !reader.TryGetAttribute(OfficeXmlNamespaces.None, "count", out string text)
+                    || !uint.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out uint previous)) return;
+
+                var edits = new ExcelPartEdits();
+                edits.SetAttribute(reader, "count", checked(previous + (uint)count).ToString(CultureInfo.InvariantCulture));
+                byte[] updated = edits.Apply(bytes.Array, bytes.Length, out int length);
+                package.ReplacePart(partName, updated, length);
+                return;
+            }
         }
     }
 }
