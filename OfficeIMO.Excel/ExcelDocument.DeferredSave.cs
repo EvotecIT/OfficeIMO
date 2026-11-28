@@ -521,10 +521,8 @@ namespace OfficeIMO.Excel {
                 var cells = new ExcelDeferredSheetCells(store, sharedStrings.IndexOf, date => ExcelDateSystemConverter.ToSerial(date, dateSystem));
                 byte[] merged;
                 int mergedLength;
-                using (OfficePooledBytes worksheet = editable.GetParsedXml(entry.PartName) == null ? editable.ReadPart(entry.PartName) : default) {
-                    byte[] input = worksheet.Array ?? editable.ReadPartBytes(entry.PartName);
-                    int inputLength = worksheet.Array == null ? input.Length : worksheet.Length;
-                    byte[]? result = ExcelDeferredWorksheetWriter.TryMerge(input, inputLength, cells,
+                using (OfficePooledBytes worksheet = editable.ReadPart(entry.PartName, serializeParsedXml: true)) {
+                    byte[]? result = ExcelDeferredWorksheetWriter.TryMerge(worksheet.Array, worksheet.Length, cells,
                         (baseStyle, operation) => styles?.Apply(baseStyle, operation), out mergedLength,
                         out int addedSharedReferences, out int removedSharedReferences, out string? mergeReason);
                     if (result == null) return Decline(entry.Name + ": " + mergeReason);

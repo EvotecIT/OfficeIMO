@@ -101,7 +101,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void WriteOwnedCustomProperties(OfficeOpcEditablePackage package) {
-            if (!_customDocumentPropertiesDirty) return;
+            if (!_customDocumentPropertiesDirty && !CustomProperties.Values.Any(property => property.HasInPlaceBinaryEdit)) return;
             string? partName = package.GetRelatedPartName(null, CustomPropertiesRelationshipType);
             if (partName == null) {
                 if (CustomProperties.Count == 0) return;

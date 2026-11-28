@@ -190,8 +190,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode property = metadata.Exists ? CopyProperty(metadata) : root.CreateElement(OfficeXmlNamespaces.CustomProperties, "property");
             if (metadata.IsNone) property.SetAttribute("fmtid", "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}");
             property.SetAttribute("name", System.Xml.XmlConvert.VerifyXmlChars(name));
-            bool binaryChanged = _value is byte[] bytes && (_sourceBinary == null || !bytes.SequenceEqual(_sourceBinary));
-            if (_sourceProperty.Exists && !_valueChanged && !binaryChanged) return property;
+            if (_sourceProperty.Exists && !_valueChanged && !HasInPlaceBinaryEdit) return property;
 
             while (property.FirstChild is { Exists: true } previous) previous.Remove();
             (string variant, string text) = WriteVariant();
@@ -200,6 +199,9 @@ namespace OfficeIMO.Excel {
             property.Append(element);
             return property;
         }
+
+        internal bool HasInPlaceBinaryEdit =>
+            _value is byte[] bytes && (_sourceBinary == null || !bytes.AsSpan().SequenceEqual(_sourceBinary));
 
         // The legacy XLS preservation check still compares the SDK property's markup.
         internal CustomDocumentProperty ToOpenXml(string name) {

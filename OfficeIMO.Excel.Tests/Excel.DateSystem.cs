@@ -129,9 +129,11 @@ namespace OfficeIMO.Tests {
                 }
 
                 DateTime pendingDate = date.AddDays(1);
+                DateTime laterDate = date.AddDays(2);
                 using (var document = ExcelDocument.Load(filePath)) {
                     document["Data"].Cell(1, 2).SetValue(pendingDate);
                     document.DateSystem = ExcelDateSystem.NineteenFour;
+                    document["Data"].Cell(1, 3).SetValue(laterDate);
                     document.Save();
                     Assert.True(document.IsSdkDeferred);
                 }
@@ -142,6 +144,7 @@ namespace OfficeIMO.Tests {
                     string serialText = GetCellValueText(worksheetPart, "A1");
                     Assert.Equal(Expected1904Serial(date), double.Parse(serialText, CultureInfo.InvariantCulture), 6);
                     Assert.Equal(Expected1904Serial(pendingDate), double.Parse(GetCellValueText(worksheetPart, "B1"), CultureInfo.InvariantCulture), 6);
+                    Assert.Equal(Expected1904Serial(laterDate), double.Parse(GetCellValueText(worksheetPart, "C1"), CultureInfo.InvariantCulture), 6);
                 }
 
                 using (var reader = ExcelDocumentReader.Open(filePath, new ExcelReaderOptions { TreatDatesUsingNumberFormat = true })) {

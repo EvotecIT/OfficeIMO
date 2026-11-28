@@ -85,6 +85,7 @@ namespace OfficeIMO.Excel {
                 }
                 countAfter = cells.Count;
                 store = cells;
+                _deferredEditsVersion++;
             }
             if (!_packageDirty) MarkPackageDirty();
             return true;

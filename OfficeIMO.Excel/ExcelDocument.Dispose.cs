@@ -111,6 +111,7 @@ namespace OfficeIMO.Excel {
             Exception? persistenceFailure = null;
 
             try {
+                ReleaseReadSnapshot();
                 // A workbook that never opened its SDK package has none to close.
                 if (_deferredWorkbook != null || this._spreadSheetDocument != null) {
                     try {

@@ -44,7 +44,7 @@ internal static partial class SpreadsheetXmlOptionsCodec {
         if (worksheet.Child(Ns, "sheetPr") is { Exists: true } properties) {
             context.InspectAttributes(properties);
             foreach (OfficeXmlNode child in properties.Children()) {
-                if (child.Is(Ns, "pageSetUpPr")) InspectOpenXml(child, context, "fitToPage");
+                if (child.Is(Ns, "pageSetUpPr")) context.InspectAttributes(child, "fitToPage");
                 else context.Omitted("sheetPr/" + child.LocalName);
             }
         }

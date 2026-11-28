@@ -48,13 +48,10 @@ namespace OfficeIMO.Excel {
                             throw new InvalidDataException(_deferredSaveDeclineReason ?? "Unable to update the workbook's recorded cells.");
                         }
 
-                        string? stylePart = package.GetRelatedPartName(workbookPartName, StylesRelationshipType);
-                        if (stylePart != null && package.PartExists(stylePart)) {
-                            StylesCache styles = StylesCache.Build(ReadPartRoot(package, stylePart));
-                            if (styles.HasDateStyles) {
-                                foreach (ExcelDeferredSheet sheet in workbook.Sheets) {
-                                    if (sheet.IsWorksheet) ShiftDateSerials(ReadPartRoot(package, sheet.PartName), styles, target);
-                                }
+                        StylesCache styles = StylesCache.Build(ReadOwnedStylesheet(package, workbookPartName));
+                        if (styles.HasDateStyles) {
+                            foreach (ExcelDeferredSheet sheet in workbook.Sheets) {
+                                if (sheet.IsWorksheet) ShiftDateSerials(ReadPartRoot(package, sheet.PartName), styles, target);
                             }
                         }
                         WriteDateSystem(ReadPartRoot(package, workbookPartName), target);

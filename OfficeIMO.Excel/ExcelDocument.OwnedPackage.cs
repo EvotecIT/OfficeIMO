@@ -45,6 +45,11 @@ namespace OfficeIMO.Excel {
             return new OfficeXmlNode(tree, tree.Root);
         }
 
+        private static OfficeXmlNode ReadOwnedStylesheet(OfficeOpcEditablePackage package, string workbookPartName) {
+            string? partName = package.GetRelatedPartName(workbookPartName, StylesRelationshipType);
+            return partName != null && package.PartExists(partName) ? ReadPartRoot(package, partName) : default;
+        }
+
         private bool TryReadOwnedPackage<T>(Func<OfficeOpcEditablePackage, ExcelDeferredWorkbook, T> read, out T value) {
             var (available, result) = Locking.ExecuteRead(EnsureLock(), () => {
                 lock (_deferredOpenGate) {

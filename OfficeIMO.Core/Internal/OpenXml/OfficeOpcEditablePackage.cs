@@ -165,9 +165,18 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     /// <summary>The bytes of a part as the package holds them now; the caller disposes the result.</summary>
     /// <exception cref="InvalidDataException">The package has no such part.</exception>
-    internal OfficePooledBytes ReadPart(string partName) {
+    internal OfficePooledBytes ReadPart(string partName) => ReadPart(partName, serializeParsedXml: false);
+
+    internal OfficePooledBytes ReadPart(string partName, bool serializeParsedXml) {
         Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
-        if (part.Tree != null) throw new InvalidOperationException("The part '" + partName + "' is held as an XML tree.");
+        if (part.Tree != null) {
+            if (!serializeParsedXml) throw new InvalidOperationException("The part '" + partName + "' is held as an XML tree.");
+            using var output = new MemoryStream();
+            WritePart(part, output, new OfficeXmlUtf8Writer());
+            OfficePooledBytes serialized = OfficePooledBytes.Rent(checked((int)output.Length));
+            Buffer.BlockCopy(output.GetBuffer(), 0, serialized.Array, 0, serialized.Length);
+            return serialized;
+        }
         if (part.Writer != null) throw new InvalidOperationException("The part '" + partName + "' is streamed. Use ReadPartBytes to materialize it.");
         if (part.Content != null) {
             OfficePooledBytes copy = OfficePooledBytes.Rent(part.ContentLength);
