@@ -41,13 +41,71 @@ internal static class WordAlternateContentResolver {
     internal static OpenXmlCompositeElement? SelectBranch(AlternateContent alternateContent) =>
         (OpenXmlCompositeElement?)SelectBranch(OfficeXmlNode.FromSdk(alternateContent)).SdkElement;
 
+    private const int Mc = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.MarkupCompatibility;
+
     /// <summary>Returns the first supported <c>mc:Choice</c>, or the <c>mc:Fallback</c> when no choice can be interpreted.</summary>
     internal static OfficeXmlNode SelectBranch(OfficeXmlNode alternateContent) {
-        const int Mc = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.MarkupCompatibility;
         foreach (OfficeXmlNode choice in alternateContent.Children(Mc, "Choice")) {
             if (AreRequiredNamespacesSupported(choice)) return choice;
         }
         return alternateContent.Child(Mc, "Fallback");
+    }
+
+    /// <summary>
+    /// Enumerates immediate content in document order, each <c>mc:AlternateContent</c> replaced by the children of the
+    /// branch it selects.
+    /// </summary>
+    internal static IEnumerable<OfficeXmlNode> EnumerateEffectiveChildren(OfficeXmlNode parent) {
+        for (OfficeXmlNode child = parent.IsNone ? default : parent.FirstChild; !child.IsNone; child = child.NextSibling) {
+            if (!child.Is(Mc, "AlternateContent")) {
+                yield return child;
+                continue;
+            }
+            foreach (OfficeXmlNode selected in EnumerateEffectiveChildren(SelectBranch(child))) yield return selected;
+        }
+    }
+
+    /// <summary>The first effective child with this name, looking through <c>mc:AlternateContent</c>; or none.</summary>
+    internal static OfficeXmlNode EffectiveChild(OfficeXmlNode parent, int namespaceId, string localName) {
+        foreach (OfficeXmlNode child in EnumerateEffectiveChildren(parent)) {
+            if (child.Is(namespaceId, localName)) return child;
+        }
+        return default;
+    }
+
+    /// <summary>
+    /// Replaces each <c>mc:AlternateContent</c> under <paramref name="root"/> with the content of the branch it selects,
+    /// or removes it when no branch applies, so the subtree reads as plain markup. Blocks inside extension lists stay
+    /// as written.
+    /// </summary>
+    internal static void FlattenSelectedBranches(OfficeXmlNode root) {
+        for (OfficeXmlNode block = FindAlternateContent(root); !block.IsNone; block = FindAlternateContent(root)) {
+            OfficeXmlNode branch = SelectBranch(block);
+            if (!branch.IsNone) {
+                // Nested blocks are resolved in place first: their Requires prefixes may be declared on this branch.
+                FlattenSelectedBranches(branch);
+                OfficeXmlNode parent = block.Parent;
+                foreach (OfficeXmlNode child in branch.Children().ToList()) {
+                    child.Remove();
+                    parent.InsertBefore(child, block);
+                }
+            }
+            block.Remove();
+        }
+    }
+
+    /// <summary>Whether the subtree holds an <c>mc:AlternateContent</c> outside extension lists.</summary>
+    internal static bool HasAlternateContent(OfficeXmlNode root) => !FindAlternateContent(root).IsNone;
+
+    private static OfficeXmlNode FindAlternateContent(OfficeXmlNode element) {
+        if (element.IsNone) return default;
+        foreach (OfficeXmlNode child in element.Children()) {
+            if (child.Is(Mc, "AlternateContent")) return child;
+            if (string.Equals(child.LocalName, "extLst", System.StringComparison.Ordinal)) continue;
+            OfficeXmlNode nested = FindAlternateContent(child);
+            if (!nested.IsNone) return nested;
+        }
+        return default;
     }
 
     /// <summary>Enumerates immediate content, flattening only selected compatibility wrappers.</summary>

@@ -58,7 +58,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode space = ChartSpaceNode;
                 if (space.IsNone) return default;
                 OfficeXmlNode plot = PlotAreaOf(space.Child(NsC, "chart"));
-                return plot.IsNone ? default : plot.Child(NsC, "barChart");
+                return SelectedChild(plot, NsC, "barChart");
             }
         }
 

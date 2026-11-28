@@ -74,12 +74,10 @@ namespace OfficeIMO.Word {
 
         /// <summary>Reads the drawing's package geometry.</summary>
         private bool TryReadDrawingLayout(out WordDrawingLayoutInfo snapshot) =>
-            WordDrawingLayoutReader.TryRead(_drawing.SdkElement as WordDrawing, out snapshot);
+            WordDrawingLayoutReader.TryRead(_drawing, out snapshot);
 
         /// <summary>Sets the drawing's extent.</summary>
-        private void SetDrawingExtent(long widthEmus, long? heightEmus) {
-            if (_drawing.SdkElement is WordDrawing drawing) WordDrawingLayoutReader.SetExtent(drawing, widthEmus, heightEmus);
-        }
+        private void SetDrawingExtent(long widthEmus, long? heightEmus) => WordDrawingLayoutReader.SetExtent(_drawing, widthEmus, heightEmus);
 
         /// <summary>The paragraph's own element, for building and inserting runs.</summary>
         private static OfficeXmlNode ParagraphNode(WordParagraph paragraph) => OfficeXmlNode.FromSdk(paragraph._paragraph);

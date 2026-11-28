@@ -21,7 +21,7 @@ public partial class WordChart {
         failureReason = null;
         projectionNotice = null;
         try {
-            OfficeXmlNode chart = CurrentChart;
+            OfficeXmlNode chart = ResolvedForReading(CurrentChart);
             IOfficeChartPart? part = SharedChartPart;
             if (part == null || chart.IsNone) return Fail("The chart part is missing or has no chart.", out failureReason);
             // A formula-linked title without a usable cache cannot be rendered
