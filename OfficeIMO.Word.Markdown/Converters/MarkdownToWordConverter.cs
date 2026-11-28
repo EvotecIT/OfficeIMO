@@ -104,30 +104,30 @@ namespace OfficeIMO.Word.Markdown {
         /// the last row. Give body paragraphs that directly follow a table at least a 10pt gap.
         /// </summary>
         private static void AddSpaceAfterBodyTables(WordDocument document) {
-            OfficeXmlNode body = document.BodyNode();
+            OfficeXmlNode body = document.MainBodyNode();
             if (body.IsNone) {
                 return;
             }
 
-            foreach (OfficeXmlNode table in body.WElements("tbl").ToList()) {
-                OfficeXmlNode paragraph = table.NextSibling;
-                if (!paragraph.IsW("p")) {
+            foreach (OfficeXmlNode table in body.ModelChildren("tbl").ToList()) {
+                OfficeXmlNode paragraph = WordConverterNodes.NextSiblingIncludingMarkup(table);
+                if (!paragraph.IsW("p") || !paragraph.IsModelElement()) {
                     continue;
                 }
 
-                OfficeXmlNode properties = paragraph.WChild("pPr");
-                string? styleId = properties.ChildVal("pStyle");
+                OfficeXmlNode properties = paragraph.ModelChild("pPr");
+                string? styleId = properties.ModelChild("pStyle").WVal();
                 if (document.GetHeadingLevel(styleId) > 0) {
                     continue;
                 }
-                OfficeXmlNode spacing = properties.WChild("spacing");
+                OfficeXmlNode spacing = properties.ModelChild("spacing");
                 if (spacing.WAttr("beforeLines") != null ||
                     (int.TryParse(spacing.WAttr("before"), out int before) &&
                      before >= int.Parse(SpaceAfterTableTwips, System.Globalization.CultureInfo.InvariantCulture))) {
                     continue;
                 }
 
-                if (properties.IsNone) properties = paragraph.InsertBefore(paragraph.CreateElement(WordXml.W, "pPr"), paragraph.FirstChild);
+                if (properties.IsNone) properties = paragraph.InsertBefore(paragraph.CreateElement(WordXml.W, "pPr"), WordConverterNodes.FirstChildIncludingMarkup(paragraph));
                 properties.GetOrAddChild(WordXml.W, "spacing", WPPrView.Order).SetAttribute(WordXml.W, "before", SpaceAfterTableTwips);
             }
         }
