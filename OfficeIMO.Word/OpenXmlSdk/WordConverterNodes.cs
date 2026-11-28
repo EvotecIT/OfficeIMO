@@ -1016,15 +1016,15 @@ internal static class WordConverterNodes {
 
     /// <summary>The native type token of a preferred width, as <see cref="WordTableWidthNative.NativeType"/>.</summary>
     internal static string? NativeTableWidthType(OfficeXmlNode width) =>
-        EnumToken(WordTableWidthNative.NativeType(width.SdkElement as W.TableWidthType));
+        WordTableWidthNative.NativeType(width);
 
     /// <summary>The numeric value of a preferred width, as <see cref="WordTableWidthNative.NumericValue"/>.</summary>
     internal static int? TableWidthNumericValue(OfficeXmlNode width) =>
-        WordTableWidthNative.NumericValue(width.SdkElement as W.TableWidthType);
+        WordTableWidthNative.NumericValue(width);
 
     /// <summary>A preferred width read as <see cref="WordTableWidthNative.Read"/> reads it, or null.</summary>
     internal static WordTableWidth? ReadTableWidth(OfficeXmlNode width) =>
-        WordTableWidthNative.Read(width.SdkElement as W.TableWidthType);
+        WordTableWidthNative.Read(width);
 
     /// <summary>
     /// The <c>w:hdr</c> roots of the header parts, then the <c>w:ftr</c> roots of the footer parts, each with the
