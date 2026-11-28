@@ -99,6 +99,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void PdfHeaderNestedTextBoxMarkerStylesFollowFlattenedTextOrder() {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         _ = document._wordprocessingDocument;
         WordList nestedList = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"), global::OfficeIMO.OfficeLength.Points(18));
         nestedList.Numbering.Levels[0].OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>()?.Append(new Bold());
@@ -110,7 +111,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         AttachToList(outer.Paragraphs[0], outerList.NumberId);
         WordTextBox nested = outer.Paragraphs[0].AddTextBox("Nested styled", WordImageTextWrapping.Square);
         AttachToList(nested.Paragraphs[0], nestedList.NumberId);
-        outer.Content!.Append(new Paragraph(new Run(new Text("Later styled"))));
+        outer.SdkTextBoxContent().Append(new Paragraph(new Run(new Text("Later styled"))));
         WordParagraph later = outer.Paragraphs.Last();
         AttachToList(later, laterList.NumberId);
         document.AddParagraph("Body");
@@ -344,6 +345,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [InlineData(WordListLevelAlignment.Center)]
     public void TextBoxNumberingHonorsLevelJustificationInPdf(WordListLevelAlignment alignment) {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(9));
@@ -358,7 +360,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordTextBox box = document.AddTextBox("TextBoxNine");
         box.Width = OfficeLength.Centimeters(12D);
         box.RelativeWidthPercentage = 0;
-        box.Content!.Append(new Paragraph(new Run(new Text("TextBoxTen"))));
+        box.SdkTextBoxContent().Append(new Paragraph(new Run(new Text("TextBoxTen"))));
         AttachToList(box.Paragraphs[0], list.NumberId);
         AttachToList(box.Paragraphs[1], list.NumberId);
 
@@ -480,6 +482,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void TextBoxListIndentationIsKeptPerParagraphInPdfLayout() {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         WordList bulletList = document.AddCustomBulletList('◆', "Arial", OfficeColor.Parse("000000"));
         bulletList.Numbering.Levels[0].IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D);
         bulletList.Numbering.Levels[0].IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
@@ -489,8 +492,8 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordTextBox box = document.AddTextBox("PlainBox");
         box.Width = OfficeLength.Centimeters(12D);
         box.RelativeWidthPercentage = 0;
-        box.Content!.Append(new Paragraph(new Run(new Text("BulletBox"))));
-        box.Content.Append(new Paragraph(new Run(new Text("UnmarkedBox"))));
+        box.SdkTextBoxContent().Append(new Paragraph(new Run(new Text("BulletBox"))));
+        box.SdkTextBoxContent().Append(new Paragraph(new Run(new Text("UnmarkedBox"))));
         AttachToList(box.Paragraphs[1], bulletList.NumberId);
         AttachToList(box.Paragraphs[2], markerlessList.NumberId);
 

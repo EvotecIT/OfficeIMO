@@ -5,6 +5,8 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public partial class WordParagraph {
+        private IReadOnlyList<OfficeXmlNode>? _visibleInlineChildren;
+
         /// <summary>Enumerates visible runs, including cached field results and hyperlink runs.</summary>
         public IEnumerable<WordParagraph> GetRuns() {
             OfficeXmlNode paragraph = ParagraphNode;
@@ -38,6 +40,7 @@ namespace OfficeIMO.Word {
                             } else if (visible != element) {
                                 run._ownedVisibleRun = visible;
                             }
+                            run._visibleInlineChildren = visibleSourceChildren;
                             yield return run;
                         }
                         break;

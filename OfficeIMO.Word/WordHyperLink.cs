@@ -55,7 +55,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets the URI of the hyperlink.</summary>
         public Uri? Uri {
-            get => ResolveStoryPart(_document, _paragraphNode)?.HyperlinkUri(Id, out _);
+            get => WordPackageView.PartContaining(_document, _paragraphNode)?.HyperlinkUri(Id, out _);
             set {
                 if (value != null) Id = AddRelationship(value);
             }
@@ -73,24 +73,8 @@ namespace OfficeIMO.Word {
         private OfficeXmlNode RunNode => !_activeRunNode.IsNone && _activeRunNode.AncestorOrSelf(WordXml.W, "hyperlink") == ElementNode
             ? _activeRunNode : ElementNode.ContentDescendants(WordXml.W, "r").FirstOrDefault();
 
-        internal static WordPartView? ResolveStoryPart(WordDocument document, OfficeXmlNode paragraph) {
-            WordPartView? main = WordPackageView.For(document).Main;
-            if (main == null) return null;
-            OfficeXmlNode root = paragraph;
-            while (!root.Parent.IsNone) root = root.Parent;
-            string? relationshipType = root.NamespaceId == WordXml.W ? root.LocalName switch {
-                "hdr" => WordPackageView.HeaderRelationshipType,
-                "ftr" => WordPackageView.FooterRelationshipType,
-                "footnotes" => WordPackageView.FootnotesRelationshipType,
-                "endnotes" => WordPackageView.EndnotesRelationshipType,
-                "comments" => WordPackageView.CommentsRelationshipType,
-                _ => null
-            } : null;
-            return relationshipType == null ? main : main.Parts(relationshipType).FirstOrDefault(part => part.Root == root);
-        }
-
         private string AddRelationship(Uri uri) {
-            WordPartView owner = ResolveStoryPart(_document, _paragraphNode)
+            WordPartView owner = WordPackageView.PartContaining(_document, _paragraphNode)
                 ?? throw new InvalidOperationException("Unable to resolve hyperlink relationship owner.");
             return owner.AddHyperlinkRelationship(uri.OriginalString, isExternal: true);
         }
@@ -298,7 +282,7 @@ namespace OfficeIMO.Word {
         /// <param name="includingParagraph"></param>
         public void RemoveHyperLink(bool includingParagraph = true) {
             string? id = Id;
-            if (!string.IsNullOrEmpty(id) && ResolveStoryPart(_document, _paragraphNode) is { } part) {
+            if (!string.IsNullOrEmpty(id) && WordPackageView.PartContaining(_document, _paragraphNode) is { } part) {
                 if (part.SdkPart is OpenXmlPart sdkPart) {
                     if (FindHyperlinkRelationship(sdkPart, id) is { } relationship) sdkPart.DeleteReferenceRelationship(relationship);
                 } else if (part.HyperlinkTarget(id) != null) {
@@ -353,7 +337,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode link = parent.CreateElement(WordXml.W, "hyperlink");
             link.SetAttribute(WordXml.W, "anchor", anchor);
             if (uri != null) {
-                WordPartView owner = ResolveStoryPart(paragraph._document, parent)
+                WordPartView owner = WordPackageView.PartContaining(paragraph._document, parent)
                     ?? throw new InvalidOperationException("Unable to resolve hyperlink relationship owner.");
                 link.SetAttribute(WordXml.R, "id", owner.AddHyperlinkRelationship(uri.OriginalString, isExternal: true));
             }

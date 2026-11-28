@@ -114,7 +114,7 @@ namespace OfficeIMO.Tests {
             }
             using (WordDocument target = WordDocument.Create(targetPath)) {
                 WordShape shape = WordShape.AddDrawingShapeAnchored(target.AddParagraph(), WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(12), OfficeIMO.OfficeLength.Points(24));
-                DW.Anchor anchor = shape._drawing!.Anchor!;
+                DW.Anchor anchor = shape.SdkShapeDrawing().Anchor!;
                 anchor.RelativeHeight = 77U;
                 anchor.BehindDoc = true;
                 anchor.LayoutInCell = false;

@@ -201,13 +201,14 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void TextBoxListParagraphsKeepTheirOwnNumberingAndRenderOnce() {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordTextBox box = document.AddTextBox("First box line ");
-        Paragraph firstElement = box.Content!.Elements<Paragraph>().First();
+        Paragraph firstElement = box.SdkTextBoxContent().Elements<Paragraph>().First();
         firstElement.Append(new Run(new Text("continued")));
         Paragraph secondElement = new Paragraph(new Run(new Text("Second box line")));
-        box.Content.Append(secondElement);
+        box.SdkTextBoxContent().Append(secondElement);
         WordParagraph first = box.Paragraphs.First();
         WordParagraph second = box.Paragraphs.Last();
         AttachToList(first, list.NumberId);
@@ -227,6 +228,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void EmptyTextBoxListParagraphsStillAdvanceAndRenderNumbering() {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordTextBox box = document.AddTextBox("First line");
@@ -234,9 +236,9 @@ public sealed partial class WordListMarkerSemanticsTests {
         AttachToList(first, list.NumberId);
         Paragraph emptyElement = new Paragraph(new ParagraphProperties(new NumberingProperties(
             new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
-        box.Content!.Append(emptyElement);
+        box.SdkTextBoxContent().Append(emptyElement);
         Paragraph thirdElement = new Paragraph(new Run(new Text("Third line")));
-        box.Content.Append(thirdElement);
+        box.SdkTextBoxContent().Append(thirdElement);
         WordParagraph third = box.Paragraphs.Last();
         AttachToList(third, list.NumberId);
 

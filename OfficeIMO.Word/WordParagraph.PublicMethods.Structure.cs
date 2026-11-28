@@ -1,6 +1,9 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using System.Reflection;
 using System.Xml.Linq;
 using MathParagraph = DocumentFormat.OpenXml.Math.Paragraph;
@@ -33,68 +36,68 @@ namespace OfficeIMO.Word {
         /// <exception cref="InvalidOperationException"></exception>
         public void Remove() {
             _list?.RemoveItem(this);
-            if (_paragraph != null) {
-                if (this._paragraph.Parent != null) {
-                    if (this.IsBookmark) {
-                        this.Bookmark!.Remove();
-                    }
-
-                    if (this.IsBreak) {
-                        this.Break!.Remove();
-                        // Removing a break can also remove the entire paragraph.
-                        // When that happens there's nothing else to clean up.
-                        if (this._paragraph.Parent == null) {
-                            return;
-                        }
-                    }
-
-                    // break should cover this
-                    //if (this.IsPageBreak) {
-                    //    this.PageBreak.Remove();
-                    //}
-
-                    if (this.IsEquation) {
-                        this.Equation!.Remove();
-                    }
-
-                    if (this.IsHyperLink) {
-                        this.RemoveHyperLink();
-                    }
-
-                    if (this.IsListItem) {
-
-                    }
-
-                    if (this.IsImage) {
-                        this.Image!.Remove();
-                    }
-
-                    if (this.IsStructuredDocumentTag) {
-                        this.StructuredDocumentTag!.Remove();
-                    }
-
-                    if (this.IsField) {
-                        this.Field!.Remove();
-                    }
-
-                    var runs = this._paragraph.ChildElements.OfType<Run>().ToList();
-                    if (runs.Count == 0) {
-                        WordDocument.RemoveWithOwnedParts(this._paragraph);
-                    } else if (runs.Count == 1) {
-                        WordDocument.RemoveWithOwnedParts(this._paragraph);
-                    } else {
-                        foreach (var run in runs) {
-                            if (run == _run) {
-                                WordDocument.RemoveWithOwnedParts(run);
-                            }
-                        }
-                    }
-                } else {
-                    throw new InvalidOperationException($"Cannot remove paragraph because it no longer has a parent. Paragraph text: '{Text}'.");
-                }
-            } else {
-                // this shouldn't happen
+            OfficeXmlNode paragraph = ParagraphNode;
+            if (paragraph.IsNone)
                 throw new InvalidOperationException($"Cannot remove paragraph because it is not initialized in the document. Paragraph text: '{Text}'.");
+            if (paragraph.Parent.IsNone)
+                throw new InvalidOperationException($"Cannot remove paragraph because it no longer has a parent. Paragraph text: '{Text}'.");
+
+            bool owned = paragraph.Tree != null;
+            if (!owned || _ownedBookmarkNode != NoNode) Bookmark?.Remove();
+            Break?.Remove();
+            if (ParagraphNode.Parent.IsNone) return;
+            Equation?.Remove();
+            if (Hyperlink != null) RemoveHyperLink();
+            if (!owned || InlineRunNode.SelectedChildren().Any(child => child.Is(W, "drawing") || child.Is(W, "pict")))
+                Image?.Remove();
+            if (!owned) StructuredDocumentTag?.Remove();
+            if (!owned || _ownedFieldProjection) {
+                WordField? field = Field;
+                if (field?.Field != null) field.Remove();
+            }
+
+            paragraph = ParagraphNode;
+            if (paragraph.Parent.IsNone) return;
+            OfficeXmlNode first = paragraph.WChild("r");
+            bool multipleRuns = !first.IsNone && !first.NextSiblingNamed(W, "r").IsNone;
+            OfficeXmlNode removal = multipleRuns ? InlineRunNode : paragraph;
+            if (removal.IsNone || (multipleRuns && removal.Parent != paragraph)) return;
+            if (removal.Tree != null) RemoveOwnedInlineContent(paragraph, removal);
+            else WordDocument.RemoveWithOwnedParts((OpenXmlElement)removal.SdkElement!);
+        }
+
+        private void RemoveOwnedInlineContent(OfficeXmlNode paragraph, OfficeXmlNode element) {
+            var ids = new HashSet<string>(RelationshipIds(element), StringComparer.Ordinal);
+            WordPartView? part = ids.Count == 0 ? null : WordPackageView.PartContaining(_document, paragraph);
+            MarkInlineEdit(paragraph);
+            element.Remove();
+            if (part == null) return;
+
+            // Surviving opaque content can still reference a part even when it has no visible inline object.
+            ids.ExceptWith(RelationshipIds(part.Root, includeOpaque: true));
+            const string chart = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "chart";
+            string[] targets = part.Relationships.Where(relationship => ids.Contains(relationship.Id) &&
+                    relationship.Type is WordPackageView.ImageRelationshipType or chart && !relationship.IsExternal)
+                .Select(relationship => relationship.Target).OfType<string>().ToArray();
+            if (targets.Length == 0) return;
+
+            OfficeOpcEditablePackage package = part.Package.OwnedPackage;
+            OfficeXmlTree tree = package.GetRelationships(part.PartName);
+            var root = new OfficeXmlNode(tree, tree.Root);
+            foreach (OfficeXmlNode relationship in root.Elements(OfficeXmlNamespaces.PackageRelationships, "Relationship").ToList()) {
+                string? id = relationship.Attribute("Id");
+                if (id != null && ids.Contains(id) && package.GetRelationshipTarget(part.PartName, id) is { } target &&
+                    targets.Contains(target, StringComparer.Ordinal)) relationship.Remove();
+            }
+        }
+
+        private static IEnumerable<string> RelationshipIds(OfficeXmlNode root, bool includeOpaque = false) {
+            string namespaceUri = OfficeXmlNamespaces.KnownUri(WordXml.R)!;
+            IEnumerable<OfficeXmlNode> children = includeOpaque ? root.DescendantElements() : WordFieldInventory.EnumerateFieldContent(root);
+            foreach (OfficeXmlNode node in children.Prepend(root)) {
+                foreach (OfficeXmlAttribute attribute in node.Attributes()) {
+                    if (attribute.NamespaceUri == namespaceUri) yield return attribute.Value;
+                }
             }
         }
 
@@ -106,13 +109,9 @@ namespace OfficeIMO.Word {
         /// given WordParagraph instead of at the end of the document.</param>
         /// <returns>The inserted WordParagraph.</returns>
         public WordParagraph AddParagraph(WordParagraph? wordParagraph = null) {
-            if (wordParagraph is null) {
-                // we create paragraph (and within that add it to document)
-                wordParagraph = new WordParagraph(this._document, newParagraph: true, newRun: false);
-            } else {
-                EnsureParagraphCanBeInserted(this._document, this._paragraph, wordParagraph,
-                    "insert a paragraph after the current paragraph", this);
-            }
+            if (wordParagraph == null) return CreateParagraphAfterSelf();
+            EnsureParagraphCanBeInserted(this._document, this._paragraph, wordParagraph,
+                "insert a paragraph after the current paragraph", this);
 
             this._paragraph.InsertAfterSelf(wordParagraph._paragraph);
             wordParagraph.RefreshParent();
@@ -124,25 +123,22 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="text">The text to fill the paragraph with.</param>
         /// <returns> The appended WordParagraph.</returns>
-        public WordParagraph AddParagraph(string text) {
-            // we create paragraph (and within that add it to document)
-            var wordParagraph = new WordParagraph(this._document, newParagraph: true, newRun: false) {
-                Text = text
-            };
-            this._paragraph.InsertAfterSelf(wordParagraph._paragraph);
-            wordParagraph.RefreshParent();
-            return wordParagraph;
-        }
+        public WordParagraph AddParagraph(string text) => CreateParagraphAfterSelf(text ?? string.Empty);
 
-        /// <summary>
-        /// Insert a new paragraph after the WordParagraph AddParagraphAfterSelf is called on in the document.
-        /// </summary>
-        /// <returns>The inserted WordParagraph</returns>
-        public WordParagraph AddParagraphAfterSelf() {
-            WordParagraph paragraph = new WordParagraph(this._document, true, false);
-            this._paragraph.InsertAfterSelf(paragraph._paragraph);
-            paragraph.RefreshParent();
-            return paragraph;
+        /// <summary>Inserts a new, empty paragraph immediately after this paragraph.</summary>
+        public WordParagraph AddParagraphAfterSelf() => CreateParagraphAfterSelf();
+
+        private WordParagraph CreateParagraphAfterSelf(string? text = null) {
+            OfficeXmlNode source = ParagraphNode;
+            if (source.Parent.IsNone) throw new InvalidOperationException("The paragraph must be attached before adding a sibling.");
+            OfficeXmlNode paragraph = source.Parent.CreateElement(W, "p");
+            paragraph.Append(paragraph.CreateElement(W, "pPr"));
+            if (text != null) Wrap(_document, paragraph).Text = text;
+            MarkInlineEdit(source);
+            OfficeXmlNode attached = source.InsertAfterSelf(paragraph);
+            WordParagraph result = Wrap(_document, attached, attached.WElements("r").LastOrDefault());
+            result.RefreshParent();
+            return result;
         }
 
         /// <summary>

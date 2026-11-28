@@ -143,6 +143,7 @@ public partial class Word {
     private static WordDocument CreateCellTextBoxDiagnosticControl(string scope, bool includeBox, bool hidden,
         out WordParagraph cell) {
         WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         document.Settings.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         document.AddParagraph("BODY").FontFamily = ManagedTextShapingTestAssets.FamilyName;
         WordTable table = scope switch {
@@ -158,8 +159,8 @@ public partial class Word {
         if (includeBox) {
             WordTextBox box = cell.AddTextBox("BOX", WordImageTextWrapping.Square);
             box.Paragraphs.Single().FontFamily = ManagedTextShapingTestAssets.FamilyName;
-            foreach (W.Break lineBreak in box.Content!.Descendants<W.Break>().ToArray()) lineBreak.Remove();
-            AlternateContent alternate = box.Anchor!.Ancestors<AlternateContent>().Single();
+            foreach (W.Break lineBreak in box.SdkTextBoxContent().Descendants<W.Break>().ToArray()) lineBreak.Remove();
+            AlternateContent alternate = box.SdkTextBoxAnchor().Ancestors<AlternateContent>().Single();
             alternate.Append(new AlternateContentFallback(new W.Picture(new V.Shape(new V.TextBox(
                 new W.TextBoxContent(new W.Paragraph(new W.Run(new W.Text("FALLBACK")))))) {
                 Id = "CellBoxFallback", Type = "#_x0000_t202", Style = "width:96pt;height:36pt"

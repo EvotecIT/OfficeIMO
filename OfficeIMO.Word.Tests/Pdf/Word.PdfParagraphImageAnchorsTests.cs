@@ -39,7 +39,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         var image = anchor.AddImage(source, "anchor.png", OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(40), options: new OfficeIMO.Word.WordImageOptions { Wrapping = behind ? WordImageTextWrapping.BehindText : WordImageTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Margin;
         image.HorizontalPositionOffset = null;
-        image._Image.Anchor!.HorizontalPosition!.HorizontalAlignment =
+        image.SdkDrawing().Anchor!.HorizontalPosition!.HorizontalAlignment =
             new DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalAlignment { Text = "right" };
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(-5 * 12700);

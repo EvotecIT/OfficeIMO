@@ -168,13 +168,13 @@ internal static class WordConverterNodes {
         Wrap((object?)headerFooter._header ?? headerFooter._footer);
 
     /// <summary>The image's <c>w:drawing</c>, or <see cref="OfficeXmlNode.None"/> for a VML image.</summary>
-    internal static OfficeXmlNode DrawingNode(this WordImage image) => Wrap(image._Image);
+    internal static OfficeXmlNode DrawingNode(this WordImage image) => image.ImageDrawingNode;
 
     /// <summary>The image's VML <c>v:shape</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode VmlShapeNode(this WordImage image) => Wrap(image._vmlShape);
+    internal static OfficeXmlNode VmlShapeNode(this WordImage image) => image.ImageVmlNode;
 
     /// <summary>The element that places the image in the story: its VML shape or its drawing.</summary>
-    internal static OfficeXmlNode OccurrenceNode(this WordImage image) => Wrap(image.OccurrenceElement);
+    internal static OfficeXmlNode OccurrenceNode(this WordImage image) => image.OccurrenceNode;
 
     /// <summary>The chart's <c>w:drawing</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode DrawingNode(this WordChart chart) => Wrap(chart.Drawing);
@@ -186,28 +186,28 @@ internal static class WordConverterNodes {
     internal static OfficeXmlNode DrawingNode(this WordSmartArt smartArt) => smartArt._drawing;
 
     /// <summary>The text box's <c>w:drawing</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode DrawingNode(this WordTextBox textBox) => Wrap(textBox.Drawing);
+    internal static OfficeXmlNode DrawingNode(this WordTextBox textBox) => textBox.DrawingNode;
 
     /// <summary>The text box's <c>wp:anchor</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode AnchorNode(this WordTextBox textBox) => Wrap(textBox.Anchor);
+    internal static OfficeXmlNode AnchorNode(this WordTextBox textBox) => textBox.AnchorNode;
 
     /// <summary>The text box's <c>w:txbxContent</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode ContentNode(this WordTextBox textBox) => Wrap(textBox.Content);
+    internal static OfficeXmlNode ContentNode(this WordTextBox textBox) => textBox.BoxContentNode;
 
     /// <summary>The text box shape's <c>wps:spPr</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode ShapePropertiesNode(this WordTextBox textBox) => Wrap(textBox.DrawingShapeProperties);
+    internal static OfficeXmlNode ShapePropertiesNode(this WordTextBox textBox) => textBox.ShapePropertiesNode;
 
     /// <summary>The text box shape's <c>wps:bodyPr</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode TextBodyPropertiesNode(this WordTextBox textBox) => Wrap(textBox.DrawingTextBodyProperties);
+    internal static OfficeXmlNode TextBodyPropertiesNode(this WordTextBox textBox) => textBox.BodyPropertiesNode;
 
     /// <summary>The shape's <c>w:drawing</c>, or <see cref="OfficeXmlNode.None"/> for a VML shape.</summary>
-    internal static OfficeXmlNode DrawingNode(this WordShape shape) => Wrap(shape._drawing);
+    internal static OfficeXmlNode DrawingNode(this WordShape shape) => shape.ShapeDrawingNode;
 
     /// <summary>The shape's <c>wps:wsp</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode WpsShapeNode(this WordShape shape) => Wrap(shape._wpsShape);
+    internal static OfficeXmlNode WpsShapeNode(this WordShape shape) => shape.DrawingShapeNode;
 
     /// <summary>The run that holds the shape, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode RunNode(this WordShape shape) => Wrap(shape.Run);
+    internal static OfficeXmlNode RunNode(this WordShape shape) => shape.ShapeRunNode;
 
     /// <summary>The content control's <c>w:sdt</c> block.</summary>
     internal static OfficeXmlNode SdtBlockNode(this WordStructuredDocumentTag tag) => tag.BlockNode;
@@ -219,16 +219,16 @@ internal static class WordConverterNodes {
     internal static OfficeXmlNode SdtBlockNode(this WordTableOfContent tableOfContent) => Wrap(tableOfContent.SdtBlock);
 
     /// <summary>The shape's VML <c>v:line</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode VmlLineNode(this WordShape shape) => Wrap(shape._line);
+    internal static OfficeXmlNode VmlLineNode(this WordShape shape) => shape.VmlShapeNode.Is(WordXml.V, "line") ? shape.VmlShapeNode : default;
 
     /// <summary>The shape's VML <c>v:polyline</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode VmlPolygonNode(this WordShape shape) => Wrap(shape._polygon);
+    internal static OfficeXmlNode VmlPolygonNode(this WordShape shape) => shape.VmlShapeNode.Is(WordXml.V, "polyline") ? shape.VmlShapeNode : default;
 
     /// <summary>The shape's VML <c>v:oval</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode VmlOvalNode(this WordShape shape) => Wrap(shape._ellipse);
+    internal static OfficeXmlNode VmlOvalNode(this WordShape shape) => shape.VmlShapeNode.Is(WordXml.V, "oval") ? shape.VmlShapeNode : default;
 
     /// <summary>The shape's VML <c>v:roundrect</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode VmlRoundRectangleNode(this WordShape shape) => Wrap(shape._roundRectangle);
+    internal static OfficeXmlNode VmlRoundRectangleNode(this WordShape shape) => shape.VmlShapeNode.Is(WordXml.V, "roundrect") ? shape.VmlShapeNode : default;
 
     /// <summary>The URI of the chart's part, as text, or null.</summary>
     internal static string? ChartPartUri(this WordChart chart) => chart.ChartPart?.Uri?.ToString();
@@ -366,16 +366,14 @@ internal static class WordConverterNodes {
 
     /// <summary>A shape object for a drawing in a run of a paragraph.</summary>
     internal static WordShape CreateShape(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode run, OfficeXmlNode drawing) =>
-        new(document, (W.Paragraph)paragraph.SdkElement!, (W.Run)run.SdkElement!, drawing.SdkElement as W.Drawing);
+        new(WordParagraph.Wrap(document, paragraph, run), drawing);
 
     /// <summary>
     /// A shape for one <c>wps:wsp</c> of a DrawingML group, read in the run and drawing that hold the group, as
     /// <see cref="WordShape"/>'s own constructor builds it.
     /// </summary>
     internal static WordShape CreateGroupChildShape(WordParagraph run, OfficeXmlNode drawing, OfficeXmlNode wpsShape) =>
-        new(run._document, run._paragraph!, run._run!, (W.Drawing?)drawing.SdkElement) {
-            _wpsShape = (Wps.WordprocessingShape?)wpsShape.SdkElement
-        };
+        new(run, drawing, wpsShape);
 
     /// <summary>
     /// A tab stop of <paramref name="paragraph"/> over a detached copy of a <c>w:tab</c>. An alignment or leader token
@@ -880,11 +878,11 @@ internal static class WordConverterNodes {
 
     /// <summary>An image object over the picture <c>w:drawing</c> <paramref name="drawing"/>.</summary>
     internal static WordImage ImageView(this WordDocument document, OfficeXmlNode drawing) =>
-        new(document, (W.Drawing)drawing.SdkElement!);
+        new(WordParagraph.Wrap(document, drawing.AncestorOrSelf(WordXml.W, "p"), drawing.AncestorOrSelf(WordXml.W, "r")), drawing);
 
     /// <summary>An image object over the VML <c>v:shape</c> <paramref name="shape"/> in <paramref name="run"/>.</summary>
     internal static WordImage VmlImageView(WordParagraph run, OfficeXmlNode shape) =>
-        new(run._document, run._paragraph, run._run!, (V.Shape)shape.SdkElement!);
+        new(run, shape);
 
     /// <summary>Whether the paragraph child carries visible equation content, as <see cref="WordEquation.IsVisibleEquationContentContainer"/>.</summary>
     internal static bool IsVisibleEquationContentContainer(OfficeXmlNode element) =>
@@ -971,7 +969,7 @@ internal static class WordConverterNodes {
     internal static OfficeXmlNode LocationNode(this WordParagraph paragraph) => Wrap(paragraph.Location());
 
     /// <summary>The <c>wp:positionH</c> of an anchored image; throws for an inline image, as the model does.</summary>
-    internal static OfficeXmlNode HorizontalPositionNode(this WordImage image) => Wrap(image.horizontalPosition);
+    internal static OfficeXmlNode HorizontalPositionNode(this WordImage image) => image.PositionNode(horizontal: true, required: true);
 
     // ---- Word.Rtf ---
 

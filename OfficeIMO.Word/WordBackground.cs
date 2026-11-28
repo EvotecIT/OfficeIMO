@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
@@ -109,7 +110,11 @@ namespace OfficeIMO.Word {
             var background = _document._wordprocessingDocument.MainDocumentPart!.Document!.DocumentBackground!;
             background.RemoveAllChildren<DocumentFormat.OpenXml.Wordprocessing.Drawing>();
             background.Color = null;
-            background.Append((DocumentFormat.OpenXml.Wordprocessing.Drawing)wordImage._Image.CloneNode(true));
+            var drawingContainer = new DocumentFormat.OpenXml.Wordprocessing.Run();
+            var drawing = (DocumentFormat.OpenXml.Wordprocessing.Drawing)OfficeXmlNode.FromSdk(drawingContainer)
+                .Append(wordImage.ImageDrawingNode.Clone()).SdkElement!;
+            drawing.Remove();
+            background.Append(drawing);
 
             return this;
         }

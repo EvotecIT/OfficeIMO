@@ -22,6 +22,12 @@ namespace OfficeIMO.Word.Pdf {
                 document.UpdateFieldsAndGetReport(operation.DateTimeFieldUpdateOptions);
                 operation.CancellationToken.ThrowIfCancellationRequested();
             }
+            // Rendering reads a snapshot so callers keep their editable Word story handles.
+            using WordDocument? snapshot = document.IsSdkDeferred ? document.CreateWritableSnapshot() : null;
+            if (snapshot != null) {
+                snapshot.FilePath = document.FilePath;
+                document = snapshot;
+            }
             PdfCore.PdfDocument pdf;
             using IDisposable runPaintScope = WordRunFormatting.BeginConversionScope(cancellationToken);
             using IDisposable storyScope = WordHeaderFooterResolutionSnapshot.Begin(document, cancellationToken);

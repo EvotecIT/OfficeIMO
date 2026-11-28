@@ -556,9 +556,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordWatermark> Watermarks {
             get {
-                List<WordWatermark> list = new List<WordWatermark>();
-                var sdtBlockList = GetSdtBlockList();
-                list.AddRange(WordSection.ConvertStdBlockToWatermark(_document, sdtBlockList));
+                List<WordWatermark> list = ProjectWatermarks(_document, WordInlineCollections.SectionBlocks(this, _document));
 
                 if (Headers.Default != null) list.AddRange(Headers.Default.Watermarks);
                 if (Headers.Even != null) list.AddRange(Headers.Even.Watermarks);

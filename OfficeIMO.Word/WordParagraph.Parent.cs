@@ -2,8 +2,6 @@ using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
-using V = DocumentFormat.OpenXml.Vml;
-using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
 
 namespace OfficeIMO.Word {
     public partial class WordParagraph {
@@ -15,7 +13,7 @@ namespace OfficeIMO.Word {
                 return null;
             }
 
-            var textBox = FindTextBox(document, paragraph);
+            var textBox = FindTextBox(document, OfficeXmlNode.FromSdk(paragraph));
             if (textBox != null) {
                 return textBox;
             }
@@ -34,24 +32,15 @@ namespace OfficeIMO.Word {
             };
         }
 
-        private static WordTextBox? FindTextBox(WordDocument document, Paragraph paragraph) {
-            var hostRun = paragraph.Ancestors<Run>()
-                .FirstOrDefault(run => run.Descendants<Wps.TextBoxInfo2>().Any() || run.Descendants<V.TextBox>().Any());
-            if (hostRun == null) {
-                return null;
-            }
-
-            var hostParagraph = hostRun.Ancestors<Paragraph>()
-                .FirstOrDefault(candidate => !ReferenceEquals(candidate, paragraph));
-            if (hostParagraph == null) {
-                return null;
-            }
-
-            OpenXmlElement? owner = paragraph.Ancestors<OpenXmlElement>()
-                .FirstOrDefault(element => element is Wps.TextBoxInfo2 || element is V.TextBox);
-            return new WordTextBox(document, hostParagraph, hostRun,
-                selectedVmlTextBox: owner as V.TextBox,
-                selectedDrawing: owner is Wps.TextBoxInfo2 ? owner.Ancestors<DocumentFormat.OpenXml.Wordprocessing.Drawing>().FirstOrDefault() : null);
+        private static WordTextBox? FindTextBox(WordDocument document, OfficeXmlNode paragraph) {
+            OfficeXmlNode owner = paragraph.Ancestors().FirstOrDefault(node =>
+                node.Is(WordXml.Wps, "txbx") || node.Is(WordXml.V, "textbox"));
+            if (owner.IsNone) return null;
+            OfficeXmlNode hostRun = owner.Ancestor(W, "r");
+            OfficeXmlNode hostParagraph = hostRun.Ancestor(W, "p");
+            if (hostParagraph.IsNone) return null;
+            OfficeXmlNode occurrence = owner.Is(WordXml.V, "textbox") ? owner : owner.Ancestor(W, "drawing");
+            return occurrence.IsNone ? null : new WordTextBox(Wrap(document, hostParagraph, hostRun), occurrence);
         }
 
         private static WordTableCell? CreateWordTableCell(WordDocument document, TableCell tableCell) {

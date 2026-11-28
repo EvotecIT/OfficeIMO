@@ -37,6 +37,14 @@ internal static class WordOwnedParagraphs {
         return TryCollectRegion(document, tree, tree.FirstChildOf(root), NoNode, out paragraphs);
     }
 
+    internal static List<WordParagraph> ProjectParagraph(WordDocument document, OfficeXmlNode paragraph) {
+        OfficeXmlTree tree = paragraph.Tree ?? throw new ArgumentException("The paragraph does not belong to the owned story.", nameof(paragraph));
+        var paragraphs = new List<WordParagraph>();
+        if (TryAppendParagraph(document, tree, paragraph.Node, paragraphs)) return paragraphs;
+        if (WordParagraph.Wrap(document, paragraph).GetRuns() is { } runs) return runs.ToList();
+        return paragraphs;
+    }
+
     internal static bool TryCollectRegion(WordDocument document, OfficeXmlTree tree, int first, int stop,
         out List<WordParagraph> paragraphs) {
         int count = 0;
@@ -149,7 +157,6 @@ internal static class WordOwnedParagraphs {
                         list.Add(WordParagraph.WrapHyperlink(document, new OfficeXmlNode(tree, paragraph), new OfficeXmlNode(tree, current)));
                         break;
                     case "sdt":
-                        if (tree.FindChild(tree.FindChild(current, W, "sdtPr"), W, "picture") != NoNode) return false;
                         list.Add(WordParagraph.CreateOwnedContentControl(document, tree, paragraph, current));
                         break;
                     case "fldSimple":

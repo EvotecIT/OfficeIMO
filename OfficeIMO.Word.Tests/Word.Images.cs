@@ -406,44 +406,21 @@ namespace OfficeIMO.Tests {
             Assert.True(firstParaImage!.WrapText == WordImageTextWrapping.InLineWithText);
             Assert.NotNull(secondParaImage);
             Assert.True(secondParaImage!.WrapText == WordImageTextWrapping.Square);
-            Assert.Throws<System.InvalidOperationException>(() => firstParaImage.horizontalPosition);
-            Assert.Throws<System.InvalidOperationException>(() => firstParaImage.verticalPosition);
+            Assert.Throws<System.InvalidOperationException>(() => firstParaImage.HorizontalPositionRelativeFrom);
+            Assert.Throws<System.InvalidOperationException>(() => firstParaImage.VerticalPositionRelativeFrom);
+            Assert.Throws<System.InvalidOperationException>(() => firstParaImage.HorizontalPositionOffset = OfficeLength.Emus(914400));
+            Assert.Throws<System.InvalidOperationException>(() => firstParaImage.VerticalPositionOffset = OfficeLength.Emus(914400));
 
-            int emus = 914400;
-            HorizontalRelativePositionValues hRelativeFromGood = HorizontalRelativePositionValues.RightMargin;
-            HorizontalRelativePositionValues hRelativeFromFail = HorizontalRelativePositionValues.LeftMargin;
-            VerticalRelativePositionValues vRelativeFromGood = VerticalRelativePositionValues.Page;
-            VerticalRelativePositionValues vRelativeFromFail = VerticalRelativePositionValues.Line;
+            OfficeLength offset = OfficeLength.Emus(914400);
+            secondParaImage.HorizontalPositionOffset = offset;
+            secondParaImage.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.RightMargin;
+            Assert.Equal(offset, secondParaImage.HorizontalPositionOffset);
+            Assert.Equal(WordHorizontalRelativePosition.RightMargin, secondParaImage.HorizontalPositionRelativeFrom);
 
-            HorizontalPosition horizontalPosition1 = new HorizontalPosition() {
-                RelativeFrom = hRelativeFromGood,
-                PositionOffset = new PositionOffset { Text = $"{emus}" }
-            };
-
-            VerticalPosition verticalPosition1 = new VerticalPosition() {
-                RelativeFrom = vRelativeFromGood,
-                PositionOffset = new PositionOffset { Text = $"{emus}" }
-            };
-
-            Assert.Throws<System.InvalidOperationException>(() => firstParaImage.horizontalPosition = horizontalPosition1);
-            Assert.Throws<System.InvalidOperationException>(() => firstParaImage.verticalPosition = verticalPosition1);
-
-            PositionOffset positionOffsetGood = new PositionOffset { Text = $"{emus}" };
-            PositionOffset positionOffsetFail = new PositionOffset { Text = $"{2 * emus}" };
-            Assert.NotEqual(positionOffsetFail.Text, positionOffsetGood.Text);
-
-            secondParaImage.horizontalPosition = horizontalPosition1;
-            Assert.Equal(positionOffsetGood.Text, secondParaImage.horizontalPosition.PositionOffset.Text);
-            Assert.NotEqual(positionOffsetFail.Text, secondParaImage.horizontalPosition.PositionOffset.Text);
-            Assert.Equal(hRelativeFromGood, secondParaImage.horizontalPosition.RelativeFrom?.Value ?? default);
-            Assert.NotEqual(hRelativeFromFail, secondParaImage.horizontalPosition.RelativeFrom?.Value ?? default);
-
-
-            secondParaImage.verticalPosition = verticalPosition1;
-            Assert.Equal(positionOffsetGood.Text, secondParaImage.verticalPosition.PositionOffset.Text);
-            Assert.NotEqual(positionOffsetFail.Text, secondParaImage.verticalPosition.PositionOffset.Text);
-            Assert.Equal(vRelativeFromGood, secondParaImage.verticalPosition.RelativeFrom?.Value ?? default);
-            Assert.NotEqual(vRelativeFromFail, secondParaImage.verticalPosition.RelativeFrom?.Value ?? default);
+            secondParaImage.VerticalPositionOffset = offset;
+            secondParaImage.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
+            Assert.Equal(offset, secondParaImage.VerticalPositionOffset);
+            Assert.Equal(WordVerticalRelativePosition.Page, secondParaImage.VerticalPositionRelativeFrom);
 
             document.Save();
 

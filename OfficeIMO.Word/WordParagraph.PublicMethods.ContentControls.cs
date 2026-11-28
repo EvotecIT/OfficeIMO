@@ -131,31 +131,14 @@ namespace OfficeIMO.Word {
         /// <param name="tag">Optional tag for the control.</param>
         /// <returns>The created <see cref="WordPictureControl"/> instance.</returns>
         public WordPictureControl AddPictureControl(string filePath, OfficeLength? width = null, OfficeLength? height = null, string? alias = null, string? tag = null) {
-            var sdtRun = new SdtRun();
-
-            var props = new SdtProperties();
-            if (!string.IsNullOrEmpty(alias)) {
-                props.Append(new SdtAlias() { Val = alias });
-            }
-            if (!string.IsNullOrEmpty(tag)) {
-                props.Append(new Tag() { Val = tag });
-            }
-            var sdtIdValue = _document.GenerateSdtId();
-            props.Append(new SdtId() { Val = new DocumentFormat.OpenXml.Int32Value(sdtIdValue) });
-            props.Append(new SdtContentPicture());
-
-            var content = new SdtContentRun();
-            var imageRun = new Run();
-            var imageParagraph = new WordParagraph(this._document, this._paragraph, imageRun);
-            imageParagraph.AddImage(filePath, width, height);
-            content.Append(imageRun);
-
-            sdtRun.Append(props);
-            sdtRun.Append(content);
-
-            this._paragraph.Append(sdtRun);
-
-            return new WordPictureControl(this._document, this._paragraph, sdtRun);
+            OfficeXmlNode paragraph = ParagraphNode;
+            OfficeXmlNode control = NewInlineControl(alias, tag, addId: true);
+            WordStructuredDocumentTag.Child(control.WChild("sdtPr"), "picture", create: true);
+            OfficeXmlNode content = WordStructuredDocumentTag.Child(control, "sdtContent", create: true);
+            OfficeXmlNode run = WordStructuredDocumentTag.Child(content, "r", create: true);
+            WordParagraph.Wrap(_document, paragraph, run).AddImage(filePath, width, height);
+            control = AttachInlineControl(control);
+            return new WordPictureControl(this, control);
         }
 
         /// <summary>

@@ -22,52 +22,8 @@ namespace OfficeIMO.Word {
             return list;
         }
 
-        /// <summary>
-        /// Converts SdtBlock to WordWatermark if it's a watermark
-        /// Hopefully detection is good enough, but it's possible that it will catch other things as well
-        /// </summary>
-        /// <param name="document"></param>
-        /// <param name="sdtBlock"></param>
-        /// <returns></returns>
-        internal static List<WordWatermark> ConvertStdBlockToWatermark(WordDocument document, IEnumerable<SdtBlock> sdtBlock) {
-            var list = new List<WordWatermark>();
-            foreach (SdtBlock block in sdtBlock) {
-                var watermark = ConvertStdBlockToWatermark(document, block);
-                if (watermark != null) {
-                    list.Add(watermark);
-                }
-            }
-            return list;
-        }
-
-        /// <summary>
-        /// Converts SdtBlock to WordWatermark if it's a watermark
-        /// </summary>
-        /// <param name="document"></param>
-        /// <param name="sdtBlock"></param>
-        /// <returns></returns>
-        internal static WordWatermark? ConvertStdBlockToWatermark(WordDocument document, SdtBlock? sdtBlock) {
-            if (sdtBlock == null) {
-                return null;
-            }
-            var sdtContent = sdtBlock.SdtContentBlock;
-            if (sdtContent == null) {
-                return null;
-            }
-            var paragraphs = sdtContent.ChildElements.OfType<Paragraph>().FirstOrDefault();
-            if (paragraphs == null) {
-                return null;
-            }
-            var run = paragraphs.ChildElements.OfType<Run>().FirstOrDefault();
-            if (run == null) {
-                return null;
-            }
-            var picture = run.ChildElements.OfType<Picture>().FirstOrDefault();
-            if (picture == null) {
-                return null;
-            }
-            return new WordWatermark(document, sdtBlock);
-        }
+        internal static List<WordWatermark> ProjectWatermarks(WordDocument document, IEnumerable<OfficeXmlNode> blocks) =>
+            blocks.Where(WordWatermark.IsWatermarkBlock).Select(block => new WordWatermark(document, block)).ToList();
 
         /// <summary>
         /// Converts StdBlock to WordCoverPage
@@ -579,12 +535,9 @@ namespace OfficeIMO.Word {
                 return new WordTableOfContent(document, sdtBlock!, queueUpdateOnOpen: false);
             }
 
-            var watermark = ConvertStdBlockToWatermark(document, sdtBlock);
-            if (watermark != null) {
-                return watermark;
-            }
-
-            return new WordStructuredDocumentTag(document, OfficeXmlNode.FromSdk(sdtBlock), isBlock: true);
+            OfficeXmlNode block = OfficeXmlNode.FromSdk(sdtBlock);
+            if (WordWatermark.IsWatermarkBlock(block)) return new WordWatermark(document, block);
+            return new WordStructuredDocumentTag(document, block, isBlock: true);
         }
 
         /// <summary>
@@ -1385,29 +1338,6 @@ namespace OfficeIMO.Word {
             return additionalElements;
         }
 
-        /// <summary>
-        /// Gets list of watermarks in given section
-        /// </summary>
-        /// <returns></returns>
-        private List<SdtBlock> GetSdtBlockList() {
-            int targetSection = GetSectionOrdinal();
-            var body = _wordprocessingDocument?.MainDocumentPart?.Document?.Body;
-            if (body == null) {
-                return new List<SdtBlock>();
-            }
-
-            var sdtBlocks = new List<SdtBlock>();
-            foreach (var (element, section) in EnumerateBodyChildrenBySection(body, targetSection)) {
-                if (section > targetSection) {
-                    break;
-                }
-                if (section == targetSection && element is SdtBlock sdtBlock) {
-                    sdtBlocks.Add(sdtBlock);
-                }
-            }
-
-            return sdtBlocks;
-        }
 
         /// <summary>
         /// This method moves headers and footers and title page to section before it.

@@ -15,6 +15,7 @@ public partial class Word {
         const string body = "Body before textbox\r";
         string source = Path.Combine(_directoryWithFiles, $"TextboxRelative{operand}.doc");
         using (var document = WordDocument.Create()) {
+            _ = document.OpenXmlDocument;
             document.AddParagraph(body.TrimEnd('\r'));
             WordParagraph styled = document.AddParagraph("StyledTextboxMarker").SetStyle(WordParagraphStyles.Heading4);
             styled.Bold = true;
@@ -43,13 +44,15 @@ public partial class Word {
             }
         }
         using WordDocument loaded = WordDocument.Load(new MemoryStream(package.ToArray()));
+        _ = loaded.OpenXmlDocument;
         AssertTextbox(loaded);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(loaded.ToBytes()));
+        _ = reopened.OpenXmlDocument;
         AssertTextbox(reopened);
 
         void AssertTextbox(WordDocument document) {
             WordTextBox box = Assert.Single(document.TextBoxes);
-            Paragraph[] paragraphs = box.Content!.Elements<Paragraph>().ToArray();
+            Paragraph[] paragraphs = box.SdkTextBoxContent().Elements<Paragraph>().ToArray();
             Assert.Equal(2, paragraphs.Length);
             var styled = new WordParagraph(document, paragraphs[0], newRun: false);
             var normal = new WordParagraph(document, paragraphs[1], newRun: false);

@@ -372,16 +372,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the watermarks contained in the header or footer.
         /// </summary>
-        public List<WordWatermark> Watermarks {
-            get {
-                if (_header != null) {
-                    return WordSection.ConvertStdBlockToWatermark(_document, _header.ChildElements.OfType<SdtBlock>());
-                } else if (_footer != null) {
-                    return WordSection.ConvertStdBlockToWatermark(_document, _footer.ChildElements.OfType<SdtBlock>());
-                }
+        public List<WordWatermark> Watermarks => WordSection.ProjectWatermarks(_document, StoryRoot.SelectedChildren());
 
-                return new List<WordWatermark>();
-            }
-        }
     }
 }

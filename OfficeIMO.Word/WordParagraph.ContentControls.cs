@@ -34,8 +34,8 @@ namespace OfficeIMO.Word {
             ? null : new WordComboBox(_document, InlineControl);
 
         /// <summary>Gets the picture content control contained in this paragraph, if present.</summary>
-        public WordPictureControl? PictureControl => InlineControlProperties.WChild("picture").IsNone || InlineControl.SdkElement is not SdtRun run
-            ? null : new WordPictureControl(_document, _paragraph, run);
+        public WordPictureControl? PictureControl => InlineControlProperties.WChild("picture").IsNone
+            ? null : new WordPictureControl(this, InlineControl);
 
         /// <summary>Gets the repeating section contained in this paragraph, if present.</summary>
         public WordRepeatingSection? RepeatingSection => InlineControlProperties.Elements(WordXml.W15, "repeatingSection").Any()

@@ -190,6 +190,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_NestedTableAfterWrappedPicturePreservesContentAndReportsLayoutFallback() {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         WordParagraph anchorParagraph = document.AddParagraph();
         ConfigureNestedLayoutParagraph(anchorParagraph, "PICTUREANCHOR");
         using var pixels = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(4, 2));
@@ -198,7 +199,7 @@ public partial class Word {
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(120L * 12700L);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0L);
-        DW.Anchor pictureAnchor = image._Image.Anchor!;
+        DW.Anchor pictureAnchor = image.SdkDrawing().Anchor!;
         pictureAnchor.DistanceFromLeft = pictureAnchor.DistanceFromRight = 0U;
         pictureAnchor.DistanceFromTop = pictureAnchor.DistanceFromBottom = 0U;
         pictureAnchor.BehindDoc = false;

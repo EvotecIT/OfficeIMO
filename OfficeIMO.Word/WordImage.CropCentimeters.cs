@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Word;
@@ -81,7 +83,7 @@ public partial class WordImage {
     }
 
     private (double Width, double Height) GetIntrinsicCropSizeCentimeters() {
-        if (GetPicture() == null)
+        if (ImagePicture.IsNone)
             throw new InvalidOperationException("Physical cropping requires a DrawingML picture.");
         using var stream = OpenRead();
         if (!OfficeImageReader.TryIdentifyByContent(stream, FileName, out OfficeImageInfo info) ||
@@ -102,7 +104,7 @@ public partial class WordImage {
     }
 
     private long GetCroppedAxisExtent(bool horizontal, int? first, int? last) {
-        if (GetPicture() == null)
+        if (ImagePicture.IsNone)
             throw new InvalidOperationException("Physical cropping requires a DrawingML picture.");
         double currentExtent = (horizontal ? ((double?)Width?.ToEmus()) : ((double?)Height?.ToEmus())) ?? 0D;
         double previousVisible = horizontal ? VisibleCropFraction(CropLeftPercentage, CropRightPercentage) : VisibleCropFraction(CropTopPercentage, CropBottomPercentage);
@@ -122,13 +124,18 @@ public partial class WordImage {
         long height = GetCroppedAxisExtent(horizontal: false, top, bottom);
         // Resolve all geometry before changing the XML, including unsupported or malformed anchors.
         var position = GetPhysicalCropAnchorPosition(left, top, right, bottom, width, height);
-        var inner = GetPicture()?.ShapeProperties?.Transform2D?.Extents;
+        OfficeXmlNode inner = ImageTransform.Child(WordXml.A, "ext");
         CropLeftPercentage = left; CropRightPercentage = right; CropTopPercentage = top; CropBottomPercentage = bottom;
-        WordDrawingLayoutReader.SetExtent(_Image, width, height);
-        if (inner != null) {
-            inner.Cx = width;
-            inner.Cy = height;
+        OfficeXmlNode frame = ImageFrame;
+        SetExtent(frame.Child(WordXml.Wp, "extent"), width, height);
+        if (frame.Is(WordXml.Wp, "anchor")) {
+            foreach (string name in new[] { "sizeRelH", "sizeRelV" }) {
+                OfficeXmlNode relative = frame.Elements(WordXml.Wp14, name).FirstOrDefault();
+                if (!relative.IsNone) relative.Remove();
+            }
         }
+        if (!inner.IsNone) SetExtent(inner, width, height);
+        MarkImageChanged();
         ApplyPhysicalCropAnchorPosition(position);
     }
 

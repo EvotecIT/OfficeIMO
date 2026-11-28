@@ -152,6 +152,10 @@ namespace OfficeIMO.Word {
         }
 
         internal void RefreshParent() {
+            if (OwnedModel != null && FindTextBox(_document, ParagraphNode) is { } textBox) {
+                Parent = textBox;
+                return;
+            }
             if (TryResolveOwnedBodyParent(out WordSection? section)) {
                 Parent = section;
                 return;

@@ -25,14 +25,27 @@ namespace OfficeIMO.Word {
                 .Where(IsDrawingIdentifier).ToArray();
             if (drawings.Length == 0) return;
 
+            uint next = ReserveOwned(model, (uint)drawings.Length);
+            foreach (OfficeXmlNode drawing in drawings) {
+                drawing.SetAttribute("id", OfficeXmlViewValues.Format(next++));
+            }
+        }
+
+        private static uint ReserveOwned(WordPackageModel model, uint count) {
+            if (count == 0U) throw new ArgumentOutOfRangeException(nameof(count));
             OwnedReservation reservation = OwnedReservations.GetValue(model, Seed);
             lock (reservation) {
-                if (reservation.Largest > uint.MaxValue - (uint)drawings.Length)
+                if (reservation.Largest > uint.MaxValue - count)
                     throw new InvalidOperationException("The document has exhausted the available DrawingML identifier range.");
-                foreach (OfficeXmlNode drawing in drawings) {
-                    drawing.SetAttribute("id", OfficeXmlViewValues.Format(++reservation.Largest));
-                }
+                uint first = reservation.Largest + 1U;
+                reservation.Largest += count;
+                return first;
             }
+        }
+
+        internal static void Reassign(WordDocument document, OfficeXmlNode root) {
+            if (document._ownedModel is { } model) ReassignOwned(model, root);
+            else if (root.SdkElement is OpenXmlElement element) Reassign(document, element);
         }
 
         private static OwnedReservation Seed(WordPackageModel model) {
@@ -63,7 +76,7 @@ namespace OfficeIMO.Word {
 
         internal static uint Reserve(WordDocument document, uint count = 1U) {
             ArgumentNullException.ThrowIfNull(document);
-            return Reserve(document._wordprocessingDocument, count);
+            return document._ownedModel is { } model ? ReserveOwned(model, count) : Reserve(document._wordprocessingDocument, count);
         }
 
         internal static uint Reserve(WordprocessingDocument document, uint count = 1U) {

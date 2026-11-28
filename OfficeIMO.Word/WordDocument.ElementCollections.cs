@@ -206,7 +206,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsImages {
             get {
-                return EnumerateBodyParagraphs().Where(p => p.IsImage).ToList();
+                return WordInlineCollections.BodyRuns(this).Where(p => p.IsImage).ToList();
             }
         }
 

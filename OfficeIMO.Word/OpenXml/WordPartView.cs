@@ -65,6 +65,26 @@ internal sealed partial class WordPackageView {
         return new WordPackageView(document, null, SdkPackageOf(document));
     }
 
+    /// <summary>Looks up the owning story by its root element, without changing how the package is held.</summary>
+    internal static WordPartView? PartContaining(WordDocument document, OfficeXmlNode paragraph) {
+        WordPackageView package = For(document);
+        WordPartView? main = package.Main;
+        if (main == null) return null;
+        OfficeXmlNode root = paragraph;
+        while (!root.Parent.IsNone) root = root.Parent;
+        if (package.IsSdk && root != main.Root && root.Is(WordXml.W, "p"))
+            return package.SdkPart(WordPartOwnership.ResolveOwner(document, root));
+        string? relationshipType = root.NamespaceId == WordXml.W ? root.LocalName switch {
+            "hdr" => HeaderRelationshipType,
+            "ftr" => FooterRelationshipType,
+            "footnotes" => FootnotesRelationshipType,
+            "endnotes" => EndnotesRelationshipType,
+            "comments" => CommentsRelationshipType,
+            _ => null
+        } : null;
+        return relationshipType == null ? main : main.Parts(relationshipType).FirstOrDefault(part => part.Root == root);
+    }
+
     /// <summary>An SDK package read on its own, for engine code that holds only the SDK package.</summary>
     internal static WordPackageView ForSdkPackage(object sdkDocument) => new(null, null, sdkDocument);
 
@@ -113,7 +133,7 @@ internal sealed partial class WordPackageView {
 }
 
 /// <summary>One part of a <see cref="WordPackageView"/>: its root element, relationships and content.</summary>
-internal sealed class WordPartView {
+internal sealed partial class WordPartView {
     private OfficeXmlNode _root;
     private bool _rootRead;
     private List<WordPartRelationship>? _relationships;
@@ -328,7 +348,10 @@ internal sealed class WordPartView {
 
     internal string AddImagePart(string contentType, Stream content) => Added(WordPackageView.SdkAddImagePart(RequireSdkPart(), contentType, content));
 
-    internal string AddExternalRelationship(string type, string uri) => Added(WordPackageView.SdkAddExternalRelationship(RequireSdkPart(), type, uri));
+    internal string AddExternalRelationship(string type, string uri) => Added(SdkPart == null
+        ? Package.OwnedPackage.AddRelationship(PartName, type, uri, external: true,
+            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16))
+        : WordPackageView.SdkAddExternalRelationship(SdkPart, type, uri));
 
     internal string AddHyperlinkRelationship(string uri, bool isExternal) => Added(SdkPart == null
         ? Package.OwnedPackage.AddRelationship(PartName, WordPackageView.HyperlinkRelationshipType, uri, isExternal,

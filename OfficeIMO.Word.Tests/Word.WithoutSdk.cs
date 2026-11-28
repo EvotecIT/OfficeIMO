@@ -22,6 +22,35 @@ public sealed class WordWithoutSdkTests {
     private static bool _lastRunStayedOwned;
 
     [Fact]
+    public void InlineMediaSkipsExtensionListsAndLeavesTheTerminalListLast() {
+        byte[] source = CreatePackage(BodyXml("""
+            <w:p xmlns:v="urn:schemas-microsoft-com:vml" xmlns:ex="urn:officeimo:extension"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="ex">
+              <w:r><w:t>Before shapes</w:t>
+                <mc:AlternateContent>
+                  <mc:Choice Requires="ex"><w:pict><v:rect id="inactive"/></w:pict></mc:Choice>
+                  <mc:Fallback><w:pict><v:rect id="visible"/></w:pict></mc:Fallback>
+                </mc:AlternateContent>
+                <ex:extLst><w:pict><v:rect id="opaque"/></w:pict></ex:extLst>
+              </w:r>
+            </w:p>
+            """));
+        using WordDocument document = WordDocument.Load(new MemoryStream(source));
+        Assert.Single(document.Shapes);
+        document.Paragraphs[0].AddShape(OfficeLength.Points(50), OfficeLength.Points(30));
+        Assert.Equal(2, document.Shapes.Count);
+        byte[] saved = document.ToBytes();
+        Assert.True(document.IsSdkDeferred);
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+
+        XNamespace extension = "urn:officeimo:extension";
+        XElement before = Assert.Single(ReadPart(source, "word/document.xml").Descendants(Wn + "r"));
+        XElement after = Assert.Single(ReadPart(saved, "word/document.xml").Descendants(Wn + "r"));
+        Assert.True(XNode.DeepEquals(before.Element(extension + "extLst"), after.Elements().Last()));
+        Assert.True(XNode.DeepEquals(before.Element(Mc + "AlternateContent"), after.Element(Mc + "AlternateContent")));
+    }
+
+    [Fact]
     public void InlineControlsSkipExtensionListsAndInactiveCompatibilityBranches() {
         byte[] source = CreatePackage(BodyXml("""
             <w:p xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"

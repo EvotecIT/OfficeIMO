@@ -71,36 +71,8 @@ public partial class WordList : WordElement {
         if (_document._ownedModel is not { } model) return _document.UseBuiltInStyle(name);
         if (_document.TryUseBuiltInStyleWithoutSdk(model, name) is { } existing) return existing;
 
-        string? path = WordOwnedSave.RelatedParts(model, WordPackageView.StylesRelationshipType).FirstOrDefault();
-        OfficeXmlTree styles;
-        if (path == null) {
-            const string contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml";
-            path = "/word/styles.xml";
-            for (int suffix = 2; model.Package.PartExists(path); suffix++)
-                path = "/word/styles" + suffix.ToString(CultureInfo.InvariantCulture) + ".xml";
-            styles = model.Package.CreateXmlPart(path, contentType, WList, "styles");
-            model.Package.AddRelationship(model.MainPartName, WordPackageView.StylesRelationshipType, path,
-                id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
-        } else {
-            styles = model.Package.GetXml(path);
-        }
-
-        // List Paragraph uses Normal from the standard style library. Add only the definitions the list uses.
-        OfficeXmlNode root = new OfficeXmlNode(styles, styles.Root);
-        EnsureListStyle(root, name);
-        EnsureListStyle(root, "Normal");
-        model.InvalidateOwnedStyles();
-        model.MarkChanged();
+        WordInlineStyles.Ensure(_document, name);
         return name;
-    }
-
-    private static void EnsureListStyle(OfficeXmlNode root, string id) {
-        if (root.WElements("style").Any(style => style.WAttr("styleId") == id)) return;
-        byte[] markup = WordEmbeddedMarkup.GetDefaultStyleMarkup(id);
-        OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
-        OfficeXmlNode style = new OfficeXmlNode(tree, tree.Root);
-        style.RemoveAttribute(WList, "default");
-        WordParagraph.InsertBeforeTerminalExtension(root, style);
     }
 
     private static void InitializeNumberingCompatibility(OfficeXmlNode numbering) {

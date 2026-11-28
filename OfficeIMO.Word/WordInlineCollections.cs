@@ -8,6 +8,22 @@ internal static class WordInlineCollections {
     internal static OfficeXmlNode Body(WordDocument document) =>
         WordPackageView.For(document).Main?.RootNamed(WordXml.W, "document").WChild("body") ?? default;
 
+    internal static IEnumerable<WordParagraph> BodyRuns(WordDocument document) {
+        OfficeXmlNode body = Body(document);
+        foreach (WordParagraph run in Runs(document, body.WElements("p"))) {
+            yield return run;
+        }
+        foreach (OfficeXmlNode table in WordFieldInventory.EnumerateFieldContent(body).Where(node => node.Is(WordXml.W, "tbl"))) {
+            // Direct body tables and their nested tables are listed after top-level body paragraphs.
+            OfficeXmlNode top = table;
+            while (top.Parent != body && !top.Parent.IsNone) top = top.Parent;
+            if (!top.Is(WordXml.W, "tbl")) continue;
+            foreach (WordParagraph run in Runs(document, TableCells(table, includeNestedTables: false).SelectMany(cell => cell.WElements("p")))) {
+                yield return run;
+            }
+        }
+    }
+
     internal static IEnumerable<OfficeXmlNode> SectionBlocks(WordSection section, WordDocument document) {
         List<WordSection> sections = document.Sections;
         int ordinal = sections.IndexOf(section);

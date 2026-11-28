@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
             string filePath = System.IO.Path.Combine(_directoryWithFiles, "ShapeGroup.DocumentScopedIds.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordShape existing = WordShape.AddDrawingShape(document.AddParagraph(), WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(20));
-                existing._drawing!.Inline!.DocProperties!.Id = 100U;
+                existing.SdkShapeDrawing().Inline!.DocProperties!.Id = 100U;
                 document.Save();
             }
 

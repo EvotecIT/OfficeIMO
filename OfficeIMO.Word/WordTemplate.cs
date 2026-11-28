@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using System.Collections;
@@ -300,7 +301,7 @@ namespace OfficeIMO.Word {
             var wrapper = new WordParagraph(document, paragraph, imageRun);
             using (var stream = new MemoryStream(image.GetContentUnsafe(), writable: false)) {
                 var wordImage = new WordImage(document, wrapper, stream, image.FileName, image.Width?.ToPixels(), image.Height?.ToPixels(), description: image.AltText);
-                imageRun.Append(wordImage._Image);
+                OfficeXmlNode.FromSdk(imageRun).Append(wordImage.ImageDrawingNode);
             }
             anchor.InsertAfterSelf(imageRun);
             if (suffixRun != null) imageRun.InsertAfterSelf(suffixRun);

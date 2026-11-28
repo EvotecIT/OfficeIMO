@@ -32,14 +32,10 @@ namespace OfficeIMO.Tests {
             var paraImage = paragraph.Image;
             Assert.NotNull(paraImage);
             int offset = 914400;
-            paraImage!.horizontalPosition = new HorizontalPosition() {
-                RelativeFrom = HorizontalRelativePositionValues.Page,
-                PositionOffset = new PositionOffset { Text = offset.ToString() }
-            };
-            paraImage.verticalPosition = new VerticalPosition() {
-                RelativeFrom = VerticalRelativePositionValues.Page,
-                PositionOffset = new PositionOffset { Text = offset.ToString() }
-            };
+            paraImage!.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
+            paraImage.HorizontalPositionOffset = OfficeLength.Emus(offset);
+            paraImage.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
+            paraImage.VerticalPositionOffset = OfficeLength.Emus(offset);
 
             var image = document.Images.FirstOrDefault();
             Assert.NotNull(image);

@@ -41,8 +41,9 @@ public partial class Word {
     [InlineData("warp")]
     public void SaveAsPdf_UnsupportedRunningTextBoxBodyLayoutRetainsWarnedContent(string layout) {
         using WordDocument document = CreateCompactRunningTextBoxPaintControl();
+        _ = document.OpenXmlDocument;
         WordTextBox box = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single();
-        Wps.TextBodyProperties body = box.Anchor!.Descendants<Wps.TextBodyProperties>().Single();
+        Wps.TextBodyProperties body = box.SdkTextBoxAnchor().Descendants<Wps.TextBodyProperties>().Single();
         // This run fits the full frame but exceeds one of two equal-width columns.
         // The fixed canvas would otherwise retain a single full-width line.
         WordParagraph paragraph = box.Paragraphs.Single();
@@ -77,9 +78,10 @@ public partial class Word {
 
     private static WordDocument CreateCompactRunningTextBoxPaintControl() {
         WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
+        _ = document.OpenXmlDocument;
         // Keep the 51.84pt frame and its ordinary 2pt outline above the body.
         // Unsupported paint, rather than the body-overlap guard, must decide admission.
-        var anchor = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().Anchor!;
+        var anchor = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().SdkTextBoxAnchor();
         anchor.Elements<W14.RelativeHeight>().Single().PercentageHeight!.Text = "8000";
         Wps.TextBodyProperties body = anchor.Descendants<Wps.TextBodyProperties>().Single();
         body.ColumnCount = 1;
@@ -100,7 +102,7 @@ public partial class Word {
     }
 
     private static void ConfigureRunningTextBoxPaint(WordDocument document, string paint) {
-        Wps.ShapeProperties shape = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().Anchor!
+        Wps.ShapeProperties shape = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().SdkTextBoxAnchor()
             .Descendants<Wps.ShapeProperties>().Single();
         Wps.ShapeStyle? style = shape.Parent!.GetFirstChild<Wps.ShapeStyle>();
         if (paint.StartsWith("theme", StringComparison.Ordinal) && style == null) {
