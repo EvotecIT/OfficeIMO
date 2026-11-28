@@ -90,7 +90,7 @@ namespace OfficeIMO.Excel {
 
                 if (_deferredWorkbook != null) {
                     // A reader waits for a save to publish or restore the records it temporarily takes from the workbook.
-                    return WithDeferredOpenGate(SnapshotIncludingRecordedCells);
+                    return WithDeferredOpenGate(() => SnapshotIncludingRecordedCells());
                 }
                 if (_packageDirty) return null;
                 return _unchangedPackageBytes
@@ -98,20 +98,20 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private byte[]? SnapshotIncludingRecordedCells() {
+        private byte[]? SnapshotIncludingRecordedCells(long? maximumBytes = null) {
             if (_deferredWorkbook == null) return null;
 
             (ExcelSheet Sheet, ExcelDeferredCellStore Store)[] records;
             long version;
             lock (_deferredEditsGate) {
-                if (_deferredEditedSheets.Count == 0) return _deferredPackageBytes;
+                if (_deferredEditedSheets.Count == 0) return GetOwnedWorkbookSnapshot(maximumBytes);
                 version = _deferredEditsVersion;
                 if (_recordedCellsSnapshot is { } cached && cached.Version == version) return cached.Bytes;
                 records = TakeDeferredEdits();
             }
             try {
                 var edits = CopyTabularEdits(records);
-                if (!TryCreateDeferredPackageBytesCore(edits, int.MaxValue, out byte[] bytes, forReading: true)) return null;
+                if (!TryCreateDeferredPackageBytesCore(edits, maximumBytes ?? int.MaxValue, out byte[] bytes, forReading: true)) return null;
                 _recordedCellsSnapshot = (version, bytes);
                 return bytes;
             } finally {

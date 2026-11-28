@@ -155,7 +155,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        public static ExcelDocumentReader Wrap(object document, ExcelReaderOptions? options = null) {
+        internal static ExcelDocumentReader Wrap(object document, ExcelReaderOptions? options = null) {
             ArgumentNullException.ThrowIfNull(document);
             return new ExcelDocumentReader(ExcelPartRef.FromSdk(document), null, options ?? new ExcelReaderOptions());
         }

@@ -29,6 +29,6 @@ namespace OfficeIMO.Excel {
 
                 ExcelApplicationProperties.SetProperty(ReadPartRoot(package, partName), name, value);
                 return true;
-            });
+            }, preserveCalculationChain: true);
     }
 }

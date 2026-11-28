@@ -200,7 +200,7 @@ public sealed partial class BrowserConversionService {
         ArgumentNullException.ThrowIfNull(document);
         int widestWorksheetColumns = 1;
         bool exceedsFullConversionBudget = false;
-        using ExcelDocumentReader reader = ExcelDocumentReader.Wrap(document.OpenXmlDocument);
+        using ExcelDocumentReader reader = document.CreateReader();
         foreach (string sheetName in reader.GetSheetNames()) {
             string usedRange = reader.GetSheet(sheetName).GetUsedRangeA1();
             if (!ExcelA1.TryParseRange(usedRange, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {

@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel {
         private byte[]? _ownedWorkbookSnapshot;
         private bool _ownedWorkbookNeedsPartPreservation;
 
-        private bool _ownedWorkbookHasCorePropertyEditsOnly;
+        private bool _ownedWorkbookRequiresCalculationChainRemoval;
 
         // A snapshot represents the owner's current edits. It is replaced when the owner changes again.
         private byte[]? _deferredPackageBytes {
@@ -64,10 +64,10 @@ namespace OfficeIMO.Excel {
             return Locking.ExecuteRead(EnsureLock(), () => read(ExcelPartRef.Workbook(this).Root));
         }
 
-        private void EditWorkbookMarkup(Func<OfficeXmlNode, bool> edit) {
+        private void EditWorkbookMarkup(Func<OfficeXmlNode, bool> edit, bool preserveCalculationChain = false) {
             Locking.ExecuteWrite(EnsureLock(), () => {
                 if (IsSdkDeferred) {
-                    TryEditOwnedPackage((package, workbookPartName) => edit(ReadPartRoot(package, workbookPartName)));
+                    TryEditOwnedPackage((package, workbookPartName) => edit(ReadPartRoot(package, workbookPartName)), preserveCalculationChain: preserveCalculationChain);
                     return;
                 }
 
@@ -84,7 +84,7 @@ namespace OfficeIMO.Excel {
         /// handles are valid only during the callback.
         /// </summary>
         internal bool TryEditOwnedPackage(Func<OfficeOpcEditablePackage, string, bool> edit,
-            bool canRewriteAsTabular = false, bool corePropertiesOnly = false) {
+            bool canRewriteAsTabular = false, bool corePropertiesOnly = false, bool preserveCalculationChain = false) {
             ArgumentNullException.ThrowIfNull(edit);
             return Locking.ExecuteWrite(EnsureLock(), () => WithDeferredOpenGate(() => {
                 ThrowIfDisposed();
@@ -99,7 +99,7 @@ namespace OfficeIMO.Excel {
                 _recordedCellsSnapshot = null;
                 _deferredPackageWrittenHere = true;
                 _ownedWorkbookNeedsPartPreservation |= !canRewriteAsTabular;
-                _ownedWorkbookHasCorePropertyEditsOnly = corePropertiesOnly && (!_packageDirty || _ownedWorkbookHasCorePropertyEditsOnly);
+                _ownedWorkbookRequiresCalculationChainRemoval |= !corePropertiesOnly && !preserveCalculationChain;
                 _packagePropertiesDirty |= corePropertiesOnly;
                 _deferredHasCellMetadata = null;
                 _xmlFormulaWorkbook = null;

@@ -50,32 +50,19 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
             }
-            string? modelReason = null;
             lock (_deferredEditsGate) {
-                // The package may have opened since the checks above; the change then goes through the model.
+                // The package may have opened since the relationship checks.
                 if (_deferredWorkbook == null || !ReferenceEquals(sheet.DeferredEntry, entry)) return false;
                 ExcelDeferredCellStore? store = entry.Cells;
-                if (entry.IsNewSheet) {
-                    // A new workbook stays off the model while it holds plain values on one sheet, written row by row,
-                    // which the tabular writer saves. Anything else (a style, a second sheet, an earlier cell) goes to
-                    // the model and its cell buffer, which write those workbooks faster than recording them does.
-                    if (edit.Kind == ExcelDeferredCellKind.Style) modelReason = "Style on a new workbook's sheet";
-                    else if (store == null && _deferredEditedSheets.Count > 0) modelReason = "Values on a second sheet of a new workbook";
-                    else if (store != null && !store.TakesTabular(edit)) modelReason = "Value out of row order on a new workbook's sheet";
+                if (store == null) {
+                    // A workbook with one new sheet is eligible for the compact row writer. Other edits use
+                    // the same recorded-cell merge that updates existing worksheet parts.
+                    bool tabular = entry.IsNewSheet && _deferredEditedSheets.Count == 0 && edit.Kind != ExcelDeferredCellKind.Style;
+                    entry.Cells = store = new ExcelDeferredCellStore(tabular);
+                    _deferredEditedSheets.Add(sheet);
                 }
-                if (modelReason == null) {
-                    if (store == null) {
-                        entry.Cells = store = new ExcelDeferredCellStore(tabular: entry.IsNewSheet);
-                        _deferredEditedSheets.Add(sheet);
-                    }
-                    store.Add(edit);
-                    _deferredEditsVersion++;
-                }
-            }
-            if (modelReason != null) {
-                // Opened outside the gate, after the document lock, as every opener takes them.
-                OpenDeferredSdk(modelReason);
-                return false;
+                store.Add(edit);
+                _deferredEditsVersion++;
             }
             if (!_packageDirty) MarkPackageDirty();
             MarkFormulaInputMutation();
@@ -420,7 +407,7 @@ namespace OfficeIMO.Excel {
             if (keepEditablePackage) Volatile.Write(ref _ownedWorkbookSnapshot, bytes);
             else _deferredPackageBytes = bytes;
             _deferredPackageWrittenHere = true;
-            _ownedWorkbookHasCorePropertyEditsOnly = false;
+            _ownedWorkbookRequiresCalculationChainRemoval = false;
             _recordedCellsSnapshot = null;
             foreach (ExcelDeferredSheet entry in _deferredWorkbook?.Sheets ?? new List<ExcelDeferredSheet>()) {
                 entry.TableHeadersRead = false;
@@ -517,7 +504,7 @@ namespace OfficeIMO.Excel {
                     editable.ReplacePart(entry.PartName, merged, mergedLength, pooled: true);
                 }
 
-                if (!forReading && (!_ownedWorkbookHasCorePropertyEditsOnly || edits.Length != 0 || updatedContentType != null)) {
+                if (!forReading && (_ownedWorkbookRequiresCalculationChainRemoval || edits.Length != 0 || updatedContentType != null)) {
                     RemoveCalculationChain(editable, workbook.WorkbookPartName);
                 }
                 if (!sharedStrings.TryWrite(editable, workbook.WorkbookPartName)) return Decline("the shared strings part cannot take new items");

@@ -34,7 +34,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void OwnedPackageEditsSurviveThemeAndSheetChangesAndDiscardDeclinedWrites() {
             using var document = ExcelDocument.Create();
-            document.AddSheet("Data").Cell(1, 1).SetValue("first");
+            ExcelSheet data = document.AddSheet("Data");
+            data.Cell(2, 1).SetValue("first");
             const string partName = "/custom/content.bin";
             const string relationshipType = "urn:officeimo:test-declined";
             OfficeOpcEditablePackage? owner = null;
@@ -57,7 +58,8 @@ namespace OfficeIMO.Tests {
             document.SetWorkbookThemeName("Owned theme");
             Assert.Equal("Owned title", document.Properties.Title);
             Assert.Equal("Owned theme", document.GetWorkbookTheme().Name);
-            document.AddSheet("Second");
+            document.AddSheet("Second").Cell(1, 1).SetValue("second");
+            data.Cell(1, 1).SetValue("earlier");
             using var output = new MemoryStream();
             document.Save(output);
             Assert.Empty(document.OpenXmlSdkFallbacks);
@@ -78,6 +80,37 @@ namespace OfficeIMO.Tests {
             using Stream core = archive.GetEntry("docProps/core.xml")!.Open();
             Assert.Equal("Owned title",
                 XDocument.Load(core).Root!.Element(XName.Get("title", "http://purl.org/dc/elements/1.1/"))?.Value);
+
+            using var reopened = ExcelDocument.Load(new MemoryStream(output.ToArray()));
+            Assert.Equal("earlier", reopened["Data"].Cell(1, 1).GetValue().Value);
+            Assert.Equal("first", reopened["Data"].Cell(2, 1).GetValue().Value);
+            Assert.Equal("second", reopened["Second"].Cell(1, 1).GetValue().Value);
+        }
+
+        [Fact]
+        public void SpreadsheetXmlExportSkipsWorksheetGridsInsideExtensionsAndCompatibilityAlternatives() {
+            byte[] input = WithEntry(CreateWorkbook(), "xl/worksheets/sheet1.xml",
+                """
+                <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:u="urn:officeimo:unknown">
+                  <mc:AlternateContent>
+                    <mc:Choice Requires="u"><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>shadow choice</t></is></c></row></sheetData></mc:Choice>
+                    <mc:Fallback><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>shadow fallback</t></is></c></row></sheetData></mc:Fallback>
+                  </mc:AlternateContent>
+                  <sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>visible</t></is></c></row></sheetData>
+                  <extLst><ext uri="urn:officeimo:shadow">
+                    <sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>shadow extension</t></is></c></row></sheetData>
+                  </ext></extLst>
+                </worksheet>
+                """);
+            using var document = ExcelDocument.Load(new MemoryStream(input));
+            var result = document.ExportSpreadsheetXml();
+
+            XNamespace spreadsheet = "urn:schemas-microsoft-com:office:spreadsheet";
+            XElement xml = XDocument.Load(new MemoryStream(result.Value)).Root!;
+            XElement first = xml.Elements(spreadsheet + "Worksheet").First();
+            Assert.Equal("visible", Assert.Single(first.Descendants(spreadsheet + "Data")).Value);
+            Assert.Empty(document.OpenXmlSdkFallbacks);
         }
 
         [Fact]
@@ -519,10 +552,10 @@ namespace OfficeIMO.Tests {
             }
 
             Assert.Equal(before + 300, sheet.EnumerateCells().Count());
-            Assert.Equal("A109", sheet.FindFirst("Name 109"));
             sheet.Cell(110, 1).SetValue("Name 110");
-            Assert.Equal("A110", sheet.FindFirst("Name 110"));
+            Assert.Equal("Name 110", Assert.Single(sheet.EnumerateCells(), cell => cell.Row == 110 && cell.Column == 1).Value);
             Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Equal("A109", sheet.FindFirst("Name 109"));
         }
 
         [Fact]

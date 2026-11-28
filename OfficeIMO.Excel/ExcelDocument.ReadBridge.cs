@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel {
         /// Creates a reader over the live data of this workbook.
         /// Caller should dispose the reader after use; it will not close this document.
         /// </summary>
-        internal ExcelDocumentReader CreateReader(ExcelReaderOptions? options = null) {
+        public ExcelDocumentReader CreateReader(ExcelReaderOptions? options = null) {
             ExcelReaderOptions resolved = options ?? new ExcelReaderOptions();
             if (IsSdkDeferred && resolved.CellValueConverter == null && AcquireReadSnapshot() is { } snapshot) {
                 return ExcelDocumentReader.Wrap(snapshot, resolved, readOnlySnapshot: FileOpenAccess == FileAccess.Read);

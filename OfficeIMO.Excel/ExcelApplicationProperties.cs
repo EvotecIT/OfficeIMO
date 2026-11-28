@@ -26,7 +26,10 @@ namespace OfficeIMO.Excel {
 
         private void Set(string name, string value) {
             string text = System.Xml.XmlConvert.VerifyXmlChars(value ?? string.Empty);
-            if (_document.TrySetOwnedApplicationProperty(name, text)) return;
+            if (_document.SourceFormat == ExcelFileFormat.Xlsx && _document.TrySetOwnedApplicationProperty(name, text)) {
+                _document.MarkApplicationPropertiesDirty();
+                return;
+            }
 
             SpreadsheetDocument document = _document._spreadSheetDocument;
             ExtendedFilePropertiesPart part = document.ExtendedFilePropertiesPart ?? document.AddExtendedFilePropertiesPart();

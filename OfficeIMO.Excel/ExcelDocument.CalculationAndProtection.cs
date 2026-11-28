@@ -261,7 +261,7 @@ namespace OfficeIMO.Excel {
                 protection.SetBooleanAttribute("lockWindows", opts.ProtectWindows);
                 protection.SetAttribute("workbookPassword", hash);
                 return true;
-            });
+            }, preserveCalculationChain: true);
         }
 
         /// <summary>
@@ -291,7 +291,7 @@ namespace OfficeIMO.Excel {
                     protection.Remove();
                 }
                 return true;
-            });
+            }, preserveCalculationChain: true);
         }
 
         /// <summary>
@@ -370,7 +370,7 @@ namespace OfficeIMO.Excel {
             properties.SetBooleanAttribute("forceFullCalc", true);
             properties.SetBooleanAttribute("fullCalcOnLoad", true);
             return true;
-        });
+        }, preserveCalculationChain: true);
 
         internal void ApplyCalculationPolicyBeforeSave(ExcelSaveOptions? options) {
             if (ShouldEvaluateFormulasBeforeSave(options)) {

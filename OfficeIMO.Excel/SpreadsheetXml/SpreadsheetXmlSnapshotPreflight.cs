@@ -3,7 +3,7 @@ using System.Xml;
 
 namespace OfficeIMO.Excel.SpreadsheetXml;
 
-/// <summary>Checks expanded package XML before the Open XML SDK can materialize a part.</summary>
+/// <summary>Checks expanded package XML before the exporter materializes the workbook.</summary>
 internal static class SpreadsheetXmlSnapshotPreflight {
     internal static void Validate(byte[] snapshot, ExcelSpreadsheetXmlOptions options, long sourceMaxCharactersInPart) {
         long maximumExpandedBytes = options.MaxOutputBytes;

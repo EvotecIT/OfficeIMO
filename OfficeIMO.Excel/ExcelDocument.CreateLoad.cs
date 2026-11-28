@@ -236,18 +236,20 @@ namespace OfficeIMO.Excel {
 
             try {
                 byte[] unchangedPackageBytes;
-                if (!shouldRetainPackageStream && Utilities.ExcelPackageUtilities.TryNormalizeContentTypes(
-                        bytes, effectiveOpenSettings.MaxCharactersInPart, out byte[] normalizedBytes, out _)) {
-                    ExcelDeferredWorkbook? deferred = options.PersistenceMode == DocumentPersistenceMode.Explicit
-                        && !OfficeCompatibilitySourceCarrier.ContainsPackageCarrier(bytes)
-                        && IsPlainOpenSettings(effectiveOpenSettings)
-                        ? TryReadDeferredWorkbook(normalizedBytes)
-                        : null;
-                    if (deferred != null) {
-                        ExcelDocument deferredDocument = CreateDeferredDocument(deferred, normalizedBytes, effectiveOpenSettings, readOnly,
-                            filePath, associatedStream, leaveOriginalStreamOpen, options.PersistenceMode);
-                        return captureSourcePackageSecurity ? WithSourcePackageInspection(deferredDocument, bytes, options) : deferredDocument;
-                    }
+                bool contentTypesNormalized = Utilities.ExcelPackageUtilities.TryNormalizeContentTypes(
+                    bytes, effectiveOpenSettings.MaxCharactersInPart, out byte[] normalizedBytes, out _);
+                bool hasCompatibilityCarrier = OfficeCompatibilitySourceCarrier.ContainsPackageCarrier(bytes);
+                ExcelDeferredWorkbook? deferred = contentTypesNormalized && !hasCompatibilityCarrier && IsPlainOpenSettings(effectiveOpenSettings)
+                    ? TryReadDeferredWorkbook(normalizedBytes)
+                    : null;
+                if (deferred != null) {
+                    ExcelDocument deferredDocument = CreateDeferredDocument(deferred, normalizedBytes, effectiveOpenSettings, readOnly,
+                        filePath, associatedStream, leaveOriginalStreamOpen, options.PersistenceMode);
+                    deferredDocument._copyPackageToSourceOnDispose = shouldCopyBack;
+                    deferredDocument._copyPackageToFilePathOnDispose = shouldCopyBackToFilePath;
+                    return captureSourcePackageSecurity ? WithSourcePackageInspection(deferredDocument, bytes, options) : deferredDocument;
+                }
+                if (!shouldRetainPackageStream && contentTypesNormalized) {
                     normalizedStream = OfficePackageLoadSource.CreatePackageStream(normalizedBytes, DocumentAccessMode.ReadWrite);
                     unchangedPackageBytes = normalizedBytes;
                 } else {
@@ -292,7 +294,7 @@ namespace OfficeIMO.Excel {
                 // The streaming readers apply neither setting, so those loads stay on the SDK route.
                 document._readSnapshotAllowed = effectiveOpenSettings.MaxCharactersInPart == 0
                     && effectiveOpenSettings.MarkupCompatibilityProcessSettings.ProcessMode == MarkupCompatibilityProcessMode.NoProcess;
-                document._openXmlOriginalPackageBytes = OfficeCompatibilitySourceCarrier.ContainsPackageCarrier(bytes)
+                document._openXmlOriginalPackageBytes = hasCompatibilityCarrier
                     ? (byte[])bytes.Clone()
                     : null;
                 return captureSourcePackageSecurity ? WithSourcePackageInspection(document, bytes, options) : document;
