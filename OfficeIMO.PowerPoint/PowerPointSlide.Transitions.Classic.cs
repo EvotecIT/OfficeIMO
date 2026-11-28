@@ -2,7 +2,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
-        private static PowerPointSlideTransition? GetClassicTransition(OfficeXmlNode transition) {
+        private static PowerPointSlideTransition? ReadClassicTransition(OfficeXmlNode transition) {
             OfficeXmlNode fade = transition.Child(TransitionPresentationNamespace, "fade");
             if (fade.Exists) {
                 return fade.BooleanAttribute("thruBlk") == true

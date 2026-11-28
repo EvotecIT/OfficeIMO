@@ -112,7 +112,7 @@ namespace OfficeIMO.PowerPoint {
             string[] removedIds = GetTransitionSoundRelationshipIds();
             foreach (OfficeXmlNode transition in GetTransitionNodes(root).ToList()) {
                 transition.RemoveChildren(TransitionPresentationNamespace, "sndAc");
-                if (transition == direct && transition.ChildNodes().Count == 0 && !transition.HasAttributes) {
+                if (transition == direct && !HasTransitionChildren(transition) && !transition.HasAttributes) {
                     transition.Remove();
                 }
                 part.MarkEdited();
@@ -152,8 +152,7 @@ namespace OfficeIMO.PowerPoint {
                 .Where(id => !string.IsNullOrEmpty(id)).Cast<string>().Distinct(StringComparer.Ordinal).ToArray();
 
         private string AddSlideSound(PowerPointPartRef part, Stream audio, string contentType, string extension) =>
-            !part.IsSdk && audio is { CanRead: true, CanSeek: true } && audio.Length <= PowerPointMedia.MaximumOwnedPayloadBytes &&
-            part.Document is { } document
+            !part.IsSdk && part.Document is { } document
                 && document.TryAddPackageTransitionSound(part.Name, audio, contentType, extension, out string packageId)
                     ? packageId : PowerPointEmbeddedSound.Add(SlidePart, audio, contentType, extension);
 
@@ -168,6 +167,19 @@ namespace OfficeIMO.PowerPoint {
             relationship = default;
             return id != null && part.TryGetRelationship(id, out relationship) && !relationship.IsExternal &&
                 OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type) == TransitionAudioRelationship;
+        }
+
+        private static bool HasTransitionChildren(OfficeXmlNode transition) {
+            if (transition.Tree is not { } tree) return transition.ChildNodes().Count != 0;
+
+            // The owned tree retains the indentation that the SDK omits.
+            for (int child = tree.FirstChildOf(transition.Node); child != OfficeXmlTree.NoNode; child = tree.NextSiblingOf(child)) {
+                if (tree.KindOf(child) != OfficeXmlTreeNodeKind.Text || tree.IsCData(child)) return true;
+                foreach (char character in tree.GetText(child)) {
+                    if (character is not (' ' or '\t' or '\r' or '\n')) return true;
+                }
+            }
+            return false;
         }
 
         private static OfficeXmlNode ReplaceSoundAction(OfficeXmlNode transition) {

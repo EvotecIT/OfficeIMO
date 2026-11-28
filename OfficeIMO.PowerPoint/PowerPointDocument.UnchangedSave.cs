@@ -59,7 +59,7 @@ namespace OfficeIMO.PowerPoint {
                 PackageSaveProjection? projection = null;
                 if (projectOutput && !TryPlanPackageSaveProjection(editable, values.MainPart, keepsSubtype ? null : destinationContentType,
                     stripVba, out projection)) return false;
-                if (!TryGetSavePropertyRoots(editable, values.CorePart, values.ApplicationPart, validateSubtype,
+                if (!TryGetSavePropertyRoots(editable, values.CorePart, values.ApplicationPart,
                     out OfficeXmlNode core, out OfficeXmlNode application)) return false;
 
                 EnsureApplicationProperty(application, "TotalTime", "0");
@@ -100,7 +100,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static bool TryGetSavePropertyRoots(OfficeOpcEditablePackage package, string? corePart, string? applicationPart,
-            bool validateCore, out OfficeXmlNode core, out OfficeXmlNode application) {
+            out OfficeXmlNode core, out OfficeXmlNode application) {
             core = default;
             application = default;
             if (applicationPart != null) {
@@ -114,10 +114,7 @@ namespace OfficeIMO.PowerPoint {
             if (corePart != null) {
                 OfficeXmlTree tree = package.GetXml(corePart);
                 core = new OfficeXmlNode(tree, tree.Root);
-                if (!core.Is(OfficeXmlNamespaces.CoreProperties, "coreProperties") ||
-                    ((validateCore || core.Child(OfficeXmlNamespaces.DublinCoreTerms, "modified").IsNone) && !IsValidCoreProperties(core))) {
-                    return false;
-                }
+                if (!IsValidCoreProperties(core)) return false;
             }
 
             if (application.IsNone) application = CreateApplicationPropertiesPart(package);
