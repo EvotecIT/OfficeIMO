@@ -186,6 +186,22 @@ public class PowerPointUnchangedSaveTests {
     }
 
     [Fact]
+    public void AnExistingModifiedDateDoesNotBypassCoreDateValidation() {
+        byte[] source = Rewrite(CreateDeckWithStaleProperties(), CorePart, xml => {
+            XElement root = XElement.Parse(xml);
+            Assert.NotNull(root.Element(DublinCoreTerms + "modified"));
+            root.SetElementValue(DublinCoreTerms + "created", "2001-01-01T00:00:00Z");
+            root.Element(DublinCoreTerms + "created")!.RemoveAttributes();
+            return root.ToString(SaveOptions.DisableFormatting);
+        });
+        using var presentation = PowerPointDocument.Load(new MemoryStream(source));
+        Assert.False(presentation.IsSdkLoaded);
+
+        Exception baseline = Assert.ThrowsAny<Exception>(() => SaveThroughSdk(source));
+        Assert.IsType(baseline.GetType(), Record.Exception(() => presentation.ToBytes()));
+    }
+
+    [Fact]
     public void FillsMissingPropertiesWithoutReadingAnExtensionCounter() {
         byte[] source = Rewrite(CreateDeckWithStaleProperties(), ApplicationPart, xml =>
             Regex.Replace(xml, "<(\\w+:)?TotalTime>[^<]*</(\\w+:)?TotalTime>", match =>

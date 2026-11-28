@@ -24,9 +24,10 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode clone = original.Clone();
             PowerPointShape duplicate = WrapSlideShape(clone, part)
                 ?? throw new InvalidOperationException("Duplicated shape type is not supported.");
-            int position = -1;
-            foreach (OfficeXmlNode node in ShapeNodesToRenumber(clone)) {
-                ++position;
+            // Adding missing nonvisual properties must not change the reserved drawing ID range.
+            OfficeXmlNode[] nodes = ShapeNodesToRenumber(clone).ToArray();
+            for (int position = 0; position < nodes.Length; position++) {
+                OfficeXmlNode node = nodes[position];
                 OfficeXmlNode drawing = PowerPointShape.NonVisualDrawingElement(node, create: false);
                 string baseName = position == 0 ? GetDuplicateBaseName(shape) : GroupMemberBaseName(node, drawing);
                 if (drawing.IsNone) drawing = PowerPointShape.NonVisualDrawingElement(node, create: true);

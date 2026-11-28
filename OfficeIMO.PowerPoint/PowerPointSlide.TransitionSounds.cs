@@ -75,7 +75,7 @@ namespace OfficeIMO.PowerPoint {
                     OfficeXmlNode sound = start.Append(start.CreateElement(TransitionPresentationNamespace, "snd"));
                     sound.SetAttribute(OfficeXmlNamespaces.Relationships, "embed", relationshipId);
                     sound.SetAttribute("name", name);
-                    added.Add((transition, transition.Append(action)));
+                    added.Add((transition, transition.InsertBefore(action, FindTerminalPresentationExtension(transition))));
                 }
             } catch {
                 foreach (var (_, sound) in added) sound.Remove();
@@ -114,7 +114,7 @@ namespace OfficeIMO.PowerPoint {
             string[] removedIds = GetTransitionSoundRelationshipIds();
             foreach (OfficeXmlNode transition in GetTransitionNodes(root).ToList()) {
                 transition.RemoveChildren(TransitionPresentationNamespace, "sndAc");
-                if (transition == direct && transition.ChildNodes().Count == 0 && !transition.HasAttributes) {
+                if (transition == direct && !HasTransitionChildren(transition) && !transition.HasAttributes) {
                     transition.Remove();
                 }
                 part.MarkEdited();
@@ -157,9 +157,23 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type) == TransitionAudioRelationship;
         }
 
+        private static bool HasTransitionChildren(OfficeXmlNode transition) {
+            if (transition.Tree is not { } tree) return transition.ChildNodes().Count != 0;
+
+            // The owned tree retains the indentation that the SDK omits.
+            for (int child = tree.FirstChildOf(transition.Node); child != OfficeXmlTree.NoNode; child = tree.NextSiblingOf(child)) {
+                if (tree.KindOf(child) != OfficeXmlTreeNodeKind.Text || tree.IsCData(child)) return true;
+                foreach (char character in tree.GetText(child)) {
+                    if (character is not (' ' or '\t' or '\r' or '\n')) return true;
+                }
+            }
+            return false;
+        }
+
         private static OfficeXmlNode ReplaceSoundAction(OfficeXmlNode transition) {
             transition.RemoveChildren(TransitionPresentationNamespace, "sndAc");
-            return transition.Append(transition.CreateElement(TransitionPresentationNamespace, "sndAc"));
+            return transition.InsertBefore(transition.CreateElement(TransitionPresentationNamespace, "sndAc"),
+                FindTerminalPresentationExtension(transition));
         }
 
         private static IReadOnlyList<OfficeXmlNode> GetOrCreateTransitionNodes(OfficeXmlNode root) {

@@ -103,10 +103,7 @@ namespace OfficeIMO.PowerPoint {
             if (corePart != null) {
                 OfficeXmlTree tree = package.GetXml(corePart);
                 core = new OfficeXmlNode(tree, tree.Root);
-                if (!core.Is(OfficeXmlNamespaces.CoreProperties, "coreProperties") ||
-                    (core.Child(OfficeXmlNamespaces.DublinCoreTerms, "modified").IsNone && !IsValidCoreProperties(core))) {
-                    return false;
-                }
+                if (!IsValidCoreProperties(core)) return false;
             }
 
             if (application.IsNone) application = CreateApplicationPropertiesPart(package);

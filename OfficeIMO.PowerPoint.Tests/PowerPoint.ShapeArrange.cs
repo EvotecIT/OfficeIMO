@@ -177,6 +177,38 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void DuplicatingAnIncompleteGroupKeepsTheNextDrawingIdUnique() {
+            using var source = PowerPointDocument.Create();
+            PowerPointSlide original = source.AddSlide();
+            original.AddShape(OfficePresetShapeType.Rectangle);
+            original.AddShape(OfficePresetShapeType.Rectangle);
+            original.GroupShapes(original.Shapes);
+            string name = original.PartRef.Name;
+            using var input = new MemoryStream(source.ToBytes(), writable: false);
+            using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
+            XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+            XDocument markup = XDocument.Parse(Encoding.UTF8.GetString(package.ReadPartBytes(name)));
+            markup.Descendants(p + "grpSp").Single().Element(p + "nvGrpSpPr")!.Remove();
+            byte[] slideBytes = Encoding.UTF8.GetBytes(markup.ToString(SaveOptions.DisableFormatting));
+            package.ReplacePart(name, slideBytes, slideBytes.Length);
+            using var edited = new MemoryStream();
+            package.Save(edited);
+            edited.Position = 0;
+            using PowerPointDocument reopened = PowerPointDocument.Load(edited);
+            PowerPointSlide slide = Assert.Single(reopened.Slides);
+
+            var copy = Assert.IsType<PowerPointGroupShape>(slide.DuplicateShape(Assert.Single(slide.Shapes)));
+            PowerPointAutoShape next = slide.AddShape(OfficePresetShapeType.Rectangle);
+
+            Assert.DoesNotContain(slide.GetGroupChildren(copy), member => member.Id == next.Id);
+            Assert.False(reopened.IsSdkLoaded);
+            using OfficeOpcEditablePackage saved = OfficeOpcEditablePackage.Open(new MemoryStream(reopened.ToBytes(), writable: false));
+            var ids = XDocument.Parse(Encoding.UTF8.GetString(saved.ReadPartBytes(name)))
+                .Descendants(p + "cNvPr").Select(node => (string?)node.Attribute("id")).ToArray();
+            Assert.Equal(ids.Length, ids.Distinct(StringComparer.Ordinal).Count());
+        }
+
+        [Fact]
         public void DuplicateGroupKeepsMatchingShapeMarkupInsideExtensions() {
             using var source = PowerPointDocument.Create();
             PowerPointSlide slide = source.AddSlide();
