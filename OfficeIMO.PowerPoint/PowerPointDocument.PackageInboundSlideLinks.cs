@@ -14,7 +14,7 @@ namespace OfficeIMO.PowerPoint {
             out List<InboundSlideLinkEdit> edits, out Dictionary<string, string> excluded) {
             edits = new List<InboundSlideLinkEdit>();
             excluded = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
-            string main = PartIdentity(slides.Main);
+            string main = PackageGraphPartName(package, slides.Main);
             HashSet<string> surviving = Reachable(package, main, main, presentationRelationship, stopAt: removedPart);
             OfficeOpcPackage? loaded = LoadedPackageForCurrentBytes;
             if (!TryReadSlideRemovalRelationships(package, loaded, null, out _)) return false;
@@ -27,7 +27,7 @@ namespace OfficeIMO.PowerPoint {
                 foreach (OfficeOpcRelationship edge in edges) {
                     if (edge.IsExternal || edge.Type == PowerPointPartRef.HyperlinkRelationshipType ||
                         edge.TargetPartName is not { } target ||
-                        !OfficeAsciiIgnoreCaseComparer.Instance.Equals(PartIdentity(target), removedPart)) continue;
+                        !OfficeAsciiIgnoreCaseComparer.Instance.Equals(PackageGraphPartName(package, target), removedPart)) continue;
                     // Ambiguous targets and other part kinds retain the model's deletion path.
                     if (matchId != null || edge.Type != PowerPointPartRef.SlideRelationshipType) return false;
                     matchId = edge.Id;

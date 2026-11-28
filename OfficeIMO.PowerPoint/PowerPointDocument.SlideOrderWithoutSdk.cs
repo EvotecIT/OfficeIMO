@@ -32,11 +32,20 @@ namespace OfficeIMO.PowerPoint {
             }
 
             // Null when an entry's slide is missing, external or listed twice.
-            internal static PackageSlideList? Read(OfficeOpcEditablePackage package) {
+            internal static PackageSlideList? Read(OfficeOpcEditablePackage package, bool requireConsistentNamespaces = false) {
                 if (ReadPresentation(package) is not { } slides) return null;
                 if (slides.List == OfficeXmlTree.NoNode) return slides;
                 string main = slides.Main;
                 OfficeXmlTree presentation = slides.Presentation;
+                int presentationUri = requireConsistentNamespaces ? presentation.UriIdOf(presentation.Root) : 0;
+                if (requireConsistentNamespaces && (!presentation.IsElement(presentation.Root, OfficeXmlNamespaces.PresentationML, "presentation") ||
+                    presentation.UriIdOf(slides.List) != presentationUri)) return null;
+                const string strictRelationships = "http://purl.oclc.org/ooxml/officeDocument/relationships";
+                bool strict = requireConsistentNamespaces && OfficeXmlNamespaces.IsStrictUriId(presentationUri);
+                int transitionalRelationshipUri = requireConsistentNamespaces && !strict
+                    ? OfficeXmlNamespaces.TransitionalUriId(OfficeXmlNamespaces.Relationships)
+                    : 0;
+                string slideRelationshipType = strict ? strictRelationships + "/slide" : OfficeOpcPackage.SlideRelationshipType;
                 // The first relationship with an id is the one it resolves to, and an external one resolves to no part.
                 var targets = new Dictionary<string, string?>(StringComparer.Ordinal);
                 string mainRelationships = OfficeOpcPartNames.GetRelationshipsPartName(main);
@@ -46,14 +55,23 @@ namespace OfficeIMO.PowerPoint {
                          node = relationships.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
                         string? relationshipId = relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Id");
                         if (relationshipId == null || targets.ContainsKey(relationshipId)) continue;
-                        targets.Add(relationshipId, string.Equals(relationships.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase)
+                        bool external = string.Equals(relationships.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase);
+                        bool slideRelationship = !requireConsistentNamespaces || relationships.AttributeEquals(node, OfficeXmlNamespaces.None, "Type", slideRelationshipType);
+                        targets.Add(relationshipId, external || !slideRelationship
                             ? null : OfficeOpcPartNames.ResolveRelationshipTarget(mainRelationships, relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Target")));
                     }
                 }
                 var seen = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
                 for (int entry = presentation.FindChild(slides.List, OfficeXmlNamespaces.PresentationML, "sldId"); entry != OfficeXmlTree.NoNode;
                      entry = presentation.FindNextSibling(entry, OfficeXmlNamespaces.PresentationML, "sldId")) {
-                    string? id = presentation.GetAttribute(entry, OfficeXmlNamespaces.Relationships, "id");
+                    if (requireConsistentNamespaces && presentation.UriIdOf(entry) != presentationUri) return null;
+                    string? id;
+                    if (requireConsistentNamespaces) {
+                        id = presentation.GetUniqueAttribute(entry, OfficeXmlNamespaces.Relationships, "id", out int uri);
+                        if (strict ? !OfficeXmlNamespaces.IsStrictUriId(uri) : uri != transitionalRelationshipUri) return null;
+                    } else {
+                        id = presentation.GetAttribute(entry, OfficeXmlNamespaces.Relationships, "id");
+                    }
                     string? slide = id != null && targets.TryGetValue(id, out string? target) ? target : null;
                     if (slide == null || !package.PartExists(slide) || !seen.Add(PartIdentity(slide))) return null;
                     slides.Entries.Add((entry, id!, slide));
@@ -110,7 +128,7 @@ namespace OfficeIMO.PowerPoint {
         private bool TryRemoveSlideWithoutSdk(int index) {
             if (GetPackage(edit: true) is not { } package) return false;
             try {
-                PackageSlideList? slides = PackageSlideList.Read(package);
+                PackageSlideList? slides = PackageSlideList.Read(package, requireConsistentNamespaces: true);
                 if (slides == null || index < 0 || index >= slides.Entries.Count) return false;
                 OfficeXmlTree presentation = slides.Presentation;
                 (int entry, string relationship, string slide) = slides.Entries[index];
@@ -122,7 +140,7 @@ namespace OfficeIMO.PowerPoint {
                 string presentationRelationships = OfficeOpcPartNames.GetRelationshipsPartName(slides.Main);
                 int presentationRelationship = FindRelationship(package.GetXml(presentationRelationships), relationship);
                 if (presentationRelationship == OfficeXmlTree.NoNode) return false;
-                string main = PartIdentity(slides.Main), slidePart = PartIdentity(slide);
+                string main = PackageGraphPartName(package, slides.Main), slidePart = PackageGraphPartName(package, slide);
                 HashSet<string> kept = Reachable(package, string.Empty, main, relationship);
                 List<InboundSlideLinkEdit>? inboundLinks = null;
                 if (kept.Contains(slidePart)) {
@@ -135,11 +153,12 @@ namespace OfficeIMO.PowerPoint {
                 foreach (string part in Reachable(package, slidePart, null, null)) {
                     if (!kept.Contains(part)) removed.Add(part);
                 }
-                if (!TryPlanSlideClassicCommentRemoval(package, slides, slide, out SlideClassicCommentRemoval? classicComments,
+                if (!TryReadRemovedSlideCommentTypes(package, slide, out bool hasClassicComments,
                     out bool hasModernComments)) return false;
+                ClassicSlideCommentRemoval? classicComments = null;
+                if (hasClassicComments && !TryPlanPackageSlideClassicComments(package, slides, slide, removed, out classicComments)) return false;
                 IReadOnlyList<string>? removedModernAuthors = null;
-                if (hasModernComments && !TryPlanSlideModernCommentRemoval(package, slides, slide, out removedModernAuthors))
-                    return false;
+                if (hasModernComments && !TryPlanSlideModernCommentRemoval(package, slides, slide, out removedModernAuthors)) return false;
                 if (!PowerPointTreeSections.TryPlan(presentation, package.Namespaces.GetId(PowerPointTreeSections.P14Namespace), ids, out PowerPointTreeSections.Plan? sections)) return false;
 
                 if (!TryPlanPackageSlideCustomShows(package, slides, relationship, out SlideCustomShowPruning? customShows)) return false;
@@ -159,12 +178,12 @@ namespace OfficeIMO.PowerPoint {
                     if (package.PartExists(partRelationships)) package.DeletePart(partRelationships);
                     package.DeletePart(part);
                 }
-                if (classicComments != null) ApplySlideClassicCommentRemoval(package, classicComments);
+                if (classicComments != null) ApplyPackageSlideClassicCommentRemoval(package, classicComments);
                 if (sections != null) PowerPointTreeSections.Apply(sections);
                 _deferredSlideCount = ids.Count;
                 // The model searches for new slide relationship ids from the start again after a removal.
                 _slideRelationshipSearchStart = 1;
-                PackageSlidesChanged(slide);
+                PackageSlidesChanged(slide, retainValidatedClassicCommentParts: hasClassicComments);
                 if (removedModernAuthors != null) {
                     foreach (string author in removedModernAuthors) RemoveModernCommentAuthorIfUnused(author);
                 }
@@ -207,7 +226,7 @@ namespace OfficeIMO.PowerPoint {
                         string? target = OfficeOpcPartNames.ResolveRelationshipTarget(relationshipsPart,
                             reader.TryGetAttribute(OfficeXmlNamespaces.None, "Target", out string value) ? value : null);
                         if (target == null || !package.PartExists(target)) continue;
-                        edges.Add((reader.TryGetAttribute(OfficeXmlNamespaces.None, "Id", out string id) ? id : string.Empty, PartIdentity(target)));
+                        edges.Add((reader.TryGetAttribute(OfficeXmlNamespaces.None, "Id", out string id) ? id : string.Empty, PackageGraphPartName(package, target)));
                     }
                 }
             } else if (package.PartExists(relationshipsPart)) {
@@ -218,7 +237,7 @@ namespace OfficeIMO.PowerPoint {
                         IsHyperlinkReference(relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Type"))) continue;
                     string? target = OfficeOpcPartNames.ResolveRelationshipTarget(relationshipsPart, relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Target"));
                     if (target == null || !package.PartExists(target)) continue;
-                    edges.Add((relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Id") ?? string.Empty, PartIdentity(target)));
+                    edges.Add((relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Id") ?? string.Empty, PackageGraphPartName(package, target)));
                 }
             }
             _pendingRelationships.Add(source, edges);
@@ -254,13 +273,12 @@ namespace OfficeIMO.PowerPoint {
 
         // Collects the targets an edit detached and retains those still reached from another part.
         internal void PruneDetachedPartGraph(OfficeOpcEditablePackage package, string target) {
-            HashSet<string> detached = Reachable(package, PartIdentity(target), null, null);
+            HashSet<string> detached = Reachable(package, PackageGraphPartName(package, target), null, null);
             var keep = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
             InspectOutsideReferences(string.Empty);
             foreach (string name in package.PartNames) {
                 if (name.EndsWith(".rels", StringComparison.OrdinalIgnoreCase)) continue;
-                string owner = PartIdentity(name);
-                if (!detached.Contains(owner)) InspectOutsideReferences(owner);
+                if (!detached.Contains(name)) InspectOutsideReferences(name);
             }
 
             foreach (string part in detached) {
@@ -279,6 +297,10 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
         }
+
+        // Graph traversal uses part names as stored, so an escaped percent is never decoded a second time.
+        private static string PackageGraphPartName(OfficeOpcEditablePackage package, string name) =>
+            name.IndexOf('%') < 0 ? name : package.GetPartName(name) ?? name;
 
         // Part names without percent-encoding are already their identity, which spares a copy per lookup.
         private static string PartIdentity(string partName) => partName.IndexOf('%') < 0 ? partName : OfficeOpcPackage.GetPartIdentity(partName);

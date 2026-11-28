@@ -67,7 +67,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private bool HasOtherPackageOleOwners(OfficeOpcEditablePackage package, string owner, string payload) {
-            string identity = PartIdentity(payload);
+            string payloadName = PackageGraphPartName(package, payload);
             if (HasRelationshipTo(string.Empty)) return true;
             string ownerIdentity = PartIdentity(owner);
             foreach (string source in package.PartNames) {
@@ -78,7 +78,7 @@ namespace OfficeIMO.PowerPoint {
             return false;
 
             bool HasRelationshipTo(string source) => RelationshipsOf(package, source)
-                .Any(edge => string.Equals(edge.Target, identity, StringComparison.OrdinalIgnoreCase));
+                .Any(edge => string.Equals(edge.Target, payloadName, StringComparison.OrdinalIgnoreCase));
         }
 
         internal bool TryUpdatePackageOleLink(string owner, string id, Uri target) {
