@@ -1,14 +1,16 @@
 namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Decodes Zstandard frames (RFC 8878) from a stream into a destination stream.</summary>
-/// <remarks>Memory is the declared window plus the dictionary and two maximum-size blocks, grown only as output is
-/// produced. Every structure is validated before it is used and errors name the input offset.</remarks>
+/// <remarks>History starts at the dictionary plus two maximum-size blocks and grows only as output is produced, towards the
+/// dictionary plus the window plus spare room of half of both (at least two blocks), so a slide happens at most once per
+/// half window. While it grows, the old and new buffers briefly coexist. Every structure is validated before it is used and errors name the input offset.</remarks>
 internal sealed class ZstandardDecoder {
     internal const string FormatName = "Zstandard";
     internal const uint FrameMagic = 0xFD2FB528;
     internal const uint SkippableMagicMask = 0xFFFFFFF0;
     internal const uint SkippableMagic = 0x184D2A50;
     private const int MaxBlockSize = 128 * 1024;
+    private const long MaxHistoryBytes = int.MaxValue - 64;
     private const int LiteralLengthMaxSymbol = 35;
     private const int MatchLengthMaxSymbol = 52;
     private const int OffsetMaxSymbol = 31;
@@ -59,6 +61,7 @@ internal sealed class ZstandardDecoder {
     private readonly byte[] _block = new byte[MaxBlockSize];
     private readonly byte[] _literals = new byte[MaxBlockSize];
     private readonly byte[] _small = new byte[8];
+    private readonly byte[] _one = new byte[1];
     private readonly int[] _repeats = new int[3];
     private readonly ZstandardBackwardBits _bits = new();
     private readonly XxHash64 _checksum = new();
@@ -78,6 +81,7 @@ internal sealed class ZstandardDecoder {
     private int _position;
     private long _frameProduced;
     private long _contentSize;
+    private bool _hasChecksum;
     private long _blockOffset;
 
     private ZstandardDecoder(Stream source, Stream destination, ZstandardDecoderSettings settings) {
@@ -98,13 +102,15 @@ internal sealed class ZstandardDecoder {
     }
 
     private ZstandardDecodeResult DecodeAll() {
-        int frames = 0, skippable = 0;
+        long frames = 0, skippable = 0;
         while (true) {
             _settings.CancellationToken.ThrowIfCancellationRequested();
             long frameOffset = _offset;
             int read = ReadUpTo(_small, 4);
             if (read == 0) {
                 if (frames + skippable == 0) throw Corrupt(0, "a Zstandard frame");
+                // A source that shrinks while it is read must not pass for one that ended after its last frame.
+                if (_source.Position < _source.Length) throw Corrupt(frameOffset, $"the remaining {_source.Length - _source.Position} bytes of input");
                 break;
             }
             if (read < 4) throw Corrupt(frameOffset, "a 4-byte frame magic number");
@@ -122,12 +128,18 @@ internal sealed class ZstandardDecoder {
     }
 
     private void SkipFrame(long frameOffset) {
+        // Passing over a skippable frame costs no output, so each one is charged like an empty block.
+        Charge(0, 4096);
         ReadExact(_small, 0, 4, frameOffset + 4, "the skippable frame size");
         long size = ReadUInt32(_small, 0);
         long available = _source.Length - _source.Position;
         if (size > available) throw Corrupt(frameOffset + 8, $"{size} bytes of skippable frame data");
-        _source.Position += size;
-        _offset += size;
+        // The payload is not read, but its last byte is, so a source that shrank since admission is still caught.
+        if (size > 0) {
+            _source.Position += size - 1;
+            _offset += size - 1;
+            ReadExact(_small, 0, 1, _offset, "the last byte of the skippable frame data");
+        }
     }
 
     private long DecodeFrame() {
@@ -157,6 +169,7 @@ internal sealed class ZstandardDecoder {
         }
 
         long contentSize = -1;
+        bool contentSizeBeyondInt64 = false;
         int contentSizeBytes = contentSizeFlag switch { 0 => singleSegment ? 1 : 0, 1 => 2, 2 => 4, _ => 8 };
         if (contentSizeBytes > 0) {
             long contentOffset = _offset;
@@ -164,18 +177,21 @@ internal sealed class ZstandardDecoder {
             ulong value = 0;
             for (int index = 0; index < contentSizeBytes; index++) value |= (ulong)_small[index] << (8 * index);
             if (contentSizeBytes == 2) value += 256;
-            if (value > long.MaxValue) throw Corrupt(contentOffset, "a frame content size below 2^63");
-            contentSize = (long)value;
+            // Sizes up to 2^64 - 1 are valid; anything past long.MaxValue is beyond every output allowance.
+            if (value > long.MaxValue) contentSizeBeyondInt64 = true;
+            else contentSize = (long)value;
         }
 
+        // The header is complete; a cancellation that arrived with it wins over any limit the header would break.
+        _settings.CancellationToken.ThrowIfCancellationRequested();
+        if (contentSizeBeyondInt64) throw ArchiveLimits.Exceeded(_settings.OutputLimitName, _settings.MaximumOutput);
         long remainingOutput = _settings.MaximumOutput - _total;
         if (contentSize > remainingOutput) throw ArchiveLimits.Exceeded(_settings.OutputLimitName, _settings.MaximumOutput);
-        if (singleSegment) {
-            // The window is the whole content, which the output limit has just bounded.
-            window = contentSize;
-        } else if (window > _settings.MaximumWindow) {
+        // A single-segment frame's window is its whole content (RFC 8878 section 3.1.1.1.2), held to the same limit as a
+        // window descriptor, as the reference decoder does.
+        if (singleSegment) window = contentSize;
+        if (window > _settings.MaximumWindow)
             throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxWindowBytes), _settings.MaximumWindow);
-        }
 
         ZstandardDictionaryData? dictionary = _settings.Dictionary;
         if (dictionaryId != 0) {
@@ -185,6 +201,7 @@ internal sealed class ZstandardDecoder {
                 throw Corrupt(headerOffset, $"dictionary {dictionaryId}, not the supplied dictionary {dictionary.Id}");
         }
         StartFrame(window, contentSize, dictionary);
+        _hasChecksum = hasChecksum;
 
         bool last;
         do {
@@ -196,28 +213,30 @@ internal sealed class ZstandardDecoder {
             int type = (header >> 1) & 3;
             int size = header >> 3;
             _blockOffset = blockOffset;
-            EnsureRoom();
+            if (type == 3) throw Corrupt(blockOffset, "a block type other than the reserved type 3");
+            CheckBlockSize(size, blockOffset);
+            // Work is charged before the block is decoded, so a block that fails part way still counts. A compressed
+            // block is charged its largest possible output, since its real output is known only after decoding.
+            int input = type == 1 ? 1 : size;
+            Charge(0, Math.Max(4096, (long)input + (type == 2 ? _blockMaximum : size)));
+            // Raw and RLE blocks know their output size; only a compressed block needs room for the block maximum.
+            EnsureRoom(type == 2 ? _blockMaximum : size);
             int start = _position;
             switch (type) {
                 case 0:
-                    CheckBlockSize(size, blockOffset);
                     ReadExact(_history, _position, size, blockOffset + 3, "the raw block content");
                     _position += size;
                     break;
                 case 1:
-                    CheckBlockSize(size, blockOffset);
                     byte value = (byte)ReadByte("the RLE block byte");
                     for (int index = 0; index < size; index++) _history[_position++] = value;
                     break;
-                case 2:
-                    CheckBlockSize(size, blockOffset);
+                default:
                     ReadExact(_block, 0, size, blockOffset + 3, "the compressed block content");
                     DecodeCompressedBlock(size, blockOffset + 3);
                     break;
-                default:
-                    throw Corrupt(blockOffset, "a block type other than the reserved type 3");
             }
-            Publish(start, type == 1 ? 1 : size);
+            Publish(start);
         } while (!last);
 
         if (contentSize >= 0 && _frameProduced != contentSize)
@@ -232,21 +251,27 @@ internal sealed class ZstandardDecoder {
     }
 
     private void StartFrame(long window, long contentSize, ZstandardDictionaryData? dictionary) {
+        // Cancellation can arrive with the last header byte; check before charging or copying the dictionary.
+        _settings.CancellationToken.ThrowIfCancellationRequested();
         byte[] content = dictionary?.Content ?? Array.Empty<byte>();
         _dictionaryLength = content.Length;
         _window = window;
         _blockMaximum = (int)Math.Min(window, MaxBlockSize);
         // A frame never needs more history than its window or, when declared, its whole content.
-        long history = contentSize >= 0 ? Math.Min(window, contentSize) : window;
+        // Without a declared size, the remaining output allowance bounds what can ever be referenced.
+        long history = Math.Min(window, contentSize >= 0 ? contentSize : Math.Max(0, _settings.MaximumOutput - _total));
         // Spare room of at least half the window means a slide, which copies one window, happens at most once per half
         // window of output, so history copies stay below twice the output.
-        _capacity = content.Length + history + Math.Max(2L * MaxBlockSize, (content.Length + history) / 2);
-        if (_capacity > int.MaxValue - 64)
-            throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxWindowBytes), _settings.MaximumWindow);
+        // Near the managed array ceiling the spare room shrinks towards one block; slides are charged as work either way.
+        // Compared without adding first, so a huge declared content size cannot overflow past the check.
+        if (history > MaxHistoryBytes - content.Length - _blockMaximum) throw ArchiveLimits.Exceeded("Zstandard history buffer", MaxHistoryBytes);
+        _capacity = Math.Min(MaxHistoryBytes,
+            content.Length + history + Math.Max(2L * MaxBlockSize, (content.Length + history) / 2));
+        // Every frame starts from a fresh copy of the dictionary, so the copy is decode work like any block. It is
+        // charged before the history is allocated, so a refused frame allocates nothing.
+        if (content.Length > 0) Charge(0, content.Length);
         int initial = (int)Math.Min(_capacity, content.Length + 2L * MaxBlockSize);
         if (_history.Length < initial) _history = new byte[initial];
-        // Every frame starts from a fresh copy of the dictionary, so the copy is decode work like any block.
-        if (content.Length > 0) _settings.Budget.Charge(0, content.Length);
         Buffer.BlockCopy(content, 0, _history, 0, content.Length);
         _position = content.Length;
         _frameProduced = 0;
@@ -271,34 +296,50 @@ internal sealed class ZstandardDecoder {
 
     /// <summary>Makes room for one more block, growing the history towards its capacity and then sliding it so the
     /// last window of output stays addressable.</summary>
-    private void EnsureRoom() {
-        if (_history.Length - _position >= _blockMaximum) return;
+    private void EnsureRoom(int needed) {
+        if (_history.Length - _position >= needed) return;
         if (_history.Length < _capacity) {
-            long grown = Math.Min(_capacity, Math.Max(2L * _history.Length, (long)_position + _blockMaximum));
+            long grown = Math.Min(_capacity, Math.Max(2L * _history.Length, (long)_position + needed));
+            // Growing copies the whole buffer, so the copy is charged as work first. Doubling keeps the copies below the output.
+            Charge(0, _history.Length);
             Array.Resize(ref _history, (int)grown);
-            return;
+            if (_history.Length - _position >= needed) return;
         }
         int keep = (int)Math.Min(_position, _window);
-        _settings.Budget.Charge(0, keep);
+        Charge(0, keep);
         Buffer.BlockCopy(_history, _position - keep, _history, 0, keep);
         _position = keep;
         // Only a frame that outgrows its declared content can run out of history capacity.
-        if (_history.Length - _position < _blockMaximum)
+        if (_history.Length - _position < needed)
             throw Corrupt(_blockOffset, $"no more than the declared {_contentSize} bytes of frame content");
     }
 
-    private void Publish(int start, int compressedBytes) {
+    /// <summary>Charges work and output, observing cancellation first, so a cancelled decode never spends budget or
+    /// reports a limit in place of the cancellation.</summary>
+    private void Charge(long expanded, long work) {
+        _settings.CancellationToken.ThrowIfCancellationRequested();
+        _settings.Budget.Charge(expanded, work);
+    }
+
+    private void Publish(int start) {
+        // A read can request cancellation while delivering the last bytes of a block, so check before anything is written.
+        _settings.CancellationToken.ThrowIfCancellationRequested();
         int produced = _position - start;
-        long work = Math.Max(4096, (long)compressedBytes + produced);
         if (produced > _settings.MaximumOutput - _total - _frameProduced)
             throw ArchiveLimits.Exceeded(_settings.OutputLimitName, _settings.MaximumOutput);
         if (_contentSize >= 0 && produced > _contentSize - _frameProduced)
             throw Corrupt(_blockOffset, $"no more than the declared {_contentSize} bytes of frame content");
-        _settings.Budget.Charge(produced, work);
+        Charge(produced, 0);
+        _settings.CancellationToken.ThrowIfCancellationRequested();
         _settings.Select?.Invoke(produced);
+        // Selecting can wait on a shared budget; a cancellation that arrived meanwhile stops the block before it is written.
+        _settings.CancellationToken.ThrowIfCancellationRequested();
         if (produced > 0) {
             _destination.Write(_history, start, produced);
-            _checksum.Append(_history, start, produced);
+            // Only frames that carry a content checksum need the digest.
+            if (_hasChecksum) _checksum.Append(_history, start, produced);
+            // The destination can request cancellation as it writes; report that before any frame-level check.
+            _settings.CancellationToken.ThrowIfCancellationRequested();
         }
         _frameProduced += produced;
     }
@@ -404,6 +445,8 @@ internal sealed class ZstandardDecoder {
             }
         }
         if (regenerated > _blockMaximum) throw Corrupt(offset, $"at most {_blockMaximum} literals in a block");
+        // RFC 8878 erratum 7297: four Huffman streams carry at least six literals, as the reference decoder requires.
+        if (streams == 4 && regenerated < 6) throw Corrupt(offset, "at least 6 literals in four Huffman streams");
         switch (type) {
             case 0:
                 if (regenerated > size - headerBytes) throw Corrupt(offset + headerBytes, $"{regenerated} raw literals");
@@ -500,7 +543,7 @@ internal sealed class ZstandardDecoder {
 
             long produced = _frameProduced + (_position - blockStart);
             long reach = produced <= _window ? produced + _dictionaryLength : _window;
-            if (matchOffset <= 0 || matchOffset > reach) throw Corrupt(offset + position, $"a match offset of at most {reach}");
+            if (matchOffset <= 0 || matchOffset > reach) throw Corrupt(offset + position, $"a match offset between 1 and {reach}");
             int source = _position - (int)matchOffset;
             if (matchOffset >= matchLength) {
                 Buffer.BlockCopy(history, source, history, _position, matchLength);
@@ -535,16 +578,20 @@ internal sealed class ZstandardDecoder {
     }
 
     private int ReadByte(string structure) {
-        int value = _source.ReadByte();
-        if (value < 0) throw Corrupt(_offset, structure);
+        // Read into the scratch buffer: Stream.ReadByte allocates on every call for streams that don't override it.
+        int read = _source.Read(_one, 0, 1);
+        // A read can request cancellation as it returns, so cancellation wins over anything the bytes would fail.
+        _settings.CancellationToken.ThrowIfCancellationRequested();
+        if (read <= 0) throw Corrupt(_offset, structure);
         _offset++;
-        return value;
+        return _one[0];
     }
 
     private void ReadExact(byte[] buffer, int offset, int count, long inputOffset, string structure) {
         int total = 0;
         while (total < count) {
             int read = _source.Read(buffer, offset + total, count - total);
+            _settings.CancellationToken.ThrowIfCancellationRequested();
             if (read <= 0) throw Corrupt(inputOffset, $"{count} bytes of {structure}, found {total}");
             total += read;
         }
@@ -555,6 +602,7 @@ internal sealed class ZstandardDecoder {
         int total = 0;
         while (total < count) {
             int read = _source.Read(buffer, total, count - total);
+            _settings.CancellationToken.ThrowIfCancellationRequested();
             if (read <= 0) break;
             total += read;
         }
@@ -588,14 +636,14 @@ internal sealed class ZstandardDecoderSettings {
 }
 
 internal readonly struct ZstandardDecodeResult {
-    internal ZstandardDecodeResult(int frames, int skippableFrames, long length) {
+    internal ZstandardDecodeResult(long frames, long skippableFrames, long length) {
         Frames = frames;
         SkippableFrames = skippableFrames;
         Length = length;
     }
 
-    internal int Frames { get; }
-    internal int SkippableFrames { get; }
+    internal long Frames { get; }
+    internal long SkippableFrames { get; }
     internal long Length { get; }
 }
 
@@ -625,13 +673,22 @@ internal sealed class ZstandardDictionaryData {
     internal ZstandardFseTable? MatchLengths { get; }
     internal bool HasEntropyTables => Huffman != null;
 
-    internal static ZstandardDictionaryData Parse(byte[] bytes) {
+    internal static ZstandardDictionaryData Raw(byte[] bytes, long maxContent) {
+        // RFC 8878 section 5: raw-content dictionaries must be at least 8 bytes.
+        CheckContent(bytes.Length, maxContent);
+        if (bytes.Length < 8) throw new ArchiveCorruptionException(FormatName, bytes.Length, "at least 8 bytes of raw dictionary content");
+        return new ZstandardDictionaryData(0, (byte[])bytes.Clone(), new[] { 1, 4, 8 }, null, null, null, null);
+    }
+
+    /// <summary>Dictionary content becomes history in every frame, so it is held to the window limit before it is copied.</summary>
+    private static void CheckContent(long length, long maxContent) {
+        if (length > maxContent) throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxWindowBytes), maxContent);
+    }
+
+    internal static ZstandardDictionaryData Parse(byte[] bytes, long maxContent) {
         if (bytes.Length >= 4 && Read32(bytes, 0) == DictionaryMagic && bytes.Length < 8)
             throw new ArchiveCorruptionException(FormatName, 4, "a 4-byte dictionary ID after the dictionary magic");
-        if (bytes.Length < 8 || Read32(bytes, 0) != DictionaryMagic) {
-            if (bytes.Length == 0) throw new ArchiveCorruptionException(FormatName, 0, "non-empty dictionary content");
-            return new ZstandardDictionaryData(0, (byte[])bytes.Clone(), new[] { 1, 4, 8 }, null, null, null, null);
-        }
+        if (bytes.Length < 8 || Read32(bytes, 0) != DictionaryMagic) return Raw(bytes, maxContent);
         uint id = Read32(bytes, 4);
         if (id == 0) throw new ArchiveCorruptionException(FormatName, 4, "a non-zero dictionary ID");
         int position = 8;
@@ -650,6 +707,7 @@ internal sealed class ZstandardDictionaryData {
                 repeats[index] = (int)value;
             }
             position += 12;
+            CheckContent(contentLength, maxContent);
             var content = new byte[contentLength];
             Buffer.BlockCopy(bytes, position, content, 0, contentLength);
             return new ZstandardDictionaryData(id, content, repeats, huffman, literalLengths, offsets, matchLengths);

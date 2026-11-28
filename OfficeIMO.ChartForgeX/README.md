@@ -2,9 +2,31 @@
 
 `OfficeIMO.ChartForgeX` is the optional bridge for placing any ChartForgeX `VisualArtifact` in Word, Excel, PowerPoint, PDF, or another `OfficeDrawing` consumer, and for projecting supported diagram semantics into native editable Visio. Existing OfficeIMO packages do not acquire a ChartForgeX dependency.
 
-The bridge uses ChartForgeX 3.1. Add `ChartForgeX.Visuals` when producing factual tables, canvases, or watermark decoration. Add `ChartForgeX.Stories` when composing stories or animation scenes; GIF and APNG encoding is available in the ChartForgeX core package. Both optional producers can supply a common static artifact to the bridge; the bridge itself keeps a core-only ChartForgeX dependency.
+The bridge uses ChartForgeX 4.0.2. Add `ChartForgeX.Visuals` when producing factual tables, canvases, or watermark decoration. Add `ChartForgeX.Stories` when composing stories or animation scenes; GIF and APNG encoding is available in the ChartForgeX core package. Both optional producers can supply a common static artifact to the bridge; the bridge itself keeps a core-only ChartForgeX dependency.
 
 For source builds, reference `OfficeIMO.ChartForgeX.csproj` from the consuming project and make the ChartForgeX source projects available through the repository's project-reference configuration. The bridge remains optional: applications that do not reference it keep the standard OfficeIMO dependency graph.
+
+## Install
+
+```sh
+dotnet add package OfficeIMO.ChartForgeX
+```
+
+## Supported delivery path
+
+All five destinations accept a `VisualArtifact` and run offline without Office or a browser. Chart and diagram artifacts can go to Word, Excel, PowerPoint and PDF. Editable Visio requires a supported diagram family.
+
+| Destination | Call | What is placed | Fallback |
+| --- | --- | --- | --- |
+| Word (.docx) | `paragraph.AddVisualArtifact(artifact)` | SVG picture with a PNG fallback image for older readers | PNG picture when SVG import is incomplete |
+| Excel (.xlsx) | `sheet.AddVisualArtifact("B4:I18", artifact)` | SVG picture with a PNG fallback image, fitted to the range | PNG picture when SVG import is incomplete |
+| PowerPoint (.pptx) | `slide.AddVisualArtifact(artifact, layoutBox)` | SVG picture with a PNG fallback image, fitted to the box | PNG picture when SVG import is incomplete |
+| PDF | `content.AddVisualArtifact(artifact)` | A drawing with vector paths and PDF text where supported | Embedded PNG when SVG import is incomplete or the drawing uses a non-normal blend mode or a soft mask |
+| Visio (.vsdx) | `artifact.ToOfficeVisio()` | Native editable shapes and connectors, see [native editable Visio](#native-editable-visio) | None: unsupported families throw `NotSupportedException` |
+
+The default `OfficeVisualSvgPolicy.RasterizeWhenNeeded` prefers vector output. `Report.Diagnostics` records rasterization during SVG import. The PDF placement step can also rasterize for the effects listed above, after the conversion report is created. Choose `RequireVector` to reject either fallback. In Word, Excel and PowerPoint, a non-decorative picture uses the artifact title, or its ID when the title is empty, and preserves its accessible description when supplied.
+
+The [document delivery example](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.ChartForgeX.Examples/README.md) writes all five formats from one light and dark chart, topology and flow diagram. Its tests reopen each saved file with OfficeIMO's readers, check that every visual is present and that the Word, Excel and PowerPoint packages validate without errors.
 
 ## Put a chart in Word
 
@@ -35,7 +57,7 @@ document.Save();
 
 Use `OfficeVisualSvgPolicy.RequireVector` when producing a chart for the JavaScript PDF drawing block. Add the same licensed static TrueType faces to `OfficeVisualConversionOptions.Fonts` before conversion so SVG text measurement uses the faces registered during chart preparation. Call `conversion.Report.ThrowIfLoss()`, then pass `conversion.Drawing` to `OfficeDrawingPortableExporter.TryExportJson` in `OfficeIMO.Core` with the selected font family. The JavaScript consumer loads those same faces separately.
 
-This route uses the existing .NET SVG importer and canonical drawing model. The portable export rejects unsupported paint, fonts and text layout instead of dropping labels or substituting a raster image. See the [portable drawing profile](../OfficeIMO.Core/README.md#portable-report-drawings) for its limits.
+This route uses the existing .NET SVG importer and canonical drawing model. The portable export rejects unsupported paint, fonts and text layout instead of dropping labels or substituting a raster image. See the [portable drawing profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.core-guide.md#portable-report-drawings) for its limits.
 
 ## Choose the destination
 
@@ -85,7 +107,7 @@ The default `RasterizeWhenNeeded` policy preserves appearance with vector output
 
 Prepared artifacts retain their resolved viewport and accessible text. The default scale is 0.75 points per pixel; `PointsPerPixel` changes that scale, while `WidthPoints` or `HeightPoints` can set the document size explicitly. Raster DPI metadata does not change the chosen placement size.
 
-Choose a viewport and typography for the intended document size before preparing the visual. Reducing a wide chart to a small picture also reduces every label. `OfficeVisualDocumentStyle.Default.CreateContext(widthPoints, heightPoints)` supplies readable document typography at that size; its font and point sizes are also available for surrounding headings and captions. A custom style can change that scale, while a supplied `VisualTheme` retains the shared palette and geometry. The [document delivery example](../OfficeIMO.ChartForgeX.Examples/README.md) demonstrates light/dark charts, repeated placements, saved-file previews and editable topology fidelity across the five document formats.
+Choose a viewport and typography for the intended document size before preparing the visual. Reducing a wide chart to a small picture also reduces every label. `OfficeVisualDocumentStyle.Default.CreateContext(widthPoints, heightPoints)` supplies readable document typography at that size; its font and point sizes are also available for surrounding headings and captions. A custom style can change that scale, while a supplied `VisualTheme` retains the shared palette and geometry. The [document delivery example](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.ChartForgeX.Examples/README.md) demonstrates light/dark charts, repeated placements, saved-file previews and editable topology fidelity across the five document formats.
 
 Document contexts use 18-point padding for ordinary charts. For compact visuals such as a 64 × 18-point sparkline, padding scales down to a quarter of the shorter side so the plot retains usable space.
 
@@ -112,7 +134,16 @@ Decoration retains the semantic model. Native Visio reports `WatermarkNotProject
 
 ## Native editable Visio
 
-Topology, flow, and sequence artifacts can be projected into native OfficeIMO.Visio diagrams. Nodes, containers, connectors, Shape Data, hyperlinks, sequence messages, activations, notes, and fragments remain editable after saving to VSDX. The conversion result includes the document, generated page, validated CFX interchange envelope, and a fidelity report.
+Topology, flow, and sequence artifacts can be projected into native OfficeIMO.Visio diagrams.
+
+| ChartForgeX family | Native shapes | Native connectors | Shape Data | Layout | Typical loss diagnostics |
+| --- | --- | --- | --- | --- | --- |
+| Topology (`TopologyChart`) | Nodes and groups as containers | Edges, glued to both ends, with prepared routes and labels where available | `CFX.Kind`, `CFX.TopologyNodeKind`, `CFX.Status`, `CFX.Role`, `CFX.Icon`, metrics, details, ports, extensions; hyperlinks from `Href` | `Auto` preserves complete prepared bounds and reflows incomplete layouts. `Preserve` requires prepared bounds. | `ArtworkNotProjected` (icons, symbols, badges), `EdgePresentationNormalized`, `AccessibilityNotProjected` |
+| Flow (`FlowArtifact`) | Steps, lanes as containers | Connectors between steps | `CFX.FlowStepKind`, `CFX.FlowConnectorKind`, `CFX.Status`, `CFX.Role`, extensions | Native Visio layout | `LayoutRecomputed`, `NodeKindNormalized` (step kinds without a matching stencil), `ArtworkNotProjected` |
+| Sequence (`SequenceArtifact`) | Participants, lifelines, activations, notes, fragments | Messages | `CFX.Id`, `CFX.SequenceParticipantKind`, `CFX.SequenceParticipantOrder`, `CFX.SequenceMessageKind`, fragment and activation fields | Native Visio layout | `LayoutRecomputed`, `EndpointLabelsNotRendered`, `ActivationNotProjected` |
+| Charts, tables, KPI cards, canvases, stories | Not projected | Not projected | Not projected | | `ToOfficeVisio` throws `NotSupportedException`; place the SVG or PNG picture in Word, Excel, PowerPoint or PDF instead |
+
+OfficeIMO.Visio has no public picture-insertion API yet, so non-semantic families have no in-Visio picture fallback. Nodes, containers, connectors, Shape Data, hyperlinks, sequence messages, activations, notes, and fragments remain editable after saving to VSDX. The conversion result includes the document, generated page, validated CFX interchange envelope, and a fidelity report.
 
 ```csharp
 using ChartForgeX.VisualArtifacts;
