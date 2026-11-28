@@ -20,7 +20,8 @@ namespace OfficeIMO.Word {
                 if (endIndex < beginIndex) return false;
                 OfficeXmlNode reference = field.EndMarker.NextSibling;
                 RemoveChildren(beginChildren, beginIndex, endIndex, skipProperties: false);
-                beginRun.InsertBefore(CreateMergeText(beginRun, value), reference);
+                beginRun.InsertBefore(CreateMergeText(beginRun, value),
+                    reference.Exists ? reference : WordTableXml.TerminalExtension(beginRun));
                 return true;
             }
 
@@ -50,8 +51,11 @@ namespace OfficeIMO.Word {
         private static void RemoveChildren(IReadOnlyList<OfficeXmlNode> children, int first, int last, bool skipProperties) {
             for (int index = last; index >= first; index--) {
                 OfficeXmlNode child = children[index];
-                if (child.IsExtensionMarkup() || skipProperties && child.Is(W, "rPr")) continue;
-                child.Remove();
+                if (child.Is(Mc, "AlternateContent")) {
+                    WordTemplateStories.ClearSelectedChildren(WordAlternateContentResolver.SelectBranch(child));
+                } else if (child.LocalName != "extLst" && (!skipProperties || !child.Is(W, "rPr"))) {
+                    child.Remove();
+                }
             }
         }
     }

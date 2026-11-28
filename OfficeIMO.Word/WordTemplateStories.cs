@@ -54,11 +54,34 @@ internal static class WordTemplateStories {
         return text.ToString();
     }
 
-    internal static IEnumerable<OfficeXmlNode> Containers(OfficeXmlNode container) {
-        foreach (OfficeXmlNode child in container.Children()) {
-            if (child.Is(W, "p") || child.Is(W, "r") || child.LocalName == "extLst") continue;
-            OfficeXmlNode content = child.Is(Mc, "AlternateContent") ? WordAlternateContentResolver.SelectBranch(child) : child;
-            if (content.FirstChild.Exists) yield return content;
+    internal static void ClearSelectedChildren(OfficeXmlNode container) {
+        var pending = new Stack<OfficeXmlNode>();
+        pending.Push(container);
+        while (pending.Count > 0) {
+            for (OfficeXmlNode child = pending.Pop().FirstChild; child.Exists;) {
+                OfficeXmlNode next = child.NextSibling;
+                if (child.Is(Mc, "AlternateContent")) {
+                    pending.Push(WordAlternateContentResolver.SelectBranch(child));
+                } else if (child.LocalName != "extLst") {
+                    child.Remove();
+                }
+                child = next;
+            }
+        }
+    }
+
+    internal static IEnumerable<OfficeXmlNode> WalkContainers(OfficeXmlNode root, bool includeParagraphContent = false) {
+        var pending = new Stack<OfficeXmlNode>();
+        pending.Push(root);
+        while (pending.Count > 0) {
+            OfficeXmlNode container = pending.Pop();
+            yield return container;
+            for (OfficeXmlNode child = container.LastChild; child.Exists; child = child.PreviousSibling) {
+                bool paragraph = child.Is(W, "p");
+                if (child.LocalName == "extLst" || !includeParagraphContent && (paragraph || child.Is(W, "r"))) continue;
+                OfficeXmlNode content = child.Is(Mc, "AlternateContent") ? WordAlternateContentResolver.SelectBranch(child) : child;
+                if (content.FirstChild.Exists) pending.Push(content);
+            }
         }
     }
 }

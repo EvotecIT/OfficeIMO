@@ -8,6 +8,15 @@ namespace OfficeIMO.Word {
 
         private static int ExecuteRepeatingBlocks(OfficeXmlNode container, IDictionary<string, IEnumerable<WordMailMergeBlockData>> regions, bool removeFields, int depth = 0) {
             CheckBlockDepth(depth);
+            int generated = 0;
+            foreach (OfficeXmlNode scope in WordTemplateStories.WalkContainers(container)) {
+                generated += ExpandDirectRepeatingBlocks(scope, regions, removeFields, depth);
+            }
+            return generated;
+        }
+
+        private static int ExpandDirectRepeatingBlocks(OfficeXmlNode container,
+            IDictionary<string, IEnumerable<WordMailMergeBlockData>> regions, bool removeFields, int depth) {
             var elements = container.Elements().ToList();
             var stack = new List<RepeatingBlockStart>();
             var blocks = new List<RepeatingBlockRange>();
@@ -81,15 +90,18 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            foreach (OfficeXmlNode child in WordTemplateStories.Containers(container).ToArray()) {
-                generated += ExecuteRepeatingBlocks(child, regions, removeFields, depth + 1);
-            }
-
             return generated;
         }
 
-        private static int ExecuteConditionalBlocks(OfficeXmlNode container, IDictionary<string, bool> conditions, bool removeMarkers, int depth = 0) {
-            CheckBlockDepth(depth);
+        private static int ExecuteConditionalBlocks(OfficeXmlNode container, IDictionary<string, bool> conditions, bool removeMarkers) {
+            int processed = 0;
+            foreach (OfficeXmlNode scope in WordTemplateStories.WalkContainers(container)) {
+                processed += ExecuteDirectConditionalBlocks(scope, conditions, removeMarkers);
+            }
+            return processed;
+        }
+
+        private static int ExecuteDirectConditionalBlocks(OfficeXmlNode container, IDictionary<string, bool> conditions, bool removeMarkers) {
             var elements = container.Elements().ToList();
             var stack = new List<ConditionalBlockStart>();
             var blocks = new List<ConditionalBlockRange>();
@@ -145,12 +157,7 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            int processed = blocks.Count;
-            foreach (OfficeXmlNode child in WordTemplateStories.Containers(container).ToArray()) {
-                processed += ExecuteConditionalBlocks(child, conditions, removeMarkers, depth + 1);
-            }
-
-            return processed;
+            return blocks.Count;
         }
 
         private static bool TryGetConditionalBlockMarker(OfficeXmlNode paragraph, out string? name, out bool isStart) {
@@ -218,7 +225,7 @@ namespace OfficeIMO.Word {
 
             var names = new List<string>();
             var issues = new List<WordMailMergeTemplateIssue>();
-            InspectConditionalBlocks(container, names, issues);
+            foreach (OfficeXmlNode scope in WordTemplateStories.WalkContainers(container)) InspectDirectConditionalBlocks(scope, names, issues);
             return new ConditionalBlockInspection(names, issues);
         }
 
@@ -229,12 +236,11 @@ namespace OfficeIMO.Word {
 
             var names = new List<string>();
             var issues = new List<WordMailMergeTemplateIssue>();
-            InspectRepeatingBlocks(container, names, issues);
+            foreach (OfficeXmlNode scope in WordTemplateStories.WalkContainers(container)) InspectDirectRepeatingBlocks(scope, names, issues);
             return new RepeatingBlockInspection(names, issues);
         }
 
-        private static void InspectRepeatingBlocks(OfficeXmlNode container, List<string> names, List<WordMailMergeTemplateIssue> issues, int depth = 0) {
-            CheckBlockDepth(depth);
+        private static void InspectDirectRepeatingBlocks(OfficeXmlNode container, List<string> names, List<WordMailMergeTemplateIssue> issues) {
             var elements = container.Elements().ToList();
             var stack = new List<RepeatingBlockStart>();
 
@@ -273,14 +279,9 @@ namespace OfficeIMO.Word {
                     start.Name,
                     $"Repeating block start marker '{{{{#each {start.Name}}}}}' does not have a matching end marker."));
             }
-
-            foreach (OfficeXmlNode child in WordTemplateStories.Containers(container).ToArray()) {
-                InspectRepeatingBlocks(child, names, issues, depth + 1);
-            }
         }
 
-        private static void InspectConditionalBlocks(OfficeXmlNode container, List<string> names, List<WordMailMergeTemplateIssue> issues, int depth = 0) {
-            CheckBlockDepth(depth);
+        private static void InspectDirectConditionalBlocks(OfficeXmlNode container, List<string> names, List<WordMailMergeTemplateIssue> issues) {
             var elements = container.Elements().ToList();
             var stack = new List<ConditionalBlockStart>();
 
@@ -318,10 +319,6 @@ namespace OfficeIMO.Word {
                     WordMailMergeTemplateIssueKind.UnmatchedConditionalStart,
                     start.Name,
                     $"Conditional block start marker '{{{{#{start.Name}}}}}' does not have a matching end marker."));
-            }
-
-            foreach (OfficeXmlNode child in WordTemplateStories.Containers(container).ToArray()) {
-                InspectConditionalBlocks(child, names, issues, depth + 1);
             }
         }
 

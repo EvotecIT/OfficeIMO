@@ -4,8 +4,41 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
 
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Word.OpenXml.WordXml;
+
 namespace OfficeIMO.Tests {
     public partial class Word {
+        [Fact]
+        public void Test_MailMerge_ClearsSelectedWrappedFieldResultOnly() {
+            using WordDocument document = WordDocument.Create();
+            OfficeXmlNode paragraph = document.AddParagraph().ParagraphNode;
+            OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(W, "r"));
+            run.Append(run.CreateElement(W, "fldChar")).SetAttribute(W, "fldCharType", "begin");
+            run.Append(run.CreateElement(W, "instrText")).SetInnerText(" MERGEFIELD Customer ");
+            run.Append(run.CreateElement(W, "fldChar")).SetAttribute(W, "fldCharType", "separate");
+            OfficeXmlNode alternate = run.Append(run.CreateElement(Mc, "AlternateContent"));
+            OfficeXmlNode choice = alternate.Append(alternate.CreateElement(Mc, "Choice"));
+            choice.SetAttribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Xmlns, "w14", "http://schemas.microsoft.com/office/word/2010/wordml");
+            choice.SetAttribute("Requires", "w14");
+            choice.Append(choice.CreateElement(W, "t")).SetInnerText("Stale");
+            OfficeXmlNode fallback = alternate.Append(alternate.CreateElement(Mc, "Fallback"));
+            fallback.Append(fallback.CreateElement(W, "t")).SetInnerText("Inactive");
+            OfficeXmlNode extension = run.Append(run.CreateElement("urn:officeimo:test", "extLst", "x"));
+            extension.Append(extension.CreateElement(W, "t")).SetInnerText("Opaque");
+            run.Append(run.CreateElement(W, "fldChar")).SetAttribute(W, "fldCharType", "end");
+
+            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document,
+                new Dictionary<string, string> { ["Customer"] = "Alice" });
+
+            Assert.Equal(WordMailMergeFieldStatus.Merged, Assert.Single(report.Fields).Status);
+            Assert.Equal("Alice", Assert.Single(run.WElements("t")).InnerText);
+            Assert.Empty(choice.WElements("t"));
+            Assert.Equal("Inactive", fallback.InnerText);
+            Assert.Equal("Opaque", extension.InnerText);
+            Assert.Equal(extension, run.LastChild);
+        }
+
         [Fact]
         public void Test_MailMerge_BatchReportKeepsPerRecordMissingValueDiagnostics() {
             string templatePath = Path.Combine(_directoryWithFiles, "MailMergeBatchReportTemplate.docx");

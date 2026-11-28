@@ -59,7 +59,14 @@ namespace OfficeIMO.Word {
         }
 
         private static IEnumerable<BoundContentControl> EnumerateBoundContentControls(WordPartView main) {
+            const string contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
             foreach (WordPartView part in EnumerateParts(main)) {
+                if (part != main && part.ContentType is not (
+                    contentType + "header+xml" or contentType + "footer+xml" or
+                    contentType + "footnotes+xml" or contentType + "endnotes+xml" or
+                    contentType + "comments+xml" or contentType + "document.glossary+xml")) {
+                    continue;
+                }
                 OfficeXmlNode root = part.Root;
                 if (root.NamespaceId != W || root.LocalName is not ("document" or "hdr" or "ftr" or "footnotes" or "endnotes" or "comments" or "glossaryDocument"))
                     continue;
@@ -105,6 +112,7 @@ namespace OfficeIMO.Word {
                     case "endnote":
                     case "comment":
                     case "docPartBody":
+                    case "txbxContent":
                         return ControlKind.Block;
                 }
             }
@@ -273,9 +281,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode content = control.WChild("sdtContent");
             if (content.IsNone) content = WordTableXml.AppendContent(control, "sdtContent");
             if (kind == ControlKind.Row) {
-                foreach (OfficeXmlNode child in content.Elements().ToArray()) {
-                    if (!child.IsExtensionMarkup()) child.Remove();
-                }
+                WordTemplateStories.ClearSelectedChildren(content);
                 SetFieldResultTextElements(new[] { CreateTextContainer(content, kind) }, value);
                 return;
             }

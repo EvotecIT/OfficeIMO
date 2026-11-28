@@ -93,18 +93,14 @@ namespace OfficeIMO.Word {
                 state.MissingValueNames);
         }
 
-        private const int MaximumContainerDepth = 128;
+        private const int MaximumExpansionDepth = 128;
 
         private static void ProcessContainer(OfficeXmlNode container, WordPartView part, TemplateScope scope, BindingState state, int depth = 0) {
-            if (depth > MaximumContainerDepth)
-                throw new InvalidDataException($"Word template blocks exceed the supported limit of {MaximumContainerDepth} levels.");
-            while (ProcessDirectBlocks(container, part, scope, state, depth)) { }
-
-            foreach (OfficeXmlNode child in container.Elements().ToArray()) {
-                if (child.LocalName == "extLst") continue;
-                OfficeXmlNode content = child.Is(Mc, "AlternateContent") ? WordAlternateContentResolver.SelectBranch(child) : child;
-                if (content.Is(W, "p")) ReplacePlaceholders(content, part, scope, state);
-                if (content.FirstChild.Exists) ProcessContainer(content, part, scope, state, depth + 1);
+            if (depth > MaximumExpansionDepth)
+                throw new InvalidDataException($"Word template blocks exceed the supported limit of {MaximumExpansionDepth} levels.");
+            foreach (OfficeXmlNode element in WordTemplateStories.WalkContainers(container, includeParagraphContent: true)) {
+                if (element.Is(W, "p")) ReplacePlaceholders(element, part, scope, state);
+                while (ProcessDirectBlocks(element, part, scope, state, depth)) { }
             }
         }
 
@@ -553,32 +549,32 @@ namespace OfficeIMO.Word {
 
             internal void NormalizeRepeatedClone(OfficeXmlNode root) {
                 ReassignDrawings(Document, root);
-                var bookmarkIds = new Dictionary<string, string>(StringComparer.Ordinal);
-                var bookmarkNameMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var bookmarkIds = new Dictionary<(OfficeXmlNode Branch, string Id), string>();
+                var bookmarkNameMap = new Dictionary<(OfficeXmlNode Branch, string Name), string>();
 
                 foreach (OfficeXmlNode start in Descendants(root, "bookmarkStart")) {
                     string oldId = start.WAttr("id") ?? string.Empty;
                     string newId = NextBookmarkId++.ToString(CultureInfo.InvariantCulture);
                     start.SetAttribute(W, "id", newId);
-                    if (oldId.Length > 0) bookmarkIds[oldId] = newId;
+                    if (oldId.Length > 0) bookmarkIds[(CompatibilityBranch(start.Parent), oldId)] = newId;
 
                     string oldName = start.WAttr("name") ?? "Bookmark";
                     string newName = ReserveBookmarkName(oldName);
                     start.SetAttribute(W, "name", newName);
-                    if (oldName.Length > 0) bookmarkNameMap[oldName] = newName;
+                    if (oldName.Length > 0) bookmarkNameMap[(CompatibilityBranch(start.Parent), oldName.ToUpperInvariant())] = newName;
                 }
 
                 foreach (OfficeXmlNode end in Descendants(root, "bookmarkEnd")) {
                     string oldId = end.WAttr("id") ?? string.Empty;
-                    if (bookmarkIds.TryGetValue(oldId, out string? newId)) end.SetAttribute(W, "id", newId);
+                    if (FindBookmarkInScope(end, oldId, bookmarkIds) is { } newId) end.SetAttribute(W, "id", newId);
                 }
 
                 foreach (OfficeXmlNode hyperlink in Descendants(root, "hyperlink")) {
                     string oldAnchor = hyperlink.WAttr("anchor") ?? string.Empty;
-                    if (bookmarkNameMap.TryGetValue(oldAnchor, out string? newAnchor)) hyperlink.SetAttribute(W, "anchor", newAnchor);
+                    if (FindBookmarkInScope(hyperlink, oldAnchor.ToUpperInvariant(), bookmarkNameMap) is { } newAnchor) hyperlink.SetAttribute(W, "anchor", newAnchor);
                 }
 
-                foreach (OfficeXmlNode element in WordFieldInventory.EnumerateFieldContent(root)) {
+                foreach (OfficeXmlNode element in WordFieldInventory.EnumerateFieldContent(root, reserveInactiveCompatibilityIds: true)) {
                     ReassignHexIdentifier(element, "paraId");
                     ReassignHexIdentifier(element, "textId");
                 }
@@ -597,7 +593,22 @@ namespace OfficeIMO.Word {
             }
 
             private static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode root, string name) =>
-                WordFieldInventory.EnumerateFieldContent(root).Where(element => element.Is(W, name));
+                WordFieldInventory.EnumerateFieldContent(root, reserveInactiveCompatibilityIds: true).Where(element => element.Is(W, name));
+
+            private static string? FindBookmarkInScope(OfficeXmlNode node, string identifier,
+                Dictionary<(OfficeXmlNode Branch, string Identifier), string> replacements) {
+                for (OfficeXmlNode branch = CompatibilityBranch(node.Parent); ; branch = CompatibilityBranch(branch.Parent)) {
+                    if (replacements.TryGetValue((branch, identifier), out string? replacement)) return replacement;
+                    if (branch.IsNone) return null;
+                }
+            }
+
+            private static OfficeXmlNode CompatibilityBranch(OfficeXmlNode element) {
+                for (; element.Exists; element = element.Parent) {
+                    if (element.Is(Mc, "Choice") || element.Is(Mc, "Fallback")) return element;
+                }
+                return default;
+            }
 
             private static void ReassignHexIdentifier(OfficeXmlNode element, string localName) {
                 if (string.IsNullOrEmpty(WordXmlNodes.Attribute(element, W14, localName))) return;
