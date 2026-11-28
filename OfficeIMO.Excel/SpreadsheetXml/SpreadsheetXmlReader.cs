@@ -125,7 +125,7 @@ internal static class SpreadsheetXmlReader {
             }
             SpreadsheetXmlMetadata.ReadCell(annotation.source, sheet, annotation.row, annotation.column, context);
         }
-        Utilities.ExcelXmlPartWriter.SavePreservingLineEndings(sheet.WorksheetPart, worksheet);
+        Utilities.ExcelXmlPartWriter.SavePreservingLineEndings(sheet.WorksheetPart.GetStream, worksheet.WriteTo);
     }
 
     private static int Nonnegative(XElement element, string name, int maximum) {

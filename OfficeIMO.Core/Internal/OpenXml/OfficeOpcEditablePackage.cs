@@ -332,6 +332,27 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
     /// <summary>The relationships part of a source part (null for the package), created when it is missing.</summary>
     internal OfficeXmlTree GetRelationships(string? sourcePartName) => RelationshipsTree(OfficeOpcPartNames.GetRelationshipsPartName(sourcePartName));
 
+    /// <summary>Resolves the first internal relationship of this type without creating a relationships part.</summary>
+    internal string? GetRelatedPartName(string? sourcePartName, string relationshipType) {
+        string name = OfficeOpcPartNames.GetRelationshipsPartName(sourcePartName);
+        if (!PartExists(name)) return null;
+
+        OfficeXmlTree tree = GetXml(name);
+        const int ns = OfficeXmlNamespaces.PackageRelationships;
+        for (int node = tree.FindChild(tree.Root, ns, "Relationship"); node != OfficeXmlTree.NoNode;
+            node = tree.FindNextSibling(node, ns, "Relationship")) {
+            string? type = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type");
+            if (type == null || !string.Equals(OfficeXmlNamespaces.NormalizeRelationshipType(type), relationshipType, StringComparison.Ordinal)) continue;
+            string? mode = tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode");
+            if (string.Equals(mode, "External", StringComparison.OrdinalIgnoreCase)) continue;
+            string? target = OfficeOpcPartNames.ResolveRelationshipTarget(name,
+                tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target"));
+            if (target != null) return target;
+        }
+
+        return null;
+    }
+
     private OfficeXmlTree RelationshipsTree(string name) {
         if (Find(name) != null) return GetXml(name);
         OfficeXmlTree tree = OfficeXmlTree.Create(Namespaces, OfficeXmlNamespaces.PackageRelationships, "Relationships", 4);

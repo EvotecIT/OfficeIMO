@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Core.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -100,42 +101,46 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private static ExcelDocument CreateOwnedDocument(ExcelCreateOptions options, ExcelDocumentType type, string? filePath, Stream? sourceStream) {
             string mainContentType = CreatedMainContentType(type) ?? throw new ArgumentOutOfRangeException(nameof(options), type, "Unknown workbook type.");
-            byte[] bytes = CreateWorkbookShell(mainContentType, options.Theme);
-            var deferred = new ExcelDeferredWorkbook(CreatedWorkbookPartName, new List<ExcelDeferredSheet>(), date1904: false);
-            // A workbook saved on dispose writes itself to its file or stream then, as any dirty workbook does.
-            ExcelDocument document = CreateDeferredDocument(deferred, bytes, CreateOpenSettings(null), readOnly: false, filePath, sourceStream,
-                leaveSourceStreamOpen: true, options.PersistenceMode);
-            document._deferredCreated = true;
-            document._deferredPackageWrittenHere = true;
-            // Its destination receives the workbook on dispose even when a copy was saved elsewhere meanwhile.
-            bool saveOnDispose = options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose;
-            document._copyPackageToSourceOnDispose = saveOnDispose && sourceStream != null;
-            document._copyPackageToFilePathOnDispose = saveOnDispose && filePath != null;
-            document._creationTheme = options.Theme ?? OfficeTheme.Default;
-            document._defaultFontTheme = options.Theme;
-            // A new workbook is saved even before anything changes, as one created through the model is.
-            document._packageDirty = true;
-            document._unchangedPackageBytes = null;
-            // Its package is OfficeIMO's own, so the fast writers may rewrite it as they do a workbook the model creates.
-            document._packageContentTypesKnownNormalized = false;
-            if (options.FirstSheetName != null) document.AddSheet(options.FirstSheetName);
-            return document;
+            OfficeOpcEditablePackage package = CreateWorkbookPackage(mainContentType, options.Theme);
+            ExcelDocument? document = null;
+            try {
+                var deferred = new ExcelDeferredWorkbook(CreatedWorkbookPartName, new List<ExcelDeferredSheet>(), date1904: false);
+                document = CreateDeferredDocument(deferred, packageBytes: null, CreateOpenSettings(null), readOnly: false, filePath, sourceStream,
+                    leaveSourceStreamOpen: true, options.PersistenceMode, package);
+                document._deferredCreated = true;
+                document._deferredPackageWrittenHere = true;
+                bool saveOnDispose = options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose;
+                document._copyPackageToSourceOnDispose = saveOnDispose && sourceStream != null;
+                document._copyPackageToFilePathOnDispose = saveOnDispose && filePath != null;
+                document._creationTheme = options.Theme ?? OfficeTheme.Default;
+                document._defaultFontTheme = options.Theme;
+                document._packageDirty = true;
+                document._packageContentTypesKnownNormalized = false;
+                if (options.FirstSheetName != null) document.AddSheet(options.FirstSheetName);
+                return document;
+            } catch {
+                if (document == null) package.Dispose();
+                else document._deferredPackageBytes = null;
+                throw;
+            }
         }
 
         /// <summary>Creates a document over a loaded package whose SDK opens on first use; see <see cref="OpenDeferredSdk"/>.</summary>
         private static ExcelDocument CreateDeferredDocument(
             ExcelDeferredWorkbook deferred,
-            byte[] packageBytes,
+            byte[]? packageBytes,
             OpenSettings openSettings,
             bool readOnly,
             string? filePath,
             Stream? sourceStream,
             bool leaveSourceStreamOpen,
-            DocumentPersistenceMode persistenceMode) {
+            DocumentPersistenceMode persistenceMode,
+            OfficeOpcEditablePackage? ownedPackage = null) {
             var document = new ExcelDocument {
                 FilePath = filePath,
                 _deferredWorkbook = deferred,
                 _deferredPackageBytes = packageBytes,
+                _editableWorkbookPackage = ownedPackage,
                 _deferredOpenSettings = openSettings,
                 _deferredReadOnly = readOnly,
                 _sourceStream = sourceStream,

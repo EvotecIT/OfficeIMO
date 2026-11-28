@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel {
         /// change. They have loaded the worksheet by then, and reading a loaded worksheet costs no load.
         /// </summary>
         internal ExcelDocumentReader CreateUsedRangeReader(ExcelSheet sheet) =>
-            sheet.DeferredMetadataWorksheetPart.IsRootElementLoaded
+            sheet.DeferredEntry == null && sheet.DeferredMetadataWorksheetPart.IsRootElementLoaded
                 ? CreateReader()
                 : CreateTabularReader(sheet, new ExcelReaderOptions());
 
@@ -85,13 +85,22 @@ namespace OfficeIMO.Excel {
             get {
                 if (!_readSnapshotAllowed
                     || _openXmlDocumentExposed
-                    || _packageDirty
                     || _sharedStringTableDirty
                     || _directDataSetSaveCandidate != null
                     || HasPendingDirectCellValues) {
                     return null;
                 }
 
+                if (_deferredWorkbook != null) {
+                    // Save temporarily takes the pending edits under this gate. Wait for it to publish or restore them
+                    // before deciding whether the current bytes include every completed edit.
+                    lock (_deferredOpenGate) {
+                        if (_deferredWorkbook != null) {
+                            return HasRecordedDeferredCellEdits() ? null : _deferredPackageBytes;
+                        }
+                    }
+                }
+                if (_packageDirty) return null;
                 return _unchangedPackageBytes
                     ?? (_usesFileBackedPackage && _ownedOpenStream != null ? _fileBackedPackageVersion : null);
             }

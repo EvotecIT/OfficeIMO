@@ -132,13 +132,6 @@ namespace OfficeIMO.Excel {
                 + "\" /><x:name val=\"" + ExcelPartEdits.Escape(source.Fonts.Body.Family) + CreatedStylesXmlEnd;
         }
 
-        private static byte[] CreateWorkbookShell(string mainContentType, OfficeTheme? theme) {
-            using OfficeOpcEditablePackage package = CreateWorkbookPackage(mainContentType, theme);
-            using var output = new MemoryStream(16 * 1024);
-            package.Save(output);
-            return output.ToArray();
-        }
-
         private static OfficeOpcEditablePackage CreateWorkbookPackage(string mainContentType, OfficeTheme? theme) {
             OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Create();
             package.CreateBinaryPart(CreatedWorkbookPartName, mainContentType, Encoding.UTF8.GetBytes(CreatedWorkbookXml));

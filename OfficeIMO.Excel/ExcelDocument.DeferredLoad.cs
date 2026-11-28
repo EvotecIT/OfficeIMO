@@ -69,7 +69,6 @@ namespace OfficeIMO.Excel {
 
         // Set while the SDK package has not been opened: what the load read, and how the SDK opens when it is needed.
         private ExcelDeferredWorkbook? _deferredWorkbook;
-        private byte[]? _deferredPackageBytes;
         private bool _deferredReadOnly;
         private readonly List<string> _openXmlSdkFallbacks = new();
 

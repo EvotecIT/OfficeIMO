@@ -35,7 +35,7 @@ internal static partial class SpreadsheetXmlOptionsCodec {
             properties.PageSetupProperties ??= new PageSetupProperties(); properties.PageSetupProperties.FitToPage = true;
         }
         ReadProtection(worksheetSource, source, worksheet);
-        Utilities.ExcelXmlPartWriter.SavePreservingLineEndings(sheet.WorksheetPart, worksheet);
+        Utilities.ExcelXmlPartWriter.SavePreservingLineEndings(sheet.WorksheetPart.GetStream, worksheet.WriteTo);
     }
 
     private static void ReadPageSetup(XElement source, Worksheet worksheet, SpreadsheetXmlContext context) {

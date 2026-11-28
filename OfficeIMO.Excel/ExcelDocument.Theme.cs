@@ -12,6 +12,7 @@ namespace OfficeIMO.Excel {
         /// Ensures the workbook contains the shared default theme and stylesheet parts.
         /// </summary>
         public ExcelDocument EnsureWorkbookTheme() {
+            if (TryEnsureDeferredWorkbookThemeAndStyles()) return this;
             if (EnsureWorkbookThemeAndStyles()) {
                 MarkPackageDirty();
             }
@@ -86,6 +87,7 @@ namespace OfficeIMO.Excel {
         /// Gets the raw workbook theme XML when a theme part exists.
         /// </summary>
         public string? GetWorkbookThemeXml() {
+            if (TryReadDeferredThemeXml(out string? ownedTheme)) return ownedTheme;
             var workbookPart = _spreadSheetDocument?.WorkbookPart ?? _workBookPart;
             ThemePart? themePart = workbookPart.GetPartsOfType<ThemePart>().FirstOrDefault();
             if (themePart == null) {

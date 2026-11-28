@@ -31,19 +31,13 @@ namespace OfficeIMO.Excel {
             _knownWorkbookPart = null;
         }
 
-        internal Workbook WorkbookRoot {
-            get => WorkbookPartRoot.Workbook ?? throw new InvalidOperationException("Workbook is null.");
-            set => WorkbookPartRoot.Workbook = value;
-        }
+        internal Workbook WorkbookRoot => WorkbookPartRoot.Workbook ?? throw new InvalidOperationException("Workbook is null.");
     }
 
     public partial class ExcelSheet {
         private WorkbookPart WorkbookPartRoot => _excelDocument.WorkbookPartRoot;
 
-        private Workbook WorkbookRoot {
-            get => _excelDocument.WorkbookRoot;
-            set => _excelDocument.WorkbookRoot = value;
-        }
+        private Workbook WorkbookRoot => _excelDocument.WorkbookRoot;
 
         internal Worksheet WorksheetRoot {
             get {

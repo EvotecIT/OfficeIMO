@@ -33,9 +33,9 @@ public partial class ExcelDocument {
 
         /// <summary>Writes bounded workbook metadata only after all worksheet streams have completed.</summary>
         internal static void CompleteStreamingWorkbook(ExcelPackageArchive archive, DirectDataSetWorkbookModel model, OfficeTheme theme,
-            IReadOnlyDictionary<string, object?>? documentProperties) {
+            (string? Core, string? Application) documentProperties) {
             WritePackagePreamble(archive, model, DirectStylePlan.Create(model), false,
-                themeXml: CreateWorkbookThemeXml(theme), theme: theme, properties: WriteStreamingDocumentProperties(documentProperties));
+                themeXml: CreateWorkbookThemeXml(theme), theme: theme, properties: documentProperties);
         }
 
 

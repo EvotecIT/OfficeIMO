@@ -101,8 +101,12 @@ public partial class ExcelDocument {
             ExcelDocumentType wanted = documentType;
             if (macros && wanted == ExcelDocumentType.Workbook) wanted = ExcelDocumentType.MacroEnabledWorkbook;
             if (macros && wanted == ExcelDocumentType.Template) wanted = ExcelDocumentType.MacroEnabledTemplate;
-            // A template that already has the type stays deferred; changing it goes through the model.
-            if (current == wanted) return;
+            if (current == wanted || TryEditOwnedPackage((package, workbookPartName) => {
+                string? contentType = CreatedMainContentType(wanted);
+                if (contentType == null) return false;
+                package.SetOverride(workbookPartName, contentType);
+                return true;
+            }, canRewriteAsTabular: true)) return;
         }
         SpreadsheetDocumentType target = documentType.ToOpenXml();
         if (HasMacros && target == SpreadsheetDocumentType.Workbook) target = SpreadsheetDocumentType.MacroEnabledWorkbook;

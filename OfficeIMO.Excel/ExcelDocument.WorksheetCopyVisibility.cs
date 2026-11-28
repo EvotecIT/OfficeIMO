@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -92,7 +93,7 @@ namespace OfficeIMO.Excel {
                     WorkbookRoot.Save();
                 }
 
-                int? activeTab = GetActiveWorksheetIndex(WorkbookRoot, tabs.Count);
+                int? activeTab = GetActiveWorksheetIndex(OfficeXmlNode.FromSdk(WorkbookRoot), tabs.Count);
                 if (!activeTab.HasValue || !IsHiddenSheet(tabs[activeTab.Value])) {
                     return null;
                 }
@@ -101,7 +102,7 @@ namespace OfficeIMO.Excel {
                 if (visibleWorksheet == null) {
                     // Only a non-worksheet tab, such as a chart sheet, is visible: open on it and leave the copies hidden.
                     int visibleTab = tabs.FindIndex(_ => !IsHiddenSheet(_));
-                    WorkbookView workbookView = GetOrCreatePrimaryWorkbookViewForActiveWorksheet();
+                    WorkbookView workbookView = (WorkbookView)GetOrCreatePrimaryWorkbookViewForActiveWorksheet(OfficeXmlNode.FromSdk(WorkbookRoot)).SdkElement!;
                     workbookView.ActiveTab = (uint)visibleTab;
                     workbookView.FirstSheet = (uint)visibleTab;
                     WorkbookRoot.Save();
@@ -134,7 +135,7 @@ namespace OfficeIMO.Excel {
             List<WorkbookView> views = WorkbookRoot.GetFirstChild<BookViews>()?.Elements<WorkbookView>().ToList() ?? new List<WorkbookView>();
             if (views.Count == 0) {
                 if (!ShouldMove(0) || FindVisibleTab(tabs, 0) < 0) return false;
-                views.Add(GetOrCreatePrimaryWorkbookViewForActiveWorksheet());
+                views.Add((WorkbookView)GetOrCreatePrimaryWorkbookViewForActiveWorksheet(OfficeXmlNode.FromSdk(WorkbookRoot)).SdkElement!);
             }
 
             bool changed = false;
@@ -211,7 +212,7 @@ namespace OfficeIMO.Excel {
                 uint active = Math.Min(activeTab ?? 0U, (uint)(count - 1));
                 uint first = Math.Min(firstSheet ?? 0U, (uint)(count - 1));
                 if (active == 0U && first == 0U) return;
-                WorkbookView view = GetOrCreatePrimaryWorkbookViewForActiveWorksheet();
+                WorkbookView view = (WorkbookView)GetOrCreatePrimaryWorkbookViewForActiveWorksheet(OfficeXmlNode.FromSdk(WorkbookRoot)).SdkElement!;
                 view.ActiveTab = active;
                 if (first != 0U) view.FirstSheet = first;
                 WorkbookRoot.Save();

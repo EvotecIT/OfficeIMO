@@ -31,6 +31,128 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void OwnedPackageEditsSurviveThemeAndSheetChangesAndDiscardDeclinedWrites() {
+            using var document = ExcelDocument.Create();
+            document.AddSheet("Data").Cell(1, 1).SetValue("first");
+            const string partName = "/custom/content.bin";
+            Assert.True(document.TryEditOwnedPackage((package, _) => {
+                package.CreateBinaryPart(partName, "application/octet-stream", new byte[] { 1, 2, 3 });
+                return true;
+            }));
+            Assert.False(document.TryEditOwnedPackage((package, _) => {
+                package.ReplacePart(partName, new byte[] { 9 }, 1);
+                return false;
+            }));
+
+            document.Properties.Title = "Owned title";
+            document.SetWorkbookThemeName("Owned theme");
+            Assert.Equal("Owned title", document.Properties.Title);
+            Assert.Equal("Owned theme", document.GetWorkbookTheme().Name);
+            document.AddSheet("Second");
+            using var output = new MemoryStream();
+            document.Save(output);
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+
+            output.Position = 0;
+            using var archive = new ZipArchive(output, ZipArchiveMode.Read, leaveOpen: true);
+            using Stream stored = archive.GetEntry("custom/content.bin")!.Open();
+            using var bytes = new MemoryStream();
+            stored.CopyTo(bytes);
+            Assert.Equal(new byte[] { 1, 2, 3 }, bytes.ToArray());
+            using Stream core = archive.GetEntry("docProps/core.xml")!.Open();
+            Assert.Equal("Owned title",
+                XDocument.Load(core).Root!.Element(XName.Get("title", "http://purl.org/dc/elements/1.1/"))?.Value);
+        }
+
+        [Fact]
+        public void AddSheetCreatesAWorkbookSheetListBeforeTerminalExtensions() {
+            using var source = new MemoryStream();
+            byte[] input = CreateWorkbook();
+            source.Write(input, 0, input.Length);
+            source.Position = 0;
+            using (var archive = new ZipArchive(source, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry entry = archive.GetEntry("xl/workbook.xml")!;
+                XDocument workbook;
+                using (Stream part = entry.Open()) workbook = XDocument.Load(part);
+                XElement root = workbook.Root!;
+                XElement hidden = root.Element(Main + "sheets")!;
+                hidden.Remove();
+                root.Add(new XElement(Main + "extLst",
+                    new XElement(Main + "ext", new XAttribute("uri", "urn:officeimo:obscured-sheets"), hidden,
+                        new XElement(Main + "bookViews",
+                            new XElement(Main + "workbookView", new XAttribute("activeTab", "99"))))));
+                entry.Delete();
+                using Stream replacement = archive.CreateEntry("xl/workbook.xml").Open();
+                workbook.Save(replacement);
+            }
+
+            source.Position = 0;
+            using var document = ExcelDocument.Load(source);
+            Assert.Throws<System.Xml.XmlException>(() => document.AddSheet("Bad\u0001", ExcelSheetNameValidationMode.None));
+            Assert.Empty(document.Sheets);
+            document.AddSheet("Visible");
+            ExcelSheet selected = document.AddSheet("Selected");
+            Assert.Equal(0, document.ActiveWorksheetIndex);
+            document.SetActiveWorksheet(selected);
+            Assert.Equal("Selected", document.ActiveWorksheet?.Name);
+            using var output = new MemoryStream();
+            document.Save(output);
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+
+            output.Position = 0;
+            using var written = new ZipArchive(output, ZipArchiveMode.Read, leaveOpen: true);
+            using Stream writtenWorkbook = written.GetEntry("xl/workbook.xml")!.Open();
+            XElement saved = XDocument.Load(writtenWorkbook).Root!;
+            Assert.Equal(Main + "extLst", saved.Elements().Last().Name);
+            Assert.Equal(new[] { "Visible", "Selected" },
+                saved.Element(Main + "sheets")!.Elements(Main + "sheet").Select(sheet => (string?)sheet.Attribute("name")));
+            Assert.Equal("1", (string?)saved.Element(Main + "bookViews")?.Element(Main + "workbookView")?.Attribute("activeTab"));
+            XElement extension = saved.Element(Main + "extLst")!;
+            Assert.Contains(extension.Descendants(Main + "sheet"), sheet => (string?)sheet.Attribute("name") == "Data");
+            Assert.Equal("99", (string?)Assert.Single(extension.Descendants(Main + "workbookView")).Attribute("activeTab"));
+        }
+
+        [Fact]
+        public void TitleOnlyChangesKeepTheCalculationChain() {
+            byte[] source = CreateWorkbookWithCalculationChain();
+            using var document = ExcelDocument.Load(new MemoryStream(source));
+            document.Properties.Title = "Edited title";
+            using var output = new MemoryStream();
+            document.Save(output);
+
+            Assert.Equal(EntryBytes(source, "xl/calcChain.xml"), EntryBytes(output.ToArray(), "xl/calcChain.xml"));
+            using var saved = ExcelDocument.Load(output);
+            Assert.Equal("Edited title", saved.Properties.Title);
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+        }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void SaveCopyIncludesPendingValuesWithoutChangingTheLiveModifiedDate(bool createWorkbook, bool validate) {
+            string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-Excel-Copy-" + Guid.NewGuid().ToString("N"));
+            string path = Path.Combine(folder, "copy.xlsx");
+            Directory.CreateDirectory(folder);
+            try {
+                using var document = createWorkbook ? ExcelDocument.Create() : ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
+                ExcelSheet sheet = createWorkbook ? document.AddSheet("Data") : document.Sheets[0];
+                var originalDate = new DateTime(2022, 8, 1, 12, 0, 0, DateTimeKind.Utc);
+                document.Properties.Modified = originalDate;
+                sheet.Cell(2, 1).SetValue("Pending for copy");
+                document.SaveCopy(path, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, ValidateOpenXml = validate });
+                sheet.Cell(2, 2).SetValue("Later edit");
+
+                Assert.Equal(originalDate, document.Properties.Modified);
+                Assert.Empty(document.OpenXmlSdkFallbacks);
+                using var copy = ExcelDocument.Load(path);
+                Assert.Equal("Pending for copy", copy.Sheets[0].Cell(2, 1).GetValue().Value);
+            } finally {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+
+        [Fact]
         public void SavedCellsMatchASaveThroughTheSdk() {
             byte[] source = CreateWorkbook();
             Assert.Equal(CellsOf(SaveThroughSdk(source, ApplyEdits)), CellsOf(SaveWithoutSdk(source, ApplyEdits, out _)));

@@ -260,7 +260,7 @@ public class ExcelTextEscapingTests {
             SharedStringTable table = part.SharedStringTable!;
             table.Count = 99U;
             table.UniqueCount = 99U;
-            ExcelXmlPartWriter.SavePreservingLineEndings(part, table);
+            ExcelXmlPartWriter.SavePreservingLineEndings(part.GetStream, table.WriteTo);
         }
 
         source.Position = 0;

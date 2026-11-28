@@ -3,9 +3,6 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Excel;
 
 public partial class ExcelDocument {
-    private static bool NeedsStreamingFinalization(ExcelWriterOptions options) =>
-        options.DocumentProperties?.Count > 0 || options.SaveOptions != null;
-
     private static void FinalizeStreamingFile(string path, ExcelWriterOptions options) {
         ExcelSaveOptions? save = options.SaveOptions;
         CheckStreamingTemporaryBudget(path, save);

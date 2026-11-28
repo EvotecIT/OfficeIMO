@@ -77,10 +77,11 @@ namespace OfficeIMO.Excel.Utilities {
             return color?.ToArgbHex();
         }
 
-        internal static string? ResolveTheme(uint themeIndex, double? tint, WorkbookPart? workbookPart) {
-            OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveSpreadsheetThemeColor(
-                GetColorScheme(workbookPart),
-                themeIndex);
+        internal static string? ResolveTheme(uint themeIndex, double? tint, WorkbookPart? workbookPart) =>
+            ResolveTheme(themeIndex, tint, OfficeXmlNode.FromSdk(GetColorScheme(workbookPart)));
+
+        internal static string? ResolveTheme(uint themeIndex, double? tint, OfficeXmlNode colorScheme) {
+            OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveSpreadsheetThemeColor(colorScheme, themeIndex);
             if (!color.HasValue) {
                 return null;
             }
