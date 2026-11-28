@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using DocumentFormat.OpenXml.Presentation;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>Semantic role inferred for a template placeholder.</summary>
@@ -111,12 +110,12 @@ namespace OfficeIMO.PowerPoint {
         private readonly ReadOnlyCollection<PowerPointTemplatePlaceholderInfo> _placeholders;
 
         internal PowerPointTemplateLayoutInfo(int masterIndex, int layoutIndex, string name,
-            SlideLayoutValues? type, IList<PowerPointTemplatePlaceholderInfo> placeholders,
+            PowerPointSlideLayoutType? type, IList<PowerPointTemplatePlaceholderInfo> placeholders,
             PowerPointLayoutBox safeArea, PowerPointLayoutBox? titleArea) {
             MasterIndex = masterIndex;
             LayoutIndex = layoutIndex;
             Name = name ?? string.Empty;
-            Type = type?.ToOfficeIMO();
+            Type = type;
             _placeholders = new ReadOnlyCollection<PowerPointTemplatePlaceholderInfo>(
                 new List<PowerPointTemplatePlaceholderInfo>(placeholders));
             SafeArea = safeArea;

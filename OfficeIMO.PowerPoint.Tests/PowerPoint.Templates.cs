@@ -256,10 +256,19 @@ namespace OfficeIMO.Tests {
                                 new A.Offset { X = long.MaxValue, Y = 0L },
                                 new A.Extents { Cx = 1L, Cy = 1L }),
                             new A.PresetGeometry { Preset = A.ShapeTypeValues.Rectangle })));
+                    var opaque = (DocumentFormat.OpenXml.Presentation.Picture)tree.Elements<DocumentFormat.OpenXml.Presentation.Picture>()
+                        .Last().CloneNode(true);
+                    opaque.NonVisualPictureProperties!.NonVisualDrawingProperties!.Name = "Extension Logo";
+                    tree.AppendChild(new ExtensionListWithModification(new DocumentFormat.OpenXml.Presentation.Extension(opaque) {
+                        Uri = "{A8F1DFF0-FB3A-4BD5-B3AF-67D042AC9515}"
+                    }));
                     layoutPart.SlideLayout.Save();
                 }
 
-                PowerPointTemplateInventory inventory = PowerPointTemplate.Inspect(templatePath);
+                using PowerPointDocument reopened = PowerPointDocument.Load(templatePath);
+                PowerPointTemplateInventory inventory = PowerPointTemplate.Inspect(reopened);
+                Assert.False(reopened.IsSdkLoaded);
+                Assert.DoesNotContain(inventory.Assets, asset => asset.Name == "Extension Logo");
                 PowerPointTemplateAssetInfo asset = Assert.Single(inventory.Assets,
                     candidate => candidate.Name == "Grouped Logo" &&
                                  candidate.Kind == PowerPointTemplateAssetKind.Logo);

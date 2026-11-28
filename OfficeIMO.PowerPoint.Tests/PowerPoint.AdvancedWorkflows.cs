@@ -104,6 +104,38 @@ namespace OfficeIMO.Tests {
             Assert.Equal(target.Id, animated.ShapeId);
             Assert.Equal(target.Name, animated.ShapeName);
             Assert.Equal("500", animated.Duration);
+
+            using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
+            Assert.Equal(review.ToJson(), reopened.InspectReviewComments().ToJson());
+            PowerPointAnimationNode saved = Assert.Single(reopened.InspectAnimations().Nodes,
+                node => node.Kind == PowerPointAnimationKind.Animate);
+            Assert.Equal(animated.ShapeName, saved.ShapeName);
+            Assert.Equal(animated.Duration, saved.Duration);
+            Assert.False(reopened.IsSdkLoaded);
+        }
+
+        [Fact]
+        public void AnimationInspectionSkipsExtensionAndUnselectedCompatibilityTiming() {
+            byte[] authored;
+            using (var source = PowerPointDocument.Create()) {
+                source.AddSlide();
+                var sdkSlide = source.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide;
+                var branch = new AlternateContentChoice(new Animate()) { Requires = "feature" };
+                var alternate = new AlternateContent(branch, new AlternateContentFallback());
+                alternate.AddNamespaceDeclaration("feature", "urn:officeimo:test:inspection-extension");
+                var timingNodes = new TimeNodeList(new ParallelTimeNode(new CommonTimeNode { Id = 1U }), alternate);
+                var extension = new ExtensionListWithModification(new DocumentFormat.OpenXml.Presentation.Extension(new Animate()) {
+                    Uri = "{A8F1DFF0-FB3A-4BD5-B3AF-67D042AC9515}"
+                });
+                sdkSlide.Timing = new Timing(timingNodes, extension);
+                authored = source.ToBytes();
+            }
+
+            using var reopened = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
+            PowerPointAnimationNode node = Assert.Single(reopened.InspectAnimations().Nodes);
+            Assert.Equal(PowerPointAnimationKind.Parallel, node.Kind);
+            Assert.Equal("1", node.TimingId);
+            Assert.False(reopened.IsSdkLoaded);
         }
 
         [Fact]
