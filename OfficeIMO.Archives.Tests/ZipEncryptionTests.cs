@@ -46,6 +46,10 @@ public sealed class ZipEncryptionTests {
             Assert.Equal(ArchiveCompression.Deflate, text.Compression);
             Assert.Throws<ArchivePasswordException>(() => locked.OpenRead(text.Ordinal));
             Assert.Throws<ArchivePasswordException>(() => locked.ReadMembers(new[] { text.Ordinal }, long.MaxValue));
+            var destination = new MemoryStream();
+            ArchivePasswordException copyError = Assert.Throws<ArchivePasswordException>(() => locked.CopyTo(text.Ordinal, destination));
+            Assert.False(copyError.PasswordSupplied);
+            Assert.Equal(0, destination.Length);
         }
 
         using ArchiveInspection open = ArchiveInspector.Open(new MemoryStream(ReadFixture("aes128-7zip.zip")),
@@ -82,6 +86,27 @@ public sealed class ZipEncryptionTests {
             ArchiveReader.ReadZip(archive, new ArchiveReadOptions { ZipPassword = Password }));
         Assert.Equal("ZIP", error.Format);
         Assert.Equal(member.Payload + member.CompressedSize - 10, error.Offset);
+    }
+
+    [Fact]
+    public void LocalAndCentralAesFieldsMustAgree() {
+        byte[] archive = ReadFixture("aes256-7zip.zip");
+        ZipMember member = FindMember(archive, "text.txt");
+        // Only the local header claims AE-1, which would otherwise decide nothing.
+        SetAesVersion(archive, member.Local + 30 + member.NameLength, ReadUInt16(archive, member.Local + 28), 1);
+
+        Assert.ThrowsAny<InvalidDataException>(() => ArchiveReader.ReadZip(archive, new ArchiveReadOptions { ZipPassword = Password }));
+    }
+
+    [Fact]
+    public void AeVersionTwoMembersMustStoreAZeroCrc() {
+        byte[] archive = ReadFixture("aes256-7zip.zip");
+        ZipMember member = FindMember(archive, "text.txt");
+        uint crc = Crc32(ReadInput("text.txt"));
+        WriteUInt32(archive, member.Central + 16, crc);
+        WriteUInt32(archive, member.Local + 14, crc);
+
+        Assert.ThrowsAny<InvalidDataException>(() => ArchiveReader.ReadZip(archive, new ArchiveReadOptions { ZipPassword = Password }));
     }
 
     [Fact]

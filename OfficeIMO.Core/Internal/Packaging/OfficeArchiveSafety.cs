@@ -349,7 +349,9 @@ internal static partial class OfficeArchiveSafety {
                         records.Add(new ZipCentralDirectoryRecord(ReadZipUInt16(header, 8),
                             ReadZipUInt16(header, 10), ReadZipUInt32(header, 16),
                             (long)coordinates.Compressed, (long)coordinates.Expanded, name,
-                            checked(originalPosition + (long)coordinates.Offset), checked(originalPosition + (long)centralDirectoryOffset), coordinates.Zip64, ReadZipUInt16(header, 12), ReadZipUInt16(header, 14), extra));
+                            checked(originalPosition + (long)coordinates.Offset), checked(originalPosition + (long)centralDirectoryOffset), coordinates.Zip64, ReadZipUInt16(header, 12), ReadZipUInt16(header, 14),
+                            // Only WinZip AES members (method 99) need their extra field after this scan; others release it.
+                            ReadZipUInt16(header, 10) == 99 ? extra : null));
                     }
                     cursor += recordLength;
                 } else if (signature == CentralDirectoryDigitalSignature) {
@@ -574,7 +576,8 @@ internal static partial class OfficeArchiveSafety {
         internal ushort DosTime { get; }
         internal ushort DosDate { get; }
         internal bool UsesZip64 { get; }
-        /// <summary>The raw extra field of the central-directory file header.</summary>
+        /// <summary>The raw extra field of the central-directory file header for WinZip AES members (method 99); empty
+        /// for every other member.</summary>
         internal byte[] CentralExtra { get; }
     }
 

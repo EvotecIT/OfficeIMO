@@ -55,7 +55,7 @@ public static class OfficeDocumentReaderBuilderZipExtensions {
     private static ArchiveTraversalOptions? Clone(ArchiveTraversalOptions? options) {
         if (options == null) return null;
         return new ArchiveTraversalOptions {
-            OperationBudget = options.OperationBudget, ZipLegacyCodePage = options.ZipLegacyCodePage,
+            OperationBudget = options.OperationBudget, ZipLegacyCodePage = options.ZipLegacyCodePage, ZipPassword = options.ZipPassword,
             MaxEntries = options.MaxEntries,
             MaxPhysicalEntries = options.MaxPhysicalEntries,
             MaxArchiveBytes = options.MaxArchiveBytes,

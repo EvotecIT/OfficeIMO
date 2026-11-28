@@ -67,6 +67,9 @@ internal static class ZipEncryption {
                 return new ArchiveInspectionDiagnostic("ZIP_AES_EXTRA", "The WinZip AES extra field is missing or malformed.");
             if (version != 1 && version != 2 || strength < 1 || strength > 3)
                 return new ArchiveInspectionDiagnostic("ZIP_ENCRYPTION", "The ZIP member uses an unknown WinZip AES version or key strength.");
+            // AE-2 replaces the CRC with the authentication code and stores zero in its place (WinZip AES specification).
+            if (version == 2 && record.Crc32 != 0)
+                return new ArchiveInspectionDiagnostic("ZIP_AES_EXTRA", "A WinZip AE-2 member stores a nonzero CRC.");
             cipher = ZipCipher.WinZipAes;
             keyLength = 8 * (strength + 1);
             checksCrc = version == 1;
@@ -92,7 +95,18 @@ internal static class ZipEncryption {
 
     /// <summary>Checks the local header and payload range of a member that may be skipped.</summary>
     internal static void Validate(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ZipMemberScheme scheme) =>
-        OfficeArchiveSafety.ValidateEntryPayload(source, record, scheme.Encrypted);
+        ValidatePayload(source, record, scheme);
+
+    private static long ValidatePayload(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ZipMemberScheme scheme) {
+        long payload = OfficeArchiveSafety.ValidateEntryPayload(source, record, scheme.Encrypted, out byte[] localExtra);
+        // The local header must carry the same AES field as the central one, so the two cannot select different
+        // versions, key strengths or compression methods.
+        if (scheme.Cipher == ZipCipher.WinZipAes
+            && (!TryReadAesExtra(localExtra, out int version, out int strength, out ushort method)
+                || version != (scheme.ChecksCrc ? 1 : 2) || 8 * (strength + 1) != scheme.KeyLength || method != scheme.Method))
+            throw new InvalidDataException("The local WinZip AES extra field is missing or disagrees with the central directory.");
+        return payload;
+    }
 
     /// <summary>Opens the member's decoded plaintext. Encrypted members are checked before any plaintext is returned:
     /// WinZip AES members are authenticated and Deflate framing is validated over the decrypted bytes.</summary>
@@ -101,7 +115,7 @@ internal static class ZipEncryption {
         if (!scheme.Encrypted) return OfficeArchiveSafety.OpenEntryPayload(source, record, token);
         if (password == null)
             throw new ArchivePasswordException(name, false, $"ZIP member '{name}' is encrypted; supply ZipPassword to read it.");
-        long payload = OfficeArchiveSafety.ValidateEntryPayload(source, record, encrypted: true);
+        long payload = ValidatePayload(source, record, scheme);
         byte[] secret = Encoding.UTF8.GetBytes(password);
         return scheme.Cipher == ZipCipher.ZipCrypto
             ? OpenZipCrypto(source, record, scheme, secret, payload, name, token)
@@ -149,24 +163,41 @@ internal static class ZipEncryption {
         Buffer.BlockCopy(derived, key.Length, macKey, 0, macKey.Length);
         long start = payload + prefix.Length, length = record.CompressedSize - prefix.Length - AesMacLength;
 
-        // First pass: authenticate the ciphertext and, for Deflate, validate the framing of the plaintext it decrypts to.
-        bool framed = true;
-        using (var hmac = new HMACSHA1(macKey)) {
-            using (var authenticated = new HmacReadStream(new SeekableReadWindowStream(source, start, length, cancellationToken: token), hmac)) {
-                if (scheme.Method == Deflate) {
-                    using var plain = new WinZipAesCtrStream(authenticated, key, ownsInner: false);
-                    framed = OfficeDeflateStreamValidator.TryValidateExact(plain, record.UncompressedSize, token);
+        // The ciphertext is copied once into private storage and authenticated there, and the plaintext is decrypted
+        // from that same copy, so bytes that change in the source after authentication can never be published.
+        var ciphertext = new ArchiveSpillStream();
+        try {
+            using (var hmac = new HMACSHA1(macKey)) {
+                using (var window = new SeekableReadWindowStream(source, start, length, cancellationToken: token)) {
+                    var buffer = new byte[81920];
+                    while (true) {
+                        token.ThrowIfCancellationRequested();
+                        int read = window.Read(buffer, 0, buffer.Length);
+                        if (read == 0) break;
+                        hmac.TransformBlock(buffer, 0, read, null, 0);
+                        ciphertext.Write(buffer, 0, read);
+                    }
                 }
-                authenticated.Drain(token);
+                if (ciphertext.Length != length) throw new InvalidDataException("The encrypted ZIP member is truncated.");
+                hmac.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+                byte[] expected = hmac.Hash!;
+                int difference = 0;
+                for (int index = 0; index < AesMacLength; index++) difference |= expected[index] ^ mac[index];
+                if (difference != 0) throw new ArchiveCorruptionException("ZIP", macOffset, $"the WinZip AES authentication code of '{name}'");
             }
-            hmac.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-            byte[] expected = hmac.Hash!;
-            int difference = 0;
-            for (int index = 0; index < AesMacLength; index++) difference |= expected[index] ^ mac[index];
-            if (difference != 0) throw new ArchiveCorruptionException("ZIP", macOffset, $"the WinZip AES authentication code of '{name}'");
+            // Deflate framing is parsed only from authenticated bytes.
+            if (scheme.Method == Deflate) {
+                ciphertext.Position = 0;
+                using var validation = new WinZipAesCtrStream(ciphertext, key, ownsInner: false);
+                if (!OfficeDeflateStreamValidator.TryValidateExact(validation, record.UncompressedSize, token))
+                    throw new InvalidDataException("ZIP member has invalid or incomplete Deflate framing.");
+            }
+            ciphertext.Position = 0;
+        } catch {
+            ciphertext.Dispose();
+            throw;
         }
-        if (!framed) throw new InvalidDataException("ZIP member has invalid or incomplete Deflate framing.");
-        Stream decrypted = new WinZipAesCtrStream(new SeekableReadWindowStream(source, start, length, cancellationToken: token), key, ownsInner: true);
+        Stream decrypted = new WinZipAesCtrStream(ciphertext, key, ownsInner: true);
         return scheme.Method == Stored ? decrypted : new DeflateStream(decrypted, CompressionMode.Decompress);
     }
 
@@ -356,42 +387,4 @@ internal static class ZipEncryption {
         }
     }
 
-    /// <summary>Feeds each ciphertext byte through an HMAC once, however often the reader above rewinds.</summary>
-    private sealed class HmacReadStream : Stream {
-        private readonly Stream _inner;
-        private readonly HMAC _hmac;
-        private long _hashed;
-        internal HmacReadStream(Stream inner, HMAC hmac) { _inner = inner; _hmac = hmac; }
-        public override bool CanRead => true;
-        public override bool CanSeek => true;
-        public override bool CanWrite => false;
-        public override long Length => _inner.Length;
-        public override long Position { get => _inner.Position; set => _inner.Position = value; }
-        public override int Read(byte[] buffer, int offset, int count) {
-            long start = _inner.Position;
-            int read = _inner.Read(buffer, offset, count);
-            long fresh = start + read - Math.Max(start, _hashed);
-            if (fresh > 0) {
-                _hmac.TransformBlock(buffer, offset + (int)(read - fresh), (int)fresh, null, 0);
-                _hashed = start + read;
-            }
-            return read;
-        }
-        internal void Drain(CancellationToken token) {
-            _inner.Position = _hashed;
-            var buffer = new byte[65536];
-            while (true) {
-                token.ThrowIfCancellationRequested();
-                if (Read(buffer, 0, buffer.Length) == 0) return;
-            }
-        }
-        public override void Flush() { }
-        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        protected override void Dispose(bool disposing) {
-            if (disposing) _inner.Dispose();
-            base.Dispose(disposing);
-        }
-    }
 }
