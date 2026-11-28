@@ -223,8 +223,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal("99", retained);
         }
 
-        [Fact]
-        public void DynamicArrays_LoadedUnchangedChildrenCanShrink() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void DynamicArrays_LoadedUnchangedChildrenCanShrink(bool setColumnWidthFirst) {
             string path = Path.Combine(_directoryWithFiles, "LoadedDynamicShrink.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
@@ -235,6 +237,7 @@ namespace OfficeIMO.Tests {
             }
             using (var document = ExcelDocument.Load(path)) {
                 var sheet = document["Data"];
+                if (setColumnWidthFirst) sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(17));
                 sheet.Cell(1, 1).SetValue(1);
                 document.RecalculateSupportedFormulas();
                 Assert.True(sheet.TryGetCellText(1, 7, out var anchor));

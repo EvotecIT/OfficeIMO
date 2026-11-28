@@ -4,6 +4,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Xml;
 using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -13,20 +14,6 @@ namespace OfficeIMO.Excel {
                 return sheetFormat.DefaultRowHeight.Value;
             }
             return 15.0; // Excel default for Calibri 11pt
-        }
-
-        private bool HasWrapText(Cell cell) {
-            var stylesPart = _excelDocument.WorkbookPartRoot?.WorkbookStylesPart;
-            var stylesheet = stylesPart?.Stylesheet;
-            var cellFormats = stylesheet?.CellFormats;
-
-            if (cellFormats == null) return false;
-
-            uint styleIndex = GetCellDisplayStyleIndex(cell);
-            var cellFormat = styleIndex <= int.MaxValue ? cellFormats.Elements<CellFormat>().ElementAtOrDefault((int)styleIndex) : null;
-            if (cellFormat?.Alignment == null) return false;
-
-            return cellFormat.Alignment.WrapText?.Value == true;
         }
 
         private double CalculateRowHeight(int rowIndex) {
@@ -72,11 +59,13 @@ namespace OfficeIMO.Excel {
                 hasContent = true;
 
                 uint styleIndex = GetCellDisplayStyleIndex(cell);
-                var fontInfo = GetCellFontInfo(cell.StyleIndex != null ? cell : new Cell { StyleIndex = styleIndex }, textMeasurer.FallbackFontInfo);
+                OfficeFontInfo fallbackFont = textMeasurer.FallbackFontInfo;
+                OfficeFontInfo fontInfo = textContext.Styles.GetFontId(styleIndex) is uint fontId
+                    ? textContext.Styles.GetFont(fontId, (float)fallbackFont.Size) ?? fallbackFont
+                    : fallbackFont;
                 var style = textMeasurer.CreateStyle(fontInfo, 96);
-                var formats = textContext.CellFormats;
-                Alignment? alignment = formats != null && styleIndex < formats.Count ? formats[(int)styleIndex].Alignment : null;
-                uint rotation = alignment?.TextRotation?.Value ?? 0U;
+                OfficeXmlNode alignment = textContext.Styles.GetAlignment(styleIndex);
+                uint rotation = ReadLayoutUInt32(alignment, "textRotation") ?? 0U;
 
                 // Measure a consistent line height using representative glyphs, but never below default row height
                 // ClosedXML effectively uses a line box slightly taller than raw metrics; add a small pixel fudge.
@@ -89,14 +78,18 @@ namespace OfficeIMO.Excel {
                 var hardLines = text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None);
                 int totalLines = Math.Max(1, hardLines.Length);
                 bool hasExplicitBreaks = hardLines.Length > 1;
-                bool wrap = HasWrapText(cell) || hasExplicitBreaks; // Excel treats explicit breaks as wrapped content
+                bool hasWrapText = ReadLayoutBoolean(alignment, "wrapText");
+                bool wrap = hasWrapText || hasExplicitBreaks; // Excel treats explicit breaks as wrapped content
 
                 // Ensure WrapText for visual parity when explicit breaks exist
-                if (hasExplicitBreaks && !HasWrapText(cell)) ApplyAutoFitWrapText(cell, styleIndex);
+                if (hasExplicitBreaks && !hasWrapText) {
+                    ApplyAutoFitWrapText(cell, styleIndex);
+                    hasWrapText = true;
+                }
 
                 if (wrap && rotation == 0U) {
                     // Available width in pixels for this cell (span-aware)
-                    double availPx = Math.Max(0, GetAvailableWidthPx(cell) - GetAutoFitIndentPixels(alignment, textMeasurer, style)) / AutoFitTextWidthSafetyFactor;
+                    double availPx = Math.Max(0, GetAvailableWidthPx(cell) - GetAutoFitIndentPixels(ReadLayoutUInt32(alignment, "indent") ?? 0U, textMeasurer, style)) / AutoFitTextWidthSafetyFactor;
                     if (availPx > 0) {
                         int linesCount = 0;
                         foreach (var hard in hardLines) {
@@ -122,7 +115,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 // Ensure Excel wraps when our calculation indicates multiple lines
-                if (totalLines > 1 && !HasWrapText(cell)) {
+                if (totalLines > 1 && !hasWrapText) {
                     ApplyAutoFitWrapText(cell, styleIndex);
                 }
 

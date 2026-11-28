@@ -362,12 +362,10 @@ namespace OfficeIMO.Excel {
             ApplyWrapText(cell);
         }
 
-        private void ApplyAutomaticCellFormatting(Cell cell, object? value, EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues>? dataType) {
-            if (!RequiresAutomaticCellFormatting(value, dataType)) {
+        private void ApplyAutomaticCellFormatting(Cell cell, object? value, bool wroteNumber) {
+            if (!RequiresAutomaticCellFormatting(value, wroteNumber)) {
                 return;
             }
-
-            bool wroteNumber = dataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
 
             // Automatically apply date format for DateTime values
             // Using Excel's built-in date format code 14 (invariant short date)
@@ -386,8 +384,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool RequiresAutomaticCellFormatting(object? value, EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues>? dataType) {
-            bool wroteNumber = dataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+        private static bool RequiresAutomaticCellFormatting(object? value, bool wroteNumber) {
             return (wroteNumber && (value is DateTime || value is DateTimeOffset))
                 || value is TimeSpan
                 || value is string s && (s.Contains("\n") || s.Contains("\r"));
@@ -396,13 +393,11 @@ namespace OfficeIMO.Excel {
         private void ApplyAutomaticCellFormattingForAppendedCell(
             Cell cell,
             object? value,
-            EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues>? dataType,
+            bool wroteNumber,
             uint baseStyleIndex,
             ref Dictionary<uint, uint>? dateStyleIndexes,
             ref Dictionary<uint, uint>? durationStyleIndexes,
             ref Dictionary<uint, uint>? wrapStyleIndexes) {
-            bool wroteNumber = dataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
-
             if (wroteNumber && (value is DateTime || value is DateTimeOffset)) {
                 cell.StyleIndex = GetOrAddBuiltInNumberFormatStyleIndex(ref dateStyleIndexes, baseStyleIndex, 14);
                 return;

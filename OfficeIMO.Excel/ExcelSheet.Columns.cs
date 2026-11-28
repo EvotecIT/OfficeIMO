@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using System.Collections.Concurrent;
@@ -40,38 +42,35 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private void ChangeDefaultColumnWidth(Action change) {
             change();
-            Columns? columns = WorksheetRoot.GetFirstChild<Columns>();
-            if (columns == null) return;
+            OfficeXmlNode columns = WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "cols");
+            if (columns.IsNone) return;
 
             double current = GetDefaultStoredColumnWidth();
-            foreach (Column column in columns.Elements<Column>()) {
+            foreach (OfficeXmlNode column in columns.Children(OfficeXmlNamespaces.SpreadsheetML, "col")) {
                 if (TryGetAssignedDefaultWidth(column, out ExcelDocument.AssignedColumnWidth? assigned) && assigned!.Width != current) {
-                    column.Width = current;
+                    column.SetDoubleAttribute("width", current);
                     assigned.Width = current;
                 }
             }
         }
 
         /// <summary>Creates a single-column definition that keeps the worksheet's default width.</summary>
-        private Column CreateDefaultWidthColumn(uint columnIndex) {
+        private OfficeXmlNode CreateDefaultWidthColumn(OfficeXmlNode columns, uint columnIndex) {
             double width = GetDefaultStoredColumnWidth();
-            var column = new Column { Min = columnIndex, Max = columnIndex, Width = width };
-            _excelDocument.DefaultWidthColumns.Add(column, new ExcelDocument.AssignedColumnWidth(width));
+            OfficeXmlNode column = NewColumn(columns, columnIndex, columnIndex);
+            column.SetDoubleAttribute("width", width);
+            _excelDocument.AssignDefaultColumnWidth(column, width);
             return column;
         }
 
-        /// <summary>
-        /// Finds the width the library last gave a column it created, when the column still has that width and is not
-        /// custom or best fit, so later changes by the caller are left alone.
-        /// </summary>
-        private bool TryGetAssignedDefaultWidth(Column column, out ExcelDocument.AssignedColumnWidth? assigned) =>
-            _excelDocument.DefaultWidthColumns.TryGetValue(column, out assigned)
-            && column.CustomWidth?.Value != true && column.BestFit == null && column.Width?.Value == assigned.Width;
+        private bool TryGetAssignedDefaultWidth(OfficeXmlNode column, out ExcelDocument.AssignedColumnWidth? assigned) =>
+            _excelDocument.TryGetDefaultColumnWidth(column, out assigned)
+            && !ReadLayoutBoolean(column, "customWidth") && column.Attribute("bestFit") == null
+            && ReadLayoutDouble(column, "width") == assigned!.Width;
 
-        /// <summary>Whether a column carries no width of its own: none at all, or only the default the library gave it.</summary>
-        private bool HasOnlyDefaultWidth(Column column) =>
-            column.CustomWidth == null && column.BestFit == null
-            && (column.Width == null || TryGetAssignedDefaultWidth(column, out _));
+        private bool HasOnlyDefaultWidth(OfficeXmlNode column) =>
+            column.Attribute("customWidth") == null && column.Attribute("bestFit") == null
+            && (column.Attribute("width") == null || TryGetAssignedDefaultWidth(column, out _));
 
         private static double NormalizeColumnWidth(double width) {
             if (double.IsNaN(width) || double.IsInfinity(width)) {
@@ -85,168 +84,136 @@ namespace OfficeIMO.Excel {
             return Math.Min(width, MaxExcelColumnWidth);
         }
 
+        private OfficeXmlNode GetWorksheetColumns(bool insertAtStart = true) {
+            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode columns = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "cols");
+            if (columns.Exists) return columns;
+
+            OfficeXmlNode first = insertAtStart
+                ? worksheet.FirstChild
+                : worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetData");
+            if (first.IsNone) first = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "extLst");
+            return worksheet.InsertBefore(worksheet.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "cols"), first);
+        }
+
         private void SetColumnWidthCore(int columnIndex, double width) {
-            var worksheet = WorksheetRoot;
-            var columns = worksheet.GetFirstChild<Columns>();
-            if (columns == null) {
-                columns = worksheet.InsertAt(new Columns(), 0);
-            }
-
+            OfficeXmlNode columns = GetWorksheetColumns();
             SetColumnWidthCore(columns, columnIndex, width);
-
-            if (columns.Elements<Column>().Any()) {
-                ReorderColumns(columns);
-            } else {
-                columns.Remove();
-            }
+            FinishColumnWidths(columns);
         }
 
-        private void SetColumnWidthsCore(IReadOnlyList<int> columnIndexes, double[] widths, bool bestFit = true) {
-            var worksheet = WorksheetRoot;
-            var columns = worksheet.GetFirstChild<Columns>();
-            if (columns == null) {
-                columns = worksheet.InsertAt(new Columns(), 0);
-            }
+        private void SetColumnWidthsCore(IReadOnlyList<int> columnIndexes, double[] widths, bool bestFit = true) =>
+            SetColumnWidthsCore(GetWorksheetColumns(), columnIndexes, widths, bestFit);
 
-            SetColumnWidthsCore(columns, columnIndexes, widths, bestFit);
-        }
-
-        private static void SetColumnWidthsCore(Columns columns, IReadOnlyList<int> columnIndexes, double[] widths, bool bestFit = true) {
-            if (!columns.Elements<Column>().Any()) {
-                bool appendedColumn = false;
-                for (int i = 0; i < columnIndexes.Count; i++) {
-                    double width = NormalizeColumnWidth(widths[i]);
-                    if (width <= 0) {
-                        continue;
-                    }
-
-                    columns.Append(new Column {
-                        Min = (uint)columnIndexes[i],
-                        Max = (uint)columnIndexes[i],
-                        Width = width,
-                        CustomWidth = true,
-                        BestFit = bestFit ? true : (bool?)null
-                    });
-                    appendedColumn = true;
-                }
-
-                if (appendedColumn) {
-                    ReorderColumns(columns);
-                } else {
-                    columns.Remove();
-                }
-
-                return;
-            }
-
-            // Auto-fit creates individual column definitions. Index that common
-            // case once instead of scanning the growing collection per width.
-            var individualColumns = new Dictionary<uint, Column>();
+        private static void SetColumnWidthsCore(OfficeXmlNode columns, IReadOnlyList<int> columnIndexes, double[] widths, bool bestFit = true) {
+            // AutoFit ordinarily creates individual columns. Index them once rather than searching a growing list.
+            var individualColumns = new Dictionary<uint, OfficeXmlNode>();
             bool allIndividual = true;
-            foreach (Column column in columns.Elements<Column>()) {
-                if (column.Min == null || column.Max == null || column.Min.Value != column.Max.Value
-                    || individualColumns.ContainsKey(column.Min.Value)) {
+            foreach (OfficeXmlNode column in columns.Children(OfficeXmlNamespaces.SpreadsheetML, "col")) {
+                uint? min = ReadLayoutUInt32(column, "min");
+                if (min == null || ReadLayoutUInt32(column, "max") != min || individualColumns.ContainsKey(min.Value)) {
                     allIndividual = false;
                     break;
                 }
-                individualColumns.Add(column.Min.Value, column);
+                individualColumns.Add(min.Value, column);
             }
 
             for (int i = 0; i < columnIndexes.Count; i++) {
                 if (allIndividual) {
                     uint index = (uint)columnIndexes[i];
-                    individualColumns.TryGetValue(index, out Column? column);
+                    individualColumns.TryGetValue(index, out OfficeXmlNode column);
                     SetColumnWidthValue(columns, index, widths[i], column, bestFit);
                 } else {
                     SetColumnWidthCore(columns, columnIndexes[i], widths[i], bestFit);
                 }
             }
 
-            if (columns.Elements<Column>().Any()) {
+            FinishColumnWidths(columns);
+        }
+
+        private static void FinishColumnWidths(OfficeXmlNode columns) {
+            if (columns.Child(OfficeXmlNamespaces.SpreadsheetML, "col").Exists) {
                 ReorderColumns(columns);
-            } else {
+            } else if (columns.Parent.Exists && columns.FirstChild.IsNone) {
                 columns.Remove();
             }
         }
 
-
-        private static void SetColumnWidthCore(Columns columns, int columnIndex, double width, bool bestFit = true) {
-            Column? column = columns.Elements<Column>()
-                .FirstOrDefault(c => c.Min != null && c.Max != null && c.Min.Value <= (uint)columnIndex && c.Max.Value >= (uint)columnIndex);
-
-            if (column != null) {
-                column = SplitColumn(columns, column, (uint)columnIndex);
+        private static OfficeXmlNode FindColumn(OfficeXmlNode columns, uint index) {
+            foreach (OfficeXmlNode column in columns.Children(OfficeXmlNamespaces.SpreadsheetML, "col")) {
+                if (ReadLayoutUInt32(column, "min") is uint min && min <= index
+                    && ReadLayoutUInt32(column, "max") is uint max && max >= index) return column;
             }
-
-            SetColumnWidthValue(columns, (uint)columnIndex, width, column, bestFit);
+            return default;
         }
 
-        private static void SetColumnWidthValue(Columns columns, uint columnIndex, double width, Column? column, bool bestFit = true) {
-            width = NormalizeColumnWidth(width);
+        private static void SetColumnWidthCore(OfficeXmlNode columns, int columnIndex, double width, bool bestFit = true) {
+            uint index = (uint)columnIndex;
+            OfficeXmlNode column = FindColumn(columns, index);
+            if (column.Exists) column = SplitColumn(columns, column, index);
+            SetColumnWidthValue(columns, index, width, column, bestFit);
+        }
 
+        private static void SetColumnWidthValue(OfficeXmlNode columns, uint columnIndex, double width, OfficeXmlNode column, bool bestFit = true) {
+            width = NormalizeColumnWidth(width);
             if (width > 0) {
-                if (column == null) {
-                    column = new Column { Min = columnIndex, Max = columnIndex };
-                    columns.Append(column);
-                }
-                column.Width = width;
-                column.CustomWidth = true;
-                column.BestFit = bestFit ? true : (bool?)null;
-            } else if (column != null) {
+                if (column.IsNone) column = AppendColumn(columns, NewColumn(columns, columnIndex, columnIndex));
+                column.SetDoubleAttribute("width", width);
+                column.SetBooleanAttribute("customWidth", true);
+                column.SetBooleanAttribute("bestFit", bestFit ? true : (bool?)null);
+            } else if (column.Exists) {
                 column.Remove();
             }
         }
 
+        private static OfficeXmlNode NewColumn(OfficeXmlNode columns, uint min, uint max) {
+            OfficeXmlNode column = columns.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "col");
+            column.SetUInt32Attribute("min", min);
+            column.SetUInt32Attribute("max", max);
+            return column;
+        }
 
-        private static Column SplitColumn(Columns columns, Column column, uint index) {
-            if (column.Min!.Value == index && column.Max!.Value == index) {
-                return column;
-            }
+        private static OfficeXmlNode AppendColumn(OfficeXmlNode columns, OfficeXmlNode column) {
+            OfficeXmlNode last = columns.LastChild;
+            return columns.InsertBefore(column, last.Is(OfficeXmlNamespaces.SpreadsheetML, "extLst") ? last : default);
+        }
 
-            uint min = column.Min!.Value;
-            uint max = column.Max!.Value;
-            var template = (Column)column.CloneNode(true);
+        private static OfficeXmlNode SplitColumn(OfficeXmlNode columns, OfficeXmlNode column, uint index) {
+            uint min = ReadLayoutUInt32(column, "min")!.Value;
+            uint max = ReadLayoutUInt32(column, "max")!.Value;
+            if (min == index && max == index) return column;
             column.Remove();
 
-            if (min < index) {
-                var left = (Column)template.CloneNode(true);
-                left.Min = min;
-                left.Max = index - 1;
-                columns.Append(left);
-            }
-
-            var middle = (Column)template.CloneNode(true);
-            middle.Min = index;
-            middle.Max = index;
-            columns.Append(middle);
-
-            if (index < max) {
-                var right = (Column)template.CloneNode(true);
-                right.Min = index + 1;
-                right.Max = max;
-                columns.Append(right);
-            }
-
+            if (min < index) AppendColumn(columns, CloneColumnRange(column, min, index - 1));
+            OfficeXmlNode middle = AppendColumn(columns, CloneColumnRange(column, index, index));
+            if (index < max) AppendColumn(columns, CloneColumnRange(column, index + 1, max));
             return middle;
         }
 
-        private static void ReorderColumns(Columns columns) {
-            var ordered = columns.Elements<Column>().OrderBy(c => c.Min!.Value).ToList();
-            columns.RemoveAllChildren<Column>();
-            Column? previous = null;
-            foreach (var col in ordered) {
-                if (previous != null && col.Min!.Value <= previous.Max!.Value) {
-                    if (col.Max!.Value <= previous.Max!.Value) {
-                        continue;
-                    }
-                    col.Min = previous.Max!.Value + 1;
-                }
-                columns.Append(col);
-                previous = col;
-            }
-
+        private static OfficeXmlNode CloneColumnRange(OfficeXmlNode template, uint min, uint max) {
+            OfficeXmlNode column = template.Clone();
+            column.SetUInt32Attribute("min", min);
+            column.SetUInt32Attribute("max", max);
+            return column;
         }
 
+        private static void ReorderColumns(OfficeXmlNode columns) {
+            var ordered = new List<(OfficeXmlNode Column, uint Min, uint? Max)>();
+            foreach (OfficeXmlNode column in columns.Children(OfficeXmlNamespaces.SpreadsheetML, "col")) {
+                ordered.Add((column, ReadLayoutUInt32(column, "min")!.Value, ReadLayoutUInt32(column, "max")));
+            }
+            var sorted = ordered.OrderBy(entry => entry.Min).ToArray();
+            columns.RemoveChildren(OfficeXmlNamespaces.SpreadsheetML, "col");
+            uint? previousMax = null;
+            foreach ((OfficeXmlNode column, uint min, uint? max) in sorted) {
+                if (previousMax.HasValue && min <= previousMax.Value) {
+                    if (max!.Value <= previousMax.Value) continue;
+                    column.SetUInt32Attribute("min", previousMax.Value + 1);
+                }
+                AppendColumn(columns, column);
+                previousMax = max;
+            }
+        }
 
         /// <summary>
         /// Sets the width of the specified column.
@@ -260,28 +227,13 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLock(() => {
-                var worksheet = WorksheetRoot;
-                var columns = worksheet.GetFirstChild<Columns>();
-                if (columns == null) {
-                    columns = worksheet.InsertAt(new Columns(), 0);
-                }
-                var column = columns.Elements<Column>()
-                    .FirstOrDefault(c => c.Min != null && c.Max != null && c.Min.Value <= (uint)columnIndex && c.Max.Value >= (uint)columnIndex);
-                if (column == null) {
-                    column = new Column { Min = (uint)columnIndex, Max = (uint)columnIndex };
-                    columns.Append(column);
-                } else {
-                    column = SplitColumn(columns, column, (uint)columnIndex);
-                }
-                if (value > 0) {
-                    column.Width = value;
-                    column.CustomWidth = true;
-                    column.BestFit = null;
-                } else {
-                    column.Width = null;
-                    column.CustomWidth = false;
-                    column.BestFit = null;
-                }
+                OfficeXmlNode columns = GetWorksheetColumns();
+                uint index = (uint)columnIndex;
+                OfficeXmlNode column = FindColumn(columns, index);
+                column = column.IsNone ? AppendColumn(columns, NewColumn(columns, index, index)) : SplitColumn(columns, column, index);
+                column.SetDoubleAttribute("width", value > 0 ? value : (double?)null);
+                column.SetBooleanAttribute("customWidth", value > 0);
+                column.SetBooleanAttribute("bestFit", null);
                 ReorderColumns(columns);
             });
         }
@@ -294,18 +246,11 @@ namespace OfficeIMO.Excel {
         public void SetColumnHidden(int columnIndex, bool hidden) {
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                var worksheet = WorksheetRoot;
-                var columns = worksheet.GetFirstChild<Columns>();
-                if (columns == null) {
-                    columns = worksheet.InsertAt(new Columns(), 0);
-                }
-                var column = columns.Elements<Column>()
-                    .FirstOrDefault(c => c.Min != null && c.Max != null && c.Min.Value <= (uint)columnIndex && c.Max.Value >= (uint)columnIndex);
-                if (column == null) {
-                    column = CreateDefaultWidthColumn((uint)columnIndex);
-                    columns.Append(column);
-                }
-                column.Hidden = hidden ? true : (bool?)null;
+                OfficeXmlNode columns = GetWorksheetColumns();
+                uint index = (uint)columnIndex;
+                OfficeXmlNode column = FindColumn(columns, index);
+                if (column.IsNone) column = AppendColumn(columns, CreateDefaultWidthColumn(columns, index));
+                column.SetBooleanAttribute("hidden", hidden ? true : (bool?)null);
             });
         }
     }

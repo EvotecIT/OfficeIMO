@@ -226,9 +226,9 @@ namespace OfficeIMO.Excel {
         /// <summary>Uses the cell coercer's invariant text, as table creation does, without adding shared strings.</summary>
         private string GetTableHeaderValueText(object? value) => CoerceValueHelper.Coerce(
             value,
-            text => new CellValue(text),
+            static text => text,
             _excelDocument.EffectiveDateTimeOffsetWriteStrategy,
-            _excelDocument.DateSystem).cellValue.Text;
+            _excelDocument.DateSystem).cellValue;
 
         private void EnsureTableHeaderWritable(Table table, int index) {
             var bounds = ExcelA1.ParseRange(table.Reference!.Value!);

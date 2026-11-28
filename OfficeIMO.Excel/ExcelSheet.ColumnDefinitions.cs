@@ -1,4 +1,5 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -17,12 +18,16 @@ namespace OfficeIMO.Excel {
             _excelDocument.ExecuteReadAfterMaterializing(() => GetColumnDefinitionsCore(cancellationToken), cancellationToken);
 
         private IReadOnlyList<ExcelColumnInfo> GetColumnDefinitionsCore(CancellationToken cancellationToken) {
-            Columns? columns = WorksheetRoot.GetFirstChild<Columns>();
+            return _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadColumnDefinitions(worksheet, cancellationToken));
+        }
+
+        private IReadOnlyList<ExcelColumnInfo> ReadColumnDefinitions(OfficeXmlNode worksheet, CancellationToken cancellationToken) {
+            OfficeXmlNode columns = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "cols");
             IReadOnlyList<double>? pendingWidths = _excelDocument.GetDirectColumnWidthsForSnapshot(this, cancellationToken);
             if (pendingWidths != null) {
                 // A nondeferred direct-save candidate can hold newer auto-fit widths
                 // than the worksheet XML. Project them without changing either state.
-                columns = (Columns?)columns?.CloneNode(true) ?? new Columns();
+                columns = CloneSnapshotColumns(worksheet, columns);
                 var indexes = new List<int>();
                 var widths = new List<double>();
                 for (int i = 0; i < pendingWidths.Count; i++) {
@@ -34,15 +39,15 @@ namespace OfficeIMO.Excel {
                 }
                 if (indexes.Count > 0) SetColumnWidthsCore(columns, indexes, widths.ToArray());
             }
-            if (columns == null) {
+            if (columns.IsNone) {
                 return Array.Empty<ExcelColumnInfo>();
             }
 
             var result = new List<ExcelColumnInfo>();
-            foreach (Column column in columns.Elements<Column>()) {
+            foreach (OfficeXmlNode column in columns.Children(OfficeXmlNamespaces.SpreadsheetML, "col")) {
                 cancellationToken.ThrowIfCancellationRequested();
-                int start = checked((int)(column.Min?.Value ?? 0U));
-                int end = checked((int)(column.Max?.Value ?? 0U));
+                int start = checked((int)(ReadLayoutUInt32(column, "min") ?? 0U));
+                int end = checked((int)(ReadLayoutUInt32(column, "max") ?? 0U));
                 if (start <= 0 || end <= 0 || end < start) {
                     continue;
                 }
@@ -50,17 +55,32 @@ namespace OfficeIMO.Excel {
                 result.Add(new ExcelColumnInfo {
                     StartIndex = start,
                     EndIndex = end,
-                    StoredWidth = column.Width?.Value,
-                    Hidden = column.Hidden?.Value == true,
-                    CustomWidth = column.CustomWidth?.Value == true,
-                    StyleIndex = column.Style?.Value,
-                    OutlineLevel = column.OutlineLevel?.Value,
-                    Collapsed = column.Collapsed?.Value == true
+                    StoredWidth = ReadLayoutDouble(column, "width"),
+                    Hidden = ReadLayoutBoolean(column, "hidden"),
+                    CustomWidth = ReadLayoutBoolean(column, "customWidth"),
+                    StyleIndex = ReadLayoutUInt32(column, "style"),
+                    OutlineLevel = ReadLayoutByte(column, "outlineLevel"),
+                    Collapsed = ReadLayoutBoolean(column, "collapsed")
                 });
             }
 
             cancellationToken.ThrowIfCancellationRequested();
             return result.AsReadOnly();
+        }
+
+        private static OfficeXmlNode CloneSnapshotColumns(OfficeXmlNode worksheet, OfficeXmlNode columns) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            if (worksheet.Tree == null) return columns.Exists ? columns.Clone() : worksheet.CreateElement(spreadsheet, "cols");
+
+            // The parsed worksheet is shared by metadata reads. Width projection owns a detached tree.
+            var namespaces = new OfficeXmlNamespaces.Table();
+            if (columns.IsNone) {
+                var empty = OfficeXmlTree.Create(namespaces, spreadsheet, "cols");
+                return new OfficeXmlNode(empty, empty.Root);
+            }
+            byte[] markup = columns.OuterXml();
+            var tree = OfficeXmlTree.Parse(markup, markup.Length, namespaces);
+            return new OfficeXmlNode(tree, tree.Root);
         }
     }
 }

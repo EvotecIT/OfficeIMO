@@ -12,10 +12,10 @@ namespace OfficeIMO.Excel {
             public int Row { get; }
             public int Column { get; }
             public string Text { get; }
-            public DocumentFormat.OpenXml.Spreadsheet.CellValues DataType { get; }
+            public ExcelCellValueType DataType { get; }
             public bool IsSharedString { get; }
 
-            public CellUpdate(int row, int column, string text, DocumentFormat.OpenXml.Spreadsheet.CellValues dataType, bool isSharedString) {
+            public CellUpdate(int row, int column, string text, ExcelCellValueType dataType, bool isSharedString) {
                 Row = row;
                 Column = column;
                 Text = text;
@@ -28,12 +28,12 @@ namespace OfficeIMO.Excel {
             var dateTimeOffsetStrategy = _excelDocument.EffectiveDateTimeOffsetWriteStrategy;
             var (cellValue, dataType) = CoerceValueHelper.Coerce(
                 value,
-                s => new CellValue(s),
+                static s => s,
                 dateTimeOffsetStrategy,
                 _excelDocument.DateSystem);
 
-            bool isSharedString = dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString;
-            return new CellUpdate(row, column, cellValue.Text ?? string.Empty, dataType, isSharedString);
+            bool isSharedString = dataType == ExcelCellValueType.SharedString;
+            return new CellUpdate(row, column, cellValue, dataType, isSharedString);
         }
 
         private void ApplyCellUpdate(CellUpdate update) {
@@ -43,8 +43,8 @@ namespace OfficeIMO.Excel {
                 cell.CellValue = new CellValue(SharedStringIndexText.Get(sharedStringIndex));
                 cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString;
             } else {
-                cell.CellValue = new CellValue(update.DataType == CellValues.String ? Utilities.ExcelSanitizer.EncodeXString(update.Text) : update.Text);
-                cell.DataType = update.DataType;
+                cell.CellValue = new CellValue(update.DataType == ExcelCellValueType.String ? Utilities.ExcelSanitizer.EncodeXString(update.Text) : update.Text);
+                cell.DataType = update.DataType.ToOpenXml();
             }
         }
 

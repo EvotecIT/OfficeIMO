@@ -247,12 +247,10 @@ namespace OfficeIMO.Excel {
 
         private void SetBufferedAutomaticStyle(ExcelCellValueBuffer buffer, int cellIndex, uint baseStyle, in ExcelBufferedCell cell) {
             object? value = cell.ToValue();
-            var dataType = new EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues>(cell.Kind == ExcelBufferedCellKind.Text
-                ? DocumentFormat.OpenXml.Spreadsheet.CellValues.String
-                : DocumentFormat.OpenXml.Spreadsheet.CellValues.Number);
-            if (RequiresAutomaticCellFormatting(value, dataType)) {
+            bool wroteNumber = cell.Kind != ExcelBufferedCellKind.Text;
+            if (RequiresAutomaticCellFormatting(value, wroteNumber)) {
                 Cell scratch = StyleScratchCell(baseStyle);
-                ApplyAutomaticCellFormatting(scratch, value, dataType);
+                ApplyAutomaticCellFormatting(scratch, value, wroteNumber);
                 buffer.SetStyle(cellIndex, scratch.StyleIndex?.Value ?? 0U);
             }
         }

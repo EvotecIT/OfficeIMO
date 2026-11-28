@@ -891,35 +891,6 @@ namespace OfficeIMO.Excel {
             return null;
         }
 
-        private OfficeFontInfo GetCellFontInfo(Cell cell, OfficeFontInfo fallbackFontInfo) {
-            if (cell.StyleIndex == null) return fallbackFontInfo;
-
-            var workbookPart = WorkbookPartRoot;
-            var stylesPart = workbookPart?.WorkbookStylesPart;
-            var stylesheet = stylesPart?.Stylesheet;
-            var fonts = stylesheet?.Fonts;
-            var cellFormats = stylesheet?.CellFormats;
-            if (fonts == null || cellFormats == null) return fallbackFontInfo;
-
-            var cellFormat = cellFormats.Elements<CellFormat>().ElementAtOrDefault((int)cell.StyleIndex.Value);
-            if (cellFormat?.FontId == null) return fallbackFontInfo;
-
-            var fontElement = fonts.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().ElementAtOrDefault((int)cellFormat.FontId.Value);
-            if (fontElement == null) return fallbackFontInfo;
-
-            return CreateFontInfoFromOpenXml(fontElement, (float)fallbackFontInfo.Size);
-        }
-
-        private static OfficeFontInfo CreateFontInfoFromOpenXml(DocumentFormat.OpenXml.Spreadsheet.Font fontElement, float fallbackSize) {
-            var fontName = fontElement.GetFirstChild<FontName>()?.Val?.Value;
-            var fontSize = fontElement.GetFirstChild<FontSize>()?.Val?.Value ?? fallbackSize;
-            bool bold = ExcelOpenXmlFontProperty.IsEnabled(fontElement.GetFirstChild<Bold>());
-            bool italic = ExcelOpenXmlFontProperty.IsEnabled(fontElement.GetFirstChild<Italic>());
-            bool underline = ExcelOpenXmlFontProperty.IsUnderlineEnabled(fontElement.GetFirstChild<Underline>());
-
-            return new OfficeFontInfo(fontName, fontSize, GetOfficeFontStyle(bold, italic, underline));
-        }
-
         private static OfficeFontStyle GetOfficeFontStyle(bool bold, bool italic, bool underline) {
             var style = OfficeFontStyle.Regular;
             if (bold) style |= OfficeFontStyle.Bold;

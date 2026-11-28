@@ -856,6 +856,55 @@ namespace OfficeIMO.Tests {
             return stream.ToArray();
         }
 
+        [Fact]
+        public void WorksheetLayoutIgnoresExtensionRowsAndMerges() {
+            const string partName = "xl/worksheets/sheet1.xml";
+            byte[] workbook = CreateWorkbook();
+            XElement worksheet = XElement.Parse(Encoding.UTF8.GetString(EntryBytes(workbook, partName)));
+            XElement sheetData = worksheet.Element(Main + "sheetData")!;
+            sheetData.Elements(Main + "row").First().SetAttributeValue("hidden", "1");
+            sheetData.AddAfterSelf(new XElement(Main + "mergeCells",
+                new XElement(Main + "mergeCell", new XAttribute("ref", "A5:B5"))));
+            worksheet.Add(new XElement(Main + "extLst",
+                new XElement(Main + "ext", new XAttribute("uri", "urn:officeimo:tests:layout"),
+                    new XElement(Main + "sheetData",
+                        new XElement(Main + "row", new XAttribute("r", "99"), new XAttribute("hidden", "1"))),
+                    new XElement(Main + "mergeCells",
+                        new XElement(Main + "mergeCell", new XAttribute("ref", "A99:B99"))))));
+            workbook = WithEntry(workbook, partName, worksheet.ToString(SaveOptions.DisableFormatting));
+
+            using var document = ExcelDocument.Load(new MemoryStream(workbook));
+            ExcelSheet sheet = document.Sheets[0];
+            sheet.Cell(5, 1).SetValue(42);
+
+            Assert.Equal(1, Assert.Single(sheet.GetRowDefinitions()).Index);
+            Assert.Equal("A5:B5", Assert.Single(sheet.GetMergedRanges(1)).A1Range);
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+        }
+
+        [Fact]
+        public void AddingAColumnWidthLeavesExtensionMarkupLast() {
+            const string partName = "xl/worksheets/sheet1.xml";
+            byte[] workbook = CreateWorkbook();
+            XElement worksheet = XElement.Parse(Encoding.UTF8.GetString(EntryBytes(workbook, partName)));
+            var extension = new XElement(Main + "extLst",
+                new XElement(Main + "ext", new XAttribute("uri", "urn:officeimo:tests:columns"),
+                    new XElement(Main + "col", new XAttribute("min", "1"), new XAttribute("max", "1"), new XAttribute("width", "25"))));
+            worksheet.Element(Main + "sheetData")!.AddBeforeSelf(new XElement(Main + "cols", extension));
+            workbook = WithEntry(workbook, partName, worksheet.ToString(SaveOptions.DisableFormatting));
+
+            using var document = ExcelDocument.Load(new MemoryStream(workbook));
+            ExcelSheet sheet = document.Sheets[0];
+            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(11));
+            byte[] saved = document.ToBytes();
+
+            XElement result = XElement.Parse(Encoding.UTF8.GetString(EntryBytes(saved, partName)));
+            XElement columns = result.Element(Main + "cols")!;
+            XElement column = Assert.Single(columns.Elements(Main + "col"));
+            Assert.Equal(11D, (double)column.Attribute("width")!);
+            Assert.True(XNode.DeepEquals(extension, columns.Elements().Last()));
+        }
+
         private static byte[] CreateWorkbook() {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {

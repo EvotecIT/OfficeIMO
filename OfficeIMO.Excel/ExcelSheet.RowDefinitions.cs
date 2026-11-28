@@ -1,36 +1,39 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>
         /// Gets explicit worksheet row definitions such as custom heights and hidden rows.
         /// </summary>
-        public IReadOnlyList<ExcelRowInfo> GetRowDefinitions() {
-            SheetData? sheetData = WorksheetRoot.GetFirstChild<SheetData>();
-            if (sheetData == null) {
+        public IReadOnlyList<ExcelRowInfo> GetRowDefinitions() => _excelDocument.ReadWorksheetGridMarkup(this, ReadRowDefinitions);
+
+        private static IReadOnlyList<ExcelRowInfo> ReadRowDefinitions(OfficeXmlNode worksheet) {
+            var sheetData = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetData");
+            if (sheetData.IsNone) {
                 return Array.Empty<ExcelRowInfo>();
             }
 
             var result = new List<ExcelRowInfo>();
-            foreach (Row row in sheetData.Elements<Row>()) {
-                int index = checked((int)(row.RowIndex?.Value ?? 0U));
+            foreach (OfficeXmlNode row in sheetData.Children(OfficeXmlNamespaces.SpreadsheetML, "row")) {
+                int index = checked((int)(ReadLayoutUInt32(row, "r") ?? 0U));
                 if (index <= 0) {
                     continue;
                 }
 
-                bool hidden = row.Hidden?.Value == true;
-                bool customHeight = row.CustomHeight?.Value == true;
-                bool customFormat = row.CustomFormat?.Value == true;
-                uint? styleIndex = row.StyleIndex?.Value;
-                byte? outlineLevel = row.OutlineLevel?.Value;
-                bool collapsed = row.Collapsed?.Value == true;
-                if (!hidden && !customHeight && !customFormat && styleIndex == null && row.Height == null && outlineLevel == null && !collapsed) {
+                bool hidden = ReadLayoutBoolean(row, "hidden");
+                bool customHeight = ReadLayoutBoolean(row, "customHeight");
+                bool customFormat = ReadLayoutBoolean(row, "customFormat");
+                uint? styleIndex = ReadLayoutUInt32(row, "s");
+                byte? outlineLevel = ReadLayoutByte(row, "outlineLevel");
+                bool collapsed = ReadLayoutBoolean(row, "collapsed");
+                if (!hidden && !customHeight && !customFormat && styleIndex == null && row.Attribute("ht") == null && outlineLevel == null && !collapsed) {
                     continue;
                 }
 
                 result.Add(new ExcelRowInfo {
                     Index = index,
-                    StoredHeight = row.Height?.Value,
+                    StoredHeight = ReadLayoutDouble(row, "ht"),
                     Hidden = hidden,
                     CustomHeight = customHeight,
                     CustomFormat = customFormat,

@@ -107,64 +107,48 @@ namespace OfficeIMO.Excel {
             Dictionary<(int TargetIndex, uint StyleIndex), int> simpleTextMaxLengths,
             List<AutoFitMeasurement> measurements) {
             uint styleIndex = GetCellDisplayStyleIndex(cell);
-            if (cell.DataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString
-                && TryGetSharedStringIndex(cell, out int sharedStringId)
+            var sdkDataType = cell.DataType?.Value;
+            ExcelCellValueType? dataType = sdkDataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.Number
+                ? ExcelCellValueType.Number : sdkDataType.ToOfficeEnum();
+            if (dataType == ExcelCellValueType.SharedString && TryGetSharedStringIndex(cell, out int sharedStringId)
                 && !sharedStringMeasurements.Add((targetIndex, styleIndex, sharedStringId))) {
                 return;
             }
 
-            if (TryAddDateAutoFitSampleMeasurement(cell, targetIndex, styleIndex, textContext, uniqueMeasurements, measurements)) {
+            string raw = cell.CellValue?.InnerText ?? string.Empty;
+            string? richText = dataType == ExcelCellValueType.SharedString ? GetCachedSharedStringText(cell, textContext)
+                : dataType == ExcelCellValueType.InlineString ? GetInlineStringText(cell.InlineString) : null;
+            if (!TryPrepareAutoFitMeasurement(dataType, raw, richText, styleIndex, targetIndex, textContext, simpleTextMaxLengths, out string text)) {
                 return;
             }
 
-            if (CanSkipRawSimpleAutoFitMeasurement(cell, targetIndex, styleIndex, textContext, simpleTextMaxLengths)) {
-                return;
-            }
-
-            string text = GetCellAutoFitText(cell, textContext);
-            if (string.IsNullOrWhiteSpace(text)) {
-                return;
-            }
-
-            if (CanUseSimpleAutoFitLengthShortcut(cell, text)) {
-                var simpleKey = (targetIndex, styleIndex);
-                if (simpleTextMaxLengths.TryGetValue(simpleKey, out int maxLength) && text.Length <= maxLength) {
-                    return;
-                }
-
-                simpleTextMaxLengths[simpleKey] = text.Length;
-            }
-
-            var runs = GetCellAutoFitRichTextRuns(cell, textContext);
+            var runs = richText == null ? null : GetCellAutoFitRichTextRuns(cell, textContext);
             if (uniqueMeasurements.Add(new AutoFitMeasurementKey(targetIndex, styleIndex, text, runs))) {
                 measurements.Add(new AutoFitMeasurement(targetIndex, styleIndex, text, runs));
             }
         }
 
-        private bool TryAddDateAutoFitSampleMeasurement(
-            Cell cell,
-            int targetIndex,
-            uint styleIndex,
-            AutoFitTextContext textContext,
-            HashSet<AutoFitMeasurementKey> uniqueMeasurements,
-            List<AutoFitMeasurement> measurements) {
-            if (!TryGetDateAutoFitSample(cell, textContext, out string sample)) return false;
+        private bool TryPrepareAutoFitMeasurement(ExcelCellValueType? dataType, string raw, string? richText,
+            uint styleIndex, int targetIndex, AutoFitTextContext textContext,
+            Dictionary<(int TargetIndex, uint StyleIndex), int> simpleTextMaxLengths, out string text) {
+            if (TryGetDateAutoFitSample(dataType, styleIndex, raw, textContext, out text)) return true;
 
-            if (uniqueMeasurements.Add(new AutoFitMeasurementKey(targetIndex, styleIndex, sample, null))) {
-                measurements.Add(new AutoFitMeasurement(targetIndex, styleIndex, sample, null));
-            }
-
-            return true;
-        }
-
-        private static bool TryGetDateAutoFitSample(Cell cell, AutoFitTextContext textContext, out string sample) {
-            var dataType = cell.DataType?.Value;
-            if (dataType != null && dataType != DocumentFormat.OpenXml.Spreadsheet.CellValues.Number) {
-                sample = string.Empty;
+            if (CanSkipRawSimpleAutoFitMeasurement(dataType, raw, targetIndex, styleIndex, textContext, simpleTextMaxLengths)) {
                 return false;
             }
 
-            return TryGetDateAutoFitSample(dataType, GetCellDisplayStyleIndex(cell), cell.CellValue?.InnerText ?? string.Empty, textContext, out sample);
+            text = richText == null
+                ? GetAutoFitText(dataType, styleIndex, raw, textContext, _excelDocument.DateSystem)
+                : FormatAutoFitTextValue(richText, styleIndex, textContext);
+            if (string.IsNullOrWhiteSpace(text)) return false;
+
+            if (CanUseSimpleAutoFitLengthShortcut(dataType, text)) {
+                var simpleKey = (targetIndex, styleIndex);
+                if (simpleTextMaxLengths.TryGetValue(simpleKey, out int maxLength) && text.Length <= maxLength) return false;
+                simpleTextMaxLengths[simpleKey] = text.Length;
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -172,10 +156,10 @@ namespace OfficeIMO.Excel {
         /// fixed date, so the value only selects the format section; without conditional sections that depends on its sign
         /// alone, and the sample is cached per format and sign.
         /// </summary>
-        private static bool TryGetDateAutoFitSample(DocumentFormat.OpenXml.Spreadsheet.CellValues? dataType, uint styleIndex, string raw,
+        private static bool TryGetDateAutoFitSample(ExcelCellValueType? dataType, uint styleIndex, string raw,
             AutoFitTextContext textContext, out string sample) {
             sample = string.Empty;
-            if (dataType != null && dataType != DocumentFormat.OpenXml.Spreadsheet.CellValues.Number) {
+            if (dataType != null && dataType != ExcelCellValueType.Number) {
                 return false;
             }
 
@@ -199,23 +183,21 @@ namespace OfficeIMO.Excel {
             return found;
         }
 
-        private bool CanSkipRawSimpleAutoFitMeasurement(
-            Cell cell,
+        private static bool CanSkipRawSimpleAutoFitMeasurement(
+            ExcelCellValueType? dataType, string raw,
             int targetIndex,
             uint styleIndex,
             AutoFitTextContext textContext,
             Dictionary<(int TargetIndex, uint StyleIndex), int> simpleTextMaxLengths) {
-            var dataType = cell.DataType?.Value;
-            if (dataType != null && dataType != DocumentFormat.OpenXml.Spreadsheet.CellValues.Number) {
+            if (dataType != null && dataType != ExcelCellValueType.Number) {
                 return false;
             }
 
-            string raw = cell.CellValue?.InnerText ?? string.Empty;
             if (string.IsNullOrWhiteSpace(raw)) {
                 return false;
             }
 
-            uint numberFormatId = GetCellNumberFormatId(cell, textContext);
+            uint numberFormatId = GetCellNumberFormatId(styleIndex, textContext);
             if (numberFormatId != 0U) {
                 string? formatCode = GetNumberFormatCode(numberFormatId, textContext);
                 if (!string.IsNullOrWhiteSpace(formatCode)
@@ -234,10 +216,8 @@ namespace OfficeIMO.Excel {
             return simpleTextMaxLengths.TryGetValue(simpleKey, out int maxLength) && raw.Length <= maxLength;
         }
 
-        private static bool CanUseSimpleAutoFitLengthShortcut(Cell cell, string text) {
-            var dataType = cell.DataType?.Value;
-            if (dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString
-                || dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString) {
+        private static bool CanUseSimpleAutoFitLengthShortcut(ExcelCellValueType? dataType, string text) {
+            if (dataType == ExcelCellValueType.SharedString || dataType == ExcelCellValueType.InlineString) {
                 return false;
             }
 
