@@ -111,7 +111,16 @@ namespace OfficeIMO.Word {
             : FieldParagraph?.Text ?? string.Empty;
 
         /// <summary>Gets raw OMML when the equation is backed by DOCX math markup; otherwise <c>null</c>.</summary>
-        public string? Omml => MathNode.IsNone ? null : Encoding.UTF8.GetString(MathNode.OuterXml());
+        public string? Omml {
+            get {
+                OfficeXmlNode math = MathNode;
+                if (math.IsNone) return null;
+                string markup = Encoding.UTF8.GetString(math.OuterXml());
+                if (math.Tree == null) return markup;
+                return System.Xml.Linq.XElement.Parse(markup, System.Xml.Linq.LoadOptions.PreserveWhitespace)
+                    .ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+            }
+        }
 
         /// <summary>Gets the raw EQ field instruction when the equation is field-backed; otherwise <c>null</c>.</summary>
         public string? FieldInstruction => FieldParagraph?.Field?.Field;

@@ -55,10 +55,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets the URI of the hyperlink.</summary>
         public Uri? Uri {
-            get {
-                string? target = ResolveStoryPart(_document, _paragraphNode)?.HyperlinkTarget(Id);
-                return System.Uri.TryCreate(target, UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : null;
-            }
+            get => ResolveStoryPart(_document, _paragraphNode)?.HyperlinkUri(Id);
             set {
                 if (value != null) Id = AddRelationship(value);
             }

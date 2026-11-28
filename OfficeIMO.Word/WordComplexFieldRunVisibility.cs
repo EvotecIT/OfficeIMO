@@ -228,8 +228,18 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static bool IsObservedFieldMarker(OfficeXmlNode marker, OfficeXmlNode paragraph) =>
-            marker.Ancestor(W, "p") == paragraph && !IsInIgnoredRevisionContainer(marker);
+        private static bool IsObservedFieldMarker(OfficeXmlNode marker, OfficeXmlNode paragraph) {
+            OfficeXmlNode run = marker.Ancestor(W, "r");
+            if (run.IsNone) return false;
+            for (OfficeXmlNode parent = marker.Parent; parent != paragraph; parent = parent.Parent) {
+                if (parent.NamespaceId == W && parent.LocalName is "r" or "hyperlink" or "fldSimple" or "sdt" or "sdtContent"
+                    or "customXml" or "smartTag" or "dir" or "bdo") continue;
+                if (parent.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility &&
+                    parent.LocalName is "AlternateContent" or "Choice" or "Fallback") continue;
+                return false;
+            }
+            return !IsInIgnoredRevisionContainer(paragraph);
+        }
 
         // Visible runs leave out revision wrappers and their field markers.
         private static bool IsInIgnoredRevisionContainer(OfficeXmlNode node) =>
