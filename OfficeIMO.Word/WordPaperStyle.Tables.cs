@@ -1,4 +1,6 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word;
 
@@ -35,7 +37,7 @@ public sealed partial class WordPaperStyle {
             for (int column = 0; column < table.Rows[row].Cells.Count; column++) {
                 WordTableCell cell = table.Rows[row].Cells[column];
                 // Explicit cell borders can otherwise override the table's border contract.
-                cell._tableCell.TableCellProperties?.GetFirstChild<TableCellBorders>()?.Remove();
+                WordXmlEdits.RemoveChild(cell.Node().WChild("tcPr"), "tcBorders");
                 bool header = hasHeader && row == 0;
                 if (header) cell.ShadingFillValue = Surface;
                 foreach (WordParagraph paragraph in cell.Paragraphs) {
@@ -51,12 +53,13 @@ public sealed partial class WordPaperStyle {
                     paragraph.ParagraphAlignment = numericColumns.Contains(column) ? WordParagraphAlignment.Right : WordParagraphAlignment.Left;
                     if (!header && numericColumns.Contains(column)) {
                         paragraph.ParagraphAlignment = WordParagraphAlignment.Right;
-                        foreach (Run run in paragraph._paragraph.Elements<Run>()) {
-                            RunProperties properties = run.RunProperties ??= new RunProperties();
-                            properties.RemoveAllChildren<DocumentFormat.OpenXml.Office2010.Word.NumberSpacing>();
-                            properties.AddChild(new DocumentFormat.OpenXml.Office2010.Word.NumberSpacing {
-                                Val = DocumentFormat.OpenXml.Office2010.Word.NumberSpacingValues.Tabular
-                            }, true);
+                        foreach (OfficeXmlNode run in paragraph.ParagraphNode.Children(W, "r")) {
+                            OfficeXmlNode properties = run.GetOrPrependChild(W, "rPr");
+                            OfficeXmlNode old = properties.Child(W14, "numSpacing");
+                            if (old.Exists) old.Remove();
+                            OfficeXmlNode spacing = properties.CreateElement(W14, "numSpacing", "w14");
+                            WordXmlNodes.SetAttribute(spacing, "w14", W14, "val", "tabular");
+                            properties.InsertBefore(spacing, properties.LastChild.LocalName == "extLst" ? properties.LastChild : default);
                         }
                     }
                 }

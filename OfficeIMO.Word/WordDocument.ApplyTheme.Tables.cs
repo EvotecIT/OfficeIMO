@@ -12,8 +12,8 @@ public partial class WordDocument {
         Table? table = row?.Ancestors<Table>().FirstOrDefault();
         if (row == null || table == null) return false;
         TableHeader? declared = row.TableRowProperties?.GetFirstChild<TableHeader>();
-        if (declared != null && WordTableRow.ReadOnOff(declared)) return true;
-        if (!ReferenceEquals(WordTableContent.Rows(table).FirstOrDefault(), row) || !WordTable.HasFirstRowFormatting(table)) return false;
+        if (declared != null && WordTableRow.ReadOnOff(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(declared))) return true;
+        if (!ReferenceEquals(WordTableContent.Rows(table).FirstOrDefault(), row) || !WordTable.HasFirstRowFormatting(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(table))) return false;
         // Native first-row look defaults select style regions; they do not declare a header by themselves.
         OpenXmlPartRootElement? root = table.Ancestors<OpenXmlPartRootElement>().LastOrDefault();
         Styles? styles = (root?.OpenXmlPart?.OpenXmlPackage as WordprocessingDocument)?.MainDocumentPart?.StyleDefinitionsPart?.Styles;

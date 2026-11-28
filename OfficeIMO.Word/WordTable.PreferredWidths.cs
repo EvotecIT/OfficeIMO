@@ -1,3 +1,6 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 using System.Globalization;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -33,8 +36,8 @@ public partial class WordTable {
         }
     }
 
-    private int TableWidthNativeValue => WordTableWidthNative.NumericValue(_tableProperties?.TableWidth) ?? 0;
-    private double TableWidthFraction => WordTableWidthNative.Percentage(_tableProperties?.TableWidth?.Width?.Value) ?? 0;
+    private int TableWidthNativeValue => WordTableWidthNative.NumericValue(this.PropertiesNode().WChild("tblW")) ?? 0;
+    private double TableWidthFraction => WordTableWidthNative.Percentage(this.PropertiesNode().WChild("tblW").WAttr("w")) ?? 0;
 
     /// <summary>Rebuilds only physical grid geometry. Native preferences are never rewritten by inference.</summary>
     private void RefreshTblGridFromColumnWidths() {
@@ -45,7 +48,7 @@ public partial class WordTable {
             // so appending rows one at a time doesn't rebuild the whole row list per call.
             if (!WordTableContent.Rows(_table).Any()) return;
             // Unknown native declarations are preserved rather than treated as Auto.
-            if (!WordTableWidthNative.NativeType(_tableProperties?.TableWidth).HasValue) return;
+            if (WordTableWidthNative.NativeType(this.PropertiesNode().WChild("tblW")) == null) return;
             int count = _table.GetFirstChild<TableGrid>()?.Elements<GridColumn>().Count() ?? 0;
             if (count == 0) count = Rows.Max(row => row.Cells.Sum(cell => Math.Max(1, cell.ColumnSpan)));
             if (count <= 0) return;
@@ -75,8 +78,8 @@ public partial class WordTable {
             var previous = GridColumnWidth;
             bool allPercent = preferences.All(width => width?.Kind == WordTableWidthKind.Percent);
             bool allLength = preferences.All(width => width?.Kind == WordTableWidthKind.Length);
-            bool explicitTable = (WordTableWidthNative.ResolveType(_tableProperties?.TableWidth) == TableWidthUnitValues.Dxa && TableWidthNativeValue > 0)
-                || (WordTableWidthNative.ResolveType(_tableProperties?.TableWidth) == TableWidthUnitValues.Pct && TableWidthFraction > 0);
+            bool explicitTable = (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "dxa" && TableWidthNativeValue > 0)
+                || (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "pct" && TableWidthFraction > 0);
             double[] resolved = preferences.Select((width, index) => width?.Kind == WordTableWidthKind.Length
                 ? (double)width.Value.LengthValue!.Value.ToTwips()
                 : width?.Kind == WordTableWidthKind.Percent ? target * width.Value.PercentValue!.Value / 100d

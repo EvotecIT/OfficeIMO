@@ -1,3 +1,6 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using System.Runtime.CompilerServices;
 
@@ -109,7 +112,7 @@ namespace OfficeIMO.Word {
         /// <remarks>Reading preserves native lexical and partial declarations. Unsupported declarations throw
         /// when accessed as a value; native load/save retains them.</remarks>
         public WordTableWidth? Width {
-            get => WordTableWidthNative.Read(_tableProperties?.TableWidth);
+            get => WordTableWidthNative.Read(this.PropertiesNode().WChild("tblW"));
             set {
                 CheckTableProperties();
                 if (!value.HasValue) {
@@ -117,9 +120,8 @@ namespace OfficeIMO.Word {
                     if (!_suppressGridRefresh) _table.RemoveAnnotations<DerivedGrid>();
                     return;
                 }
-                var width = new TableWidth();
+                OfficeXmlNode width = WordXmlEdits.ReplaceChild(this.PropertiesNode(), "tblW", WTblPrView.Order);
                 WordTableWidthNative.Write(width, value.Value);
-                _tableProperties!.TableWidth = width;
                 if (!_suppressGridRefresh) RefreshTblGridFromColumnWidths();
             }
         }
@@ -333,7 +335,7 @@ namespace OfficeIMO.Word {
             TableProperties tableProperties1 = new TableProperties();
             TableStyle tableStyle1 = new TableStyle { Val = WordTableStyles.GetStyleId(tableStyle) };
             TableWidth tableWidth1 = new TableWidth() { Width = "0", Type = TableWidthUnitValues.Auto };
-            TableLook tableLook1 = CreateTableLook(firstRow: true, lastRow: false, firstColumn: true, lastColumn: false, noHorizontalBand: false, noVerticalBand: true);
+            TableLook tableLook1 = new TableLook { Val = NativeDefaultTableLook.ToString("X4", System.Globalization.CultureInfo.InvariantCulture) };
 
             tableProperties1.Append(tableStyle1);
             tableProperties1.Append(tableWidth1);
@@ -557,6 +559,12 @@ namespace OfficeIMO.Word {
         /// </summary>
         public void Remove() {
             WordDocument.RemoveWithOwnedParts(_table);
+        }
+
+        private OfficeIMO.OpenXml.Internal.OfficeXmlNode GetIndexedRowNode(int rowIndex) {
+            List<TableRow> rows = GetRowElements();
+            if ((uint)rowIndex >= (uint)rows.Count) throw new ArgumentOutOfRangeException(nameof(rowIndex));
+            return OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(rows[rowIndex]);
         }
 
         /// <summary>

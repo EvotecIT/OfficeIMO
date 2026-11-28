@@ -1,3 +1,6 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
@@ -67,13 +70,13 @@ namespace OfficeIMO.Word {
 
             CheckTableProperties();
 
-            TableWidthUnitValues? authoredType = WordTableWidthNative.NativeType(_tableProperties?.TableWidth);
-            if (!authoredType.HasValue)
+            string? authoredType = WordTableWidthNative.NativeType(this.PropertiesNode().WChild("tblW"));
+            if (authoredType == null)
                 throw new NotSupportedException("Cannot distribute columns with an unsupported native preferred-width type.");
-            bool physical = authoredType == TableWidthUnitValues.Dxa && TableWidthNativeValue > 0;
+            bool physical = authoredType == "dxa" && TableWidthNativeValue > 0;
             int targetTotalWidth = physical ? TableWidthNativeValue
-                : authoredType == TableWidthUnitValues.Pct
-                    ? WordTableWidthNative.NumericValue(_tableProperties?.TableWidth)
+                : authoredType == "pct"
+                    ? WordTableWidthNative.NumericValue(this.PropertiesNode().WChild("tblW"))
                         ?? (_tableProperties?.TableWidth?.Width?.Value?.Trim().EndsWith("%", StringComparison.Ordinal) == true
                             ? checked((int)Math.Round(TableWidthFraction * 5000d, MidpointRounding.AwayFromZero)) : 5000)
                     : 5000;
@@ -129,8 +132,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         public void NormalizeForOnline() {
             try {
-                bool explicitTableWidth = (WordTableWidthNative.ResolveType(_tableProperties?.TableWidth) == TableWidthUnitValues.Dxa && TableWidthNativeValue > 0)
-                                       || (WordTableWidthNative.ResolveType(_tableProperties?.TableWidth) == TableWidthUnitValues.Pct && TableWidthFraction > 0);
+                bool explicitTableWidth = (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "dxa" && TableWidthNativeValue > 0)
+                                       || (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "pct" && TableWidthFraction > 0);
                 bool columnWidthTypeSet = Rows.FirstOrDefault()?.Cells.FirstOrDefault()?._tableCellProperties?.TableCellWidth?.Type != null;
 
                 // Treat the library's constructor default (DXA 2400) as non-explicit.
@@ -605,10 +608,9 @@ namespace OfficeIMO.Word {
             return this;
         }
 
-        private void SetLayoutAlgorithm(TableLayoutValues layout) {
+        private void SetLayoutAlgorithm(string layout) {
             CheckTableProperties();
-            _tableProperties!.TableLayout ??= new TableLayout();
-            _tableProperties.TableLayout.Type = layout;
+            this.PropertiesNode().GetOrAddChild(W, "tblLayout", WTblPrView.Order).SetAttribute(W, "type", layout);
         }
 
         /// <summary>
@@ -701,20 +703,12 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <returns>The current WordTableLayoutMode</returns>
         private WordTableLayoutMode GetCurrentLayoutMode() {
-            // Get properties defensively
-            TableLayoutValues? layoutType = null;
-            if (_tableProperties != null) {
-                if (_tableProperties.TableLayout != null && _tableProperties.TableLayout.Type != null) {
-                    layoutType = _tableProperties.TableLayout.Type.Value;
-                }
-            }
-
-            layoutType ??= GetInheritedTableLayoutType();
-
-            // Word defaults to autofit when tblLayout is omitted.
-            return layoutType == TableLayoutValues.Fixed
-                ? WordTableLayoutMode.Fixed
-                : WordTableLayoutMode.AutoFit;
+            string? layoutType = this.PropertiesNode().WChild("tblLayout").WAttr("type") ?? GetInheritedTableLayoutType();
+            return layoutType switch {
+                "fixed" => WordTableLayoutMode.Fixed,
+                "autofit" or null => WordTableLayoutMode.AutoFit,
+                _ => throw new ArgumentOutOfRangeException(nameof(layoutType), layoutType, "Unsupported Word table layout.")
+            };
         }
 
         /// <summary>

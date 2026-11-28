@@ -182,6 +182,22 @@ public sealed class WordMlPropertyContextTests {
         Assert.Throws<OfficeConversionException>(() => WordDocument.Load(strict, new WordLoadOptions { FailOnLoss = true }));
     }
 
+    [Theory]
+    [InlineData("<w:rPr><w:b/><w:fitText/></w:rPr>", "fitText")]
+    [InlineData("<w:rPr><w:b/><w:spacing w:val=\"31681\"/></w:rPr>", "spacing")]
+    [InlineData("<w:rPr><w:b/><w:sz w:val=\"+1pt\"/></w:rPr>", "sz")]
+    [InlineData("<w:br w:type=\"page column\"/>", "br")]
+    public void InvalidRunFormattingIsOmitted(string markup, string property) {
+        using var input = new MemoryStream(Encoding.UTF8.GetBytes(Source("<w:p><w:r>" + markup + "<w:t>Retained</w:t></w:r></w:p>")));
+        using WordDocument document = WordDocument.Load(input, null, out OfficeConversionReport report);
+        Assert.Equal("WORDML2003_OMITTED", Assert.Single(report.Diagnostics).Code);
+        using var saved = new MemoryStream(document.ToBytes());
+        using WordprocessingDocument package = WordprocessingDocument.Open(saved, false);
+        XElement root = XElement.Parse(package.MainDocumentPart!.Document.OuterXml);
+        Assert.Empty(root.Descendants(Modern + property));
+        Assert.Equal("Retained", package.MainDocumentPart.Document.InnerText);
+    }
+
     [Fact]
     public void SupportedScalarLexemesPreserveStringsAndNormalizeOnlyHexWhitespace() {
         const string prefix = "<w:fonts><w:font w:name=\"  Times New Roman  \"><w:panose-1 w:val=\" 02020603050405020304 \"/><w:charset w:val=\" 00 \"/><w:family w:val=\"roman\"/><w:pitch w:val=\"variable\"/></w:font></w:fonts>" +

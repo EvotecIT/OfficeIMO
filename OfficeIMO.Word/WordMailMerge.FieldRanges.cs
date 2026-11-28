@@ -1,62 +1,58 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     public static partial class WordMailMerge {
-        private static bool ReplaceComplexFieldRangeWithText(
-            ComplexFieldFrame field,
-            string value,
-            Run? sourceRun) {
-            IReadOnlyList<Run> fieldRuns = field.Runs;
-            FieldChar beginMarker = field.BeginMarker;
-            FieldChar? endMarker = field.EndMarker;
-            Run? beginRun = beginMarker.Parent as Run;
-            Run? endRun = endMarker?.Parent as Run;
-            if (beginRun == null || endRun == null || endMarker == null) {
-                return false;
-            }
+        private static bool ReplaceComplexFieldRangeWithText(ComplexFieldFrame field, string value, OfficeXmlNode sourceRun) {
+            OfficeXmlNode beginRun = field.BeginMarker.Parent;
+            OfficeXmlNode endRun = field.EndMarker.Parent;
+            if (!beginRun.Is(W, "r") || !endRun.Is(W, "r")) return false;
+
+            List<OfficeXmlNode> beginChildren = beginRun.Elements().ToList();
+            List<OfficeXmlNode> endChildren = beginRun == endRun ? beginChildren : endRun.Elements().ToList();
+            int beginIndex = beginChildren.IndexOf(field.BeginMarker);
+            int endIndex = endChildren.IndexOf(field.EndMarker);
             int beginRunIndex = field.Runs.IndexOf(beginRun);
             int endRunIndex = field.Runs.IndexOf(endRun);
-            int beginChildIndex = beginRun.ChildElements.ToList().IndexOf(beginMarker);
-            int endChildIndex = endRun.ChildElements.ToList().IndexOf(endMarker);
+            if (beginIndex < 0 || endIndex < 0 || beginRunIndex < 0 || endRunIndex < beginRunIndex) return false;
 
-            var replacementText = new Text(value) { Space = SpaceProcessingModeValues.Preserve };
-            if (ReferenceEquals(beginRun, endRun)) {
-                if (beginChildIndex < 0 || endChildIndex < beginChildIndex) return false;
-                OpenXmlElement? suffix = endMarker.NextSibling();
-                for (int childIndex = endChildIndex; childIndex >= beginChildIndex; childIndex--) {
-                    beginRun.ChildElements[childIndex].Remove();
-                }
-                if (suffix != null) beginRun.InsertBefore(replacementText, suffix);
-                else beginRun.Append(replacementText);
+            if (beginRun == endRun) {
+                if (endIndex < beginIndex) return false;
+                OfficeXmlNode reference = field.EndMarker.NextSibling;
+                RemoveChildren(beginChildren, beginIndex, endIndex, skipProperties: false);
+                beginRun.InsertBefore(CreateMergeText(beginRun, value), reference);
                 return true;
             }
 
-            Run replacementRun = CreateReplacementRun(value, sourceRun);
-            if (beginChildIndex < 0) return false;
-            for (int childIndex = beginRun.ChildElements.Count - 1; childIndex >= beginChildIndex; childIndex--) {
-                beginRun.ChildElements[childIndex].Remove();
-            }
-            bool preserveBeginRun = beginRun.ChildElements.Any(child => child is not RunProperties);
-            if (preserveBeginRun) beginRun.InsertAfterSelf(replacementRun);
-            else {
-                beginRun.InsertBeforeSelf(replacementRun);
+            OfficeXmlNode replacementRun = CreateReplacementRun(beginRun, value, sourceRun);
+            RemoveChildren(beginChildren, beginIndex, beginChildren.Count - 1, skipProperties: false);
+            if (beginRun.Elements().Any(child => !child.Is(W, "rPr"))) {
+                beginRun.InsertAfterSelf(replacementRun);
+            } else {
+                beginRun.Parent.InsertBefore(replacementRun, beginRun);
                 beginRun.Remove();
             }
 
-            for (int runIndex = beginRunIndex + 1; runIndex < endRunIndex; runIndex++) {
-                fieldRuns[runIndex].Remove();
+            for (int index = beginRunIndex + 1; index < endRunIndex; index++) {
+                OfficeXmlNode run = field.Runs[index];
+                if (run.Elements().Any(child => child.IsExtensionMarkup())) {
+                    RemoveChildren(run.Elements().ToList(), 0, run.Children().Count - 1, skipProperties: true);
+                } else {
+                    run.Remove();
+                }
             }
 
-            if (endChildIndex < 0) return false;
-            for (int childIndex = endChildIndex; childIndex >= 0; childIndex--) {
-                if (endRun.ChildElements[childIndex] is RunProperties) continue;
-                endRun.ChildElements[childIndex].Remove();
-            }
-            if (!endRun.ChildElements.Any(child => child is not RunProperties)) {
-                endRun.Remove();
-            }
+            RemoveChildren(endChildren, 0, endIndex, skipProperties: true);
+            if (!endRun.Elements().Any(child => !child.Is(W, "rPr"))) endRun.Remove();
             return true;
+        }
+
+        private static void RemoveChildren(IReadOnlyList<OfficeXmlNode> children, int first, int last, bool skipProperties) {
+            for (int index = last; index >= first; index--) {
+                OfficeXmlNode child = children[index];
+                if (child.IsExtensionMarkup() || skipProperties && child.Is(W, "rPr")) continue;
+                child.Remove();
+            }
         }
     }
 }

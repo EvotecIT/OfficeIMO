@@ -1,5 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word;
 
@@ -16,33 +17,28 @@ public partial class WordTable {
     /// <returns>The current table for fluent use.</returns>
     public WordTable SetCellText(int rowIndex, int columnIndex, string? text, bool bold = false) {
         ArgumentOutOfRangeException.ThrowIfNegative(columnIndex);
-        List<TableRow> rows = GetRowElements();
-        if ((uint)rowIndex >= (uint)rows.Count) throw new ArgumentOutOfRangeException(nameof(rowIndex));
-        TableCell? cell = WordTableContent.Cells(rows[rowIndex]).ElementAtOrDefault(columnIndex);
-        if (cell == null) throw new ArgumentOutOfRangeException(nameof(columnIndex));
+        OfficeXmlNode row = GetIndexedRowNode(rowIndex);
+        OfficeXmlNode cell = WordTableXml.Cells(row).ElementAtOrDefault(columnIndex);
+        if (cell.IsNone) throw new ArgumentOutOfRangeException(nameof(columnIndex));
 
-        Paragraph paragraph = WordElementWalk.FirstChild<Paragraph>(cell) ?? cell.AppendChild(new Paragraph());
-        // Generated cells already contain an empty run. Fill it directly before taking the
-        // general replacement path, which must still clear existing rich cell content.
-        if (paragraph.FirstChild is ParagraphProperties properties &&
-            properties.NextSibling() is Run emptyRun &&
-            emptyRun.FirstChild == null &&
-            emptyRun.NextSibling() == null) {
-            if (bold) emptyRun.RunProperties = new RunProperties(new Bold());
-            emptyRun.AppendChild(new Text(text ?? string.Empty) { Space = SpaceProcessingModeValues.Preserve });
-            return this;
-        }
+        OfficeXmlNode paragraph = cell.WChild("p");
+        if (paragraph.IsNone) paragraph = WordTableXml.AppendContent(cell, "p");
 
-        OpenXmlElement? child = paragraph.FirstChild;
-        while (child != null) {
-            OpenXmlElement? next = child.NextSibling();
-            if (child is not ParagraphProperties) child.Remove();
-            child = next;
+        OfficeXmlNode first = paragraph.FirstChild;
+        OfficeXmlNode run = first.NextSibling;
+        // Generated cells already have an empty run. A populated run still takes the replacement path.
+        if (!first.Is(W, "pPr") || !run.Is(W, "r") || run.FirstChild.Exists || run.NextSibling.Exists) {
+            for (OfficeXmlNode child = first; child.Exists;) {
+                OfficeXmlNode next = child.NextSibling;
+                if (!child.Is(W, "pPr") && !child.IsExtensionMarkup()) child.Remove();
+                child = next;
+            }
+            run = WordTableXml.AppendContent(paragraph, "r");
         }
-        var run = new Run();
-        if (bold) run.RunProperties = new RunProperties(new Bold());
-        run.Append(new Text(text ?? string.Empty) { Space = SpaceProcessingModeValues.Preserve });
-        paragraph.Append(run);
+        if (bold) WordTableXml.AppendContent(WordTableXml.AppendContent(run, "rPr"), "b");
+        OfficeXmlNode runText = WordTableXml.AppendContent(run, "t");
+        runText.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+        runText.SetInnerText(text ?? string.Empty);
         return this;
     }
 }

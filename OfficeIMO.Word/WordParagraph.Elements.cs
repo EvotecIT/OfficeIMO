@@ -10,7 +10,7 @@ namespace OfficeIMO.Word {
     /// </summary>
     public partial class WordParagraph {
         /// <summary>The paragraph element.</summary>
-        private OfficeXmlNode ParagraphNode =>
+        internal OfficeXmlNode ParagraphNode =>
             OwnedModel != null ? new OfficeXmlNode(_ownedTree!, _ownedParagraphNode) : OfficeXmlNode.FromSdk(SdkParagraphElement);
 
         /// <summary>Whether the paragraph wraps a run.</summary>
@@ -69,7 +69,7 @@ namespace OfficeIMO.Word {
         /// hyperlink's run is used unless the paragraph wraps a content control, or always when
         /// <paramref name="hyperlinkInContentControl"/> is set.
         /// </summary>
-        private OfficeXmlNode EditRunProperties(bool hyperlinkInContentControl = false) {
+        internal OfficeXmlNode EditRunProperties(bool hyperlinkInContentControl = false) {
             WordPackageModel? model = OwnedModel;
             if (model == null) return OfficeXmlNode.FromSdk(SdkEditRunPropertiesElement(hyperlinkInContentControl));
             OfficeXmlTree tree = _ownedTree!;

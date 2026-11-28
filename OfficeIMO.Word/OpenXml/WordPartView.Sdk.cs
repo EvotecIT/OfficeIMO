@@ -49,6 +49,11 @@ internal sealed partial class WordPackageView {
 
     internal static Stream SdkOpenRead(object part) => ((OpenXmlPart)part).GetStream(FileMode.Open, FileAccess.Read);
 
+    internal static void SdkReplaceContent(object part, byte[] bytes) {
+        using Stream stream = ((OpenXmlPart)part).GetStream(FileMode.Create, FileAccess.Write);
+        stream.Write(bytes, 0, bytes.Length);
+    }
+
     internal static string SdkAddImagePart(object part, string contentType, Stream content) {
         var owner = (OpenXmlPart)part;
         ImagePart imagePart = owner switch {

@@ -302,6 +302,17 @@ internal sealed class WordPartView {
             : new MemoryStream(package.ReadPartBytes(PartName), writable: false);
     }
 
+    internal void ReplaceContent(byte[] content) {
+        if (SdkPart != null) {
+            WordPackageView.SdkReplaceContent(SdkPart, content);
+        } else {
+            Package.OwnedPackage.ReplacePart(PartName, content, content.Length);
+            Package.Document?._ownedModel?.MarkChanged();
+        }
+        _root = default;
+        _rootRead = false;
+    }
+
     /// <summary>A read-only stream over a part's rented bytes, which it returns when it is disposed.</summary>
     private sealed class PooledContentStream : MemoryStream {
         private OfficePooledBytes _content;
@@ -317,13 +328,32 @@ internal sealed class WordPartView {
         }
     }
 
-    // Writes go to the SDK package only: the redline output is always an SDK document.
-
-    internal string AddImagePart(string contentType, Stream content) => Added(WordPackageView.SdkAddImagePart(RequireSdkPart(), contentType, content));
+    internal string AddImagePart(string contentType, Stream content) {
+        if (SdkPart != null) return Added(WordPackageView.SdkAddImagePart(SdkPart, contentType, content));
+        OfficeOpcEditablePackage package = Package.OwnedPackage;
+        string extension = OfficeIMO.Drawing.OfficeImageInfo.GetDefaultExtension(OfficeIMO.Drawing.OfficeImageInfo.FromMimeType(contentType));
+        int index = 1;
+        string partName;
+        do {
+            partName = "/media/image" + (index == 1 ? "" : index.ToString(System.Globalization.CultureInfo.InvariantCulture)) + extension;
+            index++;
+        } while (package.PartExists(partName));
+        using var bytes = new MemoryStream();
+        content.CopyTo(bytes);
+        package.AddDefaultContentType(extension.Substring(1), contentType);
+        package.CreateBinaryPart(partName, package.GetContentType(partName) == contentType ? null : contentType, bytes.ToArray());
+        Package.Document?._ownedModel?.MarkChanged();
+        return Added(package.AddRelationship(PartName, WordPackageView.ImageRelationshipType, partName));
+    }
 
     internal string AddExternalRelationship(string type, string uri) => Added(WordPackageView.SdkAddExternalRelationship(RequireSdkPart(), type, uri));
 
-    internal string AddHyperlinkRelationship(string uri, bool isExternal) => Added(WordPackageView.SdkAddHyperlinkRelationship(RequireSdkPart(), uri, isExternal));
+    internal string AddHyperlinkRelationship(string uri, bool isExternal) {
+        if (SdkPart != null) return Added(WordPackageView.SdkAddHyperlinkRelationship(SdkPart, uri, isExternal));
+        string id = Package.OwnedPackage.AddRelationship(PartName, WordPackageView.HyperlinkRelationshipType, uri, isExternal);
+        Package.Document?._ownedModel?.MarkChanged();
+        return Added(id);
+    }
 
     // The relationships read so far no longer list everything the part holds.
     private string Added(string id) {

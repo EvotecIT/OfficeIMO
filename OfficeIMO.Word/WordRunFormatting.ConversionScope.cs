@@ -123,7 +123,7 @@ internal static partial class WordRunFormatting {
             if (!HasConditionalFormatting && !hasTableBorders) return;
 
             TableLook? look = table.GetFirstChild<TableProperties>()?.TableLook;
-            Mask = WordTable.GetTableLookMask(look);
+            Mask = WordTable.GetTableLookMask(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(look));
             TableRow[] rows = WordTableContent.Rows(table).ToArray();
             RowCount = rows.Length;
             bool inHeader = true;
@@ -132,7 +132,7 @@ internal static partial class WordRunFormatting {
                 token.ThrowIfCancellationRequested();
                 TableRow row = rows[rowIndex];
                 TableHeader? header = row.TableRowProperties?.GetFirstChild<TableHeader>();
-                if (inHeader && header != null && WordTableRow.ReadOnOff(header)) HeaderRows++;
+                if (inHeader && header != null && WordTableRow.ReadOnOff(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(header))) HeaderRows++;
                 else inHeader = false;
                 int column = Math.Max(0, row.TableRowProperties?.GetFirstChild<GridBefore>()?.Val?.Value ?? 0);
                 foreach (TableCell cell in WordTableContent.Cells(row)) {

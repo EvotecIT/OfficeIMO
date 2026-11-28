@@ -265,7 +265,7 @@ internal sealed partial class WordMl2003Projection {
     private static readonly HashSet<string> RunSpacingAttributes = Names("val");
 
     private static bool ContainsName(string names, string name) {
-        if (name.Length == 0) return false;
+        if (name.Length == 0 || name.IndexOf(' ') >= 0) return false;
         int offset = 0;
         while ((offset = names.IndexOf(name, offset, StringComparison.Ordinal)) >= 0) {
             int end = offset + name.Length;

@@ -1,0 +1,85 @@
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Word.OpenXml.WordXml;
+
+namespace OfficeIMO.Word;
+
+/// <summary>Reads logical rows and cells without searching nested tables or opaque markup.</summary>
+internal static class WordTableXml {
+    private const int MaximumContainerDepth = 128;
+
+    internal static IEnumerable<OfficeXmlNode> Rows(OfficeXmlNode table) => LogicalChildren(table, "tr", 0);
+
+    internal static IEnumerable<OfficeXmlNode> Cells(OfficeXmlNode row) => LogicalChildren(row, "tc", 0);
+
+    internal static IEnumerable<OfficeXmlNode> CellsAfter(OfficeXmlNode anchor, int count) =>
+        Cells(anchor.Parent.AncestorOrSelf(W, "tr")).SkipWhile(cell => cell != anchor).Skip(1).Take(count);
+
+    internal static IEnumerable<OfficeXmlNode> CellsBelow(OfficeXmlNode anchor, int count) {
+        OfficeXmlNode row = anchor.Parent.AncestorOrSelf(W, "tr");
+        OfficeXmlNode table = row.Parent.AncestorOrSelf(W, "tbl");
+        if (table.IsNone) yield break;
+
+        int index = Cells(row).ToList().IndexOf(anchor);
+        if (index < 0) yield break;
+        foreach (OfficeXmlNode next in Rows(table).SkipWhile(candidate => candidate != row).Skip(1).Take(count)) {
+            OfficeXmlNode cell = Cells(next).ElementAtOrDefault(index);
+            if (cell.Exists) yield return cell;
+        }
+    }
+
+    private static IEnumerable<OfficeXmlNode> LogicalChildren(OfficeXmlNode parent, string name, int depth) {
+        foreach (OfficeXmlNode child in parent.Children()) {
+            if (child.Is(W, name)) {
+                yield return child;
+                continue;
+            }
+
+            OfficeXmlNode container = child.Is(W, "sdt") ? child.WChild("sdtContent") : child.Is(W, "customXml") ? child : default;
+            if (container.IsNone) continue;
+            if (depth >= MaximumContainerDepth)
+                throw new InvalidDataException($"Table row or cell containers exceed the supported limit of {MaximumContainerDepth} levels.");
+            foreach (OfficeXmlNode item in LogicalChildren(container, name, depth + 1)) yield return item;
+        }
+    }
+
+    internal static int GridBefore(OfficeXmlNode row) => row.WChild("trPr").WChild("gridBefore").WInt32("val") ?? 0;
+
+    internal static int GridSpan(OfficeXmlNode cell) => Math.Max(1, cell.WChild("tcPr").WChild("gridSpan").WInt32("val") ?? 1);
+
+    internal static int GridColumnCount(OfficeXmlNode row) =>
+        GridBefore(row) + Cells(row).Sum(GridSpan) + (row.WChild("trPr").WChild("gridAfter").WInt32("val") ?? 0);
+
+    internal static (OfficeXmlNode Cell, int Column)? CellAtColumn(OfficeXmlNode row, int column) {
+        int offset = GridBefore(row);
+        foreach (OfficeXmlNode cell in Cells(row)) {
+            int span = GridSpan(cell);
+            if (column < offset + span) return (cell, offset);
+            offset += span;
+        }
+        return null;
+    }
+
+    internal static bool ContinuesMerge(OfficeXmlNode cell, string name) {
+        OfficeXmlNode merge = cell.WChild("tcPr").WChild(name);
+        return merge.Exists && merge.WVal() is null or "continue";
+    }
+
+    internal static OfficeXmlNode InsertionAnchor(OfficeXmlNode table, OfficeXmlNode row, bool before) {
+        OfficeXmlNode anchor = row;
+        for (OfficeXmlNode parent = anchor.Parent; parent.Exists && parent != table; parent = parent.Parent) {
+            if (parent.NamespaceId != W || parent.LocalName is not ("sdtContent" or "sdt" or "customXml")) break;
+            OfficeXmlNode content = parent.Is(W, "sdt") ? parent.WChild("sdtContent") : parent;
+            IEnumerable<OfficeXmlNode> siblings = Rows(content);
+            OfficeXmlNode boundary = before ? siblings.FirstOrDefault() : siblings.LastOrDefault();
+            if (boundary != row) break;
+            anchor = parent;
+        }
+        return anchor;
+    }
+
+    internal static OfficeXmlNode TerminalExtension(OfficeXmlNode parent) =>
+        parent.LastChild.LocalName == "extLst" ? parent.LastChild : default;
+
+    internal static OfficeXmlNode AppendContent(OfficeXmlNode parent, string name) =>
+        parent.InsertBefore(parent.CreateElement(W, name), TerminalExtension(parent));
+}

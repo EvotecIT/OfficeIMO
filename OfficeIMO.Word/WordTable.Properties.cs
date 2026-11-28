@@ -1,3 +1,6 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
@@ -18,10 +21,10 @@ namespace OfficeIMO.Word {
             // For nested tables, use the containing cell's width as the reference
             if (GetWidthHostCell() != null) {
                 int container = EstimateContainingCellContentWidthInDxa();
-                if (WordTableWidthNative.ResolveType(_tableProperties?.TableWidth) == TableWidthUnitValues.Dxa && TableWidthNativeValue > 0) {
+                if (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "dxa" && TableWidthNativeValue > 0) {
                     return Math.Min(TableWidthNativeValue, container);
                 }
-                if (WordTableWidthNative.ResolveType(_tableProperties?.TableWidth) == TableWidthUnitValues.Pct && TableWidthFraction > 0) {
+                if (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "pct" && TableWidthFraction > 0) {
                     int desired = (int)Math.Round((double)container * TableWidthFraction);
                     return Math.Min(desired, container);
                 }
@@ -31,16 +34,16 @@ namespace OfficeIMO.Word {
 
             // A loaded shared header/footer may have several different layout widths.
             // Its existing grid is already the resolved table width, including tblW percent.
-            if (WordTableWidthNative.ResolveType(_tableProperties?.TableWidth) != TableWidthUnitValues.Dxa && GetUnscopedStoryGridWidth() is int storyWidth)
+            if (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) != "dxa" && GetUnscopedStoryGridWidth() is int storyWidth)
                 return storyWidth;
 
             // Non-nested: default to page content area as reference
             int contentWidth = EstimateContentAreaWidthInDxa();
 
-            if (WordTableWidthNative.ResolveType(_tableProperties?.TableWidth) == TableWidthUnitValues.Dxa && TableWidthNativeValue > 0) {
+            if (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "dxa" && TableWidthNativeValue > 0) {
                 return TableWidthNativeValue;
             }
-            if (WordTableWidthNative.ResolveType(_tableProperties?.TableWidth) == TableWidthUnitValues.Pct && TableWidthFraction > 0) {
+            if (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "pct" && TableWidthFraction > 0) {
                 // Width is in 1/50 %, 5000 == 100%
                 return (int)Math.Round((double)contentWidth * TableWidthFraction);
             }
@@ -181,41 +184,23 @@ namespace OfficeIMO.Word {
         /// Gets or sets a Title/Caption to a Table
         /// </summary>
         public string? Title {
-            get {
-                if (_tableProperties != null && _tableProperties.TableCaption != null)
-                    return _tableProperties.TableCaption.Val;
-
-                return null;
-            }
-            set {
-                CheckTableProperties();
-                if (_tableProperties!.TableCaption == null) _tableProperties.TableCaption = new TableCaption();
-                if (value != null)
-                    _tableProperties.TableCaption.Val = value;
-                else
-                    _tableProperties.TableCaption.Remove();
-            }
+            get => this.PropertiesNode().WChild("tblCaption").WVal();
+            set => SetTablePropertyValue("tblCaption", value);
         }
 
         /// <summary>
         /// Gets or sets Description for a Table
         /// </summary>
         public string? Description {
-            get {
-                if (_tableProperties != null && _tableProperties.TableDescription != null)
-                    return _tableProperties.TableDescription.Val;
+            get => this.PropertiesNode().WChild("tblDescription").WVal();
+            set => SetTablePropertyValue("tblDescription", value);
+        }
 
-                return null;
-            }
-            set {
-                CheckTableProperties();
-                if (_tableProperties!.TableDescription == null)
-                    _tableProperties.TableDescription = new TableDescription();
-                if (value != null)
-                    _tableProperties.TableDescription.Val = value;
-                else
-                    _tableProperties.TableDescription.Remove();
-            }
+        private void SetTablePropertyValue(string name, string? value) {
+            CheckTableProperties();
+            OfficeXmlNode properties = this.PropertiesNode();
+            if (value == null) WordXmlEdits.RemoveChild(properties, name);
+            else properties.GetOrAddChild(W, name, WTblPrView.Order).SetAttribute(W, "val", value);
         }
 
         /// <summary>
@@ -239,10 +224,10 @@ namespace OfficeIMO.Word {
             set {
                 switch (value) {
                     case WordTableLayoutMode.AutoFit:
-                        SetLayoutAlgorithm(TableLayoutValues.Autofit);
+                        SetLayoutAlgorithm("autofit");
                         break;
                     case WordTableLayoutMode.Fixed:
-                        SetLayoutAlgorithm(TableLayoutValues.Fixed);
+                        SetLayoutAlgorithm("fixed");
                         break;
                 }
             }
@@ -299,24 +284,22 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets physical grid geometry independently of preferred widths.</summary>
         public List<global::OfficeIMO.OfficeLength> GridColumnWidth {
-            get => _table.GetFirstChild<TableGrid>()?.Elements<GridColumn>()
-                .Where(column => column.Width?.Value != null)
-                .Select(column => global::OfficeIMO.OfficeLength.Emus(checked((long)int.Parse(column.Width!.Value!, System.Globalization.CultureInfo.InvariantCulture) * 635)))
-                .ToList() ?? new List<global::OfficeIMO.OfficeLength>();
+            get => this.Node().WChild("tblGrid").WElements("gridCol")
+                .Select(column => column.WAttr("w"))
+                .Where(width => width != null)
+                .Select(width => OfficeLength.Emus(checked((long)int.Parse(width!, System.Globalization.CultureInfo.InvariantCulture) * 635)))
+                .ToList();
             set {
                 ArgumentNullException.ThrowIfNull(value);
-                // Validate the complete update before replacing the native grid.
-                var columns = value.Select(width => new GridColumn {
-                    Width = WordTableWidth.Length(width).ToNativeValue().ToString(System.Globalization.CultureInfo.InvariantCulture)
-                }).ToArray();
-                TableGrid? grid = _table.GetFirstChild<TableGrid>();
-                if (grid == null) {
+                string[] widths = value.Select(width => WordTableWidth.Length(width).ToNativeValue().ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                OfficeXmlNode table = this.Node();
+                OfficeXmlNode grid = table.WChild("tblGrid");
+                if (grid.IsNone) {
                     CheckTableProperties();
-                    grid = new TableGrid();
-                    _table.InsertAfter(grid, _tableProperties);
+                    grid = table.InsertBefore(table.CreateElement(W, "tblGrid"), this.PropertiesNode().NextSibling);
                 }
-                grid.RemoveAllChildren<GridColumn>();
-                grid.Append(columns);
+                grid.RemoveChildren(W, "gridCol");
+                foreach (string width in widths) WordTableXml.AppendContent(grid, "gridCol").SetAttribute(W, "w", width);
                 if (!_suppressGridRefresh) _table.RemoveAnnotations<DerivedGrid>();
             }
         }

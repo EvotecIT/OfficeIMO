@@ -29,7 +29,7 @@ public partial class WordParagraph {
         TableRow? firstRow = WordTableContent.Rows(table).FirstOrDefault();
         if (firstRow == null || !numeric && !ReferenceEquals(sourceCell.Parent, firstRow)) return;
         TableHeader? repeat = firstRow.GetFirstChild<TableRowProperties>()?.GetFirstChild<TableHeader>();
-        if (!WordTable.HasFirstRowFormatting(table) && (repeat == null || !WordTableRow.ReadOnOff(repeat))) return;
+        if (!WordTable.HasFirstRowFormatting(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(table)) && (repeat == null || !WordTableRow.ReadOnOff(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(repeat)))) return;
         if (!WordTableCellSpanResolver.TryGetLogicalColumn(sourceCell, out int column)) return;
         TableCell? header = FindCell(firstRow, column);
         if (header == null || WordTableCellSpanResolver.GetColumnSpan(header) != 1 || header.Elements<Table>().Any()) return;

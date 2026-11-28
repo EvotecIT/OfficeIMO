@@ -240,12 +240,12 @@ public partial class Word {
         cell.Width = null;
         Assert.Null(table.Width);
         Assert.Null(cell.Width);
-        Assert.Equal(W.TableWidthUnitValues.Auto, WordTableWidthNative.ResolveType(null));
-        Assert.Equal(W.TableWidthUnitValues.Auto, WordTableWidthNative.ResolveCellType(null));
+        Assert.Equal("auto", WordTableWidthNative.ResolveType(default));
+        Assert.Equal("auto", WordTableWidthNative.ResolveCellType(default));
         table._tableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa };
         cell._tableCellProperties!.TableCellWidth = new W.TableCellWidth { Type = W.TableWidthUnitValues.Dxa };
-        Assert.Equal(W.TableWidthUnitValues.Auto, WordTableWidthNative.ResolveType(table._tableProperties.TableWidth));
-        Assert.Equal(W.TableWidthUnitValues.Dxa, WordTableWidthNative.ResolveCellType(cell._tableCellProperties.TableCellWidth));
+        Assert.Equal("auto", WordTableWidthNative.ResolveType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(table._tableProperties.TableWidth)));
+        Assert.Equal("dxa", WordTableWidthNative.ResolveCellType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(cell._tableCellProperties.TableCellWidth)));
         Assert.Equal(0D, WordTableWidthNative.AbsoluteCellPoints(cell));
         cell.Width = default(WordTableWidth);
         Assert.Equal(WordTableWidth.Length(OfficeLength.Zero), cell.Width);
@@ -258,9 +258,9 @@ public partial class Word {
         Assert.False(WordTableWidthNative.PreservesCellGrid(cell));
         Assert.True(WordTableWidthNative.CanDisableCellWrapping(cell));
         table._tableProperties.TableWidth.SetAttribute(new OpenXmlAttribute("w", "type", WordWidthNamespace, "futureWidth"));
-        Assert.Null(WordTableWidthNative.ResolveType(table._tableProperties.TableWidth));
+        Assert.Null(WordTableWidthNative.ResolveType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(table._tableProperties.TableWidth)));
         cell._tableCellProperties!.TableCellWidth!.SetAttribute(new OpenXmlAttribute("w", "type", WordWidthNamespace, "futureWidth"));
-        Assert.Null(WordTableWidthNative.ResolveCellType(cell._tableCellProperties.TableCellWidth));
+        Assert.Null(WordTableWidthNative.ResolveCellType(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(cell._tableCellProperties.TableCellWidth)));
     }
 
     [Fact]

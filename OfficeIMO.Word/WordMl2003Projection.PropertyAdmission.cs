@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Xml.Linq;
+using System.Text.RegularExpressions;
 using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Word;
@@ -47,7 +48,7 @@ internal sealed partial class WordMl2003Projection {
         string? required = name switch {
             "tab" => "val pos",
             "lvl" or "lvlOverride" => "ilvl",
-            "fitText" or "trHeight" => null,
+            "fitText" => "val",
             "bdr" or "top" or "left" or "bottom" or "right" or "between" or "bar" or "insideH" or "insideV" or "tl2br" or "tr2bl"
                 when node.Parent?.Name.LocalName is not ("tblCellMar" or "tcMar") => "val",
             "color" or "shd" or "sz" or "szCs" or "w" or "kern" or "position" or "highlight" or "effect" or "vertAlign" or "em" or
@@ -96,8 +97,9 @@ internal sealed partial class WordMl2003Projection {
             ("trHeight", "val") or ("gridCol", "w") or ("pgMar", "left" or "right" or "header" or "footer" or "gutter")
                 or ("cols", "space") or ("col", "w" or "space") or ("hyphenationZone" or "kern" or "sz" or "szCs", "val")
                 or ("spacing", "before" or "after") or ("ind", "hanging" or "firstLine") => Measure(value, signed: false),
-            ("pgMar", "top" or "bottom") or ("fitText", "val") or ("spacing", "line")
-                or ("ind", "left" or "right" or "start" or "end") or ("position" or "spacing", "val")
+            ("pgMar", "top" or "bottom") or ("spacing", "val") => InRange(value, -31680, 31680),
+            ("fitText", "val") or ("spacing", "line")
+                or ("ind", "left" or "right" or "start" or "end") or ("position", "val")
                 or ("tblpPr", "leftFromText" or "rightFromText" or "topFromText" or "bottomFromText" or "tblpX" or "tblpY") => Measure(value, signed: true),
             ("tblW" or "tblInd" or "tblCellSpacing" or "tcW" or "wBefore" or "wAfter", "w") => PercentageOrMeasurement(value),
             (_, "w") when parent is "tblCellMar" or "tcMar" => PercentageOrMeasurement(value),
@@ -119,10 +121,12 @@ internal sealed partial class WordMl2003Projection {
     private static string? InRange(string value, int min, int max) =>
         OfficeXmlViewValues.ParseInt32(value) is int parsed && parsed >= min && parsed <= max ? null : InvalidScalar;
 
+    private static readonly Regex UnitMeasurePattern = new(@"\A-?[0-9]+(?:\.[0-9]+)?(?:mm|cm|in|pt|pc|pi)\z",
+        RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
     private static string? Measure(string value, bool signed) {
         if (signed ? OfficeXmlViewValues.ParseInt32(value).HasValue : OfficeXmlViewValues.ParseUInt32(value).HasValue) return null;
-        if (value.Length >= 3 && ContainsName("mm cm in pt pc pi", value.Substring(value.Length - 2)) &&
-            TryDecimal(value.Substring(0, value.Length - 2), signed)) return null;
+        if (value.Length >= 3 && (signed || value[0] != '-') && UnitMeasurePattern.IsMatch(value)) return null;
         return InvalidUnion;
     }
 
@@ -144,6 +148,7 @@ internal sealed partial class WordMl2003Projection {
             "tab" => "val leader pos",
             "ind" => "start startChars end endChars hanging hangingChars firstLine firstLineChars",
             "pgSz" => "w h orient code",
+            "pgMar" => "top right bottom left header footer gutter",
             _ => null
         };
         if (order == null) return node.Attributes();

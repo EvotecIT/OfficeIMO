@@ -1,21 +1,19 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.CustomXmlDataProperties;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
-using System.Text.RegularExpressions;
-using System.Xml;
-using System.Xml.Linq;
-using System.Xml.XPath;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     public static partial class WordMailMerge {
-        private static int ExecuteRepeatingBlocks(OpenXmlCompositeElement container, IDictionary<string, IEnumerable<WordMailMergeBlockData>> regions, bool removeFields) {
-            var elements = container.ChildElements.ToList();
+        private const int MaximumTemplateBlockDepth = 128;
+
+        private static int ExecuteRepeatingBlocks(OfficeXmlNode container, IDictionary<string, IEnumerable<WordMailMergeBlockData>> regions, bool removeFields, int depth = 0) {
+            CheckBlockDepth(depth);
+            var elements = container.Elements().ToList();
             var stack = new List<RepeatingBlockStart>();
             var blocks = new List<RepeatingBlockRange>();
 
             for (int index = 0; index < elements.Count; index++) {
-                if (elements[index] is not Paragraph paragraph || !TryGetRepeatingBlockMarker(paragraph, out string? markerName, out bool isStart)) {
+                if (!elements[index].Is(W, "p") || !TryGetRepeatingBlockMarker(elements[index], out string? markerName, out bool isStart)) {
                     continue;
                 }
 
@@ -55,24 +53,24 @@ namespace OfficeIMO.Word {
                     .Take(block.EndIndex - block.StartIndex - 1)
                     .ToList();
                 var rowValues = rows!.ToList();
-                OpenXmlElement insertionPoint = elements[block.StartIndex];
+                OfficeXmlNode insertionPoint = elements[block.StartIndex];
 
                 foreach (var row in rowValues) {
                     if (row == null) throw new ArgumentException("Repeating block rows cannot contain null items.", nameof(regions));
 
-                    var workingContainer = new SdtContentBlock();
-                    foreach (OpenXmlElement templateElement in templateElements) {
-                        var clonedElement = templateElement.CloneNode(true);
-                        WordTable.CopyGridNormalizationState(templateElement, clonedElement);
+                    OfficeXmlNode workingContainer = WordTemplateStories.CreateStagingContainer(container);
+                    foreach (OfficeXmlNode templateElement in templateElements) {
+                        OfficeXmlNode clonedElement = templateElement.Clone();
+                        WordPackageView.CopyGridNormalizationState(templateElement, clonedElement);
                         workingContainer.Append(clonedElement);
                     }
 
-                    generated += ExecuteRepeatingBlocks(workingContainer, row.Regions, removeFields);
+                    generated += ExecuteRepeatingBlocks(workingContainer, row.Regions, removeFields, depth + 1);
                     ReplaceMergeFields(workingContainer, row.Values, removeFields);
 
-                    foreach (OpenXmlElement clonedElement in workingContainer.ChildElements.ToList()) {
+                    foreach (OfficeXmlNode clonedElement in workingContainer.Elements().ToList()) {
                         clonedElement.Remove();
-                        insertionPoint.InsertBeforeSelf(clonedElement);
+                        insertionPoint.Parent.InsertBefore(clonedElement, insertionPoint);
                     }
 
                     generated++;
@@ -83,24 +81,21 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            foreach (var child in container.ChildElements.OfType<OpenXmlCompositeElement>().ToList()) {
-                if (!CanContainTemplateBlockMarkers(child)) {
-                    continue;
-                }
-
-                generated += ExecuteRepeatingBlocks(child, regions, removeFields);
+            foreach (OfficeXmlNode child in WordTemplateStories.Containers(container).ToArray()) {
+                generated += ExecuteRepeatingBlocks(child, regions, removeFields, depth + 1);
             }
 
             return generated;
         }
 
-        private static int ExecuteConditionalBlocks(OpenXmlCompositeElement container, IDictionary<string, bool> conditions, bool removeMarkers) {
-            var elements = container.ChildElements.ToList();
+        private static int ExecuteConditionalBlocks(OfficeXmlNode container, IDictionary<string, bool> conditions, bool removeMarkers, int depth = 0) {
+            CheckBlockDepth(depth);
+            var elements = container.Elements().ToList();
             var stack = new List<ConditionalBlockStart>();
             var blocks = new List<ConditionalBlockRange>();
 
             for (int index = 0; index < elements.Count; index++) {
-                if (elements[index] is not Paragraph paragraph || !TryGetConditionalBlockMarker(paragraph, out string? markerName, out bool isStart)) {
+                if (!elements[index].Is(W, "p") || !TryGetConditionalBlockMarker(elements[index], out string? markerName, out bool isStart)) {
                     continue;
                 }
 
@@ -151,19 +146,15 @@ namespace OfficeIMO.Word {
             }
 
             int processed = blocks.Count;
-            foreach (var child in container.ChildElements.OfType<OpenXmlCompositeElement>().ToList()) {
-                if (!CanContainTemplateBlockMarkers(child)) {
-                    continue;
-                }
-
-                processed += ExecuteConditionalBlocks(child, conditions, removeMarkers);
+            foreach (OfficeXmlNode child in WordTemplateStories.Containers(container).ToArray()) {
+                processed += ExecuteConditionalBlocks(child, conditions, removeMarkers, depth + 1);
             }
 
             return processed;
         }
 
-        private static bool TryGetConditionalBlockMarker(Paragraph paragraph, out string? name, out bool isStart) {
-            string text = paragraph.InnerText ?? string.Empty;
+        private static bool TryGetConditionalBlockMarker(OfficeXmlNode paragraph, out string? name, out bool isStart) {
+            string text = WordTemplateStories.MarkerText(paragraph);
             var match = ConditionalBlockMarkerRegex.Match(text);
             if (!match.Success) {
                 name = null;
@@ -176,8 +167,8 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        private static bool TryGetRepeatingBlockMarker(Paragraph paragraph, out string? name, out bool isStart) {
-            string text = paragraph.InnerText ?? string.Empty;
+        private static bool TryGetRepeatingBlockMarker(OfficeXmlNode paragraph, out string? name, out bool isStart) {
+            string text = WordTemplateStories.MarkerText(paragraph);
             var match = RepeatingBlockMarkerRegex.Match(text);
             if (!match.Success) {
                 name = null;
@@ -190,8 +181,8 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        private static void RemoveIfAttached(OpenXmlElement element) {
-            if (element.Parent != null) {
+        private static void RemoveIfAttached(OfficeXmlNode element) {
+            if (element.Parent.Exists && element.LocalName != "extLst") {
                 element.Remove();
             }
         }
@@ -220,8 +211,8 @@ namespace OfficeIMO.Word {
             return false;
         }
 
-        private static ConditionalBlockInspection InspectConditionalBlocks(OpenXmlCompositeElement? container) {
-            if (container == null) {
+        private static ConditionalBlockInspection InspectConditionalBlocks(OfficeXmlNode container) {
+            if (container.IsNone) {
                 return new ConditionalBlockInspection(Array.Empty<string>(), Array.Empty<WordMailMergeTemplateIssue>());
             }
 
@@ -231,8 +222,8 @@ namespace OfficeIMO.Word {
             return new ConditionalBlockInspection(names, issues);
         }
 
-        private static RepeatingBlockInspection InspectRepeatingBlocks(OpenXmlCompositeElement? container) {
-            if (container == null) {
+        private static RepeatingBlockInspection InspectRepeatingBlocks(OfficeXmlNode container) {
+            if (container.IsNone) {
                 return new RepeatingBlockInspection(Array.Empty<string>(), Array.Empty<WordMailMergeTemplateIssue>());
             }
 
@@ -242,12 +233,13 @@ namespace OfficeIMO.Word {
             return new RepeatingBlockInspection(names, issues);
         }
 
-        private static void InspectRepeatingBlocks(OpenXmlCompositeElement container, List<string> names, List<WordMailMergeTemplateIssue> issues) {
-            var elements = container.ChildElements.ToList();
+        private static void InspectRepeatingBlocks(OfficeXmlNode container, List<string> names, List<WordMailMergeTemplateIssue> issues, int depth = 0) {
+            CheckBlockDepth(depth);
+            var elements = container.Elements().ToList();
             var stack = new List<RepeatingBlockStart>();
 
             for (int index = 0; index < elements.Count; index++) {
-                if (elements[index] is not Paragraph paragraph || !TryGetRepeatingBlockMarker(paragraph, out string? markerName, out bool isStart)) {
+                if (!elements[index].Is(W, "p") || !TryGetRepeatingBlockMarker(elements[index], out string? markerName, out bool isStart)) {
                     continue;
                 }
 
@@ -282,21 +274,18 @@ namespace OfficeIMO.Word {
                     $"Repeating block start marker '{{{{#each {start.Name}}}}}' does not have a matching end marker."));
             }
 
-            foreach (var child in container.ChildElements.OfType<OpenXmlCompositeElement>().ToList()) {
-                if (!CanContainTemplateBlockMarkers(child)) {
-                    continue;
-                }
-
-                InspectRepeatingBlocks(child, names, issues);
+            foreach (OfficeXmlNode child in WordTemplateStories.Containers(container).ToArray()) {
+                InspectRepeatingBlocks(child, names, issues, depth + 1);
             }
         }
 
-        private static void InspectConditionalBlocks(OpenXmlCompositeElement container, List<string> names, List<WordMailMergeTemplateIssue> issues) {
-            var elements = container.ChildElements.ToList();
+        private static void InspectConditionalBlocks(OfficeXmlNode container, List<string> names, List<WordMailMergeTemplateIssue> issues, int depth = 0) {
+            CheckBlockDepth(depth);
+            var elements = container.Elements().ToList();
             var stack = new List<ConditionalBlockStart>();
 
             for (int index = 0; index < elements.Count; index++) {
-                if (elements[index] is not Paragraph paragraph || !TryGetConditionalBlockMarker(paragraph, out string? markerName, out bool isStart)) {
+                if (!elements[index].Is(W, "p") || !TryGetConditionalBlockMarker(elements[index], out string? markerName, out bool isStart)) {
                     continue;
                 }
 
@@ -331,17 +320,14 @@ namespace OfficeIMO.Word {
                     $"Conditional block start marker '{{{{#{start.Name}}}}}' does not have a matching end marker."));
             }
 
-            foreach (var child in container.ChildElements.OfType<OpenXmlCompositeElement>().ToList()) {
-                if (!CanContainTemplateBlockMarkers(child)) {
-                    continue;
-                }
-
-                InspectConditionalBlocks(child, names, issues);
+            foreach (OfficeXmlNode child in WordTemplateStories.Containers(container).ToArray()) {
+                InspectConditionalBlocks(child, names, issues, depth + 1);
             }
         }
 
-        private static bool CanContainTemplateBlockMarkers(OpenXmlCompositeElement element) {
-            return element is not Paragraph && element is not Run;
+        private static void CheckBlockDepth(int depth) {
+            if (depth > MaximumTemplateBlockDepth)
+                throw new InvalidDataException($"Word mail-merge blocks exceed the supported limit of {MaximumTemplateBlockDepth} levels.");
         }
 
         private readonly struct ConditionalBlockStart {

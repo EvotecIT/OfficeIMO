@@ -58,6 +58,32 @@ public partial class Word {
     }
 
     [Fact]
+    public void CellTextAndMergeIgnoreCellsAndRunsInsideExtensionLists() {
+        using var document = WordDocument.Create();
+        WordTable table = document.AddTable(1, 2);
+        WordTableCell first = table.FirstRow.FirstCell;
+        WordTableCell second = table.FirstRow.LastCell;
+        var extension = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:test");
+        extension.InnerXml = $"<w:tc xmlns:w=\"{TableExtensionWordNamespace}\"><w:p><w:r><w:t>opaque</w:t></w:r></w:p></w:tc>";
+        table.FirstRow._tableRow.InsertAfter(extension, first._tableCell);
+        var paragraphExtension = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:test");
+        paragraphExtension.InnerXml = $"<w:r xmlns:w=\"{TableExtensionWordNamespace}\"><w:t>opaque</w:t></w:r>";
+        first.Paragraphs[0]._paragraph.Append(paragraphExtension);
+        string originalExtension = extension.OuterXml;
+        string originalParagraphExtension = paragraphExtension.OuterXml;
+
+        table.SetCellText(0, 0, "first");
+        table.SetCellText(0, 1, "second");
+        first.MergeHorizontally(1, copyParagraphs: true);
+
+        Assert.Equal(WordCellMerge.Continue, second.HorizontalMerge);
+        Assert.Equal(new[] { "first", "second" }, first.Paragraphs.Select(paragraph => paragraph.Text));
+        Assert.Equal(originalExtension, extension.OuterXml);
+        Assert.Equal(originalParagraphExtension, paragraphExtension.OuterXml);
+        Assert.Same(paragraphExtension, first.Paragraphs[0]._paragraph.LastChild);
+    }
+
+    [Fact]
     public void RejectedCellBorderEditsLeaveTheCellAsItWas() {
         using var document = WordDocument.Create();
         WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
