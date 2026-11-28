@@ -37,10 +37,16 @@ internal sealed class LzmaFolderDecoder {
     /// <summary>Total bytes produced so far, including bytes already written to the sink.</summary>
     internal long Produced => (_sink?.Written ?? 0) + _position - _flushed;
 
+    /// <summary>Work charged for each streaming decoder before it is created: its initial 64 KiB history buffer and
+    /// fixed models. A block or member that produces nothing still pays it.</summary>
+    internal const int StreamingSetupWork = 64 * 1024 + 4096;
+
     /// <summary>Creates a decoder that streams through a sliding dictionary. History is allocated as output grows, up
     /// to the dictionary size plus one maximum LZMA2 chunk.</summary>
-    internal static LzmaFolderDecoder CreateStreaming(uint dictionarySize, LzmaOutputSink sink) =>
-        new(new byte[64 * 1024], Math.Max(4096u, dictionarySize), sink);
+    internal static LzmaFolderDecoder CreateStreaming(uint dictionarySize, LzmaOutputSink sink, ArchiveBlockBudget budget) {
+        budget.Charge(0, StreamingSetupWork);
+        return new(new byte[64 * 1024], Math.Max(4096u, dictionarySize), sink);
+    }
 
     /// <summary>Decodes one LZMA stream that ends with an end marker (lzip) and leaves the source at the byte after it.</summary>
     internal void DecodeLzmaUntilEndMarker(Stream source, int properties, ArchiveBlockBudget budget, CancellationToken token) {

@@ -41,6 +41,8 @@ internal sealed class LzipDecoder {
             DecodeMember(members == 0);
             members++;
         }
+        // The last trailer read can take long enough for cancellation to arrive; report it rather than success.
+        _settings.CancellationToken.ThrowIfCancellationRequested();
         return (members, _total);
     }
 
@@ -60,7 +62,7 @@ internal sealed class LzipDecoder {
 
         long dataOffset = Offset;
         var sink = new LzipSink(_destination, _settings, _total);
-        var decoder = LzmaFolderDecoder.CreateStreaming((uint)dictionary, sink);
+        var decoder = LzmaFolderDecoder.CreateStreaming((uint)dictionary, sink, _settings.Budget);
         try {
             decoder.DecodeLzmaUntilEndMarker(_source, LzmaProperties, _settings.Budget, _settings.CancellationToken);
         } catch (InvalidDataException error) {

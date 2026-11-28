@@ -44,6 +44,8 @@ internal sealed class XzDecoder {
             check = DecodeStream(ref blocks);
             streams++;
         }
+        // The last read can take long enough for cancellation to arrive; report it rather than success.
+        _settings.CancellationToken.ThrowIfCancellationRequested();
         return new XzDecodeResult(streams, blocks, check, _total);
     }
 
@@ -52,13 +54,17 @@ internal sealed class XzDecoder {
         long start = Offset;
         long padding = 0;
         while (true) {
-            int value = _source.ReadByte();
-            if (value < 0) break;
-            if (value != 0) {
-                _source.Position--;
+            // Padding can be as long as the input, so it is scanned a buffer at a time with a cancellation check each time.
+            _settings.CancellationToken.ThrowIfCancellationRequested();
+            int read = _source.Read(_buffer, 0, _buffer.Length);
+            if (read <= 0) break;
+            int zeros = 0;
+            while (zeros < read && _buffer[zeros] == 0) zeros++;
+            padding += zeros;
+            if (zeros < read) {
+                _source.Position -= read - zeros;
                 break;
             }
-            padding++;
         }
         if (padding % 4 != 0) throw Corrupt(start, "stream padding in multiples of four null bytes");
         return _source.Position == _source.Length;
@@ -147,9 +153,9 @@ internal sealed class XzDecoder {
             throw ArchiveLimits.Exceeded(_settings.OutputLimitName, _settings.MaximumOutput);
 
         long dataOffset = Offset;
-        var sink = new XzBlockSink(_destination, check, deltaDistance, _settings, _total, declaredUncompressed, () => Corrupt(dataOffset,
+        using var sink = new XzBlockSink(_destination, check, deltaDistance, _settings, _total, declaredUncompressed, () => Corrupt(dataOffset,
             $"no more than the declared {declaredUncompressed} uncompressed bytes in the block"));
-        var decoder = LzmaFolderDecoder.CreateStreaming(dictionary, sink);
+        var decoder = LzmaFolderDecoder.CreateStreaming(dictionary, sink, _settings.Budget);
         try {
             decoder.DecodeLzma2Streaming(_source, _settings.Budget, _settings.CancellationToken);
         } catch (InvalidDataException error) {
@@ -260,7 +266,7 @@ internal sealed class XzDecoder {
 }
 
 /// <summary>Writes one block's output through the optional delta filter and its integrity check.</summary>
-internal sealed class XzBlockSink : LzmaOutputSink {
+internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
     private readonly Stream _destination;
     private readonly XzCheck _check;
     private readonly CompressedStreamSettings _settings;
@@ -322,6 +328,9 @@ internal sealed class XzBlockSink : LzmaOutputSink {
         _destination.Write(buffer, offset, count);
     }
 
+    /// <summary>Releases the SHA-256 provider on every exit from the block, including truncation and cancellation.</summary>
+    public void Dispose() => _sha256?.Dispose();
+
     internal bool CheckMatches(byte[] stored) {
         switch (_check) {
             case XzCheck.Crc32:
@@ -334,7 +343,6 @@ internal sealed class XzBlockSink : LzmaOutputSink {
                 return true;
             case XzCheck.Sha256:
                 byte[] digest = _sha256!.GetHashAndReset();
-                _sha256.Dispose();
                 for (int index = 0; index < 32; index++)
                     if (stored[index] != digest[index]) return false;
                 return true;

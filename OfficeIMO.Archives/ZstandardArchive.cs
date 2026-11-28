@@ -94,29 +94,16 @@ public static class ZstandardArchive {
 
     private static ZstandardReadResult Decode(Stream source, Stream destination, ZstandardDictionary? dictionary,
         ArchiveReadOptions? options, CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(destination);
-        if (!source.CanRead) throw new ArgumentException("The source must be readable.", nameof(source));
-        if (!destination.CanWrite) throw new ArgumentException("The destination must be writable.", nameof(destination));
-        if (ReferenceEquals(source, destination)) throw new ArgumentException("The source and destination must be different streams.", nameof(destination));
+        CompressedInput.CheckStreams(source, destination);
         ArchiveReadOptions effective = options ?? new ArchiveReadOptions();
-        // Read once, so a callback that changes the options mid-decode cannot split validation from use.
-        long maxWindow = effective.MaxWindowBytes;
-        if (maxWindow <= 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxWindowBytes must be positive.");
+        long maxWindow = CompressedInput.MaxWindow(effective);
         // A call that is already cancelled admits nothing, so it leaves a shared operation budget untouched.
         cancellationToken.ThrowIfCancellationRequested();
         // Dictionary content becomes history in every frame, so it is admitted against the window limit up front.
         if (dictionary != null && dictionary.ContentLength > maxWindow)
             throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxWindowBytes), maxWindow);
         var limits = effective.Limits();
-        using Stream? snapshot = source.CanSeek ? null : ArchiveReader.Snapshot(source, limits, cancellationToken);
-        // Seekable input is read only within the range admitted here, so bytes appended later are never decoded.
-        // The length is read once, so the start and the admitted range agree even if the source changes meanwhile.
-        long end = source.CanSeek ? source.Length : 0;
-        // A position past the end, which MemoryStream allows, is empty input like a position at the end.
-        long start = source.CanSeek ? Math.Min(source.Position, end) : 0;
-        using Stream? admitted = snapshot == null ? Admit(source, start, end - start, limits, cancellationToken) : null;
-        Stream input = snapshot ?? admitted!;
+        using CompressedInput input = CompressedInput.Open(source, limits, ZstandardDecoder.FormatName, cancellationToken);
         bool entryLimit = limits.Entry <= limits.Expanded;
         var settings = new ZstandardDecoderSettings(
             entryLimit ? limits.Entry : limits.Expanded,
@@ -126,32 +113,9 @@ public static class ZstandardArchive {
             bytes => limits.Operation.Select(bytes),
             dictionary?.Data,
             cancellationToken);
-        ZstandardDecodeResult result = ZstandardDecoder.Decode(input, destination, settings);
+        ZstandardDecodeResult result = ZstandardDecoder.Decode(input.Stream, destination, settings);
         // The decoder skips over skippable frames by seeking the view, so leave the caller after everything it consumed.
-        if (admitted != null) source.Position = start + admitted.Length;
+        input.Complete();
         return new ZstandardReadResult(result.Frames, result.SkippableFrames, result.Length);
-    }
-
-    private static Stream Admit(Stream source, long start, long length, ArchiveLimits limits, CancellationToken cancellationToken) {
-        // Measuring the source can request cancellation; report that rather than a limit the measured length would break.
-        cancellationToken.ThrowIfCancellationRequested();
-        ArchiveLimits.Check(length, limits.Input, nameof(ArchiveReadOptions.MaxInputBytes));
-        Stream view;
-        try {
-            // Opening the view validates the range, so a source that shrank since it was measured is charged nothing.
-            view = new OfficeIMO.Core.Internal.SeekableReadWindowStream(source, start, length, cancellationToken: cancellationToken);
-        } catch (ArgumentOutOfRangeException) {
-            // The source shrank between measuring it and opening the view.
-            throw new ArchiveCorruptionException(ZstandardDecoder.FormatName, 0, $"the {length} bytes of input measured when decoding started");
-        }
-        try {
-            // Measuring the source can take long enough for cancellation to arrive; nothing is charged after it does.
-            cancellationToken.ThrowIfCancellationRequested();
-            limits.Operation.AdmitInput(length);
-            return view;
-        } catch {
-            view.Dispose();
-            throw;
-        }
     }
 }

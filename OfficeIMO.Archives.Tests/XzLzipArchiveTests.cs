@@ -146,6 +146,57 @@ public sealed class XzLzipArchiveTests {
     }
 
     [Fact]
+    public void EmptyXzBlocksAreChargedAsDecodeWork() {
+        // Blocks that hold only the LZMA2 end marker produce nothing, but each still creates a decoder.
+        byte[] source = EmptyBlocksStream(100);
+
+        var output = new MemoryStream();
+        XzReadResult result = XzArchive.Decompress(new MemoryStream(source), output);
+        Assert.Equal(100, result.BlockCount);
+        Assert.Equal(0, output.Length);
+
+        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            XzArchive.Decompress(new MemoryStream(source), new MemoryStream(), new ArchiveReadOptions { MaxDecompressionWorkBytes = 1024 * 1024 }));
+        Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), error.LimitName);
+    }
+
+    [Fact]
+    public void CancellationStopsALongStreamPaddingScan() {
+        byte[] stream = ReadFixture("text-preset0.xz");
+        byte[] source = stream.Concat(new byte[1024 * 1024]).ToArray();
+        using var cancellation = new CancellationTokenSource();
+        var input = new CancelAtStream(source, stream.Length + 4096, cancellation);
+
+        Assert.ThrowsAny<OperationCanceledException>(() =>
+            XzArchive.Decompress(input, new MemoryStream(), cancellationToken: cancellation.Token));
+        Assert.True(input.Position < source.Length, "The padding scan read the whole suffix after cancellation.");
+    }
+
+    [Theory]
+    [InlineData("text-preset0.xz")]
+    [InlineData("text-level0.lz")]
+    public void DecodingStartsAtTheSourcePositionAndEndsAtItsEnd(string fixture) {
+        byte[] prefix = { 1, 2, 3 };
+        var source = new MemoryStream(prefix.Concat(ReadFixture(fixture)).ToArray(), writable: false) { Position = prefix.Length };
+        var output = new MemoryStream();
+
+        Decompress(fixture, null, source, output);
+
+        Assert.Equal(ReadInput("text.txt"), output.ToArray());
+        Assert.Equal(source.Length, source.Position);
+    }
+
+    [Fact]
+    public void UnusableDestinationsAreRejectedBeforeInputIsCharged() {
+        var budget = new ArchiveOperationBudget();
+        Assert.Throws<ArgumentException>(() => XzArchive.Decompress(Open("text-preset0.xz"), new MemoryStream(new byte[16], writable: false),
+            new ArchiveReadOptions { OperationBudget = budget }));
+        Stream same = Open("text-level0.lz");
+        Assert.Throws<ArgumentException>(() => LzipArchive.Decompress(same, same, new ArchiveReadOptions { OperationBudget = budget }));
+        Assert.Equal(0, budget.Usage.InputBytes);
+    }
+
+    [Fact]
     public void Crc64MatchesTheXzCheckValue() {
         // The CHECK value from the xz format specification: CRC-64 of the nine ASCII digits "123456789".
         byte[] digits = Encoding.ASCII.GetBytes("123456789");
@@ -167,4 +218,72 @@ public sealed class XzLzipArchiveTests {
 
     private static byte[] ReadInput(string name) =>
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentXzLzip", "inputs", name));
+
+    /// <summary>An xz stream (no check) whose blocks each hold only the LZMA2 end marker.</summary>
+    private static byte[] EmptyBlocksStream(int blocks) {
+        var data = new List<byte>();
+        byte[] flags = { 0x00, 0x00 };
+        data.AddRange(new byte[] { 0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00 });
+        data.AddRange(flags);
+        data.AddRange(LittleEndian(Crc32(flags)));
+        // Header size byte 2 (12 bytes), one filter, LZMA2 with a 4 KiB dictionary, padding, CRC32.
+        byte[] header = { 0x02, 0x00, 0x21, 0x01, 0x00, 0x00, 0x00, 0x00 };
+        for (int block = 0; block < blocks; block++) {
+            data.AddRange(header);
+            data.AddRange(LittleEndian(Crc32(header)));
+            // The end marker, then three bytes of block padding.
+            data.AddRange(new byte[] { 0x00, 0x00, 0x00, 0x00 });
+        }
+        var index = new List<byte> { 0x00 };
+        index.AddRange(Varint(blocks));
+        for (int block = 0; block < blocks; block++) {
+            index.AddRange(Varint(13));
+            index.Add(0x00);
+        }
+        while (index.Count % 4 != 0) index.Add(0x00);
+        index.AddRange(LittleEndian(Crc32(index.ToArray())));
+        data.AddRange(index);
+        var footer = new List<byte>();
+        footer.AddRange(LittleEndian((uint)(index.Count / 4 - 1)));
+        footer.AddRange(flags);
+        data.AddRange(LittleEndian(Crc32(footer.ToArray())));
+        data.AddRange(footer);
+        data.AddRange(new[] { (byte)'Y', (byte)'Z' });
+        return data.ToArray();
+    }
+
+    private static IEnumerable<byte> Varint(long value) {
+        var bytes = new List<byte>();
+        while (value >= 0x80) {
+            bytes.Add((byte)(value | 0x80));
+            value >>= 7;
+        }
+        bytes.Add((byte)value);
+        return bytes;
+    }
+
+    private static byte[] LittleEndian(uint value) => new[] { (byte)value, (byte)(value >> 8), (byte)(value >> 16), (byte)(value >> 24) };
+
+    private static uint Crc32(byte[] data) {
+        uint crc = 0xFFFFFFFF;
+        foreach (byte value in data) {
+            crc ^= value;
+            for (int bit = 0; bit < 8; bit++) crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
+        }
+        return ~crc;
+    }
+
+    private sealed class CancelAtStream : MemoryStream {
+        private readonly long _cancelAt;
+        private readonly CancellationTokenSource _cancellation;
+        public CancelAtStream(byte[] data, long cancelAt, CancellationTokenSource cancellation) : base(data, writable: false) {
+            _cancelAt = cancelAt;
+            _cancellation = cancellation;
+        }
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = base.Read(buffer, offset, count);
+            if (Position >= _cancelAt) _cancellation.Cancel();
+            return read;
+        }
+    }
 }

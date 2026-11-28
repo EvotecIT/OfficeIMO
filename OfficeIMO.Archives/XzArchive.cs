@@ -58,14 +58,17 @@ public static class XzArchive {
     /// <remarks>Input is bounded by <see cref="ArchiveReadOptions.MaxInputBytes"/>; output by the smaller of
     /// <see cref="ArchiveReadOptions.MaxEntryBytes"/> and <see cref="ArchiveReadOptions.MaxExpandedBytes"/>, and it is
     /// charged to the operation budget as selected bytes. LZMA2 dictionaries are bounded by
-    /// <see cref="ArchiveReadOptions.MaxWindowBytes"/>. Nonseekable input is snapshotted first. The source stays open.
-    /// Output is written as it is decoded, so a failure can leave a partial result in the destination.</remarks>
+    /// <see cref="ArchiveReadOptions.MaxWindowBytes"/>, and decode work by <see cref="ArchiveReadOptions.MaxDecompressionWorkBytes"/>.
+    /// The source stays open. Seekable input is bounded to the bytes present when decoding starts, and on success the
+    /// source is left at the end of them. Nonseekable input is snapshotted through its end first, within the input limit.
+    /// Output is written as it is decoded, so a failure can leave a partial result in the destination.
+    /// <paramref name="destination"/> must be a different stream from <paramref name="source"/>.</remarks>
     /// <exception cref="ArchiveCorruptionException">The input is not xz, is truncated, or fails a check.</exception>
     /// <exception cref="NotSupportedException">The input uses a branch/call/jump filter or an unsupported check type.</exception>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
     public static XzReadResult Decompress(Stream source, Stream destination, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        XzDecodeResult result = CompressedStreams.Run(source, destination, options, cancellationToken, XzDecoder.Decode);
+        XzDecodeResult result = CompressedStreams.Run(source, destination, options, cancellationToken, XzDecoder.FormatName, XzDecoder.Decode);
         return new XzReadResult(result.Streams, result.Blocks, result.Check, result.Length);
     }
 }
@@ -81,33 +84,31 @@ public static class LzipArchive {
     /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
     public static LzipReadResult Decompress(Stream source, Stream destination, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        (int members, long length) = CompressedStreams.Run(source, destination, options, cancellationToken, LzipDecoder.Decode);
+        (int members, long length) = CompressedStreams.Run(source, destination, options, cancellationToken, LzipDecoder.FormatName, LzipDecoder.Decode);
         return new LzipReadResult(members, length);
     }
 }
 
 internal static class CompressedStreams {
     internal static T Run<T>(Stream source, Stream destination, ArchiveReadOptions? options, CancellationToken cancellationToken,
-        Func<Stream, Stream, CompressedStreamSettings, T> decode) {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(destination);
+        string formatName, Func<Stream, Stream, CompressedStreamSettings, T> decode) {
+        CompressedInput.CheckStreams(source, destination);
         ArchiveReadOptions effective = options ?? new ArchiveReadOptions();
-        if (effective.MaxWindowBytes <= 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxWindowBytes must be positive.");
+        long maxWindow = CompressedInput.MaxWindow(effective);
+        // A call that is already cancelled admits nothing, so it leaves a shared operation budget untouched.
+        cancellationToken.ThrowIfCancellationRequested();
         var limits = effective.Limits();
-        using Stream? snapshot = source.CanSeek ? null : ArchiveReader.Snapshot(source, limits, cancellationToken);
-        Stream input = snapshot ?? source;
-        if (snapshot == null) {
-            ArchiveLimits.Check(input.Length - input.Position, limits.Input, nameof(ArchiveReadOptions.MaxInputBytes));
-            limits.Operation.AdmitInput(input.Length - input.Position);
-        }
+        using CompressedInput input = CompressedInput.Open(source, limits, formatName, cancellationToken);
         bool entryLimit = limits.Entry <= limits.Expanded;
         var settings = new CompressedStreamSettings(
             entryLimit ? limits.Entry : limits.Expanded,
             entryLimit ? nameof(ArchiveReadOptions.MaxEntryBytes) : nameof(ArchiveReadOptions.MaxExpandedBytes),
-            effective.MaxWindowBytes,
+            maxWindow,
             new ArchiveBlockBudget(limits),
             bytes => limits.Operation.Select(bytes),
             cancellationToken);
-        return decode(input, destination, settings);
+        T result = decode(input.Stream, destination, settings);
+        input.Complete();
+        return result;
     }
 }
