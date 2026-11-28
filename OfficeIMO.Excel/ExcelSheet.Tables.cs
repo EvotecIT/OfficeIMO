@@ -346,13 +346,8 @@ namespace OfficeIMO.Excel {
                 ?? _excelDocument.ExecuteReadAfterMaterializing(() => GetTableRangeWithoutMaterializing(tableName));
         }
 
-        private string? GetTableRangeWithoutMaterializing(string tableName) {
-            return _worksheetPart.TableDefinitionParts
-                .Select(part => part.Table)
-                .FirstOrDefault(table => string.Equals(table?.Name?.Value, tableName, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(table?.DisplayName?.Value, tableName, StringComparison.OrdinalIgnoreCase))
-                ?.Reference?.Value;
-        }
+        private string? GetTableRangeWithoutMaterializing(string tableName) =>
+            FindTablePartByRangeNameOrDisplayName(tableName, matchRange: false).Root.Attribute("ref");
 
         /// <summary>
         /// Adds an Excel table to the worksheet over the specified range with optional AutoFilter and name validation behavior.
@@ -636,7 +631,7 @@ namespace OfficeIMO.Excel {
                     tablePartCount++;
                 }
                 tableParts.Count = tablePartCount;
-                layout?.Append(table, relId, _excelDocument.TableLayoutEpoch, tableParts);
+                layout?.Append(OfficeXmlNode.FromSdk(table), relId, _excelDocument.TableLayoutEpoch, OfficeXmlNode.FromSdk(tableParts));
 
                 bool promotedDirectSaveCandidate = _excelDocument.TryPromoteDirectTabularSaveCandidateToTable(
                     this,

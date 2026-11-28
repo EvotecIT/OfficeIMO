@@ -1,6 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -19,12 +18,11 @@ namespace OfficeIMO.Excel {
             ValidateDirectOutlineLevel(outlineLevel);
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                SheetData sheetData = GetOrCreateSheetData();
-                Row row = GetOrCreateRowElement(sheetData, rowIndex);
-                row.OutlineLevel = outlineLevel;
-                row.Collapsed = collapsed ? true : (bool?)null;
+                OfficeXmlNode row = OfficeXmlNode.FromSdk(GetOrCreateRowElement(GetOrCreateSheetData(), rowIndex));
+                row.SetUInt32Attribute("outlineLevel", outlineLevel);
+                row.SetBooleanAttribute("collapsed", collapsed ? true : (bool?)null);
                 if (save) {
-                    WorksheetRoot.Save();
+                    ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
                 }
             });
         }

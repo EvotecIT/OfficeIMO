@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -527,7 +528,7 @@ namespace OfficeIMO.Excel {
                 } else if (_lastAccessedRowIndex < row) {
                     int previousRowIndex = _lastAccessedRowIndex;
                     for (Row? next = _lastAccessedRow.NextSibling<Row>(); next != null; next = next.NextSibling<Row>()) {
-                        int nextRowIndex = ExcelWorksheetCoordinates.GetRowIndex(next, ref previousRowIndex);
+                        int nextRowIndex = ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(next), ref previousRowIndex);
                         if (nextRowIndex == row) {
                             rowElement = next;
                             break;
@@ -541,7 +542,7 @@ namespace OfficeIMO.Excel {
                 // Sibling links, unlike a typed element enumeration, allocate nothing; lookups land here on every backward step.
                 int previousRowIndex = 0;
                 for (OpenXmlElement? child = sheetData.FirstChild; child != null; child = child.NextSibling()) {
-                    if (child is Row r && ExcelWorksheetCoordinates.GetRowIndex(r, ref previousRowIndex) == row) {
+                    if (child is Row r && ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(r), ref previousRowIndex) == row) {
                         rowElement = r;
                         break;
                     }
@@ -568,7 +569,7 @@ namespace OfficeIMO.Excel {
                 if (_lastAccessedCellColumnIndex < targetColumnIndex) {
                     int nextImplicitColumn = _lastAccessedCellColumnIndex + 1;
                     for (Cell? next = _lastAccessedCell.NextSibling<Cell>(); next != null; next = next.NextSibling<Cell>()) {
-                        int nextColumnIndex = ExcelWorksheetCoordinates.GetColumnIndex(next, ref nextImplicitColumn);
+                        int nextColumnIndex = ExcelWorksheetCoordinates.GetColumnIndex(next.CellReference?.Value, ref nextImplicitColumn);
                         if (nextColumnIndex == targetColumnIndex) {
                             CacheLastAccessedCell(rowElement, row, column, next);
                             return next;
@@ -584,7 +585,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                int existingColumnIndex = ExcelWorksheetCoordinates.GetColumnIndex(cell, ref nextImplicitColumnIndex);
+                int existingColumnIndex = ExcelWorksheetCoordinates.GetColumnIndex(cell.CellReference?.Value, ref nextImplicitColumnIndex);
                 if (existingColumnIndex == targetColumnIndex) {
                     CacheLastAccessedCell(rowElement, row, column, cell);
                     return cell;

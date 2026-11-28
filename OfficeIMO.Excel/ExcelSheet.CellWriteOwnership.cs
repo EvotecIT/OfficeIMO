@@ -3,53 +3,56 @@ using System.Security.Cryptography;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private int _tableSchemaHeaderWriteDepth;
 
-        // Public table creation always installs a TablePart relationship on the worksheet.
-        // Check that small root element before enumerating parts on ordinary cell writes.
-        private bool HasTableDefinitions => WorksheetRoot.GetFirstChild<TableParts>()?.HasChildren == true;
+        // Cell writes consult the worksheet's small relationship list before scanning any table parts.
+        private OfficeXmlNode TableRelationshipList => WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "tableParts");
+        private bool HasTableDefinitions => TableRelationshipList.Child(OfficeXmlNamespaces.SpreadsheetML, "tablePart").Exists;
 
-        /// <summary>Finds a visible table header without inspecting worksheet cell payloads.</summary>
-        private (string Id, TableDefinitionPart Part)[]? _tableDefinitionParts;
-        private TableParts? _tableDefinitionPartsList;
+        private (string Id, ExcelPartRef Part)[]? _tableDefinitionParts;
+        private OfficeXmlNode _tableDefinitionPartsList;
         private int _tableDefinitionPartsListCount;
 
-        /// <summary>
-        /// Cell writes ask for table headers once per cell. Enumerating the SDK's related parts each
-        /// time allocates and walks every relationship, so the parts are kept while the worksheet's
-        /// tableParts list is unchanged and every kept relationship id still resolves to the same part.
-        /// </summary>
-        private (string Id, TableDefinitionPart Part)[] GetTableDefinitionParts() {
-            TableParts? list = WorksheetRoot.GetFirstChild<TableParts>();
+        /// <summary>Reuses the table relationships while the worksheet list and those relationships are current.</summary>
+        private (string Id, ExcelPartRef Part)[] GetTableDefinitionParts() {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode list = TableRelationshipList;
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            bool allowCache = !_excelDocument.IsOpenXmlDocumentExposed;
             int count = 0;
-            if (list != null) {
-                for (OpenXmlElement? child = list.FirstChild; child != null; child = child.NextSibling()) count++;
-            }
-            (string Id, TableDefinitionPart Part)[]? cached = _tableDefinitionParts;
-            if (cached != null && ReferenceEquals(list, _tableDefinitionPartsList) && count == _tableDefinitionPartsListCount) {
+            foreach (OfficeXmlNode _ in list.Children(spreadsheet, "tablePart")) count++;
+            var cached = _tableDefinitionParts;
+            if (allowCache && cached != null && list.Equals(_tableDefinitionPartsList) && count == _tableDefinitionPartsListCount) {
                 bool current = true;
-                foreach ((string id, TableDefinitionPart part) in cached) {
-                    if (!_worksheetPart.TryGetPartById(id, out OpenXmlPart? resolved) || !ReferenceEquals(resolved, part)) {
-                        current = false;
-                        break;
-                    }
+                foreach ((string id, ExcelPartRef part) in cached) {
+                    if (worksheet.GetPartById(id).Equals(part)) continue;
+                    current = false;
+                    break;
                 }
                 if (current) return cached;
             }
 
-            // One pass over the relationships; asking the SDK for each part's id walks them again per table.
-            var parts = new List<(string Id, TableDefinitionPart Part)>();
-            foreach (IdPartPair pair in _worksheetPart.Parts) {
-                if (pair.OpenXmlPart is TableDefinitionPart tablePart) parts.Add((pair.RelationshipId, tablePart));
+            var parts = new List<(string Id, ExcelPartRef Part)>(count);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode model in list.Children(spreadsheet, "tablePart")) {
+                if (model.Attribute(OfficeXmlNamespaces.Relationships, "id") is not string id || !seen.Add(id)) continue;
+                ExcelPartRef part = worksheet.GetPartById(id);
+                if (part.Kind == ExcelPartKind.Table) parts.Add((id, part));
             }
-            cached = parts.ToArray();
-            _tableDefinitionParts = cached;
-            _tableDefinitionPartsList = list;
-            _tableDefinitionPartsListCount = count;
-            return cached;
+
+            var result = parts.ToArray();
+            if (allowCache) {
+                _tableDefinitionParts = result;
+                _tableDefinitionPartsList = list;
+                _tableDefinitionPartsListCount = count;
+            }
+            return result;
         }
 
         /// <summary>
@@ -61,31 +64,30 @@ namespace OfficeIMO.Excel {
         /// table is confirmed against the live one. Once the package is handed out for direct editing, lookups scan.
         /// </summary>
         private sealed class TableHeaderIndex {
-            private readonly Dictionary<int, (Table Table, string Reference, int Left, int Right)[]> _rows = new();
+            private readonly Dictionary<int, (OfficeXmlNode Table, string Reference, int Left, int Right)[]> _rows = new();
             private readonly List<TableLayoutEntry> _tables = new();
             private readonly HashSet<string> _tablePartIds = new(StringComparer.Ordinal);
             private int _lastColumn;
 
-            internal TableHeaderIndex(int epoch, TableParts? list, IEnumerable<TableDefinitionPart> parts) {
+            internal TableHeaderIndex(int epoch, OfficeXmlNode list, (string Id, ExcelPartRef Part)[] parts) {
                 Epoch = epoch;
                 List = list;
-                LastChild = list?.LastChild;
-                foreach (TableDefinitionPart part in parts) {
-                    if (part.Table is Table table) Add(table);
+                LastChild = list.LastChild;
+                foreach ((_, ExcelPartRef part) in parts) {
+                    OfficeXmlNode table = part.Root;
+                    if (table.Exists) Add(table);
                 }
-                if (list != null) {
-                    foreach (TablePart tablePart in list.Elements<TablePart>()) {
-                        if (tablePart.Id?.Value is string id) _tablePartIds.Add(id);
-                    }
+                foreach (OfficeXmlNode tablePart in list.Children(OfficeXmlNamespaces.SpreadsheetML, "tablePart")) {
+                    if (tablePart.Attribute(OfficeXmlNamespaces.Relationships, "id") is string id) _tablePartIds.Add(id);
                 }
             }
 
             internal int Epoch { get; private set; }
-            internal TableParts? List { get; private set; }
-            internal OpenXmlElement? LastChild { get; private set; }
+            internal OfficeXmlNode List { get; private set; }
+            internal OfficeXmlNode LastChild { get; private set; }
 
             /// <summary>Takes a table that was just added under the write lock, so the index stays current.</summary>
-            internal void Append(Table table, string? tablePartId, int epoch, TableParts list) {
+            internal void Append(OfficeXmlNode table, string? tablePartId, int epoch, OfficeXmlNode list) {
                 Add(table);
                 if (tablePartId != null) _tablePartIds.Add(tablePartId);
                 Epoch = epoch;
@@ -95,26 +97,26 @@ namespace OfficeIMO.Excel {
 
             internal bool ContainsTablePart(string id) => _tablePartIds.Contains(id);
 
-            private void Add(Table table) {
-                string? reference = table.Reference?.Value;
+            private void Add(OfficeXmlNode table) {
+                string? reference = table.Attribute("ref");
                 if (reference == null) return;
                 bool strict = ExcelA1.TryParseStrictRange(reference, out int strictTop, out int strictLeft, out int strictBottom, out int strictRight);
                 bool parsed = ExcelA1.TryParseRange(reference, out int top, out int left, out _, out int right);
                 _tables.Add(new TableLayoutEntry(table, reference, strict, strictTop, strictLeft, strictBottom, strictRight));
                 if (parsed && right > _lastColumn) _lastColumn = right;
-                if (!parsed || (table.HeaderRowCount?.Value ?? 1U) == 0U) return;
+                if (!parsed || (ReadLayoutUInt32(table, "headerRowCount") ?? 1U) == 0U) return;
                 var entry = (table, reference, left, right);
                 _rows[top] = _rows.TryGetValue(top, out var existing) ? existing.Concat(new[] { entry }).ToArray() : new[] { entry };
             }
 
             /// <summary>True or false when the index answers, null when a remembered table changed and it must be rebuilt.</summary>
-            internal bool? Find(int row, int column, out Table table, out int headerIndex) {
-                table = null!;
+            internal bool? Find(int row, int column, out OfficeXmlNode table, out int headerIndex) {
+                table = default;
                 headerIndex = -1;
                 if (!_rows.TryGetValue(row, out var entries)) return false;
                 foreach (var entry in entries) {
-                    if (!string.Equals(entry.Table.Reference?.Value, entry.Reference, StringComparison.Ordinal)
-                        || (entry.Table.HeaderRowCount?.Value ?? 1U) == 0U) return null;
+                    if (!string.Equals(entry.Table.Attribute("ref"), entry.Reference, StringComparison.Ordinal)
+                        || (ReadLayoutUInt32(entry.Table, "headerRowCount") ?? 1U) == 0U) return null;
                     if (column < entry.Left || column > entry.Right) continue;
                     table = entry.Table;
                     headerIndex = column - entry.Left;
@@ -139,7 +141,7 @@ namespace OfficeIMO.Excel {
             internal int LastColumn => _lastColumn;
 
             private readonly struct TableLayoutEntry {
-                internal TableLayoutEntry(Table table, string reference, bool strict, int strictTop, int strictLeft, int strictBottom, int strictRight) {
+                internal TableLayoutEntry(OfficeXmlNode table, string reference, bool strict, int strictTop, int strictLeft, int strictBottom, int strictRight) {
                     Table = table;
                     Reference = reference;
                     Strict = strict;
@@ -149,33 +151,33 @@ namespace OfficeIMO.Excel {
                     StrictRight = strictRight;
                 }
 
-                internal Table Table { get; }
+                internal OfficeXmlNode Table { get; }
                 internal string Reference { get; }
                 internal bool Strict { get; }
                 internal int StrictTop { get; }
                 internal int StrictLeft { get; }
                 internal int StrictBottom { get; }
                 internal int StrictRight { get; }
-                internal bool IsCurrent => string.Equals(Table.Reference?.Value, Reference, StringComparison.Ordinal);
+                internal bool IsCurrent => string.Equals(Table.Attribute("ref"), Reference, StringComparison.Ordinal);
             }
         }
 
         /// <summary>Gets the worksheet's table index, rebuilding it when tables changed; null once the package is handed out.</summary>
         private TableHeaderIndex? GetCurrentTableLayout() {
             if (_excelDocument.IsOpenXmlDocumentExposed) return null;
-            TableParts? list = WorksheetRoot.GetFirstChild<TableParts>();
+            OfficeXmlNode list = TableRelationshipList;
             int epoch = _excelDocument.TableLayoutEpoch;
             TableHeaderIndex? index = Persistence.TableHeaders;
-            if (index == null || index.Epoch != epoch || !ReferenceEquals(index.List, list)
-                || !ReferenceEquals(index.LastChild, list?.LastChild)) {
-                index = new TableHeaderIndex(epoch, list, GetTableDefinitionParts().Select(entry => entry.Part));
+            if (index == null || index.Epoch != epoch || !index.List.Equals(list)
+                || !index.LastChild.Equals(list.LastChild)) {
+                index = new TableHeaderIndex(epoch, list, GetTableDefinitionParts());
                 Persistence.TableHeaders = index;
             }
             return index;
         }
 
-        private bool TryGetTableHeader(int row, int column, out Table table, out int headerIndex) {
-            table = null!;
+        private bool TryGetTableHeader(int row, int column, out OfficeXmlNode table, out int headerIndex) {
+            table = default;
             headerIndex = -1;
             if (!HasTableDefinitions) return false;
             TableHeaderIndex? index = GetCurrentTableLayout();
@@ -184,10 +186,10 @@ namespace OfficeIMO.Excel {
                 if (found.HasValue) return found.Value;
                 Persistence.TableHeaders = null;
             }
-            foreach ((_, TableDefinitionPart part) in GetTableDefinitionParts()) {
-                Table? candidate = part.Table;
-                if (candidate == null || (candidate.HeaderRowCount?.Value ?? 1U) == 0U
-                    || !ExcelA1.TryParseRange(candidate.Reference?.Value ?? string.Empty,
+            foreach ((_, ExcelPartRef part) in GetTableDefinitionParts()) {
+                OfficeXmlNode candidate = part.Root;
+                if (candidate.IsNone || (ReadLayoutUInt32(candidate, "headerRowCount") ?? 1U) == 0U
+                    || !ExcelA1.TryParseRange(candidate.Attribute("ref") ?? string.Empty,
                         out int top, out int left, out _, out int right)
                     || row != top || column < left || column > right) continue;
                 table = candidate;
@@ -202,7 +204,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private bool TrySetTableHeaderValue(int row, int column, object? value) {
             if (_tableSchemaHeaderWriteDepth > 0) return false;
-            if (!TryGetTableHeader(row, column, out Table table, out int index)) return false;
+            if (!TryGetTableHeader(row, column, out OfficeXmlNode table, out int index)) return false;
             SetTableHeaderValue(table, index, value);
             return true;
         }
@@ -214,13 +216,12 @@ namespace OfficeIMO.Excel {
             finally { _tableSchemaHeaderWriteDepth--; }
         }
 
-        private string SetTableHeaderValue(Table table, int index, object? value) {
+        private string SetTableHeaderValue(OfficeXmlNode table, int index, object? value) {
             EnsureTableHeaderWritable(table, index);
-            string[] names = table.TableColumns?.Elements<TableColumn>()
-                .Select(column => column.Name?.Value ?? string.Empty).ToArray() ?? Array.Empty<string>();
+            string[] names = GetTableColumnNames(table, 0).ToArray();
             if (index >= names.Length) throw new InvalidOperationException("The table header has no matching schema column.");
             names[index] = GetTableHeaderValueText(value);
-            return SetTableSchema(table.Name?.Value ?? table.Reference!.Value!, names)[index].Name;
+            return SetTableSchema(table.Attribute("name") ?? table.Attribute("ref")!, names)[index].Name;
         }
 
         /// <summary>Uses the cell coercer's invariant text, as table creation does, without adding shared strings.</summary>
@@ -230,8 +231,8 @@ namespace OfficeIMO.Excel {
             _excelDocument.EffectiveDateTimeOffsetWriteStrategy,
             _excelDocument.DateSystem).cellValue;
 
-        private void EnsureTableHeaderWritable(Table table, int index) {
-            var bounds = ExcelA1.ParseRange(table.Reference!.Value!);
+        private void EnsureTableHeaderWritable(OfficeXmlNode table, int index) {
+            var bounds = ExcelA1.ParseRange(table.Attribute("ref")!);
             EnsureDynamicArrayCellWritable(bounds.r1, bounds.c1 + index);
         }
 
@@ -246,10 +247,10 @@ namespace OfficeIMO.Excel {
 
         private bool RangeContainsTableHeader(int top, int left, int bottom, int right) {
             if (!HasTableDefinitions) return false;
-            foreach ((_, TableDefinitionPart part) in GetTableDefinitionParts()) {
-                Table? table = part.Table;
-                if (table == null || (table.HeaderRowCount?.Value ?? 1U) == 0U
-                    || !ExcelA1.TryParseRange(table.Reference?.Value ?? string.Empty,
+            foreach ((_, ExcelPartRef part) in GetTableDefinitionParts()) {
+                OfficeXmlNode table = part.Root;
+                if (table.IsNone || (ReadLayoutUInt32(table, "headerRowCount") ?? 1U) == 0U
+                    || !ExcelA1.TryParseRange(table.Attribute("ref") ?? string.Empty,
                         out int headerRow, out int firstColumn, out _, out int lastColumn)) continue;
                 if (headerRow >= top && headerRow <= bottom && firstColumn <= right && lastColumn >= left) return true;
             }
@@ -285,7 +286,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Renames the schema while retaining rich-run properties and canonical trimming.</summary>
         private void PrepareTableHeaderRichText(int row, int column, InlineString inline) {
-            if (!TryGetTableHeader(row, column, out Table table, out int index)) return;
+            if (!TryGetTableHeader(row, column, out OfficeXmlNode table, out int index)) return;
             Text[] nodes = EnumerateRichTextNodes(inline).ToArray();
             string[] segments = nodes.Select(node => Utilities.ExcelSanitizer.DecodeXString(node.Text ?? string.Empty)).ToArray();
             string text = string.Concat(segments);
@@ -313,11 +314,11 @@ namespace OfficeIMO.Excel {
             if (!HasTableDefinitions) return source;
             return Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
                 (int Row, int Column, object Value)[]? normalized = null;
-                var schemas = new List<(Table Table, string[] Names)>();
-                foreach (var part in _worksheetPart.TableDefinitionParts) {
-                    Table? table = part.Table;
-                    if (table == null || (table.HeaderRowCount?.Value ?? 1U) == 0U
-                        || !ExcelA1.TryParseRange(table.Reference?.Value ?? string.Empty,
+                var schemas = new List<(OfficeXmlNode Table, string[] Names)>();
+                foreach ((_, ExcelPartRef part) in GetTableDefinitionParts()) {
+                    OfficeXmlNode table = part.Root;
+                    if (table.IsNone || (ReadLayoutUInt32(table, "headerRowCount") ?? 1U) == 0U
+                        || !ExcelA1.TryParseRange(table.Attribute("ref") ?? string.Empty,
                             out int top, out int left, out _, out int right)) continue;
                     string[]? names = null;
                     for (int index = 0; index < source.Count; index++) {
@@ -325,8 +326,7 @@ namespace OfficeIMO.Excel {
                         var item = source[index];
                         if (item.Row != top || item.Column < left || item.Column > right) continue;
                         EnsureDynamicArrayCellWritable(item.Row, item.Column);
-                        names ??= table.TableColumns?.Elements<TableColumn>()
-                            .Select(column => column.Name?.Value ?? string.Empty).ToArray() ?? Array.Empty<string>();
+                        names ??= GetTableColumnNames(table, right - left + 1).ToArray();
                         int headerIndex = item.Column - left;
                         if (headerIndex >= names.Length) throw new InvalidOperationException("The table header has no matching schema column.");
                         names[headerIndex] = GetTableHeaderValueText(item.Value);
@@ -343,7 +343,7 @@ namespace OfficeIMO.Excel {
                 }
                 foreach (var schema in schemas) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    SetTableSchema(schema.Table.Name?.Value ?? schema.Table.Reference!.Value!, schema.Names);
+                    SetTableSchema(schema.Table.Attribute("name") ?? schema.Table.Attribute("ref")!, schema.Names);
                 }
                 return (IReadOnlyList<(int Row, int Column, object Value)>?)normalized ?? source;
             });

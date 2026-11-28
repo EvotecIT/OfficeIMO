@@ -135,6 +135,34 @@ namespace OfficeIMO.Tests {
             Assert.Equal("A2:A5", (string?)alternate.Element(compatibility + "Fallback")?.Element(spreadsheet + "sortCondition")?.Attribute("ref"));
         }
 
+        [Fact]
+        public void ATablePartInAnUnsupportedChoiceDoesNotOwnTheHeaderCells() {
+            XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            XNamespace compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            byte[] source = Rewrite(CreateWorkbook(), "xl/worksheets/sheet2.xml", xml => {
+                XElement worksheet = XElement.Parse(xml);
+                XElement parts = worksheet.Element(spreadsheet + "tableParts")!;
+                XElement[] entries = parts.Elements(spreadsheet + "tablePart").ToArray();
+                Assert.Equal(2, entries.Length);
+
+                XElement hiddenPart = entries[1];
+                hiddenPart.Remove();
+                parts.SetAttributeValue("count", 1);
+                parts.Add(new XElement(compatibility + "AlternateContent",
+                    new XAttribute(XNamespace.Xmlns + "mc", compatibility.NamespaceName),
+                    new XAttribute(XNamespace.Xmlns + "unknown", "urn:unsupported-related-table"),
+                    new XElement(compatibility + "Choice", new XAttribute("Requires", "unknown"), hiddenPart),
+                    new XElement(compatibility + "Fallback")));
+                return worksheet.ToString(SaveOptions.DisableFormatting);
+            });
+
+            using var document = ExcelDocument.Load(new MemoryStream(source));
+            Assert.NotNull(document.OpenXmlDocument);
+            ExcelSheet sheet = document.Sheets[1];
+            sheet.Cell("A8").SetFormula("1+1");
+            Assert.Equal("1+1", sheet.Cell("A8").GetValue().Formula);
+        }
+
         [Theory]
         [InlineData("+1")]
         [InlineData("bogus")]

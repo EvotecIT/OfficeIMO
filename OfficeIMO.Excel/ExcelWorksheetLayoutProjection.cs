@@ -30,7 +30,10 @@ namespace OfficeIMO.Excel {
                     CopyCollection(reader, root, "mergeCells", "mergeCell");
                     continue;
                 } else if (reader.IsElement(Spreadsheet, "autoFilter") && root.Child(Spreadsheet, "autoFilter").IsNone) {
-                    CopyFilter(reader, root, "autoFilter");
+                    CopyMetadataSubtree(reader, root, "autoFilter");
+                    continue;
+                } else if (reader.IsElement(Spreadsheet, "dataValidations") && root.Child(Spreadsheet, "dataValidations").IsNone) {
+                    CopyMetadataSubtree(reader, root, "dataValidations");
                     continue;
                 }
                 if (!reader.IsEmptyElement) reader.SkipElement();
@@ -56,7 +59,7 @@ namespace OfficeIMO.Excel {
                 if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != depth + 1) continue;
                 if (!filterRead && reader.IsElement(Spreadsheet, "autoFilter")) {
                     filterRead = true;
-                    CopyFilter(reader, root, "autoFilter");
+                    CopyMetadataSubtree(reader, root, "autoFilter");
                 } else if (!reader.IsEmptyElement) {
                     reader.SkipElement();
                 }
@@ -77,29 +80,41 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        // The filter has at most four levels of recognized records. Descendants of unknown records, including
-        // extension and compatibility records, are skipped with the pull reader.
-        private static void CopyFilter(OfficeXmlPullReader reader, OfficeXmlNode parent, string name) {
+        // The two metadata formats have at most four levels of recognized records. Unknown branches are skipped.
+        private static void CopyMetadataSubtree(OfficeXmlPullReader reader, OfficeXmlNode parent, string name) {
             OfficeXmlNode node = CopyAttributes(reader, parent, name);
             if (reader.IsEmptyElement) return;
 
             int depth = reader.Depth;
+            if (name is "formula1" or "formula2") {
+                var text = new OfficeCharBuffer();
+                while (reader.Read()) {
+                    if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) break;
+                    if (reader.NodeKind == OfficeXmlNodeKind.Text) reader.AppendText(text);
+                    else if (reader.NodeKind == OfficeXmlNodeKind.StartElement && !reader.IsEmptyElement) reader.SkipElement();
+                }
+                node.SetInnerText(text.ToString());
+                return;
+            }
+
             while (reader.Read()) {
                 if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth) return;
                 if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != depth + 1) continue;
-                if (reader.NamespaceId == Spreadsheet && IsFilterChild(name, reader.LocalName)) {
-                    CopyFilter(reader, node, reader.LocalName);
+                if (reader.NamespaceId == Spreadsheet && IsMetadataChild(name, reader.LocalName)) {
+                    CopyMetadataSubtree(reader, node, reader.LocalName);
                 } else if (!reader.IsEmptyElement) {
                     reader.SkipElement();
                 }
             }
         }
 
-        private static bool IsFilterChild(string parent, string child) => parent switch {
+        private static bool IsMetadataChild(string parent, string child) => parent switch {
             "autoFilter" => child == "filterColumn",
             "filterColumn" => child is "filters" or "customFilters" or "top10" or "dynamicFilter" or "colorFilter" or "iconFilter",
             "filters" => child is "filter" or "dateGroupItem",
             "customFilters" => child == "customFilter",
+            "dataValidations" => child == "dataValidation",
+            "dataValidation" => child is "formula1" or "formula2",
             _ => false
         };
 

@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -77,7 +78,7 @@ namespace OfficeIMO.Excel {
 
         private bool TrySetPendingDirectCellLocked(int row, int column, in ExcelBufferedCell cell) {
             using var preserveFastSaveState = _excelDocument.PreserveDirectDataSetFastSaveStateForExternalCellMutation(this, row, column);
-            if (TryGetTableHeader(row, column, out Table table, out int headerIndex)) {
+            if (TryGetTableHeader(row, column, out OfficeXmlNode table, out int headerIndex)) {
                 MaterializeDeferredDataSetImportIfNeeded();
                 SetTableHeaderValue(table, headerIndex, cell.ToValue());
                 return true;

@@ -33,8 +33,9 @@ namespace OfficeIMO.Excel {
             WorkbookPart workbookPart = doc.WorkbookPartRoot;
             WorkbookStylesPart stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
             Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            _cellFormatIndexByFormat = ApplyFormats(OfficeXmlNode.FromSdk(stylesheet));
+            var indexes = ApplyFormats(OfficeXmlNode.FromSdk(stylesheet));
             stylesheet.Save();
+            _cellFormatIndexByFormat = indexes;
         }
 
         private Dictionary<string, uint> ApplyFormats(OfficeXmlNode styles) {

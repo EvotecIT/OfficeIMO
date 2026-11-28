@@ -11,6 +11,26 @@ namespace OfficeIMO.Tests
     public partial class Excel
     {
         [Fact]
+        public void Test_StructuralRows_RemovesAnEmptyMergeListWithUnsupportedMarkup() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell("A2").SetValue("merged");
+            sheet.Range("A2:B2").Merge();
+
+            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+            MergeCells merges = worksheet.GetFirstChild<MergeCells>()!;
+            var alternate = new AlternateContent(
+                new AlternateContentChoice(new MergeCell { Reference = "C5:D5" }) { Requires = "unsupported" },
+                new AlternateContentFallback());
+            alternate.AddNamespaceDeclaration("unsupported", "urn:unsupported-merge-layout");
+            merges.Append(alternate);
+
+            sheet.DeleteRows(2);
+
+            Assert.Null(worksheet.GetFirstChild<MergeCells>());
+        }
+
+        [Fact]
         public void Test_StructuralRows_PreservesOutOfGridNamesStructuredReferencesAndExternalTargets() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");

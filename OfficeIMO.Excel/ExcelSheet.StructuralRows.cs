@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml;
@@ -951,55 +952,39 @@ namespace OfficeIMO.Excel {
         }
 
         private void ShiftMergeCellsRows(int firstAffectedRow, int delta, int? lastDeletedRow = null) {
-            MergeCells? merges = WorksheetRoot.GetFirstChild<MergeCells>();
-            if (merges == null || delta == 0) {
-                return;
-            }
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode merges = WorksheetGridRoot.Child(spreadsheet, "mergeCells");
+            if (merges.IsNone || delta == 0) return;
 
             InvalidateMergeReferenceIndex();
             bool changed = false;
-            uint count = 0;
-            foreach (MergeCell merge in merges.Elements<MergeCell>().ToList()) {
-                if (merge.Reference?.Value is not string reference
-                    || !TryParseReference(reference, out var bounds)) {
+            uint count = 0U;
+            OfficeXmlNode merge = merges.Child(spreadsheet, "mergeCell");
+            while (merge.Exists) {
+                OfficeXmlNode next = merge.NextSiblingNamed(spreadsheet, "mergeCell");
+                string? reference = merge.Attribute("ref");
+                if (reference != null && TryParseReference(reference, out var bounds)
+                    && TryRemapShiftedReferenceRows(bounds, firstAffectedRow, delta, lastDeletedRow, out var remappedBounds)) {
+                    if (remappedBounds is { } replacement) {
+                        string updated = ToReference(replacement.r1, replacement.c1, replacement.r2, replacement.c2);
+                        if (!string.Equals(reference, updated, StringComparison.Ordinal)) {
+                            merge.SetAttribute("ref", updated);
+                            changed = true;
+                        }
+                        count++;
+                    } else {
+                        merge.Remove();
+                        changed = true;
+                    }
+                } else {
                     count++;
-                    continue;
                 }
-
-                if (!TryRemapShiftedReferenceRows(bounds, firstAffectedRow, delta, lastDeletedRow, out var remappedBounds)) {
-                    count++;
-                    continue;
-                }
-
-                if (remappedBounds == null) {
-                    merge.Remove();
-                    changed = true;
-                    continue;
-                }
-
-                string remappedReference = ToReference(
-                    remappedBounds.Value.r1,
-                    remappedBounds.Value.c1,
-                    remappedBounds.Value.r2,
-                    remappedBounds.Value.c2);
-                if (!string.Equals(
-                        reference,
-                        remappedReference,
-                        StringComparison.Ordinal)) {
-                    merge.Reference = remappedReference;
-                    changed = true;
-                }
-                count++;
+                merge = next;
             }
 
-            if (!changed) {
-                return;
-            }
-            if (count == 0U) {
-                merges.Remove();
-            } else {
-                merges.Count = count;
-            }
+            if (!changed) return;
+            if (count == 0U) merges.Remove();
+            else merges.SetUInt32Attribute("count", count);
         }
 
         private void ResetStructuralMutationCaches() {

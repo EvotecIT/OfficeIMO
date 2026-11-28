@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
@@ -7,17 +9,18 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Remaps zero-based worksheet AutoFilter criteria through a complete-column edit.</summary>
         internal void RemapWorksheetAutoFilterColumns(int firstColumn, int count, bool deleting) {
-            AutoFilter? autoFilter = WorksheetRoot.GetFirstChild<AutoFilter>();
-            if (autoFilter?.Reference?.Value is not string filterReference
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode autoFilter = WorksheetGridRoot.Child(spreadsheet, "autoFilter");
+            if (autoFilter.Attribute("ref") is not string filterReference
                 || !ExcelReference.TryParse(filterReference, out ExcelReference? parsed)) return;
             parsed!.GetBounds(out _, out int filterFirstColumn, out _, out int filterLastColumn);
             int lastDeletedColumn = firstColumn + count - 1;
             if (!deleting) {
                 if (firstColumn <= filterFirstColumn || firstColumn > filterLastColumn) return;
                 uint insertionOffset = checked((uint)(firstColumn - filterFirstColumn));
-                foreach (FilterColumn filterColumn in autoFilter.Elements<FilterColumn>()) {
-                    if (filterColumn.ColumnId?.Value is uint id && id >= insertionOffset) {
-                        filterColumn.ColumnId = id + checked((uint)count);
+                foreach (OfficeXmlNode column in autoFilter.Children(spreadsheet, "filterColumn")) {
+                    if (ReadLayoutUInt32(column, "colId") is uint id && id >= insertionOffset) {
+                        column.SetUInt32Attribute("colId", id + checked((uint)count));
                     }
                 }
                 return;
@@ -29,10 +32,13 @@ namespace OfficeIMO.Excel {
             uint removedStart = checked((uint)(overlapStart - filterFirstColumn));
             uint removedEnd = checked((uint)(overlapEnd - filterFirstColumn));
             uint removedCount = removedEnd - removedStart + 1U;
-            foreach (FilterColumn filterColumn in autoFilter.Elements<FilterColumn>().ToList()) {
-                uint id = filterColumn.ColumnId?.Value ?? uint.MaxValue;
+            OfficeXmlNode filterColumn = autoFilter.Child(spreadsheet, "filterColumn");
+            while (filterColumn.Exists) {
+                OfficeXmlNode next = filterColumn.NextSiblingNamed(spreadsheet, "filterColumn");
+                uint id = ReadLayoutUInt32(filterColumn, "colId") ?? uint.MaxValue;
                 if (id >= removedStart && id <= removedEnd) filterColumn.Remove();
-                else if (id > removedEnd) filterColumn.ColumnId = id - removedCount;
+                else if (id > removedEnd) filterColumn.SetUInt32Attribute("colId", id - removedCount);
+                filterColumn = next;
             }
         }
 

@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -258,7 +259,7 @@ namespace OfficeIMO.Excel {
             int previousRowIndex = 0;
             for (OpenXmlElement? child = sheetData?.FirstChild; child != null; child = child.NextSibling()) {
                 if (child is not Row row) continue;
-                int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(row, ref previousRowIndex);
+                int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(row), ref previousRowIndex);
                 if (rowIndex >= firstRow && rowIndex <= lastRow && rows[rowIndex - firstRow] == null) rows[rowIndex - firstRow] = row;
             }
 

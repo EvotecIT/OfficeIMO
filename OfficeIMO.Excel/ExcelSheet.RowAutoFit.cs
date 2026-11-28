@@ -4,16 +4,15 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Xml;
 using OfficeIMO.Drawing;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private double GetDefaultRowHeightPoints() {
-            var sheetFormat = WorksheetRoot.GetFirstChild<SheetFormatProperties>();
-            if (sheetFormat?.DefaultRowHeight != null && sheetFormat.DefaultRowHeight.Value > 0) {
-                return sheetFormat.DefaultRowHeight.Value;
-            }
-            return 15.0; // Excel default for Calibri 11pt
+            OfficeXmlNode format = WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetFormatPr");
+            double height = ReadLayoutDouble(format, "defaultRowHeight") ?? 0D;
+            return height > 0D ? height : 15D;
         }
 
         private double CalculateRowHeight(int rowIndex) {
@@ -43,7 +42,7 @@ namespace OfficeIMO.Excel {
                 const double pixelPadding = 2.0; // both sides added by Excel grid
                                                  // Determine merged span width
                 string reference = c.CellReference?.Value ?? throw new InvalidOperationException("CellReference is null");
-                (int fromCol, int toCol) = GetCellMergeSpan(c) ?? (GetColumnIndex(reference), GetColumnIndex(reference));
+                (int fromCol, int toCol) = GetCellMergeSpan(reference) ?? (GetColumnIndex(reference), GetColumnIndex(reference));
                 double totalPx = 0;
                 for (int col = fromCol; col <= toCol; col++) {
                     totalPx += GetColumnWidthPixels(col, mdw);
@@ -206,26 +205,23 @@ namespace OfficeIMO.Excel {
             return list;
         }
 
-        private (int fromCol, int toCol)? GetCellMergeSpan(Cell cell) {
-            var ws = WorksheetRoot;
-            var merges = ws.Elements<MergeCells>().FirstOrDefault();
-            if (merges == null) return null;
-            var r = cell.CellReference?.Value;
-            if (string.IsNullOrEmpty(r)) return null;
-            int selfCol = GetColumnIndex(r!);
-            int selfRow = GetRowIndex(r!);
-            foreach (var mc in merges.Elements<MergeCell>()) {
-                var refAttr = mc.Reference?.Value; // e.g. "A1:C1"
-                if (string.IsNullOrEmpty(refAttr)) continue;
-                var parts = refAttr!.Split(':');
+        private (int fromCol, int toCol)? GetCellMergeSpan(string reference) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode merges = WorksheetGridRoot.Child(spreadsheet, "mergeCells");
+            if (merges.IsNone || string.IsNullOrEmpty(reference)) return null;
+            int selfCol = GetColumnIndex(reference);
+            int selfRow = GetRowIndex(reference);
+            foreach (OfficeXmlNode merge in merges.Children(spreadsheet, "mergeCell")) {
+                string? range = merge.Attribute("ref");
+                if (string.IsNullOrEmpty(range)) continue;
+                string[] parts = range!.Split(':');
                 if (parts.Length != 2) continue;
                 int fromRow = GetRowIndex(parts[0]);
                 int toRow = GetRowIndex(parts[1]);
                 if (selfRow < fromRow || selfRow > toRow) continue;
                 int fromCol = GetColumnIndex(parts[0]);
                 int toCol = GetColumnIndex(parts[1]);
-                if (selfCol < fromCol || selfCol > toCol) continue;
-                return (fromCol, toCol);
+                if (selfCol >= fromCol && selfCol <= toCol) return (fromCol, toCol);
             }
             return null;
         }
@@ -239,18 +235,17 @@ namespace OfficeIMO.Excel {
         }
 
         private double GetColumnWidthUnits(int columnIndex) {
-            var ws = WorksheetRoot;
-            var columns = ws.GetFirstChild<Columns>();
-            var col = columns?.Elements<Column>()
-                .FirstOrDefault(c => c.Min != null && c.Max != null && c.Min.Value <= (uint)columnIndex && c.Max.Value >= (uint)columnIndex);
-            if (col?.Width != null && col.CustomWidth != null && col.CustomWidth.Value) {
-                return col.Width.Value;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = WorksheetGridRoot;
+            foreach (OfficeXmlNode column in worksheet.Child(spreadsheet, "cols").Children(spreadsheet, "col")) {
+                if (ReadLayoutUInt32(column, "min") is not uint min || ReadLayoutUInt32(column, "max") is not uint max
+                    || min > (uint)columnIndex || max < (uint)columnIndex) continue;
+                if (ReadLayoutDouble(column, "width") is double width && ReadLayoutBoolean(column, "customWidth")) return width;
+                break;
             }
-            // Fallback to sheet default or Excel default 8.43
-            var sf = ws.GetFirstChild<SheetFormatProperties>();
-            if (sf?.DefaultColumnWidth != null && sf.DefaultColumnWidth.Value > 0)
-                return sf.DefaultColumnWidth.Value;
-            return 8.43; // Excel's default width for Calibri 11
+
+            double fallback = ReadLayoutDouble(worksheet.Child(spreadsheet, "sheetFormatPr"), "defaultColWidth") ?? 0D;
+            return fallback > 0D ? fallback : 8.43D;
         }
 
         private static double NormalizeRowHeight(double height) {
