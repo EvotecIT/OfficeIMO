@@ -714,6 +714,33 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void APlainWorksheetCanBeCopiedWithinItsOwnedPackage() {
+            using var original = new MemoryStream();
+            using (var workbook = ExcelDocument.Create(original)) {
+                ExcelSheet sheet = workbook.AddSheet("Data");
+                sheet.Cell(1, 1).SetValue("Kept");
+                sheet.Cell(2, 2).SetValue(17);
+                sheet.Cell(2, 2).SetBold();
+                workbook.Save();
+            }
+
+            original.Position = 0;
+            using var document = ExcelDocument.Load(original);
+            ExcelSheet copied = document.CopyWorksheet("Data", "Copy");
+            using var saved = new MemoryStream();
+            document.Save(saved);
+            Assert.True(document.IsSdkDeferred);
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+
+            saved.Position = 0;
+            using var check = ExcelDocument.Load(saved);
+            Assert.Equal(new[] { "Data", "Copy" }, check.GetSheetNames());
+            Assert.Equal("Kept", check.GetSheet(copied.Name).EnumerateCells().First().Value);
+            Assert.Equal("Kept", check.GetSheet("Data").EnumerateCells().First().Value);
+            Assert.True(check.GetSheet("Copy").Cell(2, 2).GetStyle().Bold);
+        }
+
+        [Fact]
         public void ANewSheetOfValuesSavesThroughTheTabularWriterWithoutTheSdk() {
             using var output = new MemoryStream();
             using (var document = ExcelDocument.Create(output)) {

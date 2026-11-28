@@ -1,6 +1,5 @@
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml.Packaging;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -20,11 +19,11 @@ namespace OfficeIMO.Excel {
             FlushPendingPackageEditsIfAny();
             ExcelPackageReadSnapshot? snapshot = AcquireReadSnapshot();
             if (snapshot != null) return ExcelDocumentReader.Wrap(snapshot, options);
-            SpreadsheetDocument document = _spreadSheetDocument;
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
             ExcelPackageReadSnapshot? baseline = AcquireEditedPackageBaseline();
             return baseline != null
-                ? ExcelDocumentReader.WrapEdited(document, baseline, options, tabular: false)
-                : ExcelDocumentReader.Wrap(document, options);
+                ? ExcelDocumentReader.WrapEdited(workbook, baseline, options, tabular: false)
+                : ExcelDocumentReader.Wrap(workbook, options);
         }
 
         /// <summary>
@@ -32,7 +31,7 @@ namespace OfficeIMO.Excel {
         /// change. They have loaded the worksheet by then, and reading a loaded worksheet costs no load.
         /// </summary>
         internal ExcelDocumentReader CreateUsedRangeReader(ExcelSheet sheet) =>
-            sheet.DeferredEntry == null && sheet.DeferredMetadataWorksheetPart.IsRootElementLoaded
+            sheet.DeferredEntry == null && ExcelPartRef.WorksheetForMetadata(sheet).IsRootLoaded
                 ? CreateReader()
                 : CreateTabularReader(sheet, new ExcelReaderOptions());
 
@@ -47,18 +46,18 @@ namespace OfficeIMO.Excel {
 
             if (!IsSdkDeferred || RequiresDeferredMaterialization) MaterializeDeferredDataSetImport();
             FlushPendingPackageEditsIfAny();
-            ExcelPackageReadSnapshot? snapshot = options.CellValueConverter == null ? AcquireReadSnapshot() : null;
+            ExcelPackageReadSnapshot? snapshot = IsSdkDeferred || options.CellValueConverter == null ? AcquireReadSnapshot() : null;
             if (snapshot != null) {
                 return ExcelDocumentReader.Wrap(snapshot, options, tabular: true, readOnlySnapshot: FileOpenAccess == FileAccess.Read);
             }
 
-            SpreadsheetDocument document = _spreadSheetDocument;
-            if (options.CellValueConverter != null) return ExcelDocumentReader.Wrap(document, options);
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            if (options.CellValueConverter != null) return ExcelDocumentReader.Wrap(workbook, options);
 
             ExcelPackageReadSnapshot? baseline = AcquireEditedPackageBaseline();
             return baseline != null
-                ? ExcelDocumentReader.WrapEdited(document, baseline, options, tabular: true)
-                : ExcelDocumentReader.Wrap(document, options);
+                ? ExcelDocumentReader.WrapEdited(workbook, baseline, options, tabular: true)
+                : ExcelDocumentReader.Wrap(workbook, options);
         }
 
         internal OfficeXmlNode ReadDisplayStyles(CancellationToken cancellationToken) {

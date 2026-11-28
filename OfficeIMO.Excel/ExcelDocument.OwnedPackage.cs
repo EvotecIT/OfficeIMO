@@ -63,6 +63,19 @@ namespace OfficeIMO.Excel {
             return available;
         }
 
+        /// <summary>Projects one owned worksheet while its part is protected by the package gate.</summary>
+        internal bool TryReadOwnedWorksheet<T>(ExcelDeferredSheet? entry, Func<OfficeXmlNode, T> read, out T value) {
+            if (entry == null) {
+                value = default!;
+                return false;
+            }
+            return TryReadOwnedPackage((package, workbook) => {
+                if (!workbook.Sheets.Contains(entry))
+                    throw new InvalidOperationException("The worksheet is no longer part of the workbook.");
+                return read(ReadPartRoot(package, entry.PartName));
+            }, out value);
+        }
+
         private T ReadWorkbookMarkup<T>(Func<OfficeXmlNode, T> read) {
             if (TryReadOwnedPackage((package, workbook) => read(ReadPartRoot(package, workbook.WorkbookPartName)), out T owned))
                 return owned;

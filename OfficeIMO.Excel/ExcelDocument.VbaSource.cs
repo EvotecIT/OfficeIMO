@@ -9,6 +9,8 @@ public partial class ExcelDocument {
     /// <summary>Reads a detached, editable native VBA project; returns null when no project exists.</summary>
     public OfficeVbaProject? ReadVbaProject(OfficeVbaReadOptions? options = null) {
         options ??= new OfficeVbaReadOptions();
+        if (TryReadOwnedVbaPart((package, path) => OfficeVbaProject.Load(ReadOwnedVbaBytes(package, path, options.MaximumProjectBytes), options),
+                out OfficeVbaProject? owned)) return owned;
         return Locking.ExecuteRead(EnsureLock(), () => {
             VbaProjectPart? part = WorkbookPartRoot?.VbaProjectPart;
             return part == null ? null : OfficeVbaProject.Load(OfficeVbaProjectPartEditor.Read(part, options.MaximumProjectBytes), options);

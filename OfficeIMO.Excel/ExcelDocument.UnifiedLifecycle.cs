@@ -102,12 +102,7 @@ public partial class ExcelDocument {
         if (TryReadDeferredDocumentType(out ExcelDocumentType current, out bool macros)) {
             ExcelDocumentType wanted = KeepVbaDocumentType(documentType, macros);
             if (current == wanted) return;
-            string contentType = CreatedMainContentType(wanted)
-                ?? throw new ArgumentOutOfRangeException(nameof(documentType), documentType, "Unknown workbook type.");
-            TryEditOwnedPackage((package, workbookPartName) => {
-                package.SetOverride(workbookPartName, contentType);
-                return true;
-            }, canRewriteAsTabular: true);
+            ChangeOwnedSpreadsheetDocumentType(wanted);
             return;
         }
         ChangeOpenSpreadsheetDocumentType(documentType);

@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
         /// Adds a worksheet to the package of a workbook that has not opened its SDK package, as the model adds one: a
         /// part holding the default sheet view and an empty grid, its relationship, and the workbook's sheet entry.
         /// </summary>
-        private ExcelSheet AddDeferredSheet(string name) => WithDeferredOpenGate(() => {
+        private ExcelSheet AddDeferredSheet(string name, byte[]? worksheetBytes = null, string? visibility = null) => WithDeferredOpenGate(() => {
             ExcelDeferredWorkbook workbook = _deferredWorkbook!;
             if (name.Length == 0) name = "Sheet1";
             System.Xml.XmlConvert.VerifyXmlChars(name);
@@ -39,17 +39,18 @@ namespace OfficeIMO.Excel {
                 string directory = workbook.WorkbookPartName.Substring(0, workbook.WorkbookPartName.LastIndexOf('/') + 1);
                 while (package.PartExists(directory + "worksheets/sheet" + number.ToString(CultureInfo.InvariantCulture) + ".xml")) number++;
                 string partName = directory + "worksheets/sheet" + number.ToString(CultureInfo.InvariantCulture) + ".xml";
-                package.CreateBinaryPart(partName, WorksheetContentType, Encoding.UTF8.GetBytes(_deferredCreated ? CreatedWorksheetXml : NewWorksheetXml));
+                package.CreateBinaryPart(partName, WorksheetContentType, worksheetBytes ?? Encoding.UTF8.GetBytes(_deferredCreated ? CreatedWorksheetXml : NewWorksheetXml));
                 string relationshipId = package.AddRelationship(workbookPartName, WorksheetRelationshipType, partName.Substring(directory.Length));
                 int sheet = tree.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "sheet");
                 tree.SetAttribute(sheet, OfficeXmlNamespaces.None, "name", name);
                 tree.SetAttribute(sheet, OfficeXmlNamespaces.None, "sheetId", sheetId.ToString(CultureInfo.InvariantCulture));
                 tree.SetAttribute(sheet, OfficeXmlNamespaces.Relationships, "id", relationshipId);
+                if (visibility != null) tree.SetAttribute(sheet, OfficeXmlNamespaces.None, "state", visibility);
                 int extensions = tree.FindChild(sheets, OfficeXmlNamespaces.SpreadsheetML, "extLst");
                 tree.InsertBefore(sheets, sheet, extensions);
-                entry = new ExcelDeferredSheet(name, sheetId, relationshipId, partName, isWorksheet: true) { IsNewSheet = _deferredCreated };
+                entry = new ExcelDeferredSheet(name, sheetId, relationshipId, partName, isWorksheet: true) { IsNewSheet = worksheetBytes == null && _deferredCreated };
                 return true;
-            }, canRewriteAsTabular: true)) throw new InvalidOperationException("The owned workbook is unavailable.");
+            }, canRewriteAsTabular: worksheetBytes == null)) throw new InvalidOperationException("The owned workbook is unavailable.");
 
             workbook.Sheets.Add(entry!);
             id.Add(sheetId);

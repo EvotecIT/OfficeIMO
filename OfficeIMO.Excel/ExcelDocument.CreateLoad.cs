@@ -19,39 +19,22 @@ using System.Diagnostics;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument : IDisposable, IAsyncDisposable {
 
-        private static SpreadsheetDocumentType? ResolveSpreadsheetDocumentType(string? filePath) {
-            if (string.IsNullOrWhiteSpace(filePath)) {
-                return null;
-            }
-
-            return Path.GetExtension(filePath).ToLowerInvariant() switch {
-                ".xlsx" => SpreadsheetDocumentType.Workbook,
-                ".xlsm" => SpreadsheetDocumentType.MacroEnabledWorkbook,
-                ".xltx" => SpreadsheetDocumentType.Template,
-                ".xltm" => SpreadsheetDocumentType.MacroEnabledTemplate,
-                ".xlam" => SpreadsheetDocumentType.AddIn,
-                _ => null
-            };
-        }
-
         private void AlignSpreadsheetDocumentTypeWithFilePath(string filePath) {
-            SpreadsheetDocumentType? target = ResolveSpreadsheetDocumentType(filePath);
-            if (!target.HasValue) {
+            if (CreatedDocumentTypeOf(filePath) is not { } target) return;
+
+            if (TryReadDeferredDocumentType(out ExcelDocumentType current, out bool hasMacros)) {
+                EnsureVbaCompatibleDocumentType(current, target, hasMacros);
+                if (current != target) ChangeOwnedSpreadsheetDocumentType(target);
                 return;
             }
 
-            bool macroFreeTarget = target.Value == SpreadsheetDocumentType.Workbook
-                || target.Value == SpreadsheetDocumentType.Template;
-            bool currentlyMacroEnabled = _spreadSheetDocument.DocumentType == SpreadsheetDocumentType.MacroEnabledWorkbook
-                || _spreadSheetDocument.DocumentType == SpreadsheetDocumentType.MacroEnabledTemplate
-                || _spreadSheetDocument.DocumentType == SpreadsheetDocumentType.AddIn;
-            if (macroFreeTarget && HasMacros && currentlyMacroEnabled) {
-                throw new InvalidOperationException(
-                    "A workbook containing VBA cannot be saved to a macro-free .xlsx or .xltx destination. Use .xlsm/.xltm or remove the VBA project first.");
-            }
-
-            if (_spreadSheetDocument.DocumentType != target.Value) {
-                ChangeSpreadsheetDocumentType(target.Value);
+            SpreadsheetDocumentType sdkTarget = target.ToOpenXml();
+            SpreadsheetDocumentType sdkCurrent = _spreadSheetDocument.DocumentType;
+            if (target is (ExcelDocumentType.Workbook or ExcelDocumentType.Template) && HasMacros
+                && sdkCurrent is (SpreadsheetDocumentType.MacroEnabledWorkbook or SpreadsheetDocumentType.MacroEnabledTemplate or SpreadsheetDocumentType.AddIn))
+                ThrowMacroFreeSave();
+            if (sdkCurrent != sdkTarget) {
+                ChangeSpreadsheetDocumentType(sdkTarget);
                 MarkPackageDirty();
             }
         }

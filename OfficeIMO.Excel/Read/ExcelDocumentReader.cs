@@ -155,14 +155,12 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal static ExcelDocumentReader Wrap(object document, ExcelReaderOptions? options = null) {
-            ArgumentNullException.ThrowIfNull(document);
-            return new ExcelDocumentReader(ExcelPartRef.FromSdk(document), null, options ?? new ExcelReaderOptions());
-        }
+        internal static ExcelDocumentReader Wrap(ExcelPartRef workbook, ExcelReaderOptions? options = null) =>
+            new ExcelDocumentReader(workbook, null, options ?? new ExcelReaderOptions());
 
-        internal static ExcelDocumentReader WrapEdited(object document, ExcelPackageReadSnapshot baseline, ExcelReaderOptions options, bool tabular) {
+        internal static ExcelDocumentReader WrapEdited(ExcelPartRef workbook, ExcelPackageReadSnapshot baseline, ExcelReaderOptions options, bool tabular) {
             try {
-                return new ExcelDocumentReader(ExcelPartRef.FromSdk(document), baseline.Package, options, baseline, tabular: tabular);
+                return new ExcelDocumentReader(workbook, baseline.Package, options, baseline, tabular: tabular);
             } catch {
                 baseline.Release();
                 throw;

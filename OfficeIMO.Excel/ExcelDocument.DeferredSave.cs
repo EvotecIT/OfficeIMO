@@ -253,13 +253,11 @@ namespace OfficeIMO.Excel {
                 if (path != null) {
                     if (CreatedDocumentTypeOf(path) is not { } target
                         || !TryReadDeferredDocumentType(out ExcelDocumentType current, out bool macros)) return false;
-                    bool macroFree = target is ExcelDocumentType.Workbook or ExcelDocumentType.Template;
-                    bool macroEnabled = current is ExcelDocumentType.MacroEnabledWorkbook or ExcelDocumentType.MacroEnabledTemplate;
                     if (copy) {
+                        bool macroEnabled = current is ExcelDocumentType.MacroEnabledWorkbook or ExcelDocumentType.MacroEnabledTemplate;
                         EnsureMacroCompatibleCopy(macros || macroEnabled, path);
-                    } else if (macroFree && macros && (macroEnabled || current == ExcelDocumentType.AddIn)) {
-                        throw new InvalidOperationException(
-                            "A workbook containing VBA cannot be saved to a macro-free .xlsx or .xltx destination. Use .xlsm/.xltm or remove the VBA project first.");
+                    } else {
+                        EnsureVbaCompatibleDocumentType(current, target, macros);
                     }
                     if (current != target) updatedContentType = CreatedMainContentType(target);
                 }

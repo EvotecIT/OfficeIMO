@@ -1,3 +1,5 @@
+using OfficeIMO.Excel.OpenXml;
+
 namespace OfficeIMO.Excel {
     // Convenience bridge methods exposing read helpers on an open ExcelDocument to avoid re-opening files.
     public partial class ExcelDocument {
@@ -7,11 +9,11 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal ExcelDocumentReader CreateReader(ExcelReaderOptions? options = null) {
             ExcelReaderOptions resolved = options ?? new ExcelReaderOptions();
-            if (IsSdkDeferred && resolved.CellValueConverter == null && AcquireReadSnapshot() is { } snapshot) {
+            if (IsSdkDeferred && AcquireReadSnapshot() is { } snapshot) {
                 return ExcelDocumentReader.Wrap(snapshot, resolved, readOnlySnapshot: FileOpenAccess == FileAccess.Read);
             }
             MaterializeDeferredDataSetImport();
-            return ExcelDocumentReader.Wrap(_spreadSheetDocument, resolved);
+            return ExcelDocumentReader.Wrap(ExcelPartRef.Workbook(this), resolved);
         }
 
         /// <summary>
