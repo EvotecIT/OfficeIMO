@@ -412,10 +412,14 @@ namespace OfficeIMO.Word {
 
         internal WordParagraph CreateSourceParagraph(WordDocument document, OfficeXmlNode paragraph, WordParagraph fallback) {
             if (SourceElement.Is(W, "hyperlink")) return WordParagraph.WrapHyperlink(document, paragraph, SourceElement);
-            if (WordConverterNodes.IsInlineContentControl(SourceElement)) return WordParagraph.WrapContentControl(document, paragraph, SourceElement);
-            if (!SourceElement.Is(W, "r")) return fallback;
-
-            WordParagraph source = WordParagraph.Wrap(document, paragraph, SourceElement);
+            WordParagraph source;
+            if (WordConverterNodes.IsInlineContentControl(SourceElement)) {
+                source = WordParagraph.WrapContentControl(document, paragraph, SourceElement);
+            } else if (SourceElement.Is(W, "r")) {
+                source = WordParagraph.Wrap(document, paragraph, SourceElement);
+            } else {
+                return fallback;
+            }
             for (OfficeXmlNode ancestor = SourceElement.Parent; ancestor.Exists && ancestor != paragraph; ancestor = ancestor.Parent) {
                 if (!ancestor.Is(W, "hyperlink")) continue;
                 source.SetInlineHyperlink(ancestor);
