@@ -26,7 +26,7 @@ public partial class WordSettings {
             SetFontFamily(fonts, "hAnsi", "hAnsiTheme", value);
             SetFontFamily(fonts, "eastAsia", "eastAsiaTheme", value);
             SetFontFamily(fonts, "cs", "cstheme", value);
-            _document.MarkDocumentDefaultsEdited();
+            _document.MarkStyleDefinitionsEdited();
         }
     }
 
@@ -53,7 +53,7 @@ public partial class WordSettings {
         get => ReadDefaultRunProperties().ChildVal("lang");
         set {
             EnsureRunProperty("lang").SetAttribute(W, "val", value);
-            _document.MarkDocumentDefaultsEdited();
+            _document.MarkStyleDefinitionsEdited();
         }
     }
 
@@ -66,14 +66,14 @@ public partial class WordSettings {
     private void SetFontSize(string name, OfficeLength? value) {
         string? size = value.HasValue ? checked((int)value.Value.ToHalfPoints()).ToString(CultureInfo.InvariantCulture) : null;
         EnsureRunProperty(name).SetAttribute(W, "val", size);
-        _document.MarkDocumentDefaultsEdited();
+        _document.MarkStyleDefinitionsEdited();
     }
 
     private string? ReadFontFamily(string name) => ReadDefaultRunProperties().WChild("rFonts").WAttr(name);
 
     private void SetFontFamily(string name, string themeName, string? value) {
         SetFontFamily(EnsureFonts(), name, themeName, string.IsNullOrEmpty(value) ? null : value);
-        _document.MarkDocumentDefaultsEdited();
+        _document.MarkStyleDefinitionsEdited();
     }
 
     private static void SetFontFamily(OfficeXmlNode fonts, string name, string themeName, string? value) {

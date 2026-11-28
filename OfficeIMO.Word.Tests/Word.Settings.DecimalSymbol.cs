@@ -66,6 +66,58 @@ public partial class Word {
         Assert.Single(written.Element(w + "compat")!.ElementsAfterSelf(w + "uiCompat97To2003"));
     }
 
+    [Fact]
+    public void ReadOnlyDocumentWithoutSettingsReturnsCompatibilityModeAndRejectsPassword() {
+        string path = Path.Combine(_directoryDocuments, "BasicDocument.docx");
+        using WordDocument document = WordDocument.Load(path, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+
+        Assert.Equal(WordCompatibilityMode.None, document.CompatibilitySettings.CompatibilityMode);
+        Assert.Throws<IOException>(() => { document.Settings.ProtectionPassword = "password"; });
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+    }
+
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("on", true)]
+    [InlineData("1", true)]
+    [InlineData("false", false)]
+    [InlineData("off", false)]
+    [InlineData("0", false)]
+    public void WriteProtectionRecommendationReadsOnOffValues(string token, bool expected) {
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        using var source = CreatePackageWithSettingsMarkup(settings => {
+            settings.Element(w + "writeProtection")?.Remove();
+            settings.AddFirst(new XElement(w + "writeProtection", new XAttribute(w + "recommended", token)));
+        });
+        using WordDocument document = WordDocument.Load(source);
+        Assert.Equal(expected, document.Settings.ReadOnlyRecommended);
+    }
+
+    [Fact]
+    public void DocumentVariablesPreserveUnrecognizedSettingsMarkup() {
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        XNamespace extension = "urn:officeimo:variable-extension-test";
+        using var source = CreatePackageWithSettingsMarkup(settings => {
+            settings.Element(w + "docVars")?.Remove();
+            settings.Add(new XElement(extension + "extLst",
+                new XElement(w + "docVars",
+                    new XElement(w + "docVar", new XAttribute(w + "name", "Owner"), new XAttribute(w + "val", "Extension")))));
+        });
+
+        using WordDocument document = WordDocument.Load(source);
+        Assert.Null(document.GetDocumentVariable("Owner"));
+        document.SetDocumentVariable("Owner", "Document");
+        using var saved = new MemoryStream(document.ToBytes());
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+
+        using var archive = new ZipArchive(saved, ZipArchiveMode.Read);
+        using Stream part = archive.GetEntry("word/settings.xml")!.Open();
+        XElement settings = XElement.Load(part);
+        Assert.Equal("Document", (string?)settings.Element(w + "docVars")?.Element(w + "docVar")?.Attribute(w + "val"));
+        Assert.Equal(extension + "extLst", settings.Elements().Last().Name);
+        Assert.Equal("Extension", (string?)settings.Element(extension + "extLst")?.Descendants(w + "docVar").Single().Attribute(w + "val"));
+    }
+
     private static MemoryStream CreatePackageWithSettingsMarkup(Action<XElement> edit) {
         using WordDocument document = WordDocument.Create();
         var source = new MemoryStream();

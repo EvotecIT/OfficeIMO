@@ -11,6 +11,12 @@ public partial class WordDocument {
     private A.ColorScheme? _retainedColorScheme;
     // The theme part copied from the cached default package; its color scheme is known without parsing it.
     private ThemePart? _defaultPackageThemePart;
+    private bool _themeEdited;
+
+    internal void MarkThemeEdited() {
+        _themeEdited = true;
+        _ownedModel?.MarkChanged();
+    }
     private WordprocessingDocumentType _defaultPackageType;
 
     /// <summary>
@@ -24,7 +30,7 @@ public partial class WordDocument {
         ThemePart? themePart = _wordprocessingDocument.MainDocumentPart?.ThemePart;
         // Every theme edit goes through the part's DOM, so an unloaded default theme still has the cached package's
         // colors. Reuse them instead of parsing the theme of every disposed new document.
-        if (themePart != null && !themePart.IsRootElementLoaded && ReferenceEquals(themePart, _defaultPackageThemePart)) {
+        if (!_themeEdited && themePart != null && !themePart.IsRootElementLoaded && ReferenceEquals(themePart, _defaultPackageThemePart)) {
             _retainedColorScheme = DefaultPackageColorSchemes.GetOrAdd(_defaultPackageType, ReadDefaultPackageColorScheme);
             return;
         }

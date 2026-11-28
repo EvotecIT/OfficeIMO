@@ -6,6 +6,11 @@ namespace OfficeIMO.Word {
     // Generates the style definitions part.
     public partial class WordDocument {
         private static readonly Lazy<Styles> BuiltInStyleDefinitions = new(CreateBuiltInStyleDefinitions);
+
+        internal OfficeXmlNode GetStyleDefinitionsRoot() => _ownedModel is { } model
+            ? model.StylesRoot(create: false)
+            : OfficeXmlNode.FromSdk(_wordprocessingDocumentValue?.MainDocumentPart?.StyleDefinitionsPart?.Styles);
+
         private static void AddTableStyles(Styles styles, bool overrideExisting) {
             var listOfTableStyles = global::OfficeIMO.Internal.EnumCompat.GetValues<WordTableStyle>();
             foreach (var style in listOfTableStyles) {

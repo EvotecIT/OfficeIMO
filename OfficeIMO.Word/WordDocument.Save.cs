@@ -26,7 +26,7 @@ namespace OfficeIMO.Word {
             }
             if (_ownedModel != null) {
                 string? ownedTarget = string.IsNullOrEmpty(filePath) ? FilePath : filePath;
-                if (ownedTarget != null && TryCreateBytesWithoutSdk(ownedTarget, options, out byte[] ownedBytes)) {
+                if (ownedTarget != null && TryCreateBytesWithoutSdk(ownedTarget, options, "Save", out byte[] ownedBytes)) {
                     EnsureDestinationFileWritable(ownedTarget);
                     OfficeFileCommit.WriteAllBytes(ownedTarget, ownedBytes);
                     FilePath = ownedTarget;
@@ -229,7 +229,7 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("Document is read only, and cannot be saved.");
             }
 
-            if (format == WordFileFormat.Docx && TryCreateBytesWithoutSdk(null, options, out byte[] ownedBytes)) {
+            if (format == WordFileFormat.Docx && TryCreateBytesWithoutSdk(null, options, "ToBytes", out byte[] ownedBytes)) {
                 // Callers can change the returned bytes. Keep the owned package buffer private.
                 return (byte[])ownedBytes.Clone();
             }
@@ -271,7 +271,7 @@ namespace OfficeIMO.Word {
 
             if (_ownedModel != null) {
                 string? ownedTarget = string.IsNullOrEmpty(filePath) ? FilePath : filePath;
-                if (ownedTarget != null && TryCreateBytesWithoutSdk(ownedTarget, options, out byte[] ownedBytes)) {
+                if (ownedTarget != null && TryCreateBytesWithoutSdk(ownedTarget, options, "SaveAsync", out byte[] ownedBytes)) {
                     EnsureDestinationFileWritable(ownedTarget);
                     await OfficeFileCommit.WriteAllBytesAsync(ownedTarget, ownedBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
                     FilePath = ownedTarget;
@@ -387,7 +387,7 @@ namespace OfficeIMO.Word {
                 SaveEncrypted(outputStream, password, options);
                 return;
             }
-            if (format == WordFileFormat.Docx && TryCreateBytesWithoutSdk(null, options, out byte[] ownedBytes)) {
+            if (format == WordFileFormat.Docx && TryCreateBytesWithoutSdk(null, options, "Save", out byte[] ownedBytes)) {
                 OfficeStreamWriter.WriteAllBytes(outputStream, ownedBytes);
                 return;
             }
@@ -437,7 +437,7 @@ namespace OfficeIMO.Word {
             EnsureSeparateXmlDestination(outputStream);
             if (!outputStream.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(outputStream));
             if (FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("Document is read only, and cannot be saved.");
-            if (format == WordFileFormat.Docx && TryCreateBytesWithoutSdk(null, options, out byte[] ownedBytes)) {
+            if (format == WordFileFormat.Docx && TryCreateBytesWithoutSdk(null, options, "SaveAsync", out byte[] ownedBytes)) {
                 await OfficeStreamWriter.WriteAllBytesAsync(outputStream, ownedBytes, cancellationToken).ConfigureAwait(false);
                 return;
             }

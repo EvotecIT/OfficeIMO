@@ -1,4 +1,4 @@
-﻿using DocumentFormat.OpenXml.CustomProperties;
+using DocumentFormat.OpenXml.CustomProperties;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Word;
 using Xunit;
@@ -11,6 +11,19 @@ namespace OfficeIMO.Tests {
         /// <summary>
         /// Creates a document with custom properties and verifies values.
         /// </summary>
+        [Fact]
+        public void CustomPropertyInfersBinaryValuesAndSavesWithoutOpeningTheSdk() {
+            using WordDocument document = WordDocument.Create();
+            byte[] value = { 0x00, 0x80, 0xff };
+            document.CustomProperties["Binary"] = new WordCustomProperty(value, WordCustomPropertyType.Undefined);
+            using var package = new MemoryStream(document.ToBytes());
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+
+            using WordDocument reopened = WordDocument.Load(package);
+            Assert.Equal(value, reopened.CustomProperties["Binary"].Binary);
+            Assert.Empty(reopened.OpenXmlSdkFallbacks);
+        }
+
         [Fact]
         public void Test_SimpleWordDocumentCreationWithCustomProperties() {
             string filePath = Path.Combine(_directoryWithFiles, "SimpleWordDocumentCreationWithProperties.docx");

@@ -19,10 +19,10 @@ public partial class WordDocument {
     private StyleDefinitionsPart? _defaultPackageStylesPart;
     private string? _defaultPackageAppendedStyle;
     // An owned edit can change the part before any SDK reader has loaded its root.
-    private bool _documentDefaultsEdited;
+    private bool _styleDefinitionsEdited;
 
-    internal void MarkDocumentDefaultsEdited() {
-        _documentDefaultsEdited = true;
+    internal void MarkStyleDefinitionsEdited() {
+        _styleDefinitionsEdited = true;
         if (_ownedModel is not { } model) return;
         model.InvalidateOwnedStyles();
         model.MarkChanged();
@@ -58,7 +58,7 @@ public partial class WordDocument {
     /// <summary>Returns the default package's style catalog while this document's style part is still that unparsed copy.</summary>
     private DefaultPackageStyles? GetUnparsedDefaultPackageStyles() {
         StyleDefinitionsPart? part = _defaultPackageStylesPart;
-        if (_documentDefaultsEdited || part == null || part.IsRootElementLoaded ||
+        if (_styleDefinitionsEdited || part == null || part.IsRootElementLoaded ||
             !ReferenceEquals(_wordprocessingDocument.MainDocumentPart?.StyleDefinitionsPart, part)) {
             return null;
         }

@@ -302,15 +302,6 @@ internal static class WordValueTypeExtensions {
         _ => throw Unsupported(value)
     };
 
-    internal static DocumentProtectionValues ToOpenXml(this WordDocumentProtectionType value) => value switch {
-        WordDocumentProtectionType.None => DocumentProtectionValues.None,
-        WordDocumentProtectionType.ReadOnly => DocumentProtectionValues.ReadOnly,
-        WordDocumentProtectionType.Comments => DocumentProtectionValues.Comments,
-        WordDocumentProtectionType.TrackedChanges => DocumentProtectionValues.TrackedChanges,
-        WordDocumentProtectionType.Forms => DocumentProtectionValues.Forms,
-        _ => throw Unsupported(value)
-    };
-
     internal static TextDirectionValues ToOpenXml(this WordTextDirection value) => value switch {
         WordTextDirection.LeftToRightTopToBottom => TextDirectionValues.LefToRightTopToBottom,
         WordTextDirection.LeftToRightTopToBottom2010 => TextDirectionValues.LeftToRightTopToBottom2010,
@@ -396,7 +387,6 @@ internal static class WordValueTypeExtensions {
     internal static JustificationValues? ToOpenXml(this WordParagraphAlignment? value) => value.HasValue ? value.Value.ToOpenXml() : null;
     internal static UnderlineValues? ToOpenXml(this WordUnderlineStyle? value) => value.HasValue ? value.Value.ToOpenXml() : null;
     internal static TableVerticalAlignmentValues? ToOpenXml(this WordTableVerticalAlignment? value) => value.HasValue ? value.Value.ToOpenXml() : null;
-    internal static DocumentProtectionValues? ToOpenXml(this WordDocumentProtectionType? value) => value.HasValue ? value.Value.ToOpenXml() : null;
     internal static TextDirectionValues? ToOpenXml(this WordTextDirection? value) => value.HasValue ? value.Value.ToOpenXml() : null;
     internal static HorizontalRelativePositionValues? ToOpenXml(this WordHorizontalRelativePosition? value) => value.HasValue ? value.Value.ToOpenXml() : null;
     internal static VerticalRelativePositionValues? ToOpenXml(this WordVerticalRelativePosition? value) => value.HasValue ? value.Value.ToOpenXml() : null;

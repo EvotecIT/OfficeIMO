@@ -12,6 +12,7 @@ namespace OfficeIMO.Word.OpenXml;
 internal sealed class WordPackageModel : IDisposable {
     internal const string DocumentMainContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
     internal const string DigitalSignatureOriginRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin";
+    private const string CustomPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "custom-properties";
     private const string ExtendedPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extended-properties";
     private const string MainDocumentPartName = "/word/document.xml";
     private const string CompatibilityMetadataPart = "/OfficeIMOCompatibility/SourceMetadata";
@@ -99,6 +100,40 @@ internal sealed class WordPackageModel : IDisposable {
 
     /// <summary>Whether the package has a settings part.</summary>
     internal bool HasSettings => WordOwnedSave.RelatedParts(this, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings").Any();
+
+    internal bool HasApplicationSignatureMetadata { get; set; }
+
+    internal OfficeXmlNode ApplicationPropertiesRoot(bool create) =>
+        PackagePropertyRoot(ExtendedPropertiesRelationshipType, "/docProps/app.xml",
+            "application/vnd.openxmlformats-officedocument.extended-properties+xml",
+            OfficeXmlNamespaces.ExtendedProperties, "Properties", create);
+
+    internal bool HasCustomProperties => WordOwnedSave.RelatedParts(this, null, new[] { CustomPropertiesRelationshipType }).Any();
+
+    internal OfficeXmlNode CustomPropertiesRoot(bool create) =>
+        PackagePropertyRoot(CustomPropertiesRelationshipType, "/docProps/custom.xml",
+            "application/vnd.openxmlformats-officedocument.custom-properties+xml",
+            OfficeXmlNamespaces.CustomProperties, "Properties", create);
+
+    private OfficeXmlNode PackagePropertyRoot(string relationshipType, string partName, string contentType,
+        int namespaceId, string rootName, bool create) {
+        string? existing = WordOwnedSave.RelatedParts(this, null, new[] { relationshipType }).FirstOrDefault();
+        if (existing != null) {
+            OfficeXmlTree tree = Package.GetXml(existing);
+            return tree.IsElement(tree.Root, namespaceId, rootName) ? new OfficeXmlNode(tree, tree.Root) : default;
+        }
+        if (!create) return default;
+
+        string candidate = partName;
+        for (int index = 2; Package.PartExists(candidate); index++) {
+            candidate = partName.Substring(0, partName.Length - 4)
+                + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".xml";
+        }
+        OfficeXmlTree created = Package.CreateXmlPart(candidate, contentType, namespaceId, rootName);
+        Package.AddRelationship(null, relationshipType, candidate.Substring(1));
+        MarkChanged();
+        return new OfficeXmlNode(created, created.Root);
+    }
 
     internal OfficeXmlNode SettingsRoot(bool create) {
         _settings ??= RelatedShellPart(WordPackageView.SettingsRelationshipType, "settings", create);

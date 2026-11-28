@@ -1,5 +1,5 @@
 using System.Collections;
-using DocumentFormat.OpenXml;
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 
@@ -17,7 +17,7 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     }
 
     /// <summary>Gets the number of styles the document defines.</summary>
-    public int Count => WordStyleCatalog.For(_document).Count;
+    public int Count => _document._ownedModel?.Styles.Count ?? WordStyleCatalog.For(_document).Count;
 
     /// <summary>Gets a style by identifier.</summary>
     /// <exception cref="KeyNotFoundException">The document defines no style with this identifier.</exception>
@@ -32,7 +32,7 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
     }
 
     /// <summary>Returns whether the document defines a style with this identifier.</summary>
-    public bool Contains(string styleId) => WordStyleCatalog.For(_document).Contains(styleId);
+    public bool Contains(string styleId) => _document._ownedModel?.Styles.Contains(styleId) ?? WordStyleCatalog.For(_document).Contains(styleId);
 
     /// <summary>Adds a paragraph style, based on the document's default paragraph style.</summary>
     /// <param name="styleId">The identifier paragraphs store to use the style.</param>
@@ -87,16 +87,12 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
         style.Element.Remove();
         _document.InvalidateBuiltInStyleIndex();
 
-        foreach (OpenXmlElement root in EnumerateContentRoots()) {
-            foreach (OpenXmlElement reference in root.Descendants().Where(IsStyleReference).ToList()) {
-                if (string.Equals(ReadStyleReference(reference), styleId, StringComparison.Ordinal)) reference.Remove();
-            }
-        }
-        // A list level linked to the style would otherwise claim paragraphs of a later style that reuses the identifier.
-        Numbering? numbering = _document._wordprocessingDocument?.MainDocumentPart?.NumberingDefinitionsPart?.Numbering;
-        if (numbering != null) {
-            foreach (ParagraphStyleIdInLevel link in numbering.Descendants<ParagraphStyleIdInLevel>().ToList()) {
-                if (string.Equals(link.Val?.Value, styleId, StringComparison.Ordinal)) link.Remove();
+        if (WordPackageView.For(_document).Main is { } main) {
+            foreach (OfficeXmlNode root in EnumerateContentNodes(main)) {
+                foreach (OfficeXmlNode reference in root.DescendantElements(excludeUnknownContent: true)
+                    .Where(node => IsStyleReference(node) && node.WVal() == styleId).ToList()) {
+                    reference.Remove();
+                }
             }
         }
         return true;
@@ -168,24 +164,31 @@ public sealed partial class WordStyleCollection : IEnumerable<WordStyle> {
         return FindById(styleId) ?? throw new InvalidOperationException($"OfficeIMO has no definition of '{styleId}'.");
     }
 
-    internal IEnumerable<OpenXmlElement> EnumerateContentRoots() {
-        MainDocumentPart? main = _document._wordprocessingDocument?.MainDocumentPart;
-        if (main == null) yield break;
-        if (main.Document != null) yield return main.Document;
-        foreach (HeaderPart part in main.HeaderParts) if (part.Header != null) yield return part.Header;
-        foreach (FooterPart part in main.FooterParts) if (part.Footer != null) yield return part.Footer;
-        if (main.FootnotesPart?.Footnotes is { } footnotes) yield return footnotes;
-        if (main.EndnotesPart?.Endnotes is { } endnotes) yield return endnotes;
-        if (main.WordprocessingCommentsPart?.Comments is { } comments) yield return comments;
-        if (main.NumberingDefinitionsPart?.Numbering is { } numbering) yield return numbering;
+    internal static IEnumerable<OfficeXmlNode> EnumerateContentNodes(WordPartView main) {
+        if (main.Root.Exists) yield return main.Root;
+        foreach (WordPartView header in main.Parts(WordPackageView.HeaderRelationshipType)) {
+            if (header.Root.Exists) yield return header.Root;
+        }
+        foreach (WordPartView footer in main.Parts(WordPackageView.FooterRelationshipType)) {
+            if (footer.Root.Exists) yield return footer.Root;
+        }
+        foreach (string type in SingleStoryRelationships) {
+            if (main.FirstPart(type) is { Root: { Exists: true } root }) yield return root;
+        }
     }
 
-    internal static bool IsStyleReference(OpenXmlElement element) => element is ParagraphStyleId or RunStyle or TableStyle;
-
-    internal static string? ReadStyleReference(OpenXmlElement element) => element switch {
-        ParagraphStyleId paragraph => paragraph.Val?.Value,
-        RunStyle run => run.Val?.Value,
-        TableStyle table => table.Val?.Value,
-        _ => null
+    private static readonly string[] SingleStoryRelationships = {
+        WordPackageView.FootnotesRelationshipType, WordPackageView.EndnotesRelationshipType,
+        WordPackageView.CommentsRelationshipType, WordPackageView.NumberingRelationshipType
     };
+
+    private static bool IsStyleReference(OfficeXmlNode node) {
+        if (node.NamespaceId != WordXml.W) return false;
+        return node.LocalName switch {
+            "pStyle" => node.Parent.Is(WordXml.W, "pPr") || node.Parent.Is(WordXml.W, "lvl"),
+            "rStyle" => node.Parent.Is(WordXml.W, "rPr"),
+            "tblStyle" => node.Parent.Is(WordXml.W, "tblPr"),
+            _ => false
+        };
+    }
 }

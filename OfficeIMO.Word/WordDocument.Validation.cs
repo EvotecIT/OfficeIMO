@@ -184,14 +184,8 @@ namespace OfficeIMO.Word {
                 TableOfContent.Update();
             }
             RefreshGeneratedTableOfContent();
-            new WordCustomProperties(this, true);
-            var settingsPart = _wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart;
-            // Variables of an unparsed settings part are untouched, so only a loaded one can need synchronizing.
-            bool hasVariables = settingsPart is { IsRootElementLoaded: true }
-                && settingsPart.Settings?.GetFirstChild<DocumentVariables>() != null;
-            if (hasVariables || DocumentVariables.Count > 0) {
-                new WordDocumentVariables(this, true);
-            }
+            WordCustomProperties.Write(this);
+            if (_documentVariables != null) WordDocumentVariables.Write(this);
             new WordBibliography(this, true);
             // Identifiers written outside the allocators since the last save are picked up again on the next add.
             InvalidateIdentifierState();

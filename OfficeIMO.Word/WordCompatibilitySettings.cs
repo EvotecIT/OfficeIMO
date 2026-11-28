@@ -53,7 +53,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the document's Word compatibility mode.</summary>
         public WordCompatibilityMode CompatibilityMode {
             get {
-                OfficeXmlNode setting = FindMode(_document.GetSettingsRoot(create: true).WChild("compat"));
+                OfficeXmlNode setting = FindMode(_document.GetSettingsRoot().WChild("compat"));
                 string? value = setting.WVal();
                 return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int mode)
                     && Enum.IsDefined(typeof(WordCompatibilityMode), mode)

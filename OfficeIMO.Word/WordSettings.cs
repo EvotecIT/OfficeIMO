@@ -66,9 +66,9 @@ namespace OfficeIMO.Word {
         /// <summary>Sets the password for the document's editing restrictions.</summary>
         public string ProtectionPassword {
             set {
+                if (_document.FileOpenAccess == FileAccess.Read) throw new IOException("Cannot change document protection on a read-only document.");
                 OfficeXmlNode settings = _document.GetSettingsRoot();
                 if (settings.IsNone) return;
-                if (_document.FileOpenAccess == FileAccess.Read) throw new IOException("Cannot change document protection on a read-only document.");
                 OfficeXmlNode protection = settings.CreateElement(W, "documentProtection");
                 Security.ProtectWordDoc(protection, value);
                 WordSettingsXml.SetChild(settings, protection, WordSettingsXml.SettingsOrder);
@@ -145,7 +145,7 @@ namespace OfficeIMO.Word {
         public bool? ReadOnlyRecommended {
             get {
                 string? value = ReadSetting("writeProtection").WAttr("recommended");
-                return WordXml.ParseOnOff(value) == true && value == "1";
+                return WordXml.ParseOnOff(value) == true;
             }
             set {
                 if (value == true) {
