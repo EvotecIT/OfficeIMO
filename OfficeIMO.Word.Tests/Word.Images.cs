@@ -762,11 +762,11 @@ namespace OfficeIMO.Tests {
                 paragraph.AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
                 var image = paragraph.Image;
                 Assert.NotNull(image);
-                Assert.Empty(document.ValidateDocument());
+                AssertValidStoredImage(document);
                 image!.Title = "Temporary title";
                 image.Title = null;
                 Assert.Null(image.Title);
-                Assert.Empty(document.ValidateDocument());
+                AssertValidStoredImage(document);
                 image!.Title = "MyTitle";
                 image.Hidden = true;
                 image.PreferRelativeResize = true;
@@ -786,6 +786,11 @@ namespace OfficeIMO.Tests {
                 Assert.True(nv.NonVisualPictureDrawingProperties?.PictureLocks?.NoChangeAspect?.Value ?? false);
                 var ar = pic.BlipFill?.Blip?.GetFirstChild<DocumentFormat.OpenXml.Drawing.AlphaReplace>();
                 Assert.Equal(80000, ar?.Alpha?.Value ?? default);
+            }
+
+            static void AssertValidStoredImage(WordDocument document) {
+                using var package = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+                Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365).Validate(package));
             }
         }
 

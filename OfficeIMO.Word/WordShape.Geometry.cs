@@ -118,18 +118,25 @@ namespace OfficeIMO.Word {
             SetAxisOffset(anchor, horizontal: true, emus: null, reset: true);
             SetAxisOffset(anchor, horizontal: false, emus: null, reset: true);
 
-            OfficeXmlNode original = inline.Child(WordXml.A, "graphic");
-            if (!original.IsNone) {
-                OfficeXmlNode cloned = anchor.Child(WordXml.A, "graphic");
-                original.Remove();
-                anchor.InsertBefore(original, cloned);
-                if (!cloned.IsNone) cloned.Remove();
-            }
             OfficeXmlNode extension = inline.LastChild;
             if (extension.LocalName == "extLst") anchor.Append(extension.Clone());
             anchor = inline.Parent.InsertBefore(anchor, inline);
+            MoveOriginal(WordXml.Wp, "extent");
+            MoveOriginal(WordXml.Wp, "effectExtent");
+            MoveOriginal(WordXml.Wp, "docPr");
+            MoveOriginal(WordXml.Wp, "cNvGraphicFramePr");
+            MoveOriginal(WordXml.A, "graphic");
             inline.Remove();
             return anchor;
+
+            void MoveOriginal(int namespaceId, string name) {
+                OfficeXmlNode original = inline.Child(namespaceId, name);
+                if (original.IsNone) return;
+                OfficeXmlNode copied = anchor.Child(namespaceId, name);
+                original.Remove();
+                anchor.InsertBefore(original, copied);
+                if (!copied.IsNone) copied.Remove();
+            }
         }
 
         private static void SetAxisOffset(OfficeXmlNode anchor, bool horizontal, int? emus, bool reset) {

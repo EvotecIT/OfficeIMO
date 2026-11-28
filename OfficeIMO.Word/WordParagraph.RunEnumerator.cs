@@ -1,12 +1,8 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public partial class WordParagraph {
-        private IReadOnlyList<OfficeXmlNode>? _visibleInlineChildren;
-
         /// <summary>Enumerates visible runs, including cached field results and hyperlink runs.</summary>
         public IEnumerable<WordParagraph> GetRuns() {
             OfficeXmlNode paragraph = ParagraphNode;
@@ -29,18 +25,13 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode link = hyperlink;
                 switch (element.LocalName) {
                     case "r":
-                        if (element.IsSdk && element.SdkElement is not Run) break;
+                        if (!element.IsModelElement()) break;
                         OfficeXmlNode visible = visibility.GetVisibleRun(element, out var visibleSourceChildren);
                         if (!visible.IsNone) {
                             WordParagraph run = hyperlink.IsNone ? Wrap(_document, paragraph, element)
                                 : WrapHyperlink(_document, paragraph, hyperlink, element);
-                            if (paragraph.Tree == null) {
-                                run._visibleRun = visible == element ? null : visible.SdkElement as Run;
-                                run._visibleRunSourceChildren = visibleSourceChildren?.Select(node => (OpenXmlElement)node.SdkElement!).ToArray();
-                            } else if (visible != element) {
-                                run._ownedVisibleRun = visible;
-                            }
-                            run._visibleInlineChildren = visibleSourceChildren;
+                            if (visible != element) run.VisibleRunNode = visible;
+                            run.VisibleRunSourceChildren = visibleSourceChildren;
                             yield return run;
                         }
                         break;
@@ -59,16 +50,10 @@ namespace OfficeIMO.Word {
                         OfficeXmlNode content = element.Child(W, "sdtContent");
                         if (element.ContentDescendants(W, "fldChar").Count > 0) {
                             nested = content;
-                        } else if (visibility.IsVisible) {
-                            if (paragraph.Tree is { } tree) {
-                                WordParagraph control = CreateOwnedContentControl(_document, tree, paragraph.Node, element.Node);
-                                control._ownedHyperlink = hyperlink;
-                                yield return control;
-                            } else if (element.SdkElement is SdtRun control) {
-                                yield return new WordParagraph(_document, (Paragraph)paragraph.SdkElement!, control) {
-                                    _hyperlink = hyperlink.SdkElement as Hyperlink
-                                };
-                            }
+                        } else if (visibility.IsVisible && element.IsModelElement()) {
+                            WordParagraph control = WrapContentControl(_document, paragraph, element);
+                            control.SetInlineHyperlink(hyperlink);
+                            yield return control;
                         }
                         break;
                 }

@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Drawing;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
 using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
 using System.Text;
 using Break = DocumentFormat.OpenXml.Wordprocessing.Break;
@@ -31,23 +32,17 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordEquation? Equation {
             get {
-                if (OwnedModel != null && !_ownedFieldProjection)
-                    return _ownedEquation.IsNone ? null : new WordEquation(this, _ownedEquation);
-
-                if (_officeMath is not null && _mathParagraph is not null) return new WordEquation(_document, _paragraph, _officeMath, _mathParagraph);
-                if (_officeMath is not null) return new WordEquation(_document, _paragraph, _officeMath);
-                if (_mathParagraph is not null) return new WordEquation(_document, _paragraph, _mathParagraph);
-                if (_simpleField is not null && WrapSdkField(_document, _paragraph, _simpleField, null).FieldType == WordFieldType.EQ) {
-                    return new WordEquation(_document, _paragraph, _simpleField);
+                OfficeXmlNode math = _ownedEquation;
+                OfficeXmlNode mathContainer = default;
+                if (OwnedModel == null) {
+                    math = OfficeXmlNode.FromSdk((OpenXmlElement?)_officeMath ?? _mathParagraph);
+                    mathContainer = OfficeXmlNode.FromSdk(_mathParagraph);
                 }
-                if (_runs is not null && WrapSdkField(_document, _paragraph, null, _runs).FieldType == WordFieldType.EQ) {
-                    return new WordEquation(_document, _paragraph, _runs);
-                }
-                OpenXmlElement? wrapper = (OpenXmlElement?)_hyperlink ?? _stdRun;
-                if (wrapper != null) {
-                    return WordEquation.GetFirstOccurrenceForContainer(_document, _paragraph, wrapper);
-                }
-                return null;
+                if (!math.IsNone) return new WordEquation(this, math, mathContainer);
+                if (Field is { FieldType: WordFieldType.EQ } eqField) return new WordEquation(this, eqField);
+                OfficeXmlNode wrapper = InlineHyperlinkNode;
+                if (wrapper.IsNone) wrapper = InlineControl;
+                return wrapper.IsNone ? null : WordEquation.GetFirstOccurrenceForContainer(_document, ParagraphNode, wrapper);
             }
         }
 

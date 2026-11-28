@@ -39,6 +39,7 @@ public partial class WordImage {
         }
         set {
             _blurRadius = value.HasValue ? checked((int)value.Value.ToEmus()) : null;
+            _blurGrow = Effect("blur").BooleanAttribute("grow");
             WriteBlur();
         }
     }
@@ -48,6 +49,7 @@ public partial class WordImage {
         get => _blurGrow = Effect("blur").BooleanAttribute("grow");
         set {
             _blurGrow = value;
+            _blurRadius = (int?)Effect("blur").Int64Attribute("rad");
             WriteBlur();
         }
     }
@@ -103,6 +105,8 @@ public partial class WordImage {
         get => ReadEffectColor(_duotoneColor1Value = Rgb(Effect("duotone")));
         set {
             _duotoneColor1Value = value?.ToRgbHex();
+            _duotoneColor2Value = Effect("duotone").Elements(WordXml.A, "srgbClr").Skip(1)
+                .FirstOrDefault().Attribute("val") ?? _duotoneColor2Value;
             WriteDuotone();
         }
     }
@@ -113,6 +117,7 @@ public partial class WordImage {
             Effect("duotone").Elements(WordXml.A, "srgbClr").Skip(1).FirstOrDefault().Attribute("val"));
         set {
             _duotoneColor2Value = value?.ToRgbHex();
+            _duotoneColor1Value = Rgb(Effect("duotone")) ?? _duotoneColor1Value;
             WriteDuotone();
         }
     }
@@ -136,52 +141,34 @@ public partial class WordImage {
 
     /// <summary>Gets or sets the brightness adjustment.</summary>
     public int? LuminanceBrightness {
-        get => _luminanceBrightness = Effect("lum").Int32Attribute("bright") / 1000;
-        set {
-            _luminanceBrightness = value;
-            WriteLuminance();
-        }
+        get => Effect("lum").Int32Attribute("bright") / 1000;
+        set => WritePairedEffectNumber("lum", "bright", value * 1000);
     }
 
     /// <summary>Gets or sets the contrast adjustment.</summary>
     public int? LuminanceContrast {
-        get => _luminanceContrast = Effect("lum").Int32Attribute("contrast") / 1000;
-        set {
-            _luminanceContrast = value;
-            WriteLuminance();
-        }
-    }
-
-    private void WriteLuminance() {
-        OfficeXmlNode effect = EditEffect("lum", _luminanceBrightness.HasValue || _luminanceContrast.HasValue);
-        if (effect.IsNone) return;
-        effect.SetInt32Attribute("bright", _luminanceBrightness * 1000);
-        effect.SetInt32Attribute("contrast", _luminanceContrast * 1000);
+        get => Effect("lum").Int32Attribute("contrast") / 1000;
+        set => WritePairedEffectNumber("lum", "contrast", value * 1000);
     }
 
     /// <summary>Gets or sets the tint amount.</summary>
     public int? TintAmount {
-        get => _tintAmount = Effect("tint").Int32Attribute("amt") / 1000;
-        set {
-            _tintAmount = value;
-            WriteTint();
-        }
+        get => Effect("tint").Int32Attribute("amt") / 1000;
+        set => WritePairedEffectNumber("tint", "amt", value * 1000);
     }
 
     /// <summary>Gets or sets the tint hue in degrees.</summary>
     public int? TintHue {
-        get => _tintHue = Effect("tint").Int32Attribute("hue") / 60000;
-        set {
-            _tintHue = value;
-            WriteTint();
-        }
+        get => Effect("tint").Int32Attribute("hue") / 60000;
+        set => WritePairedEffectNumber("tint", "hue", value * 60000);
     }
 
-    private void WriteTint() {
-        OfficeXmlNode tint = EditEffect("tint", _tintAmount.HasValue || _tintHue.HasValue);
-        if (tint.IsNone) return;
-        tint.SetInt32Attribute("amt", _tintAmount * 1000);
-        tint.SetInt32Attribute("hue", _tintHue * 60000);
+    private void WritePairedEffectNumber(string name, string attribute, int? value) {
+        OfficeXmlNode current = Effect(name);
+        OfficeXmlNode effect = EditEffect(name, value.HasValue || !current.IsNone);
+        if (effect.IsNone) return;
+        effect.SetInt32Attribute(attribute, value);
+        if (!effect.HasAttributes && !effect.HasChildren()) effect.Remove();
     }
 
     private OfficeXmlNode Effect(string name) => ImageBlipNode.Child(WordXml.A, name);

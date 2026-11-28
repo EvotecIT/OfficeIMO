@@ -57,6 +57,7 @@ internal sealed partial class WordPackageView {
             FooterPart footerPart => footerPart.AddImagePart(contentType),
             FootnotesPart footnotesPart => footnotesPart.AddImagePart(contentType),
             EndnotesPart endnotesPart => endnotesPart.AddImagePart(contentType),
+            WordprocessingCommentsPart commentsPart => commentsPart.AddImagePart(contentType),
             _ => throw new InvalidOperationException("Images cannot be copied into this document part.")
         };
         imagePart.FeedData(content);

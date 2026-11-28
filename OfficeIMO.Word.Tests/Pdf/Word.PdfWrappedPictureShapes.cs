@@ -119,6 +119,7 @@ public sealed class PdfWrappedPictureShapeTests {
     [InlineData("tight")]
     public void SaveAsPdf_WrappedPictureWithBehindDocPaintsByZOrder(string kind) {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         WordParagraph paragraph = document.AddParagraph("Text");
         AddPagePicture(paragraph, OfficeColor.Red, WordImageTextWrapping.InFrontOfText, 100D, 200D, 1U);
         DW.Anchor wrapped = AddPagePicture(paragraph, OfficeColor.Parse("00FF00"), WordImageTextWrapping.Square, 150D, 250D, 2U);

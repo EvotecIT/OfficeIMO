@@ -161,7 +161,6 @@ namespace OfficeIMO.Word {
         internal static void NotifyChanged(OfficeXmlNode numbering, WordPackageModel? model) {
             if (numbering.IsNone) return;
             model?.MarkChanged();
-            WordListNumberingResolver.InvalidateNumbering(numbering.SdkElement);
         }
     }
 }

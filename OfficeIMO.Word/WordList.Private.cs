@@ -283,7 +283,6 @@ public partial class WordList : WordElement {
         OfficeXmlNode numbering = oldAbstract.Parent;
         numbering.InsertBefore(newAbstract, oldAbstract);
         oldAbstract.Remove();
-        WordListNumberingResolver.InvalidateNumbering(numbering.SdkElement);
         if (numbering.Tree != null) _document._ownedModel?.MarkChanged();
     }
 

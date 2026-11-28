@@ -94,7 +94,7 @@ namespace OfficeIMO.Word {
         }
 
         internal static OfficeXmlNode ConvertToAnchor(OfficeXmlNode inline, WordImageTextWrapping wrap) {
-            OfficeXmlNode anchor = inline.CreateElement(Wp, "anchor");
+            OfficeXmlNode anchor = inline.Parent.CreateElement(Wp, "anchor");
             anchor.DeclareNamespace("wp14", WordXml.Wp14);
             anchor.DeclareNamespace("wp", inline.NamespaceUri);
             SetDistances(anchor, "91440", "114300");
@@ -120,7 +120,7 @@ namespace OfficeIMO.Word {
         }
 
         private static OfficeXmlNode ConvertToInline(OfficeXmlNode anchor) {
-            OfficeXmlNode inline = anchor.CreateElement(Wp, "inline");
+            OfficeXmlNode inline = anchor.Parent.CreateElement(Wp, "inline");
             SetDistances(inline, "0", "0");
             WordXmlNodes.SetAttribute(inline, "wp14", WordXml.Wp14, "anchorId", "29D0141D");
             WordXmlNodes.SetAttribute(inline, "wp14", WordXml.Wp14, "editId", "5A52866D");

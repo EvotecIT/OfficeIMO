@@ -94,9 +94,9 @@ public sealed class WordImageVmlOwnershipTests {
     [Fact]
     public void ImageRemoval_PreservesPartReferencedByVmlFill() {
         using var document = WordDocument.Create();
+        var owner = document.MainDocumentPartRoot;
         byte[] expected = Convert.FromBase64String("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
         var image = document.AddParagraph().AddImage(new MemoryStream(expected), "shared.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20))!;
-        var owner = document.MainDocumentPartRoot;
         string id = image.RelationshipId!;
         var fill = new V.Fill();
         fill.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("r", "id",

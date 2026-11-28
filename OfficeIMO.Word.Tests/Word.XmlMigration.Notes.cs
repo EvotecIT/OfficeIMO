@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using System.Text;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml;
@@ -61,9 +62,9 @@ public partial class Word {
         Assert.Equal(2, main.EndnotesPart!.Endnotes.Descendants<W.EndnoteReferenceMark>().Count());
         Assert.Empty(main.EndnotesPart.Endnotes.Descendants<W.FootnoteReferenceMark>());
         WordParagraph bold = document.FootNotes[0].Paragraphs!.Single(run => run.Text == (edited ? "edited bold" : "bold"));
-        Assert.Contains(WordRunFormatting.EnumerateRunStyleProperties(bold), properties => properties.GetFirstChild<W.Bold>() is { } value && (value.Val?.Value ?? true));
+        Assert.Contains(WordRunFormatting.EnumerateRunStyleProperties(bold), properties => properties.WChild("b").OnOff() == true);
         WordParagraph italic = document.FootNotes[0].Paragraphs!.Single(run => run.Text == "italic");
-        Assert.Contains(WordRunFormatting.EnumerateRunStyleProperties(italic), properties => properties.GetFirstChild<W.Italic>() is { } value && (value.Val?.Value ?? true));
+        Assert.Contains(WordRunFormatting.EnumerateRunStyleProperties(italic), properties => properties.WChild("i").OnOff() == true);
         WordRunInfo[] inspected = document.Inspect().Sections.SelectMany(section => section.Elements).OfType<WordParagraphInfo>()
             .SelectMany(paragraph => paragraph.Runs).ToArray();
         Assert.Equal(document.FootNotes.Select(note => note.ReferenceId), inspected.Where(run => run.Footnote != null).Select(run => (long?)run.Footnote!.ReferenceId));

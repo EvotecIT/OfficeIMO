@@ -78,7 +78,6 @@ namespace OfficeIMO.Word {
         // ---- Text --------------------------------------------------------------------------------------------------
 
         private OfficeXmlNode _ownedEquation;
-        private OfficeXmlNode _ownedVisibleRun;
 
         internal static WordParagraph CreateOwnedEquation(WordDocument document, OfficeXmlTree tree, int paragraph, int equation) {
             WordParagraph view = CreateOwned(document, tree, paragraph);
@@ -86,11 +85,8 @@ namespace OfficeIMO.Word {
             return view;
         }
 
-        internal static WordParagraph CreateOwnedContentControl(WordDocument document, OfficeXmlTree tree, int paragraph, int control) {
-            WordParagraph wrapper = CreateOwned(document, tree, paragraph);
-            wrapper._ownedInlineControl = new OfficeXmlNode(tree, control);
-            return wrapper;
-        }
+        internal static WordParagraph CreateOwnedContentControl(WordDocument document, OfficeXmlTree tree, int paragraph, int control) =>
+            WrapContentControl(document, new OfficeXmlNode(tree, paragraph), new OfficeXmlNode(tree, control));
 
         private bool TryGetOwnedText(out string text) {
             text = string.Empty;
@@ -99,13 +95,13 @@ namespace OfficeIMO.Word {
                 text = WordMath.GetText(_ownedEquation);
                 return true;
             }
-            if (!_ownedInlineControl.IsNone) {
+            if (!InlineControl.IsNone) {
                 if (!InlineControlProperties.Elements(WordXml.W14, "checkbox").Any())
-                    text = ReadVisibleText(_ownedInlineControl.WChild("sdtContent"));
+                    text = ReadVisibleText(InlineControl.WChild("sdtContent"));
                 return true;
             }
-            if (!_ownedVisibleRun.IsNone) {
-                text = ReadVisibleText(_ownedVisibleRun);
+            if (!VisibleRunNode.IsNone) {
+                text = ReadVisibleText(VisibleRunNode);
                 return true;
             }
             if (!_ownedHyperlink.IsNone && _ownedRunNode == NoNode) {
@@ -126,8 +122,8 @@ namespace OfficeIMO.Word {
             if (_ownedFieldProjection) return false;
             WordPackageModel? model = OwnedModel;
             if (model == null) return false;
-            if (!_ownedInlineControl.IsNone) {
-                WordStructuredDocumentTag.WriteText(_document, _ownedInlineControl, value ?? string.Empty);
+            if (!InlineControl.IsNone) {
+                WordStructuredDocumentTag.WriteText(_document, InlineControl, value ?? string.Empty);
                 return true;
             }
             if (!_ownedEquation.IsNone) {

@@ -268,7 +268,7 @@ namespace OfficeIMO.Word {
             ParagraphProperties? properties = paragraph.ParagraphProperties;
             PageBreakBefore? pageBreak = properties?.PageBreakBefore;
             if (pageBreak == null) {
-                foreach (Style style in WordRunFormatting.EnumerateStyleChain(styles, properties?.ParagraphStyleId?.Val?.Value, StyleValues.Paragraph)) {
+                foreach (Style style in WordStyleCatalog.ForLoaded(styles).EnumerateChain(properties?.ParagraphStyleId?.Val?.Value, StyleValues.Paragraph)) {
                     pageBreak = style.StyleParagraphProperties?.PageBreakBefore;
                     if (pageBreak != null) {
                         break;

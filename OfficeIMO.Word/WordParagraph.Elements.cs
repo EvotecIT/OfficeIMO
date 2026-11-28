@@ -47,6 +47,8 @@ namespace OfficeIMO.Word {
         /// The run properties to read, those of the run this paragraph wraps, its hyperlink's run or its content
         /// control's first run, or <see cref="OfficeXmlNode.None"/> when there are none.
         /// </summary>
+        internal OfficeXmlNode DirectRunPropertiesNode => RunPropertiesNode;
+
         private OfficeXmlNode RunPropertiesNode {
             get {
                 if (OwnedModel != null) {

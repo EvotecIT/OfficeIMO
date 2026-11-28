@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using System.Globalization;
@@ -55,14 +56,14 @@ public sealed partial class WordPaperStyle {
             foreach (Run run in paragraph.Descendants<Run>()) {
                 var scoped = new WordParagraph(table.Document, paragraph, run);
                 var inherited = WordRunFormatting.EnumerateRunStyleProperties(scoped).ToArray();
-                string family = scoped.FontFamily ?? inherited.Select(style => style.RunFonts?.Ascii?.Value)
+                string family = scoped.FontFamily ?? inherited.Select(style => style.WChild("rFonts").WAttr("ascii"))
                     .FirstOrDefault(value => !string.IsNullOrEmpty(value)) ?? FontFamily;
-                double size = scoped.NativeFontSizePoints ?? inherited.Select(style => style.FontSize?.Val?.Value)
+                double size = scoped.NativeFontSizePoints ?? inherited.Select(style => style.WChild("sz").WVal())
                     .Select(value => OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out double halfPoints)
                         ? (double?)(halfPoints / 2D) : null).FirstOrDefault(value => value.HasValue) ?? 9D;
-                bool bold = (run.RunProperties?.Bold == null ? (bool?)null : scoped.Bold) ?? inherited.Select(style => style.Bold == null ? (bool?)null : style.Bold.Val?.Value ?? true)
+                bool bold = (run.RunProperties?.Bold == null ? (bool?)null : scoped.Bold) ?? inherited.Select(style => style.WChild("b").OnOff())
                     .FirstOrDefault(value => value.HasValue) ?? false;
-                bool italic = (run.RunProperties?.Italic == null ? (bool?)null : scoped.Italic) ?? inherited.Select(style => style.Italic == null ? (bool?)null : style.Italic.Val?.Value ?? true)
+                bool italic = (run.RunProperties?.Italic == null ? (bool?)null : scoped.Italic) ?? inherited.Select(style => style.WChild("i").OnOff())
                     .FirstOrDefault(value => value.HasValue) ?? false;
                 var font = new OfficeFontInfo(family, size, (bold ? OfficeFontStyle.Bold : 0) | (italic ? OfficeFontStyle.Italic : 0));
                 OfficeTextMeasurementStyle measurement = measurer.CreateStyle(font, 72D);

@@ -64,7 +64,7 @@ namespace OfficeIMO.Word {
             get {
                 if (_ownedTree != null && TryGetOwnedText(out string ownedText)) return ownedText;
                 if (_run != null) {
-                    return ReadVisibleText(OfficeXmlNode.FromSdk(_visibleRun ?? _run));
+                    return ReadVisibleText(VisibleRunNode.IsNone ? InlineRunNode : VisibleRunNode);
                 }
 
                 if (!InlineControl.IsNone) {
@@ -81,7 +81,7 @@ namespace OfficeIMO.Word {
                 }
 
                 if (_runs != null) {
-                    return ReadComplexFieldResultText(_runs);
+                    return ReadComplexFieldResultText(_runs.Select(OfficeXmlNode.FromSdk));
                 }
 
                 if (_officeMath != null) {
@@ -109,8 +109,8 @@ namespace OfficeIMO.Word {
                 Run run = ResolveTextSetterRun(out OpenXmlElement textContainer, out IReadOnlyList<Run>? contentRuns);
                 if (contentRuns == null && ReferenceEquals(textContainer, run) &&
                     TrySetSimpleRunText(run, value ?? string.Empty)) {
-                    _visibleRun = null;
-                    _visibleRunSourceChildren = null;
+                    VisibleRunNode = default;
+                    VisibleRunSourceChildren = null;
                     ApplyDefaultTableNumberAlignment();
                     return;
                 }
@@ -247,8 +247,8 @@ namespace OfficeIMO.Word {
                     run.Append(preservedBreaks[preservedIndex].Break);
                     preservedIndex++;
                 }
-                _visibleRun = null;
-                _visibleRunSourceChildren = null;
+                VisibleRunNode = default;
+                VisibleRunSourceChildren = null;
                 ApplyDefaultTableNumberAlignment();
             }
         }
@@ -304,7 +304,8 @@ namespace OfficeIMO.Word {
             }
 
             if (_runs != null && _runs.Count > 0) {
-                contentRuns = GetComplexFieldResultRuns(_runs);
+                contentRuns = GetComplexFieldResultRunNodes(_runs.Select(OfficeXmlNode.FromSdk).ToArray())
+                    .Select(node => (Run)node.SdkElement!).ToArray();
                 textContainer = contentRuns.Count > 0 ? contentRuns[0] : _runs[0];
                 return contentRuns.Count > 0 ? contentRuns[0] : _runs[0];
             }
@@ -324,27 +325,27 @@ namespace OfficeIMO.Word {
             return run;
         }
 
-        private static IReadOnlyList<Run> GetComplexFieldResultRuns(IReadOnlyList<Run> runs) {
-            var resultRuns = new List<Run>();
+        private static IReadOnlyList<OfficeXmlNode> GetComplexFieldResultRunNodes(IReadOnlyList<OfficeXmlNode> runs) {
+            var resultRuns = new List<OfficeXmlNode>();
             bool inOuterResult = false;
             int fieldDepth = 0;
 
-            foreach (Run run in runs) {
+            foreach (OfficeXmlNode run in runs) {
                 bool includeRun = false;
-                foreach (OpenXmlElement child in run.ChildElements) {
-                    if (child is FieldChar fieldChar) {
-                        FieldCharValues? fieldCharType = fieldChar.FieldCharType?.Value;
-                        if (fieldCharType == FieldCharValues.Begin) {
+                foreach (OfficeXmlNode child in run.SelectedChildren()) {
+                    if (child.Is(W, "fldChar")) {
+                        string? fieldCharType = child.WAttr("fldCharType");
+                        if (fieldCharType == "begin") {
                             fieldDepth++;
                             continue;
                         }
 
-                        if (fieldCharType == FieldCharValues.Separate && fieldDepth == 1) {
+                        if (fieldCharType == "separate" && fieldDepth == 1) {
                             inOuterResult = true;
                             continue;
                         }
 
-                        if (fieldCharType == FieldCharValues.End && fieldDepth > 0) {
+                        if (fieldCharType == "end" && fieldDepth > 0) {
                             if (fieldDepth == 1) {
                                 inOuterResult = false;
                             }
@@ -448,26 +449,26 @@ namespace OfficeIMO.Word {
         internal static bool IsHiddenCommentReferenceRun(OfficeXmlNode run) =>
             !run.Child(W, "commentReference").IsNone && run.Child(W, "rPr").Child(W, "vanish").OnOff() == true;
 
-        private static string ReadComplexFieldResultText(IReadOnlyList<Run> runs, IDictionary<int, WordBreakType>? nonTextBreaks = null) {
+        private static string ReadComplexFieldResultText(IEnumerable<OfficeXmlNode> runs, IDictionary<int, WordBreakType>? nonTextBreaks = null) {
             var builder = new StringBuilder();
             bool sawSeparator = false;
             int fieldDepth = 0;
 
-            foreach (Run run in runs) {
-                foreach (OpenXmlElement child in run.ChildElements) {
-                    if (child is FieldChar fieldChar) {
-                        FieldCharValues? fieldCharType = fieldChar.FieldCharType?.Value;
-                        if (fieldCharType == FieldCharValues.Begin) {
+            foreach (OfficeXmlNode run in runs) {
+                foreach (OfficeXmlNode child in run.SelectedChildren()) {
+                    if (child.Is(W, "fldChar")) {
+                        string? fieldCharType = child.WAttr("fldCharType");
+                        if (fieldCharType == "begin") {
                             fieldDepth++;
                             continue;
                         }
 
-                        if (fieldCharType == FieldCharValues.Separate && fieldDepth > 0) {
+                        if (fieldCharType == "separate" && fieldDepth > 0) {
                             sawSeparator = true;
                             continue;
                         }
 
-                        if (fieldCharType == FieldCharValues.End && fieldDepth > 0) {
+                        if (fieldCharType == "end" && fieldDepth > 0) {
                             fieldDepth--;
                             if (fieldDepth == 0) {
                                 return builder.ToString();
@@ -478,7 +479,7 @@ namespace OfficeIMO.Word {
                     }
 
                     if (sawSeparator && fieldDepth > 0) {
-                        AppendVisibleText(builder, OfficeXmlNode.FromSdk(child), nonTextBreaks);
+                        AppendVisibleText(builder, child, nonTextBreaks);
                     }
                 }
             }

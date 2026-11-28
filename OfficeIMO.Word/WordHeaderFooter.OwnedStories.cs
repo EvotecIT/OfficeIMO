@@ -49,8 +49,7 @@ public partial class WordHeaderFooter {
         OfficeXmlTree? tree = ReadOwnedStory(out _);
         if (tree == null) return null;
         _document.RegisterRunningStory(_ownedPartName!, tree);
-        return WordOwnedParagraphs.TryCollectStory(_document, tree, tree.Root, out List<WordParagraph> paragraphs)
-            ? paragraphs : null;
+        return WordOwnedParagraphs.CollectStory(_document, tree, tree.Root);
     }
 
     internal bool BindSdkStory(WordHeaderFooter loaded) {

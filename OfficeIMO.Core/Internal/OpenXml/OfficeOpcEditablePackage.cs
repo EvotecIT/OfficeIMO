@@ -145,6 +145,15 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
         return output.ToArray();
     }
 
+    /// <summary>A read-only stream of the current bytes of a part. Stored members are decoded on demand.</summary>
+    internal Stream OpenPartRead(string partName) {
+        Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+        if (part.Tree != null || part.Writer != null || part.ContentPooled)
+            return new MemoryStream(ReadPartBytes(partName), writable: false);
+        if (part.Content != null) return new MemoryStream(part.Content, 0, part.ContentLength, writable: false);
+        return _zip?.OpenMember(part.Member) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+    }
+
     /// <summary>Adds a part with binary content, such as an image.</summary>
     internal void CreateBinaryPart(string partName, string? contentType, byte[] content) {
         Part part = AddPart(partName, contentType);

@@ -263,16 +263,14 @@ internal static class WordConverterNodes {
 
     /// <summary>The source children a run view projects, or null when it shows the whole source run.</summary>
     internal static IReadOnlyList<OfficeXmlNode>? VisibleRunSourceChildNodes(this WordParagraph paragraph) =>
-        paragraph._visibleRunSourceChildren is { } children ? ToNodes(children) : null;
+        paragraph.VisibleRunSourceChildren;
 
     /// <summary>
     /// The run content a run view shows: its visible source children when it was narrowed to them, otherwise every
     /// child of its run.
     /// </summary>
-    internal static IEnumerable<OfficeXmlNode> ProjectedRunChildNodes(this WordParagraph run) {
-        IEnumerable<OpenXmlElement> children = run._visibleRunSourceChildren ?? run._run!.ChildElements;
-        foreach (OpenXmlElement child in children) yield return Wrap(child);
-    }
+    internal static IEnumerable<OfficeXmlNode> ProjectedRunChildNodes(this WordParagraph run) =>
+        run.VisibleRunSourceChildren ?? run.InlineRunNode.Elements();
 
     /// <summary>The branch of an <c>mc:AlternateContent</c> Word selects, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode SelectAlternateContentBranch(OfficeXmlNode alternateContent) =>
@@ -320,8 +318,8 @@ internal static class WordConverterNodes {
         IReadOnlyList<OfficeXmlNode>? visibleRunSourceChildren = null) =>
         new(document, (W.Paragraph)paragraph.SdkElement!, (W.Run)run.SdkElement!) {
             _hyperlink = (W.Hyperlink?)hyperlink.SdkElement,
-            _visibleRun = (W.Run?)visibleRun.SdkElement,
-            _visibleRunSourceChildren = visibleRunSourceChildren == null ? null : ToElements(visibleRunSourceChildren)
+            VisibleRunNode = visibleRun,
+            VisibleRunSourceChildren = visibleRunSourceChildren
         };
 
     /// <summary>A paragraph object over an inline content control in <paramref name="paragraph"/>.</summary>
@@ -445,7 +443,7 @@ internal static class WordConverterNodes {
 
     /// <summary>The visible equations of <paramref name="paragraph"/>, in child order.</summary>
     internal static IReadOnlyList<WordEquationOccurrence> EquationOccurrences(this WordDocument document, OfficeXmlNode paragraph) =>
-        WordEquation.GetOccurrences(document, (W.Paragraph)paragraph.SdkElement!);
+        WordEquation.GetOccurrences(document, paragraph);
 
     /// <summary>
     /// The children of <paramref name="element"/> as the model counts them, XML comments and processing instructions
@@ -501,25 +499,24 @@ internal static class WordConverterNodes {
 
     /// <summary>Whether the element backs the equation, as <see cref="WordEquation.IsBackingElement"/>.</summary>
     internal static bool IsBackingNode(this WordEquation equation, OfficeXmlNode element) =>
-        element.SdkElement is OpenXmlElement sdk && equation.IsBackingElement(sdk);
+        equation.IsBackingElement(element);
 
     /// <summary>The visible text and equation segments of <paramref name="container"/>.</summary>
     internal static IReadOnlyList<WordEquationContentSegment> VisibleEquationContentSegments(OfficeXmlNode container,
         IReadOnlyList<WordEquationOccurrence> occurrences, Func<OfficeXmlNode, bool>? includeElement = null) =>
-        WordEquation.GetVisibleContentSegments((OpenXmlElement)container.SdkElement!, occurrences,
-            includeElement == null ? null : element => includeElement(Wrap(element)));
+        WordEquation.GetVisibleContentSegments(container, occurrences, includeElement);
 
     /// <summary>The run artifact (break, note reference, ...) the equation segment stands for, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode ArtifactNode(this WordEquationContentSegment segment) => Wrap(segment.ArtifactElement);
+    internal static OfficeXmlNode ArtifactNode(this WordEquationContentSegment segment) => segment.ArtifactElement;
 
     /// <summary>The run object the equation segment's text comes from, or <paramref name="paragraph"/>.</summary>
     internal static WordParagraph CreateSourceParagraph(this WordEquationContentSegment segment, WordParagraph paragraph) =>
-        segment.CreateSourceParagraph(paragraph._document, paragraph._paragraph, paragraph);
+        segment.CreateSourceParagraph(paragraph._document, paragraph.ParagraphNode, paragraph);
 
     /// <summary>The run object the segment's text comes from in <paramref name="paragraph"/>, or <paramref name="fallback"/>.</summary>
     internal static WordParagraph CreateSourceParagraph(this WordEquationContentSegment segment, WordDocument document,
         OfficeXmlNode paragraph, WordParagraph fallback) =>
-        segment.CreateSourceParagraph(document, (W.Paragraph)paragraph.SdkElement!, fallback);
+        segment.CreateSourceParagraph(document, paragraph, fallback);
 
     /// <summary>The item texts of a repeating-section content control.</summary>
     internal static IReadOnlyList<string> ReadRepeatingSectionItemTexts(OfficeXmlNode repeatingSection) =>
@@ -564,40 +561,39 @@ internal static class WordConverterNodes {
 
     /// <summary>A <c>w:color</c> as an RGB hex value, theme references first; null when the element is missing.</summary>
     internal static string? ResolveColorHex(OfficeXmlNode color, WordDocument? document) =>
-        WordRunFormatting.ResolveColorHex(color.SdkElement as W.Color, document);
+        WordRunFormatting.ResolveColorHex(color, document);
 
     /// <summary>A <c>w:shd</c> fill resolved against the document theme, as RGB hex, or null.</summary>
     internal static string? ResolveShadingFillColorHex(OfficeXmlNode shading, WordDocument document) =>
-        WordRunFormatting.ResolveShadingFillColorHex(shading.SdkElement as W.Shading, document);
+        WordRunFormatting.ResolveShadingFillColorHex(shading, document);
 
     /// <summary>A border's color resolved against the document theme, as RGB hex, or null.</summary>
     internal static string? ResolveBorderColorHex(OfficeXmlNode border, WordDocument document) =>
-        WordRunFormatting.ResolveBorderColorHex(border.SdkElement as W.BorderType, document);
+        WordRunFormatting.ResolveBorderColorHex(border, document);
 
     /// <summary>The shading of the nearest table cell holding the paragraph, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode ContainingTableCellShadingNode(this WordParagraph paragraph) =>
-        Wrap(WordRunFormatting.ResolveContainingTableCellShading(paragraph));
+        WordRunFormatting.ResolveContainingTableCellShading(paragraph);
 
     /// <summary>The cell's resolved <c>w:shd</c>, as <see cref="WordRunFormatting.ResolveTableCellShading(WordTableCell)"/>.</summary>
     internal static OfficeXmlNode ResolveTableCellShading(WordTableCell cell) =>
-        Wrap(WordRunFormatting.ResolveTableCellShading(cell));
+        WordRunFormatting.ResolveTableCellShading(cell);
 
     /// <summary>The table's resolved <c>w:shd</c>, as <see cref="WordRunFormatting.ResolveTableShading(WordTable)"/>.</summary>
     internal static OfficeXmlNode ResolveTableShading(WordTable table) =>
-        Wrap(WordRunFormatting.ResolveTableShading(table));
+        WordRunFormatting.ResolveTableShading(table);
 
     /// <summary>The highlight token of run properties, as <see cref="WordRunFormatting.ReadRunHighlight"/>.</summary>
     internal static string? ReadRunHighlight(OfficeXmlNode properties) =>
-        EnumToken(WordRunFormatting.ReadRunHighlight(properties.SdkElement as OpenXmlCompositeElement));
+        WordRunFormatting.ReadRunHighlight(properties);
 
     /// <summary>The run's highlight token from its properties, styles, the table style and the document defaults.</summary>
     internal static string? ResolveRunHighlightToken(WordParagraph paragraph, string? tableStyleHighlight = null) =>
-        EnumToken(WordRunFormatting.ResolveRunHighlight(paragraph,
-            tableStyleHighlight == null ? null : new W.HighlightColorValues(tableStyleHighlight)));
+        WordRunFormatting.ResolveRunHighlight(paragraph, tableStyleHighlight);
 
     /// <summary>The RGB hex value of a highlight token; none and unknown tokens have no paint.</summary>
     internal static string? HighlightColorHexOfToken(string? highlight) =>
-        WordRunFormatting.GetHighlightColorHex(highlight == null ? null : new W.HighlightColorValues(highlight));
+        WordRunFormatting.GetHighlightColorHex(highlight);
 
     /// <summary>A <c>w:tblHeader</c> flag as the table row reads it: a missing value is on, explicit off forms are off.</summary>
     internal static bool ReadTableHeaderOnOff(OfficeXmlNode tableHeader) =>
@@ -730,11 +726,11 @@ internal static class WordConverterNodes {
 
     /// <summary>The cell's resolved border on <paramref name="side"/>, as <see cref="WordRunFormatting.ResolveTableCellBorder(WordTableCell, WordTableBorderSide)"/>.</summary>
     internal static OfficeXmlNode ResolveTableCellBorderNode(WordTableCell cell, WordTableBorderSide side) =>
-        Wrap(WordRunFormatting.ResolveTableCellBorder(cell, side));
+        WordRunFormatting.ResolveTableCellBorder(cell, side);
 
     /// <summary>The cell's resolved diagonal border, as <see cref="WordRunFormatting.ResolveTableCellDiagonalBorder"/>.</summary>
     internal static OfficeXmlNode ResolveTableCellDiagonalBorderNode(WordTableCell cell, bool descending) =>
-        Wrap(WordRunFormatting.ResolveTableCellDiagonalBorder(cell, descending));
+        WordRunFormatting.ResolveTableCellDiagonalBorder(cell, descending);
 
     /// <summary>The footnote a <c>w:footnoteReference</c> in <paramref name="run"/>'s paragraph names, read from a detached run holding a copy of the reference.</summary>
     internal static WordFootNote FootNoteForReference(this WordParagraph run, OfficeXmlNode footnoteReference) =>
@@ -886,11 +882,11 @@ internal static class WordConverterNodes {
 
     /// <summary>Whether the paragraph child carries visible equation content, as <see cref="WordEquation.IsVisibleEquationContentContainer"/>.</summary>
     internal static bool IsVisibleEquationContentContainer(OfficeXmlNode element) =>
-        WordEquation.IsVisibleEquationContentContainer((OpenXmlElement)element.SdkElement!);
+        WordEquation.IsVisibleEquationContentContainer(element);
 
-    /// <summary>The direct child of <paramref name="paragraph"/> that holds <paramref name="element"/>, as <see cref="WordEquation.GetDirectParagraphChild"/>.</summary>
+    /// <summary>The direct child of <paramref name="paragraph"/> that holds <paramref name="element"/>, as <see cref="WordEquation.GetDirectChild"/>.</summary>
     internal static OfficeXmlNode GetDirectParagraphChild(OfficeXmlNode paragraph, OfficeXmlNode element) =>
-        Wrap(WordEquation.GetDirectParagraphChild((W.Paragraph)paragraph.SdkElement!, element.SdkElement as OpenXmlElement));
+        WordEquation.GetDirectChild(paragraph, element);
 
     /// <summary>The hyperlink's <c>w:hyperlink</c>.</summary>
     internal static OfficeXmlNode Node(this WordHyperLink hyperlink) => hyperlink.ElementNode;
@@ -991,7 +987,7 @@ internal static class WordConverterNodes {
 
     /// <summary>A <c>w:shd</c> pattern color resolved against the document theme, as RGB hex, or null.</summary>
     internal static string? ResolveShadingForegroundColorHex(OfficeXmlNode shading, WordDocument document) =>
-        WordRunFormatting.ResolveShadingForegroundColorHex(shading.SdkElement as W.Shading, document);
+        WordRunFormatting.ResolveShadingForegroundColorHex(shading, document);
 
     /// <summary>The native type token of a preferred width, as <see cref="WordTableWidthNative.NativeType"/>.</summary>
     internal static string? NativeTableWidthType(OfficeXmlNode width) =>

@@ -1,17 +1,16 @@
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public partial class WordParagraph {
-        private OfficeXmlNode _ownedInlineControl;
-        internal OfficeXmlNode InlineControl =>
-            !_ownedInlineControl.IsNone ? _ownedInlineControl : OfficeXmlNode.FromSdk(_stdRun);
+        internal OfficeXmlNode InlineControl { get; private set; }
         private OfficeXmlNode InlineControlProperties => InlineControl.WChild("sdtPr");
 
-        internal static WordParagraph WrapContentControl(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode control) =>
-            paragraph.Tree is { } tree ? CreateOwnedContentControl(document, tree, paragraph.Node, control.Node)
-                : new WordParagraph(document, (Paragraph)paragraph.SdkElement!, (SdtRun)control.SdkElement!);
+        internal static WordParagraph WrapContentControl(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode control) {
+            WordParagraph view = Wrap(document, paragraph);
+            view.InlineControl = control;
+            return view;
+        }
 
         /// <summary>Gets the structured document tag contained in this paragraph, if present.</summary>
         public WordStructuredDocumentTag? StructuredDocumentTag => InlineControl.IsNone

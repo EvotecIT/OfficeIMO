@@ -62,7 +62,7 @@ public sealed class WordRunBackgroundDocumentDefaultsTests {
         WordParagraph loadedRun = Assert.Single(loaded.Paragraphs);
         string before = loaded.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.OuterXml;
         Assert.Equal(fill, WordRunFormatting.ResolveRunShadingFillColorHex(loadedRun));
-        Assert.Equal(new HighlightColorValues(highlight), WordRunFormatting.ResolveRunHighlight(loadedRun));
+        Assert.Equal(highlight, WordRunFormatting.ResolveRunHighlight(loadedRun));
         Assert.Equal(before, loaded.MainDocumentPartRoot.StyleDefinitionsPart.Styles.OuterXml);
     }
 
@@ -167,6 +167,6 @@ public sealed class WordRunBackgroundDocumentDefaultsTests {
         else paragraph.SetStyleId("ResetBackground");
 
         Assert.Null(WordRunFormatting.ResolveRunShadingFillColorHex(paragraph));
-        Assert.Equal(HighlightColorValues.None, WordRunFormatting.ResolveRunHighlight(paragraph));
+        Assert.Equal("none", WordRunFormatting.ResolveRunHighlight(paragraph));
     }
 }

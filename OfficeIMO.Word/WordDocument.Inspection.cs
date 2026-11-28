@@ -267,8 +267,8 @@ namespace OfficeIMO.Word {
                 if (item is SdtRun && !fieldVisibility.IsVisible) continue;
                 var run = visibleRun != null
                     ? new WordParagraph(this, paragraph._paragraph, (Run)item) {
-                        _visibleRun = ReferenceEquals(visibleRun, item) ? null : visibleRun,
-                        _visibleRunSourceChildren = visibleSourceChildren
+                        VisibleRunNode = ReferenceEquals(visibleRun, item) ? default : OfficeXmlNode.FromSdk(visibleRun),
+                        VisibleRunSourceChildren = visibleSourceChildren?.Select(OfficeXmlNode.FromSdk).ToArray()
                     }
                     : new WordParagraph(this, paragraph._paragraph, (SdtRun)item);
                 // Read the content control itself before attaching hyperlink metadata;

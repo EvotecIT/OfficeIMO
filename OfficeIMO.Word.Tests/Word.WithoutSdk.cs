@@ -202,6 +202,33 @@ public sealed class WordWithoutSdkTests {
     }
 
     [Fact]
+    public void ComplexEquationFieldStaysEditableAndSkipsExtensionFields() {
+        byte[] source = CreatePackage(BodyXml("""
+            <w:p xmlns:ex="urn:officeimo:extension">
+              <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+              <w:r><w:instrText xml:space="preserve"> EQ x </w:instrText></w:r>
+              <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+              <w:r><w:t>visible</w:t></w:r>
+              <w:r><w:fldChar w:fldCharType="end"/></w:r>
+              <ex:extLst><w:fldSimple w:instr=" EQ hidden "><w:r><w:t>hidden</w:t></w:r></w:fldSimple></ex:extLst>
+            </w:p>
+            """));
+        using WordDocument document = WordDocument.Load(new MemoryStream(source));
+
+        WordEquation equation = Assert.Single(document.Equations);
+        Assert.Equal(WordEquationRepresentation.EquationField, equation.Representation);
+        Assert.Equal(" EQ x ", equation.FieldInstruction);
+        Assert.Equal("visible", Assert.Single(document.Paragraphs).Text);
+        equation.Text = "edited";
+        Assert.True(document.IsSdkDeferred);
+
+        byte[] saved = document.ToBytes();
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+        Assert.Equal("edited", Assert.Single(reopened.Equations).Text);
+        Assert.True(reopened.IsSdkDeferred);
+    }
+
+    [Fact]
     public void RemovingACommentThreadLeavesMatchingExtensionMarkersAlone() {
         byte[] source = CreatePackage(BodyXml("""
             <w:p xmlns:ex="urn:officeimo:extension">
@@ -510,9 +537,9 @@ public sealed class WordWithoutSdkTests {
         List<WordParagraph> paragraphs = document.Paragraphs;
         Assert.True(document.IsSdkDeferred);
 
-        // Removing the first paragraph opens the SDK; the others must still reach their own elements afterwards.
+        // Editing one paragraph keeps the other handles on their own elements.
         paragraphs[0].Remove();
-        Assert.False(document.IsSdkDeferred);
+        Assert.True(document.IsSdkDeferred);
         Assert.Equal("B", paragraphs[1].Text);
         paragraphs[1].Remove();
         paragraphs[2].Bold = true;

@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -11,9 +12,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> Paragraphs {
             get {
-                if (_ownedModel is { } model && OfficeIMO.Word.OpenXml.WordOwnedParagraphs.TryCollect(this, model, out List<WordParagraph> owned)) {
-                    return owned;
-                }
+                if (_ownedModel is { } model) return WordOwnedParagraphs.CollectStory(this, model.Document, model.Body);
                 return WordSection.GetParagraphsOfAllSections(this);
             }
         }
@@ -175,7 +174,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsTextBoxes {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsTextBox).ToList();
+                return WordInlineCollections.Runs(this, WordInlineCollections.Body(this).WElements("p")).Where(p => p.IsTextBox).ToList();
             }
         }
 
@@ -184,7 +183,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordParagraph> ParagraphsShapes {
             get {
-                return WordSection.EnumerateParagraphsOfAllSections(this).Where(p => p.IsShape).ToList();
+                return WordInlineCollections.Runs(this, WordInlineCollections.Body(this).WElements("p")).Where(p => p.IsShape).ToList();
             }
         }
 

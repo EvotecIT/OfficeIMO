@@ -7,8 +7,10 @@ public partial class WordImage {
     // Rendering prefers the vector resource, while the ordinary blip remains the raster fallback.
     internal IEnumerable<byte[]> GetRenderingImageCandidates(CancellationToken cancellationToken) {
         WordPartView? owner = GetContainingPart();
-        if (GetSvgRelationshipId() is string svgId && owner?.GetPartById(svgId) is { } svg) {
+        foreach (string svgId in GetSvgRelationshipIds()) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (owner?.PartRelationshipType(svgId) != WordPackageView.ImageRelationshipType ||
+                owner.GetPartById(svgId) is not { } svg) continue;
             using Stream stream = svg.OpenRead();
             yield return OfficeStreamReader.ReadAllBytes(stream, cancellationToken);
         }

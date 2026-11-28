@@ -13,13 +13,19 @@ internal static class WordInlineCollections {
         foreach (WordParagraph run in Runs(document, body.WElements("p"))) {
             yield return run;
         }
-        foreach (OfficeXmlNode table in WordFieldInventory.EnumerateFieldContent(body).Where(node => node.Is(WordXml.W, "tbl"))) {
-            // Direct body tables and their nested tables are listed after top-level body paragraphs.
-            OfficeXmlNode top = table;
-            while (top.Parent != body && !top.Parent.IsNone) top = top.Parent;
-            if (!top.Is(WordXml.W, "tbl")) continue;
+        foreach (OfficeXmlNode table in StoryTables(body, includeNestedTables: true)) {
             foreach (WordParagraph run in Runs(document, TableCells(table, includeNestedTables: false).SelectMany(cell => cell.WElements("p")))) {
                 yield return run;
+            }
+        }
+    }
+
+    internal static IEnumerable<OfficeXmlNode> StoryTables(OfficeXmlNode story, bool includeNestedTables) {
+        foreach (OfficeXmlNode table in story.SelectedChildren().Where(node => node.Is(WordXml.W, "tbl"))) {
+            yield return table;
+            if (!includeNestedTables) continue;
+            foreach (OfficeXmlNode nested in WordFieldInventory.EnumerateFieldContent(table)) {
+                if (nested != table && nested.Is(WordXml.W, "tbl")) yield return nested;
             }
         }
     }
@@ -57,8 +63,15 @@ internal static class WordInlineCollections {
 
     internal static IEnumerable<WordParagraph> Runs(WordDocument document, IEnumerable<OfficeXmlNode> paragraphs) {
         foreach (OfficeXmlNode paragraph in paragraphs) {
-            foreach (OfficeXmlNode run in InlineElements(paragraph, "r"))
-                yield return WordParagraph.Wrap(document, paragraph, run);
+            WordComplexFieldRunVisibility visibility = WordComplexFieldRunVisibility.ForParagraph(paragraph);
+            foreach (OfficeXmlNode run in InlineElements(paragraph, "r")) {
+                OfficeXmlNode visible = visibility.GetVisibleRun(run, out var sourceChildren);
+                if (visible.IsNone) continue;
+                WordParagraph view = WordParagraph.Wrap(document, paragraph, run);
+                if (visible != run) view.VisibleRunNode = visible;
+                view.VisibleRunSourceChildren = sourceChildren;
+                yield return view;
+            }
         }
     }
 

@@ -94,27 +94,30 @@ namespace OfficeIMO.Word {
             WordPartView? owner = GetContainingPart();
             return RelatedImage(GetSvgRelationshipId()) ?? RelatedImage(RelationshipId);
 
-            WordPartView? RelatedImage(string? id) => string.IsNullOrEmpty(id) ? null : owner?.GetPartById(id!);
+            WordPartView? RelatedImage(string? id) {
+                if (string.IsNullOrEmpty(id) || owner?.PartRelationshipType(id!) != WordPackageView.ImageRelationshipType) return null;
+                return owner.GetPartById(id!);
+            }
         }
 
-        private string? GetSvgRelationshipId() {
+        private string? GetSvgRelationshipId() => GetSvgRelationshipIds().FirstOrDefault();
+
+        private IEnumerable<string> GetSvgRelationshipIds() {
             OfficeXmlNode extensions = ImageBlipNode.Child(WordXml.A, "extLst");
-            OfficeXmlNode entry = FindImageExtension(extensions, OfficeSvgPictureFallback.BlipExtensionUri);
-            OfficeXmlNode svg = entry.Elements(SvgNamespace, "svgBlip").FirstOrDefault();
-            if (svg.IsNone) svg = entry.Elements(WordXml.A14, "svgBlip").FirstOrDefault();
-            return svg.Attribute(WordXml.R, "embed");
+            foreach (OfficeXmlNode entry in extensions.Elements(WordXml.A, "ext")) {
+                foreach (OfficeXmlNode svg in entry.SelectedChildren()) {
+                    if (!svg.Is(SvgNamespace, "svgBlip") && !svg.Is(WordXml.A14, "svgBlip")) continue;
+                    if (svg.Attribute(WordXml.R, "embed") is { Length: > 0 } id) yield return id;
+                }
+            }
         }
 
         /// <summary>
         /// Retrieves the image data as a byte array.
         /// </summary>
         /// <returns>Bytes representing the image.</returns>
-        public byte[] ToBytes() {
-            using var stream = OpenRead();
-            using var ms = new MemoryStream();
-            stream.CopyTo(ms);
-            return ms.ToArray();
-        }
+        public byte[] ToBytes() => ResolveImagePart()?.ReadBytes()
+            ?? throw new InvalidOperationException("Image is linked externally and cannot be extracted.");
 
         /// <summary>Returns the image bytes in a new stream positioned at the beginning.</summary>
         public MemoryStream ToStream() => new MemoryStream(ToBytes());

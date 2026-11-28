@@ -55,21 +55,19 @@ public partial class WordShape {
             if (name != null) VmlShapeNode.SetAttribute(name, "#" + literal.ToRgbHex());
         } else {
             if (stroke) properties = properties.GetOrAddChild(WordXml.A, "ln", ShapePropertiesOrder);
-            ReplaceDrawingFill(properties, color, stroke);
+            ReplaceDrawingFill(properties, color, _document, stroke);
         }
         MarkShapeChanged();
     }
 
-    internal static void ReplaceDrawingFill(OfficeXmlNode parent, OfficeColor color, bool stroke) {
-        foreach (OfficeXmlNode fill in parent.Elements().Where(child => child.NamespaceId == WordXml.A &&
-                DrawingFillChoices.Contains(child.LocalName)).ToList()) fill.Remove();
+    internal static void ReplaceDrawingFill(OfficeXmlNode parent, OfficeColor color, WordDocument document, bool stroke) {
         OfficeXmlNode selected = parent.CreateElement(WordXml.A, "solidFill");
         OfficeXmlNode colorNode;
         if (color.ThemeSlot is string slot) {
             colorNode = selected.Append(selected.CreateElement(WordXml.A, "schemeClr"));
             colorNode.SetAttribute("val", slot);
         } else {
-            OfficeColor resolved = color;
+            OfficeColor resolved = color.Resolve(document.EffectiveCreationTheme);
             colorNode = selected.Append(selected.CreateElement(WordXml.A, "srgbClr"));
             colorNode.SetAttribute("val", resolved.ToRgbHex());
             if (resolved.A < 255) {
@@ -78,6 +76,8 @@ public partial class WordShape {
             }
         }
 
+        foreach (OfficeXmlNode fill in parent.Elements().Where(child => child.NamespaceId == WordXml.A &&
+                DrawingFillChoices.Contains(child.LocalName)).ToList()) fill.Remove();
         if (!stroke) parent.InsertOrdered(selected, ShapePropertiesOrder);
         else parent.InsertBefore(selected, parent.FirstChild);
     }

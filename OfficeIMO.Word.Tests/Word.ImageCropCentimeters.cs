@@ -25,7 +25,7 @@ public partial class Word {
         using var input = new MemoryStream(document.ToBytes());
         using WordDocument reopened = WordDocument.Load(input);
         image = Assert.Single(reopened.Images);
-        string xml = reopened._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = ReadStoredImageStory(reopened);
         Assert.Equal(10000, (image.CropLeftRatio is double cropRatio6 ? (int?)System.Math.Round(cropRatio6 * 100000D, System.MidpointRounding.AwayFromZero) : null));
         Assert.Equal(20000, (image.CropRightRatio is double cropRatio8 ? (int?)System.Math.Round(cropRatio8 * 100000D, System.MidpointRounding.AwayFromZero) : null));
         Assert.Equal(10000, (image.CropTopRatio is double cropRatio10 ? (int?)System.Math.Round(cropRatio10 * 100000D, System.MidpointRounding.AwayFromZero) : null));
@@ -34,7 +34,7 @@ public partial class Word {
         Assert.Equal(168D * displayScale, (image.Height?.ToPixels())!.Value, 3);
         Assert.InRange(Math.Abs((image.CropLeft?.ToCentimeters())!.Value - originalWidth * .1D), 0D, .0001D);
         Assert.InRange(Math.Abs((image.CropBottom?.ToCentimeters())!.Value - originalHeight * .2D), 0D, .0001D);
-        Assert.Equal(xml, reopened._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, ReadStoredImageStory(reopened));
         // Resizing later keeps the same source percentage and original-image crop length.
         image.Width *= 2D;
         Assert.Equal(10000, (image.CropLeftRatio is double cropRatio19 ? (int?)System.Math.Round(cropRatio19 * 100000D, System.MidpointRounding.AwayFromZero) : null));
@@ -95,9 +95,9 @@ public partial class Word {
         Assert.Equal(80000, (image.CropLeftRatio is double cropRatio51 ? (int?)System.Math.Round(cropRatio51 * 100000D, System.MidpointRounding.AwayFromZero) : null));
         Assert.Equal(0, (image.CropRightRatio is double cropRatio53 ? (int?)System.Math.Round(cropRatio53 * 100000D, System.MidpointRounding.AwayFromZero) : null));
         Assert.Equal(72D, (image.Width?.ToPixels())!.Value, 3);
-        string xml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = ReadStoredImageStory(document);
         Assert.Throws<ArgumentOutOfRangeException>(() => image.SetCrop(OfficeIMO.OfficeLength.Centimeters(7.62D), OfficeIMO.OfficeLength.Centimeters(6.35D), OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(0D)));
-        Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, ReadStoredImageStory(document));
     }
 
     [Theory]
@@ -180,6 +180,12 @@ public partial class Word {
         xml = document._wordprocessingDocument.MainDocumentPart.Document.OuterXml;
         Assert.Throws<InvalidOperationException>(() => image.CropLeft = OfficeIMO.OfficeLength.Centimeters(.5D));
         Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+    }
+
+    private static string ReadStoredImageStory(WordDocument document) {
+        using var data = new MemoryStream(document.ToBytes());
+        using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(data, false);
+        return package.MainDocumentPart!.Document.OuterXml;
     }
 
     private static byte[] CreatePhysicalCropTestImage(double dpiX = 96D, double dpiY = 96D) {

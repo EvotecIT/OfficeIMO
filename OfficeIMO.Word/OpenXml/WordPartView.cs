@@ -72,7 +72,7 @@ internal sealed partial class WordPackageView {
         if (main == null) return null;
         OfficeXmlNode root = paragraph;
         while (!root.Parent.IsNone) root = root.Parent;
-        if (package.IsSdk && root != main.Root && root.Is(WordXml.W, "p"))
+        if (package.IsSdk && root.NamespaceId == WordXml.W && root.LocalName is "p" or "tbl")
             return package.SdkPart(WordPartOwnership.ResolveOwner(document, root));
         string? relationshipType = root.NamespaceId == WordXml.W ? root.LocalName switch {
             "hdr" => HeaderRelationshipType,
@@ -320,29 +320,10 @@ internal sealed partial class WordPartView {
         return buffer.ToArray();
     }
 
-    /// <summary>The part's content as a stream, without copying the content of an SDK part; the caller disposes it.</summary>
-    internal Stream OpenRead() {
-        if (SdkPart != null) return WordPackageView.SdkOpenRead(SdkPart);
-        OfficeOpcEditablePackage package = Package.OwnedPackage;
-        return package.GetParsedXml(PartName) == null
-            ? new PooledContentStream(package.ReadPart(PartName))
-            : new MemoryStream(package.ReadPartBytes(PartName), writable: false);
-    }
-
-    /// <summary>A read-only stream over a part's rented bytes, which it returns when it is disposed.</summary>
-    private sealed class PooledContentStream : MemoryStream {
-        private OfficePooledBytes _content;
-
-        internal PooledContentStream(OfficePooledBytes content) : base(content.Array, 0, content.Length, writable: false) => _content = content;
-
-        protected override void Dispose(bool disposing) {
-            if (disposing) {
-                _content.Dispose();
-                _content = default;
-            }
-            base.Dispose(disposing);
-        }
-    }
+    /// <summary>The part's content as a read-only stream. The caller disposes it.</summary>
+    internal Stream OpenRead() => SdkPart != null
+        ? WordPackageView.SdkOpenRead(SdkPart)
+        : Package.OwnedPackage.OpenPartRead(PartName);
 
     // Image and generic external-relationship writes are currently used by the SDK-backed redline output.
 

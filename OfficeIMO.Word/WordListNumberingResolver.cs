@@ -13,7 +13,6 @@ internal static class WordListNumberingResolver {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
     private const int MaximumStyleInheritanceDepth = 256;
     private static readonly ConditionalWeakTable<WordDocument, CachedStyleCatalog> StyleCatalogs = new();
-    private static readonly ConditionalWeakTable<object, NumberingRevision> NumberingRevisions = new();
 
     /// <summary>Finds the first definition for each authored numbering identity.</summary>
     internal static Dictionary<int, OfficeXmlNode> GetCanonicalAbstractDefinitions(OfficeXmlNode numbering) {
@@ -32,15 +31,9 @@ internal static class WordListNumberingResolver {
         return definitions;
     }
 
-    private sealed class NumberingRevision {
-        internal int Value;
-    }
-
     private sealed class CachedStyleCatalog {
-        internal object? Styles;
-        internal int StyleCount;
+        internal WordOwnedStyles? Styles;
         internal OfficeXmlNode Numbering;
-        internal int NumberingCount;
         internal int NumberingRevision;
         internal StyleCatalog? Catalog;
     }
@@ -179,34 +172,21 @@ internal static class WordListNumberingResolver {
 
     private static StyleCatalog GetUnscopedStyleCatalog(WordDocument document) {
         OfficeXmlNode numbering = document.GetNumberingNode(create: false);
-        if (document._openXmlDocumentAccessed) return new StyleCatalog(document, numbering);
+        if (document._ownedModel is not { } model) return new StyleCatalog(document, numbering);
 
-        WordStyleCatalog? sdkStyles = document._ownedModel == null ? WordStyleCatalog.For(document) : null;
-        object? styles = document._ownedModel?.Styles ?? (object?)sdkStyles;
-        int styleCount = sdkStyles?.Loaded?.ChildElements.Count ?? 0;
-        int numberingCount = numbering.Tree == null ? numbering.Elements().Count() : 0;
-        int revision = numbering.Tree?.Version ?? (numbering.SdkElement is { } existing
-            ? Volatile.Read(ref NumberingRevisions.GetValue(existing, _ => new NumberingRevision()).Value) : 0);
-
+        WordOwnedStyles styles = model.Styles;
+        int revision = numbering.Tree?.Version ?? 0;
         CachedStyleCatalog cached = StyleCatalogs.GetValue(document, _ => new CachedStyleCatalog());
         lock (cached) {
-            if (cached.Catalog == null || !ReferenceEquals(cached.Styles, styles) || cached.StyleCount != styleCount ||
-                cached.Numbering != numbering || cached.NumberingCount != numberingCount || cached.NumberingRevision != revision) {
+            if (cached.Catalog == null || !ReferenceEquals(cached.Styles, styles) ||
+                cached.Numbering != numbering || cached.NumberingRevision != revision) {
                 cached.Catalog = new StyleCatalog(document, numbering);
                 cached.Styles = styles;
-                cached.StyleCount = styleCount;
                 cached.Numbering = numbering;
-                cached.NumberingCount = numberingCount;
                 cached.NumberingRevision = revision;
             }
             return cached.Catalog;
         }
-    }
-
-    /// <summary>Marks the numbering part's root element as changed, so cached resolutions are rebuilt.</summary>
-    internal static void InvalidateNumbering(object? numbering) {
-        if (numbering == null) return;
-        Interlocked.Increment(ref NumberingRevisions.GetValue(numbering, _ => new NumberingRevision()).Value);
     }
 
     internal readonly struct ResolvedNumbering {

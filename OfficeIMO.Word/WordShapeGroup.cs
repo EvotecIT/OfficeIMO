@@ -102,9 +102,9 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode shape = group.Append(WordShape.BuildWpsShape(group, cx, cy, item.ShapeType));
                 OfficeXmlNode properties = shape.Elements(WordXml.Wps, "spPr").First();
                 SetCoordinates(properties.Child(WordXml.A, "xfrm").Child(WordXml.A, "off"), "x", x, "y", y);
-                if (item.FillColor is OfficeColor fill) WordShape.ReplaceDrawingFill(properties, fill, stroke: false);
+                if (item.FillColor is OfficeColor fill) WordShape.ReplaceDrawingFill(properties, fill, paragraph._document, stroke: false);
                 if (item.StrokeColor is OfficeColor stroke)
-                    WordShape.ReplaceDrawingFill(Append(properties, WordXml.A, "ln"), stroke, stroke: true);
+                    WordShape.ReplaceDrawingFill(Append(properties, WordXml.A, "ln"), stroke, paragraph._document, stroke: true);
                 groupCx = Math.Max(groupCx, checked(x + cx));
                 groupCy = Math.Max(groupCy, checked(y + cy));
             }

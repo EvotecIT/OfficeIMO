@@ -41,9 +41,9 @@ public partial class WordImage {
             WordPartView owner = WordPackageView.PartContaining(_document, paragraph)
                 ?? throw new InvalidOperationException("The image's relationship owner is missing.");
             run = IsolateImageRun(run);
-            OfficeXmlNode hyperlink = run.CreateElement(WordXml.W, "hyperlink");
+            OfficeXmlNode hyperlink = run.Parent.CreateElement(WordXml.W, "hyperlink");
             hyperlink.SetAttribute(WordXml.R, "id", owner.AddHyperlinkRelationship(value.OriginalString, isExternal: true));
-            run.Parent.InsertBefore(hyperlink, run);
+            hyperlink = run.Parent.InsertBefore(hyperlink, run);
             run.Remove();
             hyperlink.Append(run);
             MarkImageChanged();

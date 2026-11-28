@@ -1,10 +1,22 @@
 using System.Text.RegularExpressions;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     // Provides enumerators for traversing document content.
     public partial class WordDocument {
         private static readonly TimeSpan DefaultRegexMatchTimeout = TimeSpan.FromSeconds(2);
         internal IEnumerable<WordParagraph> EnumerateBodyParagraphs() {
+            if (_ownedModel is { } model) {
+                foreach (WordParagraph paragraph in WordOwnedParagraphs.CollectStory(this, model.Document, model.Body)) {
+                    yield return paragraph;
+                }
+                foreach (WordParagraph paragraph in EnumerateOwnedTableParagraphs(WordInlineCollections.Body(this), includeNestedTables: true)) {
+                    yield return paragraph;
+                }
+                yield break;
+            }
+
             foreach (var paragraph in WordSection.EnumerateParagraphsOfAllSections(this)) {
                 yield return paragraph;
             }
@@ -84,16 +96,33 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static IEnumerable<WordParagraph> EnumerateHeaderFooterParagraphs(WordHeaderFooter? headerFooter) {
+        private IEnumerable<WordParagraph> EnumerateHeaderFooterParagraphs(WordHeaderFooter? headerFooter) {
             if (headerFooter == null) yield break;
 
             foreach (var paragraph in headerFooter.Paragraphs) {
                 yield return paragraph;
             }
 
+            if (_ownedModel != null) {
+                foreach (WordParagraph paragraph in EnumerateOwnedTableParagraphs(headerFooter.StoryRoot, includeNestedTables: false)) {
+                    yield return paragraph;
+                }
+                yield break;
+            }
+
             foreach (var table in headerFooter.Tables) {
                 foreach (var paragraph in table.Paragraphs) {
                     yield return paragraph;
+                }
+            }
+        }
+
+        private IEnumerable<WordParagraph> EnumerateOwnedTableParagraphs(OfficeXmlNode story, bool includeNestedTables) {
+            foreach (OfficeXmlNode table in WordInlineCollections.StoryTables(story, includeNestedTables)) {
+                foreach (OfficeXmlNode cell in WordInlineCollections.TableCells(table, includeNestedTables: false)) {
+                    foreach (OfficeXmlNode paragraph in cell.WElements("p")) {
+                        foreach (WordParagraph element in WordOwnedParagraphs.ProjectParagraph(this, paragraph)) yield return element;
+                    }
                 }
             }
         }

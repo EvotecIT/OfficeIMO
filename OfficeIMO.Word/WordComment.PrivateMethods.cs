@@ -19,9 +19,10 @@ namespace OfficeIMO.Word {
         }
 
         private List<WordParagraph> ReadParagraphs() {
-            if (_comment.Tree is { } tree &&
-                WordOwnedParagraphs.TryCollectStory(_document, tree, _comment.Node, out List<WordParagraph> owned) &&
-                owned.Count > 0) return owned;
+            if (_comment.Tree is { } tree) {
+                List<WordParagraph> owned = WordOwnedParagraphs.CollectStory(_document, tree, _comment.Node);
+                if (owned.Count > 0) return owned;
+            }
 
             var paragraphs = new List<WordParagraph>();
             foreach (OfficeXmlNode node in _comment.Children(W, "p")) {

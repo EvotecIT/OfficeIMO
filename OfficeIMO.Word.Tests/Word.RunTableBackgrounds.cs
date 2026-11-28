@@ -53,7 +53,7 @@ public sealed class WordRunTableBackgroundTests {
         string stylesBefore = loaded.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.OuterXml;
         bool reset = source is "nil" or "clear" or "none" or "first-row-nil" or "first-row-none";
 
-        if (highlight) Assert.Equal(reset ? HighlightColorValues.None : HighlightColorValues.Blue,
+        if (highlight) Assert.Equal(reset ? "none" : "blue",
             WordRunFormatting.ResolveRunHighlight(run));
         else Assert.Equal(reset ? null : "0000FF", WordRunFormatting.ResolveRunShadingFillColorHex(run));
         Assert.Equal(tableBefore, table.OuterXml);

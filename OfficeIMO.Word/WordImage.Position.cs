@@ -60,6 +60,7 @@ public partial class WordImage {
         OfficeXmlNode position = PositionNode(horizontal, required: true);
         OfficeXmlNode existing = position.Child(WordXml.Wp, "posOffset");
         if (value.HasValue) {
+            position.RemoveChildren(WordXml.Wp, "align");
             OfficeXmlNode replacement = position.CreateElement(WordXml.Wp, "posOffset");
             replacement.SetInnerText(value.Value.ToEmus().ToString(CultureInfo.InvariantCulture));
             if (existing.IsNone) WordParagraph.InsertBeforeTerminalExtension(position, replacement);

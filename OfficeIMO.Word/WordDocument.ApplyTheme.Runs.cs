@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
@@ -14,9 +15,10 @@ public partial class WordDocument {
     }
 
     private void ApplyThemeRun(Paragraph paragraph, Run run, ThemeTextRole role, Style appearance, Styles? styles, OfficeTheme theme) {
-        Style[] characterStyles = WordRunFormatting.EnumerateStyleChain(styles, run.RunProperties?.RunStyle?.Val?.Value, StyleValues.Character).ToArray();
-        Style[] paragraphStyles = WordRunFormatting.EnumerateStyleChain(styles, paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value, StyleValues.Paragraph).ToArray();
-        OpenXmlCompositeElement[] tableSources = WordRunFormatting.EnumerateTableRunPropertySources(paragraph, styles).ToArray();
+        Style[] characterStyles = WordStyleCatalog.ForLoaded(styles).EnumerateChain(run.RunProperties?.RunStyle?.Val?.Value, StyleValues.Character).ToArray();
+        Style[] paragraphStyles = WordStyleCatalog.ForLoaded(styles).EnumerateChain(paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value, StyleValues.Paragraph).ToArray();
+        OpenXmlCompositeElement[] tableSources = WordRunFormatting.EnumerateTableRunPropertySources(OfficeXmlNode.FromSdk(paragraph), OfficeXmlNode.FromSdk(styles))
+            .Select(node => (OpenXmlCompositeElement)node.SdkElement!).ToArray();
         RunPropertiesBaseStyle? defaults = styles?.DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle;
         var sources = new List<OpenXmlCompositeElement>();
         if (run.RunProperties != null) sources.Add(run.RunProperties);

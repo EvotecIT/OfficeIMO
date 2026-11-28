@@ -89,6 +89,18 @@ internal sealed class OfficeZipPackageReader : IDisposable {
         return true;
     }
 
+    /// <summary>Opens a member without allocating a buffer for its decoded contents.</summary>
+    internal Stream? OpenMember(string name) {
+        if (!_entries.TryGetValue(name, out int index)) return null;
+        OfficeArchiveSafety.ZipCentralDirectoryRecord record = _records[index];
+        ValidateSupportedMember(record);
+        long payload = OfficeArchiveSafety.ValidateEntryPayload(_source, record);
+        Stream compressed = _buffer == null
+            ? new SeekableReadWindowStream(_source, payload, record.CompressedSize, preserveSourcePosition: true)
+            : new MemoryStream(_buffer, checked(_bufferOrigin + (int)payload), checked((int)record.CompressedSize), writable: false, publiclyVisible: true);
+        return new OfficeZipMemberReadStream(compressed, record);
+    }
+
     /// <summary>The name of the member at a central-directory position.</summary>
     internal string GetName(int index) => DecodeName(_records[index].NameBytes);
 
@@ -119,13 +131,17 @@ internal sealed class OfficeZipPackageReader : IDisposable {
         return true;
     }
 
-    private OfficePooledBytes Read(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
+    private void ValidateSupportedMember(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
         if (!OfficeArchiveSafety.HasSupportedZipFlags(record.Flags, record.CompressionMethod)) {
             throw new InvalidDataException("A package member is encrypted or uses an unsupported compression method.");
         }
         if (record.UncompressedSize > _maximumEntryLength || record.UncompressedSize > int.MaxValue - 64) {
             throw new InvalidDataException("A package member is larger than the reader accepts.");
         }
+    }
+
+    private OfficePooledBytes Read(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
+        ValidateSupportedMember(record);
         long payload = OfficeArchiveSafety.ValidateEntryPayload(_source, record);
         int length = (int)record.UncompressedSize;
         OfficePooledBytes content = OfficePooledBytes.Rent(length);

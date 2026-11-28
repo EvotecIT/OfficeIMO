@@ -39,10 +39,6 @@ namespace OfficeIMO.Word {
         private string? _duotoneColor1Value;
         private string? _duotoneColor2Value;
         private bool? _grayScale;
-        private int? _luminanceBrightness;
-        private int? _luminanceContrast;
-        private int? _tintAmount;
-        private int? _tintHue;
 
         internal OfficeXmlNode ImageDrawingNode => _drawing;
         internal void AppendDrawingTo(WordParagraph paragraph) => _drawing = paragraph.AppendInlineDrawing(_drawing);

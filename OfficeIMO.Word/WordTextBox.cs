@@ -320,7 +320,7 @@ public partial class WordTextBox : WordElement {
         set {
             OfficeXmlNode properties = ShapePropertiesNode;
             if (properties.IsNone) return;
-            if (value.HasValue) WordShape.ReplaceDrawingFill(properties, OfficeColor.Parse(value.Value.ToRgbHex()), stroke: false);
+            if (value.HasValue) WordShape.ReplaceDrawingFill(properties, value.Value, _document, stroke: false);
             else properties.RemoveChildren(WordXml.A, "solidFill");
             MarkChanged();
         }
@@ -340,8 +340,28 @@ public partial class WordTextBox : WordElement {
     public void Remove() {
         OfficeXmlNode occurrence = !_alternate.IsNone ? _alternate : !_drawing.IsNone ? _drawing : _vmlTextBox;
         if (occurrence.IsNone) return;
+        if (occurrence == _drawing) {
+            OfficeXmlNode alternate = occurrence.Ancestor(WordXml.Mc, "AlternateContent");
+            if (WordAlternateContentResolver.SelectBranch(alternate).SelectedChildren().SequenceEqual(new[] { occurrence }))
+                occurrence = alternate;
+        } else if (occurrence == _vmlTextBox) {
+            OfficeXmlNode shape = VmlShapeNode;
+            if (!shape.IsNone && shape.Child(WordXml.V, "imagedata").IsNone) occurrence = shape;
+        }
+        OfficeXmlNode parent = occurrence.Parent;
         MarkChanged();
         occurrence.Remove();
+        if (parent.Is(WordXml.W, "pict") && !parent.FirstChild.Exists) {
+            occurrence = parent;
+            parent = parent.Parent;
+            occurrence.Remove();
+        }
+        if (parent.Is(WordXml.W, "r") && !parent.Elements().Any(node => !node.Is(WordXml.W, "rPr"))) {
+            occurrence = parent;
+            parent = parent.Parent;
+            occurrence.Remove();
+        }
+        if (parent.Is(WordXml.W, "p") && !parent.Elements().Any(node => !node.Is(WordXml.W, "pPr"))) parent.Remove();
     }
 
     private void MarkChanged() => _paragraph.MarkInlineEdit(DrawingNode.IsNone ? _vmlTextBox : DrawingNode);

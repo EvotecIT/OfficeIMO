@@ -18,6 +18,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         internal CancellationToken CancellationToken { get; set; }
+        internal WordDocument? ConversionSource { get; set; }
 
         /// <summary>Writes page labels, including layout page-number labels, so field pagination can read displayed page numbers. Labels do not change the layout.</summary>
         internal bool IncludeLayoutPageLabels { get; set; }

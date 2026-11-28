@@ -36,18 +36,18 @@ namespace OfficeIMO.Word {
             if (run.IsNone) yield break;
             OfficeXmlNode[] content = GraphicContent(run).ToArray();
             foreach (OfficeXmlNode drawing in content) {
-                if (!drawing.Is(WordXml.W, "drawing") || !WordImage.ContainsPicture(drawing)) continue;
+                if (!drawing.Is(WordXml.W, "drawing") || drawing.Ancestor(WordXml.W, "r") != run || !WordImage.ContainsPicture(drawing)) continue;
                 yield return new WordImage(this, drawing);
             }
             foreach (OfficeXmlNode shape in content) {
-                if (!shape.Is(WordXml.V, "shape") || shape.Child(WordXml.V, "imagedata").IsNone ||
+                if (!shape.Is(WordXml.V, "shape") || shape.Ancestor(WordXml.W, "r") != run || shape.Child(WordXml.V, "imagedata").IsNone ||
                     !shape.AncestorOrSelf(WordXml.V, "group").IsNone) continue;
                 yield return new WordImage(this, shape);
             }
         }
 
         private IEnumerable<OfficeXmlNode> GraphicContent(OfficeXmlNode run) {
-            IEnumerable<OfficeXmlNode> children = _visibleInlineChildren ?? run.Elements();
+            IEnumerable<OfficeXmlNode> children = VisibleRunSourceChildren ?? run.Elements();
             foreach (OfficeXmlNode child in children) {
                 if (child.LocalName == "extLst") continue;
                 if (!child.Is(WordXml.Mc, "AlternateContent")) yield return child;
@@ -86,7 +86,8 @@ namespace OfficeIMO.Word {
         }
 
         private IEnumerable<OpenXmlElement> VisibleSourceRunChildren() =>
-            _visibleRunSourceChildren ?? (IEnumerable<OpenXmlElement>?)_run?.ChildElements ?? Array.Empty<OpenXmlElement>();
+            VisibleRunSourceChildren == null ? (IEnumerable<OpenXmlElement>?)_run?.ChildElements ?? Array.Empty<OpenXmlElement>()
+                : VisibleRunSourceChildren.Select(node => node.SdkElement).OfType<OpenXmlElement>();
 
         private IEnumerable<T> VisibleSourceRunDescendants<T>() where T : OpenXmlElement =>
             VisibleSourceRunChildren().SelectMany(child =>
@@ -214,7 +215,7 @@ namespace OfficeIMO.Word {
             WordFieldInventory.EnumerateFieldContent(drawing).Where(node => node.Is(WordXml.Wps, "txbx"));
 
         private IEnumerable<OfficeXmlNode> DirectGraphicContent(OfficeXmlNode run) {
-            IEnumerable<OfficeXmlNode> children = _visibleInlineChildren ?? run.Elements();
+            IEnumerable<OfficeXmlNode> children = VisibleRunSourceChildren ?? run.Elements();
             foreach (OfficeXmlNode child in children) {
                 if (child.LocalName == "extLst") continue;
                 if (!child.Is(WordXml.Mc, "AlternateContent")) yield return child;

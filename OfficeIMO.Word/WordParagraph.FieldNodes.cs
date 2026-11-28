@@ -54,6 +54,11 @@ public partial class WordParagraph {
         ? new WordParagraph(document, (Paragraph)paragraph.SdkElement!, field)
         : new WordParagraph(document, (Paragraph)paragraph.SdkElement!, runs.Select(run => (Run)run.SdkElement!).ToList());
 
+    internal static WordParagraph WrapField(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode simple,
+        List<OfficeXmlNode>? runs) => paragraph.Tree != null
+        ? CreateOwnedField(document, paragraph, simple, runs)
+        : WrapSdkField(document, paragraph, simple, runs ?? new List<OfficeXmlNode>());
+
     internal static WordField WrapSdkField(WordDocument document, Paragraph paragraph, SimpleField? simple, List<Run>? runs) =>
         new WordField(document, OfficeXmlNode.FromSdk(paragraph), OfficeXmlNode.FromSdk(simple),
             runs?.Select(OfficeXmlNode.FromSdk).ToList(),

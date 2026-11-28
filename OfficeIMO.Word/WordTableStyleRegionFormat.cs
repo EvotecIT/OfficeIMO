@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
@@ -48,13 +49,13 @@ public sealed class WordTableStyleRegionFormat {
 
     /// <summary>Gets or sets the text colour.</summary>
     public OfficeColor? Color {
-        get => Helpers.ParseNativeColor(WordRunFormatting.ResolveColorHex(ReadRun()?.GetFirstChild<Color>(), _style.Document));
+        get => Helpers.ParseNativeColor(WordRunFormatting.ResolveColorHex(OfficeXmlNode.FromSdk(ReadRun()?.GetFirstChild<Color>()), _style.Document));
         set => SetRun<Color>(value.HasValue ? new Color { Val = value.Value.ToRgbHex() } : null);
     }
 
     /// <summary>Gets or sets the cell background colour.</summary>
     public OfficeColor? FillColor {
-        get => Helpers.ParseNativeColor(WordRunFormatting.ResolveShadingFillColorHex(ReadCell()?.GetFirstChild<Shading>(), _style.Document));
+        get => Helpers.ParseNativeColor(WordRunFormatting.ResolveShadingFillColorHex(OfficeXmlNode.FromSdk(ReadCell()?.GetFirstChild<Shading>()), _style.Document));
         set {
             _style.EnsureEditable();
             OpenXmlCompositeElement cell = EnsureCell();

@@ -29,10 +29,9 @@ namespace OfficeIMO.Word {
         private OfficeXmlNode CurrentInlineRunNode => OfficeXmlNode.FromSdk(_run);
 
         private OfficeXmlNode FindInlineBreak(OfficeXmlNode run) {
-            if (run.Tree == null && _visibleRunSourceChildren != null) {
-                foreach (var child in _visibleRunSourceChildren) {
-                    OfficeXmlNode node = OfficeXmlNode.FromSdk(child);
-                    if (node.Is(W, "br")) return node;
+            if (VisibleRunSourceChildren is { } sourceChildren) {
+                foreach (OfficeXmlNode child in sourceChildren) {
+                    if (child.Is(W, "br")) return child;
                 }
                 return default;
             }
@@ -76,7 +75,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private OfficeXmlNode OwnedControlContent => _ownedInlineControl.WChild("sdtContent");
+        private OfficeXmlNode OwnedControlContent => InlineControl.WChild("sdtContent");
 
         private OfficeXmlNode OwnedFormattingRun(bool hyperlinkInContentControl = false, bool ignoreContentControl = false) {
             OfficeXmlNode control = OwnedControlContent;
@@ -108,17 +107,16 @@ namespace OfficeIMO.Word {
             return result;
         }
 
-        private WordEquation WrapInlineEquation(OfficeXmlNode paragraph, OfficeXmlNode equation) {
-            if (paragraph.Tree is { } tree) {
-                WordParagraph view = CreateOwnedEquation(_document, tree, paragraph.Node, equation.Node);
-                return new WordEquation(view, equation);
-            }
+        internal static WordParagraph WrapEquation(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode equation) =>
+            paragraph.Tree is { } tree
+                ? CreateOwnedEquation(document, tree, paragraph.Node, equation.Node)
+                : equation.SdkElement is OfficeMath math
+                    ? new WordParagraph(document, (Paragraph)paragraph.SdkElement!, math)
+                    : new WordParagraph(document, (Paragraph)paragraph.SdkElement!,
+                        (DocumentFormat.OpenXml.Math.Paragraph)equation.SdkElement!);
 
-            return equation.SdkElement is OfficeMath math
-                ? new WordEquation(_document, (Paragraph)paragraph.SdkElement!, math)
-                : new WordEquation(_document, (Paragraph)paragraph.SdkElement!,
-                    (DocumentFormat.OpenXml.Math.Paragraph)equation.SdkElement!);
-        }
+        private WordEquation WrapInlineEquation(OfficeXmlNode paragraph, OfficeXmlNode equation) =>
+            new WordEquation(WrapEquation(_document, paragraph, equation), equation);
 
         internal WordDocument _document = null!;
         private Paragraph? _paragraphValue;
@@ -279,8 +277,8 @@ namespace OfficeIMO.Word {
             set => _runValue = value;
         }
 
-        internal Run? _visibleRun;
-        internal IReadOnlyList<OpenXmlElement>? _visibleRunSourceChildren;
+        internal OfficeXmlNode VisibleRunNode;
+        internal IReadOnlyList<OfficeXmlNode>? VisibleRunSourceChildren;
 
         internal ParagraphProperties? _paragraphProperties {
             get {
@@ -439,7 +437,7 @@ namespace OfficeIMO.Word {
                 node >= 0 && node < elements.Length ? elements[node] : null;
         }
         internal readonly OfficeMath? _officeMath;
-        internal readonly SdtRun? _stdRun;
+        internal SdtRun? _stdRun => InlineControl.SdkElement as SdtRun;
         internal readonly DocumentFormat.OpenXml.Math.Paragraph? _mathParagraph;
 
 
@@ -561,7 +559,7 @@ namespace OfficeIMO.Word {
         internal WordParagraph(WordDocument document, Paragraph paragraph, SdtRun stdRun) {
             _document = document;
             _paragraph = paragraph;
-            _stdRun = stdRun;
+            InlineControl = OfficeXmlNode.FromSdk(stdRun);
             //this.StructuredDocumentTag = new WordStructuredDocumentTag(document, paragraph, stdRun);
             InvalidateParent();
         }

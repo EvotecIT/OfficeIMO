@@ -44,8 +44,11 @@ namespace OfficeIMO.Word {
         }
 
         internal static void Reassign(WordDocument document, OfficeXmlNode root) {
-            if (document._ownedModel is { } model) ReassignOwned(model, root);
-            else if (root.SdkElement is OpenXmlElement element) Reassign(document, element);
+            OfficeXmlNode[] drawings = WordFieldInventory.EnumerateFieldContent(root, reserveInactiveCompatibilityIds: true)
+                .Where(IsDrawingIdentifier).ToArray();
+            if (drawings.Length == 0) return;
+            uint next = Reserve(document, (uint)drawings.Length);
+            foreach (OfficeXmlNode drawing in drawings) drawing.SetAttribute("id", OfficeXmlViewValues.Format(next++));
         }
 
         private static OwnedReservation Seed(WordPackageModel model) {

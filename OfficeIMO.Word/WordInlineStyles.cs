@@ -7,6 +7,17 @@ namespace OfficeIMO.Word;
 
 /// <summary>Installs styles from the Word style library when inline content needs them.</summary>
 internal static class WordInlineStyles {
+    internal static string Use(WordDocument document, string styleId) {
+        if (document._ownedModel is not { } model) return document.UseStyleId(styleId);
+        if (WordBuiltInStyleNames.IsBuiltInId(styleId)) {
+            OfficeXmlNode root = WordPackageView.For(document).Main?.FirstPart(WordPackageView.StylesRelationshipType)?.Root ?? default;
+            if (!root.WElements("style").Any(style => style.WAttr("styleId") == styleId))
+                styleId = model.Styles.FindBuiltInStyleId(styleId) ?? styleId;
+        }
+        Ensure(document, styleId);
+        return styleId;
+    }
+
     internal static void Ensure(WordDocument document, string styleId) {
         if (document.FileOpenAccess == FileAccess.Read) return;
         if (document._ownedModel is not { } model) {
@@ -20,6 +31,7 @@ internal static class WordInlineStyles {
         if (path != null) {
             styles = model.Package.GetXml(path);
         } else {
+            if (ReadLibraryStyle(styleId).IsNone) return;
             const string contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml";
             path = "/word/styles.xml";
             for (int suffix = 2; model.Package.PartExists(path); suffix++) {
@@ -39,14 +51,8 @@ internal static class WordInlineStyles {
             if (!installed.Add(id)) continue;
             OfficeXmlNode definition = root.WElements("style").FirstOrDefault(style => style.WAttr("styleId") == id);
             if (definition.IsNone) {
-                byte[] markup;
-                try {
-                    markup = WordEmbeddedMarkup.GetDefaultStyleMarkup(id);
-                } catch (ArgumentOutOfRangeException) {
-                    continue;
-                }
-                OfficeXmlTree library = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
-                definition = new OfficeXmlNode(library, library.Root);
+                definition = ReadLibraryStyle(id);
+                if (definition.IsNone) continue;
                 definition.RemoveAttribute(WordXml.W, "default");
                 definition = WordParagraph.InsertBeforeTerminalExtension(root, definition);
             }
@@ -56,5 +62,16 @@ internal static class WordInlineStyles {
         }
         model.InvalidateOwnedStyles();
         model.MarkChanged();
+    }
+
+    private static OfficeXmlNode ReadLibraryStyle(string id) {
+        byte[] markup;
+        try {
+            markup = WordEmbeddedMarkup.GetDefaultStyleMarkup(id);
+        } catch (ArgumentOutOfRangeException) {
+            return default;
+        }
+        OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
+        return new OfficeXmlNode(tree, tree.Root);
     }
 }

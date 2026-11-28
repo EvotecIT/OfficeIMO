@@ -52,6 +52,7 @@ public partial class Word {
     public void ShapeLengths_DrawingMlEditsPersistWithoutChangingGraphicMetadata(string placement) {
         using var output = new MemoryStream();
         using (var document = WordDocument.Create()) {
+            _ = document.OpenXmlDocument;
             var paragraph = document.AddParagraph("Geometry marker");
             bool anchored = placement != "inline";
             var shape = anchored

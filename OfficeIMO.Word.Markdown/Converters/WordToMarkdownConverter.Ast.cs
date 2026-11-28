@@ -10,6 +10,7 @@ using V = DocumentFormat.OpenXml.Vml;
 using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Markdown;
 using OmdListItem = OfficeIMO.Markdown.ListItem;
 using OmdTableCell = OfficeIMO.Markdown.TableCell;
@@ -462,9 +463,7 @@ namespace OfficeIMO.Word.Markdown {
             const string codeLangPrefix = "CodeLang_";
             var blocks = new List<IMarkdownBlock>();
 
-            IReadOnlyList<WordEquationOccurrence> equations = WordEquation.GetOccurrences(
-                paragraph._document,
-                paragraph._paragraph);
+            IReadOnlyList<WordEquationOccurrence> equations = WordEquation.GetOccurrences(paragraph._document, paragraph.ParagraphNode);
             if (equations.Count > 0) {
                 return BuildParagraphBlocksWithOrderedEquations(
                     paragraph,
@@ -580,7 +579,7 @@ namespace OfficeIMO.Word.Markdown {
                 }
             }
 
-            foreach (WordEquationContentSegment segment in WordEquation.GetVisibleContentSegments(paragraph._paragraph, equations)) {
+            foreach (WordEquationContentSegment segment in WordEquation.GetVisibleContentSegments(paragraph.ParagraphNode, equations)) {
                 if (segment.Equation != null) {
                     FlushInlines();
                     string latex = segment.Equation.ToLatex();
@@ -592,10 +591,10 @@ namespace OfficeIMO.Word.Markdown {
 
                 WordParagraph sourceRun = segment.CreateSourceParagraph(
                     paragraph._document,
-                    paragraph._paragraph,
+                    paragraph.ParagraphNode,
                     paragraph);
                 if (segment.IsRunArtifact) {
-                    if ((segment.ArtifactElement is Break || segment.ArtifactElement is CarriageReturn) &&
+                    if ((segment.ArtifactElement.SdkElement is Break || segment.ArtifactElement.SdkElement is CarriageReturn) &&
                         sourceRun.PageBreak != null) {
                         FlushInlines();
                         IMarkdownBlock? pageBreak = CreatePageBreakBlock(options);
@@ -721,7 +720,7 @@ namespace OfficeIMO.Word.Markdown {
             string? implicitCodeFont = ResolveImplicitCodeFont();
             bool checkboxPending = hasCheckbox;
             List<OpenXmlElement> paragraphChildren = paragraph._paragraph.ChildElements.ToList();
-            IReadOnlyList<WordEquationOccurrence> equations = WordEquation.GetOccurrences(paragraph._document, paragraph._paragraph);
+            IReadOnlyList<WordEquationOccurrence> equations = WordEquation.GetOccurrences(paragraph._document, paragraph.ParagraphNode);
             var expandedEquationContainers = new HashSet<OpenXmlElement>();
 
             if (paragraph.PageBreakBefore) {
@@ -739,7 +738,7 @@ namespace OfficeIMO.Word.Markdown {
                 OpenXmlElement? runContentContainer = run._hyperlink
                     ?? (OpenXmlElement?)run._stdRun
                     ?? run._run;
-                OpenXmlElement? runContainer = WordEquation.GetDirectParagraphChild(run._paragraph, runContentContainer);
+                OpenXmlElement? runContainer = WordEquation.GetDirectChild(run.ParagraphNode, OfficeXmlNode.FromSdk(runContentContainer)).SdkElement as OpenXmlElement;
                 int runIndex = runContainer == null ? -1 : paragraphChildren.IndexOf(runContainer);
                 if (runIndex >= 0) {
                     AppendUnexpandedEquationContainersBefore(
@@ -893,8 +892,7 @@ namespace OfficeIMO.Word.Markdown {
                 return true;
             }
 
-            return (run._visibleRun ?? run._run)?.Descendants<Break>()
-                .Any(br => br.Type?.Value == BreakValues.Page) == true;
+            return run.GetNonTextBreakPositions()?.Values.Contains(WordBreakType.Page) == true;
         }
 
         private void AppendParagraphBlocksFromSegment(
@@ -953,14 +951,14 @@ namespace OfficeIMO.Word.Markdown {
             string? preferredCodeFont = ResolveConfiguredCodeFont(options.FontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
             List<OpenXmlElement> paragraphChildren = paragraph._paragraph.ChildElements.ToList();
-            IReadOnlyList<WordEquationOccurrence> equations = WordEquation.GetOccurrences(paragraph._document, paragraph._paragraph);
+            IReadOnlyList<WordEquationOccurrence> equations = WordEquation.GetOccurrences(paragraph._document, paragraph.ParagraphNode);
             var expandedEquationContainers = new HashSet<OpenXmlElement>();
 
             foreach (var run in paragraph.GetRuns()) {
                 OpenXmlElement? runContentContainer = run._hyperlink
                     ?? (OpenXmlElement?)run._stdRun
                     ?? run._run;
-                OpenXmlElement? runContainer = WordEquation.GetDirectParagraphChild(run._paragraph, runContentContainer);
+                OpenXmlElement? runContainer = WordEquation.GetDirectChild(run.ParagraphNode, OfficeXmlNode.FromSdk(runContentContainer)).SdkElement as OpenXmlElement;
                 int runIndex = runContainer == null ? -1 : paragraphChildren.IndexOf(runContainer);
                 if (runIndex >= 0) {
                     AppendUnexpandedEquationContainersBefore(
@@ -1016,7 +1014,7 @@ namespace OfficeIMO.Word.Markdown {
                 int equationChildIndex = occurrence.StartChildIndex;
                 if (equationChildIndex < 0 || equationChildIndex >= paragraphChildren.Count) continue;
                 OpenXmlElement container = paragraphChildren[equationChildIndex];
-                if (!WordEquation.IsVisibleEquationContentContainer(container) ||
+                if (!WordEquation.IsVisibleEquationContentContainer(OfficeXmlNode.FromSdk(container)) ||
                     !expandedEquationContainers.Add(container)) {
                     continue;
                 }
@@ -1045,11 +1043,11 @@ namespace OfficeIMO.Word.Markdown {
             WordMarkdownExportOptions options,
             string? preferredCodeFont,
             string? implicitCodeFont) {
-            foreach (WordEquationContentSegment segment in WordEquation.GetVisibleContentSegments(container, coveringEquations)) {
+            foreach (WordEquationContentSegment segment in WordEquation.GetVisibleContentSegments(OfficeXmlNode.FromSdk(container), coveringEquations)) {
                 if (segment.Equation != null) continue;
                 WordParagraph sourceRun = segment.CreateSourceParagraph(
                     paragraph._document,
-                    paragraph._paragraph,
+                    paragraph.ParagraphNode,
                     fallbackRun);
                 if (segment.IsRunArtifact) {
                     AppendEquationArtifact(
@@ -1116,18 +1114,18 @@ namespace OfficeIMO.Word.Markdown {
             WordMarkdownExportOptions options,
             string? preferredCodeFont,
             string? implicitCodeFont) {
-            if (segment.ArtifactElement is Break || segment.ArtifactElement is CarriageReturn) {
+            if (segment.ArtifactElement.SdkElement is Break || segment.ArtifactElement.SdkElement is CarriageReturn) {
                 if (sourceRun.PageBreak == null) sequence.HardBreak();
                 return;
             }
 
-            if (segment.ArtifactElement is FootnoteReference &&
+            if (segment.ArtifactElement.SdkElement is FootnoteReference &&
                 sourceRun.FootNote?.ReferenceId is long footnoteId) {
                 sequence.FootnoteRef(footnoteId.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 return;
             }
 
-            if (segment.ArtifactElement is SdtRun &&
+            if (segment.ArtifactElement.SdkElement is SdtRun &&
                 !string.IsNullOrEmpty(segment.ArtifactVisibleText)) {
                 AppendRunInlines(
                     sequence,
@@ -1139,8 +1137,8 @@ namespace OfficeIMO.Word.Markdown {
                 return;
             }
 
-            if ((segment.ArtifactElement is DocumentFormat.OpenXml.Wordprocessing.Drawing ||
-                 segment.ArtifactElement is V.ImageData) &&
+            if ((segment.ArtifactElement.SdkElement is DocumentFormat.OpenXml.Wordprocessing.Drawing ||
+                 segment.ArtifactElement.SdkElement is V.ImageData) &&
                 sourceRun.Image != null) {
                 sequence.AddRaw(CreateImageInline(sourceRun.Image, options));
             }
@@ -1252,7 +1250,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             if (string.Equals(unsupportedParagraphKind, "equation", StringComparison.OrdinalIgnoreCase) &&
-                WordEquation.GetOccurrences(paragraph._document, paragraph._paragraph).Count > 0) {
+                WordEquation.GetOccurrences(paragraph._document, paragraph.ParagraphNode).Count > 0) {
                 return blocks;
             }
 
