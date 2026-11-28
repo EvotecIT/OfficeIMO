@@ -902,7 +902,16 @@ namespace OfficeIMO.Tests {
             XElement columns = result.Element(Main + "cols")!;
             XElement column = Assert.Single(columns.Elements(Main + "col"));
             Assert.Equal(11D, (double)column.Attribute("width")!);
-            Assert.True(XNode.DeepEquals(extension, columns.Elements().Last()));
+            XElement savedExtension = columns.Elements().Last();
+            Assert.Equal(Main + "extLst", savedExtension.Name);
+            XElement payload = Assert.Single(savedExtension.Elements());
+            Assert.Equal(Main + "ext", payload.Name);
+            Assert.Equal("urn:officeimo:tests:columns", (string?)payload.Attribute("uri"));
+            XElement decoy = Assert.Single(payload.Elements());
+            Assert.Equal(Main + "col", decoy.Name);
+            Assert.Equal(1U, (uint)decoy.Attribute("min")!);
+            Assert.Equal(1U, (uint)decoy.Attribute("max")!);
+            Assert.Equal(25D, (double)decoy.Attribute("width")!);
         }
 
         private static byte[] CreateWorkbook() {
