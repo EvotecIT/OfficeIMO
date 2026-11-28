@@ -51,12 +51,16 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// The chart for reading as a whole: the chart itself, or, when its markup holds <c>mc:AlternateContent</c>, a
-        /// detached copy with each block resolved to the branch Word selects. The chart part is not changed.
+        /// copy of its chart space with each block resolved to the branch Word selects. The copy stays attached to
+        /// <paramref name="part"/>, so readers resolve the part's color map and chart styles for it. The chart part
+        /// is not changed.
         /// </summary>
-        private static OfficeXmlNode ResolvedForReading(OfficeXmlNode chart) {
+        private static OfficeXmlNode ResolvedForReading(OfficeXmlNode chart, IOfficeChartPart? part) {
             if (chart.IsNone || chart.Parent.IsNone || !WordAlternateContentResolver.HasAlternateContent(chart)) return chart;
-            OfficeXmlNode space = chart.Parent.Clone();
-            OfficeXmlNode copy = space.Child(NsC, "chart");
+            byte[] markup = chart.Parent.OuterXml();
+            OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
+            if (part != null) OfficeOpenXmlChartTextReader.AttachChartPart(tree, part);
+            OfficeXmlNode copy = new OfficeXmlNode(tree, tree.Root).Child(NsC, "chart");
             WordAlternateContentResolver.FlattenSelectedBranches(copy);
             return copy;
         }

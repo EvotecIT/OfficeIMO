@@ -276,6 +276,74 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
     }
 
     [Fact]
+    public void BarDirectionMovesTheAxesOfAWrappedBarGroup() {
+        string path = CreateBarChart("alternate-direction.docx");
+        RewriteChartPart(path, xml => Regex.Replace(xml, "(<c:barChart\\b.*?</c:barChart>)", "<mc:AlternateContent xmlns:mc=\"" + McNs + "\" xmlns:v=\"urn:example:vendor\">" +
+            "<mc:Choice Requires=\"v\"><v:barChart /></mc:Choice><mc:Fallback>$1</mc:Fallback></mc:AlternateContent>", RegexOptions.Singleline, TimeSpan.FromSeconds(5)));
+
+        using (var document = WordDocument.Load(path)) {
+            Assert.Single(document.AllCharts).BarDirection = WordChartBarDirection.Column;
+            document.Save();
+        }
+
+        string xml = Assert.Single(ReadChartParts(path));
+        Assert.Matches("<c:catAx\\b(?:(?!</c:catAx>).)*<c:axPos val=\"b\"", xml);
+        Assert.Matches("<c:valAx\\b(?:(?!</c:valAx>).)*<c:axPos val=\"l\"", xml);
+    }
+
+    [Fact]
+    public void ChartExtensionChoicesAreTheBranchWordSelects() {
+        string path = CreateBarChart("alternate-c14.docx");
+        RewriteChartPart(path, xml => Regex.Replace(xml, "(<c:ser>.*?</c:ser>)", "<mc:AlternateContent xmlns:mc=\"" + McNs + "\" xmlns:c14=\"http://schemas.microsoft.com/office/drawing/2007/8/2/chart\">" +
+            "<mc:Choice Requires=\"c14\">$1</mc:Choice>" +
+            "<mc:Fallback><c:ser><c:idx val=\"0\" /><c:order val=\"0\" /><c:tx><c:v>Fallback</c:v></c:tx></c:ser></mc:Fallback></mc:AlternateContent>", RegexOptions.Singleline, TimeSpan.FromSeconds(5)));
+
+        using var document = WordDocument.Load(path);
+        WordChart chart = Assert.Single(document.AllCharts);
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        Assert.Equal("2025", Assert.Single(snapshot.Data.Series).Name);
+    }
+
+    [Fact]
+    public void WrappedThreeDimensionalGroupHasAFlatSnapshot() {
+        string path = Path.Combine(_directory, "alternate-3d.docx");
+        using (var document = WordDocument.Create(path)) {
+            WordChart created = document.AddChart("Sales");
+            created.AddCategories(new[] { "North", "South" });
+            created.AddBar3D("2025", new List<int> { 1, 2 }, OfficeColor.Parse("#1F4E79"));
+            document.Save();
+        }
+        RewriteChartPart(path, xml => Regex.Replace(xml, "(<c:bar3DChart\\b.*?</c:bar3DChart>)", "<mc:AlternateContent xmlns:mc=\"" + McNs + "\" xmlns:v=\"urn:example:vendor\">" +
+            "<mc:Choice Requires=\"v\"><v:bar3DChart /></mc:Choice><mc:Fallback>$1</mc:Fallback></mc:AlternateContent>", RegexOptions.Singleline, TimeSpan.FromSeconds(5)));
+
+        using var reopened = WordDocument.Load(path);
+        WordChart chart = Assert.Single(reopened.AllCharts);
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        Assert.Equal("2025", Assert.Single(snapshot.Data.Series).Name);
+    }
+
+    [Fact]
+    public void ResolvedChartKeepsTheColorMapOverride() {
+        OfficeColor? ReadAutomaticColor(string name, bool wrap) {
+            string path = CreateBarChart(name);
+            RewriteChartPart(path, xml => {
+                xml = Regex.Replace(xml, "(<c:ser>(?:(?!</c:ser>).)*?)<c:spPr>.*?</c:spPr>", "$1", RegexOptions.Singleline, TimeSpan.FromSeconds(5));
+                xml = ReplaceFirst(xml, "<c:chart>", "<c:clrMapOvr bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\" accent1=\"accent6\" accent2=\"accent5\" " +
+                    "accent3=\"accent4\" accent4=\"accent3\" accent5=\"accent2\" accent6=\"accent1\" hlink=\"hlink\" folHlink=\"folHlink\" /><c:chart>");
+                return wrap ? Regex.Replace(xml, "(<c:ser>.*?</c:ser>)", "<mc:AlternateContent xmlns:mc=\"" + McNs + "\" xmlns:v=\"urn:example:vendor\">" +
+                    "<mc:Choice Requires=\"v\"><v:ser /></mc:Choice><mc:Fallback>$1</mc:Fallback></mc:AlternateContent>", RegexOptions.Singleline, TimeSpan.FromSeconds(5)) : xml;
+            });
+            using var document = WordDocument.Load(path);
+            Assert.True(Assert.Single(document.AllCharts).TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+            return Assert.Single(snapshot.Data.Series).Color;
+        }
+
+        OfficeColor? plain = ReadAutomaticColor("color-map-plain.docx", wrap: false);
+        Assert.NotNull(plain);
+        Assert.Equal(plain, ReadAutomaticColor("color-map-wrapped.docx", wrap: true));
+    }
+
+    [Fact]
     public void ReadingAChartLeavesItsCompatibilityBranchesAsWritten() {
         string path = CreateBarChart("alternate-read.docx");
         RewriteChartPart(path, xml => Regex.Replace(xml, "(<c:ser>.*?</c:ser>)", "<mc:AlternateContent xmlns:mc=\"" + McNs + "\" xmlns:v=\"urn:example:vendor\">" +

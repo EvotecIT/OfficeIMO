@@ -21,8 +21,8 @@ public partial class WordChart {
         failureReason = null;
         projectionNotice = null;
         try {
-            OfficeXmlNode chart = ResolvedForReading(CurrentChart);
             IOfficeChartPart? part = SharedChartPart;
+            OfficeXmlNode chart = ResolvedForReading(CurrentChart, part);
             if (part == null || chart.IsNone) return Fail("The chart part is missing or has no chart.", out failureReason);
             // A formula-linked title without a usable cache cannot be rendered
             // faithfully from the chart part alone.
@@ -47,7 +47,7 @@ public partial class WordChart {
             }
             if (groups?.Count > 10000) return Fail("The chart has too many chart groups.", out failureReason);
             if (groups?.Count == 1 && groups[0].NamespaceId == NsC && groups[0].LocalName is "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart") {
-                if (!TryGetSnapshot(out var legacy) || !OfficeOpenXmlChartSeriesReader.TryReadKind(groups[0], out var legacyKind)) return Fail("The three-dimensional chart has no flat projection.", out failureReason);
+                if (!TryGetSnapshot(chart, out var legacy) || !OfficeOpenXmlChartSeriesReader.TryReadKind(groups[0], out var legacyKind)) return Fail("The three-dimensional chart has no flat projection.", out failureReason);
                 snapshot = new OfficeChartSnapshot(legacy.Name, legacy.Title ?? OfficeOpenXmlChartPlotSemantics.ReadAutomaticTitle(chart), legacyKind,
                     new OfficeChartData(legacy.Data.Categories, legacy.Data.Series.Select(series => series.ToOfficeSeries()).ToArray()),
                     global::OfficeIMO.OfficeLength.Points(width ?? legacy.WidthPoints), global::OfficeIMO.OfficeLength.Points(height ?? legacy.HeightPoints), style: null, layout: null, radialLayout: legacy.RadialLayout);

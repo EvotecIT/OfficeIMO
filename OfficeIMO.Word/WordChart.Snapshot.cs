@@ -9,10 +9,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Tries to create a dependency-free chart snapshot from cached Word chart data.
         /// </summary>
-        internal bool TryGetSnapshot(out WordChartInfo snapshot) {
+        internal bool TryGetSnapshot(out WordChartInfo snapshot) => TryGetSnapshot(CurrentChart, out snapshot);
+
+        /// <summary>Reads the snapshot of <paramref name="chart"/>: this chart's markup, or a resolved copy of it.</summary>
+        private bool TryGetSnapshot(OfficeXmlNode chart, out WordChartInfo snapshot) {
             snapshot = null!;
             try {
-                OfficeXmlNode chart = CurrentChart;
                 OfficeXmlNode plotArea = chart.IsNone ? default : chart.Child(NsC, "plotArea");
                 if (chart.IsNone || plotArea.IsNone || !HasSingleSupportedChartElement(plotArea)) return false;
                 OfficeXmlNode group = plotArea.Children().ToList().Single(IsSupportedChartPlotElement);
