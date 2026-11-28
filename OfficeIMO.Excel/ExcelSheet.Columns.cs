@@ -106,6 +106,26 @@ namespace OfficeIMO.Excel {
             SetColumnWidthsCore(GetWorksheetColumns(), columnIndexes, widths, bestFit);
 
         private static void SetColumnWidthsCore(OfficeXmlNode columns, IReadOnlyList<int> columnIndexes, double[] widths, bool bestFit = true) {
+            if (columns.Child(OfficeXmlNamespaces.SpreadsheetML, "col").IsNone && AreColumnIndexesIncreasing(columnIndexes)) {
+                OfficeXmlNode last = columns.LastChild;
+                OfficeXmlNode terminalExtension = last.Is(OfficeXmlNamespaces.SpreadsheetML, "extLst") ? last : default;
+                OfficeXmlNode prototype = columns.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "col");
+                for (int i = 0; i < columnIndexes.Count; i++) {
+                    double width = NormalizeColumnWidth(widths[i]);
+                    if (width <= 0D) continue;
+                    string? index = OfficeXmlViewValues.Format((uint)columnIndexes[i]);
+                    OfficeXmlNode column = prototype.Clone();
+                    column.SetAttribute("min", index);
+                    column.SetAttribute("max", index);
+                    column.SetDoubleAttribute("width", width);
+                    column.SetBooleanAttribute("customWidth", true);
+                    if (bestFit) column.SetBooleanAttribute("bestFit", true);
+                    columns.InsertBefore(column, terminalExtension);
+                }
+                if (columns.Parent.Exists && columns.FirstChild.IsNone) columns.Remove();
+                return;
+            }
+
             // AutoFit ordinarily creates individual columns. Index them once rather than searching a growing list.
             var individualColumns = new Dictionary<uint, OfficeXmlNode>();
             bool allIndividual = true;
@@ -129,6 +149,13 @@ namespace OfficeIMO.Excel {
             }
 
             FinishColumnWidths(columns);
+        }
+
+        private static bool AreColumnIndexesIncreasing(IReadOnlyList<int> indexes) {
+            for (int i = 1; i < indexes.Count; i++) {
+                if ((uint)indexes[i] <= (uint)indexes[i - 1]) return false;
+            }
+            return true;
         }
 
         private static void FinishColumnWidths(OfficeXmlNode columns) {

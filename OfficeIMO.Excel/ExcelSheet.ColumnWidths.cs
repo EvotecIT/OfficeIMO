@@ -9,21 +9,30 @@ namespace OfficeIMO.Excel {
         /// <exception cref="ArgumentOutOfRangeException">An index is outside the worksheet or a width is non-positive or non-finite.</exception>
         public void SetColumnWidths(IReadOnlyDictionary<int, ExcelColumnWidth> columnWidths) {
             ArgumentNullException.ThrowIfNull(columnWidths);
-            var selected = columnWidths.OrderBy(pair => pair.Key).Select(pair => new KeyValuePair<int, double>(pair.Key, pair.Value.ToCharacters(this))).ToArray();
-            foreach (var pair in selected) {
-                if (pair.Key < 1 || pair.Key > ExcelA1.MaxColumns || pair.Value <= 0D
-                    || double.IsNaN(pair.Value) || double.IsInfinity(pair.Value)) {
+            KeyValuePair<int, ExcelColumnWidth>[] selected = columnWidths.ToArray();
+            if (selected.Length == 0) return;
+
+            var indexes = new int[selected.Length];
+            var widths = new double[selected.Length];
+            bool increasing = true;
+            int previous = 0;
+            for (int i = 0; i < selected.Length; i++) {
+                int index = selected[i].Key;
+                double width = selected[i].Value.ToCharacters(this);
+                if (index < 1 || index > ExcelA1.MaxColumns || width <= 0D
+                    || double.IsNaN(width) || double.IsInfinity(width)) {
                     throw new ArgumentOutOfRangeException(nameof(columnWidths),
                         "Column indexes must be within the worksheet and widths must be positive and finite.");
                 }
+                indexes[i] = index;
+                widths[i] = width;
+                increasing &= index > previous;
+                previous = index;
             }
-            if (selected.Length == 0) return;
+            if (!increasing) Array.Sort(indexes, widths);
 
             _excelDocument.MaterializeDeferredDataSetImport();
-            WriteLock(() => {
-                SetColumnWidthsCore(selected.Select(pair => pair.Key).ToArray(),
-                    selected.Select(pair => pair.Value).ToArray(), bestFit: false);
-            });
+            WriteLock(() => SetColumnWidthsCore(indexes, widths, bestFit: false));
         }
     }
 }

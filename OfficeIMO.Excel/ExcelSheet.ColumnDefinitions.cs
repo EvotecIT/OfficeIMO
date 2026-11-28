@@ -1,3 +1,4 @@
+using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -44,28 +45,46 @@ namespace OfficeIMO.Excel {
             }
 
             var result = new List<ExcelColumnInfo>();
+            var attributes = new List<OfficeXmlAttribute>();
             foreach (OfficeXmlNode column in columns.Children(OfficeXmlNamespaces.SpreadsheetML, "col")) {
                 cancellationToken.ThrowIfCancellationRequested();
-                int start = checked((int)(ReadLayoutUInt32(column, "min") ?? 0U));
-                int end = checked((int)(ReadLayoutUInt32(column, "max") ?? 0U));
-                if (start <= 0 || end <= 0 || end < start) {
-                    continue;
-                }
-
-                result.Add(new ExcelColumnInfo {
-                    StartIndex = start,
-                    EndIndex = end,
-                    StoredWidth = ReadLayoutDouble(column, "width"),
-                    Hidden = ReadLayoutBoolean(column, "hidden"),
-                    CustomWidth = ReadLayoutBoolean(column, "customWidth"),
-                    StyleIndex = ReadLayoutUInt32(column, "style"),
-                    OutlineLevel = ReadLayoutByte(column, "outlineLevel"),
-                    Collapsed = ReadLayoutBoolean(column, "collapsed")
-                });
+                attributes.Clear();
+                column.CollectAttributes(attributes);
+                if (ReadColumnDefinition(attributes) is { } definition) result.Add(definition);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
             return result.AsReadOnly();
+        }
+
+        private static ExcelColumnInfo? ReadColumnDefinition(List<OfficeXmlAttribute> attributes) {
+            int start = 0, end = 0;
+            string? width = null, hidden = null, customWidth = null, style = null, outline = null, collapsed = null;
+            foreach (OfficeXmlAttribute attribute in attributes) {
+                if (attribute.NamespaceUri.Length != 0) continue;
+                switch (attribute.LocalName) {
+                    case "min": start = checked((int)XmlConvert.ToUInt32(attribute.Value)); break;
+                    case "max": end = checked((int)XmlConvert.ToUInt32(attribute.Value)); break;
+                    case "width": width = attribute.Value; break;
+                    case "hidden": hidden = attribute.Value; break;
+                    case "customWidth": customWidth = attribute.Value; break;
+                    case "style": style = attribute.Value; break;
+                    case "outlineLevel": outline = attribute.Value; break;
+                    case "collapsed": collapsed = attribute.Value; break;
+                }
+            }
+
+            if (start <= 0 || end < start) return null;
+            return new ExcelColumnInfo {
+                StartIndex = start,
+                EndIndex = end,
+                StoredWidth = width == null ? null : XmlConvert.ToDouble(width),
+                Hidden = hidden != null && XmlConvert.ToBoolean(hidden),
+                CustomWidth = customWidth != null && XmlConvert.ToBoolean(customWidth),
+                StyleIndex = style == null ? null : XmlConvert.ToUInt32(style),
+                OutlineLevel = outline == null ? null : XmlConvert.ToByte(outline),
+                Collapsed = collapsed != null && XmlConvert.ToBoolean(collapsed)
+            };
         }
 
         private static OfficeXmlNode CloneSnapshotColumns(OfficeXmlNode worksheet, OfficeXmlNode columns) {

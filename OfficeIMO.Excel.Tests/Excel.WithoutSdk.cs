@@ -882,8 +882,10 @@ namespace OfficeIMO.Tests {
             Assert.Empty(document.OpenXmlSdkFallbacks);
         }
 
-        [Fact]
-        public void AddingAColumnWidthLeavesExtensionMarkupLast() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AddingAColumnWidthLeavesExtensionMarkupLast(bool batch) {
             const string partName = "xl/worksheets/sheet1.xml";
             byte[] workbook = CreateWorkbook();
             XElement worksheet = XElement.Parse(Encoding.UTF8.GetString(EntryBytes(workbook, partName)));
@@ -895,7 +897,11 @@ namespace OfficeIMO.Tests {
 
             using var document = ExcelDocument.Load(new MemoryStream(workbook));
             ExcelSheet sheet = document.Sheets[0];
-            sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(11));
+            if (batch) {
+                sheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> { [1] = ExcelColumnWidth.Characters(11) });
+            } else {
+                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(11));
+            }
             byte[] saved = document.ToBytes();
 
             XElement result = XElement.Parse(Encoding.UTF8.GetString(EntryBytes(saved, partName)));

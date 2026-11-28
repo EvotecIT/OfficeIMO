@@ -134,7 +134,9 @@ namespace OfficeIMO.OpenXml.Internal {
         internal static void CollectAttributes(object element, List<OfficeXmlAttribute> attributes) {
             OpenXmlElement value = E(element);
             if (!value.HasAttributes) return;
-            foreach (OpenXmlAttribute attribute in value.GetAttributes()) {
+            IList<OpenXmlAttribute> source = value.GetAttributes();
+            for (int index = 0; index < source.Count; index++) {
+                OpenXmlAttribute attribute = source[index];
                 attributes.Add(new OfficeXmlAttribute(attribute.NamespaceUri, attribute.LocalName, attribute.Value ?? string.Empty));
             }
         }

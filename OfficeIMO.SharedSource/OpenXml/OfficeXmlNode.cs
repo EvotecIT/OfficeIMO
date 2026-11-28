@@ -263,6 +263,12 @@ namespace OfficeIMO.OpenXml.Internal {
         /// </summary>
         internal List<OfficeXmlAttribute> Attributes() {
             var attributes = new List<OfficeXmlAttribute>();
+            CollectAttributes(attributes);
+            return attributes;
+        }
+
+        /// <summary>Copies the attributes into a caller-owned list that can be reused across elements.</summary>
+        internal void CollectAttributes(List<OfficeXmlAttribute> attributes) {
             if (_tree != null) {
                 int count = _tree.AttributeCountOf(_node);
                 for (int index = 0; index < count; index++) {
@@ -274,7 +280,6 @@ namespace OfficeIMO.OpenXml.Internal {
             } else if (_sdk != null) {
                 OfficeSdkXml.CollectAttributes(_sdk, attributes);
             }
-            return attributes;
         }
 
         /// <summary>Whether the element has any attribute <see cref="Attributes"/> lists.</summary>
