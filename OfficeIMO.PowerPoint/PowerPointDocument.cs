@@ -33,8 +33,6 @@ namespace OfficeIMO.PowerPoint {
         private PowerPointSlideSize? _slideSize;
         private bool _disposed = false;
         private const int StreamBufferSize = 4096;
-        private const string P14Namespace = "http://schemas.microsoft.com/office/powerpoint/2010/main";
-        private const string SectionListUri = "{521415D9-36F7-43E2-AB2F-B90AF26B5E84}";
         private const string DefaultSectionName = "Section 1";
         private const string TableStylesResourceName = "OfficeIMO.PowerPoint.Resources.tableStyles.xml";
         private PowerPointDocument(PresentationDocument document, string filePath, bool isNewDocument) {
@@ -51,6 +49,13 @@ namespace OfficeIMO.PowerPoint {
         private PresentationDocumentType? _loadedDocumentType;
 
         private PresentationDocumentType? OpenXmlDocumentType => _sdkDocument?.DocumentType ?? _loadedDocumentType;
+
+        /// <summary>The format of an Open XML source as its document type gives it, or null when it is not known.</summary>
+        private OfficeFormatDescriptor? OpenXmlFormatDescriptor =>
+            OpenXmlDocumentType is { } documentType ? PowerPointFormatCatalog.GetDescriptor(documentType) : null;
+
+        /// <summary>Whether an Open XML source is a macro-enabled presentation.</summary>
+        private bool IsMacroEnabledOpenXmlSource => OpenXmlDocumentType == PresentationDocumentType.MacroEnabledPresentation;
 
         private PresentationPart SdkPresentationPart {
             get {
