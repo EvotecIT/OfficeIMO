@@ -97,6 +97,10 @@ namespace OfficeIMO.Word {
                 text = ReadVisibleText(_ownedVisibleRun);
                 return true;
             }
+            if (!_ownedHyperlink.IsNone && _ownedRunNode == NoNode) {
+                text = ReadVisibleText(_ownedHyperlink);
+                return true;
+            }
             // A paragraph without a run (an empty paragraph or a bookmark) has no text, as on the SDK path.
             if (_ownedRunNode == NoNode) {
                 if (_ownedFieldProjection) text = _authoredField!.Text;
@@ -117,12 +121,24 @@ namespace OfficeIMO.Word {
                 return true;
             }
             OfficeXmlTree tree = _ownedTree!;
-            if (_ownedRunNode != NoNode && !WordOwnedText.CanWrite(tree, _ownedRunNode)) return false;
             WordOwnedEdits.PrepareBodyEdit(model);
-            int run = EnsureOwnedRun(tree);
+            int run = _ownedRunNode == NoNode && !_ownedHyperlink.IsNone
+                ? CollectHyperlinkText(GetOrAddHyperlinkRun()).Node : EnsureOwnedRun(tree);
             WordOwnedText.Write(tree, run, value ?? string.Empty);
             model.MarkChanged();
             return true;
+        }
+
+        private OfficeXmlNode CollectHyperlinkText(OfficeXmlNode firstRun) {
+            foreach (OfficeXmlNode run in _ownedHyperlink.ContentDescendants(W, "r")) {
+                if (run == firstRun) continue;
+                foreach (OfficeXmlNode child in run.Elements().ToList()) {
+                    if (child.NamespaceId != W || child.LocalName is not ("t" or "tab" or "ptab" or "br")) continue;
+                    child.Remove();
+                    InsertBeforeTerminalExtension(firstRun, child);
+                }
+            }
+            return firstRun;
         }
 
         private int EnsureOwnedRun(OfficeXmlTree tree) {

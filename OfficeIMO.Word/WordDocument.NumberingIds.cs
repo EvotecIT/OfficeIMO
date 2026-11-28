@@ -107,7 +107,7 @@ namespace OfficeIMO.Word {
             if (_numberingIdCacheDepth > 0 &&
                 cache != null &&
                 cache.Numbering == numbering &&
-                cache.LastChild == numbering.LastChild) {
+                cache.LastChild == LastNumberingContent(numbering)) {
                 abstractId = AvailableNumberingId(cache.NextAbstractId);
                 numberId = AvailableNumberingId(cache.NextNumberId);
                 return;
@@ -128,7 +128,7 @@ namespace OfficeIMO.Word {
             abstractId = maxAbstractId.HasValue ? AvailableNumberingId((long)maxAbstractId.Value + 1) : 0;
             numberId = maxNumberId.HasValue ? AvailableNumberingId((long)maxNumberId.Value + 1) : 1;
             if (_numberingIdCacheDepth > 0) {
-                _numberingIdCache = new NumberingIdCache(numbering, numbering.LastChild, abstractId, numberId);
+                _numberingIdCache = new NumberingIdCache(numbering, LastNumberingContent(numbering), abstractId, numberId);
             }
         }
 
@@ -141,9 +141,15 @@ namespace OfficeIMO.Word {
 
             _numberingIdCache = new NumberingIdCache(
                 numbering,
-                numbering.LastChild,
+                LastNumberingContent(numbering),
                 Math.Max(cache.NextAbstractId, (long)abstractId + 1),
                 Math.Max(cache.NextNumberId, (long)numberId + 1));
+        }
+
+        private static OfficeXmlNode LastNumberingContent(OfficeXmlNode numbering) {
+            OfficeXmlNode last = numbering.LastChild;
+            while (last.LocalName == "extLst") last = last.PreviousSibling;
+            return last;
         }
 
         private static int AvailableNumberingId(long value) =>

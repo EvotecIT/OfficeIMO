@@ -404,26 +404,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all hyperlinks within the section.
         /// </summary>
-        public List<WordHyperLink> HyperLinks {
-            get {
-                List<WordHyperLink> list = new List<WordHyperLink>();
-                var paragraphs = Paragraphs.Where(p => p.IsHyperLink).ToList();
-                foreach (var paragraph in paragraphs) {
-                    if (paragraph.Hyperlink != null) {
-                        list.Add(paragraph.Hyperlink);
-                    }
-                }
-
-                foreach (var table in this.Tables) {
-                    foreach (var paragraph in table.Paragraphs) {
-                        if (paragraph.IsHyperLink && paragraph.Hyperlink != null) {
-                            list.Add(paragraph.Hyperlink);
-                        }
-                    }
-                }
-                return list;
-            }
-        }
+        public List<WordHyperLink> HyperLinks => GetSectionHyperlinks();
 
         /// <summary>
         /// Gets all tab characters defined in the section.

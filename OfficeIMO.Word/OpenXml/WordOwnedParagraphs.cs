@@ -146,6 +146,8 @@ internal static class WordOwnedParagraphs {
                         list.Add(WordParagraph.CreateOwned(document, tree, paragraph, bookmark: current));
                         break;
                     case "hyperlink":
+                        list.Add(WordParagraph.WrapHyperlink(document, new OfficeXmlNode(tree, paragraph), new OfficeXmlNode(tree, current)));
+                        break;
                     case "fldSimple":
                     case "sdt":
                         return false;

@@ -69,8 +69,11 @@ public partial class Word {
         Assert.Equal(360, level.IndentationHanging.ToTwips());
         Level added = level.ReadOpenXmlLevel();
         Assert.Equal(level.Node, list.Numbering.Levels[0].Node);
-        Assert.Equal("720", added.PreviousParagraphProperties!.Indentation!.Left!.Value);
-        Assert.Null(added.PreviousParagraphProperties.Indentation.Start);
+        var numberingXml = System.Xml.Linq.XElement.Parse(System.Text.Encoding.UTF8.GetString(level.Node.OuterXml()));
+        var word = numberingXml.Name.Namespace;
+        var indentation = numberingXml.Element(word + "pPr")!.Element(word + "ind")!;
+        Assert.Equal("720", (string?)indentation.Attribute(word + "left"));
+        Assert.Null(indentation.Attribute(word + "start"));
         Assert.Equal("Wingdings", added.NumberingSymbolRunProperties!.GetFirstChild<RunFonts>()!.Ascii!.Value);
         Assert.Equal("§", level.LevelText);
     }

@@ -536,7 +536,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.Contains("- Linked square", document.ToMarkdown().ToMarkdown(), StringComparison.Ordinal);
         Assert.Contains("<ul", document.ToHtml(), StringComparison.OrdinalIgnoreCase);
 
-        Numbering numbering = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering;
+        Numbering numbering = document.OpenXmlDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering;
         NumberingInstance instance = numbering.Elements<NumberingInstance>()
             .Single(candidate => candidate.NumberID?.Value == list.NumberId);
         instance.Elements<LevelOverride>().FirstOrDefault(level => level.LevelIndex?.Value == 2)?.Remove();

@@ -30,9 +30,9 @@ namespace OfficeIMO.Word {
                         if (element.IsSdk && element.SdkElement is not Run) break;
                         OfficeXmlNode visible = visibility.GetVisibleRun(element, out var visibleSourceChildren);
                         if (!visible.IsNone) {
-                            WordParagraph run = Wrap(_document, paragraph, element);
+                            WordParagraph run = hyperlink.IsNone ? Wrap(_document, paragraph, element)
+                                : WrapHyperlink(_document, paragraph, hyperlink, element);
                             if (paragraph.Tree == null) {
-                                run._hyperlink = hyperlink.SdkElement as Hyperlink;
                                 run._visibleRun = visible == element ? null : visible.SdkElement as Run;
                                 run._visibleRunSourceChildren = visibleSourceChildren?.Select(node => (OpenXmlElement)node.SdkElement!).ToArray();
                             } else if (visible != element) {
@@ -60,6 +60,7 @@ namespace OfficeIMO.Word {
                             if (paragraph.Tree is { } tree) {
                                 WordParagraph control = CreateOwned(_document, tree, paragraph.Node);
                                 control._ownedVisibleRun = content;
+                                control._ownedHyperlink = hyperlink;
                                 yield return control;
                             } else if (element.SdkElement is SdtRun control) {
                                 yield return new WordParagraph(_document, (Paragraph)paragraph.SdkElement!, control) {

@@ -26,8 +26,8 @@ namespace OfficeIMO.Tests {
             using (var document = WordDocument.Load(filePath)) {
                 var list = document.Lists[0];
                 Assert.Equal(5, list.Numbering.Levels.Count);
-                Assert.Equal("720", list.Numbering.Levels[0].ReadOpenXmlLevel().GetFirstChild<PreviousParagraphProperties>()!.Indentation!.Left!.Value);
-                Assert.Equal("360", list.Numbering.Levels[4].ReadOpenXmlLevel().GetFirstChild<PreviousParagraphProperties>()!.Indentation!.Hanging!.Value);
+                Assert.Equal(720, list.Numbering.Levels[0].IndentationLeft.ToTwips());
+                Assert.Equal(360, list.Numbering.Levels[4].IndentationHanging.ToTwips());
                 Assert.Equal("■", list.Numbering.Levels[0].LevelText);
                 Assert.Equal("■", list.Numbering.Levels[3].LevelText);
                 Assert.Equal("●", list.Numbering.Levels[4].LevelText);

@@ -242,7 +242,7 @@ namespace OfficeIMO.Word {
             foreach (OpenXmlElement element in top) {
                 element.Remove();
                 hyperlink.Append(element);
-                if (element is Run run) WordHyperLink.ApplyHyperlinkStyle(run);
+                if (element is Run run) WordHyperLink.ApplyHyperlinkStyle(OfficeXmlNode.FromSdk(run));
             }
             return new WordHyperLink(_document, _startParagraph, hyperlink);
         }

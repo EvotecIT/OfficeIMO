@@ -97,31 +97,6 @@ internal static class WordOwnedText {
         }
     }
 
-    /// <summary>Whether <see cref="Write"/> covers the run: it holds only the elements the text rules know.</summary>
-    internal static bool CanWrite(OfficeXmlTree tree, int run) {
-        for (int child = tree.FirstChildOf(run); child != OfficeXmlTree.NoNode; child = tree.NextSiblingOf(child)) {
-            if (tree.KindOf(child) != OfficeXmlTreeNodeKind.Element) continue;
-            if (tree.NamespaceOf(child) != W) return false;
-            switch (tree.LocalNameOf(child)) {
-                case "rPr":
-                case "t":
-                case "tab":
-                case "ptab":
-                case "cr":
-                case "noBreakHyphen":
-                case "softHyphen":
-                case "lastRenderedPageBreak":
-                    continue;
-                case "br":
-                    if (!TryReadBreak(tree, child, out _)) return false;
-                    continue;
-                default:
-                    return false;
-            }
-        }
-        return true;
-    }
-
     /// <summary>
     /// Replaces the text of <paramref name="run"/> as the SDK path's setter does: text, tabs and text-wrapping breaks
     /// are rewritten from <paramref name="value"/>, page and column breaks keep their positions, and every text element
@@ -165,7 +140,7 @@ internal static class WordOwnedText {
 
         void AppendPreserved(int contentIndex) {
             while (preservedIndex < preservedBreaks.Count && preservedBreaks[preservedIndex].ContentIndex == contentIndex) {
-                tree.Append(run, preservedBreaks[preservedIndex].Node);
+                AppendRunContent(tree, run, preservedBreaks[preservedIndex].Node);
                 preservedIndex++;
             }
         }
@@ -185,7 +160,7 @@ internal static class WordOwnedText {
                     AppendPreserved(emitted);
                 }
                 if (index < parts.Length - 1) {
-                    tree.Append(run, tree.CreateElement(W, "tab"));
+                    AppendRunContent(tree, run, tree.CreateElement(W, "tab"));
                     emitted++;
                     AppendPreserved(emitted);
                 }
@@ -198,13 +173,13 @@ internal static class WordOwnedText {
             bool isLast = index == segments.Count - 1;
             if (segment.Length > 0 || segments.Count == 1 || isLast) AppendTextWithTabs(segment);
             if (endsWithBreak) {
-                tree.Append(run, tree.CreateElement(W, "br"));
+                AppendRunContent(tree, run, tree.CreateElement(W, "br"));
                 emitted++;
                 AppendPreserved(emitted);
             }
         }
         while (preservedIndex < preservedBreaks.Count) {
-            tree.Append(run, preservedBreaks[preservedIndex].Node);
+            AppendRunContent(tree, run, preservedBreaks[preservedIndex].Node);
             preservedIndex++;
         }
     }
@@ -236,7 +211,12 @@ internal static class WordOwnedText {
         int element = tree.CreateElement(W, "t");
         tree.SetAttribute(element, OfficeXmlNamespaces.Xml, "space", "preserve");
         if (text.Length > 0) tree.Append(element, tree.CreateText(text));
-        tree.Append(run, element);
+        AppendRunContent(tree, run, element);
+    }
+
+    private static void AppendRunContent(OfficeXmlTree tree, int run, int element) {
+        int last = tree.LastChildOf(run);
+        tree.InsertBefore(run, element, last != OfficeXmlTree.NoNode && tree.LocalNameOf(last) == "extLst" ? last : OfficeXmlTree.NoNode);
     }
 
     private static int CountContentUnits(string text) {

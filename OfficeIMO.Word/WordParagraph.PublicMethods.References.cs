@@ -196,37 +196,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="includingParagraph">If true removes the paragraph when it becomes empty.</param>
         public void RemoveHyperLink(bool includingParagraph = false) {
-            if (_hyperlink != null) {
-                if (!string.IsNullOrEmpty(_hyperlink.Id)) {
-                    OpenXmlElement? parent = _paragraph.Parent;
-                    while (parent != null && parent is not Body and not Header and not Footer) {
-                        parent = parent.Parent;
-                    }
-
-                    OpenXmlPart? part = _document._wordprocessingDocument.MainDocumentPart;
-                    if (parent is Header header) {
-                        part = header.HeaderPart;
-                    } else if (parent is Footer footer) {
-                        part = footer.FooterPart;
-                    }
-
-                    var rel = WordHyperLink.FindHyperlinkRelationship(part, _hyperlink.Id?.Value);
-                    if (rel != null && part != null) {
-                        part.DeleteReferenceRelationship(rel);
-                    }
-                }
-
-                _hyperlink.Remove();
-                _hyperlink = null!;
-
-                if (includingParagraph) {
-                    if (this._paragraph.ChildElements.Count == 0) {
-                        this._paragraph.Remove();
-                    } else if (this._paragraph.ChildElements.Count == 1 && this._paragraph.ChildElements.OfType<ParagraphProperties>().Any()) {
-                        this._paragraph.Remove();
-                    }
-                }
-            }
+            Hyperlink?.RemoveHyperLink(includingParagraph);
+            SetInlineHyperlink(default);
         }
     }
 }

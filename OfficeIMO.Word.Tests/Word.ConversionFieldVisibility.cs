@@ -271,6 +271,7 @@ public sealed class WordConversionFieldVisibilityTests {
     [Fact]
     public void HyperlinkAroundContentControlRetainsLinkAndOnlyItsOwnText() {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         WordParagraph paragraph = document.AddParagraph("Prefix ");
         WordParagraph linked = paragraph.AddHyperLink("Original", new Uri("https://example.com/")).Paragraph;
         Hyperlink hyperlink = linked._hyperlink!;

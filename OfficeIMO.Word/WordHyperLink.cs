@@ -1,4 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -34,62 +36,75 @@ namespace OfficeIMO.Word {
     /// </summary>
     public class WordHyperLink : WordElement {
         private WordParagraph? _authoringParagraph;
+        private readonly WordDocument _document;
+        private readonly OfficeXmlNode _paragraphNode;
+        private readonly OfficeXmlNode _activeRunNode;
+
+        internal OfficeXmlNode ElementNode { get; }
+        internal Hyperlink _hyperlink => (Hyperlink)ElementNode.SdkElement!;
+        internal Run? _run => RunNode.SdkElement as Run;
+        internal RunProperties? _runProperties => PropertiesNode.SdkElement as RunProperties;
+        internal OfficeXmlNode PropertiesNode => RunNode.WChild("rPr");
 
         /// <summary>Gets the paragraph containing this hyperlink.</summary>
-        public WordParagraph Paragraph => _authoringParagraph ?? new WordParagraph(_document, _paragraph, _hyperlink);
-
-        private readonly WordDocument _document;
-        private readonly Paragraph _paragraph;
-        internal readonly Hyperlink _hyperlink;
-        private readonly Run? _activeRun;
+        public WordParagraph Paragraph => _authoringParagraph ?? WordParagraph.WrapHyperlink(_document, _paragraphNode, ElementNode);
 
         /// <summary>Gets editable formatted text runs belonging to this hyperlink.</summary>
-        public IReadOnlyList<WordParagraph> Runs => _hyperlink.Descendants<Run>()
-            .Select(run => new WordParagraph(_document, _paragraph, run)).ToArray();
+        public IReadOnlyList<WordParagraph> Runs => ElementNode.ContentDescendants(WordXml.W, "r")
+            .Select(run => WordParagraph.WrapHyperlink(_document, _paragraphNode, ElementNode, run)).ToArray();
 
-        /// <summary>
-        /// Gets or sets the URI of the hyperlink.
-        /// </summary>
-        public System.Uri? Uri {
+        /// <summary>Gets or sets the URI of the hyperlink.</summary>
+        public Uri? Uri {
             get {
-                return FindHyperlinkRelationship(ResolveRelationshipPart(), _hyperlink.Id?.Value)?.Uri;
+                string? target = ResolveStoryPart(_document, _paragraphNode)?.HyperlinkTarget(Id);
+                return System.Uri.TryCreate(target, UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : null;
             }
             set {
-                if (value != null) {
-                    var part = ResolveRelationshipPart()
-                        ?? throw new InvalidOperationException("Unable to resolve hyperlink relationship owner.");
-                    var rel = part.AddHyperlinkRelationship(value, true);
-                    _hyperlink.Id = rel.Id;
-                }
+                if (value != null) Id = AddRelationship(value);
             }
         }
 
-        /// <summary>
-        /// Specifies a location in the target of the hyperlink, in the case in which the link is an external link.
-        /// </summary>
+        /// <summary>Gets or sets the hyperlink relationship's identifier.</summary>
         public string? Id {
-            get {
-                return _hyperlink.Id;
-            }
+            get => ElementNode.Attribute(WordXml.R, "id");
             set {
-                _hyperlink.Id = value;
+                ElementNode.SetAttribute(WordXml.R, "id", value);
+                MarkChanged();
             }
         }
 
-        internal Run? _run {
-            get {
-                if (_activeRun != null && _activeRun.Ancestors<Hyperlink>().Any(owner => ReferenceEquals(owner, _hyperlink))) {
-                    return _activeRun;
-                }
+        private OfficeXmlNode RunNode => !_activeRunNode.IsNone && _activeRunNode.AncestorOrSelf(WordXml.W, "hyperlink") == ElementNode
+            ? _activeRunNode : ElementNode.ContentDescendants(WordXml.W, "r").FirstOrDefault();
 
-                return _hyperlink.Descendants<Run>().FirstOrDefault();
-            }
+        internal static WordPartView? ResolveStoryPart(WordDocument document, OfficeXmlNode paragraph) {
+            WordPartView? main = WordPackageView.For(document).Main;
+            if (main == null) return null;
+            OfficeXmlNode root = paragraph;
+            while (!root.Parent.IsNone) root = root.Parent;
+            string? relationshipType = root.NamespaceId == WordXml.W ? root.LocalName switch {
+                "hdr" => WordPackageView.HeaderRelationshipType,
+                "ftr" => WordPackageView.FooterRelationshipType,
+                "footnotes" => WordPackageView.FootnotesRelationshipType,
+                "endnotes" => WordPackageView.EndnotesRelationshipType,
+                "comments" => WordPackageView.CommentsRelationshipType,
+                _ => null
+            } : null;
+            return relationshipType == null ? main : main.Parts(relationshipType).FirstOrDefault(part => part.Root == root);
         }
 
-        internal RunProperties? _runProperties {
-            get {
-                return _run?.RunProperties;
-            }
+        private string AddRelationship(Uri uri) {
+            WordPartView owner = ResolveStoryPart(_document, _paragraphNode)
+                ?? throw new InvalidOperationException("Unable to resolve hyperlink relationship owner.");
+            return owner.AddHyperlinkRelationship(uri.OriginalString, isExternal: true);
+        }
+
+        private void MarkChanged() {
+            if (ElementNode.Tree != null) _document._ownedModel?.MarkChanged();
+        }
+
+        private void SetValue(string name, string? value) {
+            ElementNode.SetAttribute(WordXml.W, name, value);
+            MarkChanged();
         }
 
         // Relationship ids are unique within their owner, which indexes them, so a lookup doesn't
@@ -101,10 +116,6 @@ namespace OfficeIMO.Word {
             } catch (KeyNotFoundException) {
                 return null;
             }
-        }
-
-        private OpenXmlPart? ResolveRelationshipPart() {
-            return ResolveRelationshipPart(_document, _paragraph);
         }
 
         internal static OpenXmlPart? ResolveRelationshipPart(WordDocument document, OpenXmlElement paragraph) {
@@ -163,10 +174,10 @@ namespace OfficeIMO.Word {
         /// </summary>
         public bool History {
             get {
-                return _hyperlink.History?.Value ?? false;
+                return WordXml.ParseOnOff(ElementNode.WAttr("history")) ?? false;
             }
             set {
-                _hyperlink.History = value;
+                SetValue("history", value ? "true" : "false");
             }
         }
 
@@ -175,10 +186,10 @@ namespace OfficeIMO.Word {
         /// </summary>
         public string? DocLocation {
             get {
-                return _hyperlink.DocLocation;
+                return ElementNode.WAttr("docLocation");
             }
             set {
-                _hyperlink.DocLocation = value;
+                SetValue("docLocation", value);
             }
         }
 
@@ -189,10 +200,10 @@ namespace OfficeIMO.Word {
         /// </summary>
         public string? Anchor {
             get {
-                return _hyperlink.Anchor;
+                return ElementNode.WAttr("anchor");
             }
             set {
-                _hyperlink.Anchor = value;
+                SetValue("anchor", value);
             }
         }
 
@@ -201,11 +212,11 @@ namespace OfficeIMO.Word {
         /// </summary>
         public string? Tooltip {
             get {
-                return _hyperlink.Tooltip;
+                return ElementNode.WAttr("tooltip");
             }
             set {
                 // Null removes the attribute; an attribute without a value would be written as an empty tooltip.
-                _hyperlink.Tooltip = value == null ? null : new StringValue(value);
+                SetValue("tooltip", value);
             }
         }
 
@@ -214,7 +225,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordHyperlinkTargetFrame? TargetFrame {
             get {
-                string? target = _hyperlink.TargetFrame;
+                string? target = ElementNode.WAttr("tgtFrame");
                 if (!string.IsNullOrEmpty(target)) {
                     var targetFrame = (WordHyperlinkTargetFrame)Enum.Parse(typeof(WordHyperlinkTargetFrame), target, true);
                     return targetFrame;
@@ -223,7 +234,7 @@ namespace OfficeIMO.Word {
                 return null;
             }
             set {
-                _hyperlink.TargetFrame = value?.ToString();
+                SetValue("tgtFrame", value?.ToString());
             }
         }
 
@@ -241,47 +252,44 @@ namespace OfficeIMO.Word {
         /// Gets or sets the display text for the hyperlink.
         /// </summary>
         public string Text {
-            get {
-                var run = _hyperlink.ChildElements.OfType<Run>().FirstOrDefault();
-                if (run != null) {
-                    var text = run.ChildElements.OfType<Text>().FirstOrDefault();
-                    if (text != null) {
-                        return WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(text));
-                    }
-                }
-                return "";
-            }
+            get => WordParagraph.ReadVisibleText(ElementNode.WChild("r").WChild("t"));
             set {
-                var run = _hyperlink.ChildElements.OfType<Run>().FirstOrDefault();
-                if (run != null) {
-                    var text = run.ChildElements.OfType<Text>().FirstOrDefault();
-                    if (text != null) {
-                        if (value != null) {
-                            text.Text = value;
-                            text.Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve;
-                        } else {
-                            text.Remove();
-                            run.Remove();
-                        }
-                    }
+                OfficeXmlNode run = ElementNode.WChild("r");
+                OfficeXmlNode text = run.WChild("t");
+                if (text.IsNone) return;
+                if (value == null) {
+                    text.Remove();
+                    run.Remove();
+                } else {
+                    text.SetInnerText(value);
+                    text.SetAttribute(WordXml.Xml, "space", "preserve");
                 }
+                MarkChanged();
             }
         }
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="WordHyperLink"/> class.
-        /// </summary>
-        internal WordHyperLink(WordDocument document, Paragraph paragraph, Hyperlink hyperlink) {
+        /// <summary>Wraps a hyperlink from a package already held by the SDK.</summary>
+        internal WordHyperLink(WordDocument document, Paragraph paragraph, Hyperlink hyperlink, Run? activeRun = null)
+            : this(document, OfficeXmlNode.FromSdk(paragraph), OfficeXmlNode.FromSdk(hyperlink), OfficeXmlNode.FromSdk(activeRun)) { }
+
+        internal WordHyperLink(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode hyperlink, OfficeXmlNode activeRun = default) {
             _document = document;
-            _paragraph = paragraph;
-            _hyperlink = hyperlink;
+            _paragraphNode = paragraph;
+            ElementNode = hyperlink;
+            _activeRunNode = activeRun;
         }
 
-        internal WordHyperLink(WordDocument document, Paragraph paragraph, Hyperlink hyperlink, Run? activeRun) {
-            _document = document;
-            _paragraph = paragraph;
-            _hyperlink = hyperlink;
-            _activeRun = activeRun;
+        internal static IEnumerable<WordHyperLink> EnumerateParagraphLinks(WordDocument document, OfficeXmlNode paragraph) {
+            foreach (OfficeXmlNode child in WordFieldInventory.EnumerateFieldContent(paragraph)) {
+                if (!child.Is(WordXml.W, "hyperlink")) continue;
+                OfficeXmlNode parent = child.Parent;
+                while (parent != paragraph && !parent.IsNone &&
+                    (parent.Is(WordXml.W, "ins") || parent.Is(WordXml.W, "moveTo") || parent.Is(WordXml.W, "customXml") ||
+                     parent.Is(WordXml.Mc, "AlternateContent") || parent.Is(WordXml.Mc, "Choice") || parent.Is(WordXml.Mc, "Fallback"))) {
+                    parent = parent.Parent;
+                }
+                if (parent == paragraph) yield return new WordHyperLink(document, paragraph, child);
+            }
         }
 
         /// <summary>
@@ -300,234 +308,104 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="includingParagraph"></param>
         public void RemoveHyperLink(bool includingParagraph = true) {
-            if (!string.IsNullOrEmpty(_hyperlink.Id)) {
-                OpenXmlPart? part = ResolveRelationshipPart();
-                var rel = FindHyperlinkRelationship(part, _hyperlink.Id?.Value);
-                if (rel != null) {
-                    part!.DeleteReferenceRelationship(rel);
+            string? id = Id;
+            if (!string.IsNullOrEmpty(id) && ResolveStoryPart(_document, _paragraphNode) is { } part) {
+                if (part.SdkPart is OpenXmlPart sdkPart) {
+                    if (FindHyperlinkRelationship(sdkPart, id) is { } relationship) sdkPart.DeleteReferenceRelationship(relationship);
+                } else if (part.HyperlinkTarget(id) != null) {
+                    OfficeXmlTree tree = part.Package.OwnedPackage.GetRelationships(part.PartName);
+                    var root = new OfficeXmlNode(tree, tree.Root);
+                    OfficeXmlNode relationship = root.Elements(OfficeXmlNamespaces.PackageRelationships, "Relationship")
+                        .FirstOrDefault(candidate => candidate.Attribute("Id") == id);
+                    if (!relationship.IsNone) relationship.Remove();
                 }
             }
 
-            _hyperlink.Remove();
-            if (includingParagraph) {
-                if (this._paragraph.ChildElements.Count == 0) {
-                    this._paragraph.Remove();
-                } else if (this._paragraph.ChildElements.Count == 1 && this._paragraph.ChildElements.OfType<ParagraphProperties>().Any()) {
-                    this._paragraph.Remove();
-                }
-            }
+            ElementNode.Remove();
+            if (includingParagraph && !_paragraphNode.Elements().Any(child => !child.Is(WordXml.W, "pPr")))
+                _paragraphNode.Remove();
+            MarkChanged();
         }
 
-        /// <summary>
-        /// Adds a hyperlink pointing to the specified anchor within the document.
-        /// </summary>
-        public static WordHyperLink AddHyperLink(WordParagraph paragraph, string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) {
-            Hyperlink hyperlink = new Hyperlink() {
-                Anchor = anchor,
-                //DocLocation = "",
-                History = history,
-            };
+        /// <summary>Adds a hyperlink pointing to the specified anchor within the document.</summary>
+        public static WordHyperLink AddHyperLink(WordParagraph paragraph, string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) =>
+            AddLink(paragraph, new[] { CreateTextRun(paragraph.ParagraphNode, text) }, anchor, null, addStyle, tooltip, history, moveContent: true);
 
-            Run run = new Run(new Text(text) {
-                Space = SpaceProcessingModeValues.Preserve
-            });
+        /// <summary>Adds a hyperlink pointing to the specified anchor using existing runs.</summary>
+        public static WordHyperLink AddHyperLink(WordParagraph paragraph, IEnumerable<WordParagraph> runs, string anchor, bool addStyle = false, string tooltip = "", bool history = true) =>
+            AddLink(paragraph, ReadRuns(runs), anchor, null, addStyle, tooltip, history, moveContent: false);
 
-            // Styling for the hyperlink
-            if (addStyle) {
-                RunProperties runPropertiesHyperLink = new RunProperties(
-                    new RunStyle { Val = "Hyperlink", },
-                    new Color { ThemeColor = ThemeColorValues.Hyperlink, Val = "0000FF" },
-                    new Underline { Val = UnderlineValues.Single }
-                );
-                run.RunProperties = runPropertiesHyperLink;
-            }
+        /// <summary>Adds a hyperlink pointing to an external URI.</summary>
+        public static WordHyperLink AddHyperLink(WordParagraph paragraph, string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) =>
+            AddLink(paragraph, new[] { CreateTextRun(paragraph.ParagraphNode, text) }, null, uri, addStyle, tooltip, history, moveContent: true);
 
-            if (tooltip != "") {
-                hyperlink.Tooltip = tooltip;
-            }
+        /// <summary>Adds a hyperlink pointing to an external URI using existing runs.</summary>
+        public static WordHyperLink AddHyperLink(WordParagraph paragraph, IEnumerable<WordParagraph> runs, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) =>
+            AddLink(paragraph, ReadRuns(runs), null, uri, addStyle, tooltip, history, moveContent: false);
 
-            hyperlink.Append(run);
-            paragraph._paragraph.Append(hyperlink);
-            paragraph._hyperlink = hyperlink;
-            return new WordHyperLink(paragraph._document, paragraph._paragraph, hyperlink) { _authoringParagraph = paragraph };
-        }
+        internal static WordParagraph AddHyperLinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, string anchor,
+            bool addStyle = false, string tooltip = "", bool history = true, bool moveContent = false) =>
+            AddLink(paragraph, inlineContent, anchor, null, addStyle, tooltip, history, moveContent).Paragraph;
 
-        /// <summary>
-        /// Adds a hyperlink pointing to the specified anchor within the document using existing runs.
-        /// </summary>
-        public static WordHyperLink AddHyperLink(WordParagraph paragraph, IEnumerable<WordParagraph> runs, string anchor, bool addStyle = false, string tooltip = "", bool history = true) {
-            ArgumentNullException.ThrowIfNull(paragraph);
+        internal static WordParagraph AddHyperLinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, Uri uri,
+            bool addStyle = false, string tooltip = "", bool history = true, bool moveContent = false) =>
+            AddLink(paragraph, inlineContent, null, uri, addStyle, tooltip, history, moveContent).Paragraph;
+
+        private static IEnumerable<OfficeXmlNode> ReadRuns(IEnumerable<WordParagraph> runs) {
             ArgumentNullException.ThrowIfNull(runs);
-
-            Hyperlink hyperlink = new Hyperlink() {
-                Anchor = anchor,
-                History = history,
-            };
-
-            if (!string.IsNullOrEmpty(tooltip)) {
-                hyperlink.Tooltip = tooltip;
-            }
-
-            foreach (var runParagraph in runs) {
-                var run = runParagraph?._run;
-                if (run == null) {
-                    continue;
-                }
-                var cloned = (Run)run.CloneNode(true);
-                if (addStyle) {
-                    ApplyHyperlinkStyle(cloned);
-                }
-                hyperlink.Append(cloned);
-            }
-
-            paragraph._paragraph.Append(hyperlink);
-            paragraph._hyperlink = hyperlink;
-            return new WordHyperLink(paragraph._document, paragraph._paragraph, hyperlink) { _authoringParagraph = paragraph };
+            return runs.Select(run => run?.InlineRunNode ?? default).Where(run => !run.IsNone);
         }
 
-        internal static WordParagraph AddHyperLinkContent(WordParagraph paragraph, IEnumerable<OpenXmlElement> inlineContent, string anchor, bool addStyle = false, string tooltip = "", bool history = true, bool moveContent = false) {
+        private static WordHyperLink AddLink(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, string? anchor,
+            Uri? uri, bool addStyle, string tooltip, bool history, bool moveContent) {
             ArgumentNullException.ThrowIfNull(paragraph);
             ArgumentNullException.ThrowIfNull(inlineContent);
+            OfficeXmlNode parent = paragraph.ParagraphNode;
+            OfficeXmlNode link = parent.CreateElement(WordXml.W, "hyperlink");
+            link.SetAttribute(WordXml.W, "anchor", anchor);
+            if (uri != null) {
+                WordPartView owner = ResolveStoryPart(paragraph._document, parent)
+                    ?? throw new InvalidOperationException("Unable to resolve hyperlink relationship owner.");
+                link.SetAttribute(WordXml.R, "id", owner.AddHyperlinkRelationship(uri.OriginalString, isExternal: true));
+            }
+            link.SetAttribute(WordXml.W, "history", history ? "true" : "false");
+            if (!string.IsNullOrEmpty(tooltip)) link.SetAttribute(WordXml.W, "tooltip", tooltip);
 
-            var hyperlink = new Hyperlink {
-                Anchor = anchor,
-                History = history
-            };
-            if (!string.IsNullOrEmpty(tooltip)) {
-                hyperlink.Tooltip = tooltip;
+            foreach (OfficeXmlNode element in inlineContent) {
+                if (element.Is(WordXml.W, "pPr")) continue;
+                OfficeXmlNode content = moveContent ? element : element.Clone();
+                if (moveContent && !element.Parent.IsNone) element.Remove();
+                content = WordParagraph.InsertBeforeTerminalExtension(link, content);
+                if (!addStyle) continue;
+                if (content.Is(WordXml.W, "r")) ApplyHyperlinkStyle(content);
+                foreach (OfficeXmlNode run in content.ContentDescendants(WordXml.W, "r")) ApplyHyperlinkStyle(run);
             }
 
-            AppendInlineContent(hyperlink, inlineContent, addStyle, moveContent);
-            paragraph._paragraph.Append(hyperlink);
-            paragraph._hyperlink = hyperlink;
-            return paragraph;
+            paragraph.MarkInlineEdit(parent);
+            link = WordParagraph.InsertBeforeTerminalExtension(parent, link);
+            paragraph.SetInlineHyperlink(link);
+            return new WordHyperLink(paragraph._document, parent, link) { _authoringParagraph = paragraph };
         }
 
-        /// <summary>
-        /// Adds a hyperlink pointing to an external URI.
-        /// </summary>
-        public static WordHyperLink AddHyperLink(WordParagraph paragraph, string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) {
-            // Create a hyperlink relationship. Pass the relationship id to the hyperlink below.
-
-            OpenXmlPart relationshipOwner = ResolveRelationshipPart(paragraph._document, paragraph._paragraph)
-                ?? throw new InvalidOperationException("Unable to resolve hyperlink relationship owner.");
-            HyperlinkRelationship rel = relationshipOwner.AddHyperlinkRelationship(uri, true);
-
-            Hyperlink hyperlink = new Hyperlink() {
-                Id = rel.Id,
-                //DocLocation = "",
-                History = history,
-            };
-
-            Run run = new Run(new Text(text) {
-                Space = SpaceProcessingModeValues.Preserve
-            });
-
-            // Styling for the hyperlink
-            if (addStyle) {
-                RunProperties runPropertiesHyperLink = new RunProperties(
-                    new RunStyle { Val = "Hyperlink", },
-                    new Color { ThemeColor = ThemeColorValues.Hyperlink, Val = "0000FF" },
-                    new Underline { Val = UnderlineValues.Single }
-                );
-                run.RunProperties = runPropertiesHyperLink;
-            }
-
-            if (tooltip != "") {
-                hyperlink.Tooltip = tooltip;
-            }
-
-            hyperlink.Append(run);
-            paragraph._paragraph.Append(hyperlink);
-            paragraph._hyperlink = hyperlink;
-            return new WordHyperLink(paragraph._document, paragraph._paragraph, hyperlink) { _authoringParagraph = paragraph };
+        private static OfficeXmlNode CreateTextRun(OfficeXmlNode owner, string text) {
+            OfficeXmlNode run = owner.CreateElement(WordXml.W, "r");
+            OfficeXmlNode value = run.Append(run.CreateElement(WordXml.W, "t"));
+            value.SetInnerText(text);
+            value.SetAttribute(WordXml.Xml, "space", "preserve");
+            return run;
         }
 
-        /// <summary>
-        /// Adds a hyperlink pointing to an external URI using existing runs.
-        /// </summary>
-        public static WordHyperLink AddHyperLink(WordParagraph paragraph, IEnumerable<WordParagraph> runs, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) {
-            ArgumentNullException.ThrowIfNull(paragraph);
-            ArgumentNullException.ThrowIfNull(runs);
-
-            OpenXmlPart relationshipOwner = ResolveRelationshipPart(paragraph._document, paragraph._paragraph)
-                ?? throw new InvalidOperationException("Unable to resolve hyperlink relationship owner.");
-            HyperlinkRelationship rel = relationshipOwner.AddHyperlinkRelationship(uri, true);
-
-            Hyperlink hyperlink = new Hyperlink() {
-                Id = rel.Id,
-                History = history,
-            };
-
-            if (!string.IsNullOrEmpty(tooltip)) {
-                hyperlink.Tooltip = tooltip;
+        internal static void ApplyHyperlinkStyle(OfficeXmlNode run) {
+            OfficeXmlNode properties = run.GetOrPrependChild(WordXml.W, "rPr");
+            if (properties.WChild("rStyle").IsNone)
+                properties.AddOrdered(WordXml.W, "rStyle", WRPrView.Order).SetAttribute(WordXml.W, "val", "Hyperlink");
+            if (properties.WChild("color").IsNone) {
+                OfficeXmlNode color = properties.AddOrdered(WordXml.W, "color", WRPrView.Order);
+                color.SetAttribute(WordXml.W, "themeColor", "hyperlink");
+                color.SetAttribute(WordXml.W, "val", "0000FF");
             }
-
-            foreach (var runParagraph in runs) {
-                var run = runParagraph?._run;
-                if (run == null) {
-                    continue;
-                }
-                var cloned = (Run)run.CloneNode(true);
-                if (addStyle) {
-                    ApplyHyperlinkStyle(cloned);
-                }
-                hyperlink.Append(cloned);
-            }
-
-            paragraph._paragraph.Append(hyperlink);
-            paragraph._hyperlink = hyperlink;
-            return new WordHyperLink(paragraph._document, paragraph._paragraph, hyperlink) { _authoringParagraph = paragraph };
-        }
-
-        internal static WordParagraph AddHyperLinkContent(WordParagraph paragraph, IEnumerable<OpenXmlElement> inlineContent, Uri uri, bool addStyle = false, string tooltip = "", bool history = true, bool moveContent = false) {
-            ArgumentNullException.ThrowIfNull(paragraph);
-            ArgumentNullException.ThrowIfNull(inlineContent);
-
-            OpenXmlPart relationshipOwner = ResolveRelationshipPart(paragraph._document, paragraph._paragraph)
-                ?? throw new InvalidOperationException("Unable to resolve hyperlink relationship owner.");
-            HyperlinkRelationship relationship = relationshipOwner.AddHyperlinkRelationship(uri, true);
-            var hyperlink = new Hyperlink {
-                Id = relationship.Id,
-                History = history
-            };
-            if (!string.IsNullOrEmpty(tooltip)) {
-                hyperlink.Tooltip = tooltip;
-            }
-
-            AppendInlineContent(hyperlink, inlineContent, addStyle, moveContent);
-            paragraph._paragraph.Append(hyperlink);
-            paragraph._hyperlink = hyperlink;
-            return paragraph;
-        }
-
-        private static void AppendInlineContent(Hyperlink hyperlink, IEnumerable<OpenXmlElement> inlineContent, bool addStyle, bool moveContent) {
-            foreach (OpenXmlElement element in inlineContent) {
-                if (element is ParagraphProperties) {
-                    continue;
-                }
-
-                // Moving same-story content preserves existing drawing handles and
-                // their ownership. Other consumers retain independent cloned content.
-                OpenXmlElement cloned = moveContent ? element : element.CloneNode(true);
-                if (moveContent) cloned.Remove();
-                if (addStyle) {
-                    if (cloned is Run run) {
-                        ApplyHyperlinkStyle(run);
-                    }
-                    foreach (Run descendantRun in cloned.Descendants<Run>()) {
-                        ApplyHyperlinkStyle(descendantRun);
-                    }
-                }
-                hyperlink.Append(cloned);
-            }
-        }
-
-        internal static void ApplyHyperlinkStyle(Run run) {
-            run.RunProperties ??= new RunProperties();
-            run.RunProperties.RunStyle ??= new RunStyle { Val = "Hyperlink" };
-            run.RunProperties.Color ??= new Color { ThemeColor = ThemeColorValues.Hyperlink, Val = "0000FF" };
-            run.RunProperties.Underline ??= new Underline { Val = UnderlineValues.Single };
+            if (properties.WChild("u").IsNone)
+                properties.AddOrdered(WordXml.W, "u", WRPrView.Order).SetAttribute(WordXml.W, "val", "single");
         }
 
         /// <summary>
@@ -550,33 +428,8 @@ namespace OfficeIMO.Word {
         /// <param name="newText">Text for the new hyperlink.</param>
         /// <param name="newUri">Destination of the new hyperlink.</param>
         /// <returns>The inserted hyperlink.</returns>
-        public WordHyperLink InsertFormattedHyperlinkAfter(string newText, Uri newUri) {
-            ArgumentNullException.ThrowIfNull(newText);
-            ArgumentNullException.ThrowIfNull(newUri);
-
-            OpenXmlPart relationshipOwner = ResolveRelationshipPart()
-                ?? throw new InvalidOperationException("Unable to resolve hyperlink relationship owner.");
-            HyperlinkRelationship rel = relationshipOwner.AddHyperlinkRelationship(newUri, true);
-
-            Hyperlink hyperlink = new Hyperlink() {
-                Id = rel.Id,
-                History = _hyperlink.History
-            };
-
-            Run run = new Run(new Text(newText) {
-                Space = SpaceProcessingModeValues.Preserve
-            });
-
-            if (_runProperties != null) {
-                run.RunProperties = (RunProperties)_runProperties.CloneNode(true);
-            }
-
-            hyperlink.Append(run);
-
-            _hyperlink.InsertAfterSelf(hyperlink);
-
-            return new WordHyperLink(_document, _paragraph, hyperlink);
-        }
+        public WordHyperLink InsertFormattedHyperlinkAfter(string newText, Uri newUri) =>
+            InsertFormattedHyperlink(newText, newUri, before: false);
 
         /// <summary>
         /// Inserts a hyperlink before this hyperlink and copies this link's formatting.
@@ -584,32 +437,20 @@ namespace OfficeIMO.Word {
         /// <param name="newText">Text for the new hyperlink.</param>
         /// <param name="newUri">Destination of the new hyperlink.</param>
         /// <returns>The inserted hyperlink.</returns>
-        public WordHyperLink InsertFormattedHyperlinkBefore(string newText, Uri newUri) {
-            ArgumentNullException.ThrowIfNull(newText);
-            ArgumentNullException.ThrowIfNull(newUri);
+        public WordHyperLink InsertFormattedHyperlinkBefore(string newText, Uri newUri) =>
+            InsertFormattedHyperlink(newText, newUri, before: true);
 
-            OpenXmlPart relationshipOwner = ResolveRelationshipPart()
-                ?? throw new InvalidOperationException("Unable to resolve hyperlink relationship owner.");
-            HyperlinkRelationship rel = relationshipOwner.AddHyperlinkRelationship(newUri, true);
-
-            Hyperlink hyperlink = new Hyperlink() {
-                Id = rel.Id,
-                History = _hyperlink.History
-            };
-
-            Run run = new Run(new Text(newText) {
-                Space = SpaceProcessingModeValues.Preserve
-            });
-
-            if (_runProperties != null) {
-                run.RunProperties = (RunProperties)_runProperties.CloneNode(true);
-            }
-
-            hyperlink.Append(run);
-
-            _hyperlink.InsertBeforeSelf(hyperlink);
-
-            return new WordHyperLink(_document, _paragraph, hyperlink);
+        private WordHyperLink InsertFormattedHyperlink(string text, Uri uri, bool before) {
+            ArgumentNullException.ThrowIfNull(text);
+            ArgumentNullException.ThrowIfNull(uri);
+            OfficeXmlNode link = ElementNode.CreateElement(WordXml.W, "hyperlink");
+            link.SetAttribute(WordXml.R, "id", AddRelationship(uri));
+            link.SetAttribute(WordXml.W, "history", ElementNode.WAttr("history"));
+            OfficeXmlNode run = link.Append(CreateTextRun(link, text));
+            if (!PropertiesNode.IsNone) run.InsertBefore(PropertiesNode.Clone(), run.FirstChild);
+            link = ElementNode.Parent.InsertBefore(link, before ? ElementNode : ElementNode.NextSibling);
+            MarkChanged();
+            return new WordHyperLink(_document, _paragraphNode, link);
         }
 
         /// <summary>
@@ -620,10 +461,9 @@ namespace OfficeIMO.Word {
         public static WordHyperLink DuplicateHyperlink(WordHyperLink reference) {
             ArgumentNullException.ThrowIfNull(reference);
 
-            Hyperlink duplicate = (Hyperlink)reference._hyperlink.CloneNode(true);
-            reference._hyperlink.InsertAfterSelf(duplicate);
-
-            return new WordHyperLink(reference._document, reference._paragraph, duplicate);
+            OfficeXmlNode duplicate = reference.ElementNode.InsertAfterSelf(reference.ElementNode.Clone());
+            reference.MarkChanged();
+            return new WordHyperLink(reference._document, reference._paragraphNode, duplicate);
         }
 
         /// <summary>
@@ -633,17 +473,11 @@ namespace OfficeIMO.Word {
         public void CopyFormattingFrom(WordHyperLink reference) {
             ArgumentNullException.ThrowIfNull(reference);
 
-            Run run = _run ?? new Run();
-            if (_run == null) {
-                _hyperlink.Append(run);
-            }
-
-            _runProperties?.Remove();
-
-            if (reference._runProperties != null) {
-                RunProperties clone = (RunProperties)reference._runProperties.CloneNode(true);
-                run.PrependChild(clone);
-            }
+            OfficeXmlNode run = RunNode;
+            if (run.IsNone) run = WordParagraph.InsertBeforeTerminalExtension(ElementNode, ElementNode.CreateElement(WordXml.W, "r"));
+            run.RemoveChildren(WordXml.W, "rPr");
+            if (!reference.PropertiesNode.IsNone) run.InsertBefore(reference.PropertiesNode.Clone(), run.FirstChild);
+            MarkChanged();
         }
     }
 }

@@ -59,8 +59,9 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the hyperlink contained in this paragraph, if present.
         /// </summary>
-        public WordHyperLink? Hyperlink =>
-            _hyperlink is not null ? new WordHyperLink(_document, _paragraph, _hyperlink, _run) : null;
+        public WordHyperLink? Hyperlink => OwnedModel != null
+            ? _ownedHyperlink.IsNone ? null : new WordHyperLink(_document, ParagraphNode, _ownedHyperlink, InlineRunNode)
+            : _hyperlink is not null ? new WordHyperLink(_document, _paragraph, _hyperlink, _run) : null;
 
         /// <summary>
         /// Gets the footnote associated with this paragraph, if any.

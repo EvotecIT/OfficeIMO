@@ -19,7 +19,7 @@ namespace OfficeIMO.Word {
         /// <summary>The properties of the paragraph's own run, never a hyperlink's or a content control's.</summary>
         private OfficeXmlNode OwnRunPropertiesNode {
             get {
-                if (OwnedModel != null) return RunPropertiesNode;
+                if (OwnedModel != null) return InlineRunNode.WChild("rPr");
                 return OfficeXmlNode.FromSdk(SdkOwnRunPropertiesElement);
             }
         }
@@ -50,7 +50,7 @@ namespace OfficeIMO.Word {
         private OfficeXmlNode RunPropertiesNode {
             get {
                 if (OwnedModel != null) {
-                    return _ownedRunNode == NoNode ? default : new OfficeXmlNode(_ownedTree!, _ownedRunNode).Child(W, "rPr");
+                    return OwnedFormattingRun().WChild("rPr");
                 }
                 return OfficeXmlNode.FromSdk(SdkScopedRunPropertiesElement);
             }
@@ -59,7 +59,7 @@ namespace OfficeIMO.Word {
         /// <summary>The run properties of the hyperlink's run, or of the paragraph's own run, ignoring a content control.</summary>
         private OfficeXmlNode RunPropertiesIgnoringContentControl {
             get {
-                if (OwnedModel != null) return RunPropertiesNode;
+                if (OwnedModel != null) return OwnedFormattingRun(ignoreContentControl: true).WChild("rPr");
                 return OfficeXmlNode.FromSdk(SdkRunPropertiesIgnoringContentControlElement);
             }
         }
@@ -74,7 +74,15 @@ namespace OfficeIMO.Word {
             if (model == null) return OfficeXmlNode.FromSdk(SdkEditRunPropertiesElement(hyperlinkInContentControl));
             OfficeXmlTree tree = _ownedTree!;
             WordOwnedEdits.PrepareBodyEdit(model);
-            int run = EnsureOwnedRun(tree);
+            OfficeXmlNode target = OwnedFormattingRun(hyperlinkInContentControl);
+            if (target.IsNone) {
+                OfficeXmlNode control = OwnedControlContent;
+                if (!control.IsNone && (!hyperlinkInContentControl || _ownedHyperlink.IsNone))
+                    target = InsertBeforeTerminalExtension(control, control.CreateElement(W, "r"));
+                else if (!_ownedHyperlink.IsNone)
+                    target = GetOrAddHyperlinkRun();
+            }
+            int run = target.IsNone ? EnsureOwnedRun(tree) : target.Node;
             int properties = tree.FindChild(run, W, "rPr");
             if (properties == NoNode) {
                 properties = tree.CreateElement(W, "rPr");
@@ -84,7 +92,7 @@ namespace OfficeIMO.Word {
             return new OfficeXmlNode(tree, properties);
         }
 
-        private OfficeXmlNode InlineRunNode => OwnedModel != null
+        internal OfficeXmlNode InlineRunNode => OwnedModel != null
             ? new OfficeXmlNode(_ownedTree!, _ownedRunNode) : CurrentInlineRunNode;
 
         /// <summary>Ensures the paragraph has a run where the current wrapper expects one.</summary>

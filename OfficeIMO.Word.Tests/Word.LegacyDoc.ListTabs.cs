@@ -26,7 +26,8 @@ public partial class Word {
         });
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         AssertListNumberTab(restored, 3000);
-        TabStop tab = restored.Lists.Single().Numbering.Levels[0].ReadOpenXmlLevel()
+        _ = restored.OpenXmlDocument;
+        TabStop tab = restored.Lists.Single().Numbering.Levels[0].OpenXmlLevel()
             .PreviousParagraphProperties!.Tabs!.Elements<TabStop>().Single();
         tab.Position = 2200;
         using WordDocument edited = WordDocument.Load(new MemoryStream(restored.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));

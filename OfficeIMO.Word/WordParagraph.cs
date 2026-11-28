@@ -63,6 +63,51 @@ namespace OfficeIMO.Word {
                     ? new WordParagraph(document, (Paragraph)paragraph.SdkElement!)
                     : new WordParagraph(document, (Paragraph)paragraph.SdkElement!, (Run)run.SdkElement!);
 
+        private OfficeXmlNode _ownedHyperlink;
+
+        internal OfficeXmlNode InlineHyperlinkNode => OwnedModel != null ? _ownedHyperlink : OfficeXmlNode.FromSdk(_hyperlink);
+
+        private OfficeXmlNode OwnedHyperlinkRun {
+            get {
+                if (_ownedHyperlink.IsNone) return default;
+                var current = new OfficeXmlNode(_ownedTree!, _ownedRunNode);
+                return !current.IsNone && current.AncestorOrSelf(W, "hyperlink") == _ownedHyperlink
+                    ? current : _ownedHyperlink.ContentDescendants(W, "r").FirstOrDefault();
+            }
+        }
+
+        private OfficeXmlNode OwnedControlContent => _ownedVisibleRun.Is(W, "sdtContent") ? _ownedVisibleRun : default;
+
+        private OfficeXmlNode OwnedFormattingRun(bool hyperlinkInContentControl = false, bool ignoreContentControl = false) {
+            OfficeXmlNode control = OwnedControlContent;
+            bool useControl = !ignoreContentControl && !control.IsNone && (!hyperlinkInContentControl || _ownedHyperlink.IsNone);
+            if (useControl) return control.ContentDescendants(W, "r").FirstOrDefault();
+            return !_ownedHyperlink.IsNone ? OwnedHyperlinkRun : new OfficeXmlNode(_ownedTree!, _ownedRunNode);
+        }
+
+        private OfficeXmlNode GetOrAddHyperlinkRun() {
+            OfficeXmlNode existing = OwnedHyperlinkRun;
+            return existing.IsNone ? InsertBeforeTerminalExtension(_ownedHyperlink, _ownedHyperlink.CreateElement(W, "r")) : existing;
+        }
+
+        internal void SetInlineHyperlink(OfficeXmlNode hyperlink) {
+            if (OwnedModel != null) _ownedHyperlink = hyperlink;
+            else _hyperlink = hyperlink.SdkElement as Hyperlink;
+        }
+
+        internal static WordParagraph WrapHyperlink(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode hyperlink,
+            OfficeXmlNode run = default) {
+            if (paragraph.Tree != null) {
+                WordParagraph view = Wrap(document, paragraph, run);
+                view._ownedHyperlink = hyperlink;
+                return view;
+            }
+            if (run.IsNone) return new WordParagraph(document, (Paragraph)paragraph.SdkElement!, (Hyperlink)hyperlink.SdkElement!);
+            WordParagraph result = Wrap(document, paragraph, run);
+            result._hyperlink = (Hyperlink)hyperlink.SdkElement!;
+            return result;
+        }
+
         private WordEquation WrapInlineEquation(OfficeXmlNode paragraph, OfficeXmlNode equation) {
             if (paragraph.Tree is { } tree) {
                 WordParagraph view = CreateOwnedEquation(_document, tree, paragraph.Node, equation.Node);

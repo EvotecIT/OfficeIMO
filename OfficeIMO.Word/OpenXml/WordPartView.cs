@@ -317,13 +317,16 @@ internal sealed class WordPartView {
         }
     }
 
-    // Writes go to the SDK package only: the redline output is always an SDK document.
+    // Image and generic external-relationship writes are currently used by the SDK-backed redline output.
 
     internal string AddImagePart(string contentType, Stream content) => Added(WordPackageView.SdkAddImagePart(RequireSdkPart(), contentType, content));
 
     internal string AddExternalRelationship(string type, string uri) => Added(WordPackageView.SdkAddExternalRelationship(RequireSdkPart(), type, uri));
 
-    internal string AddHyperlinkRelationship(string uri, bool isExternal) => Added(WordPackageView.SdkAddHyperlinkRelationship(RequireSdkPart(), uri, isExternal));
+    internal string AddHyperlinkRelationship(string uri, bool isExternal) => Added(SdkPart == null
+        ? Package.OwnedPackage.AddRelationship(PartName, WordPackageView.HyperlinkRelationshipType, uri, isExternal,
+            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16))
+        : WordPackageView.SdkAddHyperlinkRelationship(SdkPart, uri, isExternal));
 
     // The relationships read so far no longer list everything the part holds.
     private string Added(string id) {

@@ -137,13 +137,13 @@ internal static class WordConverterNodes {
         Wrap(paragraph._paragraphProperties);
 
     /// <summary>The run this paragraph object stands for, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode RunNode(this WordParagraph paragraph) => Wrap(paragraph._run);
+    internal static OfficeXmlNode RunNode(this WordParagraph paragraph) => paragraph.InlineRunNode;
 
     /// <summary>The run properties this paragraph object reads, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode RunPropertiesNode(this WordParagraph paragraph) => Wrap(paragraph._runProperties);
 
     /// <summary>The hyperlink this paragraph object stands in, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode HyperlinkNode(this WordParagraph paragraph) => Wrap(paragraph._hyperlink);
+    internal static OfficeXmlNode HyperlinkNode(this WordParagraph paragraph) => paragraph.InlineHyperlinkNode;
 
     /// <summary>The table's <c>w:tbl</c>.</summary>
     internal static OfficeXmlNode Node(this WordTable table) => Wrap(table._table);
@@ -237,7 +237,7 @@ internal static class WordConverterNodes {
     internal static OfficeXmlNode SdtRunNode(this WordParagraph paragraph) => Wrap(paragraph._stdRun);
 
     /// <summary>The run properties the hyperlink's run carries, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode RunPropertiesNode(this WordHyperLink hyperlink) => Wrap(hyperlink._runProperties);
+    internal static OfficeXmlNode RunPropertiesNode(this WordHyperLink hyperlink) => hyperlink.PropertiesNode;
 
     /// <summary>The style's <c>w:style</c> element, parsed when first asked for.</summary>
     internal static OfficeXmlNode ElementNode(this WordStyleDefinitionsReader.StyleDefinition style) => Wrap(style.Element);
@@ -895,7 +895,7 @@ internal static class WordConverterNodes {
         Wrap(WordEquation.GetDirectParagraphChild((W.Paragraph)paragraph.SdkElement!, element.SdkElement as OpenXmlElement));
 
     /// <summary>The hyperlink's <c>w:hyperlink</c>.</summary>
-    internal static OfficeXmlNode Node(this WordHyperLink hyperlink) => Wrap(hyperlink._hyperlink);
+    internal static OfficeXmlNode Node(this WordHyperLink hyperlink) => hyperlink.ElementNode;
 
     // ---- Word.Html (build) ---
 
@@ -958,13 +958,13 @@ internal static class WordConverterNodes {
     /// <summary>Adds an internal hyperlink to <paramref name="anchor"/> holding <paramref name="inlineContent"/>.</summary>
     internal static WordParagraph AddHyperLinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, string anchor,
         bool addStyle = false, string tooltip = "", bool history = true, bool moveContent = false) =>
-        WordHyperLink.AddHyperLinkContent(paragraph, inlineContent.Select(node => (OpenXmlElement)node.SdkElement!), anchor,
+        WordHyperLink.AddHyperLinkContent(paragraph, inlineContent, anchor,
             addStyle, tooltip, history, moveContent);
 
     /// <summary>Adds an external hyperlink to <paramref name="uri"/> holding <paramref name="inlineContent"/>.</summary>
     internal static WordParagraph AddHyperLinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, Uri uri,
         bool addStyle = false, string tooltip = "", bool history = true, bool moveContent = false) =>
-        WordHyperLink.AddHyperLinkContent(paragraph, inlineContent.Select(node => (OpenXmlElement)node.SdkElement!), uri,
+        WordHyperLink.AddHyperLinkContent(paragraph, inlineContent, uri,
             addStyle, tooltip, history, moveContent);
 
     /// <summary>The story root (document, header, footer, notes or comments) that holds the paragraph.</summary>

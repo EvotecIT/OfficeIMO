@@ -957,6 +957,33 @@ namespace OfficeIMO.Word {
             element.Descendants<LastRenderedPageBreak>().Any() ||
             element.Descendants<Break>().Any(IsHardPaginationBreak);
 
+        private List<WordHyperLink> GetSectionHyperlinks() {
+            int ordinal = GetSectionOrdinal();
+            int lastSection = GetSectionCount() - 1;
+            int section = 0;
+            var links = new List<WordHyperLink>();
+            var tables = new List<OfficeXmlNode>();
+            OfficeXmlNode body = WordPackageView.For(_document).Main?.RootNamed(WordXml.W, "document").WChild("body") ?? default;
+            foreach (OfficeXmlNode child in body.Elements()) {
+                if (section == ordinal) {
+                    if (child.Is(WordXml.W, "p")) links.AddRange(WordHyperLink.EnumerateParagraphLinks(_document, child));
+                    else if (child.Is(WordXml.W, "tbl")) tables.Add(child);
+                }
+                if (section < lastSection && child.Is(WordXml.W, "p") && !child.WChild("pPr").WChild("sectPr").IsNone) {
+                    if (section == ordinal) break;
+                    section++;
+                }
+            }
+            foreach (OfficeXmlNode table in tables) {
+                foreach (OfficeXmlNode cell in WordFieldInventory.EnumerateFieldContent(table)) {
+                    if (!cell.Is(WordXml.W, "tc") || cell.AncestorOrSelf(WordXml.W, "tbl") != table) continue;
+                    foreach (OfficeXmlNode paragraph in cell.WElements("p"))
+                        links.AddRange(WordHyperLink.EnumerateParagraphLinks(_document, paragraph));
+                }
+            }
+            return links;
+        }
+
         private int GetSectionOrdinal() {
             int sectionIndex = _document.Sections.IndexOf(this);
             if (sectionIndex < 0) {
@@ -1111,19 +1138,16 @@ namespace OfficeIMO.Word {
         /// <param name="document"></param>
         /// <returns></returns>
         internal static List<WordList> GetAllDocumentsLists(WordDocument document) {
-            var numbering = document._wordprocessingDocument.MainDocumentPart?.NumberingDefinitionsPart?.Numbering;
-            if (numbering == null) {
-                return new List<WordList>(0);
-            }
+            OfficeXmlNode numbering = document.GetNumberingNode(create: false);
+            int[] numberIds = numbering.WElements("num").Select(instance => instance.WInt32("numId")!.Value).ToArray();
 
             // Each list owns the wrappers of its items. Resolving every paragraph's list membership once
             // replaces one full paragraph walk per numbering instance; an id that repeats takes the walk again so
             // its list still gets wrappers of its own, as before.
             Dictionary<int, List<WordParagraph>>? itemsByNumberId = null;
             var used = new HashSet<int>();
-            var lists = new List<WordList>();
-            foreach (NumberingInstance element in numbering.ChildElements.OfType<NumberingInstance>()) {
-                int numberId = element.NumberID!.Value;
+            var lists = new List<WordList>(numberIds.Length);
+            foreach (int numberId in numberIds) {
                 if (!used.Add(numberId)) {
                     lists.Add(new WordList(document, numberId));
                     continue;

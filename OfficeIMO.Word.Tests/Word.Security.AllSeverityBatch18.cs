@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -41,20 +42,18 @@ public class WordAllSeverityBatch18SecurityTests {
         WordParagraph hyperlinkParagraph = Assert.Single(
             document.Paragraphs,
             candidate => candidate.IsHyperLink);
-        int directRunCount = paragraph._paragraph.Elements<Run>().Count();
+        int directRunCount = paragraph.ParagraphNode.WElements("r").Count();
 
         hyperlinkParagraph.VerticalTextAlignment = WordVerticalTextPosition.Superscript;
 
         Assert.Equal(WordVerticalTextPosition.Superscript, hyperlinkParagraph.VerticalTextAlignment);
-        Assert.Equal(
-            VerticalPositionValues.Superscript,
-            hyperlinkParagraph.Hyperlink!._runProperties.VerticalTextAlignment?.Val?.Value);
-        Assert.Equal(directRunCount, paragraph._paragraph.Elements<Run>().Count());
+        Assert.Equal("superscript", hyperlinkParagraph.Hyperlink!.PropertiesNode.WChild("vertAlign").WVal());
+        Assert.Equal(directRunCount, paragraph.ParagraphNode.WElements("r").Count());
 
         hyperlinkParagraph.VerticalTextAlignment = null;
 
         Assert.Null(hyperlinkParagraph.VerticalTextAlignment);
-        Assert.Null(hyperlinkParagraph.Hyperlink!._runProperties.VerticalTextAlignment);
+        Assert.True(hyperlinkParagraph.Hyperlink!.PropertiesNode.WChild("vertAlign").IsNone);
     }
 
     [Fact]
