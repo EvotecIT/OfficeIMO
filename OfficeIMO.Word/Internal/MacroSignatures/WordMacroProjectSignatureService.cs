@@ -1,6 +1,6 @@
 using System.Security.Cryptography.X509Certificates;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Security;
 
 namespace OfficeIMO.Word {
@@ -513,15 +513,9 @@ namespace OfficeIMO.Word {
         }
 
         private static void RemovePackageSignatures(string filePath) {
-            using WordprocessingDocument document = WordprocessingDocument.Open(filePath, true);
-            DigitalSignatureOriginPart? origin = document.DigitalSignatureOriginPart;
-            if (origin != null) {
-                document.DeletePart(origin);
-            }
-            if (document.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null) {
-                document.ExtendedFilePropertiesPart.Properties.DigitalSignature = null;
-                document.ExtendedFilePropertiesPart.Properties.Save();
-            }
+            using var source = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: true);
+            if (WordPackageSignatureMarkup.Remove(package)) OfficeFileCommit.WriteAtomically(filePath, package.Save);
         }
 
         private static WordSignatureInfo InspectPackageSignatures(string filePath) {

@@ -101,7 +101,7 @@ public partial class WordTable {
 
     private static void ContinueVerticalMerges(OfficeXmlNode row, OfficeXmlNode next) {
         OfficeXmlNode[] cells = WordTableXml.Cells(row).ToArray();
-        for (int column = 0; column < cells.Length;) {
+        for (int column = Math.Max(0, WordTableXml.GridBefore(next)); column < cells.Length;) {
             if (WordTableXml.CellAtColumn(next, column) is not { } covering) break;
             OfficeXmlNode below = covering.Cell;
             int span = WordTableXml.GridSpan(below), covered = covering.Column + span - column;

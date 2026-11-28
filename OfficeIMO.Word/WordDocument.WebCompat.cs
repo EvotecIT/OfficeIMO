@@ -6,10 +6,10 @@ namespace OfficeIMO.Word;
 
 public partial class WordDocument {
     /// <summary>Normalizes table grid widths in the document body, headers, and footers for online viewers.</summary>
-    public void NormalizeTablesForOnline() => NormalizeTablesForOnline(knownTables: null);
+    public void NormalizeTablesForOnline() => NormalizeTablesForOnline(knownTables: null, force: true);
 
-    private void NormalizeTablesForOnline(Dictionary<OfficeXmlNode, List<OfficeXmlNode>>? knownTables) {
-        if (!_tableNormalizationRequired) return;
+    private void NormalizeTablesForOnline(Dictionary<OfficeXmlNode, List<OfficeXmlNode>>? knownTables, bool force = false) {
+        if (!force && !_tableNormalizationRequired) return;
         try {
             if (WordPackageView.For(this).Main is not { } main) return;
             Normalize(main.Root, main.Root.WChild("body"));
@@ -27,7 +27,7 @@ public partial class WordDocument {
             int version = root.Tree?.Version ?? 0;
             foreach (OfficeXmlNode table in tables) {
                 try {
-                    if (!IsCanonicalDefaultTable(table)) WordConverterNodes.CreateTable(this, table).NormalizeForOnline();
+                    if (!IsCanonicalDefaultTable(table)) new WordTable(this, table).NormalizeForOnline();
                 } catch { }
             }
             if (root.Tree != null && root.Tree.Version != version) _ownedModel?.MarkChanged();

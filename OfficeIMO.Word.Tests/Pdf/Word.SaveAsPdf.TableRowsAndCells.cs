@@ -1,3 +1,5 @@
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word.Pdf;
 using OfficeIMO.Word;
@@ -277,9 +279,9 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeTableRowOnOffFalse.docx"));
         WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
         table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
-        table.Rows[0]._tableRow.TableRowProperties!.GetFirstChild<TableHeader>()!.Val = OnOffOnlyValues.Off;
+        table.Rows[0].AddTableRowProperties().WChild("tblHeader").SetAttribute(WordXml.W, "val", "off");
         table.Rows[1].AllowRowToBreakAcrossPages = false;
-        table.Rows[1]._tableRow.TableRowProperties!.GetFirstChild<CantSplit>()!.Val = OnOffOnlyValues.Off;
+        table.Rows[1].AddTableRowProperties().WChild("cantSplit").SetAttribute(WordXml.W, "val", "off");
 
         Assert.False(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
         Assert.True(table.Rows[1].AllowRowToBreakAcrossPages);
@@ -422,8 +424,7 @@ public partial class Word {
             table.Rows[1].Cells[0].Paragraphs[0].Text = "GBOffset";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "GBEnd";
             table.Rows[1].Cells[2].Remove();
-            table.Rows[1]._tableRow.TableRowProperties ??= new TableRowProperties();
-            table.Rows[1]._tableRow.TableRowProperties.Append(new GridBefore { Val = 1 });
+            table.Rows[1].AddTableRowProperties().Append(OfficeXmlNode.FromSdk(new GridBefore { Val = 1 }));
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -465,8 +466,7 @@ public partial class Word {
             table.Rows[0].Cells[0].Paragraphs[0].Text = "GALeft";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "GAMid";
             table.Rows[0].Cells[2].Remove();
-            table.Rows[0]._tableRow.TableRowProperties ??= new TableRowProperties();
-            table.Rows[0]._tableRow.TableRowProperties.Append(new GridAfter { Val = 1 });
+            table.Rows[0].AddTableRowProperties().Append(OfficeXmlNode.FromSdk(new GridAfter { Val = 1 }));
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -877,7 +877,7 @@ public partial class Word {
             table.ConditionalFormattingFirstColumn = true;
             foreach (WordTableRow row in table.Rows) {
                 row.Height = global::OfficeIMO.OfficeLength.Points(60D);
-                row._tableRow.TableRowProperties!.GetFirstChild<TableRowHeight>()!.HeightType = HeightRuleValues.Exact;
+                row.AddTableRowProperties().WChild("trHeight").SetAttribute(WordXml.W, "hRule", "exact");
                 foreach (WordTableCell cell in row.Cells) {
                     cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1800) * 635)));
                 }

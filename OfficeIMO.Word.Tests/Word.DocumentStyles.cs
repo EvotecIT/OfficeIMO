@@ -1,3 +1,5 @@
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
@@ -6,6 +8,22 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class Word {
+    [Theory]
+    [InlineData("solid", "#FF0000")]
+    [InlineData("pct50", "#800080")]
+    [InlineData("clear", "#0000FF")]
+    public void DocumentStyles_TableRegionResolvesTheAuthoredShadingPattern(string pattern, string color) {
+        using WordDocument document = WordDocument.Create();
+        WordStyle style = document.Styles.AddTableStyle("PatternedTable", "Patterned Table");
+        WordTableStyleRegionFormat region = style.GetTableRegion(WordTableStyleRegion.WholeTable);
+        region.FillColor = OfficeColor.Parse("#0000FF");
+        OfficeXmlNode shading = OfficeXmlNode.FromSdk(style.Element).WChild("tcPr").WChild("shd");
+        shading.SetAttribute(WordXml.W, "val", pattern);
+        shading.SetAttribute(WordXml.W, "color", "FF0000");
+
+        Assert.Equal(OfficeColor.Parse(color), region.FillColor);
+    }
+
     [Fact]
     public void DocumentStyles_CreatedEditedAndAppliedStylesSurviveReopen() {
         using var stream = new MemoryStream();

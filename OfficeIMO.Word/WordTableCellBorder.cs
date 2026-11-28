@@ -37,12 +37,14 @@ namespace OfficeIMO.Word {
         private OfficeXmlNode Border(Edge edge) =>
             _wordTableCell.PropertiesNode().Child(W, "tcBorders").Child(W, EdgeNames[(int)edge]);
 
-        private OfficeXmlNode EnsureBorder(Edge edge) {
-            OfficeXmlNode properties = _wordTableCell.Node().GetOrPrependChild(W, "tcPr");
+        private OfficeXmlNode EnsureBorder(Edge edge) => EnsureBorder(_wordTableCell.CellNode, edge);
+
+        internal static OfficeXmlNode EnsureBorder(OfficeXmlNode cell, Edge edge) {
+            OfficeXmlNode properties = cell.GetOrPrependChild(W, "tcPr");
             OfficeXmlNode borders = properties.Child(W, "tcBorders");
             if (borders.IsNone) {
                 borders = properties.AddOrdered(W, "tcBorders", WTcPrView.Order);
-                _wordTableCell.NormalizeTableCellPropertiesOrder();
+                WordTableCellPropertiesNormalizer.Normalize(properties);
             }
             return borders.GetOrAddChild(W, EdgeNames[(int)edge], BorderOrder);
         }

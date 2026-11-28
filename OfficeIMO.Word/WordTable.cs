@@ -194,7 +194,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordTableRow FirstRow {
             get {
-                return GetOrCreateRow((TableRow)WordTableXml.Rows(TableNode).First().SdkElement!);
+                return GetOrCreateRow(WordTableXml.Rows(TableNode).First());
             }
         }
         /// <summary>
@@ -202,37 +202,34 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordTableRow LastRow {
             get {
-                return GetOrCreateRow((TableRow)WordTableXml.Rows(TableNode).Last().SdkElement!);
+                return GetOrCreateRow(WordTableXml.Rows(TableNode).Last());
             }
         }
 
-        internal Table _table;
-        internal OfficeXmlNode TableNode => OfficeXmlNode.FromSdk(_table);
+        internal Table _table => (Table)TableNode.SdkElement!;
+        internal OfficeXmlNode TableNode { get; }
         // Conversion views read valid omitted properties without provisioning the
         // editing defaults used by ordinary public table wrappers.
         internal bool IsReadOnlyView { get; }
-        private readonly ConditionalWeakTable<TableRow, WordTableRow> _rowCache = new();
+        private readonly ConditionalWeakTable<object, WordTableRow> _rowCache = new();
         // Multiple wrappers can point to the same table. Share the index so edits through any
         // wrapper invalidate it. Direct package access makes structural edits unobservable.
         private static readonly ConditionalWeakTable<Table, List<OfficeXmlNode>> IndexedRows = new();
 
         internal void TrackRow(WordTableRow row) {
-            if (!_rowCache.TryGetValue(row._tableRow, out _)) {
-                _rowCache.Add(row._tableRow, row);
-            }
+            object element = row.RowNode.SdkElement!;
+            if (!_rowCache.TryGetValue(element, out _)) _rowCache.Add(element, row);
         }
 
         private IEnumerable<WordTableRow> EnumerateRows() {
-            foreach (OfficeXmlNode row in WordTableXml.Rows(TableNode)) yield return GetOrCreateRow((TableRow)row.SdkElement!);
+            foreach (OfficeXmlNode row in WordTableXml.Rows(TableNode)) yield return GetOrCreateRow(row);
         }
 
-        private WordTableRow GetOrCreateRow(TableRow row) {
-            if (_rowCache.TryGetValue(row, out WordTableRow? cachedRow)) {
-                return cachedRow;
-            }
-
+        private WordTableRow GetOrCreateRow(OfficeXmlNode row) {
+            object element = row.SdkElement!;
+            if (_rowCache.TryGetValue(element, out WordTableRow? existing)) return existing;
             var wordRow = new WordTableRow(this, row, _document);
-            _rowCache.Add(row, wordRow);
+            _rowCache.Add(element, wordRow);
             return wordRow;
         }
 
@@ -351,10 +348,14 @@ namespace OfficeIMO.Word {
         internal WordTable(WordDocument document, Table table) : this(document, table, initializeChildren: true) {
         }
 
-        internal WordTable(WordDocument document, Table table, bool initializeChildren, bool readOnly = false) {
+        internal WordTable(WordDocument document, Table table, bool initializeChildren, bool readOnly = false)
+            : this(document, OfficeXmlNode.FromSdk(table), readOnly) {
+        }
+
+        internal WordTable(WordDocument document, OfficeXmlNode table, bool readOnly = false) {
             IsReadOnlyView = readOnly;
             if (!readOnly) document.MarkTableNormalizationRequired();
-            _table = table;
+            TableNode = table;
             _document = document;
             // Rows and cells are wrapped lazily; reading a table never changes its XML.
 
@@ -376,7 +377,7 @@ namespace OfficeIMO.Word {
 
         internal WordTable(WordDocument document, WordParagraph wordParagraph, int rows, int columns, WordTableStyle tableStyle, string location) {
             _document = document;
-            _table = GenerateTable(document, rows, columns, tableStyle);
+            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
 
             // Establish Position property
             Position = new WordTablePosition(this);
@@ -400,7 +401,7 @@ namespace OfficeIMO.Word {
         /// <param name="insert">If set to <c>true</c> the table is appended to the document immediately.</param>
         internal WordTable(WordDocument document, int rows, int columns, WordTableStyle tableStyle, bool insert = true) {
             _document = document;
-            _table = GenerateTable(document, rows, columns, tableStyle);
+            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
 
             // Establish Position property
             Position = new WordTablePosition(this);
@@ -423,7 +424,7 @@ namespace OfficeIMO.Word {
             _document = document;
 
             OfficeXmlNode cell = OfficeXmlNode.FromSdk(wordTableCell);
-            _table = GenerateTable(document, rows, columns, tableStyle, GetCellTextWidthTwips(document, cell));
+            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle, GetCellTextWidthTwips(document, cell)));
 
             // Establish Position property
             Position = new WordTablePosition(this);
@@ -433,7 +434,7 @@ namespace OfficeIMO.Word {
 
         internal WordTable(WordDocument document, Footer footer, int rows, int columns, WordTableStyle tableStyle) {
             _document = document;
-            _table = GenerateTable(document, rows, columns, tableStyle);
+            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
 
             // Establish Position property
             Position = new WordTablePosition(this);
@@ -443,7 +444,7 @@ namespace OfficeIMO.Word {
         }
         internal WordTable(WordDocument document, Header header, int rows, int columns, WordTableStyle tableStyle) {
             _document = document;
-            _table = GenerateTable(document, rows, columns, tableStyle);
+            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
 
             // Establish Position property
             Position = new WordTablePosition(this);

@@ -11,6 +11,7 @@ internal sealed class WordSignatureParts : IDisposable {
     private const string ApplicationRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extended-properties";
 
     private readonly OfficeOpcPackage _package;
+    private readonly OfficeZipPackageReader _zip;
     private readonly Stream _stream;
     private readonly bool _ownsStream;
     private readonly int _maxPackageParts;
@@ -27,10 +28,23 @@ internal sealed class WordSignatureParts : IDisposable {
         _maxPackageParts = maxPackageParts;
         _maxPartBytes = maxPartBytes;
         _provider = provider;
+        OfficeZipPackageReader? opened = null;
         try {
             stream.Position = 0;
-            _package = OfficeOpcPackage.Open(stream, leaveOpen: true);
+            OfficeZipPackageReader zip = opened = OfficeZipPackageReader.Open(stream, leaveOpen: true, maximumEntries: maxPackageParts,
+                createEntryLimitException: limit => new OfficePackageSignatureResourceLimitException("The OPC package contains more than " + limit + " entries."));
+            _package = OfficeOpcPackage.OpenFromParts(zip.Names, zip.Count,
+                name => {
+                    if (zip.TryGetLength(name, out long length) && length > maxPartBytes &&
+                        OfficeAsciiIgnoreCaseComparer.Instance.Equals(OfficeOpcPackage.GetPartIdentity("/" + name), "/[Content_Types].xml"))
+                        throw new OfficePackageSignatureResourceLimitException("The OPC content-types catalog exceeds the " + maxPartBytes + " byte limit.");
+                    return zip.TryRead(name, out OfficePooledBytes bytes) ? bytes : throw new InvalidDataException("The OPC package member '" + name + "' is missing.");
+                },
+                name => zip.TryGetLength(name, out long memberLength) ? memberLength : null,
+                validateMetadata: false);
+            _zip = zip;
         } catch {
+            opened?.Dispose();
             if (ownsStream) stream.Dispose();
             throw;
         }
@@ -53,16 +67,22 @@ internal sealed class WordSignatureParts : IDisposable {
     internal bool HasApplicationMetadata {
         get {
             string? name = _package.GetRelatedPartName(null, ApplicationRelationshipType);
-            if (name == null || !_package.PartExists(name) || _package.GetPartLength(name) > _maxPartBytes) return false;
+            if (name == null || !_package.PartExists(name)) return false;
+            if (_package.GetPartLength(name) > _maxPartBytes)
+                throw new OfficePackageSignatureResourceLimitException("The OPC application properties exceed the " + _maxPartBytes + " byte limit.");
             OfficeXmlPullReader reader = _package.OpenXml(name, out OfficePooledBytes content, processMarkupCompatibility: false);
             using (content) {
-                while (reader.Read()) {
-                    if (reader.NodeKind == OfficeXmlNodeKind.StartElement && reader.Depth == 2 &&
-                        reader.IsElement(OfficeXmlNamespaces.ExtendedProperties, "DigSig")) return true;
-                }
+                return ReadApplicationMetadata(reader);
             }
-            return false;
         }
+    }
+
+    internal static bool ReadApplicationMetadata(OfficeXmlPullReader reader) {
+        while (reader.Read()) {
+            if (reader.NodeKind == OfficeXmlNodeKind.StartElement && reader.Depth == 2 &&
+                reader.IsElement(OfficeXmlNamespaces.ExtendedProperties, "DigSig")) return true;
+        }
+        return false;
     }
 
     private IEnumerable<Part> Children(string? partName) {
@@ -80,6 +100,7 @@ internal sealed class WordSignatureParts : IDisposable {
     public void Dispose() {
         _package.Dispose();
         _archive?.Dispose();
+        _zip.Dispose();
         if (_ownsStream) _stream.Dispose();
     }
 

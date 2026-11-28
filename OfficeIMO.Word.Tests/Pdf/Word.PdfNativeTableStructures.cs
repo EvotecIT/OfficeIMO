@@ -1,3 +1,5 @@
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -80,9 +82,11 @@ public partial class Word {
         controlled.Parent!.ReplaceChild(new W.SdtCell(new W.SdtProperties(new W.Tag { Val = "inert-cell" }),
             new W.SdtContentCell((W.TableCell)controlled.CloneNode(true))), controlled);
         if (wrappedRow) {
-            W.TableRow row = table.Rows[0]._tableRow;
-            row.Parent!.ReplaceChild(new W.SdtRow(new W.SdtProperties(new W.Tag { Val = "inert-row" }),
-                new W.SdtContentRow((W.TableRow)row.CloneNode(true))), row);
+            OfficeXmlNode row = table.Rows[0].RowNode;
+            var control = new W.SdtRow(new W.SdtProperties(new W.Tag { Val = "inert-row" }), new W.SdtContentRow());
+            OfficeXmlNode inserted = row.Parent.InsertBefore(OfficeXmlNode.FromSdk(control), row);
+            inserted.WChild("sdtContent").Append(row.Clone());
+            row.Remove();
         }
         document.AddParagraph("BodyMarker");
 

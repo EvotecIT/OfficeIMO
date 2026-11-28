@@ -503,7 +503,7 @@ namespace OfficeIMO.Word {
         }
 
         private static IEnumerable<OfficeXmlNode> EnumerateParagraphs(OfficeXmlNode root) =>
-            WordFieldInventory.EnumerateFieldContent(root).Where(node => node.Is(W, "p"));
+            WordFieldInventory.EnumerateFieldContent(root).Where(node => node.Is(W, "p") && node.IsModelElement());
 
         internal sealed class ListNumberingDefinition {
             internal ListNumberingDefinition(

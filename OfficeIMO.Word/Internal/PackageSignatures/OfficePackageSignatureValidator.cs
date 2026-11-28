@@ -48,7 +48,8 @@ namespace OfficeIMO.Word {
             var digestWorkBudget = new OfficePackageDigestWorkBudget(options.MaxTotalDigestBytes);
             digestWorkBudget.Reserve(signatureInfo.InspectionDigestWorkBytes);
             Dictionary<string, WordSignatureParts.Part> packageParts = originPart.XmlSignatureParts
-                .ToDictionary(part => OfficePackageSignatureArchive.NormalizePartUri(part.Uri.ToString()), StringComparer.OrdinalIgnoreCase);
+                .GroupBy(part => OfficePackageSignatureArchive.NormalizePartUri(part.Uri), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
             var results = new List<WordSignaturePartValidationResult>(signatureInfo.SignatureParts.Count);
             foreach (WordSignaturePartInfo signaturePartInfo in signatureInfo.SignatureParts) {
                 if (!packageParts.TryGetValue(

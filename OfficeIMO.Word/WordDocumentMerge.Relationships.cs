@@ -32,6 +32,11 @@ namespace OfficeIMO.Word {
                 foreach (OfficeXmlNode svgExtension in node.Child(A, "extLst").Children(A, "ext")) {
                     OfficeXmlNode svg = svgExtension.Child("http://schemas.microsoft.com/office/drawing/2016/SVG/main", "svgBlip");
                     if (svg.Exists) RemapAttributes(svg);
+                    const string Drawing2010 = "http://schemas.microsoft.com/office/drawing/2010/main";
+                    OfficeXmlNode imageProperties = svgExtension.Child(Drawing2010, "imgProps");
+                    foreach (OfficeXmlNode layer in imageProperties.Children()) {
+                        if (layer.Is(Drawing2010, "imgLayer")) RemapAttributes(layer);
+                    }
                 }
             }
 
@@ -102,10 +107,25 @@ namespace OfficeIMO.Word {
                 return existing;
             }
 
+            ValidatePartCopyDepth(sourcePart);
             OpenXmlPart cloned = destination.AddPart(sourcePart);
             _partMap[sourcePart] = cloned;
             CopyPartRelationships(sourcePart, cloned, depth: 0);
             return cloned;
+        }
+
+        private static void ValidatePartCopyDepth(OpenXmlPart root) {
+            var visited = new HashSet<OpenXmlPart>();
+            var pending = new Stack<(OpenXmlPart Part, int Depth)>();
+            pending.Push((root, 0));
+            while (pending.Count > 0) {
+                (OpenXmlPart part, int depth) = pending.Pop();
+                if (!visited.Add(part)) continue;
+                if (depth >= MaximumPartCopyDepth)
+                    throw new InvalidDataException($"Word package part dependencies exceed the supported limit of {MaximumPartCopyDepth} levels.");
+                // Visit the same first encounters as the package copy, which copies each physical part once.
+                foreach (IdPartPair child in part.Parts.Reverse()) pending.Push((child.OpenXmlPart, depth + 1));
+            }
         }
 
         /// <summary>

@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Word;
@@ -937,14 +938,14 @@ namespace OfficeIMO.Tests {
             };
 
             WordTableRow row = table.Rows[0];
-            row.AddTableRowProperties();
-            row._tableRow.TableRowProperties!.Append(new TableRowHeight { Val = 720U, HeightType = HeightRuleValues.Exact });
-            row._tableRow.TableRowProperties.Append(new TableRowPropertiesChange(
+            var rowProperties = row.AddTableRowProperties();
+            rowProperties.Append(OfficeXmlNode.FromSdk(new TableRowHeight { Val = 720U, HeightType = HeightRuleValues.Exact }));
+            rowProperties.Append(OfficeXmlNode.FromSdk(new TableRowPropertiesChange(
                 new PreviousTableRowProperties(new TableRowHeight { Val = 240U, HeightType = HeightRuleValues.AtLeast })) {
                 Id = "8204",
                 Author = author,
                 Date = revisionDate
-            });
+            }));
 
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.AddTableCellProperties();

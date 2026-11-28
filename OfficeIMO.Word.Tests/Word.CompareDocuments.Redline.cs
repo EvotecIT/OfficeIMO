@@ -1,3 +1,5 @@
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -2628,13 +2630,11 @@ namespace OfficeIMO.Tests {
         }
 
         private static void WrapRowInRowContentControl(WordTableRow row, string alias) {
-            TableRow wrappedRow = (TableRow)row._tableRow.CloneNode(true);
-            var contentControl = new SdtRow(
-                new SdtProperties(new SdtAlias { Val = alias }),
-                new SdtContentRow(wrappedRow));
-
-            row._tableRow.InsertBeforeSelf(contentControl);
-            row._tableRow.Remove();
+            OfficeXmlNode target = row.RowNode;
+            var control = new SdtRow(new SdtProperties(new SdtAlias { Val = alias }), new SdtContentRow());
+            OfficeXmlNode inserted = target.Parent.InsertBefore(OfficeXmlNode.FromSdk(control), target);
+            inserted.WChild("sdtContent").Append(target.Clone());
+            target.Remove();
         }
 
         private static void CreateDocumentWithTables(string path, params Table[] tables) {

@@ -105,17 +105,18 @@ namespace OfficeIMO.Word {
             try {
                 bool explicitTableWidth = (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "dxa" && TableWidthNativeValue > 0)
                                        || (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "pct" && TableWidthFraction > 0);
-                bool columnWidthTypeSet = Rows.FirstOrDefault()?.Cells.FirstOrDefault() is { } first &&
-                    first.PropertiesNode().WChild("tcW").WAttr("type") != null;
+                IEnumerable<OfficeXmlNode> rows = WordTableXml.Rows(TableNode);
+                OfficeXmlNode first = WordTableXml.Cells(rows.FirstOrDefault()).FirstOrDefault();
+                bool columnWidthTypeSet = first.WChild("tcPr").WChild("tcW").WAttr("type") != null;
 
                 // Treat the library's constructor default (DXA 2400) as non-explicit.
                 bool anyExplicitCellWidths = false;
-                foreach (var r in Rows) {
-                    foreach (var c in r.Cells) {
-                        if (c.Width.HasValue) {
-                            if (c.Width.Value.Kind != WordTableWidthKind.Length || c.Width.Value.LengthValue!.Value.ToTwips() != 2400) {
-                                anyExplicitCellWidths = true; break;
-                            }
+                foreach (OfficeXmlNode row in rows) {
+                    foreach (OfficeXmlNode cell in WordTableXml.Cells(row)) {
+                        if (WordTableWidthNative.Read(cell.WChild("tcPr").WChild("tcW")) is { } width
+                            && (width.Kind != WordTableWidthKind.Length || width.LengthValue!.Value.ToTwips() != 2400)) {
+                            anyExplicitCellWidths = true;
+                            break;
                         }
                     }
                     if (anyExplicitCellWidths) break;
@@ -176,13 +177,12 @@ namespace OfficeIMO.Word {
         /// <summary>Supplies fallback first-row top borders when no direct table or cell top border is declared.</summary>
         private void EnsureFirstRowTopBorder() {
             if (this.PropertiesNode().WChild("tblBorders").WChild("top").Exists) return;
-            WordTableRow? first = Rows.FirstOrDefault();
-            if (first == null) return;
-            foreach (WordTableCell cell in first.Cells) {
-                if (cell.PropertiesNode().WChild("tcBorders").WChild("top").Exists) continue;
-                cell.Borders.TopStyle = WordBorderStyle.Single;
-                cell.Borders.TopSize = OfficeLength.Points(0.5);
-                cell.Borders.TopColorValue = null;
+            OfficeXmlNode first = WordTableXml.Rows(TableNode).FirstOrDefault();
+            foreach (OfficeXmlNode cell in WordTableXml.Cells(first)) {
+                if (cell.WChild("tcPr").WChild("tcBorders").WChild("top").Exists) continue;
+                OfficeXmlNode top = WordTableCellBorder.EnsureBorder(cell, WordTableCellBorder.Edge.Top);
+                top.SetAttribute(W, "val", WordBorderStyle.Single.ToOpenXmlToken());
+                top.SetAttribute(W, "sz", "4");
             }
         }
 

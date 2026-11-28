@@ -78,19 +78,19 @@ public partial class WordTable {
             // Unknown native declarations are preserved rather than treated as Auto.
             if (WordTableWidthNative.NativeType(this.PropertiesNode().WChild("tblW")) == null) return;
             int count = TableNode.WChild("tblGrid").WElements("gridCol").Count();
-            if (count == 0) count = Rows.Max(row => row.Cells.Sum(cell => Math.Max(1, cell.ColumnSpan)));
+            if (count == 0) count = WordTableXml.Rows(TableNode).Max(row =>
+                WordTableXml.Cells(row).Sum(cell => Math.Max(1, WordTableCellSpanResolver.GetColumnSpan(cell))));
             if (count <= 0) return;
             List<WordTableWidth?>? fallback = null;
             List<WordTableWidth?>? preferences = null;
-            foreach (WordTableRow row in EnumerateRows()) {
-                OfficeXmlNode tableRow = row.RowNode;
+            foreach (OfficeXmlNode tableRow in WordTableXml.Rows(TableNode)) {
                 var widths = new List<WordTableWidth?>();
                 int offset = WordTableXml.GridBefore(tableRow);
                 for (int i = 0; i < offset && widths.Count < count; i++) widths.Add(null);
-                foreach (var cell in row.Cells) {
-                    if (cell.HorizontalMerge == WordCellMerge.Continue) continue;
-                    WordTableWidth? width = cell.Width;
-                    int span = Math.Max(1, cell.ColumnSpan);
+                foreach (OfficeXmlNode cell in WordTableXml.Cells(tableRow)) {
+                    if (WordTableXml.ContinuesMerge(cell, "hMerge")) continue;
+                    WordTableWidth? width = WordTableWidthNative.Read(cell.WChild("tcPr").WChild("tcW"));
+                    int span = Math.Max(1, WordTableCellSpanResolver.GetColumnSpan(cell));
                     for (int i = 0; i < span && widths.Count < count; i++) {
                         widths.Add(width?.Kind == WordTableWidthKind.Length
                             ? WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(width.Value.LengthValue!.Value.ToEmus() / span))

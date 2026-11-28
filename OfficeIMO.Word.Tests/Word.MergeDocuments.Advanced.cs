@@ -10,6 +10,30 @@ using W15 = DocumentFormat.OpenXml.Office2013.Word;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
+        public void Merge_KeepsBothTerminalBodyExtensionsAfterImportedContent() {
+            using WordDocument destination = WordDocument.Create();
+            destination.AddParagraph("Destination");
+            AddExtension(destination, "Destination extension");
+            using WordDocument source = WordDocument.Create();
+            source.AddParagraph("Source");
+            AddExtension(source, "Source extension");
+
+            destination.AppendDocument(source);
+
+            OpenXmlElementList children = destination.BodyRoot.ChildElements;
+            OpenXmlElement[] suffix = children.Skip(children.Count - 3).ToArray();
+            Assert.IsType<SectionProperties>(suffix[0]);
+            Assert.Equal(new[] { "Source extension", "Destination extension" }, suffix.Skip(1).Select(element => element.InnerText));
+            Assert.All(suffix.Skip(1), element => Assert.Equal("extLst", element.LocalName));
+
+            static void AddExtension(WordDocument document, string text) {
+                var markup = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:merge-trivia");
+                markup.Append(new Paragraph(new Run(new Text(text))));
+                document.BodyRoot.Append(markup);
+            }
+        }
+
+        [Fact]
         public void Merge_PreservesBothImagePartsOfAnSvgPicture() {
             using WordDocument source = WordDocument.Create();
             string svgPath = Path.Combine(_directoryWithImages, "Sample.svg");

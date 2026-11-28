@@ -78,8 +78,15 @@ public sealed class WordTableStyleRegionFormat {
     public OfficeColor? FillColor {
         get {
             OfficeXmlNode shading = CellNode.WChild("shd");
-            if (shading.WVal() == "nil") return null;
-            return Helpers.ParseNativeColor(ResolveTheme(shading, "themeFill", "themeFillTint", "themeFillShade") ?? shading.WAttr("fill"));
+            if (shading.IsNone) return null;
+            string pattern = shading.WVal() ?? "clear";
+            if (pattern.Equals("nil", StringComparison.OrdinalIgnoreCase)) return null;
+            OfficeColor? background = Helpers.ParseNativeColor(ResolveTheme(shading, "themeFill", "themeFillTint", "themeFillShade"))
+                ?? Helpers.ParseNativeColor(shading.WAttr("fill"));
+            if (pattern.Equals("clear", StringComparison.OrdinalIgnoreCase)) return background;
+            OfficeColor foreground = Helpers.ParseNativeColor(ResolveTheme(shading, "themeColor", "themeTint", "themeShade"))
+                ?? Helpers.ParseNativeColor(shading.WAttr("color")) ?? OfficeColor.Black;
+            return WordRunFormatting.ResolvePatternedShadingColor(pattern, foreground, background ?? OfficeColor.White);
         }
         set {
             _style.EnsureEditable();

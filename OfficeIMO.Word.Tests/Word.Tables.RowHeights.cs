@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
@@ -27,10 +28,10 @@ public partial class Word {
         WordTableRow saved = reopened.Tables[0].Rows[0];
         Assert.Equal(400, checked((int?)(saved.MinimumHeight?.ToTwips())));
         Assert.False(saved.AllowRowToBreakAcrossPages);
-        Assert.Equal(HeightRuleValues.AtLeast, saved._tableRow.TableRowProperties!.GetFirstChild<TableRowHeight>()!.HeightType!.Value);
+        Assert.Equal("atLeast", saved.RowNode.WChild("trPr").WChild("trHeight").WAttr("hRule"));
         saved.Height = global::OfficeIMO.OfficeLength.Points(15D);
         Assert.Null(checked((int?)(saved.MinimumHeight?.ToTwips())));
-        Assert.Equal(HeightRuleValues.Exact, saved._tableRow.TableRowProperties.GetFirstChild<TableRowHeight>()!.HeightType!.Value);
+        Assert.Equal("exact", saved.RowNode.WChild("trPr").WChild("trHeight").WAttr("hRule"));
         saved.MinimumHeight = global::OfficeIMO.OfficeLength.Points(25D);
         saved.MinimumHeight= null;
         Assert.Null(checked((int?)(saved.Height?.ToTwips())));

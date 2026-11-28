@@ -104,7 +104,7 @@ namespace OfficeIMO.Word {
                 .Select(column => int.TryParse(column.WAttr("w"), out int width) ? width : 0).ToArray();
             int? fallbackWidth = null;
             try {
-                var parent = WordConverterNodes.CreateTable(document, table);
+                var parent = new WordTable(document, table, readOnly: true);
                 fallbackWidth = Math.Max(1, parent.EstimateTableWidthInDxa());
             } catch { /* Preserve an indeterminate width for imported data with unresolved geometry. */ }
 

@@ -26,6 +26,21 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void MacroSignatureInspectorReportsMissingProjectRelationshipTarget() {
+            string filePath = CreateMacroEnabledTestDocument("MacroSignatureMissingProject.docm");
+            using (ZipArchive package = ZipFile.Open(filePath, ZipArchiveMode.Update)) {
+                package.GetEntry("word/vbaProject.bin")!.Delete();
+            }
+
+            WordMacroProjectSignatureInfo info = WordDocument.InspectMacroProjectSignatures(filePath);
+
+            Assert.True(info.HasMacroProject);
+            Assert.Equal("/word/vbaProject.bin", info.MacroProjectPartUri);
+            Assert.Empty(info.Signatures);
+            Assert.Contains(info.Findings, finding => finding.Code == "macro-project-part-missing");
+        }
+
+        [Fact]
         public void MacroSignatureInspectorParsesTheBoundedSnapshotThatPassedSecurityInspection() {
             string filePath = CreateMacroEnabledTestDocument("MacroSignatureInspectionSnapshot.docm");
             string replacementPath = Path.Combine(_directoryWithFiles, "MacroSignatureInspectionReplacement.docm");
@@ -151,6 +166,29 @@ namespace OfficeIMO.Tests {
             Assert.Contains(info.Findings, finding =>
                 finding.Code == "PackageSecurityPartCount" &&
                 finding.Message.Contains("before Open XML parsing", StringComparison.OrdinalIgnoreCase));
+        }
+
+        [Fact]
+        public void MacroSignatureInspectorAppliesXmlLimitToEncodedCatalogName() {
+            const string encodedCatalog = "%5BContent_Types%5D.xml";
+            string filePath = CreateMacroEnabledTestDocument("MacroSignatureEncodedCatalogBudget.docm");
+            using (ZipArchive package = ZipFile.Open(filePath, ZipArchiveMode.Update)) {
+                ZipArchiveEntry catalog = package.GetEntry("[Content_Types].xml")!;
+                string content;
+                using (var reader = new StreamReader(catalog.Open())) content = reader.ReadToEnd();
+                catalog.Delete();
+                using var writer = new StreamWriter(package.CreateEntry(encodedCatalog).Open());
+                writer.Write(content);
+                writer.Write(new string(' ', 8192));
+            }
+            var options = new WordMacroProjectSignatureInspectionOptions();
+            options.PackageSecurity.MaxXmlCharactersInPart = 4096;
+
+            WordMacroProjectSignatureInfo info = WordDocument.InspectMacroProjectSignatures(filePath, options);
+
+            Assert.False(info.HasMacroProject);
+            Assert.Contains(info.Findings, finding => finding.Code == "PackageSecurityMalformedPackage" &&
+                finding.Message.Contains(encodedCatalog, StringComparison.Ordinal));
         }
 
         [Fact]

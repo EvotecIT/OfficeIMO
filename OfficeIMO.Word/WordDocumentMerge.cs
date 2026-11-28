@@ -150,7 +150,7 @@ namespace OfficeIMO.Word {
         }
 
         private static void RemoveSectionBreaks(OfficeXmlNode root) {
-            foreach (OfficeXmlNode section in WordFieldInventory.EnumerateFieldContent(root)
+            foreach (OfficeXmlNode section in EnumerateImportedReferences(root)
                 .Where(node => node.Is(W, "sectPr") && node.Parent.Is(W, "pPr")).ToArray())
                 section.Remove();
         }
@@ -165,19 +165,28 @@ namespace OfficeIMO.Word {
 
         /// <summary>Appends the staged blocks and keeps the source and destination sections distinct.</summary>
         private static void PlaceContent(OfficeXmlNode body, Body staging, OfficeXmlNode sourceSection) {
-            OfficeXmlNode closing = body.LastChild(W, "sectPr");
+            OfficeXmlNode closing = body.WElements("sectPr").LastOrDefault();
             if (closing.Exists) closing.Remove();
             OfficeXmlNode terminal = WordTableXml.TerminalExtension(body);
-            if (sourceSection.Exists) {
-                if (HasBodyContent(body)) AttachSectionBreak(body, closing.Exists ? closing : body.CreateElement(W, "sectPr"), terminal);
-                closing = sourceSection;
+            OfficeXmlNode importedExtension = WordTableXml.TerminalExtension(OfficeXmlNode.FromSdk(staging));
+            // Detach the terminal markup once so appending the body blocks does not rescan the growing body.
+            if (terminal.Exists) terminal.Remove();
+            if (importedExtension.Exists) importedExtension.Remove();
+            try {
+                if (sourceSection.Exists) {
+                    if (HasBodyContent(body)) AttachSectionBreak(body, closing.Exists ? closing : body.CreateElement(W, "sectPr"));
+                    closing = sourceSection;
+                }
+                // The staged package content includes comments and processing instructions as well as elements.
+                while (staging.FirstChild is OpenXmlElement child) {
+                    child.Remove();
+                    body.Append(OfficeXmlNode.FromSdk(child));
+                }
+                if (closing.Exists) body.Append(closing);
+                if (importedExtension.Exists) body.Append(importedExtension);
+            } finally {
+                if (terminal.Exists) body.Append(terminal);
             }
-            // The staged package content includes comments and processing instructions as well as elements.
-            while (staging.FirstChild is OpenXmlElement child) {
-                child.Remove();
-                body.InsertBefore(OfficeXmlNode.FromSdk(child), terminal);
-            }
-            if (closing.Exists) body.InsertBefore(closing, terminal);
         }
 
         private void PreventDestinationHeaderFooterInheritance(Body destinationBody, SectionProperties firstSourceSection) {
@@ -201,10 +210,10 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void AttachSectionBreak(OfficeXmlNode body, OfficeXmlNode section, OfficeXmlNode terminal) {
-            OfficeXmlNode paragraph = terminal.Exists ? terminal.PreviousSibling : body.LastChild;
+        private static void AttachSectionBreak(OfficeXmlNode body, OfficeXmlNode section) {
+            OfficeXmlNode paragraph = body.LastChild;
             if (!paragraph.Is(W, "p") || paragraph.WChild("pPr").WChild("sectPr").Exists)
-                paragraph = body.InsertBefore(body.CreateElement(W, "p"), terminal);
+                paragraph = body.Append(body.CreateElement(W, "p"));
             paragraph.GetOrPrependChild(W, "pPr").InsertOrdered(section, WPPrView.Order);
         }
 

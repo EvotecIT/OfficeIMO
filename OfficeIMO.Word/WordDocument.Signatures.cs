@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Security;
 
 namespace OfficeIMO.Word {
@@ -99,7 +100,11 @@ namespace OfficeIMO.Word {
                     using var original = new WordSignatureParts(source, options.MaxPackageParts, options.MaxPartBytes);
                     WordSignatureParts.Part? origin = original.Origin;
                     if (origin == null || !origin.XmlSignatureParts.Any()) {
-                        return WordSignatureValidationReport.From(WordSignatureInspector.Inspect(original, options, verifyDigests: false));
+                        Func<bool>? readCurrentApplicationMetadata = _wordprocessingDocumentValue != null
+                            ? () => ReadCurrentApplicationSignatureMetadata(options.MaxPartBytes)
+                            : null;
+                        return WordSignatureValidationReport.From(WordSignatureInspector.Inspect(original, options,
+                            verifyDigests: false, readCurrentApplicationMetadata: readCurrentApplicationMetadata));
                     }
                     if (origin.XmlSignatureParts.Skip(options.MaxSignatureParts).Any()) {
                         var bounded = new WordSignatureInfo(
@@ -149,6 +154,17 @@ namespace OfficeIMO.Word {
                         false, null, null, false, Array.Empty<WordSignaturePartInfo>(),
                         new[] { exception.Message }, Array.Empty<string>(), inspectionResourceLimitExceeded: true)),
                     "signature-resource-limit-exceeded", exception.Message);
+            }
+        }
+
+        private bool ReadCurrentApplicationSignatureMetadata(long maxPartBytes) {
+            if (_wordprocessingDocumentValue?.ExtendedFilePropertiesPart is not { } part) return false;
+            try {
+                byte[] content = ReadCurrentSignatureSnapshotPart(part, maxPartBytes);
+                return WordSignatureParts.ReadApplicationMetadata(
+                    new OfficeXmlPullReader(content, content.Length, processMarkupCompatibility: false));
+            } catch (SignatureValidationSnapshotResourceException exception) {
+                throw new OfficePackageSignatureResourceLimitException(exception.Message);
             }
         }
 

@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
@@ -88,6 +90,23 @@ public sealed class WordLogicalTableMutationTests {
     }
 
     [Fact]
+    public void InsertingARowContinuesAVerticalMergeAfterOmittedLeadingColumns() {
+        using WordDocument document = WordDocument.Create();
+        WordTable table = CreateTable(document, 2, 3);
+        table.FirstRow.Cells[2].VerticalMerge = WordCellMerge.Restart;
+        WordTableRow next = table.Rows[1];
+        next.Cells[0].CellNode.Remove();
+        next.AddTableRowProperties().GetOrPrependChild(WordXml.W, "gridBefore").SetAttribute(WordXml.W, "val", "1");
+        next.Cells[1].VerticalMerge = WordCellMerge.Continue;
+
+        table.InsertRow(1, "First", "Second", "Third");
+
+        WordTableRow inserted = table.Rows[1];
+        Assert.Null(inserted.Cells[0].VerticalMerge);
+        Assert.Equal(WordCellMerge.Continue, inserted.Cells[2].VerticalMerge);
+    }
+
+    [Fact]
     public void RemovingARowKeepsAVerticalMergeAfterAnOmittedLeadingColumn() {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateTable(document, 2, 3);
@@ -139,7 +158,7 @@ public sealed class WordLogicalTableMutationTests {
         if (omittedContinuationValue) table.Rows[0].Cells[1]._tableCell.TableCellProperties!.HorizontalMerge!.Val = null;
         WrapCell(table.Rows[0].Cells[1]._tableCell, container, "merged-out-cell");
         WrapCell(table.Rows[0].Cells[2]._tableCell, "sdt", "retained-cell");
-        WrapRow(table.Rows[0]._tableRow, "customXml", "retained-row");
+        WrapRow(table.Rows[0].RowNode, "customXml", "retained-row");
         const string customXml = "<record xmlns='urn:officeimo:logical-table'>retained-native-part</record>";
         CustomXmlPart part = document.MainDocumentPartRoot.AddCustomXmlPart(CustomXmlPartType.CustomXml);
         using (var data = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(customXml))) part.FeedData(data);
@@ -151,7 +170,7 @@ public sealed class WordLogicalTableMutationTests {
         Assert.Equal(2, row.Cells[0].ColumnSpan);
         Assert.Equal("R0C2", CellText(row.Cells[1]));
         Assert.Equal("retained-cell", ContainerTag(row.Cells[1]._tableCell.Parent!));
-        Assert.Equal("retained-row", ContainerTag(row._tableRow.Parent!));
+        Assert.Equal("retained-row", ContainerTag(row.RowNode.Parent));
         Assert.Empty(actual._table.Descendants<W.HorizontalMerge>());
         Assert.Equal(3, actual._table.GetFirstChild<W.TableGrid>()!.Elements<W.GridColumn>().Count());
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2013).Validate(actual._table));
@@ -166,14 +185,14 @@ public sealed class WordLogicalTableMutationTests {
     public void CopyRowAppendsAfterTheLastLogicalRow(bool allRowsWrapped) {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateTable(document, 2, 1);
-        if (allRowsWrapped) WrapRow(table.Rows[0]._tableRow, "customXml", "first-row");
-        WrapRow(table.Rows[1]._tableRow, "sdt", "last-row");
+        if (allRowsWrapped) WrapRow(table.Rows[0].RowNode, "customXml", "first-row");
+        WrapRow(table.Rows[1].RowNode, "sdt", "last-row");
 
         WordTableRow copy = table.CopyRow(table.Rows[0]);
 
         Assert.Equal(new[] { "R0C0", "R1C0", "R0C0" }, table.Rows.Select(row => CellText(row.Cells[0])));
         Assert.Same(copy, table.Rows[2]);
-        Assert.Equal("last-row", ContainerTag(table.Rows[1]._tableRow.Parent!));
+        Assert.Equal("last-row", ContainerTag(table.Rows[1].RowNode.Parent));
     }
 
     [Fact]
@@ -182,13 +201,13 @@ public sealed class WordLogicalTableMutationTests {
         var table = document.AddTable(3, 1);
         for (int index = 0; index < 3; index++) {
             table.Rows[index].Cells[0].Paragraphs[0].Text = "ROW" + index;
-            WrapRow(table.Rows[index]._tableRow, index == 1 ? "customXml" : "sdt", "row-" + index);
+            WrapRow(table.Rows[index].RowNode, index == 1 ? "customXml" : "sdt", "row-" + index);
         }
         table.InsertRow(1, "INSERTED");
 
         Assert.Equal(new[] { "ROW0", "INSERTED", "ROW1", "ROW2" }, table!.Rows.Select(row => CellText(row.Cells[0])));
-        Assert.Equal(new[] { "row-0", "row-1", "row-2" }, table.Rows.Where(row => row._tableRow.Parent is not W.Table)
-            .Select(row => ContainerTag(row._tableRow.Parent!)));
+        Assert.Equal(new[] { "row-0", "row-1", "row-2" }, table.Rows.Where(row => row.RowNode.Parent != table.TableNode)
+            .Select(row => ContainerTag(row.RowNode.Parent)));
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2013).Validate(table._table));
     }
 
@@ -197,22 +216,22 @@ public sealed class WordLogicalTableMutationTests {
         using WordDocument document = WordDocument.Create();
         var table = document.AddTable(4, 1);
         for (int index = 0; index < 4; index++) table.Rows[index].Cells[0].Paragraphs[0].Text = "ROW" + index;
-        W.TableRow[] rows = table.Rows.Select(row => row._tableRow).ToArray();
+        OfficeXmlNode[] rows = table.Rows.Select(row => row.RowNode).ToArray();
         WrapRow(rows[0], "sdt", "edge-row");
-        var shared = new W.SdtRow(new W.SdtProperties(new W.Tag { Val = "shared-rows" }, new W.SdtId { Val = 710 }),
+        var wrapper = new W.SdtRow(new W.SdtProperties(new W.Tag { Val = "shared-rows" }, new W.SdtId { Val = 710 }),
             new W.SdtContentRow());
-        rows[1].Parent!.ReplaceChild(shared, rows[1]);
-        shared.SdtContentRow!.Append(rows[1]);
+        OfficeXmlNode shared = rows[1].Parent.InsertBefore(OfficeXmlNode.FromSdk(wrapper), rows[1]).WChild("sdtContent");
+        rows[1].Remove();
+        shared.Append(rows[1]);
         rows[2].Remove();
-        shared.SdtContentRow.Append(rows[2]);
+        shared.Append(rows[2]);
 
         table.InsertRow(2, "INTERIOR");
 
-        Assert.Same(shared.SdtContentRow, table.Rows[2]._tableRow.Parent);
-        Assert.Equal(new[] { "ROW1", "INTERIOR", "ROW2" }, shared.SdtContentRow.Elements<W.TableRow>()
-            .Select(row => row.InnerText));
-        Assert.Equal("edge-row", ContainerTag(rows[0].Parent!));
-        Assert.Same(table._table, rows[3].Parent);
+        Assert.Equal(shared, table.Rows[2].RowNode.Parent);
+        Assert.Equal(new[] { "ROW1", "INTERIOR", "ROW2" }, shared.WElements("tr").Select(row => row.InnerText));
+        Assert.Equal("edge-row", ContainerTag(rows[0].Parent));
+        Assert.Equal(table.TableNode, rows[3].Parent);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         WordTable actual = Assert.Single(reopened.Tables);
@@ -222,8 +241,8 @@ public sealed class WordLogicalTableMutationTests {
         Assert.Equal(710, sharedControl.SdtProperties!.GetFirstChild<W.SdtId>()!.Val!.Value);
         Assert.Equal(new[] { "ROW1", "INTERIOR", "ROW2" }, sharedControl.SdtContentRow!.Elements<W.TableRow>()
             .Select(row => row.InnerText));
-        Assert.Equal("edge-row", ContainerTag(actual.Rows[0]._tableRow.Parent!));
-        Assert.Same(actual._table, actual.Rows[4]._tableRow.Parent);
+        Assert.Equal("edge-row", ContainerTag(actual.Rows[0].RowNode.Parent));
+        Assert.Equal(actual.TableNode, actual.Rows[4].RowNode.Parent);
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2013).Validate(actual._table));
     }
 
@@ -235,7 +254,7 @@ public sealed class WordLogicalTableMutationTests {
         WordTable table = CreateTable(document, 1, 3);
         WrapCell(table.Rows[0].Cells[0]._tableCell, "sdt", "first-cell");
         WrapCell(table.Rows[0].Cells[2]._tableCell, "customXml", "last-cell");
-        if (wrappedRow) WrapRow(table.Rows[0]._tableRow, "sdt", "only-row");
+        if (wrappedRow) WrapRow(table.Rows[0].RowNode, "sdt", "only-row");
 
         table.AddComment("Synthetic reviewer", "SR", "Whole logical table");
 
@@ -261,7 +280,7 @@ public sealed class WordLogicalTableMutationTests {
     private static WordTable CreateVerticalFixture(WordDocument document, string shape) {
         WordTable table = CreateTable(document, 3, 2);
         if (shape == "cell") WrapCell(table.Rows[1].Cells[0]._tableCell, "sdt", "target-cell");
-        else if (shape == "row") WrapRow(table.Rows[1]._tableRow, "sdt", "target-row");
+        else if (shape == "row") WrapRow(table.Rows[1].RowNode, "sdt", "target-row");
         else WrapCell(table.Rows[0].Cells[0]._tableCell, "customXml", "anchor-cell");
         return table;
     }
@@ -276,13 +295,19 @@ public sealed class WordLogicalTableMutationTests {
         (wrapper is W.SdtCell control ? control.SdtContentCell! : wrapper).Append(cell);
     }
 
-    private static void WrapRow(W.TableRow row, string kind, string tag) {
+    private static void WrapRow(OfficeXmlNode row, string kind, string tag) {
         OpenXmlElement wrapper = kind == "sdt"
             ? new W.SdtRow(new W.SdtProperties(new W.Tag { Val = tag }), new W.SdtContentRow())
             : new W.CustomXmlRow { Element = tag, Uri = "urn:officeimo:logical-table" };
-        row.Parent!.ReplaceChild(wrapper, row);
-        (wrapper is W.SdtRow control ? control.SdtContentRow! : wrapper).Append(row);
+        OfficeXmlNode inserted = row.Parent.InsertBefore(OfficeXmlNode.FromSdk(wrapper), row);
+        row.Remove();
+        (kind == "sdt" ? inserted.WChild("sdtContent") : inserted).Append(row);
     }
+
+    private static string? ContainerTag(OfficeXmlNode parent) =>
+        parent.Is(WordXml.W, "sdtContent")
+            ? parent.Parent.WChild("sdtPr").WChild("tag").WVal()
+            : parent.WAttr("element");
 
     private static string? ContainerTag(OpenXmlElement parent) => parent switch {
         W.SdtContentCell content => ((W.SdtCell)content.Parent!).SdtProperties!.GetFirstChild<W.Tag>()!.Val!.Value,

@@ -217,9 +217,11 @@ namespace OfficeIMO.Word {
         internal static OfficePackageSignatureInfo Inspect(
             WordSignatureParts source,
             WordSignatureValidationOptions options,
-            bool verifyDigests = true) {
+            bool verifyDigests = true,
+            Func<bool>? readCurrentApplicationMetadata = null) {
             WordSignatureParts.Part? originPart = source.Origin;
-            bool hasApplicationSignatureMetadata = source.HasApplicationMetadata;
+            bool storedApplicationMetadata = source.HasApplicationMetadata;
+            bool hasApplicationSignatureMetadata = readCurrentApplicationMetadata?.Invoke() ?? storedApplicationMetadata;
             int maxSignedReferences = options.MaxSignedReferences;
             long maxTotalDigestBytes = options.MaxTotalDigestBytes;
             int maxCertificates = options.MaxCertificates;
@@ -241,7 +243,7 @@ namespace OfficeIMO.Word {
             if (verifyDigests) {
                 try {
                     signatureArchive = source.Archive;
-                } catch (OfficePackageSignatureResourceLimitException exception) {
+                } catch (Exception exception) when (exception is OfficePackageSignatureResourceLimitException || exception is InvalidDataException) {
                     string failure = "Digest inspection was not performed because the bounded OPC archive could not be opened: " + exception.Message;
                     return new OfficePackageSignatureInfo(
                         originPart != null, originPart?.Uri, originRelationshipId: null, hasApplicationSignatureMetadata,
@@ -328,13 +330,15 @@ namespace OfficeIMO.Word {
             string relationshipId = signaturePart.RelationshipId;
             string? signatureMethod = null;
             string? parseError = null;
+            long? length = null;
             var digestMethods = new List<string>();
             var signedReferences = new List<OfficePackageSignatureReferenceInfo>();
             var timestamps = new List<OfficePackageSignatureTimestampInfo>();
             var subjectNames = new List<string>();
 
             try {
-                if (signaturePart.Length > maxSignatureBytes)
+                length = signaturePart.Length;
+                if (length.Value > maxSignatureBytes)
                     throw new InvalidDataException("The XML signature part exceeds the " + maxSignatureBytes + " byte inspection limit.");
                 using OfficePooledBytes content = signaturePart.ReadPooled(maxSignatureBytes);
                 using var stream = new MemoryStream(content.Array, 0, content.Length, writable: false);
@@ -408,7 +412,7 @@ namespace OfficeIMO.Word {
                 signaturePart.Uri,
                 signaturePart.ContentType,
                 relationshipId,
-                length: null,
+                length,
                 signatureMethod,
                 digestMethods.ToArray(),
                 signedReferences.ToArray(),

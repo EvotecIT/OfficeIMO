@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -2806,8 +2807,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void SetGridBefore(WordTableRow row, int value) {
-            row._tableRow.TableRowProperties ??= new TableRowProperties();
-            row._tableRow.TableRowProperties.Append(new GridBefore { Val = value });
+            row.AddTableRowProperties().Append(OfficeXmlNode.FromSdk(new GridBefore { Val = value }));
         }
 
         private static void AddReferenceNumberingLevel(WordList list, string levelText) {

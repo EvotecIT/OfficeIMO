@@ -100,6 +100,7 @@ internal sealed partial class WordMl2003Projection {
                 or ("spacing", "before" or "after") or ("ind", "hanging" or "firstLine") => Measure(value, signed: false),
             ("pgMar", "top" or "bottom") or ("spacing", "val") => InRange(value, -31680, 31680),
             ("fitText", "val") => InRange(value, 0, 31680),
+            ("pgNumType", "chapStyle") => InRange(value, 0, byte.MaxValue),
             ("spacing", "line")
                 or ("ind", "left" or "right" or "start" or "end") or ("position", "val")
                 or ("tblpPr", "leftFromText" or "rightFromText" or "topFromText" or "bottomFromText" or "tblpX" or "tblpY") => Measure(value, signed: true),
@@ -110,7 +111,7 @@ internal sealed partial class WordMl2003Projection {
                 => OfficeXmlViewValues.ParseUInt32(value).HasValue ? null : InvalidScalar,
             ("pgSz", "code") or ("paperSrc", "first" or "other") => InRange(value, 0, ushort.MaxValue),
             ("spacing", "beforeLines" or "afterLines") or ("ind", "startChars" or "endChars" or "hangingChars" or "firstLineChars")
-                or ("pgNumType", "start" or "chapStyle")
+                or ("pgNumType", "start")
                 or ("lnNumType", "countBy" or "start") or ("docGrid", "linePitch" or "charSpace") or ("fitText", "id")
                 or ("gridSpan" or "gridBefore" or "gridAfter" or "numId" or "abstractNumId" or "start" or "startOverride" or
                     "lvlRestart" or "divId" or "tblStyleRowBandSize" or "tblStyleColBandSize" or "consecutiveHyphenLimit", "val")

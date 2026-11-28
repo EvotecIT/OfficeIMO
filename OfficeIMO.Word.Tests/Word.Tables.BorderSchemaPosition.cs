@@ -1,3 +1,5 @@
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.IO.Compression;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml;
@@ -9,6 +11,36 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     private const string TableExtensionWordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NormalizeTablesForOnlineConvertsOwnedHorizontalMerges(bool header) {
+        using WordDocument author = WordDocument.Create();
+        (header ? author.PageSetup.Header.AddTable(1, 2) : author.AddTable(1, 2)).SetCellText(0, 0, "Visible");
+        using WordDocument document = WordDocument.Load(new MemoryStream(author.ToBytes()));
+        var model = Assert.IsType<WordPackageModel>(document._ownedModel);
+        WordPartView main = WordPackageView.For(document).Main!;
+        OfficeXmlNode story = header ? main.FirstPart(WordPackageView.HeaderRelationshipType)!.Root : main.Root.WChild("body");
+        OfficeXmlNode table = story.WChild("tbl");
+        OfficeXmlNode width = table.WChild("tblPr").WChild("tblW");
+        width.SetAttribute(WordXml.W, "type", "pct");
+        width.SetAttribute(WordXml.W, "w", "5000");
+        table.WChild("tblGrid").Remove();
+        OfficeXmlNode row = table.WChild("tr");
+        OfficeXmlNode[] cells = row.WElements("tc").ToArray();
+        cells[0].WChild("tcPr").GetOrAddChild(WordXml.W, "hMerge", WTcPrView.Order).SetAttribute(WordXml.W, "val", "restart");
+        cells[1].WChild("tcPr").GetOrAddChild(WordXml.W, "hMerge", WTcPrView.Order).SetAttribute(WordXml.W, "val", "continue");
+
+        document.NormalizeTablesForOnline();
+
+        Assert.Same(model, document._ownedModel);
+        OfficeXmlNode merged = Assert.Single(row.WElements("tc"));
+        Assert.Equal("2", merged.WChild("tcPr").WChild("gridSpan").WVal());
+        Assert.False(merged.WChild("tcPr").WChild("hMerge").Exists);
+        Assert.Equal("Visible", merged.InnerText);
+        Assert.Equal(2, table.WChild("tblGrid").WElements("gridCol").Count());
+    }
 
     private static OpenXmlUnknownElement AddTableExtension(OpenXmlElement parent, string innerXml) {
         var extension = new OpenXmlUnknownElement("x", "tableExtension", "urn:officeimo:test");
@@ -67,7 +99,7 @@ public partial class Word {
         WordTableCell second = table.FirstRow.LastCell;
         var extension = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:test");
         extension.InnerXml = $"<w:tc xmlns:w=\"{TableExtensionWordNamespace}\"><w:p><w:r><w:t>opaque</w:t></w:r></w:p></w:tc>";
-        table.FirstRow._tableRow.InsertAfter(extension, first._tableCell);
+        table.FirstRow.RowNode.InsertBefore(OfficeXmlNode.FromSdk(extension), first.CellNode.NextSibling);
         var paragraphExtension = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:test");
         paragraphExtension.InnerXml = $"<w:r xmlns:w=\"{TableExtensionWordNamespace}\"><w:t>opaque</w:t></w:r>";
         first.Paragraphs[0]._paragraph.Append(paragraphExtension);

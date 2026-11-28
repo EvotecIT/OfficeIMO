@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.LegacyDoc;
 using OfficeIMO.Word.LegacyDoc.Diagnostics;
@@ -153,7 +154,7 @@ namespace OfficeIMO.Tests {
             WordTable table = Assert.Single(result.Document.Tables);
             WordTableRow row = Assert.Single(table.Rows);
             Assert.Equal(720, checked((int?)(row.Height?.ToTwips())));
-            TableRowHeight rowHeight = Assert.Single(row._tableRow.TableRowProperties!.Elements<TableRowHeight>());
+            TableRowHeight rowHeight = Assert.Single(new TableRow(Encoding.UTF8.GetString(row.RowNode.OuterXml())).TableRowProperties!.Elements<TableRowHeight>());
             Assert.Equal(expectExactHeight ? HeightRuleValues.Exact : HeightRuleValues.AtLeast, rowHeight.HeightType!.Value);
         }
 
@@ -8285,7 +8286,7 @@ namespace OfficeIMO.Tests {
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 WordTableRow row = Assert.Single(reloadedTable.Rows);
                 Assert.Equal(720, checked((int?)(row.Height?.ToTwips())));
-                TableRowHeight rowHeight = Assert.Single(row._tableRow.TableRowProperties!.Elements<TableRowHeight>());
+                TableRowHeight rowHeight = Assert.Single(new TableRow(Encoding.UTF8.GetString(row.RowNode.OuterXml())).TableRowProperties!.Elements<TableRowHeight>());
                 Assert.Equal(HeightRuleValues.Exact, rowHeight.HeightType!.Value);
                 Assert.Equal("Short", row.Cells[0].Paragraphs[0].Text);
                 Assert.Equal("Row", row.Cells[1].Paragraphs[0].Text);
@@ -8302,8 +8303,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(36D);
-                    TableRowHeight rowHeight = Assert.Single(table.Rows[0]._tableRow.TableRowProperties!.Elements<TableRowHeight>());
-                    rowHeight.HeightType = HeightRuleValues.Auto;
+                    table.Rows[0].AddTableRowProperties().WChild("trHeight").SetAttribute(WordXml.W, "hRule", "auto");
                     table.Rows[0].Cells[0].AddParagraph("Auto height", removeExistingParagraphs: true);
 
                     document.Save(docPath);

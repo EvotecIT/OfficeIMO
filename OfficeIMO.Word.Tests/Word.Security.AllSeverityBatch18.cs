@@ -128,8 +128,8 @@ public class WordAllSeverityBatch18SecurityTests {
     public void VerticalMergeUsesCellIndexWhenRowsHaveProperties() {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(2, 2);
-        table.Rows[0]._tableRow.TableRowProperties = new TableRowProperties();
-        table.Rows[1]._tableRow.TableRowProperties = new TableRowProperties();
+        table.Rows[0].AddTableRowProperties();
+        table.Rows[1].AddTableRowProperties();
 
         table.Rows[0].Cells[0].MergeVertically(1);
 

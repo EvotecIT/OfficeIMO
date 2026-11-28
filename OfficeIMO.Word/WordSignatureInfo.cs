@@ -286,7 +286,8 @@ namespace OfficeIMO.Word {
     }
 
     internal static class WordSignatureInspector {
-        internal static WordSignatureInfo Inspect(WordSignatureParts source, WordSignatureValidationOptions options, bool verifyDigests = true) =>
-            WordSignatureInfo.FromPackageInfo(OfficePackageSignatureInspector.Inspect(source, options, verifyDigests));
+        internal static WordSignatureInfo Inspect(WordSignatureParts source, WordSignatureValidationOptions options, bool verifyDigests = true,
+            Func<bool>? readCurrentApplicationMetadata = null) =>
+            WordSignatureInfo.FromPackageInfo(OfficePackageSignatureInspector.Inspect(source, options, verifyDigests, readCurrentApplicationMetadata));
     }
 }

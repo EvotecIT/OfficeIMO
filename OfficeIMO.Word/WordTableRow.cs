@@ -1,17 +1,17 @@
+using System.Runtime.CompilerServices;
 using System.Globalization;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
-using System.Runtime.CompilerServices;
 
 namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a row within a <see cref="WordTable"/> and exposes row level operations.
     /// </summary>
     public class WordTableRow : System.IEquatable<WordTableRow> {
-        internal readonly TableRow _tableRow;
-        internal OfficeXmlNode RowNode => OfficeXmlNode.FromSdk(_tableRow);
+        internal OfficeXmlNode RowNode { get; }
 
         /// <summary>
         /// Gets the row's cells in document order, including cells inside content controls and custom XML.
@@ -26,21 +26,21 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="readOnly">Kept for compatibility; reads are non-mutating either way.</param>
         public List<WordTableCell> GetCells(bool readOnly = false) {
-            var list = new List<WordTableCell>(_tableRow.ChildElements.Count);
+            var list = new List<WordTableCell>();
             foreach (OfficeXmlNode cell in WordTableXml.Cells(RowNode)) {
-                list.Add(GetOrCreateCell((TableCell)cell.SdkElement!));
+                list.Add(GetOrCreateCell(cell));
             }
             return list;
         }
         /// <summary>
         /// Return first cell for given row
         /// </summary>
-        public WordTableCell FirstCell => GetOrCreateCell((TableCell)WordTableXml.Cells(RowNode).First().SdkElement!);
+        public WordTableCell FirstCell => GetOrCreateCell(WordTableXml.Cells(RowNode).First());
 
         /// <summary>
         /// Return last cell for given row
         /// </summary>
-        public WordTableCell LastCell => GetOrCreateCell((TableCell)WordTableXml.Cells(RowNode).Last().SdkElement!);
+        public WordTableCell LastCell => GetOrCreateCell(WordTableXml.Cells(RowNode).Last());
 
         /// <summary>
         /// Gets cells count
@@ -128,18 +128,14 @@ namespace OfficeIMO.Word {
         private readonly ConditionalWeakTable<TableCell, WordTableCell> _cellCache = new();
 
         internal void TrackCell(WordTableCell cell) {
-            if (!_cellCache.TryGetValue(cell._tableCell, out _)) {
-                _cellCache.Add(cell._tableCell, cell);
-            }
+            if (!_cellCache.TryGetValue(cell._tableCell, out _)) _cellCache.Add(cell._tableCell, cell);
         }
 
-        private WordTableCell GetOrCreateCell(TableCell cell) {
-            if (_cellCache.TryGetValue(cell, out WordTableCell? cachedCell)) {
-                return cachedCell;
-            }
-
-            var wordCell = new WordTableCell(_document, _wordTable, this, cell, ensureCellProperties: false);
-            _cellCache.Add(cell, wordCell);
+        private WordTableCell GetOrCreateCell(OfficeXmlNode cell) {
+            var element = (TableCell)cell.SdkElement!;
+            if (_cellCache.TryGetValue(element, out WordTableCell? existing)) return existing;
+            var wordCell = new WordTableCell(_document, _wordTable, this, element, ensureCellProperties: false);
+            _cellCache.Add(element, wordCell);
             return wordCell;
         }
 
@@ -154,23 +150,21 @@ namespace OfficeIMO.Word {
         /// <param name="document">The parent <see cref="WordDocument"/>.</param>
         /// <param name="wordTable">The table to which this row belongs.</param>
         public WordTableRow(WordDocument document, WordTable wordTable) {
-            // Create a row.
-            TableRow tableRow = new TableRow();
-            _tableRow = tableRow;
+            RowNode = wordTable.TableNode.CreateElement(W, "tr");
             _document = document;
             _wordTable = wordTable;
             wordTable.TrackRow(this);
 
         }
         /// <summary>
-        /// Initializes a new instance of the <see cref="WordTableRow"/> class from an existing <see cref="TableRow"/>.
+        /// Initializes a new instance of the <see cref="WordTableRow"/> class from an existing row.
         /// </summary>
         /// <param name="wordTable">The parent <see cref="WordTable"/>.</param>
-        /// <param name="row">The underlying Open XML table row.</param>
+        /// <param name="row">The XML element that contains the row.</param>
         /// <param name="document">The parent <see cref="WordDocument"/>.</param>
-        internal WordTableRow(WordTable wordTable, TableRow row, WordDocument document) {
+        internal WordTableRow(WordTable wordTable, OfficeXmlNode row, WordDocument document) {
             _document = document;
-            _tableRow = row;
+            RowNode = row;
             _wordTable = wordTable;
         }
 
@@ -183,7 +177,7 @@ namespace OfficeIMO.Word {
         public void Remove() {
             _wordTable.ReleaseVerticalMerges(this.Node());
             _wordTable.InvalidateRowElements();
-            WordDocument.RemoveWithOwnedParts(_tableRow);
+            WordDocument.RemoveWithOwnedParts((OpenXmlElement)RowNode.SdkElement!);
         }
 
         internal OfficeXmlNode AddTableRowProperties() => this.Node().GetOrPrependChild(W, "trPr");
@@ -205,7 +199,7 @@ namespace OfficeIMO.Word {
         /// <param name="copyParagraphs">True to move paragraphs from merged cells to the first cell; false to discard them.</param>
         public void MergeVertically(int cellIndex, int rowsCount, bool copyParagraphs = false) {
             var rows = _wordTable.Rows;
-            int startIndex = rows.FindIndex(r => r._tableRow == _tableRow);
+            int startIndex = rows.FindIndex(r => r.RowNode == RowNode);
             if (startIndex < 0 || cellIndex < 0 || cellIndex >= CellsCount || rowsCount < 0) {
                 return;
             }
@@ -227,14 +221,14 @@ namespace OfficeIMO.Word {
         public bool Equals(WordTableRow? other) {
             if (other is null) return false;
             if (ReferenceEquals(this, other)) return true;
-            return ReferenceEquals(_tableRow, other._tableRow);
+            return RowNode == other.RowNode;
         }
 
         /// <inheritdoc/>
         public override bool Equals(object? obj) => obj is WordTableRow other && Equals(other);
 
         /// <inheritdoc/>
-        public override int GetHashCode() => _tableRow?.GetHashCode() ?? 0;
+        public override int GetHashCode() => RowNode.GetHashCode();
 
         /// <summary>
         /// Compares two rows for equality based on the underlying OpenXML row reference.

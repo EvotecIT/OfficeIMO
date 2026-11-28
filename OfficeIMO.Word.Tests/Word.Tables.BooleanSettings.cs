@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using OfficeIMO.Word;
 using Xunit;
@@ -44,12 +45,12 @@ public partial class Word {
             cell._tableCell.GetFirstChild<W.TableCellProperties>()!.AddChild(WithValue(new W.NoWrap(), "off"), true);
             cell.WrapText = false;
         } else {
-            row._tableRow.TableRowProperties ??= new W.TableRowProperties();
+            var rowProperties = row.AddTableRowProperties();
             if (setting == "header") {
-                row._tableRow.TableRowProperties.AddChild(WithValue(new W.TableHeader(), "off"), true);
+                rowProperties.Append(OfficeXmlNode.FromSdk(WithValue(new W.TableHeader(), "off")));
                 row.RepeatHeaderRowAtTheTopOfEachPage = true;
             } else {
-                row._tableRow.TableRowProperties.AddChild(WithValue(new W.CantSplit(), "off"), true);
+                rowProperties.Append(OfficeXmlNode.FromSdk(WithValue(new W.CantSplit(), "off")));
                 row.AllowRowToBreakAcrossPages = false;
             }
         }
