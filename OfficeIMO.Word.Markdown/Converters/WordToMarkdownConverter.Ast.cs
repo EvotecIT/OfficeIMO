@@ -521,7 +521,7 @@ namespace OfficeIMO.Word.Markdown {
                 && !HasModelDescendant(paragraphElement, WordXml.W, "pict")
                 && !HasModelDescendant(paragraphElement, WordXml.W, "object")
                 && !HasModelDescendant(paragraphElement, WordXml.W, "fldChar")
-                && !HasModelDescendant(paragraphElement, WordXml.W, "fldSimple")
+                && !paragraphElement.ModelDescendants("fldSimple").Any(field => !IsRubyContent(field))
                 && !paragraphElement.ModelDescendants("sdt").Any(WordConverterNodes.IsInlineContentControl)
                 && !HasModelDescendant(paragraphElement, WordXml.M, "oMath");
         }
@@ -1192,6 +1192,14 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         // Name-matched walks also reach elements held untyped inside unknown markup; the model's typed walks never did.
+        // Under w:rt and w:rubyBase the package types w:fldSimple as a ruby field, which isn't a simple field.
+        private static bool IsRubyContent(OfficeXmlNode element) =>
+            element.Ancestors().Any(ancestor => ancestor.IsW("rt") || ancestor.IsW("rubyBase"));
+
+        // c:chart references a chart part only directly under a:graphicData; inside embedded c:chartSpace data it is the chart itself.
+        private static bool IsChartReference(OfficeXmlNode chart) =>
+            chart.IsModelElement() && chart.Parent.Is(WordXml.A, "graphicData");
+
         private static bool HasModelDescendant(OfficeXmlNode element, int namespaceId, string localName) =>
             element.DescendantElements(namespaceId, localName).Any(WordConverterNodes.IsModelElement);
 
@@ -1200,7 +1208,7 @@ namespace OfficeIMO.Word.Markdown {
 
         private static bool TryGetUnsupportedParagraphContentKind(WordParagraph paragraph, out string kind) {
             OfficeXmlNode element = paragraph.Node();
-            if (paragraph.IsChart || HasModelDescendant(element, WordXml.C, "chart")) {
+            if (paragraph.IsChart || element.DescendantElements(WordXml.C, "chart").Any(IsChartReference)) {
                 kind = "chart";
                 return true;
             }

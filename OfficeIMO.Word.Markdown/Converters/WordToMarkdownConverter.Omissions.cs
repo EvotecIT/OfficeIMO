@@ -30,8 +30,10 @@ internal partial class WordToMarkdownConverter {
         if (item.Is(WordXml.M, "oMath")) return true;
         if (item.NamespaceId != WordXml.W) return false;
         switch (item.LocalName) {
-            case "drawing": case "pict": case "instrText": case "fldChar": case "fldSimple": case "tbl": case "altChunk":
+            case "drawing": case "pict": case "instrText": case "fldChar": case "tbl": case "altChunk":
                 return true;
+            case "fldSimple":
+                return !IsRubyContent(item);
             default:
                 return false;
         }

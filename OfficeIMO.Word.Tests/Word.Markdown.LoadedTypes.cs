@@ -1,0 +1,77 @@
+using DocumentFormat.OpenXml;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Markdown;
+using Xunit;
+using W = DocumentFormat.OpenXml.Wordprocessing;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>
+/// Markdown export reads elements by the type a loaded package gives them: a field under ruby text is a ruby field,
+/// not a simple field, and a chart element inside embedded chart data is the chart itself, not a chart reference.
+/// </summary>
+public sealed class WordMarkdownLoadedTypesTests {
+    private const string WordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+
+    [Fact]
+    public void ARubyFieldKeepsAnEmptyBorderedParagraphARule() {
+        using var source = WordDocument.Create();
+        source.AddParagraph("Before");
+        WordParagraph empty = source.AddParagraph();
+        source.AddParagraph("After");
+        empty._paragraph.PrependChild(new W.ParagraphProperties(
+            new W.ParagraphBorders(new W.BottomBorder { Val = W.BorderValues.Single })));
+        empty._paragraph.AppendChild(RubyFieldRun());
+
+        using WordDocument document = Reload(source);
+        string markdown = document.ToMarkdown().ToMarkdown();
+
+        Assert.Contains(markdown.Split('\n'), line => line.Trim() == "---");
+    }
+
+    [Fact]
+    public void ARubyFieldInAHeaderIsNotOmittedRunningContent() {
+        using var source = WordDocument.Create();
+        source.AddParagraph("Body text");
+        WordParagraph header = source.PageSetup.Header.AddParagraph();
+        header._paragraph.AppendChild(RubyFieldRun());
+
+        using WordDocument document = Reload(source);
+        string markdown = document.ToMarkdown(new WordMarkdownExportOptions { FailOnLoss = true }).ToMarkdown();
+
+        Assert.Contains("Body text", markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EmbeddedChartDataIsNotAChartReference() {
+        using var source = WordDocument.Create();
+        source.AddParagraph("Body text");
+        var run = new W.Run();
+        run.InnerXml =
+            $"<w:drawing xmlns:w=\"{WordNamespace}\"><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\">" +
+            "<wp:extent cx=\"1\" cy=\"1\"/><wp:docPr id=\"9\" name=\"Data\"/>" +
+            "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
+            "<a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">" +
+            "<c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:chart/></c:chartSpace>" +
+            "</a:graphicData></a:graphic></wp:inline></w:drawing>";
+        source.AddParagraph()._paragraph.AppendChild(run);
+
+        using WordDocument document = Reload(source);
+        var options = new WordMarkdownExportOptions { UnsupportedContentMode = WordMarkdownUnsupportedContentMode.Placeholder };
+        string markdown = document.ToMarkdown(options).ToMarkdown();
+
+        Assert.DoesNotContain("Unsupported Word content: chart", markdown, StringComparison.Ordinal);
+    }
+
+    private static W.Run RubyFieldRun() => new(new W.Ruby(
+        new W.RubyProperties(),
+        new W.RubyContent(new W.SimpleFieldRuby { Instruction = "PAGE" }),
+        new W.RubyBase()));
+
+    private static WordDocument Reload(WordDocument document) {
+        var stream = new MemoryStream();
+        document.Save(stream);
+        stream.Position = 0;
+        return WordDocument.Load(stream);
+    }
+}
