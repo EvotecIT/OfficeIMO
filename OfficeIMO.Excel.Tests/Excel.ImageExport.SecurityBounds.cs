@@ -86,11 +86,11 @@ namespace OfficeIMO.Tests {
             columns.Append(new X.Column { Min = 1U, Max = 1U, Width = 50D, CustomWidth = true });
             worksheet.InsertBefore(columns, worksheet.GetFirstChild<X.SheetData>());
 
-            ExcelWorksheetGeometryIndex geometry = ExcelWorksheetGeometryIndex.Create(sheet.WorksheetPart);
+            ExcelWorksheetGeometryIndex geometry = sheet.ReadImagingGeometry(fonts: null);
 
             using ExcelDocument baseline = ExcelDocument.Create(new MemoryStream());
             ExcelSheet baselineSheet = baseline.AddSheet("Default");
-            int defaultWidth = ExcelWorksheetGeometryIndex.Create(baselineSheet.WorksheetPart).GetSimpleColumnWidthPixels(1);
+            int defaultWidth = baselineSheet.ReadImagingGeometry(fonts: null).GetSimpleColumnWidthPixels(1);
             Assert.Equal(defaultWidth, geometry.GetSimpleColumnWidthPixels(1));
         }
 
