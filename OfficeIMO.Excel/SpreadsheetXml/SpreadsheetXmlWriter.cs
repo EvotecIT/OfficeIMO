@@ -15,10 +15,10 @@ internal static class SpreadsheetXmlWriter {
         node.NamespaceId == Ns && names.Contains(node.LocalName);
     internal static OfficeConversionResult<byte[], ExcelSpreadsheetXmlReport> Write(byte[] input, ExcelSpreadsheetXmlOptions options, long sourceMaxCharactersInPart) {
         if (input.Length > options.MaxInputBytes) throw new InvalidDataException("Workbook snapshot exceeds MaxInputBytes.");
-        SpreadsheetXmlSnapshotPreflight.Validate(input, options, sourceMaxCharactersInPart);
+        SpreadsheetXmlSnapshotPreflight validation = SpreadsheetXmlSnapshotPreflight.Validate(input, options, sourceMaxCharactersInPart);
         using var source = new MemoryStream(input, writable: false);
         using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
-        using var snapshot = new SpreadsheetXmlPackage(package);
+        using var snapshot = new SpreadsheetXmlPackage(package, validation);
         OfficeXmlNode workbook = snapshot.Read(snapshot.WorkbookName);
         var context = new SpreadsheetXmlContext(options);
         OfficeXmlNode stylesheet = snapshot.Styles();
@@ -74,6 +74,8 @@ internal static class SpreadsheetXmlWriter {
                 string? id = sheet.Attribute(OfficeXmlNamespaces.Relationships, "id");
                 string? partName = id != null && worksheets.TryGetValue(id, out string? target) ? target : null;
                 OfficeXmlNode worksheet = snapshot.Read(partName);
+                if (partName != null && !worksheet.Is(Ns, "worksheet"))
+                    throw new InvalidDataException("A worksheet relationship does not target worksheet markup.");
                 writer.WriteStartElement("Worksheet", Ss.NamespaceName);
                 Attribute(writer, "Name", name);
                 if (worksheet.Child(Ns, "sheetProtection").BooleanAttribute("sheet") == true) Attribute(writer, "Protected", "1");

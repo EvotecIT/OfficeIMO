@@ -45,7 +45,12 @@ internal sealed partial class OfficeOpcEditablePackage {
                     original.ContentLength = original.Content.Length;
                     original.FromSource = false;
                 } else if (part.Content is { } bytes) {
-                    original.Content = part.ContentPooled ? bytes.AsSpan(0, part.ContentLength).ToArray() : bytes;
+                    if (part.ContentPooled) {
+                        original.Content = new byte[part.ContentLength];
+                        Buffer.BlockCopy(bytes, 0, original.Content, 0, part.ContentLength);
+                    } else {
+                        original.Content = bytes;
+                    }
                     original.ContentLength = part.ContentLength;
                 }
             }

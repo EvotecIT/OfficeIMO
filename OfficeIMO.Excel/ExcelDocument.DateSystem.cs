@@ -43,12 +43,14 @@ namespace OfficeIMO.Excel {
                 bool completed = false;
                 try {
                     completed = TryEditOwnedPackage((package, workbookPartName) => {
+                        foreach ((ExcelSheet sheet, _) in records)
+                            NormalizeOwnedImplicitRows(ReadPartRoot(package, sheet.DeferredEntry!.PartName));
                         _deferredSaveDeclineReason = null;
                         if (records.Length != 0 && !TryApplyOwnedCellEdits(package, workbook, CopyTabularEdits(records), out _)) {
                             throw new InvalidDataException(_deferredSaveDeclineReason ?? "Unable to update the workbook's recorded cells.");
                         }
 
-                        StylesCache styles = StylesCache.Build(ReadOwnedStylesheet(package, workbookPartName));
+                        StylesCache styles = ReadDateSystemStyles(package, workbookPartName);
                         if (styles.HasDateStyles) {
                             foreach (ExcelDeferredSheet sheet in workbook.Sheets) {
                                 if (sheet.IsWorksheet) ShiftDateSerials(ReadPartRoot(package, sheet.PartName), styles, target);
@@ -67,6 +69,36 @@ namespace OfficeIMO.Excel {
                 }
                 return completed;
             });
+        }
+
+        private static StylesCache ReadDateSystemStyles(OfficeOpcEditablePackage package, string workbookPartName) {
+            string? partName = package.GetRelatedPartName(workbookPartName, StylesRelationshipType);
+            if (partName == null || !package.PartExists(partName)) return StylesCache.Empty();
+            using OfficePooledBytes bytes = package.ReadPart(partName, serializeParsedXml: true);
+            using var stream = new MemoryStream(bytes.Array, 0, bytes.Length, writable: false);
+            return StylesCache.Build(stream);
+        }
+
+        private static void NormalizeOwnedImplicitRows(OfficeXmlNode worksheet) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            uint previous = 0;
+            foreach (OfficeXmlNode row in worksheet.Child(ns, "sheetData").Children(ns, "row")) {
+                if (row.Attribute("r") != null) {
+                    if (row.UInt32Attribute("r") is uint explicitIndex) previous = explicitIndex;
+                    continue;
+                }
+
+                uint inferred = checked(previous + 1U);
+                foreach (OfficeXmlNode cell in row.Children(ns, "c")) {
+                    if (cell.Attribute("r") is string reference
+                        && ExcelA1.TryParseCellReferenceFast(reference, out int index, out _) && index > 0) {
+                        inferred = (uint)index;
+                        break;
+                    }
+                }
+                row.SetUInt32Attribute("r", inferred);
+                previous = inferred;
+            }
         }
 
         private void SetDateSystemInOpenWorkbook(ExcelDateSystem target) {

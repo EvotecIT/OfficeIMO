@@ -109,6 +109,10 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             using (var document = ExcelDocument.Load(filePath)) {
                 Assert.IsType<byte[]>(document.CustomProperties["BinaryPayload"].Value)[0] = 17;
+                string copyPath = Path.Combine(_directoryWithFiles, "ExcelCustomDocumentProperties.BinaryCopy.xlsx");
+                document.SaveCopy(copyPath);
+                using (var copy = ExcelDocument.Load(copyPath))
+                    Assert.Equal(17, copy.CustomProperties["BinaryPayload"].Binary![0]);
                 document["Data"].Cell(1, 1).SetValue("Changed cell");
                 document.Save(output);
                 Assert.True(document.IsSdkDeferred);

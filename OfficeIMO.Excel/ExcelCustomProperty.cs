@@ -131,6 +131,9 @@ namespace OfficeIMO.Excel {
             _sourceBinary = _value is byte[] bytes ? (byte[])bytes.Clone() : null;
         }
 
+        private static object BoxInt64(long value) =>
+            value is >= int.MinValue and <= int.MaxValue ? (object)(int)value : value;
+
         private void LoadValue(OfficeXmlNode property) {
             foreach (string variant in VariantReadOrder) {
                 OfficeXmlNode node = property.Child(VariantTypes, variant);
@@ -138,7 +141,7 @@ namespace OfficeIMO.Excel {
                 string text = node.InnerText;
                 (object Value, ExcelCustomPropertyType Type) decoded = variant switch {
                     "i4" or "int" => (int.Parse(text, CultureInfo.InvariantCulture), ExcelCustomPropertyType.NumberInteger),
-                    "i8" => (long.Parse(text, CultureInfo.InvariantCulture), ExcelCustomPropertyType.NumberInteger),
+                    "i8" => (BoxInt64(long.Parse(text, CultureInfo.InvariantCulture)), ExcelCustomPropertyType.NumberInteger),
                     "i2" => ((int)short.Parse(text, CultureInfo.InvariantCulture), ExcelCustomPropertyType.NumberInteger),
                     "i1" => ((int)sbyte.Parse(text, CultureInfo.InvariantCulture), ExcelCustomPropertyType.NumberInteger),
                     "ui1" => (byte.Parse(text, CultureInfo.InvariantCulture), ExcelCustomPropertyType.NumberInteger),

@@ -100,8 +100,11 @@ namespace OfficeIMO.Excel {
             CompleteCustomPropertiesSave();
         }
 
+        private bool HasPendingOwnedCustomProperties =>
+            _customDocumentPropertiesDirty || CustomProperties.Values.Any(property => property.HasInPlaceBinaryEdit);
+
         private void WriteOwnedCustomProperties(OfficeOpcEditablePackage package) {
-            if (!_customDocumentPropertiesDirty && !CustomProperties.Values.Any(property => property.HasInPlaceBinaryEdit)) return;
+            if (!HasPendingOwnedCustomProperties) return;
             string? partName = package.GetRelatedPartName(null, CustomPropertiesRelationshipType);
             if (partName == null) {
                 if (CustomProperties.Count == 0) return;
@@ -142,13 +145,12 @@ namespace OfficeIMO.Excel {
                 if (!string.IsNullOrEmpty(name) && (_loadedCustomPropertyNames.Contains(name!) || CustomProperties.ContainsKey(name!))) property.Remove();
             }
 
-            var retainedIds = new HashSet<int>(root.Children(CustomPropertiesNamespace, "property").ToList().Concat(saved)
-                .Select(property => property.Int32Attribute("pid") ?? 0)
-                .Where(id => id >= 2)
-                .GroupBy(id => id)
-                .Where(group => group.Count() == 1)
-                .Select(group => group.Key));
-            var assignedIds = new HashSet<int>(retainedIds);
+            var assignedIds = new HashSet<int>(root.Children(CustomPropertiesNamespace, "property").ToList()
+                .Select(property => property.Int32Attribute("pid") ?? 0).Where(id => id >= 2));
+            var retainedIds = new HashSet<int>(saved.Select(property => property.Int32Attribute("pid") ?? 0)
+                .Where(id => id >= 2 && !assignedIds.Contains(id))
+                .GroupBy(id => id).Where(group => group.Count() == 1).Select(group => group.Key));
+            assignedIds.UnionWith(retainedIds);
             int nextId = 2;
             OfficeXmlNode last = root.LastChild;
             OfficeXmlNode insertBefore = last.LocalName == "extLst" ? last : default;

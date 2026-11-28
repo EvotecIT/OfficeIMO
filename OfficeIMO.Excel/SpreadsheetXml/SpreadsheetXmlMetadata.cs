@@ -96,7 +96,7 @@ internal static class SpreadsheetXmlMetadata {
             if (author >= authors.Count) throw new InvalidDataException("Invalid comment author index.");
             OfficeXmlNode text = comment.Child(Ns, "text");
             var node = new XElement(Ss + "Comment", new XAttribute(Ss + "Author", authors[(int)author].InnerText),
-                new XElement(Ss + "Data", text.InnerText));
+                new XElement(Ss + "Data", text.ChildText(Ns, "t") ?? string.Empty));
             if (text.Child(Ns, "r").Exists) {
                 XElement data = node.Element(Ss + "Data")!; data.RemoveNodes();
                 using var writer = data.CreateWriter();

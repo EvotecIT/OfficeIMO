@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
                     var views = _deferredWorkbook!.Sheets.Where(sheet => sheet.IsWorksheet)
                         .Select(sheet => ReadPartRoot(package, sheet.PartName)).ToArray();
                     return CleanupWorkbookViews(ReadPartRoot(package, workbookPartName), views, saveWorksheet: null).AnyChange;
-                });
+                }, preserveCalculationChain: true);
                 return;
             }
 

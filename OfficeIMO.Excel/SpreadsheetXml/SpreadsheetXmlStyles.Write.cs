@@ -32,10 +32,10 @@ internal static partial class SpreadsheetXmlStyles {
             context.Options.CancellationToken.ThrowIfCancellationRequested();
             if (result.Count >= context.Options.MaxStyles) throw new InvalidDataException("Workbook exceeds MaxStyles.");
             var style = new XElement(Ss + "Style", new XAttribute(Ss + "ID", StyleId((uint)styleIndex++)));
-            uint fontId = cell.UInt32Attribute("fontId") ?? 0;
+            uint fontId = ReadStyleReference(cell, "fontId");
             if (fontId >= fonts.Length) throw new InvalidDataException("Invalid cell font index.");
             style.Add(WriteFont(fonts[fontId], colors, context));
-            uint fillId = cell.UInt32Attribute("fillId") ?? 0;
+            uint fillId = ReadStyleReference(cell, "fillId");
             if (fillId >= fills.Length) throw new InvalidDataException("Invalid cell fill index.");
             OfficeXmlNode fill = fills[fillId];
             if (fill.Child(Ns, "gradientFill").Exists) context.Omitted("gradient fills");
@@ -45,20 +45,25 @@ internal static partial class SpreadsheetXmlStyles {
                 AddColor(interior, "PatternColor", pattern.Child(Ns, "bgColor"), colors, context);
                 style.Add(interior);
             }
-            uint borderId = cell.UInt32Attribute("borderId") ?? 0;
+            uint borderId = ReadStyleReference(cell, "borderId");
             if (borderId >= borders.Length) throw new InvalidDataException("Invalid cell border index.");
             style.Add(WriteBorders(borders[borderId], colors, context));
-            uint number = cell.UInt32Attribute("numFmtId") ?? 0;
+            uint number = ReadStyleReference(cell, "numFmtId");
             string? code = formats.TryGetValue(number, out string? custom) ? custom : ExcelBuiltInNumberFormats.GetCode(number);
             if (code == null) { context.Omitted("unmapped built-in number format " + number); code = "General"; }
             style.Add(new XElement(Ss + "NumberFormat", new XAttribute(Ss + "Format", code)));
             if (cell.Child(Ns, "alignment") is { Exists: true } alignment) style.Add(WriteAlignment(alignment));
             if (cell.Child(Ns, "protection") is { Exists: true } protection) style.Add(new XElement(Ss + "Protection",
                 new XAttribute(Ss + "Protected", protection.BooleanAttribute("locked") == false ? "0" : "1"), new XAttribute(X + "HideFormula", protection.BooleanAttribute("hidden") == true ? "1" : "0")));
-            if ((cell.UInt32Attribute("xfId") ?? 0) != 0) context.Omitted("named base-style identity");
+            if ((ReadStyleReference(cell, "xfId")) != 0) context.Omitted("named base-style identity");
             result.Add(style);
         }
         return result;
+    }
+
+    private static uint ReadStyleReference(OfficeXmlNode cellFormat, string attribute) {
+        if (cellFormat.Attribute(attribute) == null) return 0;
+        return cellFormat.UInt32Attribute(attribute) ?? throw new InvalidDataException("Invalid cell format " + attribute + ".");
     }
 
     private static XElement WriteFont(OfficeXmlNode font, SpreadsheetXmlColors colors, SpreadsheetXmlContext context) {

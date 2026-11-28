@@ -145,7 +145,10 @@ namespace OfficeIMO.Excel {
                 List<OfficeXmlNode> directFormats = existingFormats.Children(ns, "numFmt").ToList();
                 uint highestId = Math.Max(workbookFormats.Keys.DefaultIfEmpty(163U).Max(),
                     directFormats.Select(format => format.UInt32Attribute("numFmtId") ?? 0U).DefaultIfEmpty(163U).Max());
-                uint nextId = Math.Max(164U, checked(highestId + 1));
+                uint nextId = highestId == uint.MaxValue ? 164U : Math.Max(164U, highestId + 1U);
+                var reservedIds = new HashSet<uint>(workbookFormats.Keys);
+                foreach (OfficeXmlNode format in directFormats)
+                    if (format.UInt32Attribute("numFmtId") is uint reserved) reservedIds.Add(reserved);
                 var moved = new Dictionary<uint, uint>();
                 var merged = new SortedDictionary<uint, string>(workbookFormats);
                 foreach (OfficeXmlNode format in directFormats) {
@@ -156,7 +159,9 @@ namespace OfficeIMO.Excel {
                     } else if (!string.Equals(workbookCode, code, StringComparison.Ordinal)) {
                         uint target = workbookFormats.FirstOrDefault(pair => string.Equals(pair.Value, code, StringComparison.Ordinal)).Key;
                         if (target == 0U) {
-                            target = nextId++;
+                            while (!reservedIds.Add(nextId)) nextId = nextId == uint.MaxValue ? 164U : nextId + 1U;
+                            target = nextId;
+                            nextId = nextId == uint.MaxValue ? 164U : nextId + 1U;
                             merged[target] = code;
                         }
                         moved[id] = target;

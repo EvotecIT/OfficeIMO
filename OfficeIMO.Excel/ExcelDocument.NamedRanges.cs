@@ -170,7 +170,7 @@ namespace OfficeIMO.Excel {
                         string text = definition.InnerText;
                         if (text.Length != 0) return StripSheetPrefixIfMatches(text, scope!);
                         position = null;
-                    } else if (local == null && global.IsNone) {
+                    } else if (definition.Attribute("localSheetId") == null && global.IsNone) {
                         global = definition;
                     }
                 }
@@ -190,7 +190,8 @@ namespace OfficeIMO.Excel {
 
                 uint? position = scope != null ? GetSheetPositionIndex(workbook, scope) : null;
                 foreach (OfficeXmlNode name in names.Children(ns, "definedName")) {
-                    if (name.UInt32Attribute("localSheetId") != position) continue;
+                    if (scope == null ? name.Attribute("localSheetId") != null
+                        : !position.HasValue || name.UInt32Attribute("localSheetId") != position) continue;
                     string text = name.InnerText;
                     result[name.Attribute("name")!] = scope != null ? StripSheetPrefixIfMatches(text, scope) : text;
                 }

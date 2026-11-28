@@ -714,6 +714,36 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void DateSystemChangeKeepsDatesInSelectedStylesAndReplaysEditsToImplicitRows() {
+            byte[] source = CreateWorkbook();
+            XDocument styles = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(source, "xl/styles.xml")));
+            XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            styles.Root!.Add(new XAttribute(XNamespace.Xmlns + "m", mc.NamespaceName),
+                new XAttribute(XNamespace.Xmlns + "future", "urn:future-worksheet-style"));
+            XElement formats = styles.Root.Element(Main + "cellXfs")!;
+            formats.ReplaceWith(new XElement(mc + "AlternateContent",
+                new XElement(mc + "Choice", new XAttribute("Requires", "future"),
+                    new XElement(Main + "cellXfs", new XElement(Main + "xf", new XAttribute("numFmtId", "0")))),
+                new XElement(mc + "Fallback", new XElement(formats))));
+            source = WithEntry(source, "xl/styles.xml", styles.ToString(SaveOptions.DisableFormatting));
+
+            XDocument grid = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(source, "xl/worksheets/sheet1.xml")));
+            grid.Root!.Element(Main + "sheetData")!.Elements(Main + "row").Single(row => (string?)row.Attribute("r") == "2")
+                .Attribute("r")!.Remove();
+            source = WithEntry(source, "xl/worksheets/sheet1.xml", grid.ToString(SaveOptions.DisableFormatting));
+
+            byte[] saved = SaveWithoutSdk(source, document => {
+                document.Sheets[0].Cell(2, 1).SetValue("Edited");
+                document.DateSystem = ExcelDateSystem.NineteenFour;
+            }, out bool owned);
+            Assert.True(owned);
+            using var result = ExcelDocument.Load(new MemoryStream(saved));
+            Assert.Equal(ExcelDateSystem.NineteenFour, result.DateSystem);
+            Assert.Equal("Edited", result.Sheets[0].Cell(2, 1).GetValue<string>());
+            Assert.Equal(new DateTime(2024, 1, 2), result.Sheets[0].Cell(2, 3).GetValue<DateTime>());
+        }
+
+        [Fact]
         public void APlainWorksheetCanBeCopiedWithinItsOwnedPackage() {
             using var original = new MemoryStream();
             using (var workbook = ExcelDocument.Create(original)) {

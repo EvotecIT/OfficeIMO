@@ -262,7 +262,7 @@ namespace OfficeIMO.Excel {
                     if (current != target) updatedContentType = CreatedMainContentType(target);
                 }
                 cancellationToken.ThrowIfCancellationRequested();
-                if (copy && updatedContentType == null && CanUseUnchangedPackageFastPath(options)
+                if (copy && updatedContentType == null && !HasPendingOwnedCustomProperties && CanUseUnchangedPackageFastPath(options)
                     && !HasRecordedDeferredCellEdits()) {
                     built = _unchangedPackageBytes!;
                     ThrowIfPackageMaterializationExceedsLimit(built.LongLength, options);

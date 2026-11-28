@@ -89,7 +89,12 @@ internal static class SpreadsheetXmlMerges {
         int previousRow = 0;
         foreach (OfficeXmlNode source in worksheet.Child(Spreadsheet, "sheetData").Children(Spreadsheet, "row")) {
             context.Options.CancellationToken.ThrowIfCancellationRequested();
-            int index = checked((int)(source.UInt32Attribute("r") ?? (uint)(previousRow + 1)));
+            int index = previousRow + 1;
+            if (source.Attribute("r") != null) {
+                uint? declared = source.UInt32Attribute("r");
+                if (declared == null || declared > int.MaxValue) throw new InvalidDataException("Worksheet row index is invalid.");
+                index = (int)declared.Value;
+            }
             Coordinate(index, 1);
             if (index <= previousRow) throw new InvalidDataException("Worksheet row indexes must increase.");
             previousRow = index;

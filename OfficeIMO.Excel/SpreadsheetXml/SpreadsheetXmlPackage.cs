@@ -9,9 +9,12 @@ internal sealed class SpreadsheetXmlPackage : IDisposable {
     private const string RelationshipPrefix = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
     private readonly OfficeOpcPackage _package;
     private readonly List<OfficePooledBytes> _parts = new();
+    private readonly SpreadsheetXmlSnapshotPreflight _preflight;
+    private readonly HashSet<string> _validatedNonXmlMembers = new(StringComparer.OrdinalIgnoreCase);
 
-    internal SpreadsheetXmlPackage(OfficeOpcPackage package) {
+    internal SpreadsheetXmlPackage(OfficeOpcPackage package, SpreadsheetXmlSnapshotPreflight preflight) {
         _package = package;
+        _preflight = preflight;
         WorkbookName = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)
             ?? throw new InvalidDataException("Workbook snapshot has no main part.");
     }
@@ -27,8 +30,16 @@ internal sealed class SpreadsheetXmlPackage : IDisposable {
 
     internal OfficeXmlNode Read(string? partName) {
         if (partName == null) return default;
+        // OPC content types and relationships do not require worksheet part names to end in .xml.
+        bool needsValidation = !SpreadsheetXmlSnapshotPreflight.IsXmlMember(partName) && !_validatedNonXmlMembers.Contains(partName);
+        if (needsValidation) _preflight.Reserve(_package.GetPartLength(partName));
         OfficePooledBytes bytes = _package.ReadPart(partName);
         try {
+            if (needsValidation) {
+                using var stream = new MemoryStream(bytes.Array, 0, bytes.Length, writable: false);
+                _preflight.ValidateXml(stream);
+                _validatedNonXmlMembers.Add(partName);
+            }
             OfficeXmlTree tree = OfficeXmlTree.Parse(bytes.Array, bytes.Length, _package.Namespaces);
             _parts.Add(bytes);
             return new OfficeXmlNode(tree, tree.Root);

@@ -49,25 +49,28 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool HasOwnedWorksheetFormulas(OfficeOpcEditablePackage package, string partName) {
-            if (!package.TryReadUnparsed(partName, out OfficeXmlPullReader reader, out OfficePooledBytes content)) {
-                return HasCellFormulas(ReadPartRoot(package, partName));
+            if (package.TryReadUnparsed(partName, out OfficeXmlPullReader reader, out OfficePooledBytes unparsed)) {
+                using (unparsed) return HasFormulas(reader);
             }
 
+            using OfficePooledBytes parsed = package.ReadPart(partName, serializeParsedXml: true);
+            return HasFormulas(new OfficeXmlPullReader(parsed.Array, parsed.Length));
+        }
+
+        private static bool HasFormulas(OfficeXmlPullReader reader) {
             const int ns = OfficeXmlNamespaces.SpreadsheetML;
-            using (content) {
-                while (reader.Read()) {
-                    if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
-                    string? expected = reader.Depth switch {
-                        1 => "worksheet",
-                        2 => "sheetData",
-                        3 => "row",
-                        4 => "c",
-                        5 => "f",
-                        _ => null
-                    };
-                    if (expected == null || !reader.IsElement(ns, expected)) reader.SkipElement();
-                    else if (reader.Depth == 5) return true;
-                }
+            while (reader.Read()) {
+                if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
+                string? expected = reader.Depth switch {
+                    1 => "worksheet",
+                    2 => "sheetData",
+                    3 => "row",
+                    4 => "c",
+                    5 => "f",
+                    _ => null
+                };
+                if (expected == null || !reader.IsElement(ns, expected)) reader.SkipElement();
+                else if (reader.Depth == 5) return true;
             }
             return false;
         }
