@@ -2,7 +2,6 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using System.Runtime.CompilerServices;
-using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word;

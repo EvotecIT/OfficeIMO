@@ -5,7 +5,6 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Internal;
-using OfficeIMO.OpenXml.Internal;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 

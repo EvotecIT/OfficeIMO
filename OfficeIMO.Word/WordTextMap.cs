@@ -1,7 +1,6 @@
 using OfficeIMO.OpenXml.Internal;
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
-using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
