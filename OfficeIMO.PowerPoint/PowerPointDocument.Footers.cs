@@ -1,9 +1,6 @@
-using System.Text;
-using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
@@ -18,36 +15,28 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointLayoutNativeText CreateFooterTextBody() => CreateFooterTextBody(PresentationPartRef, default);
 
         private static PowerPointLayoutNativeText CreateFooterTextBody(PowerPointPartRef owner, OfficeXmlNode stored) {
-            if (!owner.IsSdk && owner.Root.Tree is { } source) {
-                const int p = OfficeXmlNamespaces.PresentationML;
-                const int a = OfficeXmlNamespaces.DrawingML;
-                OfficeXmlTree tree = OfficeXmlTree.Create(source.Namespaces, p, "sp", 12);
-                var shape = new OfficeXmlNode(tree, tree.Root);
-                OfficeXmlNode nonVisual = shape.AppendNew(p, "nvSpPr");
-                OfficeXmlNode properties = nonVisual.AppendNew(p, "cNvPr");
-                properties.SetUInt32Attribute("id", 0);
-                properties.SetAttribute("name", "Footer");
-                nonVisual.AppendNew(p, "cNvSpPr").SetBooleanAttribute("txBox", true);
-                nonVisual.AppendNew(p, "nvPr");
-                shape.AppendNew(p, "spPr");
-                if (stored.Exists) {
-                    int body = tree.ImportFragment(stored.Tree!, stored.Node);
-                    tree.Append(tree.Root, body);
-                } else {
-                    OfficeXmlNode body = shape.AppendNew(p, "txBody");
-                    body.AppendNew(a, "bodyPr");
-                    body.AppendNew(a, "lstStyle");
-                    body.AppendNew(a, "p");
-                }
-                return new PowerPointLayoutNativeText(new PowerPointTextBox(owner, tree, tree.Root));
+            OfficeXmlTree source = owner.Root.Tree ?? throw new InvalidOperationException("Footer text requires a presentation part.");
+            const int p = OfficeXmlNamespaces.PresentationML;
+            const int a = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlTree tree = OfficeXmlTree.Create(source.Namespaces, p, "sp", 12);
+            var shape = new OfficeXmlNode(tree, tree.Root);
+            OfficeXmlNode nonVisual = shape.AppendNew(p, "nvSpPr");
+            OfficeXmlNode properties = nonVisual.AppendNew(p, "cNvPr");
+            properties.SetUInt32Attribute("id", 0);
+            properties.SetAttribute("name", "Footer");
+            nonVisual.AppendNew(p, "cNvSpPr").SetBooleanAttribute("txBox", true);
+            nonVisual.AppendNew(p, "nvPr");
+            shape.AppendNew(p, "spPr");
+            if (stored.Exists) {
+                int body = tree.ImportFragment(stored.Tree!, stored.Node);
+                tree.Append(tree.Root, body);
+            } else {
+                OfficeXmlNode body = shape.AppendNew(p, "txBody");
+                body.AppendNew(a, "bodyPr");
+                body.AppendNew(a, "lstStyle");
+                body.AppendNew(a, "p");
             }
-
-            var sdkShape = new Shape(
-                new NonVisualShapeProperties(new NonVisualDrawingProperties { Id = 0U, Name = "Footer" },
-                    new NonVisualShapeDrawingProperties { TextBox = true }, new ApplicationNonVisualDrawingProperties()),
-                new ShapeProperties(), stored.Exists ? new TextBody(Encoding.UTF8.GetString(stored.OuterXml()))
-                    : new TextBody(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph()));
-            return new PowerPointLayoutNativeText(new PowerPointTextBox(owner, OfficeXmlNode.FromSdk(sdkShape)));
+            return new PowerPointLayoutNativeText(new PowerPointTextBox(owner, tree, tree.Root));
         }
 
         /// <summary>Changes a deck slot and applies it to existing slides through the normal native footer renderer.</summary>
