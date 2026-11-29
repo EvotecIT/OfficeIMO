@@ -30,6 +30,10 @@ namespace OfficeIMO.Tests {
                     new XElement(compatibility + "Fallback",
                         new XElement(spreadsheet + "pageMargins", new XAttribute("left", "0.7")))));
                 worksheet.Add(new XElement(spreadsheet + "pageSetup", new XAttribute("paperSize", "1")));
+                worksheet.Add(new XElement(spreadsheet + "ignoredErrors",
+                    new XElement(spreadsheet + "ignoredError", new XAttribute("sqref", "C1"), new XAttribute("evalError", "1")),
+                    new XElement(spreadsheet + "extLst", new XElement(spreadsheet + "ext",
+                        new XAttribute("uri", "urn:officeimo:test:ignored-errors")))));
                 worksheet.Add(new XElement(spreadsheet + "extLst", new XElement(spreadsheet + "ext",
                     new XAttribute("uri", "urn:officeimo:test:security-regions"),
                     new XElement(spreadsheet + "sheetProtection", new XAttribute("sheet", "1")),
@@ -46,6 +50,8 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.Sheets[0];
             Assert.False(sheet.IsProtected);
             Assert.Empty(sheet.GetAllowedEditRanges());
+            Assert.Equal("C1", Assert.Single(Assert.Single(sheet.GetIgnoredErrorRegions()).Ranges));
+            sheet.ClearIgnoredErrorRegions();
             Assert.Empty(sheet.GetIgnoredErrorRegions());
 
             sheet.Protect();
@@ -55,7 +61,9 @@ namespace OfficeIMO.Tests {
             using Stream savedSheet = saved.GetEntry(partName)!.Open();
             XElement root = XElement.Load(savedSheet);
             Assert.Equal("A1", (string?)root.Element(spreadsheet + "protectedRanges")!.Element(spreadsheet + "protectedRange")!.Attribute("sqref"));
-            Assert.Equal("B1", (string?)root.Element(spreadsheet + "ignoredErrors")!.Element(spreadsheet + "ignoredError")!.Attribute("sqref"));
+            XElement ignoredErrors = root.Element(spreadsheet + "ignoredErrors")!;
+            Assert.Equal("B1", (string?)ignoredErrors.Element(spreadsheet + "ignoredError")!.Attribute("sqref"));
+            Assert.Null(ignoredErrors.Element(spreadsheet + "extLst"));
             XElement alternate = root.Element(compatibility + "AlternateContent")!;
             Assert.Equal(spreadsheet + "printOptions", ((XElement)alternate.PreviousNode!).Name);
             Assert.Equal(spreadsheet + "pageSetup", ((XElement)alternate.NextNode!).Name);

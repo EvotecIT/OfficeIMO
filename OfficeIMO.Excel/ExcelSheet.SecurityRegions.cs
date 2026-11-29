@@ -214,18 +214,14 @@ namespace OfficeIMO.Excel {
                     if (remaining.Length == 0) ignored.Remove();
                     else ignored.SetAttribute("sqref", string.Join(" ", remaining));
                 }
-                if (container.FirstChild.IsNone) container.Remove();
+                if (container.Child(RegionNamespace, "ignoredError").IsNone) container.Remove();
             });
             return removed;
         }
 
         /// <summary>Clears all standard ignored-error regions.</summary>
         public void ClearIgnoredErrorRegions() {
-            WriteLock(() => {
-                OfficeXmlNode container = WorksheetGridRoot.Child(RegionNamespace, "ignoredErrors");
-                container.RemoveChildren(RegionNamespace, "ignoredError");
-                if (container.FirstChild.IsNone) container.Remove();
-            });
+            WriteLock(() => WorksheetGridRoot.Child(RegionNamespace, "ignoredErrors").Remove());
         }
 
         private static OfficeXmlNode GetOrInsertRegionChild(OfficeXmlNode parent, string name) {

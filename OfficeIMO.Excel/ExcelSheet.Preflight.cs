@@ -32,9 +32,12 @@ namespace OfficeIMO.Excel {
 
                 int priority = 1;
                 foreach (OfficeXmlNode formatting in worksheet.Children(PreflightNamespace, "conditionalFormatting").ToList()) {
-                    bool hasRanges = !string.IsNullOrWhiteSpace(formatting.Attribute("sqref"));
+                    if (string.IsNullOrWhiteSpace(formatting.Attribute("sqref"))) {
+                        formatting.Remove();
+                        continue;
+                    }
                     foreach (OfficeXmlNode rule in formatting.Children(PreflightNamespace, "cfRule").ToList()) {
-                        if (!hasRanges || rule.Attribute("type") == null) {
+                        if (rule.Attribute("type") == null) {
                             rule.Remove();
                             continue;
                         }
@@ -44,7 +47,7 @@ namespace OfficeIMO.Excel {
                         }
                         priority++;
                     }
-                    if (formatting.FirstChild.IsNone) formatting.Remove();
+                    if (formatting.Child(PreflightNamespace, "cfRule").IsNone) formatting.Remove();
                 }
 
                 CleanupProtectionArtifacts();
@@ -62,8 +65,9 @@ namespace OfficeIMO.Excel {
 
         private static void CleanPreflightContainer(OfficeXmlNode container, string childName, bool updateCount = false) {
             if (container.IsNone) return;
-            if (container.FirstChild.IsNone) container.Remove();
-            else if (updateCount) container.SetUInt32Attribute("count", (uint)container.Children(PreflightNamespace, childName).Count);
+            int count = container.Children(PreflightNamespace, childName).Count;
+            if (count == 0) container.Remove();
+            else if (updateCount) container.SetUInt32Attribute("count", (uint)count);
         }
 
         private static void DropOrphanedWorksheetPart(OfficeXmlNode reference, ExcelPartRef worksheet) {
