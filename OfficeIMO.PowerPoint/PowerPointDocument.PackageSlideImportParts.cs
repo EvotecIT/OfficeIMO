@@ -107,7 +107,6 @@ public sealed partial class PowerPointDocument {
             OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, _source.Namespaces);
             var root = new OfficeXmlNode(tree, tree.Root);
             if (!root.Is(OfficeXmlNamespaces.PresentationML, "notes")) return false;
-            if (ContainsCustomShowAction(root)) return false;
             var links = new List<CopiedPartRelationship>();
             copies.Add(new CopiedSlidePart(part, NotesSlideContentType, markup, links));
             var references = new List<CopiedPartRelationship>();

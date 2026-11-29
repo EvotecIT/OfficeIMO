@@ -8,6 +8,47 @@ using A = DocumentFormat.OpenXml.Drawing;
 namespace OfficeIMO.Tests {
     public sealed class PowerPointCustomShowImportTests {
         [Fact]
+        public void ImportsCustomShowMembersAndRemapsTheirActionInTheSavedPackage() {
+            using var seed = PowerPointDocument.Create();
+            PowerPointSlide origin = seed.AddSlide();
+            origin.AddRectangle(OfficeLength.Points(25), OfficeLength.Points(25), OfficeLength.Points(300), OfficeLength.Points(150));
+            PowerPointSlide first = seed.AddSlide();
+            PowerPointSlide second = seed.AddSlide();
+            first.AddTitle("First show slide");
+            second.AddTitle("Second show slide");
+            PowerPointCustomShow sourceShow = seed.AddCustomShow("tour", new[] { first, second });
+            using var input = new MemoryStream();
+            byte[] authored = seed.ToBytes();
+            input.Write(authored, 0, authored.Length);
+            input.Position = 0;
+            using (PresentationDocument fixture = PresentationDocument.Open(input, true)) {
+                Slide trigger = fixture.PresentationPart!.SlideParts.First().Slide!;
+                trigger.Descendants<Shape>().Single().NonVisualShapeProperties!.NonVisualDrawingProperties!
+                    .Append(new A.HyperlinkOnClick { Id = string.Empty, Action = $"ppaction://customshow?id={sourceShow.Id}&return=true" });
+                trigger.Save();
+            }
+            input.Position = 0;
+
+            using var source = PowerPointDocument.Load(input);
+            using var target = PowerPointDocument.Create();
+            PowerPointSlide existing = target.AddSlide();
+            PowerPointCustomShow existingShow = target.AddCustomShow("Tour", new[] { existing });
+            PowerPointSlide imported = target.ImportSlide(source, 0);
+            PowerPointCustomShow show = Assert.Single(target.CustomShows, value => value.Name == "tour (2)");
+            Assert.NotEqual(existingShow.Id, show.Id);
+            Assert.Equal(new[] { target.Slides[2], target.Slides[3] }, show.Slides);
+            byte[] saved = target.ToBytes();
+            Assert.False(source.IsSdkLoaded);
+            Assert.False(target.IsSdkLoaded);
+
+            using var output = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+            SlidePart savedSlide = output.PresentationPart!.SlideParts.Single(part => part.Uri.OriginalString == imported.PartRef.Name);
+            A.HyperlinkOnClick action = Assert.Single(savedSlide.Slide!.Descendants<A.HyperlinkOnClick>());
+            Assert.Equal($"ppaction://customshow?id={show.Id}&return=true", action.Action?.Value);
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(output));
+        }
+
+        [Fact]
         public void ImportRemapsReferencedCustomShowAndExportRemovesIt() {
             using PowerPointDocument source =
                 PowerPointDocument.Create();

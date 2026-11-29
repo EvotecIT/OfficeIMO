@@ -19,7 +19,6 @@ public sealed partial class PowerPointDocument {
             byte[] markup = _source.ReadPartBytes(sourceMaster.Name);
             OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, _target.Namespaces);
             var root = new OfficeXmlNode(tree, tree.Root);
-            if (ContainsCustomShowAction(root)) return null;
             OfficeXmlNode.ChildList layoutIds = root.Child(p, "sldLayoutIdLst").Children(p, "sldLayoutId");
             foreach (OfficeXmlNode layout in layoutIds) {
                 if (nextId != 0 && layout.UInt32Attribute("id") is uint sourceId && sourceId >= nextId)
@@ -64,7 +63,7 @@ public sealed partial class PowerPointDocument {
             byte[] markup = _source.ReadPartBytes(source);
             OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, _source.Namespaces);
             var root = new OfficeXmlNode(tree, tree.Root);
-            if (!root.Is(p, "sldLayout") || ContainsCustomShowAction(root)) return null;
+            if (!root.Is(p, "sldLayout")) return null;
             string destination = Allocate(PartDirectory(presentation) + "slideLayouts/slideLayout", ".xml", type);
             var relationships = new List<CopiedPartRelationship>();
             var references = new List<CopiedPartRelationship>();
@@ -107,11 +106,4 @@ public sealed partial class PowerPointDocument {
         }
     }
 
-    private static bool ContainsCustomShowAction(OfficeXmlNode root) {
-        foreach (string localName in SlideActionMarkup.Names) {
-            if (root.ContentDescendants(OfficeXmlNamespaces.DrawingML, localName)
-                .Any(action => IsCustomShowActionValue(action.Attribute("action")))) return true;
-        }
-        return false;
-    }
 }
