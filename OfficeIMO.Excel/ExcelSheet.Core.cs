@@ -454,22 +454,19 @@ namespace OfficeIMO.Excel {
             return TryGetCellInRow(rowElement, row, column);
         }
 
-        /// <summary>
-        /// Finds an existing cell for a read that does not keep the element: a stored cell stays stored and is read
-        /// through a detached copy with the same attributes and value. A row whose DOM cells lack canonical references
-        /// is searched in the DOM, where implicit columns count the stored cells before them.
-        /// </summary>
-        private Cell? TryGetCellForReading(int row, int column) {
+        /// <summary>Finds an existing cell without constructing an SDK cell for a compact value.</summary>
+        private Cell? FindSnapshotCell(int row, int column, out ExcelStoredCell? compact) {
             Row? rowElement = TryGetRowElement(row, column);
-            return rowElement == null ? null : TryGetCellForReading(rowElement, row, column);
+            return FindSnapshotCell(rowElement, row, column, out compact);
         }
 
-        /// <summary>Finds a cell of a row element already located, without moving a stored cell into the DOM.</summary>
-        private Cell? TryGetCellForReading(Row rowElement, int row, int column) {
+        private Cell? FindSnapshotCell(Row? rowElement, int row, int column, out ExcelStoredCell? compact) {
+            compact = null;
             if (rowElement is ExcelStoredRow stored && stored.IsStoreAvailable && stored.HasOrderedCells) {
                 int index = stored.Find(column);
                 if (index >= 0) {
-                    return stored.CreateDetachedCell(index);
+                    compact = stored.CellAt(index);
+                    return null;
                 }
 
                 using (ExcelStoredRow.BeginRawAccess()) {
@@ -477,7 +474,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            return TryGetCellInRow(rowElement, row, column);
+            return rowElement == null ? null : TryGetCellInRow(rowElement, row, column);
         }
 
         /// <summary>Finds an existing DOM cell without moving a stored cell, which never holds a formula, into the DOM.</summary>
