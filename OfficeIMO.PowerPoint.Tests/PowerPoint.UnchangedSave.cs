@@ -238,7 +238,7 @@ public class PowerPointUnchangedSaveTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         byte[] saved = presentation.ToBytes();
 
-        Assert.Equal(variant == "legacy-show", presentation.IsSdkLoaded);
+        Assert.False(presentation.IsSdkLoaded);
         AssertSamePackage(source, SaveThroughSdk(source), saved, keptAsLoaded: variant == "footer");
     }
 

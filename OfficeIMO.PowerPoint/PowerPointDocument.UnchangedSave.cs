@@ -71,6 +71,8 @@ namespace OfficeIMO.PowerPoint {
                     _strictSource, out OfficeXmlNode core, out OfficeXmlNode application)) return false;
                 if (_strictSource) NormalizeStrictMainRelationship(editable);
 
+                if (values.HasLegacySlideVisibility) NormalizePackageSlideVisibility(editable, values.MainPart);
+
                 EnsureApplicationProperty(application, "TotalTime", "0");
                 EnsureApplicationProperty(application, "Application", "Microsoft Office PowerPoint");
                 SetApplicationProperty(application, "PresentationFormat", values.PresentationFormat);
@@ -101,6 +103,8 @@ namespace OfficeIMO.PowerPoint {
                 }
                 kept = true;
                 _pendingEdits = true;
+                // These presentations used rooted targets after their first save moved legacy visibility to the slides.
+                _rootedAuthoringTargets |= values.HasLegacySlideVisibility;
                 if (_accessMode == DocumentAccessMode.ReadWrite && (_properties != null || _applicationProperties != null)) {
                     RememberAssignedPackageDate("modified", modified);
                 }
@@ -139,7 +143,7 @@ namespace OfficeIMO.PowerPoint {
 
         private readonly struct UnchangedSaveValues {
             internal UnchangedSaveValues(string mainPart, string? applicationPart, string? corePart, int slides, int notes,
-                int hiddenSlides, string presentationFormat, bool hasVbaProject, bool hasFooterDefinitions) {
+                int hiddenSlides, string presentationFormat, bool hasVbaProject, bool hasFooterDefinitions, bool hasLegacySlideVisibility) {
                 MainPart = mainPart;
                 ApplicationPart = applicationPart;
                 CorePart = corePart;
@@ -149,6 +153,7 @@ namespace OfficeIMO.PowerPoint {
                 PresentationFormat = presentationFormat;
                 HasVbaProject = hasVbaProject;
                 HasFooterDefinitions = hasFooterDefinitions;
+                HasLegacySlideVisibility = hasLegacySlideVisibility;
             }
 
             internal string MainPart { get; }
@@ -160,12 +165,13 @@ namespace OfficeIMO.PowerPoint {
             internal string PresentationFormat { get; }
             internal bool HasVbaProject { get; }
             internal bool HasFooterDefinitions { get; }
+            internal bool HasLegacySlideVisibility { get; }
         }
 
         /// <summary>
         /// Reads what a save through the SDK would write into the document properties, following
-        /// <see cref="PowerPointUtils.UpdateDocumentProperties"/>. Returns false for anything that save would also change
-        /// elsewhere, such as legacy slide visibility.
+        /// <see cref="PowerPointUtils.UpdateDocumentProperties"/>. Detects legacy visibility flags on slide list entries
+        /// so the save can move them onto the corresponding slides.
         /// </summary>
         private static bool TryReadUnchangedSaveValues(OfficeOpcPackage package, long maximumSlideXmlCharacters,
             OfficeOpcEditablePackage? parsed, bool notesAdded, bool exactRootPropertyType, out UnchangedSaveValues values) {
@@ -184,10 +190,13 @@ namespace OfficeIMO.PowerPoint {
             // Slides removed or moved without the SDK changed the slide list in the pending package, which is read instead.
             OfficeXmlTree? presentationTree = parsed?.GetParsedXml(main);
             var slideIds = new List<string>();
+            HashSet<string>? legacyHiddenIds = null;
+            bool hasLegacySlideVisibility = false;
             string presentationFormat = "Widescreen";
             bool hasFooterDefinitions = false;
             if (presentationTree != null) {
-                if (!TryReadPresentation(presentationTree, slideIds, ref presentationFormat, out hasFooterDefinitions)) return false;
+                if (!TryReadPresentation(presentationTree, slideIds, ref presentationFormat, out hasFooterDefinitions,
+                    ref legacyHiddenIds, ref hasLegacySlideVisibility)) return false;
             } else {
                 OfficeXmlPullReader reader = package.OpenXml(main, out OfficePooledBytes content, processMarkupCompatibility: false);
                 using (content) {
@@ -202,9 +211,10 @@ namespace OfficeIMO.PowerPoint {
                             inExtensionList = reader.IsElement(OfficeXmlNamespaces.PresentationML, "extLst");
                         }
                         if (reader.Depth == 3 && inSlideList && reader.IsElement(OfficeXmlNamespaces.PresentationML, "sldId")) {
-                            // A legacy visibility attribute makes the SDK save rewrite the slide list and the slide.
-                            if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "show", out _)) return false;
                             if (!reader.TryGetAttribute(OfficeXmlNamespaces.Relationships, "id", out string id)) return false;
+                            if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "show", out string legacyShow)) {
+                                RecordLegacySlideVisibility(id, legacyShow, ref legacyHiddenIds, ref hasLegacySlideVisibility);
+                            }
                             slideIds.Add(id);
                         } else if (reader.Depth == 2 && reader.IsElement(OfficeXmlNamespaces.PresentationML, "sldSz")) {
                             if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "type", out string sizeType)) {
@@ -250,7 +260,7 @@ namespace OfficeIMO.PowerPoint {
                 } else if (!TryReadSlideShow(package, slide, maximumSlideXmlCharacters, out show)) {
                     return false;
                 }
-                if (show == false) hidden++;
+                if (show == false || show == null && legacyHiddenIds?.Contains(id) == true) hidden++;
             }
 
             // Notes count slide parts, each once, as the SDK's SlideParts does. A notes slide carries its content type, or
@@ -277,7 +287,8 @@ namespace OfficeIMO.PowerPoint {
                 if (notesPart != null && (parsed?.PartExists(notesPart) ?? package.PartExists(notesPart))) notes++;
             }
 
-            values = new UnchangedSaveValues(main, application, core, slideIds.Count, notes, hidden, presentationFormat, hasVbaProject, hasFooterDefinitions);
+            values = new UnchangedSaveValues(main, application, core, slideIds.Count, notes, hidden, presentationFormat,
+                hasVbaProject, hasFooterDefinitions, hasLegacySlideVisibility);
             return true;
         }
 
@@ -302,7 +313,7 @@ namespace OfficeIMO.PowerPoint {
 
         // The pending package's presentation, read as the pull reader reads the loaded one.
         private static bool TryReadPresentation(OfficeXmlTree presentation, List<string> slideIds, ref string presentationFormat,
-            out bool hasFooterDefinitions) {
+            out bool hasFooterDefinitions, ref HashSet<string>? legacyHiddenIds, ref bool hasLegacySlideVisibility) {
             hasFooterDefinitions = false;
             int root = presentation.Root;
             if (!presentation.IsElement(root, OfficeXmlNamespaces.PresentationML, "presentation")) return false;
@@ -310,8 +321,10 @@ namespace OfficeIMO.PowerPoint {
             if (list != OfficeXmlTree.NoNode) {
                 for (int entry = presentation.FindChild(list, OfficeXmlNamespaces.PresentationML, "sldId"); entry != OfficeXmlTree.NoNode;
                      entry = presentation.FindNextSibling(entry, OfficeXmlNamespaces.PresentationML, "sldId")) {
-                    if (presentation.TryGetAttribute(entry, OfficeXmlNamespaces.None, "show", out _)) return false;
                     if (!presentation.TryGetAttribute(entry, OfficeXmlNamespaces.Relationships, "id", out string id)) return false;
+                    if (presentation.TryGetAttribute(entry, OfficeXmlNamespaces.None, "show", out string legacyShow)) {
+                        RecordLegacySlideVisibility(id, legacyShow, ref legacyHiddenIds, ref hasLegacySlideVisibility);
+                    }
                     slideIds.Add(id);
                 }
             }
@@ -330,6 +343,37 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
             return true;
+        }
+
+        private static void RecordLegacySlideVisibility(string id, string legacyShow, ref HashSet<string>? hiddenIds,
+            ref bool hasLegacySlideVisibility) {
+            hasLegacySlideVisibility = true;
+            if (PowerPointSlide.IsHiddenShowValue(legacyShow)) {
+                (hiddenIds ??= new HashSet<string>(StringComparer.Ordinal)).Add(id);
+            }
+        }
+
+        private static void NormalizePackageSlideVisibility(OfficeOpcEditablePackage package, string main) {
+            OfficeXmlTree tree = package.GetXml(main);
+            int list = tree.FindChild(tree.Root, OfficeXmlNamespaces.PresentationML, "sldIdLst");
+            if (list == OfficeXmlTree.NoNode) return;
+            var targets = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach ((string id, _, string? target, bool external) in MainRelationshipsById(package, main)) {
+                if (!external && target != null && !targets.ContainsKey(id)) targets.Add(id, target);
+            }
+            for (int entry = tree.FindChild(list, OfficeXmlNamespaces.PresentationML, "sldId"); entry != OfficeXmlTree.NoNode;
+                 entry = tree.FindNextSibling(entry, OfficeXmlNamespaces.PresentationML, "sldId")) {
+                if (!tree.TryGetAttribute(entry, OfficeXmlNamespaces.None, "show", out string legacyShow)) continue;
+                if (PowerPointSlide.IsHiddenShowValue(legacyShow) &&
+                    tree.TryGetAttribute(entry, OfficeXmlNamespaces.Relationships, "id", out string id) &&
+                    targets.TryGetValue(id, out string? target)) {
+                    OfficeXmlTree slide = package.GetXml(target);
+                    if (slide.GetAttribute(slide.Root, OfficeXmlNamespaces.None, "show") == null) {
+                        new OfficeXmlNode(slide, slide.Root).SetBooleanAttribute("show", false);
+                    }
+                }
+                tree.RemoveAttribute(entry, OfficeXmlNamespaces.None, "show");
+            }
         }
 
         // The pending package's relationships of the presentation part, with their ids.

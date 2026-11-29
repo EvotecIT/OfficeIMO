@@ -81,9 +81,16 @@ public class PowerPointReplaceWithoutSdkTests {
 
         byte[] saved = presentation.ToBytes();
 
-        Assert.True(presentation.IsSdkLoaded);
+        Assert.False(presentation.IsSdkLoaded);
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
         Assert.Contains(reopened.Slides[0].TextBoxes, box => box.Text == "Opening slide");
+        Assert.All(reopened.Slides, slide => Assert.True(slide.Hidden));
+
+        presentation.AddSlide();
+        var parts = ReadParts(presentation.ToBytes());
+        using var relationships = new MemoryStream(parts["ppt/slides/_rels/slide4.xml.rels"]);
+        var root = System.Xml.Linq.XElement.Load(relationships);
+        Assert.Equal("/ppt/slideLayouts/slideLayout1.xml", (string?)Assert.Single(root.Elements()).Attribute("Target"));
     }
 
     [Theory]

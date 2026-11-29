@@ -61,7 +61,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Records the slide list entry the presentation just created or read for this slide.</summary>
         internal void RememberSlideId(OfficeXmlNode slideId) => _cachedSlideId = slideId;
 
-        private static bool IsHiddenShowValue(string? showValue) =>
+        internal static bool IsHiddenShowValue(string? showValue) =>
             string.Equals(showValue, "0", StringComparison.Ordinal) ||
             string.Equals(showValue, "false", StringComparison.OrdinalIgnoreCase);
 
