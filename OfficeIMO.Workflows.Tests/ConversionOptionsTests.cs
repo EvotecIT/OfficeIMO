@@ -21,6 +21,18 @@ public sealed class ConversionOptionsTests {
         Assert.Equal("2", second.PdfLoad!.PageSelection!.ToString());
     }
 
+    [Fact]
+    public void PdfMarkdownRouteSettingsSnapshotKeepsInlineEmphasis() {
+        var source = new OfficeWorkflowRouteSettings {
+            PdfMarkdown = new PdfLogicalMarkdownOptions { IncludeInlineEmphasis = true }
+        };
+
+        var snapshot = Assert.IsType<OfficeWorkflowRouteSettings>(source.Snapshot());
+        source.PdfMarkdown!.IncludeInlineEmphasis = false;
+
+        Assert.True(snapshot.PdfMarkdown!.IncludeInlineEmphasis);
+    }
+
     [Theory]
     [InlineData("pdf-docx", true)]
     [InlineData("pdf-html", true)]
