@@ -288,6 +288,38 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ImportPlacesLinkedSlidesInTheNearestSectionAndSavesTheirOrder() {
+            using var source = PowerPointDocument.Create();
+            PowerPointSlide first = source.AddSlide();
+            PowerPointSlide next = source.AddSlide();
+            first.AddTextBox("First imported slide").Paragraphs.Single().Runs.Single().SetHyperlink(next);
+            next.AddTextBox("Linked slide");
+            using var target = PowerPointDocument.Create();
+            target.AddSlide().AddTitle("Leading");
+            target.AddSlide().AddTitle("Trailing");
+            target.AddSection("First", 0);
+            target.AddSection("Second", 1);
+
+            target.ImportSlide(source, 0, 1);
+            byte[] saved = target.ToBytes();
+
+            Assert.False(source.IsSdkLoaded);
+            Assert.False(target.IsSdkLoaded);
+            using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+            Assert.Collection(reopened.GetSections(),
+                section => {
+                    Assert.Equal("First", section.Name);
+                    Assert.Equal(new[] { 0, 1, 2 }, section.SlideIndices);
+                },
+                section => {
+                    Assert.Equal("Second", section.Name);
+                    Assert.Equal(new[] { 3 }, section.SlideIndices);
+                });
+            Assert.Equal("First imported slide", Assert.Single(reopened.Slides[1].TextBoxes).Text);
+            Assert.Equal("Linked slide", Assert.Single(reopened.Slides[2].TextBoxes).Text);
+        }
+
+        [Fact]
         public void ImportingAnUnmatchedLayoutCarriesItsMasterAndTheme() {
             using var source = PowerPointDocument.Create();
             PowerPointSlideLayout layout = source.SlideMasters[0].AddLayout("Imported package layout");

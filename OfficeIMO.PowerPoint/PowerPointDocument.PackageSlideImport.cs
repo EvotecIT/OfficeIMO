@@ -12,11 +12,9 @@ public sealed partial class PowerPointDocument {
             PackageSlideList.Read(target) is not { } slides || slides.ReadIds() is not { } ids ||
             PackageSlideList.Read(input) is not { } sources) return null;
         const int p = OfficeXmlNamespaces.PresentationML;
-        int sectionNamespace = target.Namespaces.GetId(PowerPointTreeSections.P14Namespace);
         var presentation = new OfficeXmlNode(slides.Presentation, slides.Presentation.Root);
         var sourceRoot = new OfficeXmlNode(sources.Presentation, sources.Presentation.Root);
-        if (presentation.Child(p, "extLst").Children(p, "ext").ToList().Any(extension =>
-                extension.Child(sectionNamespace, "sectionLst").Exists) || sourceRoot.Child(p, "custShowLst").FirstChild.Exists ||
+        if (sourceRoot.Child(p, "custShowLst").FirstChild.Exists ||
             OfficeXmlNamespaces.IsStrictUriId(slides.Presentation.UriIdOf(slides.Presentation.Root)) ||
             OfficeXmlNamespaces.IsStrictUriId(sources.Presentation.UriIdOf(sources.Presentation.Root))) return null;
 
@@ -49,6 +47,8 @@ public sealed partial class PowerPointDocument {
         uint id = Math.Max(255U, ids.Count == 0 ? 0 : ids.Max());
         if ((ulong)id + (uint)ordered.Length > 2147483647U)
             throw new InvalidOperationException("The presentation has exhausted the slide identifier range.");
+        if (!TryPlanImportedSlideSections(slides.Presentation, ids, id, index, ordered.Length,
+            out OfficeXmlNode previousSections, out OfficeXmlTree? updatedSections)) return null;
 
         var allocator = new PackageSlideImportParts(target, input);
         var partNames = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
@@ -130,6 +130,10 @@ public sealed partial class PowerPointDocument {
                     item.SetUInt32Attribute("id", master.Id);
                     item.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationship);
                 }
+            }
+            if (updatedSections != null) {
+                previousSections.Parent.InsertFragment(updatedSections, previousSections, default);
+                previousSections.Remove();
             }
         } catch {
             foreach (OfficeXmlNode node in attached) node.Remove();

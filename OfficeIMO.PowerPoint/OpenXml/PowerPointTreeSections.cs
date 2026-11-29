@@ -152,7 +152,7 @@ internal static class PowerPointTreeSections {
     }
 
     // The first p14:sectionLst in the section extension of the presentation's first extension list.
-    private static int FindSectionList(OfficeXmlTree presentation, int p14) {
+    internal static int FindSectionList(OfficeXmlTree presentation, int p14) {
         int extensions = presentation.FindChild(presentation.Root, OfficeXmlNamespaces.PresentationML, "extLst");
         if (extensions == OfficeXmlTree.NoNode) return OfficeXmlTree.NoNode;
         for (int extension = presentation.FindChild(extensions, OfficeXmlNamespaces.PresentationML, "ext"); extension != OfficeXmlTree.NoNode;
