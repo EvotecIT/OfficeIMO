@@ -11,8 +11,7 @@ namespace OfficeIMO.Excel {
             internal bool NormalizeHeaders;
             internal bool TreatHeaderDates;
             internal bool HeaderOptionsReusable;
-            internal CellFormatCacheRevision? HeaderStyleRevision;
-            internal long HeaderStyleRevisionNumber;
+            internal object? HeaderStyleTable;
             internal bool HeaderMapPopulated;
             internal readonly object HeaderMapLock = new object();
             internal string? FindFirstText;

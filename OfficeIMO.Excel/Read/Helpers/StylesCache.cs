@@ -77,21 +77,20 @@ namespace OfficeIMO.Excel {
                 ClearDateStyles(cache);
             }
 
-            return Build(styles.Root, cache, cancellationToken);
+            return Build(ExcelDocument.ReadWorkbookStyles(workbook, cancellationToken), cache, cancellationToken);
         }
 
         internal static StylesCache Build(OfficeXmlNode stylesheet, CancellationToken cancellationToken = default) =>
             Build(stylesheet, new StylesCache(), cancellationToken);
 
         private static StylesCache Build(OfficeXmlNode stylesheet, StylesCache cache, CancellationToken cancellationToken) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             cancellationToken.ThrowIfCancellationRequested();
             if (stylesheet.IsNone) return cache;
 
             Dictionary<uint, string>? nf = null;
-            var numbering = stylesheet.Child(spreadsheet, "numFmts");
+            var numbering = ExcelStylesheet.StyleCollection(stylesheet, "numFmts");
             if (numbering.Exists) {
-                foreach (var n in numbering.Children(spreadsheet, "numFmt")) {
+                foreach (var n in ExcelStylesheet.StyleChildren(numbering, "numFmt")) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (n.UInt32Attribute("numFmtId") is uint id && n.Attribute("formatCode") is string code) {
                         nf ??= new Dictionary<uint, string>();
@@ -100,10 +99,10 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var xfs = stylesheet.Child(spreadsheet, "cellXfs");
+            var xfs = ExcelStylesheet.StyleCollection(stylesheet, "cellXfs");
             if (xfs.Exists) {
                 int idx = 0;
-                foreach (var cf in xfs.Children(spreadsheet, "xf")) {
+                foreach (var cf in ExcelStylesheet.StyleChildren(xfs, "xf")) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (idx >= cache._dateStyleIndexes.Length) {
                         Array.Resize(ref cache._dateStyleIndexes, Math.Max(4, (idx + 1) * 2));

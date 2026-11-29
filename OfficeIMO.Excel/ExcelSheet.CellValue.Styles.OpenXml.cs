@@ -5,6 +5,29 @@ using System.Globalization;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        private WorkbookPart? _knownStylesOwner;
+        private WorkbookStylesPart? _knownStylesPart;
+
+        /// <summary>Finding a part walks the relationships of the workbook, which is too slow to repeat per cell.</summary>
+        private WorkbookStylesPart? GetKnownStylesPart() {
+            WorkbookPart workbookPart = _excelDocument.WorkbookPartRoot;
+            // Callers holding the native package can replace the styles part behind the cache.
+            if (_excelDocument.IsOpenXmlDocumentExposed) return workbookPart.WorkbookStylesPart;
+            if (_knownStylesPart == null || !ReferenceEquals(_knownStylesOwner, workbookPart)) {
+                _knownStylesOwner = workbookPart;
+                _knownStylesPart = workbookPart.WorkbookStylesPart;
+            }
+            return _knownStylesPart;
+        }
+
+        // Keep the identity of the attached table until all writers and rollbacks use the owned transaction.
+        private object? GetAttachedCellFormatIdentity() {
+            for (OpenXmlElement? child = GetKnownStylesPart()?.Stylesheet?.FirstChild; child != null; child = child.NextSibling()) {
+                if (child is CellFormats) return child;
+            }
+            return null;
+        }
+
         private static CellFormat GetBaseCellFormat(Stylesheet stylesheet, uint styleIndex) =>
             FindCellFormat(stylesheet, styleIndex) is { } baseFormat
                 ? (CellFormat)baseFormat.CloneNode(true)
