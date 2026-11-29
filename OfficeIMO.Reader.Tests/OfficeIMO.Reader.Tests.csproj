@@ -134,4 +134,7 @@
     <RestoreAdditionalProjectFallbackFolders></RestoreAdditionalProjectFallbackFolders>
   </PropertyGroup>
 
+  <ItemGroup>
+    <None Include="..\OfficeIMO.Archives.Tests\Fixtures\IndependentZipEncryption\aes256-7zip.zip" Link="Fixtures\ZipEncryption\aes256-7zip.zip" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
