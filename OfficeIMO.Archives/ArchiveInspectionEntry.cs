@@ -19,7 +19,9 @@ public enum ArchiveCompression {
     /// <summary>7z LZMA compression.</summary>
     Lzma,
     /// <summary>7z LZMA2 compression.</summary>
-    Lzma2
+    Lzma2,
+    /// <summary>ZIP Zstandard compression (method 93).</summary>
+    Zstandard
 }
 
 /// <summary>A passive inventory diagnostic. Inventory support does not verify payload integrity.</summary>

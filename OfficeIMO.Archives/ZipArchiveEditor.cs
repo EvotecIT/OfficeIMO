@@ -6,7 +6,8 @@ namespace OfficeIMO.Archives;
 /// <summary>Edits one ZIP file by building a complete replacement beside it and committing it atomically.</summary>
 public static class ZipArchiveEditor {
     /// <summary>Configures edits against the exact central-directory inventory being updated.
-    /// Retained members must use stored or Deflate compression and supported ZIP flags, with optional ZipCrypto or WinZip AES.
+    /// Retained members use supported ZIP flags and stored, Deflate, or unencrypted Zstandard compression.
+    /// Stored and Deflate members may use ZipCrypto or WinZip AES.
     /// Unchanged and renamed members retain their compressed payload and descriptor bytes. Additions and replacements
     /// use <see cref="ZipArchiveWriter"/>. Archives with a central-directory digital signature require a separate signing
     /// workflow. The editor preserves the declared archive comment and refuses to rewrite ZIPs with bytes after it.

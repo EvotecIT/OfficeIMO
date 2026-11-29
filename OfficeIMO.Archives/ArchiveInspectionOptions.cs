@@ -29,7 +29,7 @@ public sealed class ArchiveInspectionOptions {
     /// decoded folder or raw storage-stream bytes across subsequent reads. A grouped read charges each selected folder once;
     /// reading it in another call consumes this budget again.</summary>
     public long MaxExpandedBytes { get; set; } = 1024L * 1024 * 1024;
-    /// <summary>Maximum cumulative CAB frame-processing work. Defaults to 2 GiB and uses the same frame charges as extraction.</summary>
+    /// <summary>Maximum cumulative decompression and verification work. Defaults to 2 GiB and uses the same decoder charges as extraction.</summary>
     public long MaxDecompressionWorkBytes { get; set; } = 2L * 1024 * 1024 * 1024;
     /// <summary>Maximum MSI metadata bytes read while building the inventory.</summary>
     public long MaxMetadataBytes { get; set; } = 64L * 1024 * 1024;
