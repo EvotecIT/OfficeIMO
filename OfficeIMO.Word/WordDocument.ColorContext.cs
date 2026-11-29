@@ -3,6 +3,7 @@ using System.Text;
 using System.Xml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using A = DocumentFormat.OpenXml.Drawing;
 
@@ -12,6 +13,7 @@ public partial class WordDocument {
     private static readonly ConcurrentDictionary<WordprocessingDocumentType, A.ColorScheme?> DefaultPackageColorSchemes = new();
 
     private A.ColorScheme? _retainedColorScheme;
+    internal OfficeXmlNode RetainedColorSchemeNode => OfficeXmlNode.FromSdk(_retainedColorScheme);
     // The theme part copied from the cached default package; its color scheme is known without parsing it.
     private ThemePart? _defaultPackageThemePart;
     private bool _themeEdited;

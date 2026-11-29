@@ -66,15 +66,14 @@ internal sealed partial class WordPackageView {
     /// new view; elements read through this one belong to the package it was made over.
     /// </summary>
     internal static WordPackageView For(WordDocument document) {
-        if (document._ownedModel is { } model) return new WordPackageView(document, model, null);
+        WordPackageModel? model = document._ownedModel ?? (document.IsDisposed ? document.DisposedReadModel : null);
+        if (model != null) return new WordPackageView(document, model, null);
         return new WordPackageView(document, null, SdkPackageOf(document));
     }
 
     /// <summary>Looks up the owning story by its root element, without changing how the package is held.</summary>
     internal static WordPartView? PartContaining(WordDocument document, OfficeXmlNode paragraph) {
-        WordPackageView package = document.IsDisposed && paragraph.Tree != null && document.DisposedReadModel is { } copy
-            ? new WordPackageView(document, copy, null)
-            : For(document);
+        WordPackageView package = For(document);
         WordPartView? main = package.Main;
         if (main == null) return null;
         OfficeXmlNode root = paragraph;
