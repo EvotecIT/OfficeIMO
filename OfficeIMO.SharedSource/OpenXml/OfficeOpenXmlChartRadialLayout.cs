@@ -2,7 +2,6 @@ using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal;
 
@@ -40,9 +39,4 @@ internal static class OfficeOpenXmlChartRadialLayout {
             }
         }
     }
-
-    // SDK callers
-    internal static OfficeChartRadialLayout Read(C.Chart? chart) => Read(OfficeXmlNode.FromSdk(chart));
-
-    internal static void Apply(C.Chart? chart, OfficeChartRadialLayout layout) => Apply(OfficeXmlNode.FromSdk(chart), layout);
 }
