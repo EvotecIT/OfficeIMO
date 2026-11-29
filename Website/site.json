@@ -344,6 +344,10 @@
       "EdgeTtlSeconds": 604800
     },
     "PurgeMode": "incremental",
+    "PurgeOverflowPrefixes": [
+      "/api/",
+      "/assets/social/generated/api/"
+    ],
     "SmartTieredCache": true,
     "ImmutablePaths": [
       "/apps/officeimo-converter/_framework/*.*.wasm",
