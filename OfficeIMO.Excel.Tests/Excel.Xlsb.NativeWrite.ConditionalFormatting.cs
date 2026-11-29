@@ -1,7 +1,9 @@
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Xlsb.Biff12;
+using OfficeIMO.Excel.Xlsb.Write;
 using System.IO.Compression;
+using System.Xml.Linq;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -217,6 +219,21 @@ public sealed class ExcelXlsbConditionalFormattingTests {
         styles.DifferentialFormats.ReplaceChild(changed, old);
 
         var error = Assert.Throws<NotSupportedException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
+
+        Assert.Contains("differential format", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("<dxf><font><b/><!-- keep --></font></dxf>")]
+    [InlineData("<dxf><font><b/><?keep value?></font></dxf>")]
+    [InlineData("<dxf><font><b/></font></dxf><!-- keep -->")]
+    [InlineData("<dxf><font><b/></font></dxf><?keep value?>")]
+    public void Owned_stylesheet_writer_refuses_opaque_differential_format_markup(string formats) {
+        var stylesheet = XElement.Parse(ExcelDocument.CreatedStylesXml(theme: null));
+        XElement differentialFormats = XElement.Parse($"<dxfs xmlns=\"{stylesheet.Name.NamespaceName}\">{formats}</dxfs>");
+        stylesheet.Element(differentialFormats.Name)!.ReplaceWith(differentialFormats);
+
+        var error = Assert.Throws<NotSupportedException>(() => XlsbStylesheetPartWriter.CreateFromMarkup(stylesheet.ToString()));
 
         Assert.Contains("differential format", error.Message, StringComparison.Ordinal);
     }

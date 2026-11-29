@@ -16,11 +16,11 @@ internal static class ExcelBinaryMarkup {
 
     /// <summary>Detects opaque content in formatting markup made only of elements and attributes.</summary>
     internal static bool HasUnsupportedFormattingContent(OfficeXmlNode format, Func<string, bool> allowsChildren) =>
-        HasUnsupportedContent(format.OuterXml(), textOnly: false, allowsChildren: allowsChildren);
+        HasUnsupportedContent(format.OuterXmlPreservingMarkup(), textOnly: false, allowsChildren: allowsChildren);
 
     /// <summary>Detects content between the items in a native formatting collection.</summary>
     internal static bool HasUnsupportedFormattingCollectionContent(OfficeXmlNode collection) =>
-        HasUnsupportedContent(collection.OuterXml(), textOnly: false, collectionOnly: true);
+        HasUnsupportedContent(collection.OuterXmlPreservingMarkup(), textOnly: false, collectionOnly: true);
 
     private static bool HasUnsupportedContent(byte[] xml, bool textOnly,
         Func<string, bool>? allowsChildren = null, bool collectionOnly = false) {
