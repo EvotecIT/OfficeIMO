@@ -40,13 +40,18 @@ internal static partial class FixtureCorpus {
                     for (int column = 1; column <= 2; column++) sheet.Cell(row, column).SetFontFamily(family);
                 }
             }
-            // Column units also use workbook font zero, independently of painted cell
-            // styles. Pin it to the same controlled font instead of the host's Calibri.
-            var defaultFont = excel.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!
-                .Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().First();
-            defaultFont.FontName = new DocumentFormat.OpenXml.Spreadsheet.FontName { Val = family };
-            excel.Save(Path.Combine(output, "service-review.xlsx"));
-            using (var converted = excel.ToOpenDocument()) converted.Save(Path.Combine(output, "service-review.ods"));
+            string spreadsheetPath = Path.Combine(output, "service-review.xlsx");
+            excel.Save(spreadsheetPath);
+            // Pin the workbook font used for column units as well as the cell font.
+            using (var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(spreadsheetPath, true)) {
+                var styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                var defaultFont = styles.Fonts!.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().First();
+                defaultFont.FontName = new DocumentFormat.OpenXml.Spreadsheet.FontName { Val = family };
+                styles.Save();
+            }
+            using var authored = ExcelDocument.Load(spreadsheetPath);
+            using var converted = authored.ToOpenDocument();
+            converted.Save(Path.Combine(output, "service-review.ods"));
         }
         using (var presentation = PowerPointDocument.Create()) {
             presentation.SlideSize.Width= OfficeIMO.OfficeLength.Centimeters(12.7);

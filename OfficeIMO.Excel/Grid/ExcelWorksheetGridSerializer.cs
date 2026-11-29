@@ -19,17 +19,21 @@ namespace OfficeIMO.Excel {
         internal static void Write(Stream destination, ExcelWorksheetGrid grid, byte[] shell, int length) {
             var reader = new OfficeXmlPullReader(shell, length, new OfficeXmlNamespaces.Table(), processMarkupCompatibility: false);
             OfficeXmlUtf8Writer? scopedWriter = grid.PreserveSourceMarkup ? new OfficeXmlUtf8Writer(4096) { Target = destination } : null;
+            string? descentPrefix = null;
             while (reader.Read()) {
                 if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
-                if (reader.Depth == 1 && scopedWriter != null) {
+                if (reader.Depth == 1) {
                     var namespaces = grid.Root.Tree!.Namespaces;
                     for (int attribute = 0; attribute < reader.AttributeCount; attribute++) {
                         if (reader.GetAttributeNamespace(attribute, out _) != OfficeXmlNamespaces.Xmlns) continue;
                         string value = reader.GetAttributeValue(attribute);
-                        int uri = OfficeXmlNamespaces.None;
-                        int ns = value.Length == 0 ? OfficeXmlNamespaces.None : namespaces.GetId(value, out uri);
                         string prefix = reader.GetAttributePrefix(attribute).Length == 0 ? string.Empty : reader.GetAttributeLocalName(attribute);
-                        scopedWriter.PushScope(prefix, ns, uri);
+                        if (value == RowDescentNamespace && prefix.Length != 0) descentPrefix ??= prefix;
+                        if (scopedWriter != null) {
+                            int uri = OfficeXmlNamespaces.None;
+                            int ns = value.Length == 0 ? OfficeXmlNamespaces.None : namespaces.GetId(value, out uri);
+                            scopedWriter.PushScope(prefix, ns, uri);
+                        }
                     }
                 }
                 if (reader.Depth != 2) continue;
@@ -39,7 +43,7 @@ namespace OfficeIMO.Excel {
                     if (!reader.IsEmptyElement) reader.SkipElement();
                     int end = reader.MarkupEnd;
                     destination.Write(reader.Data, 0, start);
-                    WriteGrid(destination, grid, prefix, scopedWriter);
+                    WriteGrid(destination, grid, prefix, descentPrefix, scopedWriter);
                     destination.Write(reader.Data, end, reader.DataLength - end);
                     return;
                 }
@@ -48,7 +52,7 @@ namespace OfficeIMO.Excel {
             throw new InvalidDataException("The worksheet has no sheetData position.");
         }
 
-        private static void WriteGrid(Stream output, ExcelWorksheetGrid grid, string prefix, OfficeXmlUtf8Writer? scopedWriter) {
+        private static void WriteGrid(Stream output, ExcelWorksheetGrid grid, string prefix, string? descentPrefix, OfficeXmlUtf8Writer? scopedWriter) {
             if (scopedWriter != null) {
                 if (grid.Root.Tree!.TryWriteElementInScope(grid.Root.Node, scopedWriter!)) {
                     scopedWriter!.Flush();
@@ -60,7 +64,7 @@ namespace OfficeIMO.Excel {
             }
 
             int descentNamespace = grid.Root.Tree!.Namespaces.GetId(RowDescentNamespace);
-            using var writer = new CompactWriter(output, prefix, descentNamespace);
+            using var writer = new CompactWriter(output, prefix, descentNamespace, descentPrefix);
             writer.Write(grid);
         }
 
@@ -73,12 +77,14 @@ namespace OfficeIMO.Excel {
             private readonly string _formula;
             private readonly string _value;
             private readonly int _descentNamespace;
+            private readonly string? _descentAttributeName;
             private char[] _chars = Array.Empty<char>();
             private byte[] _bytes = Array.Empty<byte>();
 
-            internal CompactWriter(Stream output, string prefix, int descentNamespace) {
+            internal CompactWriter(Stream output, string prefix, int descentNamespace, string? descentPrefix) {
                 _output = output;
                 _descentNamespace = descentNamespace;
+                _descentAttributeName = descentPrefix == null ? null : descentPrefix + ":dyDescent";
                 string qualified = prefix.Length == 0 ? string.Empty : prefix + ":";
                 _sheetData = qualified + "sheetData";
                 _row = qualified + "row";
@@ -110,7 +116,9 @@ namespace OfficeIMO.Excel {
             }
 
             private void WriteRow(ExcelGridRow row) {
+                string? descent = row.Markup.Attribute(_descentNamespace, "dyDescent");
                 if (HasOtherAttributes(row.Markup, RowAttributes, _descentNamespace)
+                    || (descent != null && _descentAttributeName == null)
                     || ExcelGridMarkup.ChildCount(row.Markup) != row.MarkupCells.Count) {
                     ExcelGridRow complete = row.Clone();
                     complete.Cells();
@@ -119,8 +127,8 @@ namespace OfficeIMO.Excel {
                 }
                 _text.Append('<').Append(_row);
                 foreach (string attribute in RowAttributes) AppendAttribute(attribute, row.Markup.Attribute(attribute));
-                if (row.Markup.Attribute(_descentNamespace, "dyDescent") is string descent) {
-                    AppendAttribute("x14ac:dyDescent", descent);
+                if (descent != null) {
+                    AppendAttribute(_descentAttributeName!, descent);
                 }
 
                 if (row.CompactCount == 0 && row.MarkupCells.Count == 0) {
@@ -129,7 +137,8 @@ namespace OfficeIMO.Excel {
                 }
 
                 _text.Append('>');
-                string rowNumber = row.Markup.Attribute("r") ?? string.Empty;
+                string rowNumber = row.CompactCount == 0 ? string.Empty : row.Markup.Attribute("r")
+                    ?? row.EffectiveIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 int index = 0;
                 foreach (ExcelGridCell cell in row.MarkupCells) {
                     int preceding = row.CompactsBefore(cell);

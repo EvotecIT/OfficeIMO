@@ -27,8 +27,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal uint? StyleIndex {
-            get => uint.TryParse(Markup.Attribute("s"), System.Globalization.NumberStyles.None,
-                System.Globalization.CultureInfo.InvariantCulture, out uint index) ? index : null;
+            get => Markup.UInt32Attribute("s");
             set => Markup.SetUInt32Attribute("s", value);
         }
 

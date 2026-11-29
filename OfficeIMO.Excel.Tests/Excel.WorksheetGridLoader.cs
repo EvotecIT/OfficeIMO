@@ -1,5 +1,6 @@
 using System.Text;
 using System.Xml;
+using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
@@ -9,6 +10,8 @@ namespace OfficeIMO.Tests;
 
 public sealed class ExcelWorksheetGridLoaderTests {
     private const string MainNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    private const string CompatibilityNamespace = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+    private const string RowDescentNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac";
 
     [Theory]
     [InlineData("", "xmlns=\"" + MainNamespace + "\"")]
@@ -119,6 +122,68 @@ public sealed class ExcelWorksheetGridLoaderTests {
         System.Xml.Linq.XElement metadata = System.Xml.Linq.XElement.Parse(current.LastChild!.OuterXml);
         Assert.Equal(System.Xml.Linq.XName.Get("extLst", MainNamespace), metadata.Name);
         Assert.Equal("999", metadata.Descendants(System.Xml.Linq.XName.Get("v", MainNamespace)).Single().Value);
+    }
+
+    [Fact]
+    public void Setting_a_cell_in_an_implicit_row_saves_its_complete_reference() {
+        string markup = Worksheet("", $"xmlns=\"{MainNamespace}\"",
+            "<sheetData><row r=\"1\"><c r=\"A1\"><v>1</v></c></row><row/></sheetData>");
+        using var document = ExcelDocument.Load(new MemoryStream(CreatePackage(markup)));
+        ExcelSheet sheet = document.Sheets.Single();
+        Assert.False(sheet.TryGetCellText(2, 1, out _));
+        sheet.Cell(2, 1).SetValue(42);
+
+        using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = true }));
+        using var saved = SpreadsheetDocument.Open(bytes, false);
+        Worksheet worksheet = saved.WorkbookPart!.WorksheetParts.Single().Worksheet;
+        Assert.Equal(new[] { "A1", "A2" }, worksheet.Descendants<Cell>().Select(cell => cell.CellReference!.Value));
+        Assert.Equal("42", worksheet.Descendants<Cell>().Last().CellValue!.Text);
+    }
+
+    [Fact]
+    public void Saving_preserves_the_declared_prefix_of_row_descent() {
+        string markup = $"<worksheet xmlns=\"{MainNamespace}\" xmlns:mc=\"{CompatibilityNamespace}\" "
+            + $"xmlns:ac=\"{RowDescentNamespace}\" mc:Ignorable=\"ac\">"
+            + "<sheetData><row r=\"1\" ac:dyDescent=\"0.25\"><c r=\"A1\"><v>1</v></c></row></sheetData></worksheet>";
+        using var document = ExcelDocument.Load(new MemoryStream(CreatePackage(markup)));
+        document.Sheets.Single().SetRowHidden(1, true);
+
+        using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = true }));
+        using var saved = SpreadsheetDocument.Open(bytes, false);
+        using Stream part = saved.WorkbookPart!.WorksheetParts.Single().GetStream(FileMode.Open, FileAccess.Read);
+        XElement root = XDocument.Load(part).Root!;
+        XElement row = root.Descendants(XName.Get("row", MainNamespace)).Single();
+        Assert.Equal(RowDescentNamespace, root.GetNamespaceOfPrefix("ac")!.NamespaceName);
+        Assert.Equal("0.25", (string?)row.Attribute(XName.Get("dyDescent", RowDescentNamespace)));
+        Assert.Equal("1", (string?)row.Attribute("hidden"));
+    }
+
+    [Theory]
+    [InlineData(OfficeOpenXmlFileFormatVersion.Office2007, "1")]
+    [InlineData(OfficeOpenXmlFileFormatVersion.Office2010, "2")]
+    public void Compatibility_processing_edits_the_cell_from_the_selected_branch(OfficeOpenXmlFileFormatVersion version, string selectedValue) {
+        string markup = $"<worksheet xmlns=\"{MainNamespace}\" xmlns:mc=\"{CompatibilityNamespace}\" "
+            + "xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\">"
+            + "<sheetData><row r=\"1\"><mc:AlternateContent>"
+            + "<mc:Choice Requires=\"x14\"><c r=\"A1\"><v>2</v></c></mc:Choice>"
+            + "<mc:Fallback><c r=\"A1\"><v>1</v></c></mc:Fallback></mc:AlternateContent>"
+            + "<c r=\"B1\"><v>3</v></c></row></sheetData></worksheet>";
+        using var document = ExcelDocument.Load(new MemoryStream(CreatePackage(markup)), new ExcelLoadOptions {
+            OpenSettings = new OfficeOpenXmlLoadSettings {
+                MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
+                MarkupCompatibilityTargetVersion = version
+            }
+        });
+        ExcelSheet sheet = document.Sheets.Single();
+        Assert.True(sheet.TryGetCellText(1, 1, out string? cell));
+        Assert.Equal(selectedValue, cell);
+        sheet.Cell(1, 1).SetValue(42);
+
+        using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = true }));
+        using var saved = SpreadsheetDocument.Open(bytes, false);
+        Worksheet worksheet = saved.WorkbookPart!.WorksheetParts.Single().Worksheet;
+        Assert.Equal(new[] { "A1", "B1" }, worksheet.Descendants<Cell>().Select(c => c.CellReference!.Value));
+        Assert.Equal("42", worksheet.Descendants<Cell>().First().CellValue!.Text);
     }
 
     private static string Worksheet(string prefix, string declaration, string grid) =>

@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Text;
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using OfficeIMO.OpenDocument;
@@ -46,13 +47,19 @@ public sealed class ReaderNativeInspectionEvidenceTests {
             sheet.SetComment("A2", "Review cache", "Ada");
             var parent = sheet.AddThreadedComment("C4", "Blank-cell parent", "Grace");
             sheet.AddThreadedComment("C4", "Blank-cell reply", "Lin", parent.Id);
-            var part = workbook.OpenXmlDocument!.WorkbookPart!.WorksheetParts.Single();
+            workbook.Save();
+        }
+        stream.Position = 0;
+        using (SpreadsheetDocument authored = SpreadsheetDocument.Open(stream, true)) {
+            WorkbookPart workbook = authored.WorkbookPart!;
+            WorksheetPart part = workbook.WorksheetParts.Single();
             Cell cached = part.Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference!.Value == "A2");
             cached.CellFormula = new CellFormula("A1+1");
             part.Worksheet!.GetFirstChild<SheetData>()!.Append(new Row(new Cell { CellReference = "A3", CellFormula = new CellFormula("A1+2") }) { RowIndex = 3U, Hidden = true });
             part.Worksheet!.InsertBefore(new Columns(new Column { Min = 2U, Max = 2U, Hidden = true }), part.Worksheet.GetFirstChild<SheetData>());
-            workbook.OpenXmlDocument!.WorkbookPart!.Workbook!.Sheets!.Elements<Sheet>().Single().State = SheetStateValues.VeryHidden;
-            workbook.Save();
+            workbook.Workbook!.Sheets!.Elements<Sheet>().Single().State = SheetStateValues.VeryHidden;
+            workbook.Workbook.Save();
+            part.Worksheet.Save();
         }
         ReaderOptions options = Options(); options.Inspection!.IncludeFormulas = true; options.Inspection.IncludeVisibility = true;
         OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder().AddExcelHandler().Build().ReadDocument(stream.ToArray(), "cache.xlsx", options);

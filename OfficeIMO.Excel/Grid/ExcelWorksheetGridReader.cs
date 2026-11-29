@@ -16,8 +16,8 @@ namespace OfficeIMO.Excel {
         private static readonly string?[] SmallNumbers = new string?[10000];
 
         internal static (ExcelWorksheetGrid Grid, byte[] WorksheetShell, int EmptyCellStyles, string? FirstEmptyCellStyle) Load(
-            Stream stream, long maximumCharacters = 0) {
-            if (maximumCharacters > 0) return LoadWithCharacterLimit(stream, maximumCharacters);
+            Stream stream, long maximumCharacters = 0, OfficeOpenXmlFileFormatVersion? compatibilityTarget = null) {
+            if (maximumCharacters > 0) return LoadWithCharacterLimit(stream, maximumCharacters, compatibilityTarget);
             var buffer = new ExcelPartBuffer();
             try {
                 buffer.ReadFrom(stream);
@@ -25,7 +25,8 @@ namespace OfficeIMO.Excel {
                     return (new ExcelWorksheetGrid(new OfficeXmlNamespaces.Table()), Array.Empty<byte>(), 0, null);
                 }
                 var xml = new ReadOnlySpan<byte>(buffer.Buffer, 0, buffer.ContentLength);
-                if (TryFindGrid(xml, out int rootStart, out int gridStart, out Tags tags, out bool dyDescentDeclared)
+                if (compatibilityTarget == null
+                    && TryFindGrid(xml, out int rootStart, out int gridStart, out Tags tags, out bool dyDescentDeclared)
                     && IsFirstDirectGrid(buffer.Buffer, gridStart, tags.GridStart.Length)) {
                     var grid = new ExcelWorksheetGrid(new OfficeXmlNamespaces.Table());
                     var reader = new GridReader(xml, gridStart + tags.GridStart.Length, tags, dyDescentDeclared);
@@ -39,14 +40,15 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                return ReadWorksheetXml(NeedsXmlTranscoding(xml) ? TranscodeXml(buffer.Buffer, buffer.ContentLength) : xml.ToArray());
+                byte[] bytes = NeedsXmlTranscoding(xml) ? TranscodeXml(buffer.Buffer, buffer.ContentLength) : xml.ToArray();
+                return ReadWorksheetXml(bytes, compatibilityTarget);
             } finally {
                 buffer.Release();
             }
         }
 
         private static (ExcelWorksheetGrid Grid, byte[] WorksheetShell, int EmptyCellStyles, string? FirstEmptyCellStyle) LoadWithCharacterLimit(
-            Stream source, long maximumCharacters) {
+            Stream source, long maximumCharacters, OfficeOpenXmlFileFormatVersion? compatibilityTarget) {
             long maximumBytes = maximumCharacters > (long.MaxValue - 4) / 4 ? long.MaxValue : maximumCharacters * 4 + 4;
             byte[] bytes = OfficeStreamReader.ReadAllBytes(source, maximumBytes);
             using var data = new MemoryStream(bytes, writable: false);
@@ -58,7 +60,7 @@ namespace OfficeIMO.Excel {
                 while (reader.Read()) { }
             }
             data.Position = 0;
-            return Load(data);
+            return Load(data, compatibilityTarget: compatibilityTarget);
         }
 
         private static bool IsFirstDirectGrid(byte[] xml, int start, int tagLength) {
@@ -95,11 +97,15 @@ namespace OfficeIMO.Excel {
             return output.ToArray();
         }
 
-        private static (ExcelWorksheetGrid Grid, byte[] WorksheetShell, int EmptyCellStyles, string? FirstEmptyCellStyle) ReadWorksheetXml(byte[] xml) {
+        private static (ExcelWorksheetGrid Grid, byte[] WorksheetShell, int EmptyCellStyles, string? FirstEmptyCellStyle) ReadWorksheetXml(
+            byte[] xml, OfficeOpenXmlFileFormatVersion? compatibilityTarget) {
             OfficeXmlTree tree = OfficeXmlTree.Parse(xml, xml.Length, new OfficeXmlNamespaces.Table());
             var worksheet = new OfficeXmlNode(tree, tree.Root);
             if (!worksheet.Is(Spreadsheet, "worksheet")) throw new InvalidDataException("The part does not contain a worksheet.");
 
+            if (compatibilityTarget is OfficeOpenXmlFileFormatVersion target) {
+                SelectApplicableChildren(worksheet, target);
+            }
             OfficeXmlNode sheetData = worksheet.Child(Spreadsheet, "sheetData");
             if (sheetData.IsNone) {
                 sheetData = ExcelSheet.InsertWorksheetElement(worksheet, "sheetData");
@@ -134,6 +140,26 @@ namespace OfficeIMO.Excel {
             tree.TryWriteElementInScope(worksheet.Node, writer);
             writer.Flush();
             return (grid, shell.ToArray(), emptyCellStyles, firstEmptyCellStyle);
+        }
+
+        private static void SelectApplicableChildren(OfficeXmlNode container, OfficeOpenXmlFileFormatVersion target, int depth = 0) {
+            if (depth >= 32) throw new XmlException("Worksheet compatibility markup is nested too deeply.");
+            const int compatibility = OfficeXmlNamespaces.MarkupCompatibility;
+            for (OfficeXmlNode child = container.FirstChild; child.Exists;) {
+                OfficeXmlNode next = child.NextSibling;
+                if (child.Is(compatibility, "AlternateContent")) {
+                    OfficeXmlNode branch = ExcelSheet.GetWorksheetCompatibilityBranch(child, target);
+                    SelectApplicableChildren(branch, target, depth + 1);
+                    while (branch.FirstChild is { Exists: true } selected) {
+                        selected.Remove();
+                        container.InsertBefore(selected, child);
+                    }
+                    child.Remove();
+                } else if (child.NamespaceId == Spreadsheet && child.LocalName is "sheetData" or "row" or "c" or "is" or "r") {
+                    SelectApplicableChildren(child, target, depth + 1);
+                }
+                child = next;
+            }
         }
 
         private static bool TryFindGrid(ReadOnlySpan<byte> xml, out int rootStart, out int gridStart, out Tags tags, out bool dyDescentDeclared) {

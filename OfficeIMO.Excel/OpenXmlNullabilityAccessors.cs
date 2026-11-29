@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -100,7 +101,8 @@ namespace OfficeIMO.Excel {
 
                 (ExcelWorksheetGrid Grid, byte[] WorksheetShell, int EmptyCellStyles, string? FirstEmptyCellStyle) result;
                 using (Stream source = part.GetStream(FileMode.Open, FileAccess.Read)) {
-                    result = ExcelWorksheetGridReader.Load(source, part.OpenXmlPackage.MaxCharactersInPart);
+                    result = ExcelWorksheetGridReader.Load(source, part.OpenXmlPackage.MaxCharactersInPart,
+                        ReadGridCompatibilityTarget(part.OpenXmlPackage.MarkupCompatibilityProcessSettings));
                 }
                 if (part.IsRootElementLoaded && part.Worksheet is Worksheet attached) {
                     // A metadata caller may already hold references into this worksheet. Retain the metadata
@@ -125,6 +127,19 @@ namespace OfficeIMO.Excel {
                 _sheetDataCache = GridAttachment.Grid = result.Grid;
                 if (result.EmptyCellStyles > 0) RecordEmptyCellStyleRepair(result.EmptyCellStyles, result.FirstEmptyCellStyle);
             }
+        }
+
+        private static OfficeOpenXmlFileFormatVersion? ReadGridCompatibilityTarget(MarkupCompatibilityProcessSettings settings) {
+            if (settings.ProcessMode == MarkupCompatibilityProcessMode.NoProcess) return null;
+            return settings.TargetFileFormatVersions switch {
+                FileFormatVersions.Office2010 => OfficeOpenXmlFileFormatVersion.Office2010,
+                FileFormatVersions.Office2013 => OfficeOpenXmlFileFormatVersion.Office2013,
+                FileFormatVersions.Office2016 => OfficeOpenXmlFileFormatVersion.Office2016,
+                FileFormatVersions.Office2019 => OfficeOpenXmlFileFormatVersion.Office2019,
+                FileFormatVersions.Office2021 => OfficeOpenXmlFileFormatVersion.Office2021,
+                FileFormatVersions.Microsoft365 => OfficeOpenXmlFileFormatVersion.Microsoft365,
+                _ => OfficeOpenXmlFileFormatVersion.Office2007
+            };
         }
 
         private WorksheetCommentsPart? WorksheetCommentsPartRoot => _worksheetPart.WorksheetCommentsPart;
