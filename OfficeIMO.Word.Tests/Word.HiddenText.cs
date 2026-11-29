@@ -116,7 +116,7 @@ public partial class Word {
         Assert.False(saved[0].Hidden);
         Assert.Null(saved[1].Hidden);
         saved[1].Text = "Replacement";
-        Assert.Equal(new[] { "Before ", "Replacement", " After" }, reopened.Paragraphs.Single().GetRuns().Select(run => run.Text));
+        Assert.Equal(new[] { "Before", "Replacement", "After" }, reopened.Paragraphs.Single().GetRuns().Select(run => run.Text));
         Assert.Empty(reopened.ValidateDocument());
     }
 

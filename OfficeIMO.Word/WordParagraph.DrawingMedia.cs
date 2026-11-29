@@ -49,9 +49,9 @@ namespace OfficeIMO.Word {
         private IEnumerable<OfficeXmlNode> GraphicContent(OfficeXmlNode run) {
             IEnumerable<OfficeXmlNode> children = VisibleRunSourceChildren ?? run.Elements();
             foreach (OfficeXmlNode child in children) {
-                if (child.LocalName == "extLst") continue;
+                if (child.LocalName == "extLst" || !WordXml.IsWordStoryMarkup(child)) continue;
                 if (!child.Is(WordXml.Mc, "AlternateContent")) yield return child;
-                foreach (OfficeXmlNode nested in WordFieldInventory.EnumerateFieldContent(child)) yield return nested;
+                foreach (OfficeXmlNode nested in WordStoryContent.Descendants(child)) yield return nested;
             }
         }
 
@@ -217,11 +217,13 @@ namespace OfficeIMO.Word {
         private IEnumerable<OfficeXmlNode> DirectGraphicContent(OfficeXmlNode run) {
             IEnumerable<OfficeXmlNode> children = VisibleRunSourceChildren ?? run.Elements();
             foreach (OfficeXmlNode child in children) {
-                if (child.LocalName == "extLst") continue;
+                if (child.LocalName == "extLst" || !WordXml.IsWordStoryMarkup(child)) continue;
                 if (!child.Is(WordXml.Mc, "AlternateContent")) yield return child;
                 else {
                     OfficeXmlNode branch = WordAlternateContentResolver.SelectBranch(child);
-                    foreach (OfficeXmlNode selected in branch.SelectedChildren()) yield return selected;
+                    foreach (OfficeXmlNode selected in branch.SelectedChildren()) {
+                        if (WordXml.IsWordStoryMarkup(selected)) yield return selected;
+                    }
                 }
             }
         }
