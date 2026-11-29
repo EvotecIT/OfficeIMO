@@ -119,6 +119,43 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CustomShowSlideEditsKeepProducerCommentsAndUnselectedEntries() {
+            using var source = PowerPointDocument.Create();
+            PowerPointSlide first = source.AddSlide();
+            source.AddSlide();
+            source.AddSlide();
+            source.AddCustomShow("Sequence", new[] { first });
+            using var input = new MemoryStream();
+            source.Save(input);
+            input.Position = 0;
+            string decoyId;
+            using (PresentationDocument fixture = PresentationDocument.Open(input, true)) {
+                Presentation root = fixture.PresentationPart!.Presentation!;
+                decoyId = root.SlideIdList!.Elements<SlideId>().Last().RelationshipId!.Value!;
+                SlideList list = root.CustomShowList!.Elements<CustomShow>().Single().SlideList!;
+                var choice = new AlternateContentChoice(new SlideListEntry { Id = decoyId }) { Requires = "future" };
+                choice.AddNamespaceDeclaration("future", "urn:fixture:custom-show");
+                list.Append(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!--producer note-->"),
+                    new AlternateContent(choice, new AlternateContentFallback()));
+            }
+            input.Position = 0;
+            using var presentation = PowerPointDocument.Load(input);
+            PowerPointCustomShow show = Assert.Single(presentation.CustomShows);
+            Assert.Same(presentation.Slides[0], Assert.Single(show.Slides));
+            show.AddSlide(presentation.Slides[1]).MoveSlide(1, 0);
+            show.SetSlides(new[] { presentation.Slides[1], presentation.Slides[0] });
+            Assert.False(presentation.IsSdkLoaded);
+
+            using var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+            Presentation written = saved.PresentationPart!.Presentation!;
+            SlideList sequence = written.CustomShowList!.Elements<CustomShow>().Single().SlideList!;
+            string[] expected = written.SlideIdList!.Elements<SlideId>().Take(2).Reverse().Select(id => id.RelationshipId!.Value!).ToArray();
+            Assert.Equal(expected, sequence.ChildElements.Take(2).Cast<SlideListEntry>().Select(entry => entry.Id!.Value!));
+            Assert.Equal("<!--producer note-->", Assert.IsType<OpenXmlMiscNode>(sequence.ChildElements[2]).OuterXml);
+            Assert.Contains(decoyId, Assert.IsType<AlternateContent>(sequence.ChildElements[3]).OuterXml, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void CustomShows_CreateEditAndRoundTripThroughPublicApi() {
             string path = Path.Combine(Path.GetTempPath(),
                 "OfficeIMO-CustomShows-" + Guid.NewGuid().ToString("N") + ".pptx");

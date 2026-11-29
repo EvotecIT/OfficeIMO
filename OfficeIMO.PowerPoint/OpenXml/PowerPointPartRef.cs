@@ -130,16 +130,6 @@ namespace OfficeIMO.PowerPoint.OpenXml {
             }
         }
 
-        /// <summary>Gets the part for edits that move nodes and need to keep adjacent XML markup.</summary>
-        internal PowerPointPartRef ForMovingXmlNodes() {
-            PowerPointPartRef part = Current;
-            // The package tree keeps comments and processing instructions between its nodes.
-            if (part._document is { } document && part.Root.Tree is { } tree && tree.HasCommentsOrInstructions()) {
-                document.OpenSdkForPackageCompatibility();
-            }
-            return part.Current;
-        }
-
         /// <summary>Records an edit of the part's content, so the document writes it.</summary>
         internal void MarkEdited() {
             PowerPointPartRef current = Current;

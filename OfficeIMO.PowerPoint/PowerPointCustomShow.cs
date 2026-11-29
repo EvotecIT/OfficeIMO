@@ -88,7 +88,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode slideList = show.CreateElement(CustomShowNamespace, "sldLst");
             foreach (string idOfSlide in relationships) slideList.Append(CreateCustomShowEntry(slideList, idOfSlide));
             show.Append(slideList);
-            show = list.Append(show);
+            show = InsertCustomShowAfterMarkup(list, show, PowerPointSlide.FindTerminalExtension(list, CustomShowNamespace));
             if (!part.IsSdk) part.MarkEdited();
             return new PowerPointCustomShow(this, part, show);
         }
@@ -137,7 +137,7 @@ namespace OfficeIMO.PowerPoint {
 
         private PowerPointPartRef CustomShowPartForEdit() {
             if (!IsSdkLoaded && !CanEditPackage) OpenSdkForPackageCompatibility();
-            return PresentationPartRef.ForMovingXmlNodes();
+            return PresentationPartRef;
         }
 
         private static IEnumerable<OfficeXmlNode> CustomShowNodes(PowerPointPartRef part) =>
@@ -208,7 +208,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode match = entries.FirstOrDefault(item => ReferenceEquals(item.Slide, slide)).Entry;
             if (match.IsNone) return false;
             if (entries.Count == 1) throw new InvalidOperationException("A custom show requires at least one slide.");
-            match.Remove();
+            match.RemoveKeepingLeadingMarkup();
             if (!part.IsSdk) part.MarkEdited();
             return true;
         }
@@ -225,7 +225,7 @@ namespace OfficeIMO.PowerPoint {
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(destinationIndex, entries.Count);
             if (sourceIndex == destinationIndex) return;
             OfficeXmlNode moved = entries[sourceIndex].Entry;
-            moved.Remove();
+            moved.RemoveKeepingLeadingMarkup();
             entries.RemoveAt(sourceIndex);
             InsertCustomShowEntry(KnownCustomShowChild(owned, "sldLst"), moved, destinationIndex, entries);
             if (!part.IsSdk) part.MarkEdited();
@@ -234,7 +234,7 @@ namespace OfficeIMO.PowerPoint {
         private static void InsertCustomShowEntry(OfficeXmlNode slideList, OfficeXmlNode entry, int index,
             List<(OfficeXmlNode Entry, PowerPointSlide Slide)> entries) {
             if (index < entries.Count) {
-                slideList.InsertBefore(entry, entries[index].Entry);
+                InsertCustomShowAfterMarkup(slideList, entry, entries[index].Entry);
             } else if (entries.Count > 0) {
                 slideList.InsertBefore(entry, entries[entries.Count - 1].Entry.NextNode());
             } else {
@@ -242,6 +242,12 @@ namespace OfficeIMO.PowerPoint {
                 while (reference.Is(CustomShowNamespace, "sld") && !reference.IsSdkUnknownElement()) reference = reference.NextNode();
                 slideList.InsertBefore(entry, reference);
             }
+        }
+
+        private static OfficeXmlNode InsertCustomShowAfterMarkup(OfficeXmlNode list, OfficeXmlNode child, OfficeXmlNode reference) {
+            if (list.Tree is not { } tree) return list.InsertBefore(child, reference);
+            tree.InsertAfterAdjacentMarkup(list.Node, child.Node, reference.Exists ? reference.Node : OfficeXmlTree.NoNode);
+            return child;
         }
 
         internal void SetCustomShowSlides(PowerPointCustomShow show, IEnumerable<PowerPointSlide> slides) {
@@ -275,7 +281,7 @@ namespace OfficeIMO.PowerPoint {
                     : CreateCustomShowEntry(slideList, id));
             }
 
-            foreach (OfficeXmlNode entry in existing) entry.Remove();
+            foreach (OfficeXmlNode entry in existing) entry.RemoveKeepingLeadingMarkup();
             OfficeXmlNode first = FirstCustomShowChild(slideList);
             foreach (OfficeXmlNode entry in selected) slideList.InsertBefore(entry, first);
             if (attach) owned.Append(slideList);
