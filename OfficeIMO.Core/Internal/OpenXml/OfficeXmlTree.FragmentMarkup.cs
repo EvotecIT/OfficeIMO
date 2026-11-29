@@ -46,6 +46,24 @@ internal sealed partial class OfficeXmlTree {
         Remove(element);
     }
 
+    /// <summary>Inserts a node after the raw markup that immediately precedes the insertion point.</summary>
+    internal void InsertAfterAdjacentMarkup(int parent, int child, int reference) {
+        InsertBefore(parent, child, reference);
+        bool leading = reference != NoNode;
+        int anchor = leading ? reference : parent;
+        byte[]? markup = FragmentGap(anchor, leading);
+        if (markup == null) return;
+
+        if (leading) {
+            if (anchor < _sourceNodeCount) _spans[anchor].GapStart = -1;
+            _fragmentLeadingMarkup?.Remove(anchor);
+        } else {
+            if (anchor < _sourceNodeCount) _spans[anchor].TrailingGapStart = _spans[anchor].EndTagStart;
+            _fragmentTrailingMarkup?.Remove(anchor);
+        }
+        (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>())[child] = markup;
+    }
+
     /// <summary>Whether comments or instructions remain after the last child of this element.</summary>
     internal bool HasTrailingMarkup(int element) {
         if (_fragmentTrailingMarkup?.TryGetValue(element, out byte[]? fragment) == true) {

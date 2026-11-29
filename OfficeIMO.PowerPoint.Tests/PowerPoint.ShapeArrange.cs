@@ -1,4 +1,6 @@
+using System.IO.Compression;
 using System.Text;
+using System.Xml;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Drawing.Charts;
@@ -68,6 +70,53 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
+        [InlineData("forward", "#A,#B,B,A,#C,C,tail")]
+        [InlineData("backward", "#A,B,A,#B,#C,C,tail")]
+        [InlineData("back", "#A,C,A,#B,B,#C,tail")]
+        [InlineData("front", "#A,#B,B,#C,C,tail,A")]
+        public void DrawingReorderPreservesAdjacentCommentsAndInstructions(string operation, string expected) {
+            byte[] authored;
+            using (var presentation = PowerPointDocument.Create()) {
+                PowerPointSlide slide = presentation.AddSlide();
+                foreach (string name in new[] { "A", "B", "C" }) {
+                    slide.AddRectangle(OfficeLength.Points(0), OfficeLength.Points(0),
+                        OfficeLength.Points(10), OfficeLength.Points(10), name);
+                }
+
+                ShapeTree tree = presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single()
+                    .Slide.CommonSlideData!.ShapeTree!;
+                foreach (Shape shape in tree.Elements<Shape>().ToArray()) {
+                    string name = shape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Name!.Value!;
+                    tree.InsertBefore(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--" + name + "-->"), shape);
+                }
+                tree.AppendChild(new OpenXmlMiscNode(XmlNodeType.ProcessingInstruction, "<?tail check?>"));
+                authored = presentation.ToBytes();
+            }
+
+            using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
+            PowerPointSlide reopened = Assert.Single(loaded.Slides);
+            switch (operation) {
+                case "forward": reopened.BringForward(reopened.Shapes[0]); break;
+                case "backward": reopened.SendBackward(reopened.Shapes[1]); break;
+                case "back": reopened.SendToBack(reopened.Shapes[2]); break;
+                case "front": reopened.BringToFront(reopened.Shapes[0]); break;
+            }
+            byte[] output = loaded.ToBytes();
+            Assert.False(loaded.IsSdkLoaded);
+
+            using var package = new ZipArchive(new MemoryStream(output, writable: false));
+            using Stream xml = package.GetEntry("ppt/slides/slide1.xml")!.Open();
+            XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+            XElement saved = XDocument.Load(xml).Descendants(p + "spTree").Single();
+            Assert.Equal(expected.Split(','), saved.Nodes().Skip(2).Select(node => node switch {
+                XComment comment => "#" + comment.Value,
+                XProcessingInstruction instruction => instruction.Target,
+                XElement shape => (string?)shape.Descendants(p + "cNvPr").Single().Attribute("name"),
+                _ => null
+            }));
+        }
+
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public void BringToFrontKeepsTheSlideExtensionListLast(bool openSdk) {
@@ -97,6 +146,37 @@ namespace OfficeIMO.Tests {
                 .Select(shape => shape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Name!.Value));
             Assert.IsType<ExtensionListWithModification>(tree.LastChild);
             Assert.Empty(new OpenXmlValidator().Validate(savedSlide));
+        }
+
+        [Fact]
+        public void DuplicatingADrawingRetainsItsInternalMarkupWithoutMovingAdjacentMarkup() {
+            byte[] authored;
+            using (var presentation = PowerPointDocument.Create()) {
+                PowerPointSlide slide = presentation.AddSlide();
+                slide.AddRectangle(OfficeLength.Points(0), OfficeLength.Points(0),
+                    OfficeLength.Points(10), OfficeLength.Points(10), "Drawing");
+                ShapeTree tree = presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single()
+                    .Slide.CommonSlideData!.ShapeTree!;
+                Shape shape = tree.Elements<Shape>().Single();
+                tree.InsertBefore(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--outside-->"), shape);
+                shape.InsertBefore(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--inside-->"), shape.ShapeProperties);
+                authored = presentation.ToBytes();
+            }
+
+            using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
+            PowerPointSlide reopened = Assert.Single(loaded.Slides);
+            reopened.DuplicateShape(Assert.Single(reopened.Shapes));
+            byte[] output = loaded.ToBytes();
+            Assert.False(loaded.IsSdkLoaded);
+
+            using var package = new ZipArchive(new MemoryStream(output, writable: false));
+            using Stream xml = package.GetEntry("ppt/slides/slide1.xml")!.Open();
+            XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+            XElement saved = XDocument.Load(xml).Descendants(p + "spTree").Single();
+            Assert.Equal("outside", Assert.Single(saved.Nodes().OfType<XComment>()).Value);
+            XElement[] drawings = saved.Elements(p + "sp").ToArray();
+            Assert.Equal(2, drawings.Length);
+            Assert.All(drawings, drawing => Assert.Equal("inside", Assert.Single(drawing.Nodes().OfType<XComment>()).Value));
         }
 
         [Theory]

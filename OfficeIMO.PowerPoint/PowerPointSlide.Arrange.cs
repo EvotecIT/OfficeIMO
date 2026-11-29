@@ -63,12 +63,11 @@ namespace OfficeIMO.PowerPoint {
             }
 
             PowerPointShape next = ShapeList[index + 1];
-            var part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             OfficeXmlNode element = shape.XmlElement;
             OfficeXmlNode parent = RequireShapeParent(element);
 
-            element.Remove();
-            parent.InsertBefore(element, next.XmlElement.NextNode());
+            MoveDrawingNode(parent, element, next.XmlElement.NextNode(), afterAdjacentMarkup: false);
             part.MarkEdited();
 
             ShapeList[index] = next;
@@ -87,12 +86,11 @@ namespace OfficeIMO.PowerPoint {
             }
 
             PowerPointShape previous = ShapeList[index - 1];
-            var part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             OfficeXmlNode element = shape.XmlElement;
             OfficeXmlNode parent = RequireShapeParent(element);
 
-            element.Remove();
-            parent.InsertBefore(element, previous.XmlElement);
+            MoveDrawingNode(parent, element, previous.XmlElement, afterAdjacentMarkup: true);
             part.MarkEdited();
 
             ShapeList[index] = previous;
@@ -110,13 +108,12 @@ namespace OfficeIMO.PowerPoint {
                 return;
             }
 
-            var part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             OfficeXmlNode element = shape.XmlElement;
             OfficeXmlNode parent = RequireShapeParent(element);
 
             OfficeXmlNode extension = FindTerminalPresentationExtension(parent);
-            element.Remove();
-            parent.InsertBefore(element, extension);
+            MoveDrawingNode(parent, element, extension, afterAdjacentMarkup: true);
             part.MarkEdited();
 
             ShapeList.RemoveAt(index);
@@ -158,17 +155,28 @@ namespace OfficeIMO.PowerPoint {
                 return;
             }
 
-            var part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             OfficeXmlNode element = shape.XmlElement;
             OfficeXmlNode parent = RequireShapeParent(element);
             OfficeXmlNode insertBefore = ShapeList[0].XmlElement;
 
-            element.Remove();
-            parent.InsertBefore(element, insertBefore);
+            MoveDrawingNode(parent, element, insertBefore, afterAdjacentMarkup: true);
             part.MarkEdited();
 
             ShapeList.RemoveAt(index);
             ShapeList.Insert(0, shape);
+        }
+
+        private static void MoveDrawingNode(OfficeXmlNode parent, OfficeXmlNode element, OfficeXmlNode reference, bool afterAdjacentMarkup) {
+            if (element.Tree is { } tree) {
+                tree.RemoveKeepingAdjacentMarkup(element.Node);
+                int before = reference.IsNone ? OfficeXmlTree.NoNode : reference.Node;
+                if (afterAdjacentMarkup) tree.InsertAfterAdjacentMarkup(parent.Node, element.Node, before);
+                else tree.InsertBefore(parent.Node, element.Node, before);
+            } else {
+                element.Remove();
+                parent.InsertBefore(element, reference);
+            }
         }
 
         private static OfficeXmlNode RequireShapeParent(OfficeXmlNode element) {

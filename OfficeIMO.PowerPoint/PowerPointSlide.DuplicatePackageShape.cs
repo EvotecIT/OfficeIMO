@@ -7,7 +7,7 @@ namespace OfficeIMO.PowerPoint {
         private PowerPointShape? TryDuplicatePackageShape(PowerPointShape shape, int index, OfficeLength offsetX, OfficeLength offsetY) {
             // Charts and OLE objects duplicate their own dependent parts.
             if (shape is PowerPointChart or PowerPointOleObject || !shape.TryEditPackage(out _, out _)) return null;
-            PowerPointPartRef part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             EnsureShapeIdsResolved();
             part = part.Current;
             if (part.IsSdk) return null;
@@ -21,7 +21,8 @@ namespace OfficeIMO.PowerPoint {
             OfficeLength top = shifted ? shape.Top + offsetY : default;
             uint firstId = AllocateShapeIds(ShapeNodesToRenumber(original).Count());
 
-            OfficeXmlNode clone = original.Clone();
+            OfficeXmlTree tree = original.Tree!;
+            OfficeXmlNode clone = new(tree, tree.ImportFragment(tree, original.Node));
             PowerPointShape duplicate = WrapSlideShape(clone, part)
                 ?? throw new InvalidOperationException("Duplicated shape type is not supported.");
             // Adding missing nonvisual properties must not change the reserved drawing ID range.
