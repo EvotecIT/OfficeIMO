@@ -78,7 +78,7 @@ jobs:
       packages: read
       pages: write
       id-token: write
-    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-deploy.yml@04e76d58c6f95bfb0987d01cf21451fb77c5a9c3
+    uses: EvotecIT/PSPublishModule/.github/workflows/powerforge-website-deploy.yml@85b953398176d87897124d3f6108362e266a5bb6
     with:
       website_root: Website
       # Match PR validation for cold API-reference social-card generation.
