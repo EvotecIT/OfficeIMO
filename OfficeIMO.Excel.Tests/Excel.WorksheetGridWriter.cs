@@ -33,7 +33,7 @@ public sealed class ExcelWorksheetGridWriterTests {
 
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(worksheetXml));
         var (grid, shell, _, _) = ExcelWorksheetGridReader.Load(source);
-        ExcelGridRow row = grid.Rows[^1];
+        ExcelGridRow row = grid.Rows[grid.Rows.Count - 1];
         OfficeIMO.OpenXml.Internal.OfficeXmlNode node = row.Markup.CreateElement(row.Markup.NamespaceId, "c");
         node.SetAttribute("r", "D3");
         row.AddMarkupCell(node).ValueText = "7";

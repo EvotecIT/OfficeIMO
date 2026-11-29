@@ -256,7 +256,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ModelEditsKeepCellsWrittenByAnIndependentProducer() {
             using var source = new MemoryStream();
-            source.Write(CreateWorkbook());
+            byte[] original = CreateWorkbook();
+            source.Write(original, 0, original.Length);
             source.Position = 0;
             using (var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(source, true)) {
                 AppendInlineText(package, "Second", 5, "through the package");
