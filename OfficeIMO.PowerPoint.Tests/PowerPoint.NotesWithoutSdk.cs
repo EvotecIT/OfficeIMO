@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
+using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -10,6 +11,42 @@ namespace OfficeIMO.Tests;
 /// Speaker notes are created, rewritten and read without the SDK, writing the same notes slides as through it.
 /// </summary>
 public class PowerPointNotesWithoutSdkTests {
+    [Fact]
+    public void ExistingNotesRecoverTheirSlideMasterAndThemeLinks() {
+        using var source = new MemoryStream();
+        using (var presentation = PowerPointDocument.Create()) {
+            presentation.AddSlide().Notes.Text = "Original notes";
+            byte[] bytes = presentation.ToBytes();
+            source.Write(bytes, 0, bytes.Length);
+        }
+        source.Position = 0;
+        using (var fixture = PresentationDocument.Open(source, true)) {
+            var presentation = fixture.PresentationPart!;
+            NotesSlidePart notes = Assert.Single(presentation.SlideParts).NotesSlidePart!;
+            Assert.True(notes.DeletePart(notes.SlidePart!));
+            Assert.True(notes.DeletePart(notes.NotesMasterPart!));
+            NotesMasterPart master = presentation.NotesMasterPart!;
+            Assert.True(master.DeletePart(master.ThemePart!));
+            presentation.Presentation!.NotesMasterIdList!.Remove();
+        }
+
+        using var subject = PowerPointDocument.Load(new MemoryStream(source.ToArray()));
+        PowerPointNotes speakerNotes = Assert.Single(subject.Slides).Notes;
+        Assert.Equal("Original notes", speakerNotes.Text);
+        speakerNotes.Text = "Updated notes";
+        byte[] saved = subject.ToBytes();
+        Assert.False(subject.IsSdkLoaded);
+        using var inspected = PresentationDocument.Open(new MemoryStream(saved), false);
+        PresentationPart main = inspected.PresentationPart!;
+        SlidePart slide = Assert.Single(main.SlideParts);
+        NotesSlidePart restored = slide.NotesSlidePart!;
+        Assert.Same(slide, restored.SlidePart);
+        Assert.Same(main.NotesMasterPart, restored.NotesMasterPart);
+        Assert.NotNull(restored.NotesMasterPart!.ThemePart);
+        Assert.Contains("Updated notes", restored.NotesSlide!.InnerText);
+        Assert.Empty(subject.ValidateDocument());
+    }
+
     [Fact]
     public void NotesEditsWriteTheSameNotesWithoutTheSdk() {
         byte[] source = CreateDeck();
