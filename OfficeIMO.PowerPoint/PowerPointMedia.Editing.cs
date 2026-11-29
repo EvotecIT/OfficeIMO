@@ -123,7 +123,7 @@ namespace OfficeIMO.PowerPoint {
                 options.TrimStartMilliseconds.Value >= options.TrimEndMilliseconds.Value)
                 throw new ArgumentException("Trim start must be earlier than trim end.", nameof(options));
             const int p = OfficeXmlNamespaces.PresentationML;
-            PowerPointPartRef part = SlidePartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = SlidePartRef;
             OfficeXmlNode node = FindCommonMediaNode(part);
             OfficeXmlNode timing = node.Child(p, "cTn");
             if (timing.IsNone) throw new InvalidOperationException("The media frame has no editable playback timing node.");
@@ -138,23 +138,30 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode video = node.Parent;
             if (video.Is(p, "video")) video.SetBooleanAttribute("fullScrn", options.FullScreen);
 
-            metadata.Child(PlaybackMediaNamespace, "trim").Remove();
+            RemovePlaybackMetadata(metadata.Child(PlaybackMediaNamespace, "trim"));
             if (options.TrimStartMilliseconds.HasValue || options.TrimEndMilliseconds.HasValue) {
                 OfficeXmlNode trim = metadata.CreateElement(PlaybackMediaNamespace, "trim", "p14");
                 trim.SetUInt32Attribute("st", options.TrimStartMilliseconds);
                 trim.SetUInt32Attribute("end", options.TrimEndMilliseconds);
                 metadata.InsertBefore(trim, metadata.FirstChild);
             }
-            metadata.Child(PlaybackMediaNamespace, "fade").Remove();
+            RemovePlaybackMetadata(metadata.Child(PlaybackMediaNamespace, "fade"));
             if (options.FadeInMilliseconds.HasValue || options.FadeOutMilliseconds.HasValue) {
-                // The SDK appends a replaced fade after any existing bookmarks and extension list.
                 OfficeXmlNode fade = metadata.CreateElement(PlaybackMediaNamespace, "fade", "p14");
                 fade.SetUInt32Attribute("in", options.FadeInMilliseconds);
                 fade.SetUInt32Attribute("out", options.FadeOutMilliseconds);
-                metadata.Append(fade);
+                OfficeXmlNode extension = metadata.Tree is { } tree
+                    ? PowerPointSlide.FindTerminalExtension(metadata, tree.Namespaces.GetId(PlaybackMediaNamespace))
+                    : metadata.Child(PlaybackMediaNamespace, "extLst");
+                metadata.InsertBefore(fade, extension);
             }
             part.MarkEdited();
             return this;
+        }
+
+        private static void RemovePlaybackMetadata(OfficeXmlNode node) {
+            if (node.Tree is { } tree) tree.RemoveKeepingAdjacentMarkup(node.Node);
+            else node.Remove();
         }
 
         private OfficeXmlNode FindCommonMediaNode(PowerPointPartRef part) =>

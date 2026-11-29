@@ -134,7 +134,7 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlNode node = pending.Pop();
                 if (node.LocalName == "extLst") continue;
                 if (node.Is(mc, "AlternateContent")) {
-                    PushChildren(SelectDrawingBranch(node));
+                    PushChildren(PowerPointMarkupCompatibility.SelectBranch(node));
                     continue;
                 }
                 if (!OfficeXmlNamespaces.IsEcma376(node.NamespaceId)) continue;
@@ -145,18 +145,6 @@ namespace OfficeIMO.PowerPoint {
             void PushChildren(OfficeXmlNode parent) {
                 for (OfficeXmlNode child = parent.LastChild; child.Exists; child = child.PreviousSibling) pending.Push(child);
             }
-        }
-
-        private static OfficeXmlNode SelectDrawingBranch(OfficeXmlNode alternate) {
-            const int mc = OfficeXmlNamespaces.MarkupCompatibility;
-            foreach (OfficeXmlNode choice in alternate.Children(mc, "Choice")) {
-                string? requires = choice.Attribute("Requires");
-                if (string.IsNullOrWhiteSpace(requires)) continue;
-                string[] prefixes = requires!.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-                if (prefixes.All(prefix => choice.LookupNamespace(prefix) is { } uri &&
-                    OfficeXmlNamespaces.TryGetKnownId(uri, out int id) && OfficeXmlNamespaces.IsEcma376(id))) return choice;
-            }
-            return alternate.Child(mc, "Fallback");
         }
 
         private static OfficeXmlNode LinkOpaqueAncestor(OfficeXmlNode link) {

@@ -76,7 +76,7 @@ namespace OfficeIMO.PowerPoint {
                     foreach (OfficeXmlNode child in extension.Children()) {
                         if (child.Is(PlaybackMediaNamespace, "media")) return child;
                         if (!child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) continue;
-                        OfficeXmlNode metadata = child.IsSdk ? FindCompatiblePlaybackMetadata(child) : FindOwnedPlaybackMetadata(child);
+                        OfficeXmlNode metadata = FindPlaybackMetadata(child);
                         if (metadata.Exists) return metadata;
                     }
                 }
@@ -84,50 +84,18 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static OfficeXmlNode FindOwnedPlaybackMetadata(OfficeXmlNode alternate) {
+        private static OfficeXmlNode FindPlaybackMetadata(OfficeXmlNode alternate) {
             const int mc = OfficeXmlNamespaces.MarkupCompatibility;
             var pending = new Stack<OfficeXmlNode>();
             pending.Push(alternate);
             while (pending.Count > 0) {
                 OfficeXmlNode current = pending.Pop();
-                OfficeXmlNode branch = current.Child(mc, "Fallback");
-                foreach (OfficeXmlNode choice in current.Children(mc, "Choice")) {
-                    string[] required = choice.Attribute("Requires")?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>();
-                    if (required.Length == 0 || !required.All(prefix => UnderstandsPlaybackNamespace(choice, prefix))) continue;
-                    branch = choice;
-                    break;
-                }
+                OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(current, PlaybackMediaNamespace);
                 for (OfficeXmlNode node = branch.FirstChild; node.Exists; node = node.NextSibling) {
                     if (node.Is(PlaybackMediaNamespace, "media")) return node;
                 }
                 for (OfficeXmlNode node = branch.LastChild; node.Exists; node = node.PreviousSibling) {
                     if (node.Is(mc, "AlternateContent")) pending.Push(node);
-                }
-            }
-            return default;
-        }
-
-        private static bool UnderstandsPlaybackNamespace(OfficeXmlNode element, string prefix) {
-            for (OfficeXmlNode scope = element; scope.Exists; scope = scope.Parent) {
-                string? uri = scope.Attribute(OfficeXmlNamespaces.Xmlns, prefix);
-                if (uri == null) continue;
-                return uri == PlaybackMediaNamespace || OfficeXmlNamespaces.TryGetKnownId(uri, out _);
-            }
-            return false;
-        }
-
-        private static OfficeXmlNode FindCompatiblePlaybackMetadata(OfficeXmlNode alternate) {
-            const int mc = OfficeXmlNamespaces.MarkupCompatibility;
-            var pending = new Stack<OfficeXmlNode>();
-            pending.Push(alternate);
-            while (pending.Count > 0) {
-                OfficeXmlNode node = pending.Pop();
-                if (node.Is(PlaybackMediaNamespace, "media")) return node;
-                if (node.NamespaceId != mc || node.LocalName is not ("AlternateContent" or "Choice" or "Fallback")) continue;
-                bool isAlternate = node.LocalName == "AlternateContent";
-                for (OfficeXmlNode child = node.LastChild; child.Exists; child = child.PreviousSibling) {
-                    // Under the known extension, only the compatibility wrapper and its branch nodes are transparent.
-                    if (!isAlternate || child.NamespaceId == mc && child.LocalName is ("Choice" or "Fallback")) pending.Push(child);
                 }
             }
             return default;

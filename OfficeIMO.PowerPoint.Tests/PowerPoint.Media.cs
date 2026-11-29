@@ -225,7 +225,16 @@ namespace OfficeIMO.Tests {
             XDocument markup = XDocument.Parse(Encoding.UTF8.GetString(package.ReadPartBytes(slidePart)));
             XElement media = markup.Descendants(p14 + "media").Single();
             var originalMedia = new XElement(media);
-            originalMedia.Add(new XElement(p14 + "trim", new XAttribute("st", 75)));
+            originalMedia.Add(new XElement(p14 + "trim", new XAttribute("st", 75)),
+                new XElement(p14 + "extLst", new XElement(p14 + "ext", new XAttribute("uri", "urn:test:playback"),
+                    new XElement(p14 + "fade", new XAttribute("in", 7)))));
+            XElement originalTiming = markup.Descendants(p + "video").Single();
+            XElement ignoredTiming = new(originalTiming);
+            ignoredTiming.Element(p + "cMediaNode")!.SetAttributeValue("vol", 17000);
+            originalTiming.ReplaceWith(new XElement(mc + "AlternateContent",
+                new XElement(mc + "Choice", new XAttribute(XNamespace.Xmlns + "future", future.NamespaceName),
+                    new XAttribute("Requires", "future"), ignoredTiming),
+                new XElement(mc + "Fallback", new XElement(originalTiming))));
             media.ReplaceWith(new XElement(mc + "AlternateContent",
                 new XElement(mc + "Choice", new XAttribute(XNamespace.Xmlns + "future", future.NamespaceName),
                     new XAttribute("Requires", "future"),
@@ -258,8 +267,15 @@ namespace OfficeIMO.Tests {
             Assert.False(loaded.IsSdkLoaded);
             using OfficeOpcEditablePackage result = OfficeOpcEditablePackage.Open(saved, leaveOpen: true);
             XDocument output = XDocument.Parse(Encoding.UTF8.GetString(result.ReadPartBytes(slidePart)));
-            XElement futureChoice = output.Descendants(mc + "Choice").Single(node => (string?)node.Attribute("Requires") == "future");
+            XElement futureChoice = output.Descendants(mc + "Choice").Single(node => node.Element(p14 + "media") != null);
             Assert.Equal("10", (string?)futureChoice.Element(p14 + "media")!.Element(p14 + "trim")!.Attribute("st"));
+            XElement timingChoice = output.Descendants(mc + "Choice").Single(node => node.Element(p + "video") != null);
+            Assert.Equal("17000", (string?)timingChoice.Descendants(p + "cMediaNode").Single().Attribute("vol"));
+            XElement savedMedia = output.Descendants(mc + "Fallback").Single(node => node.Element(p14 + "media") != null)
+                .Element(p14 + "media")!;
+            XElement mediaExtension = savedMedia.Elements().Last();
+            Assert.Equal(p14 + "extLst", mediaExtension.Name);
+            Assert.Equal("7", (string?)mediaExtension.Descendants(p14 + "fade").Single().Attribute("in"));
             XElement extension = output.Root!.Element(p + "timing")!.Element(p + "extLst")!;
             Assert.Equal("8000", (string?)extension.Descendants(p + "cMediaNode").Single().Attribute("vol"));
             XElement strayVideo = output.Root.Element(p + "timing")!.Element(p + "tnLst")!.Element(p + "video")!;

@@ -263,13 +263,8 @@ namespace OfficeIMO.PowerPoint {
             while (pending.Count > 0) {
                 (OfficeXmlNode node, string context) = pending.Pop();
                 if (node.Is(TimingCompatibilityNamespace, "AlternateContent")) {
-                    // With markup compatibility processing off, the SDK exposes schema-typed branch children
-                    // in their parent's context. Unknown wrappers inside a branch still hide their contents.
-                    for (OfficeXmlNode branch = node.LastChild; branch.Exists; branch = branch.PreviousSibling) {
-                        if (branch.NamespaceId == TimingCompatibilityNamespace && branch.LocalName is "Choice" or "Fallback") {
-                            PushTimingChildren(branch, context, pending);
-                        }
-                    }
+                    OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(node, P14Namespace);
+                    PushTimingChildren(branch, context, pending);
                 } else if (node.NamespaceId == TimingNamespace &&
                            (IsTimingChild(context, node.LocalName) || includeTargets && IsTimingTargetChild(context, node.LocalName))) {
                     if (name == null || node.LocalName == name) yield return node;
