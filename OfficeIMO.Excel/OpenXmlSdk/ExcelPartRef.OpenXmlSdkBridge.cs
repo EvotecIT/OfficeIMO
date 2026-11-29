@@ -333,7 +333,8 @@ namespace OfficeIMO.Excel.OpenXml {
             Utilities.ExcelColumnGeometry.GetMaximumDigitWidth(worksheet._part as WorksheetPart);
 
         /// <summary>The hidden rows and columns of a sheet, for charts that plot visible cells only.</summary>
-        internal static OfficeOpenXmlChartHiddenCells CreateHiddenCells(ExcelSheet sheet) => new(sheet.WorksheetPart.Worksheet!);
+        internal static OfficeOpenXmlChartHiddenCells CreateHiddenCells(ExcelSheet sheet) =>
+            new(OfficeXmlNode.FromSdk(sheet.WorksheetPart.Worksheet));
 
         /// <summary>The largest <c>xdr:cNvPr</c> id in a worksheet drawing, read through the SDK's typed elements.</summary>
         internal uint MaxSdkDrawingId() {
