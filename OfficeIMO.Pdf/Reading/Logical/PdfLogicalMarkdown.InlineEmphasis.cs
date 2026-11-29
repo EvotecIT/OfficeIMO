@@ -63,11 +63,11 @@ public static partial class PdfLogicalMarkdownExtensions {
                 for (; groupEnd > first; groupEnd--) {
                     int right = spans[groupEnd - 1].End;
                     if (!CanCloseEmphasis(text, right, end)) continue;
-                    if ((groupEnd - first) % 2 != 0 || right == end || IsWhiteSpaceOrMarkdownPunctuation(text[right])) break;
+                    if ((groupEnd - first) % 2 != 0 || right == end || IsWhiteSpaceOrMarkdownPunctuation(text, right)) break;
 
                     // Underscores cannot delimit intraword emphasis. Try them on the left before shortening the group.
                     int left = spans[first].Start;
-                    if (left == rangeStart || IsWhiteSpaceOrMarkdownPunctuation(text[left - 1])) {
+                    if (left == rangeStart || IsWhiteSpaceOrMarkdownPunctuation(text, left - 1)) {
                         marker = '_';
                         break;
                     }
@@ -88,14 +88,19 @@ public static partial class PdfLogicalMarkdownExtensions {
         AppendEscaped(builder, text, start, end);
     }
 
-    private static bool IsWhiteSpaceOrMarkdownPunctuation(char value) => char.IsWhiteSpace(value) || IsMarkdownPunctuation(value);
+    private static bool IsWhiteSpaceOrMarkdownPunctuation(string text, int index) =>
+        char.IsWhiteSpace(text[index]) || IsMarkdownPunctuation(text, index);
 
     // A delimiter next to punctuation cannot open or close against an adjacent word.
     private static bool CanOpenEmphasis(string text, int first, int rangeStart) =>
-        first == rangeStart || !IsMarkdownPunctuation(text[first]) || IsWhiteSpaceOrMarkdownPunctuation(text[first - 1]);
+        first == rangeStart || !IsMarkdownPunctuation(text, first) || IsWhiteSpaceOrMarkdownPunctuation(text, first - 1);
 
     private static bool CanCloseEmphasis(string text, int last, int rangeEnd) =>
-        last == rangeEnd || !IsMarkdownPunctuation(text[last - 1]) || IsWhiteSpaceOrMarkdownPunctuation(text[last]);
+        last == rangeEnd || !IsMarkdownPunctuation(text, last - 1) || IsWhiteSpaceOrMarkdownPunctuation(text, last);
 
-    private static bool IsMarkdownPunctuation(char value) => char.IsPunctuation(value) || char.IsSymbol(value);
+    private static bool IsMarkdownPunctuation(string text, int index) {
+        // A boundary examined from the right can point to the second code unit of a supplementary character.
+        if (index > 0 && char.IsLowSurrogate(text[index]) && char.IsHighSurrogate(text[index - 1])) index--;
+        return char.IsPunctuation(text, index) || char.IsSymbol(text, index);
+    }
 }

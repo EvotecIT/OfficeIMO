@@ -586,6 +586,39 @@ public partial class PdfDocumentReadResultTests {
         Assert.Contains(expectedHtml, parsed.ToHtml(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("a", "😀b", "c", "a😀bc")]
+    [InlineData("a", "b😀", "c", "ab😀c")]
+    [InlineData("😀", "(b)", "😀", "😀**(b)**😀")]
+    public void ToMarkdown_ClassifiesSupplementarySymbolsAtEmphasisBoundaries(
+        string before, string bold, string after, string expected) {
+        // ActualText provides supplementary characters independently of installed fonts.
+        static string Show(string text) =>
+            $"/Span << /ActualText <FEFF{BitConverter.ToString(Encoding.BigEndianUnicode.GetBytes(text)).Replace("-", "")}> >> BDC (x) Tj EMC";
+
+        string content = $"BT /F1 10 Tf 20 100 Td {Show(before)} /F2 10 Tf {Show(bold)} /F1 10 Tf {Show(after)} ET";
+        byte[] pdf = Encoding.ASCII.GetBytes($"""
+            %PDF-1.4
+            1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+            2 0 obj << /Type /Pages /Count 1 /Kids [3 0 R] >> endobj
+            3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R
+                      /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >> endobj
+            4 0 obj << /Length {content.Length} >>
+            stream
+            {content}
+            endstream
+            endobj
+            5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+            6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj
+            trailer << /Root 1 0 R >>
+            %%EOF
+            """);
+        string markdown = PdfDocumentReadResult.Load(pdf)
+            .ExtractMarkdown(new PdfLogicalMarkdownOptions { IncludeInlineEmphasis = true });
+
+        Assert.Equal(expected, markdown.Trim());
+    }
+
     [Fact]
     public void ToMarkdown_ListsAContentsEntryLinkToAnotherFileOnce() {
         PdfDocument document = PdfDocument.Create().TableOfContents(new PdfTableOfContentsOptions { MaximumLevel = 1 });
