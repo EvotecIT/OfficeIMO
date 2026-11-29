@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
@@ -52,10 +52,13 @@ namespace OfficeIMO.Excel {
 
         private bool HasAuthoredPageSetup() {
             return Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
-                PageSetup? pageSetup = WorksheetRoot.GetFirstChild<PageSetup>();
-                if (pageSetup == null) return false;
-                return pageSetup.Orientation != null || pageSetup.FitToWidth != null || pageSetup.FitToHeight != null ||
-                    pageSetup.Scale != null || WorksheetRoot.GetFirstChild<SheetProperties>()?.GetFirstChild<PageSetupProperties>()?.FitToPage?.Value == true;
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode worksheet = WorksheetGridRoot;
+                OfficeXmlNode pageSetup = worksheet.Child(spreadsheet, "pageSetup");
+                if (pageSetup.IsNone) return false;
+                return pageSetup.Attribute("orientation") != null || pageSetup.Attribute("fitToWidth") != null
+                    || pageSetup.Attribute("fitToHeight") != null || pageSetup.Attribute("scale") != null
+                    || ReadLayoutBoolean(worksheet.Child(spreadsheet, "sheetPr").Child(spreadsheet, "pageSetUpPr"), "fitToPage");
             });
         }
 
