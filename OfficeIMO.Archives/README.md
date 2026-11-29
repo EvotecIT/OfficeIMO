@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inspects ZIP and Microsoft Cabinet archives and ordinary Windows Installer databases, reads complete verified members, and extracts ZIP, 7z, stored RAR5, CAB, MSI, TAR, .tar.gz and gzip payloads to disk. It decompresses Zstandard streams in managed code. It also creates ZIP, TAR and .tar.gz archives and gzip files whose bytes depend only on their input. It runs in managed .NET and uses OfficeIMO.Core for compound storage, CAB decoding and shared ZIP validation. Extraction does not execute an installer, scripts or custom actions.
+OfficeIMO.Archives inspects ZIP and Microsoft Cabinet archives and ordinary Windows Installer databases, reads complete verified members, and extracts ZIP, 7z, stored RAR5, CAB, MSI, TAR, .tar.gz and gzip payloads to disk. It decompresses Zstandard, xz and lzip streams in managed code. It also creates ZIP, TAR and .tar.gz archives and gzip files whose bytes depend only on their input. It runs in managed .NET and uses OfficeIMO.Core for compound storage, CAB decoding and shared ZIP validation. Extraction does not execute an installer, scripts or custom actions.
 
 ## Install
 
@@ -180,6 +180,22 @@ using (var target = File.Create("message.txt"))
 ```
 
 `ZstandardArchive` decodes RFC 8878 frames in managed code on every target framework. It reads concatenated frames as one stream, passes over skippable frames, and verifies declared content sizes and XXH64 content checksums. Dictionaries written by `zstd --train` and raw-content dictionaries are supported, and `ZstandardDictionary.LoadRaw` keeps content that starts with the dictionary magic number as raw content; a frame that names a different dictionary ID is rejected. Windows are limited by `MaxWindowBytes` (64 MiB by default, enough for zstd levels up to 19; `--ultra` levels 20 to 22 need up to 128 MiB) and each frame starts with a buffer for its dictionary and two blocks; history grows towards the window only as output is produced. Single-segment frames have no window descriptor, so their declared content size is their window and is held to the same limit, as zstd does; so is the content of a supplied dictionary. Output is bounded by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. Malformed input raises `ArchiveCorruptionException` with the byte offset and the structure expected there. Output is written block by block, so a failure can leave partial output in the destination.
+
+## Decompress xz and lzip
+
+```csharp
+using OfficeIMO.Archives;
+
+using (var source = File.OpenRead("logs.xz"))
+using (var target = File.Create("logs"))
+    XzArchive.Decompress(source, target);
+
+using (var source = File.OpenRead("notes.lz"))
+using (var target = File.Create("notes"))
+    LzipArchive.Decompress(source, target);
+```
+
+`XzArchive` reads concatenated xz streams with stream padding, blocks with LZMA2 and one or more delta filters, and verifies CRC-32, CRC-64 or SHA-256 block checks, declared block sizes, the index and the stream footer. Branch/call/jump filters raise `NotSupportedException`. `LzipArchive` reads concatenated lzip members and verifies each member's CRC-32, data size and member size; data after the last member is rejected. Both stream through a sliding dictionary, so memory follows the dictionary size rather than the output size: history grows to at most about twice the dictionary, which keeps the cost of sliding it near one copy of the output. Dictionaries are limited by `MaxWindowBytes` (64 MiB by default, which fits `xz -9` and `lzip -9`) and output by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. `MaxDecompressionWorkBytes` is charged for every decoded byte and for each block or member, so input made of many empty blocks is bounded too. Malformed input raises `ArchiveCorruptionException` with the byte offset. Output is written as it is decoded, so a failure can leave partial output in the destination.
 
 ## Read ZIP content in memory
 
