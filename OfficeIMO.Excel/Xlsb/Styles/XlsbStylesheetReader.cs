@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 
@@ -443,7 +444,8 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
             private int _alternateDepth;
             private int _alternateBlocks;
             private int _futureDepth;
-            private DocumentFormat.OpenXml.Spreadsheet.DifferentialFormat? _pending;
+            private OfficeXmlNode _markup;
+            private OfficeXmlNode _pending;
 
             internal DifferentialFormatCollectionReader(XlsbStylesheet stylesheet, XlsbWorkbook workbook, string partName, XlsbImportOptions options) {
                 _stylesheet = stylesheet;
@@ -474,7 +476,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 }
                 switch (record.Type) {
                     case XlsbDifferentialFormatCodec.BrtDXF:
-                        DocumentFormat.OpenXml.Spreadsheet.DifferentialFormat format = Decode(record);
+                        OfficeXmlNode format = Decode(record);
                         if (_alternateDepth == 0) Add(format);
                         else _pending = format;
                         return true;
@@ -484,11 +486,11 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                     case BrtAcEnd:
                         if (_alternateDepth == 0) throw new InvalidDataException($"The XLSB styles part '{_partName}' contains an unmatched BrtACEnd record.");
                         if (--_alternateDepth == 0 && ++_alternateBlocks == 2) {
-                            if (_pending == null) {
+                            if (_pending.IsNone) {
                                 throw new InvalidDataException($"The XLSB styles part '{_partName}' contains an alternate differential format without a BrtDXF record.");
                             }
                             Add(_pending);
-                            _pending = null;
+                            _pending = default;
                             _alternateBlocks = 0;
                         }
                         return true;
@@ -515,22 +517,29 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 if (_active) throw new InvalidDataException($"The XLSB styles part '{_partName}' ended inside the differential format collection.");
             }
 
-            private void Add(DocumentFormat.OpenXml.Spreadsheet.DifferentialFormat format) {
+            private void Add(OfficeXmlNode format) {
                 if (_stylesheet.DifferentialFormats.Count >= _declared) {
                     throw new InvalidDataException($"The XLSB differential format collection contains more than the {_declared} items it declares.");
                 }
                 _stylesheet.AddDifferentialFormat(format);
             }
 
-            private DocumentFormat.OpenXml.Spreadsheet.DifferentialFormat Decode(XlsbRecord record) {
+            private OfficeXmlNode Decode(XlsbRecord record) {
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                if (_markup.IsNone) {
+                    OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), spreadsheet, "dxfs");
+                    _markup = new OfficeXmlNode(tree, tree.Root);
+                }
+                OfficeXmlNode format = _markup.CreateElement(spreadsheet, "dxf");
                 try {
-                    return XlsbDifferentialFormatCodec.Read(record.Data, type => _workbook.AddDiagnostic(new XlsbImportDiagnostic(
+                    XlsbDifferentialFormatCodec.Read(format, record.Data, type => _workbook.AddDiagnostic(new XlsbImportDiagnostic(
                         "xlsb-dxf-property-not-projected",
                         XlsbImportDiagnosticSeverity.Warning,
                         $"A differential format property of type 0x{type:X2} has no SpreadsheetML equivalent and is not projected.",
                         _partName,
                         record.Type,
                         record.Offset)));
+                    return format;
                 } catch (EndOfStreamException exception) {
                     throw new InvalidDataException($"The BrtDXF record at offset {record.Offset} in '{_partName}' is truncated.", exception);
                 }

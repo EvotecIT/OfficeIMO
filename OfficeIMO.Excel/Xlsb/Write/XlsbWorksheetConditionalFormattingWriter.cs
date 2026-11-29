@@ -103,7 +103,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 OfficeXmlNode[] rules = collection.Children(OfficeXmlNamespaces.SpreadsheetML, "cfRule").ToList().ToArray();
                 if (XlsbWorkbookMarkup.UnsupportedAttribute(collection, new[] { "sqref", "pivot" }) != null
                     || collection.Children().Count != rules.Length
-                    || ExcelBinaryWorksheetMarkup.HasCommentsOrProcessingInstructions(collection)) {
+                    || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(collection)) {
                     throw Refuse(sheetName, "Office 2010 extension or unknown conditional formatting content");
                 }
                 if (rules.Length == 0) continue;
@@ -136,7 +136,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 ?? throw Refuse(sheetName, "a rule without a type");
             var formulas = new List<string>();
             foreach (OfficeXmlNode formula in rule.Children(OfficeXmlNamespaces.SpreadsheetML, "formula")) {
-                if (ExcelBinaryWorksheetMarkup.HasUnsupportedFormulaContent(formula)) {
+                if (ExcelBinaryMarkup.HasUnsupportedFormulaContent(formula)) {
                     throw Refuse(sheetName, "a formula with unsupported markup");
                 }
                 formulas.Add(formula.InnerText);

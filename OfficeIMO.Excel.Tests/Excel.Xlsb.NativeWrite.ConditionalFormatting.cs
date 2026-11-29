@@ -189,6 +189,9 @@ public sealed class ExcelXlsbConditionalFormattingTests {
         Assert.Equal("FF00B050", styled.DifferentialBorder.Top.ColorArgb);
 
         Stylesheet stylesheet = reloaded.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+        DifferentialFormat projected = stylesheet.DifferentialFormats!.Elements<DifferentialFormat>().ElementAt((int)styled.DifferentialFormatId!.Value);
+        Assert.Equal(new[] { "b", "i", "strike", "u", "sz", "color", "name" }, projected.Font!.ChildElements.Select(child => child.LocalName));
+        Assert.Equal(new[] { "left", "top" }, projected.Border!.ChildElements.Select(child => child.LocalName));
         DifferentialFormat other = stylesheet.DifferentialFormats!.Elements<DifferentialFormat>().ElementAt((int)rules[1].DifferentialFormatId!.Value);
         Assert.Equal(170U, other.NumberingFormat!.NumberFormatId!.Value);
         Assert.Equal("0.000\"x\"", other.NumberingFormat.FormatCode!.Value);
@@ -198,6 +201,24 @@ public sealed class ExcelXlsbConditionalFormattingTests {
         Assert.Equal(2U, other.Alignment.Indent!.Value);
         Assert.False(other.Protection!.Locked!.Value);
         Assert.True(other.Protection.Hidden!.Value);
+    }
+
+    [Theory]
+    [InlineData("unsupported character content")]
+    [InlineData("<![CDATA[opaque]]>")]
+    [InlineData("<x:font><x:b><vendor:item xmlns:vendor=\"urn:xlsb:test\" /></x:b></x:font>")]
+    public void Native_save_refuses_unrepresentable_differential_format_content(string content) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = AddData(document);
+        sheet.Range("A1:A10").ConditionalFormat().Formula("A1>1", Fill);
+        Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+        DifferentialFormat old = Assert.Single(styles.DifferentialFormats!.Elements<DifferentialFormat>());
+        var changed = new DifferentialFormat($"<x:dxf xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">{content}</x:dxf>");
+        styles.DifferentialFormats.ReplaceChild(changed, old);
+
+        var error = Assert.Throws<NotSupportedException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
+
+        Assert.Contains("differential format", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

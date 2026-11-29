@@ -222,7 +222,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool SupportsProtectedRangesCollection(OfficeXmlNode protectedRanges) {
             if (protectedRanges.Children().Count != protectedRanges.Children(OfficeXmlNamespaces.SpreadsheetML, "protectedRange").Count
-                || ExcelBinaryWorksheetMarkup.HasCommentsOrProcessingInstructions(protectedRanges)) {
+                || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(protectedRanges)) {
                 return false;
             }
 

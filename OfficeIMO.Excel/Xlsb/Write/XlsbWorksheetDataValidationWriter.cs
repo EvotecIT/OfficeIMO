@@ -70,7 +70,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode[] items = collection.Children(OfficeXmlNamespaces.SpreadsheetML, "dataValidation").ToList().ToArray();
             if (collection.Children().Count != items.Length
                 || XlsbWorkbookMarkup.UnsupportedAttribute(collection, CollectionAttributes) != null
-                || ExcelBinaryWorksheetMarkup.HasCommentsOrProcessingInstructions(collection)) {
+                || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(collection)) {
                 throw new NotSupportedException($"Native XLSB generation does not support data-validation extensions on worksheet '{sheetName}'.");
             }
             // DVALS requires at least one BrtDVal; an empty collection has nothing to keep.
@@ -104,7 +104,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var secondFormulas = item.Children(OfficeXmlNamespaces.SpreadsheetML, "formula2");
             if (item.Children().Count != firstFormulas.Count + secondFormulas.Count
                 || firstFormulas.Count > 1 || secondFormulas.Count > 1
-                || item.Children().ToList().Any(ExcelBinaryWorksheetMarkup.HasUnsupportedFormulaContent)
+                || item.Children().ToList().Any(ExcelBinaryMarkup.HasUnsupportedFormulaContent)
                 || XlsbWorkbookMarkup.UnsupportedAttribute(item, ValidationAttributes) != null) {
                 throw new NotSupportedException($"Native XLSB generation found an unsupported data-validation entry on worksheet '{sheetName}'.");
             }
