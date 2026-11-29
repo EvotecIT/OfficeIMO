@@ -90,15 +90,27 @@ public sealed class XzLzipArchiveTests {
 
     [Theory]
     [InlineData("mixed-blocks.xz", "xz")]
+    [InlineData("text-sha256.xz", "xz")]
+    [InlineData("samples-delta.xz", "xz")]
+    [InlineData("text-dict4k.xz", "xz")]
     [InlineData("text-level6.lz", "lzip")]
+    [InlineData("text-dict4k.lz", "lzip")]
     public void EveryTruncationFailsWithATypedErrorInsideTheInput(string fixture, string format) {
         byte[] source = ReadFixture(fixture);
-        for (int length = 0; length < source.Length; length += length < 1024 ? 1 : 11) {
+        foreach (int length in TruncationLengths(source.Length)) {
             ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
                 Decompress(fixture, null, new MemoryStream(source, 0, length, writable: false)));
             Assert.Equal(format, error.Format);
             Assert.InRange(error.Offset, 0, length);
         }
+    }
+
+    /// <summary>Every length for fixtures up to 8 KiB. Larger ones would decode quadratically, so they get every length
+    /// through the headers and the first blocks, every length through the last blocks, the index and the footer, and
+    /// every 11th length between.</summary>
+    private static IEnumerable<int> TruncationLengths(int size) {
+        for (int length = 0; length < size; length++)
+            if (size <= 8192 || length < 1024 || length >= size - 1024 || length % 11 == 0) yield return length;
     }
 
     [Theory]
@@ -340,6 +352,17 @@ public sealed class XzLzipArchiveTests {
         Assert.Equal(0x995DC9BBDF1939FAUL, Crc64.Compute(digits, 0, digits.Length));
     }
 
+    [Theory]
+    [InlineData("text-sha256.xz")]
+    [InlineData("samples-delta.xz")]
+    [InlineData("text-level6.lz")]
+    public void DestinationErrorsAreNotReportedAsCorruptInput(string fixture) {
+        // The input is valid, so an InvalidDataException the destination raises is its own and reaches the caller as it was.
+        var refused = new InvalidDataException("The destination refused the write.");
+        InvalidDataException error = Assert.Throws<InvalidDataException>(() => Decompress(fixture, null, output: new RefusingStream(refused)));
+        Assert.Same(refused, error);
+    }
+
     private static object Decompress(string fixture, ArchiveReadOptions? options, Stream? source = null, Stream? output = null,
         CancellationToken cancellationToken = default) {
         source ??= Open(fixture);
@@ -423,6 +446,12 @@ public sealed class XzLzipArchiveTests {
             base.Write(buffer, offset, count);
             if (_source.Length > _length) _source.SetLength(_length);
         }
+    }
+
+    private sealed class RefusingStream : MemoryStream {
+        private readonly Exception _error;
+        public RefusingStream(Exception error) => _error = error;
+        public override void Write(byte[] buffer, int offset, int count) => throw _error;
     }
 
     private sealed class OneByteStream : MemoryStream {

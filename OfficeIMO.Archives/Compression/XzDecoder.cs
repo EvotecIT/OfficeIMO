@@ -193,7 +193,7 @@ internal sealed class XzDecoder {
             : new OfficeIMO.Core.Internal.SeekableReadWindowStream(_source, _source.Position, declaredCompressed, cancellationToken: _settings.CancellationToken);
         try {
             decoder.DecodeLzma2Streaming(bounded ?? _source, _settings.Budget, _settings.CancellationToken);
-        } catch (InvalidDataException error) {
+        } catch (InvalidDataException error) when (!sink.DestinationFailed) {
             // Compressed data that ends early because cancellation arrived is cancellation, not corruption.
             _settings.CancellationToken.ThrowIfCancellationRequested();
             throw new ArchiveCorruptionException(FormatName, dataOffset, "valid LZMA2 data in the block: " + error.Message, error);
@@ -356,6 +356,7 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
             // bytes as LZMA history, so the filtered bytes go to a separate buffer.
             if (_filtered.Length < count) _filtered = new byte[count];
             for (int index = 0; index < count; index++) {
+                if ((index & 0xFFFF) == 0xFFFF) _settings.CancellationToken.ThrowIfCancellationRequested();
                 byte value = buffer[offset + index];
                 int at = _deltaPosition & 0xFF;
                 for (int filter = _deltaDistances.Length - 1; filter >= 0; filter--) {
@@ -380,7 +381,7 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
                 _sha256!.AppendData(buffer, offset, count);
                 break;
         }
-        _destination.Write(buffer, offset, count);
+        WriteDestination(_destination, buffer, offset, count, _settings.CancellationToken);
     }
 
     /// <summary>Releases the SHA-256 provider on every exit from the block, including truncation and cancellation.</summary>

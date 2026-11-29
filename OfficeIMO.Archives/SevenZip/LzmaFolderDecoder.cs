@@ -87,11 +87,13 @@ internal sealed class LzmaFolderDecoder {
                         if (!reader.CodeIsZero) throw new InvalidDataException("The LZMA end marker is not followed by a flushed range coder.");
                         token.ThrowIfCancellationRequested();
                         budget.Charge(_position - charged, 0);
+                        // A failed write must not charge the same bytes again.
+                        charged = _position;
                         Flush();
                         return;
                     }
                 }
-            } catch (InvalidDataException) when (_reachedOutputEnd && hardEnd < _output.Length) {
+            } catch (InvalidDataException) when (_reachedOutputEnd && hardEnd < _output.Length && !_sink.DestinationFailed) {
                 // Bytes decoded since the last checkpoint were attempted expansion, so they stay charged; then the
                 // symbol, which needs at most one maximum match beyond the limit, fails admission with the limit error.
                 budget.Charge(_position - charged, 0);

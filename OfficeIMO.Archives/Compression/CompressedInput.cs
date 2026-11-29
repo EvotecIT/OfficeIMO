@@ -66,6 +66,8 @@ internal sealed class CompressedInput : IDisposable {
             // Opening the view validates the range, so a source that shrank since it was measured is charged nothing.
             view = new OfficeIMO.Core.Internal.SeekableReadWindowStream(source, start, length, cancellationToken: cancellationToken);
         } catch (ArgumentOutOfRangeException) {
+            // Measuring the source again can request cancellation; report that rather than the shrink.
+            cancellationToken.ThrowIfCancellationRequested();
             throw new ArchiveCorruptionException(formatName, 0, $"the {length} bytes of input measured when decoding started");
         }
         try {

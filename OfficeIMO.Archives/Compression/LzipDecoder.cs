@@ -65,7 +65,7 @@ internal sealed class LzipDecoder {
         var decoder = LzmaFolderDecoder.CreateStreaming((uint)dictionary, sink, _settings.Budget);
         try {
             decoder.DecodeLzmaUntilEndMarker(_source, LzmaProperties, _settings.Budget, _settings.CancellationToken);
-        } catch (InvalidDataException error) {
+        } catch (InvalidDataException error) when (!sink.DestinationFailed) {
             // Compressed data that ends early because cancellation arrived is cancellation, not corruption.
             _settings.CancellationToken.ThrowIfCancellationRequested();
             throw new ArchiveCorruptionException(FormatName, dataOffset, "valid LZMA data ending with an end marker: " + error.Message, error);
@@ -127,7 +127,7 @@ internal sealed class LzipDecoder {
             // Decode work and expansion were charged as the bytes were decoded; publishing selects them.
             _settings.Select?.Invoke(count);
             _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
-            _destination.Write(buffer, offset, count);
+            WriteDestination(_destination, buffer, offset, count, _settings.CancellationToken);
         }
     }
 }

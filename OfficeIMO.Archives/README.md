@@ -190,8 +190,8 @@ using (var source = File.OpenRead("logs.xz"))
 using (var target = File.Create("logs"))
     XzArchive.Decompress(source, target);
 
-using (var source = File.OpenRead("logs.lz"))
-using (var target = File.Create("logs"))
+using (var source = File.OpenRead("notes.lz"))
+using (var target = File.Create("notes"))
     LzipArchive.Decompress(source, target);
 ```
 

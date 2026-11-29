@@ -17,5 +17,20 @@ internal abstract class LzmaOutputSink {
         Written += count;
     }
 
+    /// <summary>True once the destination has refused a write, so the decoder's handling of malformed input leaves
+    /// that exception as it was.</summary>
+    internal bool DestinationFailed { get; private set; }
+
     protected abstract void Consume(byte[] buffer, int offset, int count);
+
+    /// <summary>Publishes decoded bytes unless cancellation has arrived since they were filtered or hashed.</summary>
+    protected void WriteDestination(Stream destination, byte[] buffer, int offset, int count, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
+        try {
+            destination.Write(buffer, offset, count);
+        } catch {
+            DestinationFailed = true;
+            throw;
+        }
+    }
 }

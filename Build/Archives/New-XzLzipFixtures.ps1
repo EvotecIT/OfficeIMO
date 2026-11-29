@@ -62,14 +62,25 @@ function Invoke-Tool([string] $Tool, [string[]] $Arguments, [string] $InputName,
         $process.StartInfo.RedirectStandardInput = $true
         $process.StartInfo.RedirectStandardOutput = $true
         $process.StartInfo.UseShellExecute = $false
-        [void]$process.Start()
-        $copy = $process.StandardOutput.BaseStream.CopyToAsync(($file = [System.IO.File]::Create((Join-Path $Destination $Output))))
-        $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
-        $process.StandardInput.Close()
-        $copy.Wait()
-        $file.Dispose()
-        $process.WaitForExit()
-        if ($process.ExitCode -ne 0) { throw "$Tool failed for $Output." }
+        $file = $null
+        $started = $false
+        try {
+            $file = [System.IO.File]::Create((Join-Path $Destination $Output))
+            $started = $process.Start()
+            $copy = $process.StandardOutput.BaseStream.CopyToAsync($file)
+            $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+            $process.StandardInput.Close()
+            $copy.Wait()
+            $process.WaitForExit()
+            if ($process.ExitCode -ne 0) { throw "$Tool failed for $Output." }
+        } finally {
+            if ($started -and -not $process.HasExited) {
+                $process.Kill()
+                $process.WaitForExit()
+            }
+            if ($null -ne $file) { $file.Dispose() }
+            $process.Dispose()
+        }
     } finally {
         Pop-Location
     }
