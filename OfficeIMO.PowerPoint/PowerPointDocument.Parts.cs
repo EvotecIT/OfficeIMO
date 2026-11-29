@@ -22,12 +22,6 @@ namespace OfficeIMO.PowerPoint {
                 : default;
         }
 
-        private OpenXml.PowerPointPartRef EnsureSdkViewPart() {
-            ViewPropertiesPart part = SdkPresentationPart.ViewPropertiesPart ?? SdkPresentationPart.AddNewPart<ViewPropertiesPart>();
-            part.ViewProperties ??= new ViewProperties();
-            return OpenXml.PowerPointPartRef.FromSdk(part);
-        }
-
         private const int MaxPartCloneDepth = 128;
 
         private void LoadExistingSlides() {

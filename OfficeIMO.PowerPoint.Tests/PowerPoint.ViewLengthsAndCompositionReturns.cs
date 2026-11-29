@@ -71,8 +71,10 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
         Assert.False(loaded.IsSdkLoaded);
     }
 
-    [Fact]
-    public void ViewSettingsCreateTheMissingViewPartWithoutOpeningTheSdk() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ViewSettingsCreateOrRepairTheViewPartWithoutOpeningTheSdk(bool hasEmptyViewPart) {
         using var source = PowerPointDocument.Create();
         source.AddSlide();
         byte[] bytes = source.ToBytes();
@@ -81,7 +83,12 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
         input.Position = 0;
         using (PresentationDocument original = PresentationDocument.Open(input, true)) {
             var presentation = original.PresentationPart!;
-            presentation.DeletePart(presentation.ViewPropertiesPart!);
+            if (hasEmptyViewPart) {
+                using var empty = new MemoryStream();
+                presentation.ViewPropertiesPart!.FeedData(empty);
+            } else {
+                presentation.DeletePart(presentation.ViewPropertiesPart!);
+            }
         }
 
         input.Position = 0;
@@ -128,7 +135,7 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void InvalidViewRelationshipKeepsTheSdkOutcome(bool wrongContentType) {
+    public void InvalidViewRelationshipIsRejectedWithoutOpeningTheSdk(bool wrongContentType) {
         using var source = PowerPointDocument.Create();
         source.AddSlide();
         const string viewPart = "/ppt/viewProps.xml";
@@ -151,13 +158,10 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
             using PresentationDocument sdk = PresentationDocument.Open(new MemoryStream(damaged), false);
             _ = sdk.PresentationPart!.ViewPropertiesPart!.ViewProperties;
         });
-        Exception? actual = Record.Exception(() => {
-            using var document = PowerPointDocument.Load(new MemoryStream(damaged));
-            document.GetGuides();
-        });
-
         Assert.NotNull(expected);
-        Assert.Equal(expected.GetType(), actual?.GetType());
+        using var document = PowerPointDocument.Load(new MemoryStream(damaged));
+        Assert.Throws<InvalidDataException>(() => document.GetGuides());
+        Assert.False(document.IsSdkLoaded);
     }
 
     private static byte[] RewriteViewPackage(byte[] input, Action<OfficeOpcEditablePackage> edit) {
