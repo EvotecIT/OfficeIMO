@@ -37,26 +37,29 @@ internal sealed partial class OfficeXmlTree {
         pending.Push((element, copy));
         while (pending.Count > 0) {
             (int from, int to) = pending.Pop();
-            ReadOnlySpan<byte> tail = source.FragmentGap(from, leading: false);
-            if (!tail.IsEmpty) (_fragmentTrailingMarkup ??= new Dictionary<int, byte[]>()).Add(to, tail.ToArray());
+            byte[]? tail = source.FragmentGap(from, leading: false);
+            if (tail != null) (_fragmentTrailingMarkup ??= new Dictionary<int, byte[]>()).Add(to, tail);
             int originalChild = source.FirstChildOf(from);
             for (int child = FirstChildOf(to); child != NoNode; child = NextSiblingOf(child)) {
-                ReadOnlySpan<byte> before = source.FragmentGap(originalChild, leading: true);
-                if (!before.IsEmpty) (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>()).Add(child, before.ToArray());
+                byte[]? before = source.FragmentGap(originalChild, leading: true);
+                if (before != null) (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>()).Add(child, before);
                 if (KindOf(child) == OfficeXmlTreeNodeKind.Element) pending.Push((originalChild, child));
                 originalChild = source.NextSiblingOf(originalChild);
             }
         }
     }
 
-    private ReadOnlySpan<byte> FragmentGap(int node, bool leading) {
+    private byte[]? FragmentGap(int node, bool leading) {
         Dictionary<int, byte[]>? stored = leading ? _fragmentLeadingMarkup : _fragmentTrailingMarkup;
         if (stored != null && stored.TryGetValue(node, out byte[]? bytes)) return bytes;
-        if (_source == null || node >= _sourceNodeCount) return default;
+        if (_source == null || node >= _sourceNodeCount) return null;
 
         ref Span span = ref _spans[node];
         int start = leading ? span.GapStart : span.TrailingGapStart;
         int end = leading ? span.StartTagStart : span.EndTagStart;
-        return start >= 0 && end > start ? _source.AsSpan(start, end - start) : default;
+        if (start < 0 || end <= start) return null;
+        var gap = new byte[end - start];
+        Buffer.BlockCopy(_source, start, gap, 0, gap.Length);
+        return gap;
     }
 }

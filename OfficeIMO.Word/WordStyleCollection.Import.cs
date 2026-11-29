@@ -60,16 +60,18 @@ public sealed partial class WordStyleCollection {
         IEnumerable<string>? styleIds = null) {
         ArgumentNullException.ThrowIfNull(source);
         if (ReferenceEquals(source, _document)) throw new ArgumentException("A document cannot import its own styles.", nameof(source));
+        if (_document.FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document's styles cannot be changed.");
+        string[]? requested = styleIds?.ToArray();
         OfficeXmlNode targetStyles = _document.GetStyleDefinitionsRoot(create: true);
         OfficeXmlNode sourceStyles = source.GetStyleDefinitionsRoot();
         var plan = new ImportPlan(sourceStyles, targetStyles, conflictMode);
         if (sourceStyles.Exists) {
-            plan.Select(styleIds);
+            plan.Select(requested);
             plan.Commit(source, _document);
             _document.InvalidateBuiltInStyleIndex();
             _document._ownedModel?.InvalidateOwnedStyles();
             _document._ownedModel?.MarkChanged();
-        } else if (styleIds?.Any() == true) {
+        } else if (requested is { Length: > 0 }) {
             throw new KeyNotFoundException("The source document defines no styles.");
         }
         return plan.CreateReport();

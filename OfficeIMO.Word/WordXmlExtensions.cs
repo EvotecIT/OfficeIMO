@@ -44,7 +44,7 @@ namespace OfficeIMO.Word {
 
         private static string NormalizeMarkup(XmlReader reader) {
             using var output = new StringWriter(CultureInfo.InvariantCulture);
-            using (XmlWriter writer = XmlWriter.Create(output, new XmlWriterSettings { OmitXmlDeclaration = true })) {
+            using (XmlWriter writer = XmlWriter.Create(output, new XmlWriterSettings { OmitXmlDeclaration = true, NewLineHandling = NewLineHandling.Entitize })) {
                 reader.MoveToContent();
                 writer.WriteNode(reader, defattr: false);
             }

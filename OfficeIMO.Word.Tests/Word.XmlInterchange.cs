@@ -400,6 +400,23 @@ public sealed class WordXmlInterchangeTests {
         Assert.Equal(payload, Convert.FromBase64String(chunk.Element(pkg + "binaryData")!.Value));
     }
 
+    [Fact]
+    public void FlatOpcExportPreservesSvgImagesWithADocumentTypeDeclaration() {
+        byte[] image = Encoding.UTF8.GetBytes("""
+            <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>
+            """);
+        using WordDocument document = WordDocument.Create();
+        ImagePart part = document.OpenXmlDocument.MainDocumentPart!.AddImagePart(ImagePartType.Svg);
+        using (var input = new MemoryStream(image)) part.FeedData(input);
+
+        using var exported = new MemoryStream(document.ExportFlatOpc());
+        XNamespace pkg = "http://schemas.microsoft.com/office/2006/xmlPackage";
+        XElement svg = XDocument.Load(exported).Root!.Elements(pkg + "part")
+            .Single(entry => (string?)entry.Attribute(pkg + "contentType") == "image/svg+xml");
+        Assert.Equal(image, Convert.FromBase64String(svg.Element(pkg + "binaryData")!.Value));
+    }
+
     private static string FlatOpc() => """
         <?xml version="1.0"?>
         <?mso-application progid="Word.Document"?>

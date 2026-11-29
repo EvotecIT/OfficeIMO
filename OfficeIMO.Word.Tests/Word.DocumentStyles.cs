@@ -9,6 +9,24 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Fact]
+    public void StyleImportUsesLivePackageAfterEnumeratingRequestedIds() {
+        using WordDocument source = WordDocument.Create();
+        source.Styles.AddParagraphStyle("ImportAfterEnumeration");
+        using WordDocument target = WordDocument.Create();
+
+        target.Styles.Import(source, styleIds: GetRequestedIds());
+
+        Assert.True(target.Styles.Contains("ImportAfterEnumeration"));
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(target.ToBytes()));
+        Assert.True(reopened.Styles.Contains("ImportAfterEnumeration"));
+
+        IEnumerable<string> GetRequestedIds() {
+            _ = target.OpenXmlDocument;
+            yield return "ImportAfterEnumeration";
+        }
+    }
+
+    [Fact]
     public void StyleRemovalReachesTypedCompatibilityContentAndLeavesOpaqueMarkupIntact() {
         XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
         XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";

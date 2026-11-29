@@ -6,6 +6,20 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
+        public void ParagraphXmlPreservesCarriageReturnCharacterReferences() {
+            XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraphFromXml($"""
+                <w:p xmlns:w="{w}"><w:r><w:t xml:space="preserve">A&#xD;B</w:t></w:r></w:p>
+                """);
+            Assert.Equal("A\rB", XElement.Parse(paragraph.ToXml()).Descendants(w + "t").Single().Value);
+
+            using var saved = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
+            using Stream part = saved.GetEntry("word/document.xml")!.Open();
+            Assert.Equal("A\rB", XElement.Load(part).Descendants(w + "t").Single().Value);
+        }
+
+        [Fact]
         public void ParagraphXmlKeepsCommentsAndCompatibilityBindingsWhenWritten() {
             const string w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
             const string mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";

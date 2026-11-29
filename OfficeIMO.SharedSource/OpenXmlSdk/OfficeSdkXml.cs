@@ -309,13 +309,9 @@ namespace OfficeIMO.OpenXml.Internal {
             if (!preserveNamespaceDeclarations) DropInheritedDeclarations(target, child);
             OfficeXmlTree source = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
             RestoreAttributeNames(child, source, source.Root);
-            if (reference == null) target.AppendChild(child);
-            else if (previous is OpenXmlElement preceding && preceding.Parent == target && ReferenceEquals(preceding.NextSibling(), reference)) {
-                target.InsertAfter(child, preceding);
-            } else {
-                target.InsertBefore(child, E(reference));
-            }
-            return child;
+            if (reference != null && previous is OpenXmlElement preceding && preceding.Parent == target && ReferenceEquals(preceding.NextSibling(), reference))
+                return target.InsertAfter(child, preceding)!;
+            return (reference == null ? target.AppendChild(child) : target.InsertBefore(child, E(reference)))!;
         }
 
         // The SDK reads a few attributes under another name when it parses markup, such as w:left and w:right on w:ind as

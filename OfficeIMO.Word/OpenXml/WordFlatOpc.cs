@@ -18,7 +18,9 @@ internal static class WordFlatOpc {
             var part = new XElement(PackageNamespace + "part", new XAttribute(PackageNamespace + "name", name),
                 new XAttribute(PackageNamespace + "contentType", contentType));
             using OfficePooledBytes bytes = package.ReadPart(name);
-            if (IsXml(contentType) && !alternateChunks.Contains(name)) {
+            // SVG images may have a document type declaration and must round-trip as their original image bytes.
+            if (IsXml(contentType) && !contentType.Equals("image/svg+xml", StringComparison.OrdinalIgnoreCase)
+                && !alternateChunks.Contains(name)) {
                 using var input = new MemoryStream(bytes.Array, 0, bytes.Length, writable: false);
                 using XmlReader reader = XmlReader.Create(input, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
                 XElement payload = XDocument.Load(reader).Root ?? throw new InvalidDataException($"The Word XML part '{name}' has no document element.");

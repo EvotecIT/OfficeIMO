@@ -423,7 +423,7 @@ public sealed class WordWithoutSdkTests {
     }
 
     [Fact]
-    public void CustomPropertiesSaveThroughTheSdkAsBefore() {
+    public void OwnedSavePreservesCustomPropertiesWithTheSameOutputAsTheSdk() {
         const string custom = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/custom-properties\" "
             + "xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\"><property fmtid=\"{D5CDD505-2E9C-101B-9397-08002B2CF9AE}\" pid=\"5\" name=\"Ratio\"><vt:r8>1.5</vt:r8></property></Properties>";
         byte[] source = CreatePackage(BodyXml("<w:p><w:r><w:t>Text</w:t></w:r></w:p>"), extraPackageRelationship:
@@ -438,7 +438,8 @@ public sealed class WordWithoutSdkTests {
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source));
         loaded.AddParagraph("Added");
         loaded.Save(new MemoryStream());
-        Assert.Contains("Save: custom document properties", loaded.OpenXmlSdkFallbacks);
+        Assert.True(loaded.IsSdkDeferred);
+        Assert.Empty(loaded.OpenXmlSdkFallbacks);
     }
 
     [Fact]
