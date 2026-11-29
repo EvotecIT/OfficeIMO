@@ -29,7 +29,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>The single <c>dgm:relIds</c> anywhere in the frame, or none; more than one throws.</summary>
         private OfficeXmlNode SingleRelationshipIds() =>
-            XmlElement.Descendants(OfficeXmlNamespaces.Diagram, "relIds").SingleOrDefault();
+            XmlElement.ContentDescendants(OfficeXmlNamespaces.Diagram, "relIds").SingleOrDefault();
 
         /// <summary>The part a relationship of the slide targets when the relationship is of the given type.</summary>
         private bool TryGetDiagramPart(string? relationshipId, string relationshipType, out PowerPointPartRef part) {

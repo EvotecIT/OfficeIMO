@@ -82,7 +82,12 @@ namespace OfficeIMO.PowerPoint {
                 int count = 0;
                 AppendShapes(output, output.Root, drawing, tree, colors, ref nextId, ref count);
                 RemoveFormattingWhitespace(output, output.Root);
-                group = CreateCachedDrawingGroup(OwnerSlide, output.WriteElement(output.Root), drawingPart);
+                if (drawingPart.Current.IsSdk) {
+                    group = CreateCachedDrawingGroup(OwnerSlide, output.WriteElement(output.Root), drawingPart);
+                } else {
+                    OwnerSlide.RetainDetachedPackageShape(output, output.Root);
+                    group = (PowerPointGroupShape)new PowerPointGroupShape(drawingPart, output, output.Root).AttachToPackageSlide(OwnerSlide);
+                }
                 return true;
             } catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException or
                 FormatException or XmlException) {

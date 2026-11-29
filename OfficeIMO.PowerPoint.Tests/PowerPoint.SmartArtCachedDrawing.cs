@@ -33,6 +33,7 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence();
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "unsupported-smartart");
         Assert.Contains("Validate", PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).Pages[slideIndex].ExtractText(), StringComparison.Ordinal);
+        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Theory]

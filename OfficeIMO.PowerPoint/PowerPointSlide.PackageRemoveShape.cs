@@ -23,19 +23,21 @@ namespace OfficeIMO.PowerPoint {
                 if (remaining.Length != previous.Count) SetClassicAnimations(remaining);
             }
 
-            if (element.Tree is { } tree) {
-                HashSet<int> detached = (_detachedPackageShapes ??= new ConditionalWeakTable<OfficeXmlTree, HashSet<int>>())
-                    .GetValue(tree, static _ => new HashSet<int>());
-                if (detached.Count == 0) tree.RetainSourceBytes();
-                detached.Add(element.Node);
-            }
+            if (element.Tree is { } tree) RetainDetachedPackageShape(tree, element.Node);
             element.Remove();
             ShapeList.RemoveAt(index);
             foreach (string id in relationships) part.RemoveRelationshipIfUnused(id, part, deleteDetachedGraph: true);
             part.MarkEdited();
         }
 
-        /// <summary>Whether the node is in a removed shape whose wrapper can still hold and edit its detached XML.</summary>
+        internal void RetainDetachedPackageShape(OfficeXmlTree tree, int node) {
+            HashSet<int> detached = (_detachedPackageShapes ??= new ConditionalWeakTable<OfficeXmlTree, HashSet<int>>())
+                .GetValue(tree, static _ => new HashSet<int>());
+            if (detached.Count == 0) tree.RetainSourceBytes();
+            detached.Add(node);
+        }
+
+        /// <summary>Whether the node is in a detached shape whose wrapper still owns its XML.</summary>
         internal bool IsInDetachedPackageShape(OfficeXmlNode node) {
             if (node.Tree is not { } tree || _detachedPackageShapes == null
                 || !_detachedPackageShapes.TryGetValue(tree, out HashSet<int>? detachedRoots)) return false;
