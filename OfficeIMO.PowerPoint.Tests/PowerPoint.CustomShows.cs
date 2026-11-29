@@ -595,6 +595,35 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void RemovingADirectCustomShowEntryKeepsTheShowWithAnAlternateSlide() {
+            using var source = PowerPointDocument.Create();
+            PowerPointSlide removed = source.AddSlide();
+            PowerPointSlide retained = source.AddSlide();
+            source.AddCustomShow("Alternate show", new[] { removed, retained });
+            PresentationPart main = source.OpenXmlDocument.PresentationPart!;
+            SlideList list = Assert.Single(main.Presentation!.CustomShowList!.Elements<CustomShow>()).SlideList!;
+            SlideListEntry alternateEntry = list.Elements<SlideListEntry>().Last();
+            string? retainedId = alternateEntry.Id?.Value;
+            alternateEntry.Remove();
+            var choice = new AlternateContentChoice { Requires = "p" };
+            choice.Append((SlideListEntry)alternateEntry.CloneNode(true));
+            list.Append(new AlternateContent(choice, new AlternateContentFallback(alternateEntry)));
+            using var model = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
+
+            model.RemoveSlide(0);
+
+            using var saved = new MemoryStream(model.ToBytes(), writable: false);
+            Assert.False(model.IsSdkLoaded);
+            using var package = PresentationDocument.Open(saved, false);
+            PresentationPart result = package.PresentationPart!;
+            SlideList entries = Assert.Single(result.Presentation!.CustomShowList!.Elements<CustomShow>()).SlideList!;
+            Assert.Empty(entries.Elements<SlideListEntry>());
+            AlternateContent wrapper = Assert.Single(entries.Elements<AlternateContent>());
+            Assert.Contains(retainedId!, wrapper.OuterXml, StringComparison.Ordinal);
+            Assert.Equal(retainedId, result.GetIdOfPart(Assert.Single(result.SlideParts)));
+        }
+
+        [Fact]
         public void OwnedSlideRemovalPrunesCustomShowsAndTheirUnusedActions() {
             using var source = PowerPointDocument.Create();
             PowerPointSlide first = source.AddSlide();

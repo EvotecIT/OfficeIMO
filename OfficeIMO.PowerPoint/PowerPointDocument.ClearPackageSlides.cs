@@ -12,6 +12,7 @@ namespace OfficeIMO.PowerPoint {
                 _packageSlides?.Values.Any(slide => slide.HasMaterializedPackageShapes) == true) return false;
             PackageSlideList? slides;
             OfficeXmlTree? relationships = null;
+            SlideCustomShowPruning? customShows = null;
             int[] removedRelationships = Array.Empty<int>();
             string[] removedParts = Array.Empty<string>();
             try {
@@ -26,13 +27,15 @@ namespace OfficeIMO.PowerPoint {
                     if (slides.Entries.Any(entry => !removedIdentities.Contains(PartIdentity(entry.Part)))) return false;
                     relationships = package.GetRelationships(slides.Main);
                     removedRelationships = slides.Entries.Select(entry => FindRelationship(relationships, entry.Relationship)).ToArray();
-                    if (removedRelationships.Any(node => node == OfficeXmlTree.NoNode)) return false;
+                    if (removedRelationships.Any(node => node == OfficeXmlTree.NoNode) ||
+                        !TryPlanPackageSlideCustomShows(package, slides, excluded.Contains, out customShows)) return false;
                 }
             } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException or ArgumentException
                 or NotSupportedException or InvalidOperationException or OverflowException) {
                 return false;
             }
 
+            if (customShows != null) ApplyPackageSlideCustomShows(customShows);
             foreach ((int node, _, string part) in slides.Entries) {
                 slides.Presentation.Remove(node);
                 MarkPackageSlideRemoved(part);

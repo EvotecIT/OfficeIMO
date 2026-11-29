@@ -64,13 +64,8 @@ namespace OfficeIMO.Tests {
             var expectedXml = XElement.Parse(Encoding.UTF8.GetString(expectedMain.Array, 0, expectedMain.Length));
             var actualXml = XElement.Parse(Encoding.UTF8.GetString(actualMain.Array, 0, actualMain.Length));
             XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
-            XNamespace r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-            XElement expectedShow = Assert.Single(expectedXml.Element(p + "custShowLst")!.Elements(p + "custShow"));
-            XElement actualShow = Assert.Single(actualXml.Element(p + "custShowLst")!.Elements(p + "custShow"));
-            Assert.Equal(showName, (string?)actualShow.Attribute("name"));
-            Assert.Equal((uint?)expectedShow.Attribute("id"), (uint?)actualShow.Attribute("id"));
-            Assert.Equal(expectedShow.Descendants(p + "sld").Select(slide => (string?)slide.Attribute(r + "id")),
-                actualShow.Descendants(p + "sld").Select(slide => (string?)slide.Attribute(r + "id")));
+            Assert.Null(expectedXml.Element(p + "custShowLst"));
+            Assert.Null(actualXml.Element(p + "custShowLst"));
             Assert.Contains(actualXml.Descendants(p + "sldId"), element => element.Attributes().Any(attribute => attribute.Value == decoy));
 
             baseline.AddSlide();

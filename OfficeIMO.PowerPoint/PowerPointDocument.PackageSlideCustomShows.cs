@@ -8,6 +8,10 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode List, List<OfficeXmlNode> Entries, List<OfficeXmlNode> EmptyShows, List<CustomShowLinkEdit>? LinkEdits);
 
         private bool TryPlanPackageSlideCustomShows(OfficeOpcEditablePackage package, PackageSlideList slides, string relationship,
+            out SlideCustomShowPruning? plan) =>
+            TryPlanPackageSlideCustomShows(package, slides, id => string.Equals(id, relationship, StringComparison.Ordinal), out plan);
+
+        private bool TryPlanPackageSlideCustomShows(OfficeOpcEditablePackage package, PackageSlideList slides, Func<string, bool> removesSlide,
             out SlideCustomShowPruning? plan) {
             plan = null;
             OfficeXmlTree presentation = slides.Presentation;
@@ -16,12 +20,15 @@ namespace OfficeIMO.PowerPoint {
             if (presentation.HasCommentsOrInstructions()) return false;
             var list = new OfficeXmlNode(presentation, listNode);
 
-            // With alternate markup the SDK may recognize entries beneath the wrapper. Use its existing
-            // cleanup if the affected relationship reaches a candidate there.
+            // Compatibility branches can contain surviving slide entries. Keep their wrapper untouched.
+            var showsWithAlternateSlides = new HashSet<OfficeXmlNode>();
             foreach (OfficeXmlNode alternate in list.Descendants(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
                 if (IsInsideCustomShowExtension(alternate, list)) continue;
                 foreach (OfficeXmlNode entry in alternate.ContentDescendants(CustomShowNamespace, "sld")) {
-                    if (CustomShowEntryMatchesSlide(entry, relationship)) return false;
+                    if (entry.Attribute(OfficeXmlNamespaces.Relationships, "id") is not { Length: > 0 } id) continue;
+                    if (removesSlide(id)) return false;
+                    OfficeXmlNode show = entry.AncestorOrSelf(CustomShowNamespace, "custShow");
+                    if (show.Exists) showsWithAlternateSlides.Add(show);
                 }
             }
 
@@ -33,9 +40,9 @@ namespace OfficeIMO.PowerPoint {
                 // The SDK visits all typed descendants, including additional lists from malformed producers.
                 if (slideList.NextSiblingNamed(CustomShowNamespace, "sldLst").Exists) return false;
                 int before = entries.Count;
-                bool retainsSlide = false;
+                bool retainsSlide = showsWithAlternateSlides.Contains(show);
                 foreach (OfficeXmlNode entry in KnownCustomShowChildren(slideList, "sld")) {
-                    if (CustomShowEntryMatchesSlide(entry, relationship)) entries.Add(entry);
+                    if (entry.Attribute(OfficeXmlNamespaces.Relationships, "id") is { } id && removesSlide(id)) entries.Add(entry);
                     else retainsSlide = true;
                 }
                 if (before == entries.Count || retainsSlide) continue;
@@ -48,6 +55,7 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
+            if (entries.Count == 0) return true;
             List<CustomShowLinkEdit>? links = null;
             if (emptiedIds.Count != 0 &&
                 !TryPlanOwnedCustomShowLinks(package, PowerPointPartRef.Package(this, slides.Main), emptiedIds, out links)) return false;
@@ -62,14 +70,11 @@ namespace OfficeIMO.PowerPoint {
             return false;
         }
 
-        private static bool CustomShowEntryMatchesSlide(OfficeXmlNode entry, string relationship) =>
-            string.Equals(entry.Attribute(OfficeXmlNamespaces.Relationships, "id"), relationship, StringComparison.Ordinal);
-
         private static void ApplyPackageSlideCustomShows(SlideCustomShowPruning plan) {
             if (plan.EmptyShows.Count != 0) plan.List.Tree!.RetainSourceBytes();
             foreach (OfficeXmlNode entry in plan.Entries) entry.Remove();
             foreach (OfficeXmlNode show in plan.EmptyShows) show.Remove();
-            if (KnownCustomShowChild(plan.List, "custShow").IsNone) plan.List.Remove();
+            if (plan.List.FirstChild.IsNone) plan.List.Remove();
             ApplyOwnedCustomShowLinkEdits(plan.LinkEdits);
         }
     }

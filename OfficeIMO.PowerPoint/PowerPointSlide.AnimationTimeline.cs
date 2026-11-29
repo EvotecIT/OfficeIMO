@@ -107,10 +107,23 @@ namespace OfficeIMO.PowerPoint {
             if (!behavior.Is(TimingNamespace, "cBhvr") || action.NamespaceId != TimingNamespace ||
                 action.LocalName is not ("animMotion" or "animRot" or "cmd")) return false;
             OfficeXmlNode actionList = action.Parent;
-            OfficeXmlNode owner = action.AncestorOrSelf(TimingNamespace, "par");
+            OfficeXmlNode common = actionList.Parent;
+            OfficeXmlNode owner = common.Parent;
             action.Remove();
-            if (actionList.Is(TimingNamespace, "childTnLst") && actionList.FirstChild.IsNone) owner.Remove();
+            if (actionList.Is(TimingNamespace, "childTnLst") && actionList.FirstChild.IsNone &&
+                common.Is(TimingNamespace, "cTn") && owner.Is(TimingNamespace, "par") &&
+                owner.FirstChild == common && owner.LastChild == common &&
+                HasOnlyTimelineOwnerChildren(common, actionList)) {
+                owner.Remove();
+            }
             part.MarkEdited();
+            return true;
+        }
+
+        private static bool HasOnlyTimelineOwnerChildren(OfficeXmlNode common, OfficeXmlNode actions) {
+            foreach (OfficeXmlNode child in common.Children()) {
+                if (child != actions && !child.Is(TimingNamespace, "stCondLst")) return false;
+            }
             return true;
         }
 
@@ -179,19 +192,15 @@ namespace OfficeIMO.PowerPoint {
             return (action, actionId);
         }
 
-        private static OfficeXmlNode AppendTimingChild(OfficeXmlNode parent, string name) =>
-            parent.InsertBefore(parent.CreateElement(TimingNamespace, name), FindTerminalPresentationExtension(parent));
+        private static OfficeXmlNode AppendTimingChild(OfficeXmlNode parent, string name) {
+            OfficeXmlNode before = name == "tnLst" ? parent.Child(TimingNamespace, "bldLst") : default;
+            if (before.IsNone) before = FindTerminalPresentationExtension(parent);
+            return parent.InsertBefore(parent.CreateElement(TimingNamespace, name), before);
+        }
 
         private static OfficeXmlNode InsertSlideTiming(OfficeXmlNode slide) {
-            // A trailing unknown element (including a Morph compatibility wrapper) made the SDK prepend timing.
-            // A presentation extension list remains the insertion anchor anywhere in the slide.
             OfficeXmlNode before = slide.Child(TimingNamespace, "extLst");
-            if (before.IsNone) {
-                OfficeXmlNode last = slide.LastChild;
-                if (last.NamespaceId != TimingNamespace || last.LocalName is not ("cSld" or "clrMapOvr" or "transition")) {
-                    before = slide.FirstChild;
-                }
-            }
+            if (before.IsNone) before = FindTerminalPresentationExtension(slide);
             return slide.InsertBefore(slide.CreateElement(TimingNamespace, "timing"), before);
         }
 

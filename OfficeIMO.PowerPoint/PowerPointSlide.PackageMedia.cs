@@ -7,6 +7,8 @@ namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         private PowerPointMedia? TryAddPackageMedia(Stream? media, string? contentType, string? extension, Uri? source,
             PowerPointMediaKind kind, long left, long top, long width, long height, Stream? poster, OfficeImageFormat posterFormat) {
+            // Keep the SDK's in-memory URI for absolute file paths without an explicit scheme.
+            if (source is { IsFile: true } && !source.OriginalString.StartsWith("file:", StringComparison.OrdinalIgnoreCase)) return null;
             string? suffix = extension?.Trim().TrimStart('.');
             if (source == null && (suffix is not { Length: > 0 } || suffix.Any(character => !IsMediaSuffixCharacter(character))
                 || !HasSimpleMediaContentType(contentType)

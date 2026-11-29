@@ -155,7 +155,10 @@ namespace OfficeIMO.PowerPoint {
             if (TryClearPackageSlides()) return;
             SlideIdList? slideIdList = PresentationRoot.SlideIdList;
             if (slideIdList != null) {
-                foreach (SlideId slideId in slideIdList.Elements<SlideId>().ToList()) {
+                SlideId[] slides = slideIdList.Elements<SlideId>().ToArray();
+                var removedIds = new HashSet<string?>(slides.Select(PowerPointUtils.GetRelationshipIdValue), StringComparer.Ordinal);
+                RemoveSdkCustomShowSlideEntries(removedIds.Contains);
+                foreach (SlideId slideId in slides) {
                     string? relationshipId = PowerPointUtils.GetRelationshipIdValue(slideId);
                     slideId.Remove();
                     if (string.IsNullOrWhiteSpace(relationshipId)) continue;

@@ -328,9 +328,59 @@ namespace OfficeIMO.Tests {
             using var bytes = new MemoryStream(presentation.ToBytes());
             using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(bytes);
             XElement root = XDocument.Parse(Encoding.UTF8.GetString(package.ReadPartBytes("/ppt/slides/slide1.xml"))).Root!;
-            Assert.Equal(new[] { "timing", "cSld", "clrMapOvr", "AlternateContent" }, root.Elements().Select(element => element.Name.LocalName));
+            Assert.Equal(new[] { "cSld", "clrMapOvr", "AlternateContent", "timing" }, root.Elements().Select(element => element.Name.LocalName));
             Assert.Equal(PowerPointSlideTransition.Morph, slide.Transition);
             Assert.False(presentation.IsSdkLoaded);
+        }
+
+        [Fact]
+        public void FirstTimelineActionInsertsTheTimeNodeListBeforeExistingBuilds() {
+            using var source = PowerPointDocument.Create();
+            PowerPointSlide original = source.AddSlide();
+            PowerPointTextBox shape = original.AddTextBox("Animated");
+            original.SlidePart.Slide!.Timing = new Timing(new BuildList(new BuildParagraph {
+                ShapeId = shape.Id!.Value.ToString(), GroupId = 0U
+            }));
+            using var model = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
+            PowerPointSlide slide = Assert.Single(model.Slides);
+            slide.AddMotionAnimation(Assert.Single(slide.TextBoxes), "M 0 0 L 1 0 E");
+
+            using var saved = new MemoryStream(model.ToBytes(), writable: false);
+            Assert.False(model.IsSdkLoaded);
+            using var package = PresentationDocument.Open(saved, false);
+            Timing timing = package.PresentationPart!.SlideParts.Single().Slide!.Timing!;
+            Assert.Equal(new[] { "tnLst", "bldLst" }, timing.ChildElements.Select(node => node.LocalName));
+        }
+
+        [Fact]
+        public void RemovingTheOnlyMotionInASequenceKeepsTheRootCommand() {
+            using var source = PowerPointDocument.Create();
+            PowerPointSlide original = source.AddSlide();
+            PowerPointTextBox shape = original.AddTextBox("Animated");
+            PowerPointTimelineAction motion = original.AddMotionAnimation(shape, "M 0 0 L 1 0 E");
+            original.AddCommandAnimation(shape, "play");
+            Timing timing = original.SlidePart.Slide!.Timing!;
+            AnimateMotion moved = timing.Descendants<AnimateMotion>().Single();
+            ParallelTimeNode motionOwner = moved.Ancestors<ParallelTimeNode>().First();
+            moved.Remove();
+            motionOwner.InsertAfterSelf(new SequenceTimeNode(new CommonTimeNode(new ChildTimeNodeList(moved)) {
+                Id = 100U, Duration = "indefinite"
+            }));
+            Command command = timing.Descendants<Command>().Single();
+            ParallelTimeNode commandOwner = command.Ancestors<ParallelTimeNode>().First();
+            command.Remove();
+            commandOwner.InsertAfterSelf(command);
+            motionOwner.Remove();
+            commandOwner.Remove();
+
+            using var model = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
+            Assert.True(Assert.Single(model.Slides).RemoveAnimation(motion.TimingId));
+            using var saved = new MemoryStream(model.ToBytes(), writable: false);
+            Assert.False(model.IsSdkLoaded);
+            using var package = PresentationDocument.Open(saved, false);
+            Timing result = package.PresentationPart!.SlideParts.Single().Slide!.Timing!;
+            Assert.Empty(result.Descendants<AnimateMotion>());
+            Assert.Equal("play", Assert.Single(result.Descendants<Command>()).GetAttribute("cmd", "").Value);
         }
 
         [Fact]

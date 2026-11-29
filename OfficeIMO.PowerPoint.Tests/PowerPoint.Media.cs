@@ -108,6 +108,19 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LinkedMediaKeepsTheAbsoluteFileUriSuppliedByTheCaller() {
+            using var presentation = PowerPointDocument.Create();
+            var source = new Uri(Path.GetFullPath(Path.Combine(Path.GetTempPath(), "linked video.mp4")), UriKind.Absolute);
+            Assert.True(source.IsFile);
+            Assert.False(source.OriginalString.StartsWith("file:", StringComparison.OrdinalIgnoreCase));
+
+            PowerPointMedia video = presentation.AddSlide().AddLinkedVideo(source);
+
+            Assert.Equal(source, video.LinkUri);
+            Assert.Equal(PowerPointMediaSourceKind.Linked, video.SourceKind);
+        }
+
+        [Fact]
         public void LinkedMediaIgnoresPlaybackIdsInsideUnknownExtensionMarkup() {
             using var presentation = PowerPointDocument.Create();
             var source = new Uri("https://example.test/media%20clip.mp4?download=1");
