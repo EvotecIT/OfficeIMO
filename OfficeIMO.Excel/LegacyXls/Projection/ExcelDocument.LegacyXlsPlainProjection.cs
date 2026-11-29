@@ -1,5 +1,4 @@
 using System.Globalization;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Compound;
@@ -92,7 +91,7 @@ public partial class ExcelDocument {
                     break;
                 case LegacyXlsCellValueKind.Number when cell.Value is double number && !double.IsNaN(number) && !double.IsInfinity(number):
                     type = "n";
-                    value = OfficeRoundTripText.Format(number, CultureInfo.InvariantCulture);
+                    value = InvariantNumberText.Get(number);
                     break;
                 case LegacyXlsCellValueKind.Boolean when cell.Value is bool flag:
                     type = "b";
@@ -143,7 +142,7 @@ public partial class ExcelDocument {
         LegacyXlsCell? cell = FindPlainLegacyXlsCell(original.Workbook.Worksheets[0].Cells, row, column);
         text = cell?.Value switch {
             string value => value,
-            double value => OfficeRoundTripText.Format(value, CultureInfo.InvariantCulture),
+            double value => InvariantNumberText.Get(value),
             bool value => value ? "1" : "0",
             _ => null
         };

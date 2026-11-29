@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Xml.Linq;
 using OfficeIMO.Excel;
 using Xunit;
 
@@ -22,6 +24,25 @@ public partial class Excel {
         using var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx })));
         Assert.True(reopened.Sheets[0].TryGetCellText(2, 2, out string? saved));
         Assert.Equal(number, saved);
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+    }
+
+    [Fact]
+    public void LegacyXls_OwnedWorksheetReadsAndExportsNegativeZeroAsZero() {
+        double negativeZero = BitConverter.Int64BitsToDouble(long.MinValue);
+        byte[] workbook = LegacyXlsTestWorkbookBuilder.CreateMinimalWorkbookStream(number: negativeZero);
+        using var stream = new MemoryStream(LegacyXlsCompoundTestBuilder.CreateWorkbookCompoundFile(workbook));
+        using var document = ExcelDocument.Load(stream);
+
+        Assert.True(Assert.Single(document.Sheets).TryGetCellText(2, 2, out string? text));
+        Assert.Equal("0", text);
+
+        using var output = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx }));
+        using var archive = new ZipArchive(output, ZipArchiveMode.Read);
+        using Stream part = archive.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        XElement cell = Assert.Single(XDocument.Load(part).Descendants(spreadsheet + "c"), cell => (string?)cell.Attribute("r") == "B2");
+        Assert.Equal("0", (string?)cell.Element(spreadsheet + "v"));
         Assert.Empty(document.OpenXmlSdkFallbacks);
     }
 

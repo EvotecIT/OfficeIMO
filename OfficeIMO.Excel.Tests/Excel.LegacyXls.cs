@@ -1999,7 +1999,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static partial class LegacyXlsTestWorkbookBuilder {
-            internal static byte[] CreateMinimalWorkbookStream(string text = "Name") {
+            internal static byte[] CreateMinimalWorkbookStream(string text = "Name", double number = 42d) {
                 using var stream = new MemoryStream();
                 WriteRecord(stream, 0x0809, new byte[] { 0x00, 0x06, 0x05, 0x00, 0xdb, 0x0b, 0xcc, 0x07 });
                 long boundSheetPosition = stream.Position;
@@ -2010,7 +2010,7 @@ namespace OfficeIMO.Tests {
                 int sheetOffset = checked((int)stream.Position);
                 WriteRecord(stream, 0x0809, new byte[] { 0x00, 0x06, 0x10, 0x00, 0xdb, 0x0b, 0xcc, 0x07 });
                 WriteRecord(stream, 0x00fd, BuildLabelSstPayload(0, 0, 0));
-                WriteRecord(stream, 0x0203, BuildNumberPayload(1, 1, 42d));
+                WriteRecord(stream, 0x0203, BuildNumberPayload(1, 1, number));
                 WriteRecord(stream, 0x0205, BuildBoolErrPayload(2, 0, true));
                 WriteRecord(stream, 0x000a, Array.Empty<byte>());
 
