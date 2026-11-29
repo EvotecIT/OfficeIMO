@@ -2,9 +2,9 @@ using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using OfficeIMO.Data;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Presentation;
-using A = DocumentFormat.OpenXml.Drawing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
@@ -28,77 +28,81 @@ namespace OfficeIMO.PowerPoint {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(columns);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nativeWidth, nameof(width));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nativeHeight, nameof(height));
-            if (TryAddPackageTable(rows, columns, nativeLeft, nativeTop, nativeWidth, nativeHeight) is { } added) {
-                if (automatic) AttachAuthoringContent(added);
-                return added;
-            }
+            PowerPointTable table = CreateTable(rows, columns, nativeLeft, nativeTop, nativeWidth, nativeHeight);
+            if (automatic) AttachAuthoringContent(table);
+            return table;
+        }
 
-            A.Table table = new();
-            A.TableProperties props = new();
-            props.Append(new A.TableStyleId { Text = "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}" });
-            props.FirstRow = true;
-            props.BandRow = true;
-            table.Append(props);
-
-            A.TableGrid grid = new();
-            // Match template column widths (~2103120 EMU) and include a16:colId metadata
-            const uint baseColId = 20000;
-            for (int c = 0; c < columns; c++) {
-                var gridCol = new A.GridColumn { Width = 2103120L };
-                uint colIdValue = baseColId + (uint)c;
-                var colIdElement = CreateA16ExtensionElement("colId", colIdValue);
-                var ext = new A.Extension { Uri = "{9D8B030D-6E8A-4147-A177-3AD203B41FA5}" };
-                ext.Append(colIdElement);
-                gridCol.Append(new A.ExtensionList(ext));
-                grid.Append(gridCol);
-            }
-
-            table.Append(grid);
-
-            const uint baseRowId = 10000;
-            for (int r = 0; r < rows; r++) {
-                A.TableRow row = new() { Height = 370840L };
-                for (int c = 0; c < columns; c++) {
-                    A.TableCell cell = new(
-                        new A.TextBody(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(
-                            new A.Run(new A.RunProperties { Language = PowerPointTableTextDefaults.Language }, new A.Text(string.Empty)),
-                            new A.EndParagraphRunProperties { Language = PowerPointTableTextDefaults.Language })),
-                        new A.TableCellProperties());
-
-                    row.Append(cell);
-                }
-
-                uint rowIdValue = baseRowId + (uint)r;
-                var rowIdElement = CreateA16ExtensionElement("rowId", rowIdValue);
-                var rowExt = new A.Extension { Uri = "{0D108BD9-81ED-4DB2-BD59-A6C34878D82A}" };
-                rowExt.Append(rowIdElement);
-                row.Append(new A.ExtensionList(rowExt));
-
-                table.Append(row);
-            }
-
+        private PowerPointTable CreateTable(int rows, int columns, long left, long top, long width, long height) {
+            uint id = AllocateShapeId();
             string name = GenerateUniqueName("Table");
-            GraphicFrame frame = new(
-                new NonVisualGraphicFrameProperties(
-                    new NonVisualDrawingProperties { Id = AllocateShapeId(), Name = name },
-                    new NonVisualGraphicFrameDrawingProperties(),
-                    new ApplicationNonVisualDrawingProperties()
-                ),
-                new Transform(new A.Offset { X = nativeLeft, Y = nativeTop }, new A.Extents { Cx = nativeWidth, Cy = nativeHeight }),
-                new A.Graphic(new A.GraphicData(table) {
-                    Uri = "http://schemas.openxmlformats.org/drawingml/2006/table"
-                })
-            );
+            PowerPointPartRef part = PartRef;
+            const int p = OfficeXmlNamespaces.PresentationML;
+            const int a = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode tree = new PSlideView(part.Root).GetOrAddCSld().GetOrAddSpTree().Element;
+            OfficeXmlNode frame = tree.CreateElement(p, "graphicFrame");
+            OfficeXmlNode nonVisual = frame.AppendNew(p, "nvGraphicFramePr");
+            OfficeXmlNode drawing = nonVisual.AppendNew(p, "cNvPr");
+            drawing.SetUInt32Attribute("id", id);
+            drawing.SetAttribute("name", name);
+            nonVisual.AppendNew(p, "cNvGraphicFramePr");
+            nonVisual.AppendNew(p, "nvPr");
 
-            CommonSlideData data = SlideRoot.CommonSlideData ??= new CommonSlideData(new ShapeTree());
-            ShapeTree tree = data.ShapeTree ??= new ShapeTree();
-            tree.AppendChild(frame);
-            PowerPointTable tbl = new(frame, SlidePart);
-            tbl.SetColumnWidthsEvenly();
-            tbl.SetRowHeightsEvenly();
-            TrackShape(tbl);
-            if (automatic) AttachAuthoringContent(tbl);
-            return tbl;
+            OfficeXmlNode transform = frame.AppendNew(p, "xfrm");
+            OfficeXmlNode offset = transform.AppendNew(a, "off");
+            offset.SetInt64Attribute("x", left);
+            offset.SetInt64Attribute("y", top);
+            OfficeXmlNode extents = transform.AppendNew(a, "ext");
+            extents.SetInt64Attribute("cx", width);
+            extents.SetInt64Attribute("cy", height);
+
+            OfficeXmlNode graphic = frame.AppendNew(a, "graphic").AppendNew(a, "graphicData");
+            graphic.SetAttribute("uri", "http://schemas.openxmlformats.org/drawingml/2006/table");
+            OfficeXmlNode table = graphic.AppendNew(a, "tbl");
+            OfficeXmlNode properties = table.AppendNew(a, "tblPr");
+            properties.SetBooleanAttribute("firstRow", true);
+            properties.SetBooleanAttribute("bandRow", true);
+            properties.AppendNew(a, "tableStyleId").SetInnerText("{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}");
+
+            OfficeXmlNode grid = table.AppendNew(a, "tblGrid");
+            long columnWidth = (long)Math.Round(width * (1D / columns));
+            for (int column = 0; column < columns; column++) {
+                OfficeXmlNode gridColumn = grid.AppendNew(a, "gridCol");
+                long allocated = column == columns - 1 ? width - (columnWidth * (columns - 1)) : columnWidth;
+                gridColumn.SetInt64Attribute("w", allocated);
+                AppendTableExtension(gridColumn, "{9D8B030D-6E8A-4147-A177-3AD203B41FA5}", "colId", 20000U + (uint)column);
+            }
+            long rowHeight = (long)Math.Floor(height / (double)rows);
+            for (int row = 0; row < rows; row++) {
+                OfficeXmlNode tableRow = table.AppendNew(a, "tr");
+                tableRow.SetInt64Attribute("h", row == rows - 1 ? height - rowHeight * (rows - 1) : rowHeight);
+                for (int column = 0; column < columns; column++) {
+                    OfficeXmlNode cell = tableRow.AppendNew(a, "tc");
+                    OfficeXmlNode body = cell.AppendNew(a, "txBody");
+                    body.AppendNew(a, "bodyPr");
+                    body.AppendNew(a, "lstStyle");
+                    OfficeXmlNode paragraph = body.AppendNew(a, "p");
+                    OfficeXmlNode run = paragraph.AppendNew(a, "r");
+                    run.AppendNew(a, "rPr").SetAttribute("lang", PowerPointTableTextDefaults.Language);
+                    run.AppendNew(a, "t");
+                    paragraph.AppendNew(a, "endParaRPr").SetAttribute("lang", PowerPointTableTextDefaults.Language);
+                    cell.AppendNew(a, "tcPr");
+                }
+                AppendTableExtension(tableRow, "{0D108BD9-81ED-4DB2-BD59-A6C34878D82A}", "rowId", 10000U + (uint)row);
+            }
+            frame = tree.InsertBefore(frame, FindTerminalPresentationExtension(tree));
+            part.MarkEdited();
+            return TrackShape((PowerPointTable)WrapSlideShape(frame, part)!);
+        }
+
+        private static void AppendTableExtension(OfficeXmlNode parent, string uri, string name, uint value) {
+            const int a = OfficeXmlNamespaces.DrawingML;
+            const string metadataNamespace = "http://schemas.microsoft.com/office/drawing/2014/main";
+            OfficeXmlNode extension = parent.AppendNew(a, "extLst").AppendNew(a, "ext");
+            extension.SetAttribute("uri", uri);
+            OfficeXmlNode metadata = extension.Append(extension.CreateElement(metadataNamespace, name, "a16"));
+            metadata.DeclareNamespace("a16", metadataNamespace);
+            metadata.SetUInt32Attribute("val", value);
         }
 
         /// <summary>
@@ -437,13 +441,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static OpenXmlUnknownElement CreateA16ExtensionElement(string localName, uint value) {
-            const string a16Namespace = "http://schemas.microsoft.com/office/drawing/2014/main";
-            var element = new OpenXmlUnknownElement("a16", localName, a16Namespace);
-            element.AddNamespaceDeclaration("a16", a16Namespace);
-            element.SetAttribute(new OpenXmlAttribute("val", string.Empty, value.ToString(CultureInfo.InvariantCulture)));
-            return element;
-        }
+
 
         private static string TransformHeader(string path, ObjectFlattenerOptions opts) {
             if (opts.TableOptions is { } tableOptions && (tableOptions.HeaderRenames.ContainsKey(path) || tableOptions.HeaderTransform != null))
