@@ -16,16 +16,16 @@ namespace OfficeIMO.Excel.Utilities {
             "003366", "339966", "003300", "333300", "993300", "993366", "333399", "333333"
         };
 
-        internal static string? Resolve(OfficeXmlNode color, OfficeXmlNode colorScheme, OfficeXmlNode palette) {
+        internal static string? Resolve(OfficeXmlNode color, Func<OfficeXmlNode> colorScheme, OfficeXmlNode palette) {
             if (color.IsNone) return null;
             return Resolve(color.Attribute("rgb"), color.UInt32Attribute("theme"), color.UInt32Attribute("indexed"),
                 color.DoubleAttribute("tint"), colorScheme, index => NormalizeArgb(IndexedColor(palette, index)) ?? ResolveDefaultIndexedColor(index));
         }
 
-        private static string? Resolve(string? rgb, uint? theme, uint? indexed, double? tint, OfficeXmlNode colorScheme,
+        private static string? Resolve(string? rgb, uint? theme, uint? indexed, double? tint, Func<OfficeXmlNode> colorScheme,
             Func<uint, string?> indexedColor) {
             string? argb = NormalizeArgb(rgb);
-            if (argb == null && theme is uint themeIndex) argb = ResolveTheme(themeIndex, null, colorScheme);
+            if (argb == null && theme is uint themeIndex) argb = ResolveTheme(themeIndex, null, colorScheme());
             if (argb == null && indexed is uint paletteIndex) {
                 argb = indexedColor(paletteIndex);
             }

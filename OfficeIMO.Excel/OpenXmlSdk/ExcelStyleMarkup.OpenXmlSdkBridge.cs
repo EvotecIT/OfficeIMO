@@ -44,8 +44,7 @@ namespace OfficeIMO.Excel.Utilities {
             IReadOnlyDictionary<uint, string>? indexedColorOverrides = null,
             IReadOnlyList<RgbColor>? workbookIndexedPalette = null) {
             if (color == null) return null;
-            OfficeXmlNode scheme = color.Theme == null ? default : GetColorScheme(workbook);
-            return Resolve(color.Rgb?.Value, color.Theme?.Value, color.Indexed?.Value, color.Tint?.Value, scheme, indexed => {
+            return Resolve(color.Rgb?.Value, color.Theme?.Value, color.Indexed?.Value, color.Tint?.Value, () => GetColorScheme(workbook), indexed => {
                 if (indexedColorOverrides != null && indexedColorOverrides.TryGetValue(indexed, out string? custom)) return NormalizeArgb(custom);
                 string? colorFromPalette = ReadPaletteColor(workbook, workbookIndexedPalette, indexed);
                 return NormalizeArgb(colorFromPalette) ?? ResolveDefaultIndexedColor(indexed);

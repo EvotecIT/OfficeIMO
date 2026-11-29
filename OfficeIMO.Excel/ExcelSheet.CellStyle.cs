@@ -56,8 +56,9 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode border = StyleEntry(stylesheet, "borders", "border", format.UInt32Attribute("borderId") ?? 0U);
             OfficeXmlNode alignment = ExcelStylesheet.StyleCollection(format, "alignment");
             OfficeXmlNode palette = ExcelStylesheet.StyleCollection(ExcelStylesheet.StyleCollection(stylesheet, "colors"), "indexedColors");
-            OfficeXmlNode scheme = ExcelThemeColorResolver.FindColorScheme(workbook.Theme.Root);
-            string? ResolveColor(OfficeXmlNode color) => ExcelThemeColorResolver.Resolve(color, scheme, palette);
+            OfficeXmlNode? scheme = null;
+            OfficeXmlNode ColorScheme() => scheme ??= ExcelThemeColorResolver.FindColorScheme(workbook.Theme.Root);
+            string? ResolveColor(OfficeXmlNode color) => ExcelThemeColorResolver.Resolve(color, ColorScheme, palette);
             uint.TryParse(format.Attribute("numFmtId"), System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out uint numberFormatId);
             string? numberFormatCode = GetNumberFormatCode(stylesheet, numberFormatId);
