@@ -291,7 +291,7 @@ namespace OfficeIMO.Word {
             if (VmlShapeNode.IsNone) return;
             OfficeXmlNode shape = VmlShapeNode;
             shape.SetAttribute(attribute, value);
-            if (attribute == "id") _occurrence = new WordDrawingOccurrence(_wordParagraph, shape);
+            if (attribute == "id") WordDrawingOccurrence.RecordVmlIdentity(shape);
             MarkShapeChanged();
         }
 

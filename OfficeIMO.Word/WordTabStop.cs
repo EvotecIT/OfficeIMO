@@ -10,14 +10,17 @@ namespace OfficeIMO.Word {
         private OfficeXmlNode _tabStop;
         private OfficeXmlNode _tabs;
         private string? _position;
+        private int _tabIndex;
 
         private OfficeXmlNode TabStop {
             get {
                 if (_tabs.IsNone) return _tabStop;
                 OfficeXmlNode tabs = _paragraph.TabStopCollection;
                 if (tabs == _tabs) return _tabStop;
+                int index = 0;
                 foreach (OfficeXmlNode tab in tabs.Children(W, "tab")) {
-                    if (tab.Attribute(W, "pos") != _position) continue;
+                    if (index++ != _tabIndex) continue;
+                    if (tab.Attribute(W, "pos") != _position) break;
                     _tabs = tabs;
                     return _tabStop = tab;
                 }
@@ -65,9 +68,7 @@ namespace OfficeIMO.Word {
 
         internal WordTabStop(WordParagraph wordParagraph, OfficeXmlNode tab) {
             _paragraph = wordParagraph;
-            _tabStop = tab;
-            _tabs = tab.Parent;
-            _position = tab.Attribute(W, "pos");
+            RememberTab(tab);
         }
 
         internal WordTabStop AddTab(OfficeLength position, WordTabAlignment alignment, WordTabLeader leader) {
@@ -79,10 +80,19 @@ namespace OfficeIMO.Word {
             tab.SetAttribute(W, "val", alignmentToken);
             tab.SetAttribute(W, "leader", leaderToken);
             tab.SetAttribute(W, "pos", nativePosition.ToString(CultureInfo.InvariantCulture));
-            _tabStop = WordParagraph.InsertBeforeTerminalExtension(tabs, tab);
-            _tabs = tabs;
-            _position = tab.Attribute(W, "pos");
+            RememberTab(WordParagraph.InsertBeforeTerminalExtension(tabs, tab));
             return this;
+        }
+
+        private void RememberTab(OfficeXmlNode tab) {
+            _tabStop = tab;
+            _tabs = tab.Parent;
+            _position = tab.Attribute(W, "pos");
+            _tabIndex = 0;
+            foreach (OfficeXmlNode sibling in _tabs.Children(W, "tab")) {
+                if (sibling == tab) break;
+                _tabIndex++;
+            }
         }
 
         internal static WordTabStop FromDetachedCopy(WordParagraph paragraph, OfficeXmlNode source) {

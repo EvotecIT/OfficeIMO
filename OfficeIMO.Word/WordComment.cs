@@ -11,9 +11,11 @@ namespace OfficeIMO.Word {
         private OfficeXmlNode _comment;
         private OfficeXmlNode _commentEx;
         private OfficeXmlNode _commentsRoot;
+        private bool _removed;
 
         private OfficeXmlNode CommentNode {
             get {
+                if (_removed) throw new InvalidOperationException("Comment is no longer present in the document.");
                 if (_commentsRoot.IsNone || _document.IsDisposed) return _comment;
                 OfficeXmlNode root = GetCommentRoot(_document, extended: false, create: false);
                 if (root == _commentsRoot) return _comment;

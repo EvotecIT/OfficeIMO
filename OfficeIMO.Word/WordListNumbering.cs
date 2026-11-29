@@ -38,6 +38,7 @@ namespace OfficeIMO.Word {
 
         private OfficeXmlNode Definition {
             get {
+                if (_document.IsDisposed && _abstractNum.IsSdk) return _abstractNum;
                 OfficeXmlNode numbering = _document.GetNumberingNode(create: false);
                 if (numbering == _numbering && _abstractNum.Parent == numbering) return _abstractNum;
                 foreach (OfficeXmlNode definition in numbering.Children(W, "abstractNum")) {
@@ -50,11 +51,15 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal OfficeXmlNode ResolveLevel(OfficeXmlNode previous, string? index) {
+        internal OfficeXmlNode ResolveLevel(ref OfficeXmlNode previous, ref OfficeXmlNode previousDefinition, string? index) {
             OfficeXmlNode definition = Definition;
-            if (previous.Tree == definition.Tree && previous.Parent == definition) return previous;
+            // An edit in the same tree can remove a level. A retained handle still refers to that detached node.
+            if (previousDefinition == definition || previous.Tree == definition.Tree) return previous;
             foreach (OfficeXmlNode level in definition.Children(W, "lvl")) {
-                if (level.Attribute(W, "ilvl") == index) return level;
+                if (level.Attribute(W, "ilvl") != index) continue;
+                previousDefinition = definition;
+                previous = level;
+                return level;
             }
             throw new InvalidOperationException("Numbering level is no longer present.");
         }
@@ -100,6 +105,7 @@ namespace OfficeIMO.Word {
             _numbering = abstractNum.Parent;
             _identity = abstractNum.Attribute(W, "abstractNumId");
             _document = document;
+            if (abstractNum.Tree != null && document._ownedModel is { } model) model.ParagraphsHandedOut = true;
         }
 
         /// <summary>

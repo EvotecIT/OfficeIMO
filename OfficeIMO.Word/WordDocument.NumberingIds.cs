@@ -16,7 +16,8 @@ namespace OfficeIMO.Word {
         /// <paramref name="create"/>, a missing part and root are added.
         /// </summary>
         internal OfficeXmlNode GetNumberingNode(bool create) {
-            if (_ownedModel is { } model) {
+            WordPackageModel? model = _ownedModel ?? (!create && IsDisposed ? DisposedReadModel : null);
+            if (model != null) {
                 string? partName = WordOwnedSave.RelatedParts(model, WordPackageView.NumberingRelationshipType).FirstOrDefault();
                 if (partName == null && !create) return OfficeXmlNode.None;
                 if (partName == null) {

@@ -93,18 +93,16 @@ namespace OfficeIMO.Word {
         /// Deletes this comment and removes all references from the document.
         /// </summary>
         public void Remove() {
-            OfficeXmlNode comments = GetCommentRoot(_document, extended: false, create: false);
-            int position = 0;
-            foreach (OfficeXmlNode comment in comments.Children(W, "comment")) {
-                if (comment.WAttr("id") == Id) {
-                    OfficeXmlNode[] extensions = ReadExtensions(_document);
-                    OfficeXmlNode extension = FindCommentExForComment(comment, extensions, IndexCommentExByParagraphId(extensions), position);
-                    if (!extension.IsNone) extension.Remove();
-                    comment.Remove();
-                    break;
-                }
-                position++;
+            if (_removed) return;
+            OfficeXmlNode comment = CommentNode;
+            if (comment.Parent.IsNone) {
+                _removed = true;
+                return;
             }
+            OfficeXmlNode extension = FindCommentEx();
+            if (!extension.IsNone) extension.Remove();
+            comment.Remove();
+            _removed = true;
 
             RemoveReferencesFromAllContentParts();
             _document._ownedModel?.MarkChanged();
