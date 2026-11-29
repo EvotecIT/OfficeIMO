@@ -80,7 +80,7 @@ test("portable drawing schemas reject unsupported fields, geometry, versions and
   for (const [value, error] of [
     [{ ...block([path]), opacity: .5 }, /drawing block properties/],
     [{ ...block([path]), drawing: { ...drawing([path]), transform: [1, 0, 0, 1, 0, 0] } }, /drawing properties/],
-    [{ ...block([path]), drawing: { ...drawing([path]), version: 2 } }, /version 1/],
+    [{ ...block([path]), drawing: { ...drawing([path]), version: 3 } }, /versions 1 and 2/],
     [block([{ ...path, opacity: .5 }]), /path properties/],
     [block([{ ...text, skew: 15 }]), /text properties/],
     [block([{ ...text, rotation: 400 }]), /rotation/],
@@ -95,8 +95,7 @@ test("portable drawing schemas reject unsupported fields, geometry, versions and
     [block([{ ...path, commands: [{ op: "move", x: 0, y: 0, z: 1 }] }]), /command properties/],
     [block([{ ...path, commands: [{ op: "quadratic", x: 0, y: 0 }] }]), /Unsupported drawing path command/],
     [block([{ ...path, commands: [{ op: "line", x: 0, y: 0 }] }]), /begin with move/],
-    [block([{ kind: "image", data: "external" }]), /drawing image properties/],
-    [block([{ kind: "pattern" }]), /element kind/],
+    [block([{ kind: "image", data: "external" }]), /element kind/],
     [block([{ ...text, x: Infinity }]), /coordinates/],
     [block([{ ...text, x: -1000001 }]), /coordinates/],
     [{ ...block([path]), drawing: { ...drawing([path]), width: 14401 } }, /Drawing width/],

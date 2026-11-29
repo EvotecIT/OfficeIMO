@@ -10153,7 +10153,7 @@ _modules.set("01ffda1779a340d72e953fd6e02429f341c89fcab28eb0fce4dc8beb65a5fd43",
 return _exports;
 })();
 
-const _m86 = _modules.get("749d1ec5422c0087787f525ef42e3b8d3a94d2b70eb5e42d2e3723a870777ad6") ?? (() => {
+const _m86 = _modules.get("6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue, withAbort } = _m4;
@@ -10162,15 +10162,10 @@ const { Crc32 } = _m16;
 
 const signature = [137, 80, 78, 71, 13, 10, 26, 10];
 const unsupportedChunks = new Set(["PLTE", "tRNS", "iCCP", "sRGB", "gAMA", "cHRM", "cICP", "mDCV", "cLLI", "sBIT", "eXIf", "acTL", "fcTL", "fdAT"]);
-/** Decode the static unprofiled 8-bit RGB/RGBA profile without canvas or a second compression engine. */
-async function pngPixels(inputSource, maxPixels, signal, maxWorkingBytes) {
+/** Decode an owned static unprofiled PNG without canvas or a second compression engine. */
+async function pngPixels(source, shape, signal) {
     checkAbort(signal);
-    const shape = pngShape(inputSource, maxPixels);
     const imagePixels = shape.width * shape.height;
-    const workingBytes = inputSource.length + imagePixels * shape.components + (shape.components === 4 ? shape.width * 8 : 0);
-    if (maxWorkingBytes !== undefined && workingBytes > maxWorkingBytes)
-        throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageWorkingBytes exceeded by PNG source, image planes and scanlines.");
-    const source = new Uint8Array(inputSource);
     const header = await pngHeader(source, shape, signal);
     checkAbort(signal);
     let stream;
@@ -10184,9 +10179,6 @@ async function pngPixels(inputSource, maxPixels, signal, maxWorkingBytes) {
     }
     const { width, height, components } = header, rowBytes = width * components;
     const expected = (rowBytes + 1) * height;
-    // All dimensions and the exact filtered length are bounded before allocating decoded pixels.
-    if (!Number.isSafeInteger(expected) || expected > 0x7fffffff)
-        throw new OfficeIMOError("RESOURCE_LIMIT", "PNG filtered data exceeds the supported decoded byte length.");
     // RGBA is reconstructed one scanline at a time directly into PDF RGB/alpha planes.
     // It never retains an additional full interleaved RGBA image.
     const pixels = new Uint8Array(width * height * 3), alpha = components === 4 ? new Uint8Array(imagePixels) : undefined;
@@ -10334,20 +10326,55 @@ async function verifyPngZlibEnd(source, header, expected, signal) {
         reader.releaseLock();
     }
 }
+function pngChunk(source, view, offset) {
+    if (offset + 12 > source.length)
+        throw new TypeError("Truncated PNG chunk.");
+    const length = view.getUint32(offset), end = offset + 12 + length;
+    if (length > 0x7fffffff || end > source.length)
+        throw new TypeError("Truncated or oversized PNG chunk.");
+    const type = String.fromCharCode(...source.subarray(offset + 4, offset + 8));
+    if (!/^[A-Za-z]{2}[A-Z][A-Za-z]$/.test(type))
+        throw new TypeError("Invalid PNG chunk type.");
+    return { length, end, type };
+}
+function checkAncillaryChunk(type) {
+    if (unsupportedChunks.has(type))
+        throw new NotSupportedError("PNG chunk " + type + "; normalize color, orientation, transparency or animation first");
+    if (type.charCodeAt(0) < 97)
+        throw new NotSupportedError("Required PNG chunk " + type);
+}
+/** Check the image profile for SVG placement without inflating pixels. Embedding still verifies CRCs and image data. */
+function pngEmbeddableSize(source) {
+    const shape = pngShape(source, Infinity);
+    const view = new DataView(source.buffer, source.byteOffset, source.byteLength);
+    let hasData = false, dataClosed = false;
+    for (let offset = 33; offset < source.length;) {
+        const { length, end, type } = pngChunk(source, view, offset);
+        if (type === "IEND") {
+            if (length === 0 && hasData && end === source.length)
+                return shape;
+            break;
+        }
+        if (type === "IDAT") {
+            if (dataClosed)
+                throw new TypeError("PNG IDAT chunks must be consecutive.");
+            hasData = true;
+        }
+        else {
+            checkAncillaryChunk(type);
+            dataClosed ||= hasData;
+        }
+        offset = end;
+    }
+    throw new TypeError("PNG requires a final empty IEND after IDAT.");
+}
 /** Verify the complete source and critical chunk order before any decompressed image allocation. */
 async function pngHeader(source, shape, signal) {
     const view = new DataView(source.buffer, source.byteOffset, source.byteLength);
     let firstData = 0, dataEnd = 0, lastDataByte = -1, dataClosed = false;
     for (let offset = 8; offset < source.length;) {
         checkAbort(signal);
-        if (offset + 12 > source.length)
-            throw new TypeError("Truncated PNG chunk.");
-        const length = view.getUint32(offset), end = offset + 12 + length;
-        if (length > 0x7fffffff || end > source.length)
-            throw new TypeError("Truncated or oversized PNG chunk.");
-        const type = String.fromCharCode(...source.subarray(offset + 4, offset + 8));
-        if (!/^[A-Za-z]{2}[A-Z][A-Za-z]$/.test(type))
-            throw new TypeError("Invalid PNG chunk type.");
+        const { length, end, type } = pngChunk(source, view, offset);
         const crc = new Crc32();
         for (let p = offset + 4; p < end - 4; p += 65536) {
             crc.update(source.subarray(p, Math.min(end - 4, p + 65536)));
@@ -10379,17 +10406,14 @@ async function pngHeader(source, shape, signal) {
                     throw new TypeError("PNG requires a final empty IEND after IDAT.");
                 return { ...shape, firstData, dataEnd, lastDataByte };
             }
-            if (unsupportedChunks.has(type))
-                throw new NotSupportedError("PNG chunk " + type + "; normalize color, orientation, transparency or animation first");
-            if ((source[offset + 4] & 32) === 0)
-                throw new NotSupportedError("Required PNG chunk " + type);
+            checkAncillaryChunk(type);
         }
         offset = end;
     }
     throw new TypeError("PNG requires a complete final IEND chunk.");
 }
 /** Check source metadata synchronously, before capturing source bytes or allocating any image plane. */
-function pngShape(source, maxPixels) {
+function pngShape(source, maxPixels, maxWorkingBytes) {
     if (source.length < 33 || signature.some((value, index) => source[index] !== value))
         throw new TypeError("Invalid PNG signature or truncated IHDR.");
     const view = new DataView(source.buffer, source.byteOffset, source.byteLength);
@@ -10409,6 +10433,9 @@ function pngShape(source, maxPixels) {
     const components = source[25] === 6 ? 4 : 3;
     if (!Number.isSafeInteger((width * components + 1) * height) || (width * components + 1) * height > 0x7fffffff)
         throw new OfficeIMOError("RESOURCE_LIMIT", "PNG filtered data exceeds the supported decoded byte length.");
+    const workingBytes = source.length + width * height * components + (components === 4 ? width * 8 : 0);
+    if (maxWorkingBytes !== undefined && workingBytes > maxWorkingBytes)
+        throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageWorkingBytes exceeded by PNG source, image planes and scanlines.");
     return { width, height, components };
 }
 function paeth(left, up, upperLeft) {
@@ -10416,17 +10443,17 @@ function paeth(left, up, upperLeft) {
     const a = Math.abs(prediction - left), b = Math.abs(prediction - up), c = Math.abs(prediction - upperLeft);
     return a <= b && a <= c ? left : b <= c ? up : upperLeft;
 }
-const _exports = Object.freeze({ pngPixels: pngPixels });
-_modules.set("749d1ec5422c0087787f525ef42e3b8d3a94d2b70eb5e42d2e3723a870777ad6", _exports);
+const _exports = Object.freeze({ pngPixels: pngPixels, pngEmbeddableSize: pngEmbeddableSize, pngShape: pngShape });
+_modules.set("6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8", _exports);
 return _exports;
 })();
 
-const _m85 = _modules.get("7c595b0945bc746cdbefc2bb59cbea023e9993827bd007f7868de94720692b4f") ?? (() => {
+const _m85 = _modules.get("b20f75e6f9f8b59aa9d7554b61b65ddd6ad14394298d77f8b3a3f47269c23c19") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
 
-const { pngPixels } = _m86;
+const { pngPixels, pngShape } = _m86;
 
 /** Shared document image resources; source objects are captured on first consumption. */
 class PdfDocumentImages {
@@ -10435,56 +10462,45 @@ class PdfDocumentImages {
     images = new Map();
     snapshots = new WeakMap();
     bytes = 0;
-    snapshotBytes = 0;
+    pendingBytes = 0;
     constructor(objects, settings) {
         this.objects = objects;
         this.settings = settings;
     }
-    /** Copy a drawing's image source synchronously. One source object keeps its first copy for the whole document,
-     * so later placements and image blocks of that object share one PDF image. */
+    /** Own a drawing image before preparing earlier elements can yield to the caller. */
     snapshot(image) {
-        if (!image || typeof image !== "object")
-            throw new TypeError("PDF images require a byte array.");
-        if (this.images.has(image))
-            return image;
-        const existing = this.snapshots.get(image);
-        if (existing)
-            return existing;
-        const { format, data } = image;
-        if (!(data instanceof Uint8Array))
-            throw new TypeError("PDF images require a byte array.");
-        if (!["png", "jpeg", "rgb", "rgba"].includes(format))
-            throw new NotSupportedError("PDF images support unprofiled PNG/JPEG or decoded RGB/RGBA pixels.");
-        if (this.snapshotBytes + data.length > this.settings.limits.maxImageBytes)
-            throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageBytes exceeded.");
-        this.snapshotBytes += data.length;
-        const copy = format === "rgb" || format === "rgba" ?
-            { format, width: image.width, height: image.height, data: data.slice() } : { format, data: data.slice() };
-        this.snapshots.set(image, copy);
-        return copy;
+        if (this.images.has(image) || this.snapshots.has(image))
+            return;
+        const captured = this.capture(image);
+        this.snapshots.set(image, captured);
+        this.pendingBytes += captured.data.length;
     }
-    async prepare(input) {
-        const image = input && typeof input === "object" ? this.snapshots.get(input) ?? input : input;
-        const existing = this.images.get(image);
-        if (existing)
-            return existing;
+    capture(image) {
         const { limits, options } = this.settings;
+        checkAbort(options.signal);
         if (!image || typeof image !== "object")
             throw new TypeError("PDF images require a byte array.");
-        const data = image.data, format = image.format;
+        const format = image.format;
+        // Dimension getters may change a resizable backing buffer. Read them before measuring the byte view.
+        const raw = format === "rgb" || format === "rgba" ? image : undefined;
+        const widthValue = raw?.width, heightValue = raw?.height;
+        const data = image.data;
         if (!(data instanceof Uint8Array))
             throw new TypeError("PDF images require a byte array.");
         const byteLength = data.length;
-        if (this.bytes + byteLength > limits.maxImageBytes)
+        if (this.bytes + this.pendingBytes + byteLength > limits.maxImageBytes)
             throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageBytes exceeded.");
-        let width, height, components, decoded, decodedAlpha;
         const maximumWorkingBytes = limits.maxImageWorkingBytes;
-        if (format === "png")
-            ({ width, height, components, data: decoded, alpha: decodedAlpha } = await pngPixels(data, limits.maxImagePixels, options.signal, maximumWorkingBytes));
-        else if (format === "jpeg")
+        if (format === "png") {
+            const shape = pngShape(data, limits.maxImagePixels, maximumWorkingBytes);
+            return { format, shape, data: new Uint8Array(data) };
+        }
+        let width, height, components;
+        if (format === "jpeg")
             ({ width, height, components } = jpegSize(data));
         else if (format === "rgb" || format === "rgba") {
-            ({ width, height } = image);
+            width = widthValue;
+            height = heightValue;
             components = format === "rgba" ? 4 : 3;
         }
         else
@@ -10492,14 +10508,29 @@ class PdfDocumentImages {
         if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 ||
             !Number.isSafeInteger(width * height) || width * height > limits.maxImagePixels)
             throw new OfficeIMOError("RESOURCE_LIMIT", "Image dimensions must be positive integers within maxImagePixels.");
-        if ((format === "rgb" || format === "rgba") && byteLength !== width * height * components)
+        if (format !== "jpeg" && byteLength !== width * height * components)
             throw new RangeError("Raw image bytes must match width × height × channels exactly.");
-        if (format !== "png" && maximumWorkingBytes !== undefined && byteLength + (components === 4 ? width * height : 0) > maximumWorkingBytes)
+        if (maximumWorkingBytes !== undefined && byteLength + (components === 4 ? width * height : 0) > maximumWorkingBytes)
             throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageWorkingBytes exceeded by image snapshot and alpha plane.");
+        return { format, shape: { width, height, components }, data: new Uint8Array(data) };
+    }
+    async prepare(image) {
+        const existing = this.images.get(image);
+        if (existing)
+            return existing;
+        const { options } = this.settings, snapshot = this.snapshots.get(image);
+        const source = snapshot ?? this.capture(image);
+        if (snapshot) {
+            this.snapshots.delete(image);
+            this.pendingBytes -= source.data.length;
+        }
+        this.bytes += source.data.length;
+        const { format } = source;
+        const decoded = format === "png" ? await pngPixels(source.data, source.shape, options.signal) : undefined;
+        const { width, height, components } = decoded ?? source.shape;
         checkAbort(options.signal);
         const id = this.objects.reserve(), name = "Image" + (this.images.size + 1);
-        this.bytes += byteLength;
-        const captured = decoded ?? new Uint8Array(data);
+        const captured = decoded?.data ?? source.data, decodedAlpha = decoded?.alpha;
         let pixels = captured, alpha = decodedAlpha, mask;
         if (components === 4) {
             // Compact the owned RGBA snapshot in place. Forward writes never overwrite unread channels.
@@ -10577,7 +10608,7 @@ function jpegSize(bytes) {
     throw new TypeError("JPEG image has no complete frame and scan.");
 }
 const _exports = Object.freeze({ PdfDocumentImages: PdfDocumentImages, jpegSize: jpegSize });
-_modules.set("7c595b0945bc746cdbefc2bb59cbea023e9993827bd007f7868de94720692b4f", _exports);
+_modules.set("b20f75e6f9f8b59aa9d7554b61b65ddd6ad14394298d77f8b3a3f47269c23c19", _exports);
 return _exports;
 })();
 
@@ -10668,7 +10699,7 @@ _modules.set("9ba2dfd6f5c8ef9b1a51427ddee0d0971b139afdd49a175bf6525812ca7d87c8",
 return _exports;
 })();
 
-const _m88 = _modules.get("e50f638bf8afc9c82cb6af0cc72baf7950f2282379ad3be05b1ff4d7f83f5b5a") ?? (() => {
+const _m88 = _modules.get("da0657c49ac1393409d051be5e5dd70d2a0dc5221d363b422d7da31e9b940ea2") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
@@ -10731,8 +10762,9 @@ function captureDrawing(drawing, settings, used, images) {
     const standardFonts = root.standardFonts;
     if (standardFonts !== undefined && typeof standardFonts !== "boolean")
         throw new TypeError("Drawing standardFonts must be boolean.");
-    if (root.version !== 1)
-        throw new NotSupportedError("Only portable drawing version 1 is supported.");
+    const version = root.version;
+    if (version !== 1 && version !== 2)
+        throw new NotSupportedError("Only portable drawing versions 1 and 2 are supported.");
     const width = positive(root.width, "Drawing width"), height = positive(root.height, "Drawing height");
     let commands = used.commands, elements = used.elements;
     const ancestors = new Set();
@@ -10824,11 +10856,14 @@ function captureDrawing(drawing, settings, used, images) {
     }
     function image(value) {
         record(value, ["kind", "image", "x", "y", "width", "height", "opacity"], "drawing image");
-        const x = coordinate(value.x), y = coordinate(value.y), opacity = value.opacity ?? 1;
+        const x = coordinate(value.x), y = coordinate(value.y), suppliedOpacity = value.opacity;
+        const opacity = suppliedOpacity === undefined ? 1 : suppliedOpacity;
         const width = positive(value.width, "Drawing image width", 1000000), height = positive(value.height, "Drawing image height", 1000000);
         if (typeof opacity !== "number" || !(opacity >= 0 && opacity <= 1))
             throw new RangeError("Drawing image opacity must be from 0 through 1.");
-        return { kind: "image", image: images.snapshot(value.image), x, y, width, height, opacity };
+        const source = value.image;
+        images.snapshot(source);
+        return { kind: "image", image: source, x, y, width, height, opacity };
     }
     function children(input, depth) {
         if (!Array.isArray(input))
@@ -10852,7 +10887,7 @@ function captureDrawing(drawing, settings, used, images) {
                 output.push(path(value));
             else if (kind === "text")
                 output.push(text(value));
-            else if (kind === "image")
+            else if (kind === "image" && version === 2)
                 output.push(image(value));
             else if (kind === "group") {
                 record(value, ["kind", "clip", "elements"], "drawing group");
@@ -10981,7 +11016,7 @@ async function prepareDrawing(drawing, settings, fonts, used, resources) {
     return { width: captured.width, height: captured.height, content: fragments.join(""), commands: captured.commands, elements: captured.elements };
 }
 const _exports = Object.freeze({ checkDrawingBlock: checkDrawingBlock, prepareDrawing: prepareDrawing });
-_modules.set("e50f638bf8afc9c82cb6af0cc72baf7950f2282379ad3be05b1ff4d7f83f5b5a", _exports);
+_modules.set("da0657c49ac1393409d051be5e5dd70d2a0dc5221d363b422d7da31e9b940ea2", _exports);
 return _exports;
 })();
 
@@ -11435,7 +11470,7 @@ _modules.set("a3ebee86ff33369e9ebc8b994d71bad32497a55433a313c426676277cb660d2f",
 return _exports;
 })();
 
-const _m84 = _modules.get("41fd474a3594579c5cbc743bdb1f5730e3d4fabec6d2dc55318ac64672c7a1b8") ?? (() => {
+const _m84 = _modules.get("d5ea9d2295d6bfa51e3a149eb8c3e8b3f0da8d4454d421fa059fed29e6924264") ?? (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { OfficeIMOError } = _m2;
@@ -11727,11 +11762,11 @@ function captureTableOptions(options) {
     return { ...captured, ...(captured.wideTable === undefined ? {} : { wideTable: captureWideTable(captured.wideTable) }) };
 }
 const _exports = Object.freeze({ pdfTable: pdfTable, writePdfDocument: writePdfDocument, writePdfDocumentTo: writePdfDocumentTo });
-_modules.set("41fd474a3594579c5cbc743bdb1f5730e3d4fabec6d2dc55318ac64672c7a1b8", _exports);
+_modules.set("d5ea9d2295d6bfa51e3a149eb8c3e8b3f0da8d4454d421fa059fed29e6924264", _exports);
 return _exports;
 })();
 
-const _m83 = _modules.get("4d2dd61358e31eba7b083acc18802c86e5b555864f2eca1595cfda70ab2491b5") ?? (() => {
+const _m83 = _modules.get("0c9f98fc8320587761d72c8f1ba282e45d188391e96940fcc5e3938a56397e0d") ?? (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { BlobByteSink } = _m3;
@@ -11777,7 +11812,7 @@ async function writeGroupedPdfTo(report, destination, configuration) {
     return writePdfDocumentTo([pdfGroupedTable(report, tableOptions)], destination, documentOptions);
 }
 const _exports = Object.freeze({ pdfGroupedTable: _m92.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo });
-_modules.set("4d2dd61358e31eba7b083acc18802c86e5b555864f2eca1595cfda70ab2491b5", _exports);
+_modules.set("0c9f98fc8320587761d72c8f1ba282e45d188391e96940fcc5e3938a56397e0d", _exports);
 return _exports;
 })();
 
@@ -11821,17 +11856,17 @@ _modules.set("3d777096288d1be55a05a80bc015d4674212e587703f25a7e7cf99a8065feb86",
 return _exports;
 })();
 
-const _m54 = _modules.get("90f69c26b7ae22c1c14f2e59ed7fbd7c8da3af157f73c2c2b23a02bc3294812e") ?? (() => {
+const _m54 = _modules.get("1be623f722a5d66bf400ef300085711b03811c94304e09df3c622f4f7fc308fb") ?? (() => {
 
 const _exports = Object.freeze({ writePdf: _m55.writePdf, writePdfTo: _m55.writePdfTo, writeGroupedPdf: _m83.writeGroupedPdf, writeGroupedPdfTo: _m83.writeGroupedPdfTo, pdfGroupedTable: _m83.pdfGroupedTable, createGroupedReport: _m8.createGroupedReport, writePdfDocument: _m84.writePdfDocument, writePdfDocumentTo: _m84.writePdfDocumentTo, pdfTable: _m84.pdfTable, PdfFont: _m63.PdfFont, preflightPdfText: _m93.preflightPdfText, ExportCell: _m5.ExportCell, saveBlob: _m1.saveBlob });
-_modules.set("90f69c26b7ae22c1c14f2e59ed7fbd7c8da3af157f73c2c2b23a02bc3294812e", _exports);
+_modules.set("1be623f722a5d66bf400ef300085711b03811c94304e09df3c622f4f7fc308fb", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("ec888a21832306f84eeec1a916b781f0ae554377b3e56a63d12c8254b5665cdd") ?? (() => {
+const _m0 = _modules.get("723255a297293c575d3553fd09e2fa9f269c2e55fefd402e4941e76025e9f1b7") ?? (() => {
 
 const _exports = Object.freeze({ core: _m1, zip: _m14, xml: _m17, opc: _m18, xlsx: _m21, csv: _m50, pdf: _m54, Workbook: _m21.Workbook, Worksheet: _m21.Worksheet, Cell: _m21.Cell, FormulaCell: _m21.FormulaCell, StyleRegistry: _m21.StyleRegistry, NumberFormats: _m21.NumberFormats, writeXlsx: _m21.writeXlsx, writeXlsxTo: _m21.writeXlsxTo, writeCsv: _m50.writeCsv, writeCsvTo: _m50.writeCsvTo, createGroupedReport: _m8.createGroupedReport, writeGroupedXlsx: _m48.writeGroupedXlsx, writeGroupedXlsxTo: _m48.writeGroupedXlsxTo, addGroupedXlsx: _m48.addGroupedXlsx, writeGroupedPdf: _m83.writeGroupedPdf, writeGroupedPdfTo: _m83.writeGroupedPdfTo, pdfGroupedTable: _m83.pdfGroupedTable, writePdf: _m54.writePdf, writePdfTo: _m54.writePdfTo, writePdfDocument: _m54.writePdfDocument, writePdfDocumentTo: _m54.writePdfDocumentTo, pdfTable: _m54.pdfTable, PdfFont: _m54.PdfFont, preflightPdfText: _m54.preflightPdfText, OfficeIMOError: _m1.OfficeIMOError, NotSupportedError: _m1.NotSupportedError, detectFeatures: _m1.detectFeatures, saveBlob: _m1.saveBlob, ExportCell: _m1.ExportCell });
-_modules.set("ec888a21832306f84eeec1a916b781f0ae554377b3e56a63d12c8254b5665cdd", _exports);
+_modules.set("723255a297293c575d3553fd09e2fa9f269c2e55fefd402e4941e76025e9f1b7", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

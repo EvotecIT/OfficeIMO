@@ -43,7 +43,9 @@ const nonUniform = (m: Matrix): boolean => {
 };
 
 /** Convert a resolved chart SVG into the PDF writer's portable drawing. Lengths become points (96 px = 72 pt). */
-export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}, signal?: AbortSignal): PdfDrawing {
+export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions, version: 1, signal?: AbortSignal): PdfDrawing<1>;
+export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions, version: 2, signal?: AbortSignal): PdfDrawing<2>;
+export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions, version: 1 | 2, signal?: AbortSignal): PdfDrawing<1> | PdfDrawing<2> {
   const limits = options.limits === undefined ? undefined : capturePdfLimits(options.limits);
   const maxElements = limits?.maxDrawingElements ?? pdfDrawingLimits.maxDrawingElements;
   const maxCommands = limits?.maxVectorCommands ?? pdfDrawingLimits.maxVectorCommands;
@@ -55,7 +57,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     if (work > maxWork) throw new OfficeIMOError("RESOURCE_LIMIT", "Chart SVG conversion work limit exceeded.");
   };
   const chargeText = (value: string | undefined): void => { if (value) charge(Math.ceil(value.length / 16)); };
-  const addElement = (target: PdfDrawingElement[], element: PdfDrawingElement): void => {
+  const addElement = (target: PdfDrawingElement<2>[], element: PdfDrawingElement<2>): void => {
     if (++elementCount > maxElements) throw new OfficeIMOError("RESOURCE_LIMIT", "maxDrawingElements exceeded.");
     target.push(element);
   };
@@ -104,7 +106,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
   // Points at 96 CSS px per inch, reduced further only when the drawing would exceed the PDF drawing bounds.
   const unit = Math.min(.75, 14400 / outer.width, 14400 / outer.height);
   const drawingWidth = Math.min(14400, outer.width * unit), drawingHeight = Math.min(14400, outer.height * unit);
-  const elements: PdfDrawingElement[] = [];
+  const elements: PdfDrawingElement<2>[] = [];
 
   function declarations(node: SvgNode): Map<string, string> {
     const inline = attribute(node, "style");
@@ -214,7 +216,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
   // Consecutive paths with identical paint merge into one element, which keeps dense scatter and bar charts within drawing
   // budgets. Only strokes and simple shapes of one winding merge, so a nonzero fill never gains a hole.
   const mergeKeys = new WeakMap<PdfDrawingElement, string>();
-  function pushPath(target: PdfDrawingElement[], path: PdfDrawingPath, key: string | undefined): void {
+  function pushPath(target: PdfDrawingElement<2>[], path: PdfDrawingPath, key: string | undefined): void {
     const last = target[target.length - 1];
     if (key !== undefined && last && last.kind === "path" && mergeKeys.get(last) === key && last.commands.length + path.commands.length <= 4096) {
       (last.commands as PdfDrawingPath["commands"][number][]).push(...path.commands); return;
@@ -223,7 +225,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     addElement(target, path);
   }
 
-  function shape(node: SvgNode, context: Context, target: PdfDrawingElement[], values: ReadonlyMap<string, string>): void {
+  function shape(node: SvgNode, context: Context, target: PdfDrawingElement<2>[], values: ReadonlyMap<string, string>): void {
     const { userWidth, userHeight } = context;
     const diagonal = Math.hypot(userWidth, userHeight) / Math.SQRT2;
     const a = (name: string, reference = 0): number => length(attribute(node, name), context.fontSize, reference) ?? 0;
@@ -308,7 +310,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     pushPath(target, path, mergeable ? JSON.stringify([path.fill, det < 0, path.stroke, path.strokeWidth, path.lineCap, path.lineJoin, path.miterLimit, path.dash, path.dashOffset]) : undefined);
   }
 
-  function textRuns(node: SvgNode, context: Context, target: PdfDrawingElement[]): void {
+  function textRuns(node: SvgNode, context: Context, target: PdfDrawingElement<2>[]): void {
     // A run starts at the text element and at each explicitly positioned tspan; unpositioned tspans continue the run in its
     // starting style, because the drawing cannot measure where earlier text ends.
     type Run = { x: number; y: number; text: string; context: Context; preserve: boolean };
@@ -463,7 +465,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
 
   // One decoded source per distinct data URL, so repeated artwork shares one PDF image.
   const decoded = new Map<string, SvgDataImage | null>();
-  function placeImage(node: SvgNode, context: Context, target: PdfDrawingElement[]): void {
+  function placeImage(node: SvgNode, context: Context, target: PdfDrawingElement<2>[]): void {
     const href = (attribute(node, "href") ?? attribute(node, "xlink:href"))?.trim();
     let source = href === undefined ? null : decoded.get(href);
     if (href !== undefined && source === undefined) {
@@ -498,7 +500,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
       diagnose("IMAGE_SKIPPED", "image"); return;
     }
     if (crop && context.clipDepth + 1 < pdfDrawingMaxDepth) {
-      const group: PdfDrawingElement[] = [];
+      const group: PdfDrawingElement<2>[] = [];
       addElement(group, element); addElement(target, { kind: "group", clip: crop, elements: group });
     } else {
       if (crop) diagnose("CLIP_DEPTH_IGNORED", "image");
@@ -507,10 +509,11 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
   }
 
   const active = new Set<SvgNode>();
-  function render(node: SvgNode, parent: Context, target: PdfDrawingElement[], depth: number, useSize?: ViewportSize): void {
+  function render(node: SvgNode, parent: Context, target: PdfDrawingElement<2>[], depth: number, useSize?: ViewportSize): void {
     charge();
     if (skipped.has(node.local) && !(node.local === "symbol" && useSize)) return;
     if (depth > 512) throw new NotSupportedError("Chart SVG nesting is too deep.");
+    if (node.local === "image" && version === 1) { diagnose("IMAGE_SKIPPED", "image"); return; }
     if (node.local === "foreignObject") { diagnose("FOREIGN_OBJECT_SKIPPED", "foreignObject"); return; }
     if (node.local === "style") { if (hasText(node)) diagnose("STYLESHEET_IGNORED", "style"); return; }
     const cascaded = cascade(node, parent);
@@ -549,7 +552,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
         clip = undefined;
       } else context = { ...context, clipDepth: context.clipDepth + 1 };
     }
-    const output: PdfDrawingElement[] = clip ? [] : target;
+    const output: PdfDrawingElement<2>[] = clip ? [] : target;
     const visible = context.style.get("visibility") !== "hidden" && context.style.get("visibility") !== "collapse";
     if (shapes.has(node.local)) { if (visible) shape(node, context, output, values); }
     else if (node.local === "text") textRuns(node, context, output);
@@ -585,5 +588,6 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
   render(root, { matrix: [unit * outer.matrix[0], 0, 0, unit * outer.matrix[3], unit * outer.matrix[4], unit * outer.matrix[5]],
     userWidth: outer.userWidth, userHeight: outer.userHeight, viewportOriginZero: outer.originZero, clipDepth: 0,
     overflowVisible: true, style: initial, fontSize: 16, opacity: 1 }, elements, 0);
-  return { version: 1, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
+  // Image elements can only be added when rendering version 2.
+  return { version, width: drawingWidth, height: drawingHeight, elements, standardFonts: true } as PdfDrawing<1> | PdfDrawing<2>;
 }

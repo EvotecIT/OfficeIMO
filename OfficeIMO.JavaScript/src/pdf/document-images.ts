@@ -3,57 +3,78 @@ import { checkAbort, pause, taskYieldDue } from "../core/iteration.js";
 import type { PdfImageBlock, PdfRawImage } from "./document-types.js";
 import type { PdfObjects } from "./objects.js";
 import type { PdfSettings } from "./settings.js";
-import { pngPixels } from "./png.js";
+import { pngPixels, pngShape } from "./png.js";
+import type { PngShape } from "./png.js";
 
 interface ImageResource { readonly name: string; readonly id: number; readonly width: number; readonly height: number; }
+type ImageSource = PdfImageBlock["image"];
+type CapturedImage = { readonly data: Uint8Array<ArrayBuffer> } & (
+  { readonly format: "png"; readonly shape: PngShape } |
+  { readonly format: "jpeg" | "rgb" | "rgba"; readonly shape: { width: number; height: number; components: number } });
+
 /** Shared document image resources; source objects are captured on first consumption. */
 export class PdfDocumentImages {
-  private readonly images = new Map<PdfImageBlock["image"], ImageResource>();
-  private readonly snapshots = new WeakMap<object, PdfImageBlock["image"]>();
+  private readonly images = new Map<ImageSource, ImageResource>();
+  private readonly snapshots = new WeakMap<ImageSource, CapturedImage>();
   private bytes = 0;
-  private snapshotBytes = 0;
+  private pendingBytes = 0;
   constructor(private readonly objects: PdfObjects, private readonly settings: PdfSettings) {}
-  /** Copy a drawing's image source synchronously. One source object keeps its first copy for the whole document,
-   * so later placements and image blocks of that object share one PDF image. */
-  snapshot(image: PdfImageBlock["image"]): PdfImageBlock["image"] {
-    if (!image || typeof image !== "object") throw new TypeError("PDF images require a byte array.");
-    if (this.images.has(image)) return image;
-    const existing = this.snapshots.get(image); if (existing) return existing;
-    const { format, data } = image;
-    if (!(data instanceof Uint8Array)) throw new TypeError("PDF images require a byte array.");
-    if (!["png", "jpeg", "rgb", "rgba"].includes(format)) throw new NotSupportedError("PDF images support unprofiled PNG/JPEG or decoded RGB/RGBA pixels.");
-    if (this.snapshotBytes + data.length > this.settings.limits.maxImageBytes) throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageBytes exceeded.");
-    this.snapshotBytes += data.length;
-    const copy: PdfImageBlock["image"] = format === "rgb" || format === "rgba" ?
-      { format, width: (image as PdfRawImage).width, height: (image as PdfRawImage).height, data: data.slice() } : { format, data: data.slice() };
-    this.snapshots.set(image, copy); return copy;
+
+  /** Own a drawing image before preparing earlier elements can yield to the caller. */
+  snapshot(image: ImageSource): void {
+    if (this.images.has(image) || this.snapshots.has(image)) return;
+    const captured = this.capture(image);
+    this.snapshots.set(image, captured);
+    this.pendingBytes += captured.data.length;
   }
-  async prepare(input: PdfImageBlock["image"]): Promise<ImageResource> {
-    const image = input && typeof input === "object" ? this.snapshots.get(input) ?? input : input;
-    const existing = this.images.get(image); if (existing) return existing;
+
+  private capture(image: ImageSource): CapturedImage {
     const { limits, options } = this.settings;
+    checkAbort(options.signal);
     if (!image || typeof image !== "object") throw new TypeError("PDF images require a byte array.");
-    const data = image.data, format = image.format;
+    const format = image.format;
+    // Dimension getters may change a resizable backing buffer. Read them before measuring the byte view.
+    const raw = format === "rgb" || format === "rgba" ? image as PdfRawImage : undefined;
+    const widthValue = raw?.width, heightValue = raw?.height;
+    const data = image.data;
     if (!(data instanceof Uint8Array)) throw new TypeError("PDF images require a byte array.");
     const byteLength = data.length;
-    if (this.bytes + byteLength > limits.maxImageBytes) throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageBytes exceeded.");
-    let width: number, height: number, components: number, decoded: Uint8Array | undefined, decodedAlpha: Uint8Array | undefined;
+    if (this.bytes + this.pendingBytes + byteLength > limits.maxImageBytes)
+      throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageBytes exceeded.");
     const maximumWorkingBytes = limits.maxImageWorkingBytes;
-    if (format === "png") ({ width, height, components, data: decoded, alpha: decodedAlpha } = await pngPixels(data, limits.maxImagePixels, options.signal, maximumWorkingBytes));
-    else if (format === "jpeg") ({ width, height, components } = jpegSize(data));
+    if (format === "png") {
+      const shape = pngShape(data, limits.maxImagePixels, maximumWorkingBytes);
+      return { format, shape, data: new Uint8Array(data) };
+    }
+    let width: number, height: number, components: number;
+    if (format === "jpeg") ({ width, height, components } = jpegSize(data));
     else if (format === "rgb" || format === "rgba") {
-      ({ width, height } = image as PdfRawImage); components = format === "rgba" ? 4 : 3;
+      width = widthValue!; height = heightValue!; components = format === "rgba" ? 4 : 3;
     } else throw new NotSupportedError("PDF images support unprofiled PNG/JPEG or decoded RGB/RGBA pixels.");
     if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 ||
         !Number.isSafeInteger(width * height) || width * height > limits.maxImagePixels)
       throw new OfficeIMOError("RESOURCE_LIMIT", "Image dimensions must be positive integers within maxImagePixels.");
-    if ((format === "rgb" || format === "rgba") && byteLength !== width * height * components) throw new RangeError("Raw image bytes must match width × height × channels exactly.");
-    if (format !== "png" && maximumWorkingBytes !== undefined && byteLength + (components === 4 ? width * height : 0) > maximumWorkingBytes)
+    if (format !== "jpeg" && byteLength !== width * height * components) throw new RangeError("Raw image bytes must match width × height × channels exactly.");
+    if (maximumWorkingBytes !== undefined && byteLength + (components === 4 ? width * height : 0) > maximumWorkingBytes)
       throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageWorkingBytes exceeded by image snapshot and alpha plane.");
+    return { format, shape: { width, height, components }, data: new Uint8Array(data) };
+  }
+
+  async prepare(image: ImageSource): Promise<ImageResource> {
+    const existing = this.images.get(image); if (existing) return existing;
+    const { options } = this.settings, snapshot = this.snapshots.get(image);
+    const source = snapshot ?? this.capture(image);
+    if (snapshot) {
+      this.snapshots.delete(image);
+      this.pendingBytes -= source.data.length;
+    }
+    this.bytes += source.data.length;
+    const { format } = source;
+    const decoded = format === "png" ? await pngPixels(source.data, source.shape, options.signal) : undefined;
+    const { width, height, components } = decoded ?? source.shape;
     checkAbort(options.signal);
     const id = this.objects.reserve(), name = "Image" + (this.images.size + 1);
-    this.bytes += byteLength;
-    const captured = decoded ?? new Uint8Array(data);
+    const captured = decoded?.data ?? source.data, decodedAlpha = decoded?.alpha;
     let pixels = captured, alpha = decodedAlpha, mask: number | undefined;
     if (components === 4) {
       // Compact the owned RGBA snapshot in place. Forward writes never overwrite unread channels.

@@ -9,7 +9,7 @@ const _c0 = _core("81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0e
 const _c1 = _core("4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244");
 const _c2 = _core("406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580");
 const _c3 = _core("edf1bf5cb6d749de0e6823397df6610a6c1cc88768898c1b4d7083ee96ef6759");
-const _c4 = _core("90f69c26b7ae22c1c14f2e59ed7fbd7c8da3af157f73c2c2b23a02bc3294812e");
+const _c4 = _core("1be623f722a5d66bf400ef300085711b03811c94304e09df3c622f4f7fc308fb");
 const _c5 = _core("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2");
 const _c6 = _core("732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5");
 const _c7 = _core("d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da");
@@ -436,7 +436,7 @@ _modules.set("2ab57874b786ef4d2b4841b9072fedd27d40c308f72c6548962810139359deb9",
 return _exports;
 })();
 
-const _m0 = _modules.get("642fd901561bbb5e329b18545c7acc41d5be3f6e64784f11d728c4a08dc7fd49") ?? (() => {
+const _m0 = _modules.get("db05e5441f53ff523d801bc6c1b6b4ef3c3a327f68c5f693d042c27d0bceae8c") ?? (() => {
 const { BlobByteSink, checkAbort, saveBlob } = _c0;
 
 const { notifyProgress } = _c1;
@@ -619,7 +619,7 @@ function registerDataTablesButtons(host, options = {}) {
     }
 }
 const _exports = Object.freeze({ createDataTablesExport: _m11.createDataTablesExport, ExportCell: _c6.ExportCell, PdfFont: _c15.PdfFont, writeDataTableTo: writeDataTableTo, exportDataTable: exportDataTable, registerDataTablesButtons: registerDataTablesButtons });
-_modules.set("642fd901561bbb5e329b18545c7acc41d5be3f6e64784f11d728c4a08dc7fd49", _exports);
+_modules.set("db05e5441f53ff523d801bc6c1b6b4ef3c3a327f68c5f693d042c27d0bceae8c", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

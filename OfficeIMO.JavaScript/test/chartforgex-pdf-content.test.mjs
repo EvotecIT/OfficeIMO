@@ -20,11 +20,11 @@ function chunk(type, data) {
   const size = Buffer.alloc(4), checksum = Buffer.alloc(4); size.writeUInt32BE(data.length); checksum.writeUInt32BE(crc.value);
   return Buffer.concat([size, name, data, checksum]);
 }
-/** A 2 × 1 RGB PNG, as ChartForgeX writes rasterized pictorial artwork. */
-function pngDataUrl() {
-  const header = Buffer.alloc(13); header.writeUInt32BE(2); header.writeUInt32BE(1, 4); header[8] = 8; header[9] = 2;
+/** A 2 × 1 RGBA PNG like the ChartForgeX pictorial writer produces. */
+function pngDataUrl(additionalChunks = []) {
+  const header = Buffer.alloc(13); header.writeUInt32BE(2); header.writeUInt32BE(1, 4); header[8] = 8; header[9] = 6;
   const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", header),
-    chunk("IDAT", deflateSync(Buffer.from([0, 52, 123, 89, 255, 255, 255]))), chunk("IEND", Buffer.alloc(0))]);
+    ...additionalChunks, chunk("IDAT", deflateSync(Buffer.from([0, 52, 123, 89, 255, 255, 255, 255, 0]))), chunk("IEND", Buffer.alloc(0))]);
   return "data:image/png;base64," + png.toString("base64");
 }
 
@@ -54,7 +54,8 @@ test("CanopyX grid PDFs embed the supplied font for the same languages and fail 
 
 test("WinAnsi-only chart text keeps the standard fonts and exact text bytes", async () => {
   const text = ["Revenue – Q1", "Größe", "Café crème"];
-  const pdf = await inspectPdf(await exportChartForgeX(chart(text), "pdf", { pdf: { compression: false } }));
+  const sourceText = [text[0], text[1], text[2].normalize("NFD")];
+  const pdf = await inspectPdf(await exportChartForgeX(chart(sourceText), "pdf", { unsupported: "reject", pdf: { compression: false } }));
   const all = bodies(pdf);
   assert.ok(!/\/Type0|\/FontFile2|\/ToUnicode/.test(all), "No font is embedded for WinAnsi text");
   assert.match(all, /\/BaseFont \/Helvetica \/Encoding \/WinAnsiEncoding/);
@@ -64,8 +65,8 @@ test("WinAnsi-only chart text keeps the standard fonts and exact text bytes", as
 
 test("without a font, other Latin letters lose their diacritics and are reported", async () => {
   const diagnostics = [];
-  const pdf = await inspectPdf(await exportChartForgeX(chart(["Łódź chart", "Zażółć gęślą jaźń", "Čeština → ı"]), "pdf", { onDiagnostic: d => diagnostics.push(d) }));
-  assert.deepEqual(pdf.pages[0].lines, ["Lódz chart", "Lódz chart", "Zazólc gesla jazn", "Ceština ? i"]);
+  const pdf = await inspectPdf(await exportChartForgeX(chart(["Łódź chart".normalize("NFD"), "Zażółć gęślą jaźń".normalize("NFD"), "Čeština → ı, q\u0301"]), "pdf", { onDiagnostic: d => diagnostics.push(d) }));
+  assert.deepEqual(pdf.pages[0].lines, ["Lódz chart", "Lódz chart", "Zazólc gesla jazn", "Ceština ? i, q"]);
   assert.deepEqual(diagnostics, [{ code: "TEXT_SUBSTITUTED", element: "text" }]);
   await assert.rejects(exportChartForgeX(chart(["Łódź"]), "pdf", { unsupported: "reject" }), NotSupportedError);
 });
@@ -79,7 +80,7 @@ test("pictorial chart artwork becomes one shared PDF image with symbols, clips a
     <symbol id="mark" viewBox="0 0 10 10"><path d="M0 0H10V10H0Z" fill="#347B59"/></symbol></defs>
     ${art(10)}${art(60)}${art(110, .16)}<use href="#mark" x="10" y="50" width="20" height="20"/>
     <image x="10" y="80" width="10" height="10" href="https://example.invalid/a.png"/></svg>`;
-  const drawing = chartForgeXDrawing(svg, { onDiagnostic: d => diagnostics.push(d.code) });
+  const drawing = chartForgeXDrawing(svg, 2, { onDiagnostic: d => diagnostics.push(d.code) });
   const images = [];
   const walk = elements => { for (const element of elements) if (element.kind === "image") images.push(element); else if (element.kind === "group") walk(element.elements); };
   walk(drawing.elements);
@@ -90,7 +91,11 @@ test("pictorial chart artwork becomes one shared PDF image with symbols, clips a
 
   const pdf = await inspectPdf(await exportChartForgeX({ version: 1, x: { kind: "category" }, series: [], svg }, "pdf", { pdf: { compression: false } }));
   const content = pdf.pages[0].content;
-  assert.equal([...pdf.objects.values()].filter(object => /\/Subtype \/Image/.test(object.body)).length, 1);
+  const imageObjects = [...pdf.objects.values()].filter(object => /\/Subtype \/Image/.test(object.body));
+  assert.equal(imageObjects.length, 2, "One color image and one shared alpha mask");
+  const color = imageObjects.find(object => object.body.includes("/DeviceRGB"));
+  const mask = pdf.objects.get(Number(/\/SMask (\d+) 0 R/.exec(color.body)[1]));
+  assert.deepEqual([...mask.stream], [255, 0]);
   assert.equal(content.match(/ cm \/Image1 Do\n/g)?.length, 3);
   assert.match(content, /\/GA1 gs\n30 0 0 -15 82\.5 22\.5 cm \/Image1 Do/);
   assert.match(bodies(pdf), /\/ExtGState << \/GA1 << \/ca 0\.16 \/CA 0\.16 >> >>/);
@@ -98,9 +103,19 @@ test("pictorial chart artwork becomes one shared PDF image with symbols, clips a
   assert.match(content, /45 7\.5 15 15 re W n\n/, "The partial symbol keeps its clip");
 });
 
+test("a PNG with an unsupported color profile leaves the rest of the chart printable", async () => {
+  const href = pngDataUrl([chunk("sRGB", Buffer.of(0))]), diagnostics = [];
+  const capture = chart(["Revenue"], `<image width="20" height="20" href="${href}"/>`);
+  const pdf = await inspectPdf(await exportChartForgeX(capture, "pdf", { onDiagnostic: d => diagnostics.push(d.code) }));
+  assert.deepEqual(pdf.pages[0].lines, ["Revenue", "Revenue"]);
+  assert.doesNotMatch(bodies(pdf), /\/Subtype \/Image/);
+  assert.deepEqual(diagnostics, ["IMAGE_SKIPPED"]);
+  await assert.rejects(exportChartForgeX(capture, "pdf", { unsupported: "reject" }), /IMAGE_SKIPPED/);
+});
+
 test("SVG image aspect ratios fit, align and crop like the browser", () => {
   const href = pngDataUrl();
-  const at = aspect => chartForgeXDrawing(`<svg width="100" height="100"><image width="40" height="40" preserveAspectRatio="${aspect}" href="${href}"/></svg>`).elements[0];
+  const at = aspect => chartForgeXDrawing(`<svg width="100" height="100"><image width="40" height="40" preserveAspectRatio="${aspect}" href="${href}"/></svg>`, 2).elements[0];
   assert.deepEqual(at("xMidYMid meet"), { kind: "image", image: at("none").image, x: 0, y: 7.5, width: 30, height: 15 });
   assert.deepEqual(at("xMinYMax meet").y, 15);
   const sliced = at("xMidYMid slice");
@@ -109,13 +124,31 @@ test("SVG image aspect ratios fit, align and crop like the browser", () => {
 });
 
 test("drawing images validate their schema and share the image of an image block", async () => {
-  const image = { format: "rgb", width: 1, height: 1, data: Uint8Array.of(10, 20, 30) };
-  const drawing = { version: 1, width: 20, height: 20, elements: [{ kind: "image", image, x: 0, y: 0, width: 10, height: 10 }] };
-  const pdf = await inspectPdf(await writePdfDocument([{ kind: "image", image, width: 10 }, { kind: "drawing", drawing }], { compression: false, pageNumbers: false }));
-  assert.equal([...pdf.objects.values()].filter(object => /\/Subtype \/Image/.test(object.body)).length, 1);
-  assert.match(pdf.pages[0].content, /10 0 0 -10 0 10 cm \/Image1 Do/);
+  const image = { format: "rgba", width: 1, height: 1, data: Uint8Array.of(10, 20, 30, 255) };
+  const drawing = { version: 2, width: 20, height: 20, elements: [{ kind: "image", image, x: 0, y: 0, width: 10, height: 10 }] };
+  const blocks = [{ kind: "image", image, width: 10 }, { kind: "drawing", drawing }];
+  for (const ordered of [blocks, [...blocks].reverse()]) {
+    const pdf = await inspectPdf(await writePdfDocument(ordered, {
+      compression: false, pageNumbers: false, limits: { maxImageBytes: 4, maxImageWorkingBytes: 5 }
+    }));
+    assert.equal([...pdf.objects.values()].filter(object => /\/ColorSpace \/DeviceRGB/.test(object.body)).length, 1);
+    assert.match(pdf.pages[0].content, /10 0 0 -10 0 10 cm \/Image1 Do/);
+  }
+  await assert.rejects(writePdfDocument([blocks[1]], { limits: { maxImageWorkingBytes: 4 } }), /maxImageWorkingBytes/);
+  const other = { ...blocks[0], image: { ...image } };
+  await assert.rejects(writePdfDocument([other, blocks[1]], { limits: { maxImageBytes: 7 } }), /maxImageBytes/);
   const invalid = element => writePdfDocument([{ kind: "drawing", drawing: { ...drawing, elements: [{ kind: "image", image, x: 0, y: 0, width: 10, height: 10, ...element }] } }]);
   await assert.rejects(invalid({ opacity: 2 }), RangeError);
+  await assert.rejects(invalid({ opacity: null }), RangeError);
+  const buffer = new ArrayBuffer(3, { maxByteLength: 6 });
+  const growingImage = { format: "rgb", height: 1, data: new Uint8Array(buffer), get width() {
+    buffer.resize(6);
+    return 1;
+  } };
+  const resized = { ...drawing, elements: [{ ...drawing.elements[0], image: growingImage }] };
+  await assert.rejects(writePdfDocument([{ kind: "drawing", drawing: resized }], {
+    limits: { maxImageBytes: 3, maxImageWorkingBytes: 3 }
+  }), /maxImageBytes/);
   await assert.rejects(invalid({ width: 0 }), RangeError);
   await assert.rejects(invalid({ href: "x" }), TypeError);
   await assert.rejects(invalid({ image: { format: "gif", data: new Uint8Array(1) } }), NotSupportedError);

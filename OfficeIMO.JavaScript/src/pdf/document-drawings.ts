@@ -69,12 +69,13 @@ async function cooperate(settings: PdfSettings): Promise<void> {
 }
 
 /** Take ownership of one bounded schema before any cooperative or font work can run caller code. */
-function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDrawingUsage, images: PdfDocumentImages): CapturedDrawing {
+function captureDrawing(drawing: PdfDrawing<1> | PdfDrawing<2>, settings: PdfSettings, used: PdfDrawingUsage, images: PdfDocumentImages): CapturedDrawing {
   checkAbort(settings.options.signal);
   const root = record(drawing, ["version", "width", "height", "elements", "standardFonts"], "drawing");
   const standardFonts = root.standardFonts;
   if (standardFonts !== undefined && typeof standardFonts !== "boolean") throw new TypeError("Drawing standardFonts must be boolean.");
-  if (root.version !== 1) throw new NotSupportedError("Only portable drawing version 1 is supported.");
+  const version = root.version;
+  if (version !== 1 && version !== 2) throw new NotSupportedError("Only portable drawing versions 1 and 2 are supported.");
   const width = positive(root.width as number, "Drawing width"), height = positive(root.height as number, "Drawing height");
   let commands = used.commands, elements = used.elements;
   const ancestors = new Set<object>();
@@ -140,12 +141,15 @@ function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDra
   }
   function image(value: PdfDrawingImage): ImagePlan {
     record(value, ["kind", "image", "x", "y", "width", "height", "opacity"], "drawing image");
-    const x = coordinate(value.x), y = coordinate(value.y), opacity = value.opacity ?? 1;
+    const x = coordinate(value.x), y = coordinate(value.y), suppliedOpacity = value.opacity;
+    const opacity = suppliedOpacity === undefined ? 1 : suppliedOpacity;
     const width = positive(value.width, "Drawing image width", 1000000), height = positive(value.height, "Drawing image height", 1000000);
     if (typeof opacity !== "number" || !(opacity >= 0 && opacity <= 1)) throw new RangeError("Drawing image opacity must be from 0 through 1.");
-    return { kind: "image", image: images.snapshot(value.image), x, y, width, height, opacity };
+    const source = value.image;
+    images.snapshot(source);
+    return { kind: "image", image: source, x, y, width, height, opacity };
   }
-  function children(input: readonly PdfDrawingElement[], depth: number): readonly Plan[] {
+  function children(input: readonly PdfDrawingElement<1 | 2>[], depth: number): readonly Plan[] {
     if (!Array.isArray(input)) throw new TypeError("Drawing elements must be an array.");
     if (depth > pdfDrawingMaxDepth && input.length) throw new RangeError("Drawing groups support at most " + pdfDrawingMaxDepth + " element levels.");
     if (elements + input.length > settings.limits.maxDrawingElements) throw new OfficeIMOError("RESOURCE_LIMIT", "maxDrawingElements exceeded.");
@@ -159,7 +163,7 @@ function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDra
       const kind = value.kind;
       if (kind === "path") output.push(path(value));
       else if (kind === "text") output.push(text(value));
-      else if (kind === "image") output.push(image(value));
+      else if (kind === "image" && version === 2) output.push(image(value));
       else if (kind === "group") {
         record(value, ["kind", "clip", "elements"], "drawing group");
         const clipValue = value.clip, clip = clipValue === undefined ? undefined : clipRectangle(clipValue);
@@ -171,13 +175,13 @@ function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDra
     }
     return output;
   }
-  const plan = children(root.elements as readonly PdfDrawingElement[], 1);
+  const plan = children(root.elements as readonly PdfDrawingElement<1 | 2>[], 1);
   checkAbort(settings.options.signal);
   return { width, height, plan, commands: commands - used.commands, elements: elements - used.elements, standardFonts: standardFonts === true };
 }
 
 /** Preflight and paint owned records. The existing font owner retains glyph maps and subsets. */
-export async function prepareDrawing(drawing: PdfDrawing, settings: PdfSettings, fonts: PdfFontResources,
+export async function prepareDrawing(drawing: PdfDrawing<1> | PdfDrawing<2>, settings: PdfSettings, fonts: PdfFontResources,
   used: PdfDrawingUsage, resources: PdfDrawingResources): Promise<PreparedPdfDrawing> {
   // A drawing's bounded capture is synchronous; yielding here would leave later caller records borrowed.
   const { images } = resources, captured = captureDrawing(drawing, settings, used, images), drawingFonts = new Map<PdfDrawingFont, PdfFontResource>();

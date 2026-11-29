@@ -12,15 +12,16 @@ const _c3 = _core("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894
 const _c4 = _core("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02");
 const _c5 = _core("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96");
 const _c6 = _core("edf1bf5cb6d749de0e6823397df6610a6c1cc88768898c1b4d7083ee96ef6759");
-const _c7 = _core("90f69c26b7ae22c1c14f2e59ed7fbd7c8da3af157f73c2c2b23a02bc3294812e");
+const _c7 = _core("1be623f722a5d66bf400ef300085711b03811c94304e09df3c622f4f7fc308fb");
 const _c8 = _core("d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea");
 const _c9 = _core("87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3");
 const _c10 = _core("e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f");
-const _c11 = _core("7c595b0945bc746cdbefc2bb59cbea023e9993827bd007f7868de94720692b4f");
-const _c12 = _core("59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070");
-const _c13 = _core("732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5");
-const _c14 = _core("8d96d0024443ac9aeaea70e9324b53aacef098c2385d4e6a89a76d184e28556a");
-const _c15 = _core("d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596");
+const _c11 = _core("b20f75e6f9f8b59aa9d7554b61b65ddd6ad14394298d77f8b3a3f47269c23c19");
+const _c12 = _core("6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8");
+const _c13 = _core("59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070");
+const _c14 = _core("732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5");
+const _c15 = _core("8d96d0024443ac9aeaea70e9324b53aacef098c2385d4e6a89a76d184e28556a");
+const _c16 = _core("d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596");
 const _m3 = _modules.get("2ab57874b786ef4d2b4841b9072fedd27d40c308f72c6548962810139359deb9") ?? (() => {
 const { captureFields } = _c1;
 
@@ -176,8 +177,12 @@ _modules.set("ac8402d3d046ec8f54d00b5207b5342ec15c8d02aca85e597479db0f27d7cd6d",
 return _exports;
 })();
 
-const _m15 = _modules.get("9067ab4e1492eb2702cb1f47cfd9badeef335b10bce033683f56472d8512b6d6") ?? (() => {
+const _m15 = _modules.get("3edde4b97f19b5e33fbe4ee4bfffc775eb0d9cf74c0c54afcc6f99174b470201") ?? (() => {
+const { OfficeIMOError } = _c8;
+
 const { jpegSize } = _c11;
+
+const { pngEmbeddableSize } = _c12;
 
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const values = new Int16Array(128).fill(-1);
@@ -203,19 +208,6 @@ function base64(text) {
     }
     return output;
 }
-/** The writer accepts 8-bit RGB/RGBA, noninterlaced PNGs; other headers are skipped before any write starts. */
-function pngSize(bytes) {
-    const signature = [137, 80, 78, 71, 13, 10, 26, 10];
-    if (bytes.length < 33 || signature.some((value, index) => bytes[index] !== value))
-        return undefined;
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    if (view.getUint32(8) !== 13 || String.fromCharCode(...bytes.subarray(12, 16)) !== "IHDR")
-        return undefined;
-    if (bytes[24] !== 8 || ![2, 6].includes(bytes[25]) || bytes[26] !== 0 || bytes[27] !== 0 || bytes[28] !== 0)
-        return undefined;
-    const width = view.getUint32(16), height = view.getUint32(20);
-    return width && height ? { width, height } : undefined;
-}
 /** Decode a base64 PNG or JPEG `data:` URL. External references and other image types return undefined. */
 function svgDataImage(href) {
     const match = /^\s*data:image\/(png|jpeg|jpg)(?:;[^,;]*=[^,;]*)*;base64,([\s\S]*)$/i.exec(href);
@@ -224,24 +216,23 @@ function svgDataImage(href) {
     const data = base64(match[2]);
     if (!data)
         return undefined;
-    if (match[1].toLowerCase() === "png") {
-        const size = pngSize(data);
-        return size && { image: { format: "png", data }, ...size };
-    }
     try {
-        const { width, height } = jpegSize(data);
-        return width && height ? { image: { format: "jpeg", data }, width, height } : undefined;
+        const format = match[1].toLowerCase() === "png" ? "png" : "jpeg";
+        const { width, height } = format === "png" ? pngEmbeddableSize(data) : jpegSize(data);
+        return width && height ? { image: { format, data }, width, height } : undefined;
     }
-    catch {
+    catch (error) {
+        if (error instanceof OfficeIMOError && error.code === "RESOURCE_LIMIT")
+            throw error;
         return undefined;
     }
 }
 const _exports = Object.freeze({ svgDataImage: svgDataImage });
-_modules.set("9067ab4e1492eb2702cb1f47cfd9badeef335b10bce033683f56472d8512b6d6", _exports);
+_modules.set("3edde4b97f19b5e33fbe4ee4bfffc775eb0d9cf74c0c54afcc6f99174b470201", _exports);
 return _exports;
 })();
 
-const _m17 = _modules.get("5dab75a1e2b113e5358c4e759fad101ac6fe31a376053e16a415e66ff02f7ff7") ?? (() => {
+const _m18 = _modules.get("5dab75a1e2b113e5358c4e759fad101ac6fe31a376053e16a415e66ff02f7ff7") ?? (() => {
 const { NotSupportedError } = _c8;
 
 const attributePattern = /([A-Za-z_][\w.:-]*)\s*=\s*("([^"]*)"|'([^']*)')/y;
@@ -372,7 +363,7 @@ _modules.set("5dab75a1e2b113e5358c4e759fad101ac6fe31a376053e16a415e66ff02f7ff7",
 return _exports;
 })();
 
-const _m18 = _modules.get("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0") ?? (() => {
+const _m19 = _modules.get("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0") ?? (() => {
 const identity = [1, 0, 0, 1, 0, 0];
 function multiply(m, n) {
     return [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
@@ -682,7 +673,7 @@ _modules.set("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0",
 return _exports;
 })();
 
-const _m19 = _modules.get("f2ed937ff699a1d52b7e285a0008b74f6cc95abfd4bdbeb65a6fd71beb3610e5") ?? (() => {
+const _m20 = _modules.get("f2ed937ff699a1d52b7e285a0008b74f6cc95abfd4bdbeb65a6fd71beb3610e5") ?? (() => {
 const named = {
     black: "000000", white: "ffffff", red: "ff0000", green: "008000", blue: "0000ff", yellow: "ffff00", orange: "ffa500", purple: "800080",
     gray: "808080", grey: "808080", silver: "c0c0c0", maroon: "800000", navy: "000080", teal: "008080", olive: "808000", lime: "00ff00",
@@ -834,8 +825,8 @@ _modules.set("f2ed937ff699a1d52b7e285a0008b74f6cc95abfd4bdbeb65a6fd71beb3610e5",
 return _exports;
 })();
 
-const _m20 = _modules.get("00ffa48e30cad40690b9426569a145894b89ad46e10a0f1f56662103eb8a5ba8") ?? (() => {
-const { standardCode } = _c12;
+const _m21 = _modules.get("121725bdf2bbb700556fc2c27134a47be8f7f0314a1bcffdab5bbc886f1ef089") ?? (() => {
+const { standardCode } = _c13;
 
 const replacements = new Map([[0x2212, "-"], [0x2010, "-"], [0x2011, "-"], [0x2012, "-"], [0x2009, " "], [0x200a, " "],
     [0x202f, " "], [0x2007, " "], [0x2002, " "], [0x2003, " "], [0x200b, ""], [0x200e, ""], [0x200f, ""], [0x2060, ""], [0xfeff, ""]]);
@@ -857,7 +848,12 @@ function baseLetter(character) {
  * `?`. Every changed letter or `?` is reported through `substituted`. */
 function winAnsiText(text, substituted) {
     let result = "";
-    for (const character of text) {
+    // Canonically equivalent Latin spellings should keep the same WinAnsi accents.
+    const composed = text.normalize("NFC").replace(/(\p{Script=Latin})\p{Mark}+/gu, (_sequence, letter) => {
+        substituted();
+        return letter;
+    });
+    for (const character of composed) {
         const scalar = character.codePointAt(0);
         if (scalar === 0xad)
             continue; // A soft hyphen is invisible on an unbroken line.
@@ -880,11 +876,11 @@ function winAnsiText(text, substituted) {
     return result;
 }
 const _exports = Object.freeze({ winAnsiText: winAnsiText });
-_modules.set("00ffa48e30cad40690b9426569a145894b89ad46e10a0f1f56662103eb8a5ba8", _exports);
+_modules.set("121725bdf2bbb700556fc2c27134a47be8f7f0314a1bcffdab5bbc886f1ef089", _exports);
 return _exports;
 })();
 
-const _m12 = _modules.get("f89a6944a412499d564de0f27ac4a24211ab74d8a917a30cac80617a3d07f15c") ?? (() => {
+const _m12 = _modules.get("0f7f46a2d70be8cd88467b7fc31854eaebea38978c233dee729742124aabd5f8") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _c8;
 
 const { checkAbort } = _c9;
@@ -895,13 +891,13 @@ const { capturePdfLimits, pdfDrawingLimits, pdfDrawingMaxDepth } = _c4;
 
 const { svgDataImage } = _m15;
 
-const { parseSvgMarkup } = _m17;
+const { parseSvgMarkup } = _m18;
 
-const { apply, determinant, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } = _m18;
+const { apply, determinant, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } = _m19;
 
-const { alpha, flatten, length, parseColor, parseStyle } = _m19;
+const { alpha, flatten, length, parseColor, parseStyle } = _m20;
 
-const { winAnsiText } = _m20;
+const { winAnsiText } = _m21;
 
 const inherited = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "paint-order",
     "stroke-dasharray", "stroke-dashoffset", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "alignment-baseline",
@@ -916,8 +912,7 @@ const nonUniform = (m) => {
     return Math.abs(xScale - yScale) > tolerance * Math.max(xScale, yScale) ||
         Math.abs(m[0] * m[2] + m[1] * m[3]) > tolerance * xScale * yScale;
 };
-/** Convert a resolved chart SVG into the PDF writer's portable drawing. Lengths become points (96 px = 72 pt). */
-function svgToPdfDrawing(svg, options = {}, signal) {
+function svgToPdfDrawing(svg, options, version, signal) {
     const limits = options.limits === undefined ? undefined : capturePdfLimits(options.limits);
     const maxElements = limits?.maxDrawingElements ?? pdfDrawingLimits.maxDrawingElements;
     const maxCommands = limits?.maxVectorCommands ?? pdfDrawingLimits.maxVectorCommands;
@@ -1534,6 +1529,10 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             return;
         if (depth > 512)
             throw new NotSupportedError("Chart SVG nesting is too deep.");
+        if (node.local === "image" && version === 1) {
+            diagnose("IMAGE_SKIPPED", "image");
+            return;
+        }
         if (node.local === "foreignObject") {
             diagnose("FOREIGN_OBJECT_SKIPPED", "foreignObject");
             return;
@@ -1646,17 +1645,18 @@ function svgToPdfDrawing(svg, options = {}, signal) {
     render(root, { matrix: [unit * outer.matrix[0], 0, 0, unit * outer.matrix[3], unit * outer.matrix[4], unit * outer.matrix[5]],
         userWidth: outer.userWidth, userHeight: outer.userHeight, viewportOriginZero: outer.originZero, clipDepth: 0,
         overflowVisible: true, style: initial, fontSize: 16, opacity: 1 }, elements, 0);
-    return { version: 1, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
+    // Image elements can only be added when rendering version 2.
+    return { version, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
 }
 const _exports = Object.freeze({ svgToPdfDrawing: svgToPdfDrawing });
-_modules.set("f89a6944a412499d564de0f27ac4a24211ab74d8a917a30cac80617a3d07f15c", _exports);
+_modules.set("0f7f46a2d70be8cd88467b7fc31854eaebea38978c233dee729742124aabd5f8", _exports);
 return _exports;
 })();
 
-const _m22 = _modules.get("7f95b63decec4e2ba1f42fe3a3a9681568d33fb28d1017e9dd158b93eba26d36") ?? (() => {
-const { ExportCell } = _c13;
+const _m23 = _modules.get("7f95b63decec4e2ba1f42fe3a3a9681568d33fb28d1017e9dd158b93eba26d36") ?? (() => {
+const { ExportCell } = _c14;
 
-const { NumberFormats } = _c14;
+const { NumberFormats } = _c15;
 
 const { ExportBudget } = _c2;
 
@@ -1799,7 +1799,7 @@ _modules.set("7f95b63decec4e2ba1f42fe3a3a9681568d33fb28d1017e9dd158b93eba26d36",
 return _exports;
 })();
 
-const _m0 = _modules.get("c7071c077fd956a7a96d3c860cb9c092af24162345ad1500123fd1dc946b8c7f") ?? (() => {
+const _m0 = _modules.get("6d9e365f897df7aba56367255c8f4c0cee987345b1fa1f2eaa6aa6dbf4bd49fb") ?? (() => {
 const { BlobByteSink, checkAbort } = _c0;
 
 const { captureFields } = _c1;
@@ -1816,17 +1816,18 @@ const { prepareChart } = _m10;
 
 const { svgToPdfDrawing } = _m12;
 
-const { chartTable } = _m22;
+const { chartTable } = _m23;
 
-const { winAnsiText } = _m20;
+const { winAnsiText } = _m21;
 
 
 
 const slots = ["regular", "bold", "italic", "boldItalic"];
 const headerFill = "E7EDF5", headerBorder = Object.freeze({ bottom: Object.freeze({ style: "thin", color: "A6B4C8" }) });
-/** Convert resolved chart SVG markup to the PDF writer's portable vector drawing, without a browser. */
-function chartForgeXDrawing(svg, options = {}) {
-    return svgToPdfDrawing(svg, captureFields(options, ["unsupported", "fonts", "winAnsi", "limits", "onDiagnostic"]));
+function chartForgeXDrawing(svg, optionsOrVersion = {}, imageOptions = {}) {
+    const options = optionsOrVersion === 2 ? imageOptions : optionsOrVersion;
+    const selected = captureFields(options, ["unsupported", "fonts", "winAnsi", "limits", "onDiagnostic"]);
+    return optionsOrVersion === 2 ? svgToPdfDrawing(svg, selected, 2) : svgToPdfDrawing(svg, selected, 1);
 }
 /** Write a ChartForgeX capture as a typed XLSX sheet of its series, or a PDF with its title, description and vector SVG. */
 async function writeChartForgeXTo(capture, format, destination, options = {}) {
@@ -1865,7 +1866,7 @@ async function writeChartForgeXTo(capture, format, destination, options = {}) {
         onDiagnostic?.(diagnostic);
     };
     const drawing = svgToPdfDrawing(chart.svg, { fonts: available, winAnsi: !faces?.regular, limits: pdfLimits, ...(unsupported ? { unsupported } : {}),
-        onDiagnostic: report }, signal);
+        onDiagnostic: report }, 2, signal);
     const standard = (text) => text === undefined || faces?.regular ? text :
         winAnsiText(text, () => { if (unsupported === "reject")
             throw new TypeError("Chart text needs an embedded font: supply pdf.fonts.regular."); report({ code: "TEXT_SUBSTITUTED" }); });
@@ -1890,8 +1891,8 @@ async function exportChartForgeX(capture, format, options = {}) {
         throw error;
     }
 }
-const _exports = Object.freeze({ PdfFont: _c15.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
-_modules.set("c7071c077fd956a7a96d3c860cb9c092af24162345ad1500123fd1dc946b8c7f", _exports);
+const _exports = Object.freeze({ PdfFont: _c16.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
+_modules.set("6d9e365f897df7aba56367255c8f4c0cee987345b1fa1f2eaa6aa6dbf4bd49fb", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

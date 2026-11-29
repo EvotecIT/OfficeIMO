@@ -21,7 +21,12 @@ function baseLetter(character: string): string | undefined {
  * `?`. Every changed letter or `?` is reported through `substituted`. */
 export function winAnsiText(text: string, substituted: () => void): string {
   let result = "";
-  for (const character of text) {
+  // Canonically equivalent Latin spellings should keep the same WinAnsi accents.
+  const composed = text.normalize("NFC").replace(/(\p{Script=Latin})\p{Mark}+/gu, (_sequence, letter: string) => {
+    substituted();
+    return letter;
+  });
+  for (const character of composed) {
     const scalar = character.codePointAt(0)!;
     if (scalar === 0xad) continue; // A soft hyphen is invisible on an unbroken line.
     if (standardCode(scalar) !== undefined) { result += character; continue; }

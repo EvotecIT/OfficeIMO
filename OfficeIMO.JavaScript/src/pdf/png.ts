@@ -2,10 +2,12 @@ import { NotSupportedError, OfficeIMOError } from "../core/errors.js";
 import { checkAbort, pause, taskYieldDue, withAbort } from "../core/iteration.js";
 import { Crc32 } from "../internal/crc32.js";
 
-interface PngHeader {
+export interface PngShape {
   readonly width: number;
   readonly height: number;
   readonly components: 3 | 4;
+}
+interface PngHeader extends PngShape {
   readonly firstData: number;
   readonly dataEnd: number;
   readonly lastDataByte: number;
@@ -20,15 +22,10 @@ export interface PngPixels {
 const signature = [137, 80, 78, 71, 13, 10, 26, 10];
 const unsupportedChunks = new Set(["PLTE", "tRNS", "iCCP", "sRGB", "gAMA", "cHRM", "cICP", "mDCV", "cLLI", "sBIT", "eXIf", "acTL", "fcTL", "fdAT"]);
 
-/** Decode the static unprofiled 8-bit RGB/RGBA profile without canvas or a second compression engine. */
-export async function pngPixels(inputSource: Uint8Array, maxPixels: number, signal?: AbortSignal, maxWorkingBytes?: number): Promise<PngPixels> {
+/** Decode an owned static unprofiled PNG without canvas or a second compression engine. */
+export async function pngPixels(source: Uint8Array<ArrayBuffer>, shape: PngShape, signal?: AbortSignal): Promise<PngPixels> {
   checkAbort(signal);
-  const shape = pngShape(inputSource, maxPixels);
   const imagePixels = shape.width * shape.height;
-  const workingBytes = inputSource.length + imagePixels * shape.components + (shape.components === 4 ? shape.width * 8 : 0);
-  if (maxWorkingBytes !== undefined && workingBytes > maxWorkingBytes)
-    throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageWorkingBytes exceeded by PNG source, image planes and scanlines.");
-  const source = new Uint8Array(inputSource);
   const header = await pngHeader(source, shape, signal);
   checkAbort(signal);
   let stream: DecompressionStream;
@@ -40,9 +37,6 @@ export async function pngPixels(inputSource: Uint8Array, maxPixels: number, sign
   }
   const { width, height, components } = header, rowBytes = width * components;
   const expected = (rowBytes + 1) * height;
-  // All dimensions and the exact filtered length are bounded before allocating decoded pixels.
-  if (!Number.isSafeInteger(expected) || expected > 0x7fffffff)
-    throw new OfficeIMOError("RESOURCE_LIMIT", "PNG filtered data exceeds the supported decoded byte length.");
   // RGBA is reconstructed one scanline at a time directly into PDF RGB/alpha planes.
   // It never retains an additional full interleaved RGBA image.
   const pixels = new Uint8Array(width * height * 3), alpha = components === 4 ? new Uint8Array(imagePixels) : undefined;
@@ -152,17 +146,50 @@ async function verifyPngZlibEnd(source: Uint8Array<ArrayBuffer>, header: PngHead
   }
 }
 
+function pngChunk(source: Uint8Array, view: DataView, offset: number) {
+  if (offset + 12 > source.length) throw new TypeError("Truncated PNG chunk.");
+  const length = view.getUint32(offset), end = offset + 12 + length;
+  if (length > 0x7fffffff || end > source.length) throw new TypeError("Truncated or oversized PNG chunk.");
+  const type = String.fromCharCode(...source.subarray(offset + 4, offset + 8));
+  if (!/^[A-Za-z]{2}[A-Z][A-Za-z]$/.test(type)) throw new TypeError("Invalid PNG chunk type.");
+  return { length, end, type };
+}
+
+function checkAncillaryChunk(type: string): void {
+  if (unsupportedChunks.has(type)) throw new NotSupportedError("PNG chunk " + type + "; normalize color, orientation, transparency or animation first");
+  if (type.charCodeAt(0) < 97) throw new NotSupportedError("Required PNG chunk " + type);
+}
+
+/** Check the image profile for SVG placement without inflating pixels. Embedding still verifies CRCs and image data. */
+export function pngEmbeddableSize(source: Uint8Array): PngShape {
+  const shape = pngShape(source, Infinity);
+  const view = new DataView(source.buffer, source.byteOffset, source.byteLength);
+  let hasData = false, dataClosed = false;
+  for (let offset = 33; offset < source.length;) {
+    const { length, end, type } = pngChunk(source, view, offset);
+    if (type === "IEND") {
+      if (length === 0 && hasData && end === source.length) return shape;
+      break;
+    }
+    if (type === "IDAT") {
+      if (dataClosed) throw new TypeError("PNG IDAT chunks must be consecutive.");
+      hasData = true;
+    } else {
+      checkAncillaryChunk(type);
+      dataClosed ||= hasData;
+    }
+    offset = end;
+  }
+  throw new TypeError("PNG requires a final empty IEND after IDAT.");
+}
+
 /** Verify the complete source and critical chunk order before any decompressed image allocation. */
-async function pngHeader(source: Uint8Array, shape: Pick<PngHeader, "width" | "height" | "components">, signal?: AbortSignal): Promise<PngHeader> {
+async function pngHeader(source: Uint8Array, shape: PngShape, signal?: AbortSignal): Promise<PngHeader> {
   const view = new DataView(source.buffer, source.byteOffset, source.byteLength);
   let firstData = 0, dataEnd = 0, lastDataByte = -1, dataClosed = false;
   for (let offset = 8; offset < source.length;) {
     checkAbort(signal);
-    if (offset + 12 > source.length) throw new TypeError("Truncated PNG chunk.");
-    const length = view.getUint32(offset), end = offset + 12 + length;
-    if (length > 0x7fffffff || end > source.length) throw new TypeError("Truncated or oversized PNG chunk.");
-    const type = String.fromCharCode(...source.subarray(offset + 4, offset + 8));
-    if (!/^[A-Za-z]{2}[A-Z][A-Za-z]$/.test(type)) throw new TypeError("Invalid PNG chunk type.");
+    const { length, end, type } = pngChunk(source, view, offset);
     const crc = new Crc32();
     for (let p = offset + 4; p < end - 4; p += 65536) {
       crc.update(source.subarray(p, Math.min(end - 4, p + 65536)));
@@ -182,15 +209,14 @@ async function pngHeader(source: Uint8Array, shape: Pick<PngHeader, "width" | "h
         if (length !== 0 || !firstData || end !== source.length) throw new TypeError("PNG requires a final empty IEND after IDAT.");
         return { ...shape, firstData, dataEnd, lastDataByte };
       }
-      if (unsupportedChunks.has(type)) throw new NotSupportedError("PNG chunk " + type + "; normalize color, orientation, transparency or animation first");
-      if ((source[offset + 4]! & 32) === 0) throw new NotSupportedError("Required PNG chunk " + type);
+      checkAncillaryChunk(type);
     }
     offset = end;
   }
   throw new TypeError("PNG requires a complete final IEND chunk.");
 }
 /** Check source metadata synchronously, before capturing source bytes or allocating any image plane. */
-function pngShape(source: Uint8Array, maxPixels: number): Pick<PngHeader, "width" | "height" | "components"> {
+export function pngShape(source: Uint8Array, maxPixels: number, maxWorkingBytes?: number): PngShape {
   if (source.length < 33 || signature.some((value, index) => source[index] !== value)) throw new TypeError("Invalid PNG signature or truncated IHDR.");
   const view = new DataView(source.buffer, source.byteOffset, source.byteLength);
   if (view.getUint32(8) !== 13 || String.fromCharCode(...source.subarray(12, 16)) !== "IHDR") throw new TypeError("PNG requires one 13-byte IHDR first.");
@@ -204,6 +230,9 @@ function pngShape(source: Uint8Array, maxPixels: number): Pick<PngHeader, "width
   const components = source[25] === 6 ? 4 : 3;
   if (!Number.isSafeInteger((width * components + 1) * height) || (width * components + 1) * height > 0x7fffffff)
     throw new OfficeIMOError("RESOURCE_LIMIT", "PNG filtered data exceeds the supported decoded byte length.");
+  const workingBytes = source.length + width * height * components + (components === 4 ? width * 8 : 0);
+  if (maxWorkingBytes !== undefined && workingBytes > maxWorkingBytes)
+    throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageWorkingBytes exceeded by PNG source, image planes and scanlines.");
   return { width, height, components };
 }
 function paeth(left: number, up: number, upperLeft: number): number {
