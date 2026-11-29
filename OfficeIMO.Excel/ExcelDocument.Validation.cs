@@ -19,8 +19,10 @@ namespace OfficeIMO.Excel {
         public List<OfficeOpenXmlValidationError> ValidateDocument(
             OfficeOpenXmlFileFormatVersion fileFormatVersion = OfficeOpenXmlFileFormatVersion.Microsoft365) {
             var listErrors = new List<OfficeOpenXmlValidationError>();
+            SpreadsheetDocument package = _spreadSheetDocument;
+            CommitPendingStylesheet();
             OpenXmlValidator validator = new OpenXmlValidator(fileFormatVersion.ToOpenXml());
-            foreach (ValidationErrorInfo error in validator.Validate(_spreadSheetDocument)) {
+            foreach (ValidationErrorInfo error in validator.Validate(package)) {
                 listErrors.Add(error.ToOfficeValidationError());
             }
             return listErrors;
