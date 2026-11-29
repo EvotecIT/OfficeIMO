@@ -98,7 +98,10 @@ public static partial class ArchiveReader {
     /// <summary>Applies ZIP ingestion selection policy to an existing immutable inspection without reparsing its input.
     /// Metadata acceptance does not verify member content; use inspection.OpenRead or ReadMembers for payloads.</summary>
     public static ArchiveTraversalResult TraverseZip(ArchiveInspection inspection, ArchiveTraversalOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => TraverseZip(inspection, options, cancellationToken, null);
+
+    internal static ArchiveTraversalResult TraverseZip(ArchiveInspection inspection, ArchiveTraversalOptions? options,
+        CancellationToken cancellationToken, Func<string, bool>? include) {
         ArgumentNullException.ThrowIfNull(inspection);
         if (inspection.Format != ArchiveFormat.Zip) throw new ArgumentException("A ZIP inspection is required.", nameof(inspection));
         var entries = new List<TraversalEntry>();
@@ -109,11 +112,11 @@ public static partial class ArchiveReader {
             entries.Add(new TraversalEntry(entry.RawName, name, entry.Length, entry.CompressedLength ?? 0,
                 TraversalLastWriteUtc(entry.LastWriteTime), entry.Diagnostic));
         }
-        return TraverseEntries(entries, Normalize(options), cancellationToken);
+        return TraverseEntries(entries, Normalize(options), cancellationToken, include);
     }
 
     private static ArchiveTraversalResult TraverseEntries(IReadOnlyList<TraversalEntry> archiveEntries,
-        ArchiveTraversalOptions options, CancellationToken cancellationToken) {
+        ArchiveTraversalOptions options, CancellationToken cancellationToken, Func<string, bool>? include = null) {
         cancellationToken.ThrowIfCancellationRequested();
         if (archiveEntries.Count > options.MaxPhysicalEntries) {
             throw new InvalidDataException($"ZIP source exceeds MaxPhysicalEntries ({options.MaxPhysicalEntries}).");
@@ -178,6 +181,7 @@ public static partial class ArchiveReader {
                 continue;
             }
 
+            if (include != null && !include(fullName)) continue;
             if (accepted >= options.MaxEntries) {
                 Warn(new ArchiveTraversalWarning {
                     EntryPath = fullName,
@@ -270,7 +274,7 @@ public static partial class ArchiveReader {
         return OfficeArchiveSafety.NormalizeEntryName(fullName);
     }
 
-    private static bool IsUnsafePath(string fullName) {
+    internal static bool IsUnsafePath(string fullName) {
         return OfficeArchiveSafety.IsUnsafePath(fullName);
     }
 

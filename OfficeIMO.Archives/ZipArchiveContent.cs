@@ -6,7 +6,9 @@ namespace OfficeIMO.Archives;
 internal static class ZipArchiveContent {
     private const string MemberLengthMismatch = "ZIP member length does not match its declaration.";
 
-    internal static void Read(Stream source, ArchiveLimits limits, Action<string, Stream, long> consume, CancellationToken token) {
+    internal static void Read(Stream source, ArchiveLimits limits,
+        Action<string, Stream, OfficeArchiveSafety.ZipCentralDirectoryRecord> consume, CancellationToken token,
+        Action<string, OfficeArchiveSafety.ZipCentralDirectoryRecord>? directory = null) {
         // Scan metadata before opening payloads. Raw compressed windows avoid runtime-specific decoded-size clamps;
         // WriteStream proves decoded EOF and the declared length, and CRC binds the emitted bytes to the record.
         var records = ReadDirectory(source, limits, token);
@@ -18,18 +20,20 @@ internal static class ZipArchiveContent {
         var paths = new ArchivePaths(limits);
         var selected = new List<(OfficeArchiveSafety.ZipCentralDirectoryRecord Record, string Path)>();
         long declared = 0;
+        long work = 0;
         foreach (OfficeArchiveSafety.ZipCentralDirectoryRecord record in records) {
             token.ThrowIfCancellationRequested();
             long length = record.UncompressedSize;
             string name = ArchiveZipNames.Decode(record, limits.ZipLegacyCodePage);
             if (name.EndsWith("/", StringComparison.Ordinal) || name.EndsWith("\\", StringComparison.Ordinal)) {
                 if (length != 0) throw new InvalidDataException("A ZIP directory member has content: " + name);
-                Charge(record, limits);
+                Charge(record, limits, ref work);
                 using (var payload = OpenMember(source, record, limits.ZipPassword, name, token)) {
                     if (payload.Read(new byte[1], 0, 1) != 0) throw new InvalidDataException("A ZIP directory member has invalid empty content: " + name);
                     payload.Finish();
                 }
-                paths.AddDirectory(name.Substring(0, name.Length - 1));
+                string directoryPath = paths.AddDirectory(name.Substring(0, name.Length - 1));
+                if (limits.Include == null) directory?.Invoke(directoryPath, record);
                 continue;
             }
             string path = paths.Add(name);
@@ -41,18 +45,30 @@ internal static class ZipArchiveContent {
         }
         foreach (var item in selected) {
             token.ThrowIfCancellationRequested();
-            Charge(item.Record, limits);
+            Charge(item.Record, limits, ref work);
             using var payload = OpenMember(source, item.Record, limits.ZipPassword, item.Path, token);
-            consume(item.Path, payload, item.Record.UncompressedSize);
-            payload.Finish();
+            if (directory != null && payload.Cipher == ZipCipher.ZipCrypto) {
+                using Stream staged = OfficeTemporaryFile.Create("officeimo-zipcrypto-", ".tmp", FileOptions.SequentialScan, out _);
+                payload.CopyTo(staged);
+                payload.Finish();
+                staged.Position = 0;
+                consume(item.Path, staged, item.Record);
+            } else {
+                consume(item.Path, payload, item.Record);
+                payload.Finish();
+            }
         }
     }
 
     internal static List<OfficeArchiveSafety.ZipCentralDirectoryRecord> ReadDirectory(Stream source, ArchiveLimits limits, CancellationToken token) {
+        return ReadDirectory(source, limits, token, out _);
+    }
+
+    internal static List<OfficeArchiveSafety.ZipCentralDirectoryRecord> ReadDirectory(Stream source, ArchiveLimits limits, CancellationToken token,
+        out OfficeArchiveSafety.ZipCentralDirectoryScanResult scan, long maximumMetadataBytes = long.MaxValue) {
         var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
         source.Position = 0;
-        OfficeArchiveSafety.ZipCentralDirectoryScanResult scan =
-            OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(source, source.Length, limits.Entries, records, token);
+        scan = OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(source, source.Length, limits.Entries, records, token, maximumMetadataBytes);
         if (scan.LimitExceeded) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
         if (!scan.IsValid) throw new InvalidDataException(scan.Error ?? "The ZIP central directory is malformed.");
         limits.Operation.AdmitEntries(records.Count);
@@ -76,13 +92,24 @@ internal static class ZipArchiveContent {
         return new ZipMemberStream(ZipEncryption.Open(source, record, scheme, password, name, token), record, scheme, name, token);
     }
 
-    internal static void Charge(OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits) {
-        limits.Operation.ReserveRead(record.UncompressedSize, record.UncompressedSize, Work(record));
+    internal static int? UnixMode(OfficeArchiveSafety.ZipCentralDirectoryRecord record) =>
+        (record.MadeBy >> 8) is 3 or 19 ? (int)((record.ExternalAttributes >> 16) & 0xFFF) : null;
+
+    internal static void Charge(OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits, ref long work) {
+        long next = work;
+        long charge = Work(record);
+        ArchiveLimits.Add(ref next, charge, limits.DecompressionWork.MaximumBytes, nameof(ArchiveReadOptions.MaxDecompressionWorkBytes));
+        limits.Operation.ReserveRead(record.UncompressedSize, record.UncompressedSize, charge);
+        work = next;
     }
 
-    internal static long Work(OfficeArchiveSafety.ZipCentralDirectoryRecord record) =>
-        record.UncompressedSize > (long.MaxValue - record.CompressedSize) / 2
-            ? long.MaxValue : record.CompressedSize + 2 * record.UncompressedSize;
+    internal static long Work(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
+        long aesWork = ZipEncryption.AesWork(record);
+        if (aesWork > long.MaxValue - record.CompressedSize) return long.MaxValue;
+        long fixedWork = record.CompressedSize + aesWork;
+        return record.UncompressedSize > (long.MaxValue - fixedWork) / 2
+            ? long.MaxValue : fixedWork + 2 * record.UncompressedSize;
+    }
 
     internal static void CopyVerified(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, string? password, string name,
         Stream destination, CancellationToken token) {
@@ -134,6 +161,8 @@ internal static class ZipArchiveContent {
             CancellationToken token) {
             _inner = inner; _record = record; _scheme = scheme; _name = name; _token = token;
         }
+
+        internal ZipCipher Cipher => _scheme.Cipher;
 
         /// <summary>Proves decoded EOF at the declared length and checks the CRC where the scheme stores one.</summary>
         internal void Finish() => Guard(() => {

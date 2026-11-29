@@ -103,6 +103,7 @@ internal sealed class ZstandardDecoder {
 
     private ZstandardDecodeResult DecodeAll() {
         long frames = 0, skippable = 0;
+        bool checksummed = true;
         while (true) {
             _settings.CancellationToken.ThrowIfCancellationRequested();
             long frameOffset = _offset;
@@ -121,19 +122,20 @@ internal sealed class ZstandardDecoder {
                 continue;
             }
             if (magic != FrameMagic) throw Corrupt(frameOffset, "the Zstandard or skippable frame magic number");
-            _total += DecodeFrame();
+            long decoded = DecodeFrame();
+            if (decoded != 0 && !_hasChecksum) checksummed = false;
+            _total += decoded;
             frames++;
         }
-        return new ZstandardDecodeResult(frames, skippable, _total);
+        return new ZstandardDecodeResult(frames, skippable, _total, _total != 0 && checksummed);
     }
 
     private void SkipFrame(long frameOffset) {
-        // Passing over a skippable frame costs no output, so each one is charged like an empty block.
-        Charge(0, 4096);
         ReadExact(_small, 0, 4, frameOffset + 4, "the skippable frame size");
         long size = ReadUInt32(_small, 0);
         long available = _source.Length - _source.Position;
         if (size > available) throw Corrupt(frameOffset + 8, $"{size} bytes of skippable frame data");
+        Charge(0, Math.Max(4096, size + 8));
         // The payload is not read, but its last byte is, so a source that shrank since admission is still caught.
         if (size > 0) {
             _source.Position += size - 1;
@@ -636,15 +638,17 @@ internal sealed class ZstandardDecoderSettings {
 }
 
 internal readonly struct ZstandardDecodeResult {
-    internal ZstandardDecodeResult(long frames, long skippableFrames, long length) {
+    internal ZstandardDecodeResult(long frames, long skippableFrames, long length, bool checksummed) {
         Frames = frames;
         SkippableFrames = skippableFrames;
         Length = length;
+        Checksummed = checksummed;
     }
 
     internal long Frames { get; }
     internal long SkippableFrames { get; }
     internal long Length { get; }
+    internal bool Checksummed { get; }
 }
 
 /// <summary>A parsed Zstandard dictionary (RFC 8878, section 5): raw content, or content with entropy tables and

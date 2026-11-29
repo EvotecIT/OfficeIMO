@@ -1,9 +1,7 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.OpenXml.Internal;
 
@@ -88,11 +86,4 @@ internal static class OfficeOpenXmlChartErrorBars {
             if (attribute.LocalName == "val") return attribute.Value;
         return null;
     }
-
-    // SDK callers
-    internal static IReadOnlyList<OfficeChartErrorBars>? Read(OpenXmlCompositeElement series, A.ColorScheme? scheme, int maximumPoints,
-        Func<OpenXmlElement, IReadOnlyList<double>, IReadOnlyList<double>>? selectVisible = null) =>
-        Read(OfficeXmlNode.FromSdk(series), OfficeXmlNode.FromSdk(scheme), maximumPoints,
-            selectVisible == null ? null : new Func<OfficeXmlNode, IReadOnlyList<double>, IReadOnlyList<double>>(
-                (source, amounts) => selectVisible((OpenXmlElement)source.SdkElement!, amounts)));
 }

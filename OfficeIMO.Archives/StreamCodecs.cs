@@ -61,32 +61,38 @@ internal static class StreamCodecs {
         _ => string.Empty
     };
 
-    /// <summary>Decompresses everything from the current position of a seekable source. Output is bounded by
-    /// <paramref name="maximumOutput"/>, reported under <paramref name="limitName"/>, and decode work is charged to the
-    /// operation budget. With <paramref name="selected"/> the output is also charged as selected bytes.</summary>
-    internal static void Decompress(StreamCodec codec, Stream source, Stream destination, long maximumOutput, ArchiveLimits limits,
-        string limitName, bool selected, CancellationToken token) {
-        Action<long>? select = selected ? bytes => limits.Operation.Select(bytes) : null;
+    internal static string FileName(StreamCodec codec, string? storedName, string? sourceName) {
+        if (!string.IsNullOrEmpty(storedName)) return storedName!;
+        string suffix = Suffix(codec);
+        return sourceName != null && sourceName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && sourceName.Length > suffix.Length
+            ? sourceName.Substring(0, sourceName.Length - suffix.Length) : "content";
+    }
+
+    /// <summary>Decodes a wrapper once into bounded staging and returns its charged work and optional gzip header.</summary>
+    internal static (GZipReadResult? GZip, long Work, bool Checksummed) Decompress(StreamCodec codec, Stream source, Stream destination,
+        long maximumOutput, ArchiveLimits limits, CancellationToken token) {
+        const string limitName = nameof(ArchiveExtractionOptions.MaxExpandedBytes);
+        var budget = new ArchiveBlockBudget(limits);
+        GZipReadResult? gzip = null;
+        bool checksummed = true;
         switch (codec) {
             case StreamCodec.GZip:
-                GZipContent.Decompress(source, destination, maximumOutput, limits, limitName, token, selected);
+                gzip = GZipContent.Decompress(source, destination, maximumOutput, limits, limitName, token, budget: budget);
                 break;
             case StreamCodec.Zstandard:
-                ZstandardDecoder.Decode(source, destination, new ZstandardDecoderSettings(maximumOutput, limitName, limits.Window,
-                    new ArchiveBlockBudget(limits), select, null, token));
+                checksummed = ZstandardDecoder.Decode(source, destination, new ZstandardDecoderSettings(maximumOutput, limitName, limits.Window,
+                    budget, null, null, token)).Checksummed;
                 break;
             case StreamCodec.Xz:
-                XzDecoder.Decode(source, destination, Settings(maximumOutput, limitName, limits, select, token));
+                checksummed = XzDecoder.Decode(source, destination,
+                    new CompressedStreamSettings(maximumOutput, limitName, limits.Window, budget, null, token)).Checksummed;
                 break;
             case StreamCodec.Lzip:
-                LzipDecoder.Decode(source, destination, Settings(maximumOutput, limitName, limits, select, token));
+                LzipDecoder.Decode(source, destination, new CompressedStreamSettings(maximumOutput, limitName, limits.Window, budget, null, token));
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(codec));
         }
+        return (gzip, budget.Work, checksummed);
     }
-
-    private static CompressedStreamSettings Settings(long maximumOutput, string limitName, ArchiveLimits limits, Action<long>? select,
-        CancellationToken token) =>
-        new(maximumOutput, limitName, limits.Window, new ArchiveBlockBudget(limits), select, token);
 }

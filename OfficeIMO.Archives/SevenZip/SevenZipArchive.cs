@@ -26,7 +26,7 @@ internal sealed partial class SevenZipArchive {
         return true;
     }
 
-    internal static SevenZipArchive Open(Stream source, ArchiveLimits limits, CancellationToken token) {
+    internal static SevenZipArchive Open(Stream source, ArchiveLimits limits, CancellationToken token, bool validatePaths = true) {
         source.Position = 0;
         var signature = new byte[SignatureSize];
         SevenZipInput.Fill(source, signature, 0, Magic.Length, token);
@@ -86,7 +86,7 @@ internal sealed partial class SevenZipArchive {
         }
         Member[] members = Array.Empty<Member>();
         if (type == 5) {
-            members = ReadMembers(record, folders, limits, token);
+            members = ReadMembers(record, folders, limits, token, validatePaths);
             type = record.Byte();
         }
         if (type != 0) throw SevenZipInput.Invalid("The 7z header has an unexpected section.");
@@ -95,6 +95,22 @@ internal sealed partial class SevenZipArchive {
         record.Finish();
         return new SevenZipArchive(source, limits, budget, folders, members);
     }
+
+    internal long Work => _budget.Work;
+    internal long Expanded => _budget.Expanded;
+    internal SevenZipFolder Folder(int ordinal) => _folders[ordinal];
+
+    internal byte[] DecodeFolder(int ordinal, long maximum, CancellationToken token) =>
+        _folders[ordinal].Decode(_source, maximum, nameof(ArchiveInspectionOptions.MaxExpandedBytes), _budget, token);
+
+    internal bool HasMemberChecksum(int ordinal) {
+        Member member = _members[ordinal];
+        if (member.Folder < 0) return false;
+        SevenZipFolder folder = _folders[member.Folder];
+        return folder.HasFolderChecksum || member.HasChecksum;
+    }
+
+    internal int MemberOffset(int ordinal) => checked((int)_members[ordinal].Offset);
 
     internal IReadOnlyList<SevenZipArchiveEntry> List() =>
         Array.AsReadOnly(_members.Select(member => member.Entry).ToArray());
@@ -137,10 +153,13 @@ internal sealed partial class SevenZipArchive {
     }
 
     private readonly struct Member {
-        internal Member(SevenZipArchiveEntry entry, int folder, long offset) { Entry = entry; Folder = folder; Offset = offset; }
+        internal Member(SevenZipArchiveEntry entry, int folder, long offset, bool hasChecksum) {
+            Entry = entry; Folder = folder; Offset = offset; HasChecksum = hasChecksum;
+        }
 
         internal SevenZipArchiveEntry Entry { get; }
         internal int Folder { get; }
         internal long Offset { get; }
+        internal bool HasChecksum { get; }
     }
 }

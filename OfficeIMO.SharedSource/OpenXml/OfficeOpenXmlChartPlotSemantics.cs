@@ -1,9 +1,7 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal;
 
@@ -227,21 +225,6 @@ internal static class OfficeOpenXmlChartPlotSemantics {
         }
         return point.ChildText(NsC, "v") ?? text.Child(NsC, "strLit").Children(NsC, "pt").First().ChildText(NsC, "v");
     }
-
-    // SDK callers
-    internal static OfficeChartLayout WithPlotSemantics(this OfficeChartLayout layout, C.Chart? chart, bool includeDisplayUnits = true) =>
-        layout.WithPlotSemantics(OfficeXmlNode.FromSdk(chart), includeDisplayUnits);
-
-    internal static string? ReadAutomaticTitle(C.Chart chart, string? singleSeriesName = null) =>
-        ReadAutomaticTitle(OfficeXmlNode.FromSdk(chart), singleSeriesName);
-
-    internal static OpenXmlCompositeElement? GetPointColoredSeries(C.PlotArea? plot) =>
-        (OpenXmlCompositeElement?)GetPointColoredSeries(OfficeXmlNode.FromSdk(plot)).SdkElement;
-
-    internal static OfficeChartBlankDisplay ReadBlankDisplay(C.Chart chart) => ReadBlankDisplay(OfficeXmlNode.FromSdk(chart));
-
-    internal static (double? Divisor, string? Label) ReadDisplayUnits(OpenXmlCompositeElement? axis) =>
-        ReadDisplayUnits(OfficeXmlNode.FromSdk(axis));
 
     private static double? GetBuiltInDivisor(string builtInUnit) => NormalizeBuiltInUnit(builtInUnit) switch {
         "hundreds" => 100D,
