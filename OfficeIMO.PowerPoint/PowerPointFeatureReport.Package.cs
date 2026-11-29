@@ -105,7 +105,7 @@ namespace OfficeIMO.PowerPoint {
                     LegacyPptPartView workbook = edge.TargetPart;
                     if (!workbook.IsNone && edge.IsType(EmbeddedPackageRelationshipType) &&
                         workbook.HasContentType(ChartWorkbookContentType) &&
-                        IsSafeChartWorkbookPart(chart.Part.Root, edge.Id, workbook.ContentType, workbook.OpenRead)) {
+                        IsSafeChartWorkbookPart(chart.Part.Root, edge.Id, workbook.ContentType, workbook.OpenContent)) {
                         workbooks.Add(new FeaturePart(workbook, EmbeddedPackageRelationshipType));
                     }
                 }
