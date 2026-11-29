@@ -39,9 +39,11 @@ namespace OfficeIMO.PowerPoint {
                 slides = PackageSlideList.Read(package);
                 if (slides == null) return null;
                 List<string> masters = RelatedParts(package, slides.Main, SlideMasterRelationshipType);
-                if (masterIndex < 0 || masterIndex >= masters.Count) return null;
+                ArgumentOutOfRangeException.ThrowIfNegative(masterIndex);
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(masterIndex, masters.Count);
                 List<string> layouts = RelatedParts(package, masters[masterIndex], SlideLayoutRelationshipType);
-                if (layoutIndex < 0 || layoutIndex >= layouts.Count) return null;
+                ArgumentOutOfRangeException.ThrowIfNegative(layoutIndex);
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(layoutIndex, layouts.Count);
                 layout = layouts[layoutIndex];
                 ids = slides.ReadIds();
                 if (ids == null) return null;
@@ -51,9 +53,12 @@ namespace OfficeIMO.PowerPoint {
             }
 
             uint maxId = ids.Count == 0 ? 255U : Math.Max(255U, ids.Max());
-            if (maxId >= 2147483647U || (ulong)maxId + (uint)count > 2147483647U) return null;
+            if (maxId >= 2147483647U || (ulong)maxId + (uint)count > 2147483647U) {
+                throw new InvalidOperationException(maxId >= 2147483647U
+                    ? "The presentation has exhausted the supported slide ID range."
+                    : "The requested slides exceed the supported slide ID range.");
+            }
             OfficeXmlTree presentation = slides.Presentation;
-            if (useBatchRelationshipIds && presentation.HasCommentsOrInstructions()) return null;
             int p14 = package.Namespaces.GetId(PowerPointTreeSections.P14Namespace);
             HashSet<string> used = ReadPackageRelationshipIds(mainRelationships);
             if (useBatchRelationshipIds) {
@@ -78,7 +83,9 @@ namespace OfficeIMO.PowerPoint {
 
                     uint id = maxId + (uint)index + 1U;
                     ids.Add(id);
-                    if (!PowerPointTreeSections.TryPlanAdded(presentation, p14, ids, ids.Count - 1, out PowerPointTreeSections.Plan? sections, out int sectionEntry)) {
+                    bool plannedSections = PowerPointTreeSections.TryPlanAdded(presentation, p14, ids, ids.Count - 1,
+                        out PowerPointTreeSections.Plan? sections, out int sectionEntry);
+                    if (!plannedSections && !useBatchRelationshipIds) {
                         ids.RemoveAt(ids.Count - 1);
                         break;
                     }
@@ -98,11 +105,16 @@ namespace OfficeIMO.PowerPoint {
                         linkedSlide = true;
 
                         int list = new PPresentationView(presentation, presentation.Root).GetOrAddSldIdLst().Node;
-                        entry = Append(presentation, list, OfficeXmlNamespaces.PresentationML, "sldId");
+                        entry = presentation.CreateElement(OfficeXmlNamespaces.PresentationML, "sldId");
                         presentation.SetAttribute(entry, OfficeXmlNamespaces.None, "id", id.ToString(CultureInfo.InvariantCulture));
                         presentation.SetAttribute(entry, OfficeXmlNamespaces.Relationships, "id", relationship);
+                        OfficeXmlNode tail = PowerPointSlide.FindTerminalExtension(new OfficeXmlNode(presentation, list), OfficeXmlNamespaces.PresentationML);
+                        presentation.InsertAfterAdjacentMarkup(list, entry, tail.Exists ? tail.Node : OfficeXmlTree.NoNode);
+                        if (!plannedSections) AssignSlideToNearestSection(id, ids.Count - 1);
                     } catch {
-                        if (entry != OfficeXmlTree.NoNode) presentation.Remove(entry);
+                        if (entry != OfficeXmlTree.NoNode && presentation.ParentOf(entry) != OfficeXmlTree.NoNode) {
+                            presentation.RemoveKeepingAdjacentMarkup(entry);
+                        }
                         if (sectionEntry != OfficeXmlTree.NoNode) presentation.Remove(sectionEntry);
                         if (linkedSlide) mainRelationships.Remove(FindRelationship(mainRelationships, relationship));
                         if (createdSlide) {

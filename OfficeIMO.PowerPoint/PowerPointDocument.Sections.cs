@@ -51,7 +51,7 @@ namespace OfficeIMO.PowerPoint {
             if (containing.IsNone) {
                 OfficeXmlNode fallback = SectionChildren(sectionList, "section").Last();
                 OfficeXmlNode members = EnsureSectionSlideIdList(fallback);
-                members.Append(CreateSectionEntry(members, slideIdValue));
+                AppendSectionChild(members, CreateSectionEntry(members, slideIdValue));
                 return BuildSectionInfo(fallback, BuildSlideIndexMap(slideIds));
             }
 
@@ -70,7 +70,7 @@ namespace OfficeIMO.PowerPoint {
                 .Select(id => id!.Value)
                 .ToList();
             foreach (OfficeXmlNode entry in entries.Skip(entryIndex)) {
-                entry.Remove();
+                RemoveSectionChild(entry);
             }
 
             OfficeXmlNode newSection = CreateSection(sectionList, name, movedIds);
@@ -149,6 +149,24 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        private static OfficeXmlNode AppendSectionChild(OfficeXmlNode parent, OfficeXmlNode child) {
+            OfficeXmlTree? tree = parent.Tree;
+            int ns = tree?.Namespaces.GetId(PowerPointTreeSections.P14Namespace) ?? parent.NamespaceId;
+            OfficeXmlNode extension = PowerPointSlide.FindTerminalExtension(parent, ns);
+            if (tree == null) return parent.InsertBefore(child, extension);
+            tree.InsertAfterAdjacentMarkup(parent.Node, child.Node, extension.Exists ? extension.Node : OfficeXmlTree.NoNode);
+            return child;
+        }
+
+        private static void RemoveSectionChildren(OfficeXmlNode parent, string name) {
+            foreach (OfficeXmlNode child in SectionChildren(parent, name).ToList()) RemoveSectionChild(child);
+        }
+
+        private static void RemoveSectionChild(OfficeXmlNode node) {
+            if (node.Tree is { } tree) tree.RemoveKeepingAdjacentMarkup(node.Node);
+            else node.Remove();
+        }
+
         private static OfficeXmlNode CreateSectionNode(OfficeXmlNode parent, string localName) =>
             parent.CreateElement(PowerPointTreeSections.P14Namespace, localName, "p14");
 
@@ -160,7 +178,7 @@ namespace OfficeIMO.PowerPoint {
                     .Where(id => id != null)
                     .Select(id => id!.Value)
                     .ToList();
-                sectionList.Append(CreateSection(sectionList, DefaultSectionName, ids));
+                AppendSectionChild(sectionList, CreateSection(sectionList, DefaultSectionName, ids));
             }
 
             EnsureSectionCoverage(sectionList, slideIds);
@@ -184,19 +202,19 @@ namespace OfficeIMO.PowerPoint {
                     .OrderBy(id => slideIndexMap[id])
                     .ToList();
 
-                list.RemoveAllChildren();
+                RemoveSectionChildren(list, "sldId");
                 foreach (uint slideId in sectionSlideIds) {
                     if (!assigned.Add(slideId)) {
                         continue;
                     }
 
-                    list.Append(CreateSectionEntry(list, slideId));
+                    AppendSectionChild(list, CreateSectionEntry(list, slideId));
                 }
 
                 if (wasEmpty || SectionChildren(list, "sldId").Any()) {
                     orderedSections.Add(section);
                 } else {
-                    section.Remove();
+                    RemoveSectionChild(section);
                 }
             }
 
@@ -210,8 +228,8 @@ namespace OfficeIMO.PowerPoint {
                     .Where(id => id != null)
                     .Select(id => id!.Value)
                     .ToList());
-                sectionList.RemoveAllChildren();
-                sectionList.Append(defaultSection);
+                RemoveSectionChildren(sectionList, "section");
+                AppendSectionChild(sectionList, defaultSection);
                 return;
             }
 
@@ -224,7 +242,7 @@ namespace OfficeIMO.PowerPoint {
                 if (targetSection.IsNone) orderedSections.Insert(0, CreateSection(sectionList, DefaultSectionName, unassigned));
                 else {
                     OfficeXmlNode target = EnsureSectionSlideIdList(targetSection);
-                    foreach (uint slideId in unassigned) target.Append(CreateSectionEntry(target, slideId));
+                    foreach (uint slideId in unassigned) AppendSectionChild(target, CreateSectionEntry(target, slideId));
                 }
             }
 
@@ -239,9 +257,9 @@ namespace OfficeIMO.PowerPoint {
             }
             orderedSections = orderedSections.OrderBy(section => sectionOrder[section]).ToList();
 
-            sectionList.RemoveAllChildren();
+            RemoveSectionChildren(sectionList, "section");
             foreach (OfficeXmlNode section in orderedSections) {
-                sectionList.Append(section);
+                AppendSectionChild(sectionList, section);
             }
         }
 
@@ -249,9 +267,9 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode section = CreateSectionNode(parent, "section");
             section.SetAttribute("id", Guid.NewGuid().ToString("B").ToUpperInvariant());
             section.SetAttribute("name", name);
-            OfficeXmlNode members = section.Append(CreateSectionNode(section, "sldIdLst"));
+            OfficeXmlNode members = AppendSectionChild(section, CreateSectionNode(section, "sldIdLst"));
             foreach (uint slideId in slideIds) {
-                members.Append(CreateSectionEntry(members, slideId));
+                AppendSectionChild(members, CreateSectionEntry(members, slideId));
             }
             return section;
         }
@@ -264,7 +282,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static OfficeXmlNode EnsureSectionSlideIdList(OfficeXmlNode section) {
             OfficeXmlNode members = section.Child(PowerPointTreeSections.P14Namespace, "sldIdLst");
-            return members.IsNone ? section.Append(CreateSectionNode(section, "sldIdLst")) : members;
+            return members.IsNone ? AppendSectionChild(section, CreateSectionNode(section, "sldIdLst")) : members;
         }
 
         private static Dictionary<uint, int> BuildSlideIndexMap(IReadOnlyList<OfficeXmlNode> slideIds) {
@@ -348,13 +366,13 @@ namespace OfficeIMO.PowerPoint {
 
             if (targetSection.IsNone) targetSection = SectionChildren(sectionList, "section").LastOrDefault();
             if (targetSection.IsNone) {
-                sectionList.Append(CreateSection(sectionList, DefaultSectionName, new[] { slideId }));
+                AppendSectionChild(sectionList, CreateSection(sectionList, DefaultSectionName, new[] { slideId }));
                 EnsureSectionCoverage(sectionList, slideIds);
                 return;
             }
 
             OfficeXmlNode members = EnsureSectionSlideIdList(targetSection);
-            members.Append(CreateSectionEntry(members, slideId));
+            AppendSectionChild(members, CreateSectionEntry(members, slideId));
             EnsureSectionCoverage(sectionList, slideIds);
         }
 

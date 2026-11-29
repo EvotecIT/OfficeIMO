@@ -11,7 +11,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode root = presentation.Root;
             List<OfficeXmlNode> slides = SlidesForSections(root);
             OfficeXmlNode list = EnsureSectionList(root, slides);
-            OfficeXmlNode section = list.Append(CreateSection(list, name, Array.Empty<uint>()));
+            OfficeXmlNode section = AppendSectionChild(list, CreateSection(list, name, Array.Empty<uint>()));
             presentation.MarkEdited();
             return BuildSectionInfo(section, BuildSlideIndexMap(slides));
         }
