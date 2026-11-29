@@ -229,7 +229,7 @@ namespace OfficeIMO.Tests {
             media.ReplaceWith(new XElement(mc + "AlternateContent",
                 new XElement(mc + "Choice", new XAttribute(XNamespace.Xmlns + "future", future.NamespaceName),
                     new XAttribute("Requires", "future"),
-                    new XElement(future + "producer", new XElement(p14 + "media", new XElement(p14 + "trim", new XAttribute("st", 10))))),
+                    new XElement(p14 + "media", new XElement(p14 + "trim", new XAttribute("st", 10)))),
                 new XElement(mc + "Fallback", originalMedia)));
             markup.Root!.Element(p + "timing")!.AddFirst(new XElement(p + "extLst",
                 new XElement(p + "ext", new XAttribute("uri", "{0E537883-A8B0-4879-815E-773671E984D7}"),
@@ -258,6 +258,8 @@ namespace OfficeIMO.Tests {
             Assert.False(loaded.IsSdkLoaded);
             using OfficeOpcEditablePackage result = OfficeOpcEditablePackage.Open(saved, leaveOpen: true);
             XDocument output = XDocument.Parse(Encoding.UTF8.GetString(result.ReadPartBytes(slidePart)));
+            XElement futureChoice = output.Descendants(mc + "Choice").Single(node => (string?)node.Attribute("Requires") == "future");
+            Assert.Equal("10", (string?)futureChoice.Element(p14 + "media")!.Element(p14 + "trim")!.Attribute("st"));
             XElement extension = output.Root!.Element(p + "timing")!.Element(p + "extLst")!;
             Assert.Equal("8000", (string?)extension.Descendants(p + "cMediaNode").Single().Attribute("vol"));
             XElement strayVideo = output.Root.Element(p + "timing")!.Element(p + "tnLst")!.Element(p + "video")!;

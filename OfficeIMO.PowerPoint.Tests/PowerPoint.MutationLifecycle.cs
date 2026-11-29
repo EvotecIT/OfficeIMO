@@ -453,6 +453,7 @@ namespace OfficeIMO.Tests {
                 writable: false);
             first.UpdateData(updated);
 
+            Assert.False(presentation.IsSdkLoaded);
             Assert.Equal(replacement, first.GetData());
             Assert.Equal(original, second.GetData());
             Assert.NotEqual(first.MediaReferenceId,

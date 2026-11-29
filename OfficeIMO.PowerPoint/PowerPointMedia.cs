@@ -76,12 +76,44 @@ namespace OfficeIMO.PowerPoint {
                     foreach (OfficeXmlNode child in extension.Children()) {
                         if (child.Is(PlaybackMediaNamespace, "media")) return child;
                         if (!child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) continue;
-                        OfficeXmlNode metadata = FindCompatiblePlaybackMetadata(child);
+                        OfficeXmlNode metadata = child.IsSdk ? FindCompatiblePlaybackMetadata(child) : FindOwnedPlaybackMetadata(child);
                         if (metadata.Exists) return metadata;
                     }
                 }
                 return default;
             }
+        }
+
+        private static OfficeXmlNode FindOwnedPlaybackMetadata(OfficeXmlNode alternate) {
+            const int mc = OfficeXmlNamespaces.MarkupCompatibility;
+            var pending = new Stack<OfficeXmlNode>();
+            pending.Push(alternate);
+            while (pending.Count > 0) {
+                OfficeXmlNode current = pending.Pop();
+                OfficeXmlNode branch = current.Child(mc, "Fallback");
+                foreach (OfficeXmlNode choice in current.Children(mc, "Choice")) {
+                    string[] required = choice.Attribute("Requires")?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>();
+                    if (required.Length == 0 || !required.All(prefix => UnderstandsPlaybackNamespace(choice, prefix))) continue;
+                    branch = choice;
+                    break;
+                }
+                for (OfficeXmlNode node = branch.FirstChild; node.Exists; node = node.NextSibling) {
+                    if (node.Is(PlaybackMediaNamespace, "media")) return node;
+                }
+                for (OfficeXmlNode node = branch.LastChild; node.Exists; node = node.PreviousSibling) {
+                    if (node.Is(mc, "AlternateContent")) pending.Push(node);
+                }
+            }
+            return default;
+        }
+
+        private static bool UnderstandsPlaybackNamespace(OfficeXmlNode element, string prefix) {
+            for (OfficeXmlNode scope = element; scope.Exists; scope = scope.Parent) {
+                string? uri = scope.Attribute(OfficeXmlNamespaces.Xmlns, prefix);
+                if (uri == null) continue;
+                return uri == PlaybackMediaNamespace || OfficeXmlNamespaces.TryGetKnownId(uri, out _);
+            }
+            return false;
         }
 
         private static OfficeXmlNode FindCompatiblePlaybackMetadata(OfficeXmlNode alternate) {
@@ -130,7 +162,7 @@ namespace OfficeIMO.PowerPoint {
         private PowerPointPartRef GetPackageMediaPart() {
             if (MediaReferenceId is not { Length: > 0 } id || !SlidePartRef.TryGetRelationship(id, out PowerPointRelationship relationship)
                 || relationship.IsExternal) return default;
-            return relationship.Type is PlaybackMediaRelationshipType
+            return OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type) is PlaybackMediaRelationshipType
                 or OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio"
                 or OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "video" ? relationship.TargetPart : default;
         }
@@ -158,6 +190,11 @@ namespace OfficeIMO.PowerPoint {
                 throw new ArgumentException("Media stream must be readable.",
                     nameof(media));
             }
+            if (TryGetPackageElement(out _, out _) && SlidePartRef.Document is { } document) {
+                PowerPointPartRef part = GetPackageMediaPart();
+                if (part.IsNone) throw new InvalidOperationException("The media shape has no embedded data relationship.");
+                if (document.TryUpdatePackageMedia(SlidePartRef, part, media, PackageMediaReferences())) return;
+            }
             MediaDataPart mediaPart = GetMediaDataPart()
                 ?? throw new InvalidOperationException(
                     "The media shape has no embedded data relationship.");
@@ -182,6 +219,18 @@ namespace OfficeIMO.PowerPoint {
                 mediaPart.FeedData(rollback);
                 throw;
             }
+        }
+
+        private List<(OfficeXmlNode Element, string Attribute, string Id)> PackageMediaReferences() {
+            const int a = OfficeXmlNamespaces.DrawingML;
+            const int r = OfficeXmlNamespaces.Relationships;
+            var result = new List<(OfficeXmlNode, string, string)>(2);
+            OfficeXmlNode file = MediaApplicationProperties.Child(a, Kind == PowerPointMediaKind.Audio ? "audioFile" : "videoFile");
+            if (file.Attribute(r, "link") is { Length: > 0 } fileId) result.Add((file, "link", fileId));
+            OfficeXmlNode playback = PlaybackMetadata;
+            if (playback.Attribute(r, "embed") is { Length: > 0 } playbackId) result.Add((playback, "embed", playbackId));
+            else if (playback.Attribute(r, "link") is { Length: > 0 } linkId) result.Add((playback, "link", linkId));
+            return result;
         }
 
         private bool IsSharedOutsideThisFrame(MediaDataPart mediaPart) {
