@@ -1,38 +1,117 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        private const string PivotTableRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "pivotTable";
+
         /// <summary>
         /// Names the pivot tables whose location holds no cell values. Excel stores a
         /// pivot's rendered output as ordinary cells; a pivot written without them only
         /// appears after a spreadsheet application refreshes it.
         /// </summary>
         internal IReadOnlyList<string> GetPivotTablesWithoutRenderedCells() {
-            MaterializePendingDirectCellValues();
-            return Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
-                var names = new List<string>();
-                foreach (PivotTablePart part in _worksheetPart.PivotTableParts) {
-                    PivotTableDefinition? definition = part.PivotTableDefinition;
-                    string? name = definition?.Name?.Value;
-                    if (string.IsNullOrEmpty(name) ||
-                        !ExcelA1.TryParseRange(definition!.Location?.Reference?.Value ?? string.Empty, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
-                        continue;
-                    }
-
-                    bool hasValue = false;
-                    for (int row = firstRow; row <= lastRow && !hasValue; row++) {
-                        for (int column = firstColumn; column <= lastColumn && !hasValue; column++) {
-                            Cell? cell = TryGetExistingCell(row, column);
-                            hasValue = cell != null && (cell.CellValue != null || cell.InlineString != null);
-                        }
-                    }
-
-                    if (!hasValue) names.Add(name!);
+            return ReadWorksheetObject(worksheet => {
+                if (DeferredEntry is { } entry &&
+                    _excelDocument.TryReadWorksheetPackage(entry, ReadPivotDefinitions, out List<(string Name, string Location)> definitions)) {
+                    return FindUnrenderedPivotTables(worksheet, definitions);
                 }
 
-                return names;
-            });
+                return FindUnrenderedPivotTables(worksheet, ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot)
+                    .Select(part => ReadPivotLocation(part.Root)));
+            }, includePendingCells: true);
+        }
+
+        private static List<(string Name, string Location)> ReadPivotDefinitions(OfficeOpcPackage package, ExcelDeferredSheet sheet) {
+            var definitions = new List<(string Name, string Location)>();
+            foreach (OfficeOpcRelationship relationship in package.GetRelationships(sheet.PartName)) {
+                if (relationship.Type != PivotTableRelationship || relationship.TargetPartName is not string name || !package.PartExists(name)) continue;
+                using OfficePooledBytes bytes = package.ReadPart(name);
+                OfficeXmlTree tree = OfficeXmlTree.Parse(bytes.Array, bytes.Length, package.Namespaces);
+                definitions.Add(ReadPivotLocation(new OfficeXmlNode(tree, tree.Root)));
+            }
+            return definitions;
+        }
+
+        private static (string Name, string Location) ReadPivotLocation(OfficeXmlNode definition) =>
+            (definition.Attribute("name") ?? string.Empty, definition.Child(WorksheetMarkup, "location").Attribute("ref") ?? string.Empty);
+
+        private static IReadOnlyList<string> FindUnrenderedPivotTables(OfficeXmlNode worksheet, IEnumerable<(string Name, string Location)> definitions) {
+            var unrendered = new List<string>();
+            var ranges = new List<(string Name, int FirstRow, int FirstColumn, int LastRow, int LastColumn)>();
+            foreach ((string name, string location) in definitions) {
+                if (name.Length == 0 || !ExcelA1.TryParseRange(location, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) continue;
+                ranges.Add((name, firstRow, firstColumn, lastRow, lastColumn));
+            }
+            if (ranges.Count == 0) return unrendered;
+
+            var intervals = ranges.OrderBy(range => range.FirstRow).ToArray();
+            var firstRows = new int[intervals.Length];
+            var lastRows = new int[intervals.Length];
+            int greatestLastRow = 0;
+            for (int i = 0; i < intervals.Length; i++) {
+                firstRows[i] = intervals[i].FirstRow;
+                greatestLastRow = Math.Max(greatestLastRow, intervals[i].LastRow);
+                lastRows[i] = greatestLastRow;
+            }
+
+            Dictionary<int, List<int>> values = ReadPivotOutputCells(worksheet, firstRows, lastRows);
+            int[] populatedRows = values.Keys.OrderBy(row => row).ToArray();
+            foreach ((string name, int firstRow, int firstColumn, int lastRow, int lastColumn) in ranges) {
+                int index = Array.BinarySearch(populatedRows, firstRow);
+                if (index < 0) index = ~index;
+                bool hasValue = false;
+                while (index < populatedRows.Length && populatedRows[index] <= lastRow) {
+                    List<int> columns = values[populatedRows[index++]];
+                    int column = columns.BinarySearch(firstColumn);
+                    if (column < 0) column = ~column;
+                    if (column >= columns.Count || columns[column] > lastColumn) continue;
+                    hasValue = true;
+                    break;
+                }
+                if (!hasValue) unrendered.Add(name);
+            }
+            return unrendered;
+        }
+
+        private static Dictionary<int, List<int>> ReadPivotOutputCells(OfficeXmlNode worksheet, int[] firstRows, int[] lastRows) {
+            var cells = new Dictionary<int, List<int>>();
+            int rowIndex = 0;
+            foreach (OfficeXmlNode row in worksheet.Child(WorksheetMarkup, "sheetData").Children(WorksheetMarkup, "row")) {
+                if (row.UInt32Attribute("r") is uint explicitRow && explicitRow > 0) {
+                    rowIndex = checked((int)explicitRow);
+                } else {
+                    int referencedRow = 0;
+                    foreach (OfficeXmlNode cell in row.Children(WorksheetMarkup, "c")) {
+                        if (ExcelA1.TryParseCellReferenceFast(cell.Attribute("r"), out referencedRow, out _)) break;
+                    }
+                    rowIndex = referencedRow > 0 ? referencedRow : rowIndex + 1;
+                }
+
+                // The last start at or before this row carries the greatest end of all such ranges.
+                int interval = Array.BinarySearch(firstRows, rowIndex);
+                if (interval < 0) {
+                    int preceding = ~interval - 1;
+                    if (preceding < 0 || lastRows[preceding] < rowIndex) continue;
+                }
+
+                int nextColumn = 1;
+                foreach (OfficeXmlNode cell in row.Children(WorksheetMarkup, "c")) {
+                    string? reference = cell.Attribute("r");
+                    int column = string.IsNullOrEmpty(reference) ? 0 : ExcelA1.ParseColumnIndexFromCellReferenceFast(reference!);
+                    if (column <= 0) column = nextColumn;
+                    nextColumn = column + 1;
+                    if (!cell.Child(WorksheetMarkup, "v").Exists && !cell.Child(WorksheetMarkup, "is").Exists) continue;
+                    if (!cells.TryGetValue(rowIndex, out List<int>? columns)) {
+                        columns = new List<int>();
+                        cells.Add(rowIndex, columns);
+                    }
+                    columns.Add(column);
+                }
+            }
+            foreach (List<int> columns in cells.Values) columns.Sort();
+            return cells;
         }
     }
 }

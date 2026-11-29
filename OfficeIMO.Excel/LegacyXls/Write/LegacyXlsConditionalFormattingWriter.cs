@@ -1,53 +1,58 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
-using X14 = DocumentFormat.OpenXml.Office2010.Excel;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsConditionalFormattingWriter {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+        private const string Spreadsheet2010 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
+
         internal static bool SupportsWorksheetConditionalFormatting(
             ExcelSheet sheet,
             int sheetIndex,
             LegacyXlsFormulaNameIndex formulaNameIndex,
             out string? reason) {
-            reason = null;
-            if (sheet.WorksheetPart.Worksheet?.Descendants<X14.ConditionalFormatting>().Any() == true) {
-                reason = "Office 2010 conditional formatting extension rules";
-                return false;
-            }
-            foreach (ConditionalFormatting conditionalFormatting in GetWorksheetConditionalFormattings(sheet)) {
-                if (!TryCreateBlock(conditionalFormatting, headerId: 0, sheetIndex, formulaNameIndex, out _, out _, out _, out reason)) {
-                    return false;
+            string? failure = null;
+            bool supported = sheet.ReadWorksheetObject(worksheet => {
+                // Recognize the active conditional-format extension so XLS export can report the unsupported rules.
+                // The worksheet scan does not enter unrelated extensions or compatibility branches.
+                foreach (OfficeXmlNode extensionList in worksheet.Children(Spreadsheet, "extLst")) {
+                    foreach (OfficeXmlNode extension in extensionList.Children(Spreadsheet, "ext")) {
+                        OfficeXmlNode group = extension.Child(Spreadsheet2010, "conditionalFormattings");
+                        if (group.Child(Spreadsheet2010, "conditionalFormatting").IsNone) continue;
+                        failure = "Office 2010 conditional formatting extension rules";
+                        return false;
+                    }
                 }
-            }
 
-            return true;
+                foreach (OfficeXmlNode formatting in worksheet.Children(Spreadsheet, "conditionalFormatting")) {
+                    if (!TryCreateBlock(formatting, headerId: 0, sheetIndex, formulaNameIndex, out _, out _, out _, out failure)) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+            reason = failure;
+            return supported;
         }
 
         internal static IReadOnlyList<ConditionalFormattingBlock> CreateBlocks(
             ExcelSheet sheet,
             int sheetIndex,
-            LegacyXlsFormulaNameIndex formulaNameIndex) {
-            var blocks = new List<ConditionalFormattingBlock>();
-            ushort headerId = 1;
-            foreach (ConditionalFormatting conditionalFormatting in GetWorksheetConditionalFormattings(sheet)) {
-                if (TryCreateBlock(conditionalFormatting, headerId, sheetIndex, formulaNameIndex, out byte[]? headerPayload, out IReadOnlyList<byte[]> rulePayloads, out IReadOnlyList<byte[]> extensionPayloads, out _)) {
-                    blocks.Add(new ConditionalFormattingBlock(headerPayload!, rulePayloads, extensionPayloads));
-                    headerId++;
+            LegacyXlsFormulaNameIndex formulaNameIndex) =>
+            sheet.ReadWorksheetObject(worksheet => {
+                var blocks = new List<ConditionalFormattingBlock>();
+                ushort headerId = 1;
+                foreach (OfficeXmlNode formatting in worksheet.Children(Spreadsheet, "conditionalFormatting")) {
+                    if (TryCreateBlock(formatting, headerId, sheetIndex, formulaNameIndex, out byte[]? headerPayload, out IReadOnlyList<byte[]> rulePayloads, out IReadOnlyList<byte[]> extensionPayloads, out _)) {
+                        blocks.Add(new ConditionalFormattingBlock(headerPayload!, rulePayloads, extensionPayloads));
+                        headerId++;
+                    }
                 }
-            }
-
-            return blocks;
-        }
-
-        private static IReadOnlyList<ConditionalFormatting> GetWorksheetConditionalFormattings(ExcelSheet sheet) {
-            Worksheet? worksheet = sheet.WorksheetPart.Worksheet;
-            return worksheet == null
-                ? Array.Empty<ConditionalFormatting>()
-                : worksheet.Elements<ConditionalFormatting>().ToArray();
-        }
+                return blocks;
+            });
 
         private static bool TryCreateBlock(
-            ConditionalFormatting conditionalFormatting,
+            OfficeXmlNode conditionalFormatting,
             ushort headerId,
             int sheetIndex,
             LegacyXlsFormulaNameIndex formulaNameIndex,
@@ -60,7 +65,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             extensionPayloads = Array.Empty<byte[]>();
             reason = null;
 
-            if (conditionalFormatting.Pivot?.Value == true) {
+            if (conditionalFormatting.BooleanAttribute("pivot") == true) {
                 reason = "conditional formatting pivot metadata";
                 return false;
             }
@@ -75,14 +80,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (!TryParseRanges(conditionalFormatting.SequenceOfReferences?.InnerText, out IReadOnlyList<CellRange> ranges, out reason)) {
+            if (!TryParseRanges(conditionalFormatting.Attribute("sqref"), out IReadOnlyList<CellRange> ranges, out reason)) {
                 return false;
             }
 
             var payloads = new List<byte[]>();
             var extensionPayloadList = new List<byte[]>();
             ushort ruleIndex = 0;
-            foreach (ConditionalFormattingRule rule in conditionalFormatting.Elements<ConditionalFormattingRule>()) {
+            foreach (OfficeXmlNode rule in conditionalFormatting.Children(Spreadsheet, "cfRule")) {
                 if (!TryCreateRulePayload(rule, ranges, headerId, ruleIndex, sheetIndex, formulaNameIndex, out byte[]? rulePayload, out byte[]? extensionPayload, out reason)) {
                     return false;
                 }
@@ -117,7 +122,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool TryCreateRulePayload(
-            ConditionalFormattingRule rule,
+            OfficeXmlNode rule,
             IReadOnlyList<CellRange> ranges,
             ushort headerId,
             ushort ruleIndex,
@@ -130,7 +135,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             extensionPayload = null;
             reason = null;
 
-            if (rule.FormatId?.Value != null) {
+            if (rule.HasAttribute("dxfId")) {
                 reason = "conditional formatting differential formats";
                 return false;
             }
@@ -140,26 +145,26 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (rule.Elements<OpenXmlElement>().Any(element => element is not Formula)) {
-                reason = "conditional formatting visual or extension payloads";
-                return false;
-            }
-
-            ConditionalFormatValues type = rule.Type?.Value ?? ConditionalFormatValues.CellIs;
-            foreach (Formula formula in rule.Elements<Formula>()) {
+            var formulas = new List<string>();
+            foreach (OfficeXmlNode formula in rule.Children()) {
+                if (!formula.Is(Spreadsheet, "formula")) {
+                    reason = "conditional formatting visual or extension payloads";
+                    return false;
+                }
                 if (!SupportsConditionalFormattingFormulaMetadata(formula)) {
                     reason = "conditional formatting formula metadata";
                     return false;
                 }
+                formulas.Add(formula.InnerText);
             }
 
-            List<string> formulas = rule.Elements<Formula>().Select(formula => formula.Text ?? string.Empty).ToList();
+            string type = rule.Attribute("type") ?? "cellIs";
             byte conditionType;
             byte comparisonOperator;
             bool requiresSecondFormula = false;
-            if (type == ConditionalFormatValues.CellIs) {
+            if (type == "cellIs") {
                 conditionType = 0x01;
-                if (!TryGetOperatorCode(rule.Operator?.Value, out comparisonOperator, out requiresSecondFormula)) {
+                if (!TryGetOperatorCode(rule.Attribute("operator"), out comparisonOperator, out requiresSecondFormula)) {
                     reason = "conditional formatting operators outside the BIFF8 classic rule subset";
                     return false;
                 }
@@ -168,7 +173,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     reason = "conditional formatting formula counts";
                     return false;
                 }
-            } else if (type == ConditionalFormatValues.Expression || IsFormulaBackedRuleType(type)) {
+            } else if (type == "expression" || IsFormulaBackedRuleType(type)) {
                 conditionType = 0x02;
                 comparisonOperator = 0;
                 if (formulas.Count == 0 && !TryCreateFormulaBackedRuleFormula(type, rule, ranges, out formulas, out reason)) {
@@ -205,7 +210,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             stream.Write(formula2Tokens, 0, formula2Tokens.Length);
             payload = stream.ToArray();
 
-            if (rule.StopIfTrue?.Value == true || rule.Priority?.Value != null) {
+            if (rule.BooleanAttribute("stopIfTrue") == true || rule.HasAttribute("priority")) {
                 if (!TryCreateExtensionPayload(rule, headerId, ruleIndex, out extensionPayload, out reason)) {
                     return false;
                 }
@@ -214,25 +219,25 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool IsFormulaBackedRuleType(ConditionalFormatValues type) {
-            return type == ConditionalFormatValues.ContainsText
-                || type == ConditionalFormatValues.NotContainsText
-                || type == ConditionalFormatValues.BeginsWith
-                || type == ConditionalFormatValues.EndsWith
-                || type == ConditionalFormatValues.ContainsBlanks
-                || type == ConditionalFormatValues.NotContainsBlanks
-                || type == ConditionalFormatValues.ContainsErrors
-                || type == ConditionalFormatValues.NotContainsErrors
-                || type == ConditionalFormatValues.TimePeriod
-                || type == ConditionalFormatValues.DuplicateValues
-                || type == ConditionalFormatValues.UniqueValues
-                || type == ConditionalFormatValues.AboveAverage
-                || type == ConditionalFormatValues.Top10;
+        private static bool IsFormulaBackedRuleType(string type) {
+            return type == "containsText"
+                || type == "notContainsText"
+                || type == "beginsWith"
+                || type == "endsWith"
+                || type == "containsBlanks"
+                || type == "notContainsBlanks"
+                || type == "containsErrors"
+                || type == "notContainsErrors"
+                || type == "timePeriod"
+                || type == "duplicateValues"
+                || type == "uniqueValues"
+                || type == "aboveAverage"
+                || type == "top10";
         }
 
         private static bool TryCreateFormulaBackedRuleFormula(
-            ConditionalFormatValues type,
-            ConditionalFormattingRule rule,
+            string type,
+            OfficeXmlNode rule,
             IReadOnlyList<CellRange> ranges,
             out List<string> formulas,
             out string? reason) {
@@ -246,20 +251,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             CellRange range = ranges[0];
             string rangeReference = FormatRange(range, absolute: true);
             string firstCell = ExcelA1.CellReference(range.FirstRow + 1, range.FirstColumn + 1);
-            if (type == ConditionalFormatValues.DuplicateValues) {
+            if (type == "duplicateValues") {
                 formulas.Add($"COUNTIF({rangeReference},{firstCell})>1");
                 return true;
             }
 
-            if (type == ConditionalFormatValues.UniqueValues) {
+            if (type == "uniqueValues") {
                 formulas.Add($"COUNTIF({rangeReference},{firstCell})=1");
                 return true;
             }
 
-            if (type == ConditionalFormatValues.AboveAverage) {
-                bool aboveAverage = rule.AboveAverage?.Value ?? true;
-                bool equalAverage = rule.EqualAverage?.Value ?? false;
-                int? standardDeviation = rule.StdDev?.Value;
+            if (type == "aboveAverage") {
+                bool aboveAverage = rule.BooleanAttribute("aboveAverage") ?? true;
+                bool equalAverage = rule.BooleanAttribute("equalAverage") ?? false;
+                int? standardDeviation = rule.Int32Attribute("stdDev");
                 if (standardDeviation < 0) {
                     reason = "conditional formatting standard-deviation rules outside the native XLS subset";
                     return false;
@@ -278,15 +283,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            if (type == ConditionalFormatValues.Top10) {
-                uint rank = rule.Rank?.Value ?? 10U;
-                bool percent = rule.Percent?.Value == true;
+            if (type == "top10") {
+                uint rank = rule.UInt32Attribute("rank") ?? 10U;
+                bool percent = rule.BooleanAttribute("percent") == true;
                 if (rank == 0 || (!percent && rank > ushort.MaxValue) || (percent && rank > 100U)) {
                     reason = "conditional formatting top/bottom ranks outside the native XLS subset";
                     return false;
                 }
 
-                bool bottom = rule.Bottom?.Value == true;
+                bool bottom = rule.BooleanAttribute("bottom") == true;
                 string functionName = bottom ? "SMALL" : "LARGE";
                 string comparison = bottom ? "<=" : ">=";
                 string rankExpression = percent
@@ -313,7 +318,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool TryCreateExtensionPayload(
-            ConditionalFormattingRule rule,
+            OfficeXmlNode rule,
             ushort headerId,
             ushort ruleIndex,
             out byte[]? payload,
@@ -321,7 +326,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             payload = null;
             reason = null;
 
-            int priorityValue = rule.Priority?.Value ?? 0;
+            int priorityValue = rule.Int32Attribute("priority") ?? 0;
             if (priorityValue < 0) {
                 reason = "conditional formatting priorities outside BIFF8 limits";
                 return false;
@@ -346,7 +351,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             stream.WriteByte(0x05);
             stream.WriteByte(0);
             WriteUInt16(stream, checked((ushort)priority));
-            stream.WriteByte((byte)(rule.StopIfTrue?.Value == true ? 0x03 : 0x01));
+            stream.WriteByte((byte)(rule.BooleanAttribute("stopIfTrue") == true ? 0x03 : 0x01));
             stream.WriteByte(0);
             stream.WriteByte(16);
             for (int i = 0; i < 16; i++) {
@@ -391,32 +396,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool TryGetOperatorCode(ConditionalFormattingOperatorValues? value, out byte code, out bool requiresSecondFormula) {
-            requiresSecondFormula = false;
-            if (!value.HasValue || value.Value == ConditionalFormattingOperatorValues.Between) {
-                code = 0x01;
-                requiresSecondFormula = true;
-                return true;
-            }
-
-            if (value.Value == ConditionalFormattingOperatorValues.NotBetween) {
-                code = 0x02;
-                requiresSecondFormula = true;
-                return true;
-            }
-
-            if (value.Value == ConditionalFormattingOperatorValues.Equal) code = 0x03;
-            else if (value.Value == ConditionalFormattingOperatorValues.NotEqual) code = 0x04;
-            else if (value.Value == ConditionalFormattingOperatorValues.GreaterThan) code = 0x05;
-            else if (value.Value == ConditionalFormattingOperatorValues.LessThan) code = 0x06;
-            else if (value.Value == ConditionalFormattingOperatorValues.GreaterThanOrEqual) code = 0x07;
-            else if (value.Value == ConditionalFormattingOperatorValues.LessThanOrEqual) code = 0x08;
-            else {
-                code = 0;
-                return false;
-            }
-
-            return true;
+        private static bool TryGetOperatorCode(string? value, out byte code, out bool requiresSecondFormula) {
+            code = value switch {
+                null or "between" => 0x01,
+                "notBetween" => 0x02,
+                "equal" => 0x03,
+                "notEqual" => 0x04,
+                "greaterThan" => 0x05,
+                "lessThan" => 0x06,
+                "greaterThanOrEqual" => 0x07,
+                "lessThanOrEqual" => 0x08,
+                _ => 0
+            };
+            requiresSecondFormula = code is 0x01 or 0x02;
+            return code != 0;
         }
 
         private static bool TryParseRanges(string? sequenceOfReferences, out IReadOnlyList<CellRange> ranges, out string? reason) {
@@ -465,12 +458,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool HasExtensionMetadata(OpenXmlElement element) {
-            return element.Elements<ExtensionList>().Any(extensionList => extensionList.Elements<Extension>().Any());
+        private static bool HasExtensionMetadata(OfficeXmlNode element) {
+            foreach (OfficeXmlNode extensionList in element.Children(Spreadsheet, "extLst")) {
+                if (extensionList.Child(Spreadsheet, "ext").Exists) return true;
+            }
+            return false;
         }
 
-        private static bool SupportsConditionalFormattingMetadata(ConditionalFormatting conditionalFormatting) {
-            foreach (OpenXmlAttribute attribute in conditionalFormatting.GetAttributes()) {
+        private static bool SupportsConditionalFormattingMetadata(OfficeXmlNode conditionalFormatting) {
+            foreach (OfficeXmlAttribute attribute in conditionalFormatting.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -484,8 +480,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsConditionalFormattingRuleMetadata(ConditionalFormattingRule rule) {
-            foreach (OpenXmlAttribute attribute in rule.GetAttributes()) {
+        private static bool SupportsConditionalFormattingRuleMetadata(OfficeXmlNode rule) {
+            foreach (OfficeXmlAttribute attribute in rule.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -513,8 +509,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsConditionalFormattingFormulaMetadata(Formula formula) {
-            return !formula.HasChildren && !formula.GetAttributes().Any();
+        private static bool SupportsConditionalFormattingFormulaMetadata(OfficeXmlNode formula) {
+            return formula.FirstChild.IsNone && !formula.HasAttributes;
         }
 
         private static CellRange GetEnclosingRange(IReadOnlyList<CellRange> ranges) {

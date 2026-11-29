@@ -96,6 +96,8 @@ namespace OfficeIMO.Excel {
             if (prepared.Count == 0) return Array.Empty<ExcelThreadedCommentResult>();
             var results = new List<ExcelThreadedCommentResult>(prepared.Count);
             WriteLock(() => {
+                if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) =>
+                    AddOwnedThreadedComments(package, worksheet, prepared, results, nameof(options)))) return;
                 WorkbookPart workbook = _spreadSheetDocument.WorkbookPart ?? throw new InvalidOperationException("Workbook part is missing.");
                 var identities = new Dictionary<string, (WorksheetPart Worksheet, string? Address, bool IsReply)>(StringComparer.OrdinalIgnoreCase);
                 foreach (WorksheetPart worksheet in workbook.WorksheetParts) {
@@ -137,7 +139,8 @@ namespace OfficeIMO.Excel {
                     if (item.ParentId != null) comment.ParentId = item.ParentId;
                     if (item.Done) comment.Done = true;
                     comment.Append(new Threaded.ThreadedCommentText(item.Text));
-                    commentsPart.ThreadedComments.Append(comment);
+                    commentsPart.ThreadedComments.InsertBefore(comment,
+                        commentsPart.ThreadedComments.ChildElements.FirstOrDefault(element => element.LocalName == "extLst"));
                     results.Add(new ExcelThreadedCommentResult(Name, item.Address, item.Id, personId, item.Author, item.ParentId != null, item.Done));
                 }
                 commentsPart.ThreadedComments.Save();
@@ -185,10 +188,10 @@ namespace OfficeIMO.Excel {
                 ?? workbookPart.AddNewPart<WorkbookPersonPart>();
             personPart.PersonList ??= new Threaded.PersonList();
             string personId = BracedGuid();
-            personPart.PersonList.Append(new Threaded.Person {
+            personPart.PersonList.InsertBefore(new Threaded.Person {
                 Id = personId,
                 DisplayName = author
-            });
+            }, personPart.PersonList.ChildElements.FirstOrDefault(element => element.LocalName == "extLst"));
             if (indexedPeople == null) personPart.PersonList.Save();
             else indexedPeople.Add(author, personId);
             return personId;
