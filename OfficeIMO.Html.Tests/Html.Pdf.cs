@@ -276,6 +276,42 @@ public sealed class HtmlPdfTests {
     }
 
     [Fact]
+    public void PdfToHtml_PreservesInlineEmphasisInSemanticTextWhenRequested() {
+        byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) })
+            .Paragraph(paragraph => {
+                paragraph.AddText("Read the ");
+                paragraph.AddText("release notes").SetBold();
+                paragraph.AddText(" and the ");
+                paragraph.AddText("<known issues>").SetItalic();
+                paragraph.AddText(".");
+            })
+            .ToBytes();
+        PdfCore.PdfDocumentReadResult read = PdfCore.PdfDocumentReadResult.Load(pdf);
+
+        string plain = read.ToHtmlResult().Value.Split('\n').Single(line => line.StartsWith("<p>Read the", StringComparison.Ordinal));
+        string emphasized = read.ToHtmlResult(new PdfHtmlExportOptions { IncludeInlineEmphasis = true }).Value
+            .Split('\n').Single(line => line.StartsWith("<p>Read the", StringComparison.Ordinal));
+        Assert.Equal("<p>Read the release notes and the &lt;known issues&gt;.</p>", plain);
+        Assert.Equal("<p>Read the <strong>release notes</strong> and the <em>&lt;known issues&gt;</em>.</p>", emphasized);
+    }
+
+    [Fact]
+    public void PdfToHtml_PreservesEmphasisInMarkedListBodies() {
+        var document = PdfCore.PdfDocument.Create();
+        document.AddNumberedList(new[] {
+            new PdfCore.PdfListItem(new[] { new PdfCore.PdfTextRun("First item", bold: true) }),
+            new PdfCore.PdfListItem("Second item")
+        });
+
+        string html = PdfCore.PdfDocumentReadResult.Load(document.ToBytes())
+            .ToHtmlResult(new PdfHtmlExportOptions { IncludeInlineEmphasis = true }).Value;
+
+        Assert.Contains("<ol", html, StringComparison.Ordinal);
+        Assert.Contains("<strong>First item</strong>", html, StringComparison.Ordinal);
+        Assert.Contains("Second item</li>", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void PdfToHtml_ResultAndBodyClassAreImmutableComposedContracts() {
         PdfHtmlExportOptions options = PdfHtmlExportOptions.CreateSemanticProfile();
         options.DocumentOutput.BodyClass = "customer-shell officeimo-html customer-shell";

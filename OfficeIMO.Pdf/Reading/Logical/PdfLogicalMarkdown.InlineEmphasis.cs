@@ -2,15 +2,14 @@ namespace OfficeIMO.Pdf;
 
 public static partial class PdfLogicalMarkdownExtensions {
     private static List<(int Start, int End, string Marker)>? GetInlineEmphasis(
-        string text, IReadOnlyList<PdfLogicalTextBlock> lines) {
+        string text, IReadOnlyList<PdfLogicalTextBlock> lines, IReadOnlyList<PdfLogicalTextRun>? bodyRuns) {
+        List<PdfLogicalInlineSegment>? segments = PdfLogicalInlineText.SegmentAligned(text, lines, bodyRuns);
+        if (segments is null) return null;
+
         List<(int Start, int End, string Marker)>? emphasis = null;
         int offset = 0;
-        foreach (PdfLogicalInlineSegment segment in PdfLogicalInlineText.Segment(lines, Array.Empty<PdfLogicalLinkAnnotation>())) {
+        foreach (PdfLogicalInlineSegment segment in segments) {
             int end = offset + segment.Text.Length;
-            // Reflow can change the text. Use style offsets only when they still describe the logical text.
-            if (end > text.Length || string.CompareOrdinal(text, offset, segment.Text, 0, segment.Text.Length) != 0) {
-                return null;
-            }
             string? marker = (segment.IsBold, segment.IsItalic) switch {
                 (true, true) => "***",
                 (true, false) => "**",
@@ -28,11 +27,13 @@ public static partial class PdfLogicalMarkdownExtensions {
             }
             offset = end;
         }
-        return offset == text.Length ? emphasis : null;
+        return emphasis;
     }
 
     private static void AppendInlineEmphasis(StringBuilder builder, string text, int start, int end,
         List<(int Start, int End, string Marker)>? emphasis, ref int index) {
+        int rangeStart = start;
+        int lastDelimiter = -1;
         if (emphasis is not null) {
             while (index < emphasis.Count && emphasis[index].Start < end) {
                 var span = emphasis[index];
@@ -40,11 +41,12 @@ public static partial class PdfLogicalMarkdownExtensions {
                 int last = Math.Min(end, span.End);
                 while (first < last && char.IsWhiteSpace(text[first])) first++;
                 while (last > first && char.IsWhiteSpace(text[last - 1])) last--;
-                if (last > first) {
+                if (last > first && first != lastDelimiter && CanDelimitEmphasis(text, first, last, rangeStart, end)) {
                     AppendEscaped(builder, text, start, first);
                     builder.Append(span.Marker);
                     AppendEscaped(builder, text, first, last);
                     builder.Append(span.Marker);
+                    lastDelimiter = last;
                     start = last;
                 }
                 if (span.End > end) break;
@@ -53,4 +55,14 @@ public static partial class PdfLogicalMarkdownExtensions {
         }
         AppendEscaped(builder, text, start, end);
     }
+
+    private static bool CanDelimitEmphasis(string text, int first, int last, int rangeStart, int rangeEnd) {
+        // A delimiter next to punctuation cannot open or close against an adjacent word.
+        return (first == rangeStart || !IsMarkdownPunctuation(text[first]) ||
+                char.IsWhiteSpace(text[first - 1]) || IsMarkdownPunctuation(text[first - 1])) &&
+               (last == rangeEnd || !IsMarkdownPunctuation(text[last - 1]) ||
+                char.IsWhiteSpace(text[last]) || IsMarkdownPunctuation(text[last]));
+    }
+
+    private static bool IsMarkdownPunctuation(char value) => char.IsPunctuation(value) || char.IsSymbol(value);
 }

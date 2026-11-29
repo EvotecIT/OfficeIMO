@@ -479,14 +479,15 @@ public static partial class PdfLogicalMarkdownExtensions {
 
         parents.Push((level, indent + marker.Length + 1));
         return new string(' ', indent) + marker + " " +
-            (item.IsContentsEntry ? RenderContentsEntry(item) : RenderInline(item.Text, item.Lines, inlineLinks, includeEmphasis: includeEmphasis));
+            (item.IsContentsEntry ? RenderContentsEntry(item) :
+                RenderInline(item.Text, item.Lines, inlineLinks, includeEmphasis: includeEmphasis, bodyRuns: item.Runs));
     }
 
     /// <summary>Escapes body text and applies the requested emphasis and web links.</summary>
     private static string RenderInline(string text, IReadOnlyList<PdfLogicalTextBlock> lines, PdfLogicalMarkdownInlineLinks? inlineLinks,
-        bool escapeLinePrefix = true, bool includeEmphasis = false) {
+        bool escapeLinePrefix = true, bool includeEmphasis = false, IReadOnlyList<PdfLogicalTextRun>? bodyRuns = null) {
         List<(int Start, int End, string Target)>? ranges = inlineLinks?.Place(text, lines);
-        List<(int Start, int End, string Marker)>? emphasis = includeEmphasis ? GetInlineEmphasis(text, lines) : null;
+        List<(int Start, int End, string Marker)>? emphasis = includeEmphasis ? GetInlineEmphasis(text, lines, bodyRuns) : null;
         if (ranges is null && emphasis is null) return EscapeInline(text, escapeLinePrefix);
 
         var builder = new StringBuilder(text.Length);

@@ -537,6 +537,30 @@ public partial class PdfDocumentReadResultTests {
     }
 
     [Fact]
+    public void ToMarkdown_PreservesMarkedListEmphasisAndAvoidsLiteralDelimiters() {
+        var document = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) })
+            .Paragraph(paragraph => {
+                paragraph.AddText("Punctuation a");
+                paragraph.AddText("(b)").SetBold();
+                paragraph.AddText("c and a");
+                paragraph.AddText("€b").SetBold();
+                paragraph.AddText("c remains readable.");
+            });
+        document.AddNumberedList(new[] {
+            new PdfListItem(new[] { new PdfTextRun("First item", bold: true) }),
+            new PdfListItem("Second item")
+        });
+
+        // The standard font emits the euro sign, but does not qualify its paint bounds.
+        string markdown = PdfDocumentReadResult.Load(document.ToBytes(new PdfSaveOptions { AllowLoss = true }))
+            .ExtractMarkdown(new PdfLogicalMarkdownOptions { IncludeInlineEmphasis = true });
+
+        Assert.Contains("Punctuation a(b)c and a€bc remains readable.", markdown, StringComparison.Ordinal);
+        Assert.Contains("1. **First item**", markdown, StringComparison.Ordinal);
+        Assert.Contains("2. Second item", markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ToMarkdown_ListsAContentsEntryLinkToAnotherFileOnce() {
         PdfDocument document = PdfDocument.Create().TableOfContents(new PdfTableOfContentsOptions { MaximumLevel = 1 });
         foreach (string title in new[] { "Overview", "Methods", "Results" }) {
