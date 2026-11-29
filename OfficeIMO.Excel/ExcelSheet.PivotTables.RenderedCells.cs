@@ -12,7 +12,6 @@ namespace OfficeIMO.Excel {
         /// appears after a spreadsheet application refreshes it.
         /// </summary>
         internal IReadOnlyList<string> GetPivotTablesWithoutRenderedCells() {
-            MaterializePendingDirectCellValues();
             return ReadWorksheetObject(worksheet => {
                 if (DeferredEntry is { } entry &&
                     _excelDocument.TryReadWorksheetPackage(entry, ReadPivotDefinitions, out List<(string Name, string Location)> definitions)) {
@@ -21,7 +20,7 @@ namespace OfficeIMO.Excel {
 
                 return FindUnrenderedPivotTables(worksheet, ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot)
                     .Select(part => ReadPivotLocation(part.Root)));
-            });
+            }, includePendingCells: true);
         }
 
         private static List<(string Name, string Location)> ReadPivotDefinitions(OfficeOpcPackage package, ExcelDeferredSheet sheet) {

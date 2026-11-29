@@ -17,7 +17,7 @@ public sealed partial class ExcelChart {
 
     private static SourceLinkedSheetStyles? ReadSourceLinkedSheetStyles(ExcelSheet sheet, ref int remainingRecords) {
         int budget = remainingRecords;
-        SourceLinkedSheetStyles? styles = sheet.ReadWorksheetObject(worksheet => ReadSourceLinkedSheetStyles(worksheet, ref budget));
+        SourceLinkedSheetStyles? styles = sheet.ReadWorksheetObject(worksheet => ReadSourceLinkedSheetStyles(worksheet, ref budget), includePendingCells: true);
         remainingRecords = budget;
         return styles;
     }

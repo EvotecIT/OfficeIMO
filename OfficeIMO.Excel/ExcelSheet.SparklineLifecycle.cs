@@ -81,41 +81,54 @@ namespace OfficeIMO.Excel {
 
         private void EditSparklineGroups(Func<OfficeXmlNode, Dictionary<OfficeXmlNode, ExcelSparklineGroup>, bool> edit) {
             Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
-                var tracked = Persistence.SparklineGroups;
                 List<(int Index, ExcelSparklineGroup Handle, ExcelSparklineType Type)>? next = null;
                 EditWorksheetObject(worksheet => {
-                    var handles = new Dictionary<OfficeXmlNode, ExcelSparklineGroup>();
-                    if (tracked != null) {
-                        int index = 0;
-                        foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
-                            if (tracked.TryGetValue(index++, out ExcelSparklineGroup? handle)) handles.Add(group, handle);
-                        }
-                    }
+                    var handles = TrackSparklineNodes(worksheet);
                     if (!edit(worksheet, handles)) return false;
-
-                    next = new List<(int, ExcelSparklineGroup, ExcelSparklineType)>();
-                    int newIndex = 0;
-                    foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
-                        if (handles.TryGetValue(group, out ExcelSparklineGroup? handle)) {
-                            next.Add((newIndex, handle, ReadSparklineType(group)));
-                        }
-                        newIndex++;
-                    }
+                    next = ReadSparklineHandlePositions(worksheet, handles);
                     return true;
                 }, save: true, afterInMemoryEdit: PublishPositions);
                 PublishPositions();
 
                 void PublishPositions() {
                     if (next == null) return;
-                    var positions = new Dictionary<int, ExcelSparklineGroup>(next.Count);
-                    foreach ((int index, ExcelSparklineGroup handle, ExcelSparklineType type) in next) {
-                        handle.RememberPosition(index, type);
-                        positions.Add(index, handle);
-                    }
-                    Persistence.SparklineGroups = positions.Count == 0 ? null : positions;
+                    PublishSparklineHandlePositions(next);
                     next = null;
                 }
             });
+        }
+
+        private Dictionary<OfficeXmlNode, ExcelSparklineGroup> TrackSparklineNodes(OfficeXmlNode worksheet) {
+            var handles = new Dictionary<OfficeXmlNode, ExcelSparklineGroup>();
+            if (Persistence.SparklineGroups is not { } tracked) return handles;
+
+            int index = 0;
+            foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
+                if (tracked.TryGetValue(index++, out ExcelSparklineGroup? handle)) handles.Add(group, handle);
+            }
+            return handles;
+        }
+
+        private static List<(int Index, ExcelSparklineGroup Handle, ExcelSparklineType Type)> ReadSparklineHandlePositions(
+            OfficeXmlNode worksheet, Dictionary<OfficeXmlNode, ExcelSparklineGroup> handles) {
+            var positions = new List<(int, ExcelSparklineGroup, ExcelSparklineType)>(handles.Count);
+            int index = 0;
+            foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
+                if (handles.TryGetValue(group, out ExcelSparklineGroup? handle)) {
+                    positions.Add((index, handle, ReadSparklineType(group)));
+                }
+                index++;
+            }
+            return positions;
+        }
+
+        private void PublishSparklineHandlePositions(List<(int Index, ExcelSparklineGroup Handle, ExcelSparklineType Type)> updated) {
+            var positions = new Dictionary<int, ExcelSparklineGroup>(updated.Count);
+            foreach ((int index, ExcelSparklineGroup handle, ExcelSparklineType type) in updated) {
+                handle.RememberPosition(index, type);
+                positions.Add(index, handle);
+            }
+            Persistence.SparklineGroups = positions.Count == 0 ? null : positions;
         }
 
         internal ExcelSparklineType ReadSparklineGroupType(ExcelSparklineGroup handle, ExcelSparklineType detachedType) =>

@@ -67,6 +67,53 @@ namespace OfficeIMO.Excel {
                 }
                 node = next;
             }
+
+            if (!root.Is(WorksheetMarkup, "worksheet")) yield break;
+            foreach (OfficeXmlNode formula in ReadTemplateExtensionFormulas(root)) yield return formula;
+        }
+
+        private static IEnumerable<OfficeXmlNode> ReadTemplateExtensionFormulas(OfficeXmlNode worksheet) {
+            foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
+                foreach (OfficeXmlNode sparkline in FindSparklines(group)) {
+                    OfficeXmlNode formula = sparkline.Child(ExcelFormulaNamespace, "f");
+                    if (formula.Exists) yield return formula;
+                }
+            }
+
+            foreach (OfficeXmlNode extension in worksheet.Child(WorksheetMarkup, "extLst").Children(WorksheetMarkup, "ext")) {
+                string? uri = extension.Attribute("uri");
+                if (string.Equals(uri, Validation2010Extension, StringComparison.OrdinalIgnoreCase)) {
+                    foreach (OfficeXmlNode validation in extension.Child(Spreadsheet2010Namespace, "dataValidations").Children()) {
+                        if (!validation.Is(Spreadsheet2010Namespace, "dataValidation")) continue;
+                        OfficeXmlNode first = validation.Child(Spreadsheet2010Namespace, "formula1").Child(ExcelFormulaNamespace, "f");
+                        OfficeXmlNode second = validation.Child(Spreadsheet2010Namespace, "formula2").Child(ExcelFormulaNamespace, "f");
+                        if (first.Exists) yield return first;
+                        if (second.Exists) yield return second;
+                    }
+                } else if (string.Equals(uri, Office2010ConditionalFormattingExtensionUri, StringComparison.OrdinalIgnoreCase)) {
+                    foreach (OfficeXmlNode formatting in extension.Child(Spreadsheet2010Namespace, "conditionalFormattings").Children()) {
+                        if (!formatting.Is(Spreadsheet2010Namespace, "conditionalFormatting")) continue;
+                        foreach (OfficeXmlNode rule in formatting.Children()) {
+                            if (!rule.Is(Spreadsheet2010Namespace, "cfRule")) continue;
+                            foreach (OfficeXmlNode formula in ReadTemplateConditionalFormattingFormulas(rule)) yield return formula;
+                        }
+                    }
+                }
+            }
+        }
+
+        private static IEnumerable<OfficeXmlNode> ReadTemplateConditionalFormattingFormulas(OfficeXmlNode rule) {
+            foreach (OfficeXmlNode child in rule.Children()) {
+                if (child.Is(ExcelFormulaNamespace, "f")) {
+                    yield return child;
+                } else if (child.NamespaceUri == Spreadsheet2010Namespace && child.LocalName is "colorScale" or "dataBar" or "iconSet") {
+                    foreach (OfficeXmlNode threshold in child.Children()) {
+                        if (!threshold.Is(Spreadsheet2010Namespace, "cfvo")) continue;
+                        OfficeXmlNode formula = threshold.Child(ExcelFormulaNamespace, "f");
+                        if (formula.Exists) yield return formula;
+                    }
+                }
+            }
         }
 
         private static void RewriteTemplateTableLocalReferences(OfficeXmlNode table, string sourceSheetName, string targetSheetName) {

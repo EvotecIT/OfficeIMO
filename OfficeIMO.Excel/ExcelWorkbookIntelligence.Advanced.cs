@@ -464,7 +464,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
                 return styles;
-            });
+            }, includePendingCells: true);
 
         private static void CompareSheetSnapshots(ExcelWorkbookInfo leftSnapshot, ExcelWorkbookInfo rightSnapshot, string sheetName, ICollection<ExcelWorkbookDifference> differences, int maxDifferences, ExcelWorkbookDiffOptions options) {
             ExcelWorksheetInfo? left = leftSnapshot.Worksheets.FirstOrDefault(sheet => string.Equals(sheet.Name, sheetName, StringComparison.OrdinalIgnoreCase));

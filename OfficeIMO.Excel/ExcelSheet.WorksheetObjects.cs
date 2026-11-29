@@ -6,11 +6,13 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private const int WorksheetMarkup = OfficeXmlNamespaces.SpreadsheetML;
 
-        internal T ReadWorksheetObject<T>(Func<OfficeXmlNode, T> read) =>
-            _excelDocument.ExecuteReadWithoutMaterializing(() => {
-                if (DeferredEntry is { } entry && _excelDocument.TryReadWorksheetObject(entry, read, out T result)) return result;
+        internal T ReadWorksheetObject<T>(Func<OfficeXmlNode, T> read, bool includePendingCells = false) {
+            if (includePendingCells) MaterializePendingDirectCellValues();
+            return _excelDocument.ExecuteReadWithoutMaterializing(() => {
+                if (DeferredEntry is { } entry && _excelDocument.TryReadWorksheetObject(entry, read, out T result, includePendingCells)) return result;
                 return read(ViewWorksheetRoot);
             });
+        }
 
         private void EditWorksheetObject(Func<OfficeXmlNode, bool> edit, bool save = false,
             Action<OfficeOpcEditablePackage, ExcelDeferredSheet, OfficeXmlNode>? afterOwnedEdit = null,
@@ -43,14 +45,20 @@ namespace OfficeIMO.Excel {
     }
 
     public partial class ExcelDocument {
-        internal bool TryReadWorksheetObject<T>(ExcelDeferredSheet sheet, Func<OfficeXmlNode, T> read, out T result) {
+        internal bool TryReadWorksheetObject<T>(ExcelDeferredSheet sheet, Func<OfficeXmlNode, T> read, out T result, bool includePendingCells) {
             ThrowIfDisposed();
-            if (_deferredPackageBytes is not { } bytes || _deferredWorkbook == null ||
-                _directDataSetSaveCandidate != null || HasPendingDirectCellValues) {
+            if (_deferredWorkbook == null || _directDataSetSaveCandidate != null || HasPendingDirectCellValues) {
                 result = default!;
                 return false;
             }
 
+            if (!includePendingCells) return TryReadOwnedWorksheet(sheet, read, out result);
+
+            byte[]? bytes = WithDeferredOpenGate(() => SnapshotIncludingRecordedCells());
+            if (bytes == null) {
+                result = default!;
+                return false;
+            }
             using var source = new MemoryStream(bytes, writable: false);
             using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: true);
             OfficeXmlTree worksheet = package.GetXml(sheet.PartName);

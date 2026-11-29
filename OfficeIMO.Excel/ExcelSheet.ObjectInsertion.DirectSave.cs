@@ -149,7 +149,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 return true;
-            });
+            }, includePendingCells: true);
         }
 
         private bool IsOnlyVisibleWorksheetWithoutParts() {
