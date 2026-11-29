@@ -8800,6 +8800,7 @@ class PdfPages {
     rectangleLefts;
     rectangleColumns = [];
     externalObjects = new Map();
+    opacityStates = new Map();
     bandFlow;
     bandCellBudget = false;
     tableElement;
@@ -9382,6 +9383,20 @@ class PdfPages {
     }
     async pageBreak() { await this.ensureStarted(); await this.finishPage(); await this.start(false); }
     registerXObject(name, id) { this.externalObjects.set(name, id); }
+    /** One shared constant-opacity graphics state per serialized alpha value. */
+    opacityState(alpha) {
+        const value = pdfNumber(alpha);
+        let name = this.opacityStates.get(value);
+        if (!name) {
+            name = "GA" + (this.opacityStates.size + 1);
+            this.opacityStates.set(value, name);
+        }
+        return name;
+    }
+    graphicsStates() {
+        const entries = [...this.opacityStates].map(([alpha, name]) => "/" + name + " << /ca " + alpha + " /CA " + alpha + " >>");
+        return entries.length ? " /ExtGState << " + entries.join(" ") + " >>" : "";
+    }
     /** Height after the existing fit-to-page graphic policy, used by heading keep constraints. */
     graphicHeight(width, height) {
         const { page, margins } = this.settings;
@@ -9968,7 +9983,7 @@ class PdfWriteSession {
         await pages.finish();
         for (const font of fonts.resources)
             await font.write(objects, options.compression !== false);
-        await objects.object(this.resources, "<< /Font " + fonts.dictionary() + pages.xobjects() + " >>");
+        await objects.object(this.resources, "<< /Font " + fonts.dictionary() + pages.xobjects() + pages.graphicsStates() + " >>");
         await objects.object(this.parent, "<< /Type /Pages /Count " + pages.references.length + " /Kids [" + pages.references.map(id => id + " 0 R").join(" ") + "] >>");
         if (this.structure)
             await this.structure.finish();
@@ -10330,12 +10345,38 @@ class PdfDocumentImages {
     objects;
     settings;
     images = new Map();
+    snapshots = new WeakMap();
     bytes = 0;
+    snapshotBytes = 0;
     constructor(objects, settings) {
         this.objects = objects;
         this.settings = settings;
     }
-    async prepare(image) {
+    /** Copy a drawing's image source synchronously. One source object keeps its first copy for the whole document,
+     * so later placements and image blocks of that object share one PDF image. */
+    snapshot(image) {
+        if (!image || typeof image !== "object")
+            throw new TypeError("PDF images require a byte array.");
+        if (this.images.has(image))
+            return image;
+        const existing = this.snapshots.get(image);
+        if (existing)
+            return existing;
+        const { format, data } = image;
+        if (!(data instanceof Uint8Array))
+            throw new TypeError("PDF images require a byte array.");
+        if (!["png", "jpeg", "rgb", "rgba"].includes(format))
+            throw new NotSupportedError("PDF images support unprofiled PNG/JPEG or decoded RGB/RGBA pixels.");
+        if (this.snapshotBytes + data.length > this.settings.limits.maxImageBytes)
+            throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageBytes exceeded.");
+        this.snapshotBytes += data.length;
+        const copy = format === "rgb" || format === "rgba" ?
+            { format, width: image.width, height: image.height, data: data.slice() } : { format, data: data.slice() };
+        this.snapshots.set(image, copy);
+        return copy;
+    }
+    async prepare(input) {
+        const image = input && typeof input === "object" ? this.snapshots.get(input) ?? input : input;
         const existing = this.images.get(image);
         if (existing)
             return existing;
@@ -10401,7 +10442,7 @@ class PdfDocumentImages {
         return resource;
     }
 }
-/** Inspect bounded JPEG headers; JPEG entropy decoding remains the independent reader's job. */
+/** @internal Inspect bounded JPEG headers; JPEG entropy decoding remains the independent reader's job. */
 function jpegSize(bytes) {
     if (bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[bytes.length - 2] !== 255 || bytes[bytes.length - 1] !== 217)
         throw new TypeError("JPEG images need complete SOI/EOI markers.");
@@ -10447,7 +10488,7 @@ function jpegSize(bytes) {
     }
     throw new TypeError("JPEG image has no complete frame and scan.");
 }
-const _exports = Object.freeze({ PdfDocumentImages: PdfDocumentImages });
+const _exports = Object.freeze({ PdfDocumentImages: PdfDocumentImages, jpegSize: jpegSize });
 return _exports;
 })();
 
@@ -10594,7 +10635,7 @@ async function cooperate(settings) {
     checkAbort(settings.options.signal);
 }
 /** Take ownership of one bounded schema before any cooperative or font work can run caller code. */
-function captureDrawing(drawing, settings, used) {
+function captureDrawing(drawing, settings, used, images) {
     checkAbort(settings.options.signal);
     const root = record(drawing, ["version", "width", "height", "elements", "standardFonts"], "drawing");
     const standardFonts = root.standardFonts;
@@ -10691,6 +10732,14 @@ function captureDrawing(drawing, settings, used) {
         const cos = turn < 0 ? Math.cos(radians) : [1, 0, -1, 0][turn], sin = turn < 0 ? Math.sin(radians) : [0, 1, 0, -1][turn];
         return { kind: "text", text: snapshot, x, y, size, color: foreground, font: slot, anchor: anchor === "middle" ? .5 : anchor === "end" ? 1 : 0, cos, sin };
     }
+    function image(value) {
+        record(value, ["kind", "image", "x", "y", "width", "height", "opacity"], "drawing image");
+        const x = coordinate(value.x), y = coordinate(value.y), opacity = value.opacity ?? 1;
+        const width = positive(value.width, "Drawing image width", 1000000), height = positive(value.height, "Drawing image height", 1000000);
+        if (typeof opacity !== "number" || !(opacity >= 0 && opacity <= 1))
+            throw new RangeError("Drawing image opacity must be from 0 through 1.");
+        return { kind: "image", image: images.snapshot(value.image), x, y, width, height, opacity };
+    }
     function children(input, depth) {
         if (!Array.isArray(input))
             throw new TypeError("Drawing elements must be an array.");
@@ -10713,6 +10762,8 @@ function captureDrawing(drawing, settings, used) {
                 output.push(path(value));
             else if (kind === "text")
                 output.push(text(value));
+            else if (kind === "image")
+                output.push(image(value));
             else if (kind === "group") {
                 record(value, ["kind", "clip", "elements"], "drawing group");
                 const clipValue = value.clip, clip = clipValue === undefined ? undefined : clipRectangle(clipValue);
@@ -10732,9 +10783,9 @@ function captureDrawing(drawing, settings, used) {
     return { width, height, plan, commands: commands - used.commands, elements: elements - used.elements, standardFonts: standardFonts === true };
 }
 /** Preflight and paint owned records. The existing font owner retains glyph maps and subsets. */
-async function prepareDrawing(drawing, settings, fonts, used) {
+async function prepareDrawing(drawing, settings, fonts, used, resources) {
     // A drawing's bounded capture is synchronous; yielding here would leave later caller records borrowed.
-    const captured = captureDrawing(drawing, settings, used), drawingFonts = new Map();
+    const { images } = resources, captured = captureDrawing(drawing, settings, used, images), drawingFonts = new Map();
     function fontFor(slot) {
         const existing = drawingFonts.get(slot);
         if (existing)
@@ -10747,11 +10798,17 @@ async function prepareDrawing(drawing, settings, fonts, used) {
     }
     // The work budget belongs to the drawing, including short runs in separate sibling groups.
     let preflightCharacters = 0, preflightElements = 0;
+    const imageNames = new Map();
     async function preflight(nodes) {
         for (let i = 0; i < nodes.length; i++) {
             const node = nodes[i];
             if (node.kind === "group")
                 await preflight(node.children);
+            else if (node.kind === "image" && !imageNames.has(node.image)) {
+                const resource = await images.prepare(node.image);
+                resources.registerImage(resource.name, resource.id);
+                imageNames.set(node.image, resource.name);
+            }
             else if (node.kind === "text") {
                 const font = fontFor(node.font);
                 for (const character of node.text) {
@@ -10793,6 +10850,12 @@ async function prepareDrawing(drawing, settings, fonts, used) {
                         await cooperate(settings);
                 }
                 add(node.paint);
+            }
+            else if (node.kind === "image") {
+                // Image space is a unit square with a bottom-left origin; the drawing's y axis points down.
+                if (node.opacity < 1)
+                    add("/" + resources.opacity(node.opacity) + " gs\n");
+                add([node.width, 0, 0, -node.height, node.x, node.y + node.height].map(n).join(" ") + " cm /" + imageNames.get(node.image) + " Do\n");
             }
             else {
                 const font = fontFor(node.font);
@@ -11527,7 +11590,9 @@ async function writePdfDocumentTo(blocks, destination, configuration = {}) {
                         const inputDrawing = block.drawing, capturedCaption = snapshotCaption(block.caption), alternative = graphicAlternative(block, pages.settings), alignment = graphicAlignment(block.alignment);
                         if (capturedCaption && alternative === undefined)
                             throw new TypeError("A captioned PDF graphic requires alternativeText and cannot be decorative.");
-                        const drawing = await prepareDrawing(inputDrawing, pages.settings, fonts, { commands, elements: drawingElements }), caption = await prepareCaption(capturedCaption);
+                        const drawing = await prepareDrawing(inputDrawing, pages.settings, fonts, { commands, elements: drawingElements }, {
+                            images, registerImage: (name, id) => pages.registerXObject(name, id), opacity: alpha => pages.opacityState(alpha)
+                        }), caption = await prepareCaption(capturedCaption);
                         commands += drawing.commands;
                         drawingElements += drawing.elements;
                         await flushParagraphs((caption?.height ?? 0) + pages.graphicHeight(drawing.width, drawing.height));

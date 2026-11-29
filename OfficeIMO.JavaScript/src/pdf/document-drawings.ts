@@ -1,17 +1,27 @@
 import { NotSupportedError, OfficeIMOError } from "../core/errors.js";
 import { checkAbort, pause, taskYieldDue } from "../core/iteration.js";
-import type { PdfDrawing, PdfDrawingElement, PdfDrawingPath, PdfDrawingText, PdfDrawingClip, PdfDrawingFont } from "./drawing-types.js";
+import type { PdfDrawing, PdfDrawingElement, PdfDrawingPath, PdfDrawingText, PdfDrawingClip, PdfDrawingFont, PdfDrawingImage } from "./drawing-types.js";
+import type { PdfDocumentImages } from "./document-images.js";
 import type { PdfFontResource, PdfFontResources } from "./font-resources.js";
 import { color, pdfDrawingMaxDepth, positive } from "./settings.js";
 import type { PdfSettings } from "./settings.js";
 import { pdfNumber as n } from "./objects.js";
-import type { PdfPathCommand } from "./document-types.js";
+import type { PdfImageBlock, PdfPathCommand } from "./document-types.js";
 
 type PathPlan = { readonly kind: "path"; readonly commands: readonly PdfPathCommand[]; readonly style: string; readonly paint: string };
 type TextPlan = { readonly kind: "text"; readonly text: string; readonly x: number; readonly y: number; readonly size: number; readonly color: string; readonly font: PdfDrawingFont;
   readonly anchor: number; readonly cos: number; readonly sin: number };
+type ImagePlan = { readonly kind: "image"; readonly image: PdfImageBlock["image"]; readonly x: number; readonly y: number; readonly width: number; readonly height: number;
+  readonly opacity: number };
+/** @internal Document-wide resources a drawing's images register with. */
+export interface PdfDrawingResources {
+  readonly images: PdfDocumentImages;
+  registerImage(name: string, id: number): void;
+  /** The shared graphics state name for a constant fill and stroke opacity. */
+  opacity(alpha: number): string;
+}
 type GroupPlan = { readonly kind: "group"; readonly clip?: PdfDrawingClip; readonly children: readonly Plan[] };
-type Plan = PathPlan | TextPlan | GroupPlan;
+type Plan = PathPlan | TextPlan | ImagePlan | GroupPlan;
 export interface PdfDrawingUsage { readonly commands: number; readonly elements: number; }
 export interface PreparedPdfDrawing extends PdfDrawingUsage { readonly width: number; readonly height: number; readonly content: string; }
 interface CapturedDrawing extends PdfDrawingUsage { readonly width: number; readonly height: number; readonly plan: readonly Plan[]; readonly standardFonts: boolean; }
@@ -59,7 +69,7 @@ async function cooperate(settings: PdfSettings): Promise<void> {
 }
 
 /** Take ownership of one bounded schema before any cooperative or font work can run caller code. */
-function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDrawingUsage): CapturedDrawing {
+function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDrawingUsage, images: PdfDocumentImages): CapturedDrawing {
   checkAbort(settings.options.signal);
   const root = record(drawing, ["version", "width", "height", "elements", "standardFonts"], "drawing");
   const standardFonts = root.standardFonts;
@@ -128,6 +138,13 @@ function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDra
     const cos = turn < 0 ? Math.cos(radians) : [1, 0, -1, 0][turn]!, sin = turn < 0 ? Math.sin(radians) : [0, 1, 0, -1][turn]!;
     return { kind: "text", text: snapshot, x, y, size, color: foreground, font: slot, anchor: anchor === "middle" ? .5 : anchor === "end" ? 1 : 0, cos, sin };
   }
+  function image(value: PdfDrawingImage): ImagePlan {
+    record(value, ["kind", "image", "x", "y", "width", "height", "opacity"], "drawing image");
+    const x = coordinate(value.x), y = coordinate(value.y), opacity = value.opacity ?? 1;
+    const width = positive(value.width, "Drawing image width", 1000000), height = positive(value.height, "Drawing image height", 1000000);
+    if (typeof opacity !== "number" || !(opacity >= 0 && opacity <= 1)) throw new RangeError("Drawing image opacity must be from 0 through 1.");
+    return { kind: "image", image: images.snapshot(value.image), x, y, width, height, opacity };
+  }
   function children(input: readonly PdfDrawingElement[], depth: number): readonly Plan[] {
     if (!Array.isArray(input)) throw new TypeError("Drawing elements must be an array.");
     if (depth > pdfDrawingMaxDepth && input.length) throw new RangeError("Drawing groups support at most " + pdfDrawingMaxDepth + " element levels.");
@@ -142,6 +159,7 @@ function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDra
       const kind = value.kind;
       if (kind === "path") output.push(path(value));
       else if (kind === "text") output.push(text(value));
+      else if (kind === "image") output.push(image(value));
       else if (kind === "group") {
         record(value, ["kind", "clip", "elements"], "drawing group");
         const clipValue = value.clip, clip = clipValue === undefined ? undefined : clipRectangle(clipValue);
@@ -160,9 +178,9 @@ function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDra
 
 /** Preflight and paint owned records. The existing font owner retains glyph maps and subsets. */
 export async function prepareDrawing(drawing: PdfDrawing, settings: PdfSettings, fonts: PdfFontResources,
-  used: PdfDrawingUsage): Promise<PreparedPdfDrawing> {
+  used: PdfDrawingUsage, resources: PdfDrawingResources): Promise<PreparedPdfDrawing> {
   // A drawing's bounded capture is synchronous; yielding here would leave later caller records borrowed.
-  const captured = captureDrawing(drawing, settings, used), drawingFonts = new Map<PdfDrawingFont, PdfFontResource>();
+  const { images } = resources, captured = captureDrawing(drawing, settings, used, images), drawingFonts = new Map<PdfDrawingFont, PdfFontResource>();
   function fontFor(slot: PdfDrawingFont): PdfFontResource {
     const existing = drawingFonts.get(slot);
     if (existing) return existing;
@@ -173,10 +191,15 @@ export async function prepareDrawing(drawing: PdfDrawing, settings: PdfSettings,
   }
   // The work budget belongs to the drawing, including short runs in separate sibling groups.
   let preflightCharacters = 0, preflightElements = 0;
+  const imageNames = new Map<PdfImageBlock["image"], string>();
   async function preflight(nodes: readonly Plan[]): Promise<void> {
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i]!;
       if (node.kind === "group") await preflight(node.children);
+      else if (node.kind === "image" && !imageNames.has(node.image)) {
+        const resource = await images.prepare(node.image);
+        resources.registerImage(resource.name, resource.id); imageNames.set(node.image, resource.name);
+      }
       else if (node.kind === "text") {
         const font = fontFor(node.font);
         for (const character of node.text) {
@@ -210,6 +233,10 @@ export async function prepareDrawing(drawing: PdfDrawing, settings: PdfSettings,
           if ((++paintedCommands & 1023) === 0) await cooperate(settings);
         }
         add(node.paint);
+      } else if (node.kind === "image") {
+        // Image space is a unit square with a bottom-left origin; the drawing's y axis points down.
+        if (node.opacity < 1) add("/" + resources.opacity(node.opacity) + " gs\n");
+        add([node.width, 0, 0, -node.height, node.x, node.y + node.height].map(n).join(" ") + " cm /" + imageNames.get(node.image)! + " Do\n");
       } else {
         const font = fontFor(node.font);
         let shift = 0;

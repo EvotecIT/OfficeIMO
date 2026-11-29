@@ -8689,7 +8689,7 @@ _modules.set("8fc594bfca7312071f0f128ad25fb929d023d176323e66e389cddd27032a4d15",
 return _exports;
 })();
 
-const _m73 = _modules.get("7439a298780841ffbf220c74d90081112f18a0761b83e3555deb87ed26b2efcb") ?? (() => {
+const _m73 = _modules.get("c16c0303d9d4be12ab9e0bab7cfdac73b252ed233c9689e3e0141cc8115aa941") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
@@ -8750,6 +8750,7 @@ class PdfPages {
     rectangleLefts;
     rectangleColumns = [];
     externalObjects = new Map();
+    opacityStates = new Map();
     bandFlow;
     bandCellBudget = false;
     tableElement;
@@ -9332,6 +9333,20 @@ class PdfPages {
     }
     async pageBreak() { await this.ensureStarted(); await this.finishPage(); await this.start(false); }
     registerXObject(name, id) { this.externalObjects.set(name, id); }
+    /** One shared constant-opacity graphics state per serialized alpha value. */
+    opacityState(alpha) {
+        const value = pdfNumber(alpha);
+        let name = this.opacityStates.get(value);
+        if (!name) {
+            name = "GA" + (this.opacityStates.size + 1);
+            this.opacityStates.set(value, name);
+        }
+        return name;
+    }
+    graphicsStates() {
+        const entries = [...this.opacityStates].map(([alpha, name]) => "/" + name + " << /ca " + alpha + " /CA " + alpha + " >>");
+        return entries.length ? " /ExtGState << " + entries.join(" ") + " >>" : "";
+    }
     /** Height after the existing fit-to-page graphic policy, used by heading keep constraints. */
     graphicHeight(width, height) {
         const { page, margins } = this.settings;
@@ -9427,7 +9442,7 @@ class PdfPages {
     }
 }
 const _exports = Object.freeze({ PdfPages: PdfPages });
-_modules.set("7439a298780841ffbf220c74d90081112f18a0761b83e3555deb87ed26b2efcb", _exports);
+_modules.set("c16c0303d9d4be12ab9e0bab7cfdac73b252ed233c9689e3e0141cc8115aa941", _exports);
 return _exports;
 })();
 
@@ -9870,7 +9885,7 @@ _modules.set("52c78ca6833cee7e5a96b657e2c00172d550176daf2c95e742692f8416977bea",
 return _exports;
 })();
 
-const _m58 = _modules.get("d43fa88d898fefd29a77192e3c4df7a5c161c909fb63859c19f829a7c4f32f6b") ?? (() => {
+const _m58 = _modules.get("3de6cb5a744388b84e9e2295a2e580e70ab993d44bbb4c94da5f98daba11c350") ?? (() => {
 const { PdfObjects, unicodeHex } = _m59;
 
 const { PdfFontResources } = _m61;
@@ -9922,7 +9937,7 @@ class PdfWriteSession {
         await pages.finish();
         for (const font of fonts.resources)
             await font.write(objects, options.compression !== false);
-        await objects.object(this.resources, "<< /Font " + fonts.dictionary() + pages.xobjects() + " >>");
+        await objects.object(this.resources, "<< /Font " + fonts.dictionary() + pages.xobjects() + pages.graphicsStates() + " >>");
         await objects.object(this.parent, "<< /Type /Pages /Count " + pages.references.length + " /Kids [" + pages.references.map(id => id + " 0 R").join(" ") + "] >>");
         if (this.structure)
             await this.structure.finish();
@@ -9934,11 +9949,11 @@ class PdfWriteSession {
     }
 }
 const _exports = Object.freeze({ PdfWriteSession: PdfWriteSession });
-_modules.set("d43fa88d898fefd29a77192e3c4df7a5c161c909fb63859c19f829a7c4f32f6b", _exports);
+_modules.set("3de6cb5a744388b84e9e2295a2e580e70ab993d44bbb4c94da5f98daba11c350", _exports);
 return _exports;
 })();
 
-const _m57 = _modules.get("8c1b7ccb2cb32adc7335d972e21d374884205227c38488577bac1369b0e33127") ?? (() => {
+const _m57 = _modules.get("01ffda1779a340d72e953fd6e02429f341c89fcab28eb0fce4dc8beb65a5fd43") ?? (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { beginTask, checkAbort, consumeRows, pause, taskYieldDue } = _m4;
@@ -10003,7 +10018,7 @@ async function writePdfTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writePdf: writePdf, writePdfTo: writePdfTo });
-_modules.set("8c1b7ccb2cb32adc7335d972e21d374884205227c38488577bac1369b0e33127", _exports);
+_modules.set("01ffda1779a340d72e953fd6e02429f341c89fcab28eb0fce4dc8beb65a5fd43", _exports);
 return _exports;
 })();
 
@@ -10275,7 +10290,7 @@ _modules.set("749d1ec5422c0087787f525ef42e3b8d3a94d2b70eb5e42d2e3723a870777ad6",
 return _exports;
 })();
 
-const _m84 = _modules.get("7dca2d9ca5c43893abdaf86df5b1bcb1f3de3d5d33532d082fdfe04711999d21") ?? (() => {
+const _m84 = _modules.get("7c595b0945bc746cdbefc2bb59cbea023e9993827bd007f7868de94720692b4f") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
@@ -10287,12 +10302,38 @@ class PdfDocumentImages {
     objects;
     settings;
     images = new Map();
+    snapshots = new WeakMap();
     bytes = 0;
+    snapshotBytes = 0;
     constructor(objects, settings) {
         this.objects = objects;
         this.settings = settings;
     }
-    async prepare(image) {
+    /** Copy a drawing's image source synchronously. One source object keeps its first copy for the whole document,
+     * so later placements and image blocks of that object share one PDF image. */
+    snapshot(image) {
+        if (!image || typeof image !== "object")
+            throw new TypeError("PDF images require a byte array.");
+        if (this.images.has(image))
+            return image;
+        const existing = this.snapshots.get(image);
+        if (existing)
+            return existing;
+        const { format, data } = image;
+        if (!(data instanceof Uint8Array))
+            throw new TypeError("PDF images require a byte array.");
+        if (!["png", "jpeg", "rgb", "rgba"].includes(format))
+            throw new NotSupportedError("PDF images support unprofiled PNG/JPEG or decoded RGB/RGBA pixels.");
+        if (this.snapshotBytes + data.length > this.settings.limits.maxImageBytes)
+            throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageBytes exceeded.");
+        this.snapshotBytes += data.length;
+        const copy = format === "rgb" || format === "rgba" ?
+            { format, width: image.width, height: image.height, data: data.slice() } : { format, data: data.slice() };
+        this.snapshots.set(image, copy);
+        return copy;
+    }
+    async prepare(input) {
+        const image = input && typeof input === "object" ? this.snapshots.get(input) ?? input : input;
         const existing = this.images.get(image);
         if (existing)
             return existing;
@@ -10358,7 +10399,7 @@ class PdfDocumentImages {
         return resource;
     }
 }
-/** Inspect bounded JPEG headers; JPEG entropy decoding remains the independent reader's job. */
+/** @internal Inspect bounded JPEG headers; JPEG entropy decoding remains the independent reader's job. */
 function jpegSize(bytes) {
     if (bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[bytes.length - 2] !== 255 || bytes[bytes.length - 1] !== 217)
         throw new TypeError("JPEG images need complete SOI/EOI markers.");
@@ -10404,8 +10445,8 @@ function jpegSize(bytes) {
     }
     throw new TypeError("JPEG image has no complete frame and scan.");
 }
-const _exports = Object.freeze({ PdfDocumentImages: PdfDocumentImages });
-_modules.set("7dca2d9ca5c43893abdaf86df5b1bcb1f3de3d5d33532d082fdfe04711999d21", _exports);
+const _exports = Object.freeze({ PdfDocumentImages: PdfDocumentImages, jpegSize: jpegSize });
+_modules.set("7c595b0945bc746cdbefc2bb59cbea023e9993827bd007f7868de94720692b4f", _exports);
 return _exports;
 })();
 
@@ -10496,7 +10537,7 @@ _modules.set("9ba2dfd6f5c8ef9b1a51427ddee0d0971b139afdd49a175bf6525812ca7d87c8",
 return _exports;
 })();
 
-const _m87 = _modules.get("0798e4ec037332f9eb504beb24897c2d68c5860fe46bd17559c5e2ee61965567") ?? (() => {
+const _m87 = _modules.get("e50f638bf8afc9c82cb6af0cc72baf7950f2282379ad3be05b1ff4d7f83f5b5a") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
@@ -10553,7 +10594,7 @@ async function cooperate(settings) {
     checkAbort(settings.options.signal);
 }
 /** Take ownership of one bounded schema before any cooperative or font work can run caller code. */
-function captureDrawing(drawing, settings, used) {
+function captureDrawing(drawing, settings, used, images) {
     checkAbort(settings.options.signal);
     const root = record(drawing, ["version", "width", "height", "elements", "standardFonts"], "drawing");
     const standardFonts = root.standardFonts;
@@ -10650,6 +10691,14 @@ function captureDrawing(drawing, settings, used) {
         const cos = turn < 0 ? Math.cos(radians) : [1, 0, -1, 0][turn], sin = turn < 0 ? Math.sin(radians) : [0, 1, 0, -1][turn];
         return { kind: "text", text: snapshot, x, y, size, color: foreground, font: slot, anchor: anchor === "middle" ? .5 : anchor === "end" ? 1 : 0, cos, sin };
     }
+    function image(value) {
+        record(value, ["kind", "image", "x", "y", "width", "height", "opacity"], "drawing image");
+        const x = coordinate(value.x), y = coordinate(value.y), opacity = value.opacity ?? 1;
+        const width = positive(value.width, "Drawing image width", 1000000), height = positive(value.height, "Drawing image height", 1000000);
+        if (typeof opacity !== "number" || !(opacity >= 0 && opacity <= 1))
+            throw new RangeError("Drawing image opacity must be from 0 through 1.");
+        return { kind: "image", image: images.snapshot(value.image), x, y, width, height, opacity };
+    }
     function children(input, depth) {
         if (!Array.isArray(input))
             throw new TypeError("Drawing elements must be an array.");
@@ -10672,6 +10721,8 @@ function captureDrawing(drawing, settings, used) {
                 output.push(path(value));
             else if (kind === "text")
                 output.push(text(value));
+            else if (kind === "image")
+                output.push(image(value));
             else if (kind === "group") {
                 record(value, ["kind", "clip", "elements"], "drawing group");
                 const clipValue = value.clip, clip = clipValue === undefined ? undefined : clipRectangle(clipValue);
@@ -10691,9 +10742,9 @@ function captureDrawing(drawing, settings, used) {
     return { width, height, plan, commands: commands - used.commands, elements: elements - used.elements, standardFonts: standardFonts === true };
 }
 /** Preflight and paint owned records. The existing font owner retains glyph maps and subsets. */
-async function prepareDrawing(drawing, settings, fonts, used) {
+async function prepareDrawing(drawing, settings, fonts, used, resources) {
     // A drawing's bounded capture is synchronous; yielding here would leave later caller records borrowed.
-    const captured = captureDrawing(drawing, settings, used), drawingFonts = new Map();
+    const { images } = resources, captured = captureDrawing(drawing, settings, used, images), drawingFonts = new Map();
     function fontFor(slot) {
         const existing = drawingFonts.get(slot);
         if (existing)
@@ -10706,11 +10757,17 @@ async function prepareDrawing(drawing, settings, fonts, used) {
     }
     // The work budget belongs to the drawing, including short runs in separate sibling groups.
     let preflightCharacters = 0, preflightElements = 0;
+    const imageNames = new Map();
     async function preflight(nodes) {
         for (let i = 0; i < nodes.length; i++) {
             const node = nodes[i];
             if (node.kind === "group")
                 await preflight(node.children);
+            else if (node.kind === "image" && !imageNames.has(node.image)) {
+                const resource = await images.prepare(node.image);
+                resources.registerImage(resource.name, resource.id);
+                imageNames.set(node.image, resource.name);
+            }
             else if (node.kind === "text") {
                 const font = fontFor(node.font);
                 for (const character of node.text) {
@@ -10753,6 +10810,12 @@ async function prepareDrawing(drawing, settings, fonts, used) {
                 }
                 add(node.paint);
             }
+            else if (node.kind === "image") {
+                // Image space is a unit square with a bottom-left origin; the drawing's y axis points down.
+                if (node.opacity < 1)
+                    add("/" + resources.opacity(node.opacity) + " gs\n");
+                add([node.width, 0, 0, -node.height, node.x, node.y + node.height].map(n).join(" ") + " cm /" + imageNames.get(node.image) + " Do\n");
+            }
             else {
                 const font = fontFor(node.font);
                 let shift = 0;
@@ -10787,7 +10850,7 @@ async function prepareDrawing(drawing, settings, fonts, used) {
     return { width: captured.width, height: captured.height, content: fragments.join(""), commands: captured.commands, elements: captured.elements };
 }
 const _exports = Object.freeze({ checkDrawingBlock: checkDrawingBlock, prepareDrawing: prepareDrawing });
-_modules.set("0798e4ec037332f9eb504beb24897c2d68c5860fe46bd17559c5e2ee61965567", _exports);
+_modules.set("e50f638bf8afc9c82cb6af0cc72baf7950f2282379ad3be05b1ff4d7f83f5b5a", _exports);
 return _exports;
 })();
 
@@ -11241,7 +11304,7 @@ _modules.set("a3ebee86ff33369e9ebc8b994d71bad32497a55433a313c426676277cb660d2f",
 return _exports;
 })();
 
-const _m83 = _modules.get("c2ef671ea108f98ba0e85cd1f75ddef0a1a1e24135fa22d77408d708bd986956") ?? (() => {
+const _m83 = _modules.get("41fd474a3594579c5cbc743bdb1f5730e3d4fabec6d2dc55318ac64672c7a1b8") ?? (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { OfficeIMOError } = _m2;
@@ -11491,7 +11554,9 @@ async function writePdfDocumentTo(blocks, destination, configuration = {}) {
                         const inputDrawing = block.drawing, capturedCaption = snapshotCaption(block.caption), alternative = graphicAlternative(block, pages.settings), alignment = graphicAlignment(block.alignment);
                         if (capturedCaption && alternative === undefined)
                             throw new TypeError("A captioned PDF graphic requires alternativeText and cannot be decorative.");
-                        const drawing = await prepareDrawing(inputDrawing, pages.settings, fonts, { commands, elements: drawingElements }), caption = await prepareCaption(capturedCaption);
+                        const drawing = await prepareDrawing(inputDrawing, pages.settings, fonts, { commands, elements: drawingElements }, {
+                            images, registerImage: (name, id) => pages.registerXObject(name, id), opacity: alpha => pages.opacityState(alpha)
+                        }), caption = await prepareCaption(capturedCaption);
                         commands += drawing.commands;
                         drawingElements += drawing.elements;
                         await flushParagraphs((caption?.height ?? 0) + pages.graphicHeight(drawing.width, drawing.height));
@@ -11531,11 +11596,11 @@ function captureTableOptions(options) {
     return { ...captured, ...(captured.wideTable === undefined ? {} : { wideTable: captureWideTable(captured.wideTable) }) };
 }
 const _exports = Object.freeze({ pdfTable: pdfTable, writePdfDocument: writePdfDocument, writePdfDocumentTo: writePdfDocumentTo });
-_modules.set("c2ef671ea108f98ba0e85cd1f75ddef0a1a1e24135fa22d77408d708bd986956", _exports);
+_modules.set("41fd474a3594579c5cbc743bdb1f5730e3d4fabec6d2dc55318ac64672c7a1b8", _exports);
 return _exports;
 })();
 
-const _m82 = _modules.get("250809c190e7faf73cab08ecbd3fb44ad0ce5a71bdca1aa80e8d5afeaedf250e") ?? (() => {
+const _m82 = _modules.get("4d2dd61358e31eba7b083acc18802c86e5b555864f2eca1595cfda70ab2491b5") ?? (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { BlobByteSink } = _m3;
@@ -11581,7 +11646,7 @@ async function writeGroupedPdfTo(report, destination, configuration) {
     return writePdfDocumentTo([pdfGroupedTable(report, tableOptions)], destination, documentOptions);
 }
 const _exports = Object.freeze({ pdfGroupedTable: _m91.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo });
-_modules.set("250809c190e7faf73cab08ecbd3fb44ad0ce5a71bdca1aa80e8d5afeaedf250e", _exports);
+_modules.set("4d2dd61358e31eba7b083acc18802c86e5b555864f2eca1595cfda70ab2491b5", _exports);
 return _exports;
 })();
 
@@ -11625,10 +11690,10 @@ _modules.set("3d777096288d1be55a05a80bc015d4674212e587703f25a7e7cf99a8065feb86",
 return _exports;
 })();
 
-const _m56 = _modules.get("99c8ea53878f2a8f23142b00aae6a5b13526594accde604251a9efdf2ecfd363") ?? (() => {
+const _m56 = _modules.get("90f69c26b7ae22c1c14f2e59ed7fbd7c8da3af157f73c2c2b23a02bc3294812e") ?? (() => {
 
 const _exports = Object.freeze({ writePdf: _m57.writePdf, writePdfTo: _m57.writePdfTo, writeGroupedPdf: _m82.writeGroupedPdf, writeGroupedPdfTo: _m82.writeGroupedPdfTo, pdfGroupedTable: _m82.pdfGroupedTable, createGroupedReport: _m8.createGroupedReport, writePdfDocument: _m83.writePdfDocument, writePdfDocumentTo: _m83.writePdfDocumentTo, pdfTable: _m83.pdfTable, PdfFont: _m62.PdfFont, preflightPdfText: _m92.preflightPdfText, ExportCell: _m5.ExportCell, saveBlob: _m1.saveBlob });
-_modules.set("99c8ea53878f2a8f23142b00aae6a5b13526594accde604251a9efdf2ecfd363", _exports);
+_modules.set("90f69c26b7ae22c1c14f2e59ed7fbd7c8da3af157f73c2c2b23a02bc3294812e", _exports);
 return _exports;
 })();
 
@@ -11742,7 +11807,72 @@ _modules.set("ac8402d3d046ec8f54d00b5207b5342ec15c8d02aca85e597479db0f27d7cd6d",
 return _exports;
 })();
 
-const _m95 = _modules.get("5dab75a1e2b113e5358c4e759fad101ac6fe31a376053e16a415e66ff02f7ff7") ?? (() => {
+const _m95 = _modules.get("9067ab4e1492eb2702cb1f47cfd9badeef335b10bce033683f56472d8512b6d6") ?? (() => {
+const { jpegSize } = _m84;
+
+const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const values = new Int16Array(128).fill(-1);
+for (let i = 0; i < alphabet.length; i++)
+    values[alphabet.charCodeAt(i)] = i;
+/** Strict base64 with optional padding and ignorable whitespace; undefined for anything else. */
+function base64(text) {
+    const compact = text.replace(/[\t\n\f\r ]+/g, "").replace(/={1,2}$/, "");
+    if (compact.length % 4 === 1)
+        return undefined;
+    const output = new Uint8Array(Math.floor(compact.length * 3 / 4));
+    let bits = 0, buffer = 0, offset = 0;
+    for (let i = 0; i < compact.length; i++) {
+        const code = compact.charCodeAt(i), value = code < 128 ? values[code] : -1;
+        if (value < 0)
+            return undefined;
+        buffer = (buffer << 6 | value) & 0xffffff;
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            output[offset++] = buffer >> bits & 255;
+        }
+    }
+    return output;
+}
+/** The writer accepts 8-bit RGB/RGBA, noninterlaced PNGs; other headers are skipped before any write starts. */
+function pngSize(bytes) {
+    const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+    if (bytes.length < 33 || signature.some((value, index) => bytes[index] !== value))
+        return undefined;
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (view.getUint32(8) !== 13 || String.fromCharCode(...bytes.subarray(12, 16)) !== "IHDR")
+        return undefined;
+    if (bytes[24] !== 8 || ![2, 6].includes(bytes[25]) || bytes[26] !== 0 || bytes[27] !== 0 || bytes[28] !== 0)
+        return undefined;
+    const width = view.getUint32(16), height = view.getUint32(20);
+    return width && height ? { width, height } : undefined;
+}
+/** Decode a base64 PNG or JPEG `data:` URL. External references and other image types return undefined. */
+function svgDataImage(href) {
+    const match = /^\s*data:image\/(png|jpeg|jpg)(?:;[^,;]*=[^,;]*)*;base64,([\s\S]*)$/i.exec(href);
+    if (!match)
+        return undefined;
+    const data = base64(match[2]);
+    if (!data)
+        return undefined;
+    if (match[1].toLowerCase() === "png") {
+        const size = pngSize(data);
+        return size && { image: { format: "png", data }, ...size };
+    }
+    try {
+        const { width, height } = jpegSize(data);
+        return width && height ? { image: { format: "jpeg", data }, width, height } : undefined;
+    }
+    catch {
+        return undefined;
+    }
+}
+const _exports = Object.freeze({ svgDataImage: svgDataImage });
+_modules.set("9067ab4e1492eb2702cb1f47cfd9badeef335b10bce033683f56472d8512b6d6", _exports);
+return _exports;
+})();
+
+const _m96 = _modules.get("5dab75a1e2b113e5358c4e759fad101ac6fe31a376053e16a415e66ff02f7ff7") ?? (() => {
 const { NotSupportedError } = _m2;
 
 const attributePattern = /([A-Za-z_][\w.:-]*)\s*=\s*("([^"]*)"|'([^']*)')/y;
@@ -11873,7 +12003,7 @@ _modules.set("5dab75a1e2b113e5358c4e759fad101ac6fe31a376053e16a415e66ff02f7ff7",
 return _exports;
 })();
 
-const _m96 = _modules.get("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0") ?? (() => {
+const _m97 = _modules.get("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0") ?? (() => {
 const identity = [1, 0, 0, 1, 0, 0];
 function multiply(m, n) {
     return [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
@@ -12183,7 +12313,7 @@ _modules.set("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0",
 return _exports;
 })();
 
-const _m97 = _modules.get("f2ed937ff699a1d52b7e285a0008b74f6cc95abfd4bdbeb65a6fd71beb3610e5") ?? (() => {
+const _m98 = _modules.get("f2ed937ff699a1d52b7e285a0008b74f6cc95abfd4bdbeb65a6fd71beb3610e5") ?? (() => {
 const named = {
     black: "000000", white: "ffffff", red: "ff0000", green: "008000", blue: "0000ff", yellow: "ffff00", orange: "ffa500", purple: "800080",
     gray: "808080", grey: "808080", silver: "c0c0c0", maroon: "800000", navy: "000080", teal: "008080", olive: "808000", lime: "00ff00",
@@ -12335,13 +12465,27 @@ _modules.set("f2ed937ff699a1d52b7e285a0008b74f6cc95abfd4bdbeb65a6fd71beb3610e5",
 return _exports;
 })();
 
-const _m98 = _modules.get("2c6037214546690b8229cc78b71cf9a1c37a1ab4c9a8170cb298c48024d52ec1") ?? (() => {
+const _m99 = _modules.get("00ffa48e30cad40690b9426569a145894b89ad46e10a0f1f56662103eb8a5ba8") ?? (() => {
 const { standardCode } = _m66;
 
 const replacements = new Map([[0x2212, "-"], [0x2010, "-"], [0x2011, "-"], [0x2012, "-"], [0x2009, " "], [0x200a, " "],
     [0x202f, " "], [0x2007, " "], [0x2002, " "], [0x2003, " "], [0x200b, ""], [0x200e, ""], [0x200f, ""], [0x2060, ""], [0xfeff, ""]]);
+// Latin letters whose stroke or form has no canonical decomposition to a base letter.
+const baseLetters = new Map([[0x141, "L"], [0x142, "l"], [0x110, "D"], [0x111, "d"], [0x126, "H"], [0x127, "h"],
+    [0x131, "i"], [0x13f, "L"], [0x140, "l"], [0x166, "T"], [0x167, "t"], [0x180, "b"], [0x197, "I"], [0x1b5, "Z"], [0x1b6, "z"], [0x1e9e, "SS"]]);
+/** A Latin letter outside WinAnsi without its diacritic, for example `Ł` → `L` and `ą` → `a`. */
+function baseLetter(character) {
+    const base = baseLetters.get(character.codePointAt(0));
+    if (base !== undefined)
+        return base;
+    if (!/\p{Script=Latin}/u.test(character))
+        return undefined;
+    const stripped = character.normalize("NFD").replace(/\p{Mark}+/gu, "");
+    return stripped && stripped !== character && [...stripped].every(part => standardCode(part.codePointAt(0)) !== undefined) ? stripped : undefined;
+}
 /** Keep text within the standard PDF fonts' WinAnsi repertoire: typographic minus and spaces get their ASCII
- * equivalents, invisible marks are dropped and any other character becomes `?`, reported through `substituted`. */
+ * equivalents, invisible marks are dropped, other Latin letters lose their diacritics and any other character becomes
+ * `?`. Every changed letter or `?` is reported through `substituted`. */
 function winAnsiText(text, substituted) {
     let result = "";
     for (const character of text) {
@@ -12357,18 +12501,21 @@ function winAnsiText(text, substituted) {
             continue;
         }
         const replacement = replacements.get(scalar);
-        if (replacement === undefined)
-            substituted();
-        result += replacement ?? "?";
+        if (replacement !== undefined) {
+            result += replacement;
+            continue;
+        }
+        substituted();
+        result += baseLetter(character) ?? "?";
     }
     return result;
 }
 const _exports = Object.freeze({ winAnsiText: winAnsiText });
-_modules.set("2c6037214546690b8229cc78b71cf9a1c37a1ab4c9a8170cb298c48024d52ec1", _exports);
+_modules.set("00ffa48e30cad40690b9426569a145894b89ad46e10a0f1f56662103eb8a5ba8", _exports);
 return _exports;
 })();
 
-const _m94 = _modules.get("3baf6b6e03bf6f801b268a13d06fbc835b97a7712d28c009b71667b34c4ed3fb") ?? (() => {
+const _m94 = _modules.get("f89a6944a412499d564de0f27ac4a24211ab74d8a917a30cac80617a3d07f15c") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
@@ -12377,13 +12524,15 @@ const { pdfNumber } = _m59;
 
 const { capturePdfLimits, pdfDrawingLimits, pdfDrawingMaxDepth } = _m16;
 
-const { parseSvgMarkup } = _m95;
+const { svgDataImage } = _m95;
 
-const { apply, determinant, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } = _m96;
+const { parseSvgMarkup } = _m96;
 
-const { alpha, flatten, length, parseColor, parseStyle } = _m97;
+const { apply, determinant, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } = _m97;
 
-const { winAnsiText } = _m98;
+const { alpha, flatten, length, parseColor, parseStyle } = _m98;
+
+const { winAnsiText } = _m99;
 
 const inherited = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "paint-order",
     "stroke-dasharray", "stroke-dashoffset", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "alignment-baseline",
@@ -12536,7 +12685,8 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         const overflowVisible = overflow === "inherit" ? parent.overflowVisible :
             overflow === undefined || overflow === "revert" ? !nestedViewport : /^(?:visible(?:\s+visible)?|initial|unset)$/.test(overflow);
         const opacity = alpha(values.get("opacity")) ?? 1;
-        if (opacity < 1 && opacity > 0)
+        // Images keep real opacity; vector paint is flattened over white.
+        if (opacity < 1 && opacity > 0 && node.local !== "image")
             diagnose("OPACITY_FLATTENED", node.local);
         const xmlSpace = attribute(node, "xml:space");
         return { context: { ...parent, matrix: multiply(parent.matrix, transform), style, fontSize, opacity: parent.opacity * opacity,
@@ -12951,6 +13101,63 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             diagnose("CLIP_IGNORED", element);
         return shape;
     }
+    // One decoded source per distinct data URL, so repeated artwork shares one PDF image.
+    const decoded = new Map();
+    function placeImage(node, context, target) {
+        const href = (attribute(node, "href") ?? attribute(node, "xlink:href"))?.trim();
+        let source = href === undefined ? null : decoded.get(href);
+        if (href !== undefined && source === undefined) {
+            charge(Math.ceil(href.length / 16));
+            source = svgDataImage(href) ?? null;
+            decoded.set(href, source);
+        }
+        const m = context.matrix;
+        // Embedded images are placed upright; a rotated, skewed or mirrored placement has no rectangle equivalent.
+        if (!source || Math.abs(m[1]) > 1e-9 || Math.abs(m[2]) > 1e-9 || !(m[0] > 0) || !(m[3] > 0)) {
+            diagnose("IMAGE_SKIPPED", "image");
+            return;
+        }
+        const a = (name, reference) => {
+            const value = attribute(node, name);
+            return value === undefined || value === "auto" ? undefined : length(value, context.fontSize, reference);
+        };
+        const x = a("x", context.userWidth) ?? 0, y = a("y", context.userHeight) ?? 0;
+        const declaredWidth = a("width", context.userWidth), declaredHeight = a("height", context.userHeight);
+        const width = declaredWidth ?? (declaredHeight === undefined ? source.width : declaredHeight * source.width / source.height);
+        const height = declaredHeight ?? (declaredWidth === undefined ? source.height : declaredWidth * source.height / source.width);
+        if (!(width > 0 && height > 0))
+            return;
+        let placed = { x, y, width, height }, crop;
+        const aspect = (attribute(node, "preserveAspectRatio") ?? "xMidYMid meet").trim().split(/\s+/);
+        if (aspect[0] !== "none") {
+            const sx = width / source.width, sy = height / source.height, scale = aspect[1] === "slice" ? Math.max(sx, sy) : Math.min(sx, sy);
+            const align = aspect[0] ?? "xMidYMid", fittedWidth = source.width * scale, fittedHeight = source.height * scale;
+            placed = { x: x + (width - fittedWidth) * (align.includes("xMid") ? .5 : align.includes("xMax") ? 1 : 0),
+                y: y + (height - fittedHeight) * (align.includes("YMid") ? .5 : align.includes("YMax") ? 1 : 0), width: fittedWidth, height: fittedHeight };
+            if (aspect[1] === "slice") {
+                crop = rectangularClip(m, x, y, width, height);
+                if (crop === null)
+                    return;
+            }
+        }
+        const [left, top] = apply(m, placed.x, placed.y), [right, bottom] = apply(m, placed.x + placed.width, placed.y + placed.height);
+        const element = { kind: "image", image: source.image, x: left, y: top, width: right - left, height: bottom - top,
+            ...(context.opacity < 1 ? { opacity: context.opacity } : {}) };
+        if (![left, top, element.width, element.height].every(value => Number.isFinite(value) && Math.abs(value) <= 1000000) || !(element.width > 0 && element.height > 0)) {
+            diagnose("IMAGE_SKIPPED", "image");
+            return;
+        }
+        if (crop && context.clipDepth + 1 < pdfDrawingMaxDepth) {
+            const group = [];
+            addElement(group, element);
+            addElement(target, { kind: "group", clip: crop, elements: group });
+        }
+        else {
+            if (crop)
+                diagnose("CLIP_DEPTH_IGNORED", "image");
+            addElement(target, element);
+        }
+    }
     const active = new Set();
     function render(node, parent, target, depth, useSize) {
         charge();
@@ -12958,10 +13165,6 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             return;
         if (depth > 512)
             throw new NotSupportedError("Chart SVG nesting is too deep.");
-        if (node.local === "image") {
-            diagnose("IMAGE_SKIPPED", "image");
-            return;
-        }
         if (node.local === "foreignObject") {
             diagnose("FOREIGN_OBJECT_SKIPPED", "foreignObject");
             return;
@@ -13027,6 +13230,10 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         }
         else if (node.local === "text")
             textRuns(node, context, output);
+        else if (node.local === "image") {
+            if (visible)
+                placeImage(node, context, output);
+        }
         else if (node.local === "use") {
             const href = (attribute(node, "href") ?? attribute(node, "xlink:href"))?.replace(/^#/, ""), referenced = href === undefined ? undefined : ids.get(href);
             if (!referenced || active.has(referenced))
@@ -13073,11 +13280,11 @@ function svgToPdfDrawing(svg, options = {}, signal) {
     return { version: 1, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
 }
 const _exports = Object.freeze({ svgToPdfDrawing: svgToPdfDrawing });
-_modules.set("3baf6b6e03bf6f801b268a13d06fbc835b97a7712d28c009b71667b34c4ed3fb", _exports);
+_modules.set("f89a6944a412499d564de0f27ac4a24211ab74d8a917a30cac80617a3d07f15c", _exports);
 return _exports;
 })();
 
-const _m99 = _modules.get("7f95b63decec4e2ba1f42fe3a3a9681568d33fb28d1017e9dd158b93eba26d36") ?? (() => {
+const _m100 = _modules.get("7f95b63decec4e2ba1f42fe3a3a9681568d33fb28d1017e9dd158b93eba26d36") ?? (() => {
 const { ExportCell } = _m5;
 
 const { NumberFormats } = _m32;
@@ -13223,7 +13430,7 @@ _modules.set("7f95b63decec4e2ba1f42fe3a3a9681568d33fb28d1017e9dd158b93eba26d36",
 return _exports;
 })();
 
-const _m0 = _modules.get("0019c8f0712ee3f1286088ea1167dab45432bb48a5a281f30f219fc593bacd98") ?? (() => {
+const _m0 = _modules.get("c7071c077fd956a7a96d3c860cb9c092af24162345ad1500123fd1dc946b8c7f") ?? (() => {
 const { BlobByteSink, checkAbort } = _m1;
 
 const { captureFields } = _m10;
@@ -13240,9 +13447,9 @@ const { prepareChart } = _m93;
 
 const { svgToPdfDrawing } = _m94;
 
-const { chartTable } = _m99;
+const { chartTable } = _m100;
 
-const { winAnsiText } = _m98;
+const { winAnsiText } = _m99;
 
 
 
@@ -13315,7 +13522,7 @@ async function exportChartForgeX(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ PdfFont: _m62.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
-_modules.set("0019c8f0712ee3f1286088ea1167dab45432bb48a5a281f30f219fc593bacd98", _exports);
+_modules.set("c7071c077fd956a7a96d3c860cb9c092af24162345ad1500123fd1dc946b8c7f", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

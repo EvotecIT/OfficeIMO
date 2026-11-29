@@ -9,9 +9,27 @@ interface ImageResource { readonly name: string; readonly id: number; readonly w
 /** Shared document image resources; source objects are captured on first consumption. */
 export class PdfDocumentImages {
   private readonly images = new Map<PdfImageBlock["image"], ImageResource>();
+  private readonly snapshots = new WeakMap<object, PdfImageBlock["image"]>();
   private bytes = 0;
+  private snapshotBytes = 0;
   constructor(private readonly objects: PdfObjects, private readonly settings: PdfSettings) {}
-  async prepare(image: PdfImageBlock["image"]): Promise<ImageResource> {
+  /** Copy a drawing's image source synchronously. One source object keeps its first copy for the whole document,
+   * so later placements and image blocks of that object share one PDF image. */
+  snapshot(image: PdfImageBlock["image"]): PdfImageBlock["image"] {
+    if (!image || typeof image !== "object") throw new TypeError("PDF images require a byte array.");
+    if (this.images.has(image)) return image;
+    const existing = this.snapshots.get(image); if (existing) return existing;
+    const { format, data } = image;
+    if (!(data instanceof Uint8Array)) throw new TypeError("PDF images require a byte array.");
+    if (!["png", "jpeg", "rgb", "rgba"].includes(format)) throw new NotSupportedError("PDF images support unprofiled PNG/JPEG or decoded RGB/RGBA pixels.");
+    if (this.snapshotBytes + data.length > this.settings.limits.maxImageBytes) throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageBytes exceeded.");
+    this.snapshotBytes += data.length;
+    const copy: PdfImageBlock["image"] = format === "rgb" || format === "rgba" ?
+      { format, width: (image as PdfRawImage).width, height: (image as PdfRawImage).height, data: data.slice() } : { format, data: data.slice() };
+    this.snapshots.set(image, copy); return copy;
+  }
+  async prepare(input: PdfImageBlock["image"]): Promise<ImageResource> {
+    const image = input && typeof input === "object" ? this.snapshots.get(input) ?? input : input;
     const existing = this.images.get(image); if (existing) return existing;
     const { limits, options } = this.settings;
     if (!image || typeof image !== "object") throw new TypeError("PDF images require a byte array.");
@@ -57,8 +75,8 @@ export class PdfDocumentImages {
   }
 }
 
-/** Inspect bounded JPEG headers; JPEG entropy decoding remains the independent reader's job. */
-function jpegSize(bytes: Uint8Array): { width: number; height: number; components: number } {
+/** @internal Inspect bounded JPEG headers; JPEG entropy decoding remains the independent reader's job. */
+export function jpegSize(bytes: Uint8Array): { width: number; height: number; components: number } {
   if (bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[bytes.length - 2] !== 255 || bytes[bytes.length - 1] !== 217)
     throw new TypeError("JPEG images need complete SOI/EOI markers.");
   let result: { width: number; height: number; components: number } | undefined;

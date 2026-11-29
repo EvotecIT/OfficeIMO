@@ -3870,7 +3870,7 @@ _modules.set("8fc594bfca7312071f0f128ad25fb929d023d176323e66e389cddd27032a4d15",
 return _exports;
 })();
 
-const _m34 = _modules.get("7439a298780841ffbf220c74d90081112f18a0761b83e3555deb87ed26b2efcb") ?? (() => {
+const _m34 = _modules.get("c16c0303d9d4be12ab9e0bab7cfdac73b252ed233c9689e3e0141cc8115aa941") ?? (() => {
 const { OfficeIMOError } = _m4;
 
 const { checkAbort } = _m3;
@@ -3931,6 +3931,7 @@ class PdfPages {
     rectangleLefts;
     rectangleColumns = [];
     externalObjects = new Map();
+    opacityStates = new Map();
     bandFlow;
     bandCellBudget = false;
     tableElement;
@@ -4513,6 +4514,20 @@ class PdfPages {
     }
     async pageBreak() { await this.ensureStarted(); await this.finishPage(); await this.start(false); }
     registerXObject(name, id) { this.externalObjects.set(name, id); }
+    /** One shared constant-opacity graphics state per serialized alpha value. */
+    opacityState(alpha) {
+        const value = pdfNumber(alpha);
+        let name = this.opacityStates.get(value);
+        if (!name) {
+            name = "GA" + (this.opacityStates.size + 1);
+            this.opacityStates.set(value, name);
+        }
+        return name;
+    }
+    graphicsStates() {
+        const entries = [...this.opacityStates].map(([alpha, name]) => "/" + name + " << /ca " + alpha + " /CA " + alpha + " >>");
+        return entries.length ? " /ExtGState << " + entries.join(" ") + " >>" : "";
+    }
     /** Height after the existing fit-to-page graphic policy, used by heading keep constraints. */
     graphicHeight(width, height) {
         const { page, margins } = this.settings;
@@ -4608,7 +4623,7 @@ class PdfPages {
     }
 }
 const _exports = Object.freeze({ PdfPages: PdfPages });
-_modules.set("7439a298780841ffbf220c74d90081112f18a0761b83e3555deb87ed26b2efcb", _exports);
+_modules.set("c16c0303d9d4be12ab9e0bab7cfdac73b252ed233c9689e3e0141cc8115aa941", _exports);
 return _exports;
 })();
 
@@ -5051,7 +5066,7 @@ _modules.set("52c78ca6833cee7e5a96b657e2c00172d550176daf2c95e742692f8416977bea",
 return _exports;
 })();
 
-const _m18 = _modules.get("d43fa88d898fefd29a77192e3c4df7a5c161c909fb63859c19f829a7c4f32f6b") ?? (() => {
+const _m18 = _modules.get("3de6cb5a744388b84e9e2295a2e580e70ab993d44bbb4c94da5f98daba11c350") ?? (() => {
 const { PdfObjects, unicodeHex } = _m19;
 
 const { PdfFontResources } = _m21;
@@ -5103,7 +5118,7 @@ class PdfWriteSession {
         await pages.finish();
         for (const font of fonts.resources)
             await font.write(objects, options.compression !== false);
-        await objects.object(this.resources, "<< /Font " + fonts.dictionary() + pages.xobjects() + " >>");
+        await objects.object(this.resources, "<< /Font " + fonts.dictionary() + pages.xobjects() + pages.graphicsStates() + " >>");
         await objects.object(this.parent, "<< /Type /Pages /Count " + pages.references.length + " /Kids [" + pages.references.map(id => id + " 0 R").join(" ") + "] >>");
         if (this.structure)
             await this.structure.finish();
@@ -5115,11 +5130,11 @@ class PdfWriteSession {
     }
 }
 const _exports = Object.freeze({ PdfWriteSession: PdfWriteSession });
-_modules.set("d43fa88d898fefd29a77192e3c4df7a5c161c909fb63859c19f829a7c4f32f6b", _exports);
+_modules.set("3de6cb5a744388b84e9e2295a2e580e70ab993d44bbb4c94da5f98daba11c350", _exports);
 return _exports;
 })();
 
-const _m1 = _modules.get("8c1b7ccb2cb32adc7335d972e21d374884205227c38488577bac1369b0e33127") ?? (() => {
+const _m1 = _modules.get("01ffda1779a340d72e953fd6e02429f341c89fcab28eb0fce4dc8beb65a5fd43") ?? (() => {
 const { BlobByteSink, withDestination } = _m2;
 
 const { beginTask, checkAbort, consumeRows, pause, taskYieldDue } = _m3;
@@ -5184,7 +5199,7 @@ async function writePdfTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writePdf: writePdf, writePdfTo: writePdfTo });
-_modules.set("8c1b7ccb2cb32adc7335d972e21d374884205227c38488577bac1369b0e33127", _exports);
+_modules.set("01ffda1779a340d72e953fd6e02429f341c89fcab28eb0fce4dc8beb65a5fd43", _exports);
 return _exports;
 })();
 
@@ -5745,7 +5760,7 @@ _modules.set("749d1ec5422c0087787f525ef42e3b8d3a94d2b70eb5e42d2e3723a870777ad6",
 return _exports;
 })();
 
-const _m46 = _modules.get("7dca2d9ca5c43893abdaf86df5b1bcb1f3de3d5d33532d082fdfe04711999d21") ?? (() => {
+const _m46 = _modules.get("7c595b0945bc746cdbefc2bb59cbea023e9993827bd007f7868de94720692b4f") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m4;
 
 const { checkAbort, pause, taskYieldDue } = _m3;
@@ -5757,12 +5772,38 @@ class PdfDocumentImages {
     objects;
     settings;
     images = new Map();
+    snapshots = new WeakMap();
     bytes = 0;
+    snapshotBytes = 0;
     constructor(objects, settings) {
         this.objects = objects;
         this.settings = settings;
     }
-    async prepare(image) {
+    /** Copy a drawing's image source synchronously. One source object keeps its first copy for the whole document,
+     * so later placements and image blocks of that object share one PDF image. */
+    snapshot(image) {
+        if (!image || typeof image !== "object")
+            throw new TypeError("PDF images require a byte array.");
+        if (this.images.has(image))
+            return image;
+        const existing = this.snapshots.get(image);
+        if (existing)
+            return existing;
+        const { format, data } = image;
+        if (!(data instanceof Uint8Array))
+            throw new TypeError("PDF images require a byte array.");
+        if (!["png", "jpeg", "rgb", "rgba"].includes(format))
+            throw new NotSupportedError("PDF images support unprofiled PNG/JPEG or decoded RGB/RGBA pixels.");
+        if (this.snapshotBytes + data.length > this.settings.limits.maxImageBytes)
+            throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageBytes exceeded.");
+        this.snapshotBytes += data.length;
+        const copy = format === "rgb" || format === "rgba" ?
+            { format, width: image.width, height: image.height, data: data.slice() } : { format, data: data.slice() };
+        this.snapshots.set(image, copy);
+        return copy;
+    }
+    async prepare(input) {
+        const image = input && typeof input === "object" ? this.snapshots.get(input) ?? input : input;
         const existing = this.images.get(image);
         if (existing)
             return existing;
@@ -5828,7 +5869,7 @@ class PdfDocumentImages {
         return resource;
     }
 }
-/** Inspect bounded JPEG headers; JPEG entropy decoding remains the independent reader's job. */
+/** @internal Inspect bounded JPEG headers; JPEG entropy decoding remains the independent reader's job. */
 function jpegSize(bytes) {
     if (bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[bytes.length - 2] !== 255 || bytes[bytes.length - 1] !== 217)
         throw new TypeError("JPEG images need complete SOI/EOI markers.");
@@ -5874,8 +5915,8 @@ function jpegSize(bytes) {
     }
     throw new TypeError("JPEG image has no complete frame and scan.");
 }
-const _exports = Object.freeze({ PdfDocumentImages: PdfDocumentImages });
-_modules.set("7dca2d9ca5c43893abdaf86df5b1bcb1f3de3d5d33532d082fdfe04711999d21", _exports);
+const _exports = Object.freeze({ PdfDocumentImages: PdfDocumentImages, jpegSize: jpegSize });
+_modules.set("7c595b0945bc746cdbefc2bb59cbea023e9993827bd007f7868de94720692b4f", _exports);
 return _exports;
 })();
 
@@ -5966,7 +6007,7 @@ _modules.set("9ba2dfd6f5c8ef9b1a51427ddee0d0971b139afdd49a175bf6525812ca7d87c8",
 return _exports;
 })();
 
-const _m50 = _modules.get("0798e4ec037332f9eb504beb24897c2d68c5860fe46bd17559c5e2ee61965567") ?? (() => {
+const _m50 = _modules.get("e50f638bf8afc9c82cb6af0cc72baf7950f2282379ad3be05b1ff4d7f83f5b5a") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m4;
 
 const { checkAbort, pause, taskYieldDue } = _m3;
@@ -6023,7 +6064,7 @@ async function cooperate(settings) {
     checkAbort(settings.options.signal);
 }
 /** Take ownership of one bounded schema before any cooperative or font work can run caller code. */
-function captureDrawing(drawing, settings, used) {
+function captureDrawing(drawing, settings, used, images) {
     checkAbort(settings.options.signal);
     const root = record(drawing, ["version", "width", "height", "elements", "standardFonts"], "drawing");
     const standardFonts = root.standardFonts;
@@ -6120,6 +6161,14 @@ function captureDrawing(drawing, settings, used) {
         const cos = turn < 0 ? Math.cos(radians) : [1, 0, -1, 0][turn], sin = turn < 0 ? Math.sin(radians) : [0, 1, 0, -1][turn];
         return { kind: "text", text: snapshot, x, y, size, color: foreground, font: slot, anchor: anchor === "middle" ? .5 : anchor === "end" ? 1 : 0, cos, sin };
     }
+    function image(value) {
+        record(value, ["kind", "image", "x", "y", "width", "height", "opacity"], "drawing image");
+        const x = coordinate(value.x), y = coordinate(value.y), opacity = value.opacity ?? 1;
+        const width = positive(value.width, "Drawing image width", 1000000), height = positive(value.height, "Drawing image height", 1000000);
+        if (typeof opacity !== "number" || !(opacity >= 0 && opacity <= 1))
+            throw new RangeError("Drawing image opacity must be from 0 through 1.");
+        return { kind: "image", image: images.snapshot(value.image), x, y, width, height, opacity };
+    }
     function children(input, depth) {
         if (!Array.isArray(input))
             throw new TypeError("Drawing elements must be an array.");
@@ -6142,6 +6191,8 @@ function captureDrawing(drawing, settings, used) {
                 output.push(path(value));
             else if (kind === "text")
                 output.push(text(value));
+            else if (kind === "image")
+                output.push(image(value));
             else if (kind === "group") {
                 record(value, ["kind", "clip", "elements"], "drawing group");
                 const clipValue = value.clip, clip = clipValue === undefined ? undefined : clipRectangle(clipValue);
@@ -6161,9 +6212,9 @@ function captureDrawing(drawing, settings, used) {
     return { width, height, plan, commands: commands - used.commands, elements: elements - used.elements, standardFonts: standardFonts === true };
 }
 /** Preflight and paint owned records. The existing font owner retains glyph maps and subsets. */
-async function prepareDrawing(drawing, settings, fonts, used) {
+async function prepareDrawing(drawing, settings, fonts, used, resources) {
     // A drawing's bounded capture is synchronous; yielding here would leave later caller records borrowed.
-    const captured = captureDrawing(drawing, settings, used), drawingFonts = new Map();
+    const { images } = resources, captured = captureDrawing(drawing, settings, used, images), drawingFonts = new Map();
     function fontFor(slot) {
         const existing = drawingFonts.get(slot);
         if (existing)
@@ -6176,11 +6227,17 @@ async function prepareDrawing(drawing, settings, fonts, used) {
     }
     // The work budget belongs to the drawing, including short runs in separate sibling groups.
     let preflightCharacters = 0, preflightElements = 0;
+    const imageNames = new Map();
     async function preflight(nodes) {
         for (let i = 0; i < nodes.length; i++) {
             const node = nodes[i];
             if (node.kind === "group")
                 await preflight(node.children);
+            else if (node.kind === "image" && !imageNames.has(node.image)) {
+                const resource = await images.prepare(node.image);
+                resources.registerImage(resource.name, resource.id);
+                imageNames.set(node.image, resource.name);
+            }
             else if (node.kind === "text") {
                 const font = fontFor(node.font);
                 for (const character of node.text) {
@@ -6223,6 +6280,12 @@ async function prepareDrawing(drawing, settings, fonts, used) {
                 }
                 add(node.paint);
             }
+            else if (node.kind === "image") {
+                // Image space is a unit square with a bottom-left origin; the drawing's y axis points down.
+                if (node.opacity < 1)
+                    add("/" + resources.opacity(node.opacity) + " gs\n");
+                add([node.width, 0, 0, -node.height, node.x, node.y + node.height].map(n).join(" ") + " cm /" + imageNames.get(node.image) + " Do\n");
+            }
             else {
                 const font = fontFor(node.font);
                 let shift = 0;
@@ -6257,7 +6320,7 @@ async function prepareDrawing(drawing, settings, fonts, used) {
     return { width: captured.width, height: captured.height, content: fragments.join(""), commands: captured.commands, elements: captured.elements };
 }
 const _exports = Object.freeze({ checkDrawingBlock: checkDrawingBlock, prepareDrawing: prepareDrawing });
-_modules.set("0798e4ec037332f9eb504beb24897c2d68c5860fe46bd17559c5e2ee61965567", _exports);
+_modules.set("e50f638bf8afc9c82cb6af0cc72baf7950f2282379ad3be05b1ff4d7f83f5b5a", _exports);
 return _exports;
 })();
 
@@ -6711,7 +6774,7 @@ _modules.set("a3ebee86ff33369e9ebc8b994d71bad32497a55433a313c426676277cb660d2f",
 return _exports;
 })();
 
-const _m45 = _modules.get("c2ef671ea108f98ba0e85cd1f75ddef0a1a1e24135fa22d77408d708bd986956") ?? (() => {
+const _m45 = _modules.get("41fd474a3594579c5cbc743bdb1f5730e3d4fabec6d2dc55318ac64672c7a1b8") ?? (() => {
 const { BlobByteSink, withDestination } = _m2;
 
 const { OfficeIMOError } = _m4;
@@ -6961,7 +7024,9 @@ async function writePdfDocumentTo(blocks, destination, configuration = {}) {
                         const inputDrawing = block.drawing, capturedCaption = snapshotCaption(block.caption), alternative = graphicAlternative(block, pages.settings), alignment = graphicAlignment(block.alignment);
                         if (capturedCaption && alternative === undefined)
                             throw new TypeError("A captioned PDF graphic requires alternativeText and cannot be decorative.");
-                        const drawing = await prepareDrawing(inputDrawing, pages.settings, fonts, { commands, elements: drawingElements }), caption = await prepareCaption(capturedCaption);
+                        const drawing = await prepareDrawing(inputDrawing, pages.settings, fonts, { commands, elements: drawingElements }, {
+                            images, registerImage: (name, id) => pages.registerXObject(name, id), opacity: alpha => pages.opacityState(alpha)
+                        }), caption = await prepareCaption(capturedCaption);
                         commands += drawing.commands;
                         drawingElements += drawing.elements;
                         await flushParagraphs((caption?.height ?? 0) + pages.graphicHeight(drawing.width, drawing.height));
@@ -7001,11 +7066,11 @@ function captureTableOptions(options) {
     return { ...captured, ...(captured.wideTable === undefined ? {} : { wideTable: captureWideTable(captured.wideTable) }) };
 }
 const _exports = Object.freeze({ pdfTable: pdfTable, writePdfDocument: writePdfDocument, writePdfDocumentTo: writePdfDocumentTo });
-_modules.set("c2ef671ea108f98ba0e85cd1f75ddef0a1a1e24135fa22d77408d708bd986956", _exports);
+_modules.set("41fd474a3594579c5cbc743bdb1f5730e3d4fabec6d2dc55318ac64672c7a1b8", _exports);
 return _exports;
 })();
 
-const _m43 = _modules.get("250809c190e7faf73cab08ecbd3fb44ad0ce5a71bdca1aa80e8d5afeaedf250e") ?? (() => {
+const _m43 = _modules.get("4d2dd61358e31eba7b083acc18802c86e5b555864f2eca1595cfda70ab2491b5") ?? (() => {
 const { assertGroupedReportSource } = _m44;
 
 const { BlobByteSink } = _m2;
@@ -7051,7 +7116,7 @@ async function writeGroupedPdfTo(report, destination, configuration) {
     return writePdfDocumentTo([pdfGroupedTable(report, tableOptions)], destination, documentOptions);
 }
 const _exports = Object.freeze({ pdfGroupedTable: _m54.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo });
-_modules.set("250809c190e7faf73cab08ecbd3fb44ad0ce5a71bdca1aa80e8d5afeaedf250e", _exports);
+_modules.set("4d2dd61358e31eba7b083acc18802c86e5b555864f2eca1595cfda70ab2491b5", _exports);
 return _exports;
 })();
 
@@ -7144,10 +7209,10 @@ _modules.set("81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0ef00",
 return _exports;
 })();
 
-const _m0 = _modules.get("99c8ea53878f2a8f23142b00aae6a5b13526594accde604251a9efdf2ecfd363") ?? (() => {
+const _m0 = _modules.get("90f69c26b7ae22c1c14f2e59ed7fbd7c8da3af157f73c2c2b23a02bc3294812e") ?? (() => {
 
 const _exports = Object.freeze({ writePdf: _m1.writePdf, writePdfTo: _m1.writePdfTo, writeGroupedPdf: _m43.writeGroupedPdf, writeGroupedPdfTo: _m43.writeGroupedPdfTo, pdfGroupedTable: _m43.pdfGroupedTable, createGroupedReport: _m44.createGroupedReport, writePdfDocument: _m45.writePdfDocument, writePdfDocumentTo: _m45.writePdfDocumentTo, pdfTable: _m45.pdfTable, PdfFont: _m22.PdfFont, preflightPdfText: _m55.preflightPdfText, ExportCell: _m7.ExportCell, saveBlob: _m56.saveBlob });
-_modules.set("99c8ea53878f2a8f23142b00aae6a5b13526594accde604251a9efdf2ecfd363", _exports);
+_modules.set("90f69c26b7ae22c1c14f2e59ed7fbd7c8da3af157f73c2c2b23a02bc3294812e", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0, { core: _m56, pdf: _m0 });

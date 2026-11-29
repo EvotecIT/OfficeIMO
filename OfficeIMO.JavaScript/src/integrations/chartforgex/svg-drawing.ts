@@ -1,8 +1,10 @@
 import { NotSupportedError, OfficeIMOError } from "../../core/errors.js";
 import { checkAbort } from "../../core/iteration.js";
 import { pdfNumber } from "../../pdf/objects.js";
-import type { PdfDrawing, PdfDrawingClip, PdfDrawingElement, PdfDrawingFont, PdfDrawingPath, PdfDrawingText } from "../../pdf/drawing-types.js";
+import type { PdfDrawing, PdfDrawingClip, PdfDrawingElement, PdfDrawingFont, PdfDrawingImage, PdfDrawingPath, PdfDrawingText } from "../../pdf/drawing-types.js";
 import { capturePdfLimits, pdfDrawingLimits, pdfDrawingMaxDepth } from "../../pdf/settings.js";
+import { svgDataImage } from "./svg-image.js";
+import type { SvgDataImage } from "./svg-image.js";
 import { parseSvgMarkup } from "./svg-markup.js";
 import type { SvgNode } from "./svg-markup.js";
 import { apply, determinant, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } from "./svg-geometry.js";
@@ -153,7 +155,8 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     const overflowVisible = overflow === "inherit" ? parent.overflowVisible :
       overflow === undefined || overflow === "revert" ? !nestedViewport : /^(?:visible(?:\s+visible)?|initial|unset)$/.test(overflow);
     const opacity = alpha(values.get("opacity")) ?? 1;
-    if (opacity < 1 && opacity > 0) diagnose("OPACITY_FLATTENED", node.local);
+    // Images keep real opacity; vector paint is flattened over white.
+    if (opacity < 1 && opacity > 0 && node.local !== "image") diagnose("OPACITY_FLATTENED", node.local);
     const xmlSpace = attribute(node, "xml:space");
     return { context: { ...parent, matrix: multiply(parent.matrix, transform), style, fontSize, opacity: parent.opacity * opacity,
       overflowVisible, ...(xmlSpace === undefined ? {} : { xmlSpace }) }, own: values };
@@ -458,12 +461,56 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     return shape;
   }
 
+  // One decoded source per distinct data URL, so repeated artwork shares one PDF image.
+  const decoded = new Map<string, SvgDataImage | null>();
+  function placeImage(node: SvgNode, context: Context, target: PdfDrawingElement[]): void {
+    const href = (attribute(node, "href") ?? attribute(node, "xlink:href"))?.trim();
+    let source = href === undefined ? null : decoded.get(href);
+    if (href !== undefined && source === undefined) {
+      charge(Math.ceil(href.length / 16));
+      source = svgDataImage(href) ?? null; decoded.set(href, source);
+    }
+    const m = context.matrix;
+    // Embedded images are placed upright; a rotated, skewed or mirrored placement has no rectangle equivalent.
+    if (!source || Math.abs(m[1]) > 1e-9 || Math.abs(m[2]) > 1e-9 || !(m[0] > 0) || !(m[3] > 0)) { diagnose("IMAGE_SKIPPED", "image"); return; }
+    const a = (name: string, reference: number): number | undefined => {
+      const value = attribute(node, name);
+      return value === undefined || value === "auto" ? undefined : length(value, context.fontSize, reference);
+    };
+    const x = a("x", context.userWidth) ?? 0, y = a("y", context.userHeight) ?? 0;
+    const declaredWidth = a("width", context.userWidth), declaredHeight = a("height", context.userHeight);
+    const width = declaredWidth ?? (declaredHeight === undefined ? source.width : declaredHeight * source.width / source.height);
+    const height = declaredHeight ?? (declaredWidth === undefined ? source.height : declaredWidth * source.height / source.width);
+    if (!(width > 0 && height > 0)) return;
+    let placed = { x, y, width, height }, crop: PdfDrawingClip | null | undefined;
+    const aspect = (attribute(node, "preserveAspectRatio") ?? "xMidYMid meet").trim().split(/\s+/);
+    if (aspect[0] !== "none") {
+      const sx = width / source.width, sy = height / source.height, scale = aspect[1] === "slice" ? Math.max(sx, sy) : Math.min(sx, sy);
+      const align = aspect[0] ?? "xMidYMid", fittedWidth = source.width * scale, fittedHeight = source.height * scale;
+      placed = { x: x + (width - fittedWidth) * (align.includes("xMid") ? .5 : align.includes("xMax") ? 1 : 0),
+        y: y + (height - fittedHeight) * (align.includes("YMid") ? .5 : align.includes("YMax") ? 1 : 0), width: fittedWidth, height: fittedHeight };
+      if (aspect[1] === "slice") { crop = rectangularClip(m, x, y, width, height); if (crop === null) return; }
+    }
+    const [left, top] = apply(m, placed.x, placed.y), [right, bottom] = apply(m, placed.x + placed.width, placed.y + placed.height);
+    const element: PdfDrawingImage = { kind: "image", image: source.image, x: left, y: top, width: right - left, height: bottom - top,
+      ...(context.opacity < 1 ? { opacity: context.opacity } : {}) };
+    if (![left, top, element.width, element.height].every(value => Number.isFinite(value) && Math.abs(value) <= 1000000) || !(element.width > 0 && element.height > 0)) {
+      diagnose("IMAGE_SKIPPED", "image"); return;
+    }
+    if (crop && context.clipDepth + 1 < pdfDrawingMaxDepth) {
+      const group: PdfDrawingElement[] = [];
+      addElement(group, element); addElement(target, { kind: "group", clip: crop, elements: group });
+    } else {
+      if (crop) diagnose("CLIP_DEPTH_IGNORED", "image");
+      addElement(target, element);
+    }
+  }
+
   const active = new Set<SvgNode>();
   function render(node: SvgNode, parent: Context, target: PdfDrawingElement[], depth: number, useSize?: ViewportSize): void {
     charge();
     if (skipped.has(node.local) && !(node.local === "symbol" && useSize)) return;
     if (depth > 512) throw new NotSupportedError("Chart SVG nesting is too deep.");
-    if (node.local === "image") { diagnose("IMAGE_SKIPPED", "image"); return; }
     if (node.local === "foreignObject") { diagnose("FOREIGN_OBJECT_SKIPPED", "foreignObject"); return; }
     if (node.local === "style") { if (hasText(node)) diagnose("STYLESHEET_IGNORED", "style"); return; }
     const cascaded = cascade(node, parent);
@@ -506,6 +553,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions = {}
     const visible = context.style.get("visibility") !== "hidden" && context.style.get("visibility") !== "collapse";
     if (shapes.has(node.local)) { if (visible) shape(node, context, output, values); }
     else if (node.local === "text") textRuns(node, context, output);
+    else if (node.local === "image") { if (visible) placeImage(node, context, output); }
     else if (node.local === "use") {
       const href = (attribute(node, "href") ?? attribute(node, "xlink:href"))?.replace(/^#/, ""), referenced = href === undefined ? undefined : ids.get(href);
       if (!referenced || active.has(referenced)) diagnose("USE_UNRESOLVED", "use");

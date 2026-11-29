@@ -8670,6 +8670,7 @@ class PdfPages {
     rectangleLefts;
     rectangleColumns = [];
     externalObjects = new Map();
+    opacityStates = new Map();
     bandFlow;
     bandCellBudget = false;
     tableElement;
@@ -9252,6 +9253,20 @@ class PdfPages {
     }
     async pageBreak() { await this.ensureStarted(); await this.finishPage(); await this.start(false); }
     registerXObject(name, id) { this.externalObjects.set(name, id); }
+    /** One shared constant-opacity graphics state per serialized alpha value. */
+    opacityState(alpha) {
+        const value = pdfNumber(alpha);
+        let name = this.opacityStates.get(value);
+        if (!name) {
+            name = "GA" + (this.opacityStates.size + 1);
+            this.opacityStates.set(value, name);
+        }
+        return name;
+    }
+    graphicsStates() {
+        const entries = [...this.opacityStates].map(([alpha, name]) => "/" + name + " << /ca " + alpha + " /CA " + alpha + " >>");
+        return entries.length ? " /ExtGState << " + entries.join(" ") + " >>" : "";
+    }
     /** Height after the existing fit-to-page graphic policy, used by heading keep constraints. */
     graphicHeight(width, height) {
         const { page, margins } = this.settings;
@@ -9838,7 +9853,7 @@ class PdfWriteSession {
         await pages.finish();
         for (const font of fonts.resources)
             await font.write(objects, options.compression !== false);
-        await objects.object(this.resources, "<< /Font " + fonts.dictionary() + pages.xobjects() + " >>");
+        await objects.object(this.resources, "<< /Font " + fonts.dictionary() + pages.xobjects() + pages.graphicsStates() + " >>");
         await objects.object(this.parent, "<< /Type /Pages /Count " + pages.references.length + " /Kids [" + pages.references.map(id => id + " 0 R").join(" ") + "] >>");
         if (this.structure)
             await this.structure.finish();
@@ -10200,12 +10215,38 @@ class PdfDocumentImages {
     objects;
     settings;
     images = new Map();
+    snapshots = new WeakMap();
     bytes = 0;
+    snapshotBytes = 0;
     constructor(objects, settings) {
         this.objects = objects;
         this.settings = settings;
     }
-    async prepare(image) {
+    /** Copy a drawing's image source synchronously. One source object keeps its first copy for the whole document,
+     * so later placements and image blocks of that object share one PDF image. */
+    snapshot(image) {
+        if (!image || typeof image !== "object")
+            throw new TypeError("PDF images require a byte array.");
+        if (this.images.has(image))
+            return image;
+        const existing = this.snapshots.get(image);
+        if (existing)
+            return existing;
+        const { format, data } = image;
+        if (!(data instanceof Uint8Array))
+            throw new TypeError("PDF images require a byte array.");
+        if (!["png", "jpeg", "rgb", "rgba"].includes(format))
+            throw new NotSupportedError("PDF images support unprofiled PNG/JPEG or decoded RGB/RGBA pixels.");
+        if (this.snapshotBytes + data.length > this.settings.limits.maxImageBytes)
+            throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageBytes exceeded.");
+        this.snapshotBytes += data.length;
+        const copy = format === "rgb" || format === "rgba" ?
+            { format, width: image.width, height: image.height, data: data.slice() } : { format, data: data.slice() };
+        this.snapshots.set(image, copy);
+        return copy;
+    }
+    async prepare(input) {
+        const image = input && typeof input === "object" ? this.snapshots.get(input) ?? input : input;
         const existing = this.images.get(image);
         if (existing)
             return existing;
@@ -10271,7 +10312,7 @@ class PdfDocumentImages {
         return resource;
     }
 }
-/** Inspect bounded JPEG headers; JPEG entropy decoding remains the independent reader's job. */
+/** @internal Inspect bounded JPEG headers; JPEG entropy decoding remains the independent reader's job. */
 function jpegSize(bytes) {
     if (bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[bytes.length - 2] !== 255 || bytes[bytes.length - 1] !== 217)
         throw new TypeError("JPEG images need complete SOI/EOI markers.");
@@ -10317,7 +10358,7 @@ function jpegSize(bytes) {
     }
     throw new TypeError("JPEG image has no complete frame and scan.");
 }
-const _exports = Object.freeze({ PdfDocumentImages: PdfDocumentImages });
+const _exports = Object.freeze({ PdfDocumentImages: PdfDocumentImages, jpegSize: jpegSize });
 return _exports;
 })();
 
@@ -10464,7 +10505,7 @@ async function cooperate(settings) {
     checkAbort(settings.options.signal);
 }
 /** Take ownership of one bounded schema before any cooperative or font work can run caller code. */
-function captureDrawing(drawing, settings, used) {
+function captureDrawing(drawing, settings, used, images) {
     checkAbort(settings.options.signal);
     const root = record(drawing, ["version", "width", "height", "elements", "standardFonts"], "drawing");
     const standardFonts = root.standardFonts;
@@ -10561,6 +10602,14 @@ function captureDrawing(drawing, settings, used) {
         const cos = turn < 0 ? Math.cos(radians) : [1, 0, -1, 0][turn], sin = turn < 0 ? Math.sin(radians) : [0, 1, 0, -1][turn];
         return { kind: "text", text: snapshot, x, y, size, color: foreground, font: slot, anchor: anchor === "middle" ? .5 : anchor === "end" ? 1 : 0, cos, sin };
     }
+    function image(value) {
+        record(value, ["kind", "image", "x", "y", "width", "height", "opacity"], "drawing image");
+        const x = coordinate(value.x), y = coordinate(value.y), opacity = value.opacity ?? 1;
+        const width = positive(value.width, "Drawing image width", 1000000), height = positive(value.height, "Drawing image height", 1000000);
+        if (typeof opacity !== "number" || !(opacity >= 0 && opacity <= 1))
+            throw new RangeError("Drawing image opacity must be from 0 through 1.");
+        return { kind: "image", image: images.snapshot(value.image), x, y, width, height, opacity };
+    }
     function children(input, depth) {
         if (!Array.isArray(input))
             throw new TypeError("Drawing elements must be an array.");
@@ -10583,6 +10632,8 @@ function captureDrawing(drawing, settings, used) {
                 output.push(path(value));
             else if (kind === "text")
                 output.push(text(value));
+            else if (kind === "image")
+                output.push(image(value));
             else if (kind === "group") {
                 record(value, ["kind", "clip", "elements"], "drawing group");
                 const clipValue = value.clip, clip = clipValue === undefined ? undefined : clipRectangle(clipValue);
@@ -10602,9 +10653,9 @@ function captureDrawing(drawing, settings, used) {
     return { width, height, plan, commands: commands - used.commands, elements: elements - used.elements, standardFonts: standardFonts === true };
 }
 /** Preflight and paint owned records. The existing font owner retains glyph maps and subsets. */
-async function prepareDrawing(drawing, settings, fonts, used) {
+async function prepareDrawing(drawing, settings, fonts, used, resources) {
     // A drawing's bounded capture is synchronous; yielding here would leave later caller records borrowed.
-    const captured = captureDrawing(drawing, settings, used), drawingFonts = new Map();
+    const { images } = resources, captured = captureDrawing(drawing, settings, used, images), drawingFonts = new Map();
     function fontFor(slot) {
         const existing = drawingFonts.get(slot);
         if (existing)
@@ -10617,11 +10668,17 @@ async function prepareDrawing(drawing, settings, fonts, used) {
     }
     // The work budget belongs to the drawing, including short runs in separate sibling groups.
     let preflightCharacters = 0, preflightElements = 0;
+    const imageNames = new Map();
     async function preflight(nodes) {
         for (let i = 0; i < nodes.length; i++) {
             const node = nodes[i];
             if (node.kind === "group")
                 await preflight(node.children);
+            else if (node.kind === "image" && !imageNames.has(node.image)) {
+                const resource = await images.prepare(node.image);
+                resources.registerImage(resource.name, resource.id);
+                imageNames.set(node.image, resource.name);
+            }
             else if (node.kind === "text") {
                 const font = fontFor(node.font);
                 for (const character of node.text) {
@@ -10663,6 +10720,12 @@ async function prepareDrawing(drawing, settings, fonts, used) {
                         await cooperate(settings);
                 }
                 add(node.paint);
+            }
+            else if (node.kind === "image") {
+                // Image space is a unit square with a bottom-left origin; the drawing's y axis points down.
+                if (node.opacity < 1)
+                    add("/" + resources.opacity(node.opacity) + " gs\n");
+                add([node.width, 0, 0, -node.height, node.x, node.y + node.height].map(n).join(" ") + " cm /" + imageNames.get(node.image) + " Do\n");
             }
             else {
                 const font = fontFor(node.font);
@@ -11397,7 +11460,9 @@ async function writePdfDocumentTo(blocks, destination, configuration = {}) {
                         const inputDrawing = block.drawing, capturedCaption = snapshotCaption(block.caption), alternative = graphicAlternative(block, pages.settings), alignment = graphicAlignment(block.alignment);
                         if (capturedCaption && alternative === undefined)
                             throw new TypeError("A captioned PDF graphic requires alternativeText and cannot be decorative.");
-                        const drawing = await prepareDrawing(inputDrawing, pages.settings, fonts, { commands, elements: drawingElements }), caption = await prepareCaption(capturedCaption);
+                        const drawing = await prepareDrawing(inputDrawing, pages.settings, fonts, { commands, elements: drawingElements }, {
+                            images, registerImage: (name, id) => pages.registerXObject(name, id), opacity: alpha => pages.opacityState(alpha)
+                        }), caption = await prepareCaption(capturedCaption);
                         commands += drawing.commands;
                         drawingElements += drawing.elements;
                         await flushParagraphs((caption?.height ?? 0) + pages.graphicHeight(drawing.width, drawing.height));
@@ -11644,6 +11709,70 @@ return _exports;
 })();
 
 const _m95 = (() => {
+const { jpegSize } = _m84;
+
+const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const values = new Int16Array(128).fill(-1);
+for (let i = 0; i < alphabet.length; i++)
+    values[alphabet.charCodeAt(i)] = i;
+/** Strict base64 with optional padding and ignorable whitespace; undefined for anything else. */
+function base64(text) {
+    const compact = text.replace(/[\t\n\f\r ]+/g, "").replace(/={1,2}$/, "");
+    if (compact.length % 4 === 1)
+        return undefined;
+    const output = new Uint8Array(Math.floor(compact.length * 3 / 4));
+    let bits = 0, buffer = 0, offset = 0;
+    for (let i = 0; i < compact.length; i++) {
+        const code = compact.charCodeAt(i), value = code < 128 ? values[code] : -1;
+        if (value < 0)
+            return undefined;
+        buffer = (buffer << 6 | value) & 0xffffff;
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            output[offset++] = buffer >> bits & 255;
+        }
+    }
+    return output;
+}
+/** The writer accepts 8-bit RGB/RGBA, noninterlaced PNGs; other headers are skipped before any write starts. */
+function pngSize(bytes) {
+    const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+    if (bytes.length < 33 || signature.some((value, index) => bytes[index] !== value))
+        return undefined;
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (view.getUint32(8) !== 13 || String.fromCharCode(...bytes.subarray(12, 16)) !== "IHDR")
+        return undefined;
+    if (bytes[24] !== 8 || ![2, 6].includes(bytes[25]) || bytes[26] !== 0 || bytes[27] !== 0 || bytes[28] !== 0)
+        return undefined;
+    const width = view.getUint32(16), height = view.getUint32(20);
+    return width && height ? { width, height } : undefined;
+}
+/** Decode a base64 PNG or JPEG `data:` URL. External references and other image types return undefined. */
+function svgDataImage(href) {
+    const match = /^\s*data:image\/(png|jpeg|jpg)(?:;[^,;]*=[^,;]*)*;base64,([\s\S]*)$/i.exec(href);
+    if (!match)
+        return undefined;
+    const data = base64(match[2]);
+    if (!data)
+        return undefined;
+    if (match[1].toLowerCase() === "png") {
+        const size = pngSize(data);
+        return size && { image: { format: "png", data }, ...size };
+    }
+    try {
+        const { width, height } = jpegSize(data);
+        return width && height ? { image: { format: "jpeg", data }, width, height } : undefined;
+    }
+    catch {
+        return undefined;
+    }
+}
+const _exports = Object.freeze({ svgDataImage: svgDataImage });
+return _exports;
+})();
+
+const _m96 = (() => {
 const { NotSupportedError } = _m2;
 
 const attributePattern = /([A-Za-z_][\w.:-]*)\s*=\s*("([^"]*)"|'([^']*)')/y;
@@ -11773,7 +11902,7 @@ const _exports = Object.freeze({ parseSvgMarkup: parseSvgMarkup });
 return _exports;
 })();
 
-const _m96 = (() => {
+const _m97 = (() => {
 const identity = [1, 0, 0, 1, 0, 0];
 function multiply(m, n) {
     return [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
@@ -12082,7 +12211,7 @@ const _exports = Object.freeze({ identity: identity, multiply: multiply, apply: 
 return _exports;
 })();
 
-const _m97 = (() => {
+const _m98 = (() => {
 const named = {
     black: "000000", white: "ffffff", red: "ff0000", green: "008000", blue: "0000ff", yellow: "ffff00", orange: "ffa500", purple: "800080",
     gray: "808080", grey: "808080", silver: "c0c0c0", maroon: "800000", navy: "000080", teal: "008080", olive: "808000", lime: "00ff00",
@@ -12233,13 +12362,27 @@ const _exports = Object.freeze({ alpha: alpha, parseColor: parseColor, flatten: 
 return _exports;
 })();
 
-const _m98 = (() => {
+const _m99 = (() => {
 const { standardCode } = _m66;
 
 const replacements = new Map([[0x2212, "-"], [0x2010, "-"], [0x2011, "-"], [0x2012, "-"], [0x2009, " "], [0x200a, " "],
     [0x202f, " "], [0x2007, " "], [0x2002, " "], [0x2003, " "], [0x200b, ""], [0x200e, ""], [0x200f, ""], [0x2060, ""], [0xfeff, ""]]);
+// Latin letters whose stroke or form has no canonical decomposition to a base letter.
+const baseLetters = new Map([[0x141, "L"], [0x142, "l"], [0x110, "D"], [0x111, "d"], [0x126, "H"], [0x127, "h"],
+    [0x131, "i"], [0x13f, "L"], [0x140, "l"], [0x166, "T"], [0x167, "t"], [0x180, "b"], [0x197, "I"], [0x1b5, "Z"], [0x1b6, "z"], [0x1e9e, "SS"]]);
+/** A Latin letter outside WinAnsi without its diacritic, for example `Ł` → `L` and `ą` → `a`. */
+function baseLetter(character) {
+    const base = baseLetters.get(character.codePointAt(0));
+    if (base !== undefined)
+        return base;
+    if (!/\p{Script=Latin}/u.test(character))
+        return undefined;
+    const stripped = character.normalize("NFD").replace(/\p{Mark}+/gu, "");
+    return stripped && stripped !== character && [...stripped].every(part => standardCode(part.codePointAt(0)) !== undefined) ? stripped : undefined;
+}
 /** Keep text within the standard PDF fonts' WinAnsi repertoire: typographic minus and spaces get their ASCII
- * equivalents, invisible marks are dropped and any other character becomes `?`, reported through `substituted`. */
+ * equivalents, invisible marks are dropped, other Latin letters lose their diacritics and any other character becomes
+ * `?`. Every changed letter or `?` is reported through `substituted`. */
 function winAnsiText(text, substituted) {
     let result = "";
     for (const character of text) {
@@ -12255,9 +12398,12 @@ function winAnsiText(text, substituted) {
             continue;
         }
         const replacement = replacements.get(scalar);
-        if (replacement === undefined)
-            substituted();
-        result += replacement ?? "?";
+        if (replacement !== undefined) {
+            result += replacement;
+            continue;
+        }
+        substituted();
+        result += baseLetter(character) ?? "?";
     }
     return result;
 }
@@ -12274,13 +12420,15 @@ const { pdfNumber } = _m59;
 
 const { capturePdfLimits, pdfDrawingLimits, pdfDrawingMaxDepth } = _m16;
 
-const { parseSvgMarkup } = _m95;
+const { svgDataImage } = _m95;
 
-const { apply, determinant, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } = _m96;
+const { parseSvgMarkup } = _m96;
 
-const { alpha, flatten, length, parseColor, parseStyle } = _m97;
+const { apply, determinant, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } = _m97;
 
-const { winAnsiText } = _m98;
+const { alpha, flatten, length, parseColor, parseStyle } = _m98;
+
+const { winAnsiText } = _m99;
 
 const inherited = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "paint-order",
     "stroke-dasharray", "stroke-dashoffset", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "alignment-baseline",
@@ -12433,7 +12581,8 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         const overflowVisible = overflow === "inherit" ? parent.overflowVisible :
             overflow === undefined || overflow === "revert" ? !nestedViewport : /^(?:visible(?:\s+visible)?|initial|unset)$/.test(overflow);
         const opacity = alpha(values.get("opacity")) ?? 1;
-        if (opacity < 1 && opacity > 0)
+        // Images keep real opacity; vector paint is flattened over white.
+        if (opacity < 1 && opacity > 0 && node.local !== "image")
             diagnose("OPACITY_FLATTENED", node.local);
         const xmlSpace = attribute(node, "xml:space");
         return { context: { ...parent, matrix: multiply(parent.matrix, transform), style, fontSize, opacity: parent.opacity * opacity,
@@ -12848,6 +12997,63 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             diagnose("CLIP_IGNORED", element);
         return shape;
     }
+    // One decoded source per distinct data URL, so repeated artwork shares one PDF image.
+    const decoded = new Map();
+    function placeImage(node, context, target) {
+        const href = (attribute(node, "href") ?? attribute(node, "xlink:href"))?.trim();
+        let source = href === undefined ? null : decoded.get(href);
+        if (href !== undefined && source === undefined) {
+            charge(Math.ceil(href.length / 16));
+            source = svgDataImage(href) ?? null;
+            decoded.set(href, source);
+        }
+        const m = context.matrix;
+        // Embedded images are placed upright; a rotated, skewed or mirrored placement has no rectangle equivalent.
+        if (!source || Math.abs(m[1]) > 1e-9 || Math.abs(m[2]) > 1e-9 || !(m[0] > 0) || !(m[3] > 0)) {
+            diagnose("IMAGE_SKIPPED", "image");
+            return;
+        }
+        const a = (name, reference) => {
+            const value = attribute(node, name);
+            return value === undefined || value === "auto" ? undefined : length(value, context.fontSize, reference);
+        };
+        const x = a("x", context.userWidth) ?? 0, y = a("y", context.userHeight) ?? 0;
+        const declaredWidth = a("width", context.userWidth), declaredHeight = a("height", context.userHeight);
+        const width = declaredWidth ?? (declaredHeight === undefined ? source.width : declaredHeight * source.width / source.height);
+        const height = declaredHeight ?? (declaredWidth === undefined ? source.height : declaredWidth * source.height / source.width);
+        if (!(width > 0 && height > 0))
+            return;
+        let placed = { x, y, width, height }, crop;
+        const aspect = (attribute(node, "preserveAspectRatio") ?? "xMidYMid meet").trim().split(/\s+/);
+        if (aspect[0] !== "none") {
+            const sx = width / source.width, sy = height / source.height, scale = aspect[1] === "slice" ? Math.max(sx, sy) : Math.min(sx, sy);
+            const align = aspect[0] ?? "xMidYMid", fittedWidth = source.width * scale, fittedHeight = source.height * scale;
+            placed = { x: x + (width - fittedWidth) * (align.includes("xMid") ? .5 : align.includes("xMax") ? 1 : 0),
+                y: y + (height - fittedHeight) * (align.includes("YMid") ? .5 : align.includes("YMax") ? 1 : 0), width: fittedWidth, height: fittedHeight };
+            if (aspect[1] === "slice") {
+                crop = rectangularClip(m, x, y, width, height);
+                if (crop === null)
+                    return;
+            }
+        }
+        const [left, top] = apply(m, placed.x, placed.y), [right, bottom] = apply(m, placed.x + placed.width, placed.y + placed.height);
+        const element = { kind: "image", image: source.image, x: left, y: top, width: right - left, height: bottom - top,
+            ...(context.opacity < 1 ? { opacity: context.opacity } : {}) };
+        if (![left, top, element.width, element.height].every(value => Number.isFinite(value) && Math.abs(value) <= 1000000) || !(element.width > 0 && element.height > 0)) {
+            diagnose("IMAGE_SKIPPED", "image");
+            return;
+        }
+        if (crop && context.clipDepth + 1 < pdfDrawingMaxDepth) {
+            const group = [];
+            addElement(group, element);
+            addElement(target, { kind: "group", clip: crop, elements: group });
+        }
+        else {
+            if (crop)
+                diagnose("CLIP_DEPTH_IGNORED", "image");
+            addElement(target, element);
+        }
+    }
     const active = new Set();
     function render(node, parent, target, depth, useSize) {
         charge();
@@ -12855,10 +13061,6 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             return;
         if (depth > 512)
             throw new NotSupportedError("Chart SVG nesting is too deep.");
-        if (node.local === "image") {
-            diagnose("IMAGE_SKIPPED", "image");
-            return;
-        }
         if (node.local === "foreignObject") {
             diagnose("FOREIGN_OBJECT_SKIPPED", "foreignObject");
             return;
@@ -12924,6 +13126,10 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         }
         else if (node.local === "text")
             textRuns(node, context, output);
+        else if (node.local === "image") {
+            if (visible)
+                placeImage(node, context, output);
+        }
         else if (node.local === "use") {
             const href = (attribute(node, "href") ?? attribute(node, "xlink:href"))?.replace(/^#/, ""), referenced = href === undefined ? undefined : ids.get(href);
             if (!referenced || active.has(referenced))
@@ -12973,7 +13179,7 @@ const _exports = Object.freeze({ svgToPdfDrawing: svgToPdfDrawing });
 return _exports;
 })();
 
-const _m99 = (() => {
+const _m100 = (() => {
 const { ExportCell } = _m5;
 
 const { NumberFormats } = _m32;
@@ -13135,9 +13341,9 @@ const { prepareChart } = _m93;
 
 const { svgToPdfDrawing } = _m94;
 
-const { chartTable } = _m99;
+const { chartTable } = _m100;
 
-const { winAnsiText } = _m98;
+const { winAnsiText } = _m99;
 
 
 

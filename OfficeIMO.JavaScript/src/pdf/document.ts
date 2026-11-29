@@ -181,7 +181,8 @@ export async function writePdfDocumentTo(blocks: Iterable<PdfDocumentBlock> | As
           checkDrawingBlock(block);
           const inputDrawing = block.drawing, capturedCaption = snapshotCaption(block.caption), alternative = graphicAlternative(block, pages.settings), alignment = graphicAlignment(block.alignment);
           if (capturedCaption && alternative === undefined) throw new TypeError("A captioned PDF graphic requires alternativeText and cannot be decorative.");
-          const drawing = await prepareDrawing(inputDrawing, pages.settings, fonts, { commands, elements: drawingElements }), caption = await prepareCaption(capturedCaption);
+          const drawing = await prepareDrawing(inputDrawing, pages.settings, fonts, { commands, elements: drawingElements }, {
+            images, registerImage: (name, id) => pages.registerXObject(name, id), opacity: alpha => pages.opacityState(alpha) }), caption = await prepareCaption(capturedCaption);
           commands += drawing.commands; drawingElements += drawing.elements;
           await flushParagraphs((caption?.height ?? 0) + pages.graphicHeight(drawing.width, drawing.height));
           await pages.graphic(drawing.width, drawing.height, alignment, (x, y, w, h) => "q " + [w / drawing.width, 0, 0, -h / drawing.height, x, y + h].map(n).join(" ") +

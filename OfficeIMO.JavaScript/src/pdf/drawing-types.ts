@@ -1,4 +1,4 @@
-import type { PdfCaption, PdfPathCommand } from "./document-types.js";
+import type { PdfCaption, PdfJpegImage, PdfPathCommand, PdfPngImage, PdfRawImage } from "./document-types.js";
 
 /** Versioned portable drawing. Lengths are points, with a top-left origin and downward y axis. */
 export interface PdfDrawing {
@@ -50,7 +50,19 @@ export interface PdfDrawingGroup {
   readonly clip?: PdfDrawingClip;
   readonly elements: readonly PdfDrawingElement[];
 }
-export type PdfDrawingElement = PdfDrawingPath | PdfDrawingText | PdfDrawingGroup;
+/** A PNG, JPEG or raw RGB(A) image stretched over a rectangle whose top-left corner is x and y.
+ * Every placement of the same image object, in any drawing or image block, shares one PDF image. */
+export interface PdfDrawingImage {
+  readonly kind: "image";
+  readonly image: PdfRawImage | PdfJpegImage | PdfPngImage;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  /** Constant opacity from 0 through 1. Default 1. */
+  readonly opacity?: number;
+}
+export type PdfDrawingElement = PdfDrawingPath | PdfDrawingText | PdfDrawingImage | PdfDrawingGroup;
 /** An indivisible drawing, automatically scaled down to fit the printable page. */
 export interface PdfDrawingBlock {
   readonly kind: "drawing";

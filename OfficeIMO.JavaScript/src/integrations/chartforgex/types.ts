@@ -52,7 +52,7 @@ export interface ChartForgeXSvgOptions {
   readonly unsupported?: "skip" | "reject";
   /** Drawing font slots the PDF can paint. Text in another slot falls back to `regular`. Default: all four. */
   readonly fonts?: readonly PdfDrawingFont[];
-  /** Map text to the standard fonts' WinAnsi repertoire, substituting other characters. Default true. */
+  /** Map text to the standard fonts' WinAnsi repertoire: other Latin letters lose their diacritics and anything else becomes `?`. Default true. */
   readonly winAnsi?: boolean;
   /** Override the PDF drawing ceilings used while converting SVG. */
   readonly limits?: Pick<NonNullable<PdfDocumentOptions["limits"]>, "maxDrawingElements" | "maxVectorCommands">;
