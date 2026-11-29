@@ -64,15 +64,7 @@ public partial class ExcelSheet {
     /// <summary>Retains the source font zero used by native column-width units.</summary>
     internal void SetImportedDefaultFont(LegacyXlsWorkbook source) {
         if (source.Fonts.Count == 0) return;
-        var stylesPart = _excelDocument.WorkbookPartRoot.WorkbookStylesPart!;
-        Stylesheet styles = stylesPart.Stylesheet!;
-        var candidate = new CellFormat { FontId = 0U };
-        var normalized = new Stylesheet();
-        EnsureDefaultStylePrimitives(normalized);
-        ApplyLegacyFont(normalized, candidate, source, source.Fonts[0]);
-        Font font = normalized.Fonts!.Elements<Font>().ElementAt((int)(candidate.FontId?.Value ?? 0));
-        styles.Fonts!.ReplaceChild((Font)font.CloneNode(true), styles.Fonts.GetFirstChild<Font>()!);
-        SaveStylesheet(stylesPart);
+        _excelDocument.EditWorkbookStyles(styles => styles.SetLegacyDefaultFont(source));
     }
 
     /// <summary>Imports inert formula text and its original typed cache without evaluating the expression.</summary>

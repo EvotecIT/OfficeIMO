@@ -51,7 +51,15 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            return true;
+            // Owned edits can be pending even when there is no styles part or the SDK has not loaded its root.
+            // Publish them before deciding whether the source's raw index parts can be carried over together.
+            CommitPendingStylesheet();
+            if (WorkbookPartRoot.WorkbookStylesPart != null) {
+                return false;
+            }
+
+            sourceDocument.CommitPendingStylesheet();
+            return sourceWorkbookPart.WorkbookStylesPart?.IsRootElementLoaded != true;
         }
 
         private static bool CanCopyWorksheetPartGraphDirectly(ExcelDocument sourceDocument, WorksheetPart sourcePart) {

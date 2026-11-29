@@ -206,6 +206,9 @@ namespace OfficeIMO.Excel {
                 ExtendedPartModel model;
                 if (TryCopyRawSupportedPart(part, path, out var rawModel)) {
                     model = rawModel;
+                } else if (part is WorkbookStylesPart stylesPart) {
+                    if (!TryReadStylesheetForExtendedSave(stylesPart, out byte[] markup, out skipReason)) return false;
+                    model = new ExtendedPartModel(part, path, part.ContentType, rootElement: null, copyRawPart: false, stylesheet: markup);
                 } else if (keepsBufferedComments && part is WorksheetCommentsPart { Comments: { } comments }) {
                     model = new ExtendedPartModel(part, path, part.ContentType, comments, copyRawPart: false);
                 } else {
@@ -230,12 +233,13 @@ namespace OfficeIMO.Excel {
         }
 
         private sealed class ExtendedPartModel {
-            internal ExtendedPartModel(OpenXmlPart part, string path, string contentType, OpenXmlElement? rootElement, bool copyRawPart) {
+            internal ExtendedPartModel(OpenXmlPart part, string path, string contentType, OpenXmlElement? rootElement, bool copyRawPart, byte[]? stylesheet = null) {
                 Part = part;
                 Path = path;
                 ContentType = contentType;
                 RootElement = rootElement;
                 CopyRawPart = copyRawPart;
+                Stylesheet = stylesheet;
             }
 
             internal OpenXmlPart Part { get; }
@@ -247,6 +251,8 @@ namespace OfficeIMO.Excel {
             internal OpenXmlElement? RootElement { get; }
 
             internal bool CopyRawPart { get; }
+
+            internal byte[]? Stylesheet { get; }
         }
 
         private sealed class ExtendedRelationshipModel {
@@ -271,7 +277,6 @@ namespace OfficeIMO.Excel {
             rootElement = part switch {
                 WorkbookPart workbookPart when workbookPart.Workbook != null => workbookPart.Workbook,
                 WorksheetPart worksheetPart when worksheetPart.Worksheet != null => worksheetPart.Worksheet,
-                WorkbookStylesPart stylesPart when stylesPart.Stylesheet != null => stylesPart.Stylesheet,
                 SharedStringTablePart sharedStringPart when sharedStringPart.SharedStringTable != null => sharedStringPart.SharedStringTable,
                 CustomFilePropertiesPart customPropertiesPart when customPropertiesPart.Properties != null => customPropertiesPart.Properties,
                 ThemePart themePart when themePart.Theme != null => themePart.Theme,

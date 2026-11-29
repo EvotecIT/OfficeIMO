@@ -1,4 +1,5 @@
 using System.Text;
+using System.Runtime.CompilerServices;
 using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -8,24 +9,133 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
-        /// <summary>Applies an edit to a private stylesheet and publishes its bytes only after the edit succeeds.</summary>
-        internal T EditWorkbookStyles<T>(Func<ExcelStylesheet, T> edit, bool createDefaults = false, bool loadForSave = false) => Locking.ExecuteWrite(EnsureLock(), () => {
-            WorkbookPart workbook = WorkbookPartRoot;
+        private sealed class WorkbookStylesState {
+            internal static readonly ConditionalWeakTable<WorkbookPart, WorkbookStylesState> ByWorkbook = new();
+            internal static readonly ConditionalWeakTable<OpenXmlPackage, object> ExposedPackages = new();
+            internal WorkbookStylesPart? Part;
+            internal ExcelStylesheet? Styles;
+            internal bool Loaded;
+            internal bool Pending;
+        }
+
+        private static WorkbookStylesState StylesState(WorkbookPart workbook) =>
+            WorkbookStylesState.ByWorkbook.GetValue(workbook, static _ => new WorkbookStylesState());
+
+        private static bool IsPackageExposed(OpenXmlPackage package) => WorkbookStylesState.ExposedPackages.TryGetValue(package, out _);
+
+        private static void MarkPackageExposed(OpenXmlPackage package) =>
+            WorkbookStylesState.ExposedPackages.GetValue(package, static _ => new object());
+
+        private static void LoadWorkbookStyles(WorkbookPart workbook, WorkbookStylesState state, CancellationToken cancellationToken = default) {
             WorkbookStylesPart? part = workbook.WorkbookStylesPart;
-            // Save preparation historically loaded the part so the package serializer could write it.
-            if (loadForSave) _ = part?.Stylesheet;
+            if (state.Loaded && ReferenceEquals(state.Part, part) && (state.Pending || !IsPackageExposed(workbook.OpenXmlPackage))) return;
+            byte[] bytes = ReadStylesheetBytes(part, cancellationToken);
+            state.Part = part;
+            state.Styles = bytes.Length == 0 ? null : ExcelStylesheet.Parse(bytes);
+            state.Loaded = true;
+            state.Pending = false;
+        }
+
+        private static OfficeXmlNode ReadAttachedStyles(WorkbookPart workbook, CancellationToken cancellationToken) {
+            WorkbookStylesState state = StylesState(workbook);
+            lock (state) {
+                LoadWorkbookStyles(workbook, state, cancellationToken);
+                return state.Styles?.Root ?? default;
+            }
+        }
+
+        /// <summary>Edits the append-only cell style tables once per workbook without reopening the styles part.</summary>
+        internal T EditCellStyles<T>(Func<ExcelStylesheet, T> edit) =>
+            Locking.ExecuteWrite(EnsureLock(), () => EditCellStyles(WorkbookPartRoot, edit, ExcelSheet.OwnsStyleBatch(this)));
+
+        internal static uint DeclarePivotNumberFormat(WorkbookPart workbook, string code) =>
+            EditCellStyles(workbook, styles => styles.DeclareCustomNumberFormat(code, 164U), deferExposed: false);
+
+        private static T EditCellStyles<T>(WorkbookPart workbook, Func<ExcelStylesheet, T> edit, bool deferExposed) {
+            WorkbookStylesState state = StylesState(workbook);
+            lock (state) {
+                LoadWorkbookStyles(workbook, state);
+                ExcelStylesheet stylesheet = state.Styles ??= ExcelStylesheet.Parse(Array.Empty<byte>());
+                T result = edit(stylesheet);
+                state.Pending |= stylesheet.Changed;
+                if (IsPackageExposed(workbook.OpenXmlPackage) && !deferExposed) CommitOwnedWorkbookStyles(workbook, state);
+                return result;
+            }
+        }
+
+        /// <summary>Publishes arbitrary stylesheet edits only after their complete operation succeeds.</summary>
+        internal T EditWorkbookStyles<T>(Func<ExcelStylesheet, T> edit, bool createDefaults = false, bool loadForSave = false) =>
+            Locking.ExecuteWrite(EnsureLock(), () => {
+                WorkbookPart workbook = WorkbookPartRoot;
+                WorkbookStylesState state = StylesState(workbook);
+                lock (state) {
+                    if (loadForSave) _ = workbook.WorkbookStylesPart?.Stylesheet;
+                    LoadWorkbookStyles(workbook, state);
+                    bool seedDefaults = state.Styles == null && createDefaults;
+                    byte[] bytes = state.Styles?.Write() ?? (seedDefaults ? Encoding.UTF8.GetBytes(CreatedStylesXml(null)) : Array.Empty<byte>());
+                    ExcelStylesheet styles = ExcelStylesheet.Parse(bytes);
+                    T result = edit(styles);
+                    if (styles.Changed || seedDefaults) {
+                        state.Styles = styles;
+                        state.Pending = true;
+                    }
+                    if (loadForSave || IsPackageExposed(workbook.OpenXmlPackage) && !ExcelSheet.OwnsStyleBatch(this)) CommitOwnedWorkbookStyles(workbook, state);
+                    return result;
+                }
+            });
+
+        private static void CommitOwnedWorkbookStyles(WorkbookPart workbook, WorkbookStylesState state) {
+            if (!state.Pending || state.Styles == null) return;
+            WorkbookStylesPart? part = workbook.WorkbookStylesPart;
+            if (part != null) _ = part.Stylesheet;
+            WriteStylesheetPart(workbook, part, state.Styles.Write(), retainLoadedRoot: true);
+            state.Part = workbook.WorkbookStylesPart;
+            state.Pending = false;
+        }
+
+        internal static void CommitOwnedWorkbookStyles(WorkbookPart workbook) {
+            if (!WorkbookStylesState.ByWorkbook.TryGetValue(workbook, out WorkbookStylesState? state)) return;
+            lock (state) CommitOwnedWorkbookStyles(workbook, state);
+        }
+
+        private static bool EnsureOwnedWorkbookStyles(WorkbookPart workbook, OfficeTheme? theme) {
+            WorkbookStylesState state = StylesState(workbook);
+            lock (state) {
+                LoadWorkbookStyles(workbook, state);
+                if (state.Styles != null) return false;
+                state.Styles = ExcelStylesheet.Parse(Encoding.UTF8.GetBytes(CreatedStylesXml(theme)));
+                state.Pending = true;
+                if (IsPackageExposed(workbook.OpenXmlPackage)) CommitOwnedWorkbookStyles(workbook, state);
+                return true;
+            }
+        }
+
+        internal object? GetWorkbookStyleIdentity() {
+            WorkbookPart workbook = WorkbookPartRoot;
+            WorkbookStylesState state = StylesState(workbook);
+            lock (state) {
+                if (!state.Pending && IsPackageExposed(workbook.OpenXmlPackage)) return workbook.WorkbookStylesPart?.Stylesheet?.CellFormats;
+                LoadWorkbookStyles(workbook, state);
+                return state.Styles;
+            }
+        }
+
+        internal static Action CaptureWorkbookStylesForRollback(WorkbookPart workbook) {
+            CommitOwnedWorkbookStyles(workbook);
+            WorkbookStylesPart? part = workbook.WorkbookStylesPart;
             byte[] bytes = ReadStylesheetBytes(part);
-            bool seedDefaults = bytes.Length == 0 && createDefaults;
-            if (seedDefaults) bytes = Encoding.UTF8.GetBytes(CreatedStylesXml(null));
-            ExcelStylesheet styles = ExcelStylesheet.Parse(bytes);
-            T result = edit(styles);
-            if (styles.Changed || seedDefaults) WriteStylesheetPart(workbook, part, styles.Write(), retainLoadedRoot: true);
-            return result;
-        });
+            return () => {
+                WorkbookStylesState.ByWorkbook.Remove(workbook);
+                WorkbookStylesPart? current = workbook.WorkbookStylesPart;
+                if (part == null && current != null) workbook.DeletePart(current);
+                else if (bytes.Length != 0) WriteStylesheetPart(workbook, current, bytes, retainLoadedRoot: true);
+            };
+        }
 
         internal void ReplaceWorkbookStyles(ExcelStylesheet styles) => Locking.ExecuteWrite(EnsureLock(), () => {
             WorkbookPart workbook = WorkbookPartRoot;
             WriteStylesheetPart(workbook, workbook.WorkbookStylesPart, styles.Write());
+            WorkbookStylesState.ByWorkbook.Remove(workbook);
         });
 
         private static void WriteStylesheetPart(WorkbookPart workbook, WorkbookStylesPart? part, byte[] bytes,
@@ -36,7 +146,7 @@ namespace OfficeIMO.Excel {
                 // Reconcile the changed collections without detaching unchanged objects held by callers.
                 var replacement = new Stylesheet(ReadStylesheetRoot(bytes));
                 SynchronizeStyleChildren(loaded, replacement);
-                ExcelSheet.SaveStylesheet(part);
+                loaded.Save();
                 return;
             }
 
@@ -86,9 +196,7 @@ namespace OfficeIMO.Excel {
             foreach (OpenXmlElement child in current.ChildElements.ToArray()) {
                 if (!retained.Contains(child)) child.Remove();
             }
-            if (current is CellFormats formats && formats.Parent is Stylesheet stylesheet) {
-                ExcelSheet.InvalidateAttachedCellFormats(stylesheet, formats);
-            }
+            if (current is CellFormats formats) ExcelSheet.InvalidateAutomaticCellFormatCaches(formats);
         }
 
         private static bool SameElementName(OpenXmlElement first, OpenXmlElement second) =>
@@ -117,11 +225,40 @@ namespace OfficeIMO.Excel {
         }
 
         internal static OfficeXmlNode ReadWorkbookStyles(ExcelPartRef workbook, CancellationToken cancellationToken = default) =>
-            ReadStylesheetMarkup(workbook.WorkbookStyles.SdkPart as WorkbookStylesPart, cancellationToken);
+            workbook.SdkPart is WorkbookPart attached
+                ? ReadAttachedStyles(attached, cancellationToken)
+                : ReadStylesheetMarkup(workbook.WorkbookStyles.SdkPart as WorkbookStylesPart, cancellationToken);
 
         private static OfficeXmlNode ReadStylesheetMarkup(WorkbookStylesPart? part, CancellationToken cancellationToken = default) {
             byte[] bytes = ReadStylesheetBytes(part, cancellationToken);
             return bytes.Length == 0 ? default : ExcelStylesheet.Parse(bytes).Root;
+        }
+
+        private static byte[]? ReadStylesheetForFastSave(WorkbookPart workbook) {
+            CommitOwnedWorkbookStyles(workbook);
+            if (workbook.WorkbookStylesPart?.Stylesheet is not Stylesheet root) return null;
+            return Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?>" + root.OuterXml);
+        }
+
+        private static bool TryReadStylesheetForExtendedSave(WorkbookStylesPart part, out byte[] markup, out string? reason) {
+            markup = Array.Empty<byte>();
+            reason = null;
+            if (part.Stylesheet is not Stylesheet root) {
+                reason = "Part '" + part.Uri + "' is outside the extended package writer surface.";
+                return false;
+            }
+            if (root.Descendants<OpenXmlUnknownElement>().Any()) {
+                reason = "Part '" + part.Uri + "' contains unknown Open XML elements.";
+                return false;
+            }
+
+            using var stream = new MemoryStream();
+            using (var writer = CreateFastXmlWriter(stream)) {
+                writer.WriteStartDocument();
+                root.WriteTo(writer);
+            }
+            markup = stream.ToArray();
+            return true;
         }
 
         private static byte[] ReadStylesheetBytes(WorkbookStylesPart? part, CancellationToken cancellationToken = default) {
@@ -147,7 +284,10 @@ namespace OfficeIMO.Excel {
         /// Writes the stylesheet when style edits deferred its save. Call it before a save, clone, snapshot or copy
         /// reads part streams and before the package is handed out; library reads use the loaded stylesheet.
         /// </summary>
-        internal void CommitPendingStylesheet() => ExcelSheet.CommitPendingStylesheet(_workBookPartValue?.WorkbookStylesPart);
+        internal void CommitPendingStylesheet() {
+            if (_workBookPartValue == null) return;
+            CommitOwnedWorkbookStyles(_workBookPartValue);
+        }
 
         /// <summary>Writes the stylesheet and note drawings kept in memory, before something copies or reads the package streams.</summary>
         internal void CommitPendingPartStreams() {

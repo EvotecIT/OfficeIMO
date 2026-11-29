@@ -4,7 +4,7 @@ namespace OfficeIMO.Excel {
         private readonly Dictionary<string, DeclaredStyle> _styles;
         private readonly Lazy<string> _stylesheetXml;
 
-        private ExcelTabularStylePlan(ExcelTabularStylesheet stylesheet, Dictionary<string, DeclaredStyle> styles,
+        private ExcelTabularStylePlan(ExcelStylesheet.Tabular stylesheet, Dictionary<string, DeclaredStyle> styles,
             DeclaredStyle? defaultRowStyle, DeclaredStyle?[] columns) {
             _stylesheetXml = new Lazy<string>(stylesheet.WriteXml);
             _styles = styles;
@@ -55,7 +55,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var stylesheet = new ExcelTabularStylesheet(theme);
+            var stylesheet = new ExcelStylesheet.Tabular(theme);
             var styles = new Dictionary<string, DeclaredStyle>(StringComparer.OrdinalIgnoreCase);
             foreach (var item in definitions) {
                 ct.ThrowIfCancellationRequested();

@@ -132,6 +132,8 @@ namespace OfficeIMO.Excel {
                 applied.Parent.InsertBefore(updated, applied);
                 applied.Remove();
             }
+            _styleEntries.Remove((table, "xf"));
+            _cellStyleOperations.Clear();
         }
 
         private static void SetAppliedStyleId(OfficeXmlNode format, uint id) {

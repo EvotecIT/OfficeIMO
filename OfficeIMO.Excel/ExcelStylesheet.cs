@@ -30,6 +30,22 @@ namespace OfficeIMO.Excel {
             return new ExcelStylesheet(OfficeXmlTree.Parse(bytes, bytes.Length, new OfficeXmlNamespaces.Table()));
         }
 
+        internal static ExcelStylesheet Parse(Stream input, CancellationToken cancellationToken) {
+            using var output = new MemoryStream();
+            byte[] buffer = System.Buffers.ArrayPool<byte>.Shared.Rent(8192);
+            try {
+                int count;
+                while ((count = input.Read(buffer, 0, buffer.Length)) != 0) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    output.Write(buffer, 0, count);
+                }
+                cancellationToken.ThrowIfCancellationRequested();
+                return Parse(output.ToArray());
+            } finally {
+                System.Buffers.ArrayPool<byte>.Shared.Return(buffer);
+            }
+        }
+
         internal byte[] Write() {
             using var output = new MemoryStream();
             var writer = new OfficeXmlUtf8Writer { Target = output };
@@ -38,7 +54,7 @@ namespace OfficeIMO.Excel {
             return output.ToArray();
         }
 
-        private OfficeXmlNode GetOrAddCollection(string name) {
+        internal OfficeXmlNode GetOrAddCollection(string name) {
             OfficeXmlNode existing = StyleCollection(Root, name);
             if (existing.Exists) return existing;
             int rank = Array.IndexOf(Collections, name);
@@ -135,6 +151,14 @@ namespace OfficeIMO.Excel {
                 : null;
         }
 
+        internal uint AppendDifferentialFormat(OfficeXmlNode differential) {
+            OfficeXmlNode formats = GetOrAddCollection("dxfs");
+            uint index = (uint)StyleChildren(formats, "dxf").Count();
+            formats.InsertBefore(differential, TerminalExtension(formats));
+            formats.SetUInt32Attribute("count", index + 1U);
+            return index;
+        }
+
         internal uint DeriveNumberFormat(uint baseStyle, uint formatId) {
             EnsureStylePrimitives();
             return DeriveNumberFormatCore(baseStyle, formatId);
@@ -145,7 +169,12 @@ namespace OfficeIMO.Excel {
             return DeriveNumberFormatCore(baseStyle, CustomNumberFormatId(code));
         }
 
-        private uint CustomNumberFormatId(string code) {
+        internal uint DeclareCustomNumberFormat(string code, uint minimumId) {
+            EnsureStylePrimitives();
+            return CustomNumberFormatId(code, minimumId);
+        }
+
+        private uint CustomNumberFormatId(string code, uint minimumId = 0) {
             ExcelTextValidation.ThrowIfUnpairedSurrogate(code, nameof(code), "Number format");
             OfficeXmlNode table = GetOrAddCollection("numFmts");
             uint highestId = 0;
@@ -156,36 +185,23 @@ namespace OfficeIMO.Excel {
                 if (string.Equals(existing, code, StringComparison.Ordinal)) return id;
                 highestId = Math.Max(highestId, id);
             }
-            uint newId = count == 0 ? 164U : checked(highestId + 1U);
+            uint newId = count == 0 ? 164U : Math.Max(minimumId, checked(highestId + 1U));
             AppendNumberFormat(table, newId, code, count + 1U);
             return newId;
         }
 
         private uint DeriveNumberFormatCore(uint baseStyle, uint numberFormatId) {
-            OfficeXmlNode formats = StyleCollection(Root, "cellXfs");
-            List<OfficeXmlNode> entries = StyleChildren(formats, "xf").ToList();
-            OfficeXmlNode entry = baseStyle < (uint)entries.Count ? entries[(int)baseStyle].Clone() : CreateDefaultFormat(cellFormat: true);
-            entry.SetUInt32Attribute("numFmtId", numberFormatId);
-            entry.SetBooleanAttribute("applyNumberFormat", true);
-            return FindOrAppend(formats, "xf", entry);
+            return DeriveCellFormat(baseStyle, entry => {
+                entry.SetUInt32Attribute("numFmtId", numberFormatId);
+                entry.SetBooleanAttribute("applyNumberFormat", true);
+            });
         }
 
         private static bool SameEntry(OfficeXmlNode first, OfficeXmlNode second) =>
             first.OuterXml().AsSpan().SequenceEqual(second.OuterXml());
 
-        private static uint FindOrAppend(OfficeXmlNode table, string name, OfficeXmlNode entry) {
-            uint index = 0;
-            byte[] key = entry.OuterXml();
-            foreach (OfficeXmlNode existing in StyleChildren(table, name)) {
-                if (existing.OuterXml().AsSpan().SequenceEqual(key)) return index;
-                index++;
-            }
-            table.InsertBefore(entry, TerminalExtension(table));
-            table.SetUInt32Attribute("count", index + 1U);
-            return index;
-        }
-
-        private void EnsureStylePrimitives() {
+        internal void EnsureStylePrimitives() {
+            if (_cellStylePrimitivesEnsured) return;
             OfficeXmlNode fonts = GetOrAddCollection("fonts");
             OfficeXmlNode font = StyleChildren(fonts, "font").FirstOrDefault();
             if (font.IsNone) font = fonts.InsertBefore(fonts.CreateElement(Spreadsheet, "font"), TerminalExtension(fonts));
@@ -226,6 +242,7 @@ namespace OfficeIMO.Excel {
             }
             SetEntryCount(tableStyles, "tableStyle");
             SetEntryCount(StyleCollection(Root, "numFmts"), "numFmt");
+            _cellStylePrimitivesEnsured = true;
         }
 
         internal int NormalizeCellFormatReferences() {
@@ -356,7 +373,7 @@ namespace OfficeIMO.Excel {
             return collection;
         }
 
-        private static OfficeXmlNode TerminalExtension(OfficeXmlNode node) {
+        internal static OfficeXmlNode TerminalExtension(OfficeXmlNode node) {
             OfficeXmlNode last = node.LastChild;
             return last.Is(Spreadsheet, "extLst") ? last : default;
         }

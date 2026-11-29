@@ -46,14 +46,17 @@ namespace OfficeIMO.Excel {
 
         internal ExcelCellStyleInfo GetCellStyleByIndex(uint styleIndex) {
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
-            OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(workbook);
+            return ReadCellStyleSnapshot(styleIndex, workbook, ExcelDocument.ReadWorkbookStyles(workbook));
+        }
+
+        internal static ExcelCellStyleInfo ReadCellStyleSnapshot(uint styleIndex, ExcelPartRef workbook, OfficeXmlNode stylesheet) {
             if (stylesheet.IsNone) return new ExcelCellStyleInfo { StyleIndex = styleIndex };
 
-            OfficeXmlNode format = StyleEntry(stylesheet, "cellXfs", "xf", styleIndex);
+            OfficeXmlNode format = ExcelStylesheet.StyleEntry(stylesheet, "cellXfs", "xf", styleIndex);
             uint fontId = format.UInt32Attribute("fontId") ?? 0U;
-            OfficeXmlNode font = StyleEntry(stylesheet, "fonts", "font", fontId);
-            OfficeXmlNode fill = StyleEntry(stylesheet, "fills", "fill", format.UInt32Attribute("fillId") ?? 0U);
-            OfficeXmlNode border = StyleEntry(stylesheet, "borders", "border", format.UInt32Attribute("borderId") ?? 0U);
+            OfficeXmlNode font = ExcelStylesheet.StyleEntry(stylesheet, "fonts", "font", fontId);
+            OfficeXmlNode fill = ExcelStylesheet.StyleEntry(stylesheet, "fills", "fill", format.UInt32Attribute("fillId") ?? 0U);
+            OfficeXmlNode border = ExcelStylesheet.StyleEntry(stylesheet, "borders", "border", format.UInt32Attribute("borderId") ?? 0U);
             OfficeXmlNode alignment = ExcelStylesheet.StyleCollection(format, "alignment");
             OfficeXmlNode palette = ExcelStylesheet.StyleCollection(ExcelStylesheet.StyleCollection(stylesheet, "colors"), "indexedColors");
             OfficeXmlNode? scheme = null;
@@ -61,7 +64,7 @@ namespace OfficeIMO.Excel {
             string? ResolveColor(OfficeXmlNode color) => ExcelThemeColorResolver.Resolve(color, ColorScheme, palette);
             uint.TryParse(format.Attribute("numFmtId"), System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out uint numberFormatId);
-            string? numberFormatCode = GetNumberFormatCode(stylesheet, numberFormatId);
+            string? numberFormatCode = ExcelStylesheet.NumberFormatCode(stylesheet, numberFormatId);
             OfficeXmlNode underline = ExcelStylesheet.StyleCollection(font, "u");
             string? underlineToken = underline.Attribute("val");
             string? verticalText = ExcelStylesheet.StyleCollection(font, "vertAlign").Attribute("val");
@@ -107,14 +110,6 @@ namespace OfficeIMO.Excel {
                 WrapText = alignment.BooleanAttribute("wrapText") == true,
                 ShrinkToFit = alignment.BooleanAttribute("shrinkToFit") == true
             };
-        }
-
-        private static OfficeXmlNode StyleEntry(OfficeXmlNode stylesheet, string section, string name, uint index) {
-            foreach (OfficeXmlNode entry in ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, section), name)) {
-                if (index == 0) return entry;
-                index--;
-            }
-            return default;
         }
 
         private static IReadOnlyList<ExcelGradientFillStopInspectionInfo> CreateGradientStopSnapshots(ExcelGradientFillInfo gradient) =>
@@ -165,17 +160,6 @@ namespace OfficeIMO.Excel {
                 DiagonalUp = diagonalUp,
                 DiagonalDown = diagonalDown
             };
-        }
-
-        private static string? GetNumberFormatCode(OfficeXmlNode stylesheet, uint numberFormatId) {
-            foreach (OfficeXmlNode format in ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "numFmts"), "numFmt")) {
-                if (uint.TryParse(format.Attribute("numFmtId"), System.Globalization.NumberStyles.None,
-                    System.Globalization.CultureInfo.InvariantCulture, out uint candidateId) && candidateId == numberFormatId) {
-                    return format.Attribute("formatCode");
-                }
-            }
-
-            return ExcelBuiltInNumberFormats.GetCode(numberFormatId);
         }
 
     }

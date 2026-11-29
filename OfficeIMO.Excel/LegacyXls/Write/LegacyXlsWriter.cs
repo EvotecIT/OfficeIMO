@@ -5,6 +5,7 @@ using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.LegacyXls.Compound;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.OpenXml.Internal;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -170,8 +171,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsFontTable fontTable = LegacyXlsFontTable.Create(document);
             LegacyXlsExternSheetTable externSheetTable = LegacyXlsExternSheetTable.Create(document, sheets);
             LegacyXlsFormulaNameIndex formulaNameIndex = LegacyXlsDefinedNameWriter.CreateFormulaNameIndex(document, sheets, externSheetTable);
-            LegacyXlsWritePreflight.ThrowIfUnsupported(document, sheets, fontTable, formulaNameIndex);
-            LegacyXlsStyleTable styleTable = LegacyXlsStyleTable.Create(document, sheets, fontTable);
+            OfficeXmlNode stylesheet = LegacyXlsWritePreflight.ThrowIfUnsupported(document, sheets, fontTable, formulaNameIndex);
+            LegacyXlsStyleTable styleTable = LegacyXlsStyleTable.Create(stylesheet, sheets, fontTable);
             ReserveWorksheetTabColors(sheets, fontTable);
             var worksheetCells = new List<LegacyXlsCell>[sheets.Length];
             for (int i = 0; i < sheets.Length; i++) {
@@ -229,7 +230,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             WriteRecord(stream, 0x0160, BuildUInt16Payload(0));
 
-            Stylesheet? stylesheet = document.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet;
             foreach (TableStyleRecord tableStyleRecord in CreateTableStyleRecords(stylesheet)) {
                 WriteRecord(stream, tableStyleRecord.RecordType, tableStyleRecord.Payload);
             }

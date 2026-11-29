@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
         internal static void InvalidateAutomaticCellFormatCaches(object table) => CellFormatRevision(table).Number++;
 
         private CellFormatCacheRevision? GetCurrentCellFormatCacheRevision() =>
-            GetAttachedCellFormatIdentity() is object table ? CellFormatRevision(table) : null;
+            _excelDocument.GetWorkbookStyleIdentity() is object table ? CellFormatRevision(table) : null;
 
         /// <summary>Reuses automatic number formats only while their shared base table is unchanged.</summary>
         private uint GetAutomaticNumberFormatStyleIndex(uint baseStyleIndex, bool duration) {
@@ -52,11 +52,11 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private bool HasMatchingTemporalNumberFormat(uint styleIndex, bool duration) {
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(_excelDocument));
-            OfficeXmlNode format = StyleEntry(stylesheet, "cellXfs", "xf", styleIndex);
+            OfficeXmlNode format = ExcelStylesheet.StyleEntry(stylesheet, "cellXfs", "xf", styleIndex);
             if (format.IsNone) return false;
             uint numberFormatId = ReadLayoutUInt32(format, "numFmtId") ?? 0U;
             if (numberFormatId == 0U) return false;
-            ExcelSerialDateStyle style = ExcelNumberFormatClassifier.ClassifySerialDateStyle(numberFormatId, GetNumberFormatCode(stylesheet, numberFormatId));
+            ExcelSerialDateStyle style = ExcelNumberFormatClassifier.ClassifySerialDateStyle(numberFormatId, ExcelStylesheet.NumberFormatCode(stylesheet, numberFormatId));
             return style == (duration ? ExcelSerialDateStyle.Time : ExcelSerialDateStyle.Calendar);
         }
 

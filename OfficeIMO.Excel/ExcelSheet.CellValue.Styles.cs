@@ -1,6 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
 
@@ -112,7 +111,7 @@ namespace OfficeIMO.Excel {
 
             if (TryDeferCellStyle(row, column, ExcelStyleOperation.FontSize(fontSize))) return;
             WriteCellStyle(row, column, cell => {
-                ApplyFontSize(cell, fontSize.ToPoints());
+                ApplyFontSize(cell, fontSize);
             });
         }
 
@@ -137,11 +136,8 @@ namespace OfficeIMO.Excel {
         /// <param name="column">The 1-based column index of the cell to fill.</param>
         /// <param name="color">Background color. Native theme roles remain linked to the workbook theme.</param>
         internal void CellBackground(int row, int column, OfficeIMO.OfficeColor color) {
-            var spreadsheetColor = ExcelColor.ToSpreadsheetColor(color, _excelDocument.ColorTheme);
-            if (TryDeferCellStyle(row, column, ExcelStyleOperation.Fill(ExcelStyleColor.From(color, _excelDocument.ColorTheme), color))) return;
-            WriteCellStyle(row, column, cell => {
-                ApplyBackground(cell, spreadsheetColor);
-            });
+            ExcelStyleOperation operation = ExcelStyleOperation.Fill(ExcelStyleColor.From(color, _excelDocument.ColorTheme), color);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, cell => ApplyOwnedStyle(cell, operation));
         }
 
         /// <summary>
@@ -446,49 +442,14 @@ namespace OfficeIMO.Excel {
         }
 
         private uint GetOrCreateBuiltInNumberFormatStyleIndex(uint baseStyleIndex, uint builtInFormatId) =>
-            _excelDocument.EditWorkbookStyles(styles => styles.DeriveNumberFormat(baseStyleIndex, builtInFormatId));
+            _excelDocument.EditCellStyles(styles => styles.DeriveNumberFormat(baseStyleIndex, builtInFormatId));
 
-        private uint GetOrCreateWrapTextStyleIndex(uint baseStyleIndex) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            WorkbookStylesPart? stylesPart = GetKnownStylesPart();
-            if (stylesPart == null) {
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
-            }
+        private uint GetOrCreateWrapTextStyleIndex(uint baseStyleIndex) =>
+            _excelDocument.EditCellStyles(styles => styles.ApplyCellStyle(baseStyleIndex,
+                ExcelStyleOperation.Flagged(ExcelStyleOperationKind.WrapText, true)));
 
-            Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            var newFormat = GetBaseCellFormat(stylesheet, baseStyleIndex);
-            var alignment = newFormat.Alignment != null
-                ? (Alignment)newFormat.Alignment.CloneNode(true)
-                : new Alignment();
-            alignment.WrapText = true;
-            newFormat.Alignment = alignment;
-            newFormat.ApplyAlignment = true;
-            uint index = AppendOrReuseCellFormat(stylesheet, newFormat);
-            SaveStylesheet(stylesPart);
-            return index;
-        }
-
-        private void ApplyWrapText(Cell cell, bool wrapText = true) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            WorkbookStylesPart? stylesPart = GetKnownStylesPart();
-            if (stylesPart == null) {
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
-            }
-
-            Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            ApplyDerivedCellFormat(stylesPart, stylesheet, cell, wrapText ? "wrap" : "no-wrap", null, () => {
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    var alignment = format.Alignment ?? new Alignment();
-                    alignment.WrapText = wrapText ? true : null;
-                    format.Alignment = alignment;
-                    format.ApplyAlignment = true;
-                });
-            });
-        }
+        private void ApplyWrapText(Cell cell, bool wrapText = true) =>
+            ApplyOwnedStyle(cell, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.WrapText, wrapText));
 
         /// <summary>
         /// Enables WrapText for every cell in a column within a given row range. The cells are styled in one style
@@ -530,24 +491,8 @@ namespace OfficeIMO.Excel {
         /// <param name="column">The 1-based column index of the cell to align.</param>
         /// <param name="alignment">The horizontal alignment value to apply.</param>
         internal void CellAlign(int row, int column, ExcelHorizontalAlignment alignment) {
-            if (TryDeferCellStyle(row, column, ExcelStyleOperation.HorizontalAlignment(alignment))) return;
-            WriteCellStyle(row, column, cell => {
-                var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-                var stylesPart = GetKnownStylesPart() ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-                var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-                EnsureDefaultStylePrimitives(stylesheet);
-
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    var existingAlignment = format.Alignment != null
-                        ? (Alignment)format.Alignment.CloneNode(true)
-                        : new Alignment();
-                    existingAlignment.Horizontal = alignment.ToOpenXml();
-                    format.Alignment = existingAlignment;
-                    format.ApplyAlignment = true;
-                });
-
-                SaveStylesheet(stylesPart);
-            });
+            ExcelStyleOperation operation = ExcelStyleOperation.HorizontalAlignment(alignment);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, cell => ApplyOwnedStyle(cell, operation));
         }
 
         internal void CellLayout(int row, int column, ExcelHorizontalAlignment? horizontal,
@@ -559,23 +504,12 @@ namespace OfficeIMO.Excel {
                 uint baseStyle = cell.StyleIndex?.Value ?? 0U;
                 var key = (baseStyle, horizontal, vertical, wrap);
                 if (!styleIndexes.TryGetValue(key, out uint styleIndex)) {
-                    WorkbookPart workbookPart = _excelDocument.WorkbookPartRoot
-                        ?? throw new InvalidOperationException("WorkbookPart is null");
-                    WorkbookStylesPart stylesPart = GetKnownStylesPart()
-                        ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-                    Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-                    EnsureDefaultStylePrimitives(stylesheet);
-                    CellFormat format = GetBaseCellFormat(stylesheet, baseStyle);
-                    Alignment alignment = format.Alignment != null
-                        ? (Alignment)format.Alignment.CloneNode(true) : new Alignment();
-                    if (horizontal.HasValue) alignment.Horizontal = horizontal.Value.ToOpenXml();
-                    if (vertical.HasValue) alignment.Vertical = vertical.Value.ToOpenXml();
-                    if (wrap.HasValue) alignment.WrapText = wrap.Value ? true : null;
-                    format.Alignment = alignment;
-                    format.ApplyAlignment = true;
-                    styleIndex = AppendOrReuseCellFormat(stylesheet, format);
+                    styleIndex = _excelDocument.EditCellStyles(styles => styles.DeriveAlignment(baseStyle, alignment => {
+                        if (horizontal.HasValue) alignment.SetAttribute("horizontal", horizontal.Value.ToOpenXmlToken());
+                        if (vertical.HasValue) alignment.SetAttribute("vertical", vertical.Value.ToOpenXmlToken());
+                        if (wrap.HasValue) alignment.SetBooleanAttribute("wrapText", wrap.Value ? true : null);
+                    }));
                     styleIndexes.Add(key, styleIndex);
-                    SaveStylesheet(stylesPart);
                 }
                 cell.StyleIndex = styleIndex;
             });
@@ -588,24 +522,8 @@ namespace OfficeIMO.Excel {
         /// <param name="column">The 1-based column index of the cell to align.</param>
         /// <param name="shrinkToFit">Whether cell text should shrink horizontally to fit.</param>
         internal void CellShrinkToFit(int row, int column, bool shrinkToFit = true) {
-            if (TryDeferCellStyle(row, column, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.ShrinkToFit, shrinkToFit))) return;
-            WriteCellStyle(row, column, cell => {
-                var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-                var stylesPart = GetKnownStylesPart() ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-                var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-                EnsureDefaultStylePrimitives(stylesheet);
-
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    var existingAlignment = format.Alignment != null
-                        ? (Alignment)format.Alignment.CloneNode(true)
-                        : new Alignment();
-                    existingAlignment.ShrinkToFit = shrinkToFit;
-                    format.Alignment = existingAlignment;
-                    format.ApplyAlignment = true;
-                });
-
-                SaveStylesheet(stylesPart);
-            });
+            ExcelStyleOperation operation = ExcelStyleOperation.Flagged(ExcelStyleOperationKind.ShrinkToFit, shrinkToFit);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, cell => ApplyOwnedStyle(cell, operation));
         }
 
         /// <summary>
@@ -619,24 +537,8 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentOutOfRangeException(nameof(rotation), "Text rotation must be between 0 and 180, or 255 for stacked vertical text.");
             }
 
-            if (TryDeferCellStyle(row, column, ExcelStyleOperation.TextRotation(rotation))) return;
-            WriteCellStyle(row, column, cell => {
-                var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-                var stylesPart = GetKnownStylesPart() ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-                var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-                EnsureDefaultStylePrimitives(stylesheet);
-
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    var existingAlignment = format.Alignment != null
-                        ? (Alignment)format.Alignment.CloneNode(true)
-                        : new Alignment();
-                    existingAlignment.TextRotation = (UInt32Value)(uint)rotation;
-                    format.Alignment = existingAlignment;
-                    format.ApplyAlignment = true;
-                });
-
-                SaveStylesheet(stylesPart);
-            });
+            ExcelStyleOperation operation = ExcelStyleOperation.TextRotation(rotation);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, cell => ApplyOwnedStyle(cell, operation));
         }
 
         /// <summary>
@@ -646,24 +548,8 @@ namespace OfficeIMO.Excel {
         /// <param name="column">The 1-based column index of the cell to align.</param>
         /// <param name="alignment">The vertical alignment value to apply.</param>
         internal void CellVerticalAlign(int row, int column, ExcelVerticalAlignment alignment) {
-            if (TryDeferCellStyle(row, column, ExcelStyleOperation.VerticalAlignment(alignment))) return;
-            WriteCellStyle(row, column, cell => {
-                var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-                var stylesPart = GetKnownStylesPart() ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-                var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-                EnsureDefaultStylePrimitives(stylesheet);
-
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    var existingAlignment = format.Alignment != null
-                        ? (Alignment)format.Alignment.CloneNode(true)
-                        : new Alignment();
-                    existingAlignment.Vertical = alignment.ToOpenXml();
-                    format.Alignment = existingAlignment;
-                    format.ApplyAlignment = true;
-                });
-
-                SaveStylesheet(stylesPart);
-            });
+            ExcelStyleOperation operation = ExcelStyleOperation.VerticalAlignment(alignment);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, cell => ApplyOwnedStyle(cell, operation));
         }
 
         /// <summary>
@@ -686,20 +572,14 @@ namespace OfficeIMO.Excel {
         /// <param name="diagonalUp">Whether to draw the bottom-left to top-right diagonal.</param>
         /// <param name="diagonalDown">Whether to draw the top-left to bottom-right diagonal.</param>
         internal void CellDiagonalBorder(int row, int column, ExcelBorderStyle style, OfficeColor? color = null, bool diagonalUp = true, bool diagonalDown = true) {
+            ExcelStyleColor? nativeColor = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.ColorTheme) : null;
             WriteCellStyle(row, column, cell => {
-                var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-                var stylesPart = GetKnownStylesPart() ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-                var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-                EnsureDefaultStylePrimitives(stylesheet);
-
-                var baseFormat = GetBaseCellFormat(stylesheet, cell.StyleIndex?.Value ?? 0U);
-                var borderId = GetOrCreateBorderVariant(stylesheet, GetOptionalValue(baseFormat.BorderId), border => SetDiagonalBorder(border, style.ToOpenXml(), color.HasValue ? ExcelColor.ToSpreadsheetColor(color.Value, _excelDocument.ColorTheme) : null, diagonalUp, diagonalDown));
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    format.BorderId = borderId;
-                    format.ApplyBorder = true;
-                });
-
-                SaveStylesheet(stylesPart);
+                uint baseStyle = cell.StyleIndex?.Value ?? 0U;
+                cell.StyleIndex = _excelDocument.EditCellStyles(styles => styles.DeriveBorder(baseStyle, border => {
+                    ExcelStylesheet.SetBorderSide(border, "diagonal", style.ToOpenXmlToken(), nativeColor);
+                    border.SetBooleanAttribute("diagonalUp", diagonalUp);
+                    border.SetBooleanAttribute("diagonalDown", diagonalDown);
+                }));
             });
         }
 
@@ -710,175 +590,33 @@ namespace OfficeIMO.Excel {
         /// <param name="column">The 1-based column index of the cell to recolor.</param>
         /// <param name="color">The text color; native theme roles remain linked to the workbook theme.</param>
         internal void CellFontColor(int row, int column, OfficeColor color) {
-            Color nativeColor = ExcelColor.ToSpreadsheetColor(color, _excelDocument.ColorTheme);
-            if (TryDeferCellStyle(row, column, ExcelStyleOperation.FontColor(ExcelStyleColor.From(color, _excelDocument.ColorTheme), color))) return;
-            WriteCellStyle(row, column, cell => {
-                var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-                var stylesPart = GetKnownStylesPart() ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-                var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-                EnsureDefaultStylePrimitives(stylesheet);
-
-                ApplyDerivedCellFormat(stylesPart, stylesheet, cell, "font-color", nativeColor.OuterXml, () => {
-                    uint baseIndex = cell.StyleIndex?.Value ?? 0U;
-                    var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
-                    var fontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => SetFontColorElement(font, nativeColor));
-                    ApplyCellFormatOverride(stylesheet, cell, format => {
-                        format.FontId = fontId;
-                        format.ApplyFont = true;
-                    });
-                });
-            });
+            ExcelStyleOperation operation = ExcelStyleOperation.FontColor(ExcelStyleColor.From(color, _excelDocument.ColorTheme), color);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, cell => ApplyOwnedStyle(cell, operation));
         }
 
-        private void ApplyFontBold(Cell cell, bool bold) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            var stylesPart = GetKnownStylesPart();
-            if (stylesPart == null)
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
+        private void ApplyFontBold(Cell cell, bool bold) =>
+            ApplyOwnedStyle(cell, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Bold, bold));
 
-            var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
+        private void ApplyFontItalic(Cell cell, bool italic) =>
+            ApplyOwnedStyle(cell, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Italic, italic));
 
-            ApplyDerivedCellFormat(stylesPart, stylesheet, cell, bold ? "bold" : "not-bold", null, () => {
-                uint baseIndex = cell.StyleIndex?.Value ?? 0U;
-                var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
-                var boldFontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => SetBold(font, bold));
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    format.FontId = boldFontId;
-                    format.ApplyFont = true;
-                });
-            });
-        }
+        private void ApplyFontUnderline(Cell cell, bool underline) =>
+            ApplyOwnedStyle(cell, ExcelStyleOperation.Underline(underline));
 
-        private void ApplyFontItalic(Cell cell, bool italic) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            var stylesPart = GetKnownStylesPart();
-            if (stylesPart == null)
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
+        private void ApplyFontUnderline(Cell cell, ExcelUnderlineStyle underlineStyle) =>
+            ApplyOwnedStyle(cell, ExcelStyleOperation.Underline(underlineStyle));
 
-            var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
+        private void ApplyFontStrikethrough(Cell cell, bool strikethrough) =>
+            ApplyOwnedStyle(cell, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Strike, strikethrough));
 
-            ApplyDerivedCellFormat(stylesPart, stylesheet, cell, italic ? "italic" : "not-italic", null, () => {
-                uint baseIndex = cell.StyleIndex?.Value ?? 0U;
-                var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
-                var italicFontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => SetItalic(font, italic));
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    format.FontId = italicFontId;
-                    format.ApplyFont = true;
-                });
-            });
-        }
+        private void ApplyFontVerticalTextAlignment(Cell cell, ExcelVerticalTextAlignment alignment) =>
+            ApplyOwnedStyle(cell, ExcelStyleOperation.VerticalTextAlignment(alignment));
 
-        private void ApplyFontUnderline(Cell cell, bool underline) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            var stylesPart = GetKnownStylesPart();
-            if (stylesPart == null)
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
+        private void ApplyFontName(Cell cell, string fontName) =>
+            ApplyOwnedStyle(cell, ExcelStyleOperation.FontName(fontName));
 
-            var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            ApplyDerivedCellFormat(stylesPart, stylesheet, cell, underline ? "underline" : "not-underline", null, () => {
-                uint baseIndex = cell.StyleIndex?.Value ?? 0U;
-                var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
-                var underlineFontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => SetUnderline(font, underline));
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    format.FontId = underlineFontId;
-                    format.ApplyFont = true;
-                });
-            });
-        }
-
-        private void ApplyFontUnderline(Cell cell, ExcelUnderlineStyle underlineStyle) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            var stylesPart = GetKnownStylesPart() ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-            var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            uint baseIndex = cell.StyleIndex?.Value ?? 0U;
-            var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
-            var fontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId),
-                font => SetUnderline(font, underlineStyle.ToOpenXml()));
-            ApplyCellFormatOverride(stylesheet, cell, format => {
-                format.FontId = fontId;
-                format.ApplyFont = true;
-            });
-            SaveStylesheet(stylesPart);
-        }
-
-        private void ApplyFontStrikethrough(Cell cell, bool strikethrough) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            var stylesPart = GetKnownStylesPart() ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-            var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            uint baseIndex = cell.StyleIndex?.Value ?? 0U;
-            var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
-            var fontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => SetStrike(font, strikethrough));
-            ApplyCellFormatOverride(stylesheet, cell, format => {
-                format.FontId = fontId;
-                format.ApplyFont = true;
-            });
-            SaveStylesheet(stylesPart);
-        }
-
-        private void ApplyFontVerticalTextAlignment(Cell cell, ExcelVerticalTextAlignment alignment) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            var stylesPart = GetKnownStylesPart() ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-            var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            uint baseIndex = cell.StyleIndex?.Value ?? 0U;
-            var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
-            var fontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId),
-                font => SetVerticalTextAlignment(font, alignment.ToOpenXml()));
-            ApplyCellFormatOverride(stylesheet, cell, format => {
-                format.FontId = fontId;
-                format.ApplyFont = true;
-            });
-            SaveStylesheet(stylesPart);
-        }
-
-        private void ApplyFontName(Cell cell, string fontName) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            var stylesPart = GetKnownStylesPart();
-            if (stylesPart == null)
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
-
-            var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            ApplyDerivedCellFormat(stylesPart, stylesheet, cell, "font-name", fontName, () => {
-                uint baseIndex = cell.StyleIndex?.Value ?? 0U;
-                var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
-                var namedFontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => SetFontName(font, fontName));
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    format.FontId = namedFontId;
-                    format.ApplyFont = true;
-                });
-            });
-        }
-
-        private void ApplyFontSize(Cell cell, double fontSize) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            var stylesPart = GetKnownStylesPart();
-            if (stylesPart == null)
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
-
-            var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            ApplyDerivedCellFormat(stylesPart, stylesheet, cell, "font-size", fontSize.ToString("R", CultureInfo.InvariantCulture), () => {
-                uint baseIndex = cell.StyleIndex?.Value ?? 0U;
-                var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
-                var fontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => SetFontSize(font, fontSize));
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    format.FontId = fontId;
-                    format.ApplyFont = true;
-                });
-            });
-        }
+        private void ApplyFontSize(Cell cell, OfficeLength fontSize) =>
+            ApplyOwnedStyle(cell, ExcelStyleOperation.FontSize(fontSize));
 
         private static string NormalizeHexColor(string hex) {
             hex = hex.Trim();
@@ -891,63 +629,35 @@ namespace OfficeIMO.Excel {
         }
 
         private void ApplyBackground(Cell cell, string hexColor) =>
-            ApplyBackground(cell, new Color { Rgb = NormalizeHexColor(hexColor) });
-
-        /// <summary>Applies a solid fill through the shared style cache without flattening theme colors.</summary>
-        private void ApplyBackground(Cell cell, Color color) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            var stylesPart = GetKnownStylesPart();
-            if (stylesPart == null)
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
-
-            var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            // Create a fill with a literal color or a native theme slot.
-            ApplyDerivedCellFormat(stylesPart, stylesheet, cell, "fill", color.Rgb?.Value ?? color.OuterXml, () => {
-                var fill = new Fill(new PatternFill {
-                    PatternType = PatternValues.Solid,
-                    ForegroundColor = new ForegroundColor { Rgb = color.Rgb, Theme = color.Theme },
-                    BackgroundColor = new BackgroundColor { Rgb = color.Rgb, Theme = color.Theme }
-                });
-                var fillId = GetOrCreateFill(stylesheet, fill);
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    format.FillId = fillId;
-                    format.ApplyFill = true;
-                });
-            });
-        }
+            ApplyOwnedStyle(cell, ExcelStyleOperation.Fill(new ExcelStyleColor("rgb", NormalizeHexColor(hexColor)), hexColor));
 
         private void FillRangeCore(int firstRow, int firstColumn, int lastRow, int lastColumn, string hexColor) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            var stylesPart = GetKnownStylesPart();
-            if (stylesPart == null)
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
+            ExcelStyleOperation operation = ExcelStyleOperation.Fill(new ExcelStyleColor("rgb", NormalizeHexColor(hexColor)), hexColor);
+            ApplyStyleToRange(firstRow, firstColumn, lastRow, lastColumn, (styles, index) => styles.ApplyCellStyle(index, operation));
+        }
 
-            var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
+        private void ApplyOwnedStyle(Cell cell, ExcelStyleOperation operation) {
+            uint baseStyle = cell.StyleIndex?.Value ?? 0U;
+            cell.StyleIndex = _excelDocument.EditCellStyles(styles => styles.ApplyCellStyle(baseStyle, operation));
+        }
 
-            string argb = NormalizeHexColor(hexColor);
-            var fill = new Fill(new PatternFill {
-                PatternType = PatternValues.Solid,
-                ForegroundColor = new ForegroundColor { Rgb = argb },
-                BackgroundColor = new BackgroundColor { Rgb = argb }
-            });
-            uint fillId = GetOrCreateFill(stylesheet, fill);
-            var styleIndexes = new Dictionary<uint, uint>();
-
-            for (int row = firstRow; row <= lastRow; row++) {
-                for (int column = firstColumn; column <= lastColumn; column++) {
-                    Cell cell = GetCell(row, column);
-                    uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
-                    cell.StyleIndex = GetOrAddCellFormatOverride(styleIndexes, stylesheet, baseStyleIndex, format => {
-                        format.FillId = fillId;
-                        format.ApplyFill = true;
-                    });
+        private void ApplyStyleToRange(int firstRow, int firstColumn, int lastRow, int lastColumn,
+            Func<ExcelStylesheet, uint, uint> derive) {
+            _excelDocument.EditCellStyles(styles => {
+                var indexes = new Dictionary<uint, uint>();
+                for (int row = firstRow; row <= lastRow; row++) {
+                    for (int column = firstColumn; column <= lastColumn; column++) {
+                        Cell cell = GetCell(row, column);
+                        uint baseStyle = cell.StyleIndex?.Value ?? 0U;
+                        if (!indexes.TryGetValue(baseStyle, out uint index)) {
+                            index = derive(styles, baseStyle);
+                            indexes.Add(baseStyle, index);
+                        }
+                        cell.StyleIndex = index;
+                    }
                 }
-            }
-
-            SaveStylesheet(stylesPart);
+                return true;
+            });
         }
 
         private void ApplyBuiltInNumberFormat(int row, int column, uint builtInFormatId) {
@@ -956,70 +666,17 @@ namespace OfficeIMO.Excel {
         }
 
         private void ApplyBuiltInNumberFormat(Cell cell, uint builtInFormatId) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            WorkbookStylesPart? stylesPart = GetKnownStylesPart();
-            if (stylesPart == null) {
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
-            }
-
-            Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            string argument = builtInFormatId switch {
-                14U => "14",
-                46U => "46",
-                _ => builtInFormatId.ToString(CultureInfo.InvariantCulture)
-            };
-            ApplyDerivedCellFormat(stylesPart, stylesheet, cell, "built-in-number-format", argument, () => {
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    format.NumberFormatId = builtInFormatId;
-                    format.ApplyNumberFormat = true;
-                });
-            });
+            cell.StyleIndex = GetOrCreateBuiltInNumberFormatStyleIndex(cell.StyleIndex?.Value ?? 0U, builtInFormatId);
         }
 
         private void FormatCellCore(Cell cell, int row, int column, string numberFormat) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            WorkbookStylesPart stylesPart = GetKnownStylesPart() ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-
-            Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            ApplyDerivedCellFormat(stylesPart, stylesheet, cell, "number-format", numberFormat, () => {
-                uint numberFormatId = GetOrCreateNumberFormatId(stylesheet, numberFormat);
-                ApplyCellFormatOverride(stylesheet, cell, format => {
-                    format.NumberFormatId = numberFormatId;
-                    format.ApplyNumberFormat = true;
-                });
-            });
+            ApplyOwnedStyle(cell, ExcelStyleOperation.NumberFormat(numberFormat));
             ClearHeaderCacheForCellMutation(row, column);
         }
 
         private void FormatRangeCore(int firstRow, int firstColumn, int lastRow, int lastColumn, string numberFormat) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            WorkbookStylesPart? stylesPart = GetKnownStylesPart();
-            if (stylesPart == null) {
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
-            }
-
-            Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            uint numberFormatId = GetOrCreateNumberFormatId(stylesheet, numberFormat);
-            var styleIndexes = new Dictionary<uint, uint>();
-
-            for (int row = firstRow; row <= lastRow; row++) {
-                for (int column = firstColumn; column <= lastColumn; column++) {
-                    Cell cell = GetCell(row, column);
-                    uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
-                    cell.StyleIndex = GetOrAddCellFormatOverride(styleIndexes, stylesheet, baseStyleIndex, format => {
-                        format.NumberFormatId = numberFormatId;
-                        format.ApplyNumberFormat = true;
-                    });
-                }
-            }
-
-            SaveStylesheet(stylesPart);
+            ExcelStyleOperation operation = ExcelStyleOperation.NumberFormat(numberFormat);
+            ApplyStyleToRange(firstRow, firstColumn, lastRow, lastColumn, (styles, index) => styles.ApplyCellStyle(index, operation));
             ClearHeaderCacheForCellMutation(firstRow, firstColumn);
             if (lastColumn != firstColumn) ClearHeaderCacheForCellMutation(firstRow, lastColumn);
         }

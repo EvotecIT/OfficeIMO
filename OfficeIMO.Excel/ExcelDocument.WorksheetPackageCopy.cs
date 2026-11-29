@@ -1,7 +1,8 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
-using X14 = DocumentFormat.OpenXml.Office2010.Excel;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
@@ -111,8 +112,10 @@ namespace OfficeIMO.Excel {
                 RewriteSharedStringCellsToInlineStrings(copiedPart.Worksheet, sourceDocument.WorkbookPartRoot.SharedStringTablePart);
                 WorksheetStyleCopyMap styleMap = WorksheetStyleCopyMap.Empty;
                 if (!adoptedSourceIndexes) {
-                    BindCopiedWorksheetColors(sourceDocument.WorkbookPartRoot, WorkbookPartRoot, copiedPart.Worksheet);
-                    styleMap = RemapCopiedWorksheetStyles(sourceDocument.WorkbookPartRoot, WorkbookPartRoot, copiedPart.Worksheet);
+                    var styles = PrepareCopiedWorksheetStyles(sourceDocument, mergeStyles: true);
+                    styleMap = styles.Map;
+                    BindCopiedWorksheetColors(copiedPart.Worksheet, styles.SourceColors, styles.TargetColors);
+                    RemapCopiedWorksheetStyles(copiedPart.Worksheet, styleMap);
                     RemapCopiedWorksheetDifferentialFormats(copiedPart.Worksheet, styleMap.DifferentialFormats);
                     ConvertCopiedWorksheetDateSerials(copiedPart.Worksheet, sourceDocument.DateSystem, DateSystem);
                 }
@@ -324,7 +327,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            StylesCache styles = StylesCache.Build(_spreadSheetDocument);
+            StylesCache styles = StylesCache.Build(ExcelPartRef.Workbook(this));
             if (!styles.HasDateStyles) {
                 return;
             }
@@ -333,7 +336,7 @@ namespace OfficeIMO.Excel {
                 ? -(long)ExcelDateSystemConverter.Date1904OffsetDays
                 : (long)ExcelDateSystemConverter.Date1904OffsetDays;
             Dictionary<int, uint> rowStyleIndexes = BuildRowStyleIndexMap(worksheet);
-            (int Min, int Max, uint StyleIndex)[] columnStyleIndexes = BuildColumnStyleIndexRanges(worksheet);
+            (int Min, int Max, uint StyleIndex)[] columnStyleIndexes = ReadColumnStyleIndexRanges(worksheet).ToArray();
 
             foreach (Cell cell in worksheet.Descendants<Cell>()) {
                 if (cell.CellFormula != null || !IsDateSystemShiftCell(cell, styles, GetEffectiveStyleIndex(cell, rowStyleIndexes, columnStyleIndexes))) {
@@ -347,74 +350,6 @@ namespace OfficeIMO.Excel {
 
                 cell.CellValue = new CellValue(InvariantNumberText.Get(ExcelDateSystemConverter.ShiftSerialDays(serial, offset)));
             }
-        }
-
-        private static Dictionary<int, uint> BuildRowStyleIndexMap(Worksheet worksheet) {
-            var rowStyles = new Dictionary<int, uint>();
-            foreach (Row row in worksheet.Descendants<Row>()) {
-                IList<OpenXmlAttribute> attributes = row.GetAttributes();
-                string rowIndexText = GetUnqualifiedAttributeValue(attributes, "r");
-                string styleIndexText = GetUnqualifiedAttributeValue(attributes, "s");
-                if (!int.TryParse(rowIndexText, NumberStyles.None, CultureInfo.InvariantCulture, out int rowIndex)
-                    || rowIndex < 1
-                    || !uint.TryParse(styleIndexText, NumberStyles.None, CultureInfo.InvariantCulture, out uint styleIndex)
-                    || rowStyles.ContainsKey(rowIndex)) {
-                    continue;
-                }
-
-                rowStyles.Add(rowIndex, styleIndex);
-            }
-
-            return rowStyles;
-        }
-
-        private static string GetUnqualifiedAttributeValue(IList<OpenXmlAttribute> attributes, string localName) {
-            for (int i = 0; i < attributes.Count; i++) {
-                OpenXmlAttribute attribute = attributes[i];
-                if (attribute.LocalName == localName && string.IsNullOrEmpty(attribute.NamespaceUri)) {
-                    return attribute.Value ?? string.Empty;
-                }
-            }
-
-            return string.Empty;
-        }
-
-        private static (int Min, int Max, uint StyleIndex)[] BuildColumnStyleIndexRanges(Worksheet worksheet) {
-            return worksheet.Elements<Columns>()
-                .SelectMany(columns => columns.Elements<Column>())
-                .Where(column => column.Style != null)
-                .Select(column => (
-                    Min: (int)(column.Min?.Value ?? 1U),
-                    Max: (int)(column.Max?.Value ?? column.Min?.Value ?? 1U),
-                    StyleIndex: column.Style!.Value))
-                .ToArray();
-        }
-
-        private static uint? GetEffectiveStyleIndex(
-            Cell cell,
-            IReadOnlyDictionary<int, uint> rowStyleIndexes,
-            IReadOnlyList<(int Min, int Max, uint StyleIndex)> columnStyleIndexes) {
-            if (cell.StyleIndex?.Value is uint cellStyleIndex) {
-                return cellStyleIndex;
-            }
-
-            string? reference = cell.CellReference?.Value;
-            if (string.IsNullOrWhiteSpace(reference)) {
-                return null;
-            }
-
-            (int row, int column) = ExcelA1.ParseCellRef(reference!);
-            if (rowStyleIndexes.TryGetValue(row, out uint rowStyleIndex)) {
-                return rowStyleIndex;
-            }
-
-            foreach (var columnStyle in columnStyleIndexes) {
-                if (column >= columnStyle.Min && column <= columnStyle.Max) {
-                    return columnStyle.StyleIndex;
-                }
-            }
-
-            return null;
         }
 
         private static bool IsDateSystemShiftCell(Cell cell, StylesCache styles, uint? styleIndex) {
@@ -433,58 +368,23 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>Merges the source workbook's stylesheet into the target and returns the index maps.</summary>
-        private static WorksheetStyleCopyMap MergeSourceWorkbookStyles(WorkbookPart sourceWorkbookPart, WorkbookPart targetWorkbookPart) {
-            Stylesheet? sourceStylesheet = sourceWorkbookPart.WorkbookStylesPart?.Stylesheet;
-            if (sourceStylesheet?.CellFormats == null) {
-                return WorksheetStyleCopyMap.Empty;
+        /// <summary>Reads workbook color bindings and, when needed, merges the source style indexes into this workbook.</summary>
+        private (WorksheetStyleCopyMap Map, WorkbookStyleColorResolver SourceColors, WorkbookStyleColorResolver TargetColors)
+            PrepareCopiedWorksheetStyles(ExcelDocument sourceDocument, bool mergeStyles) {
+            ExcelPartRef source = ExcelPartRef.Workbook(sourceDocument);
+            ExcelPartRef target = ExcelPartRef.Workbook(this);
+            OfficeXmlNode sourceStyles = ReadWorkbookStyles(source);
+            var sourceColors = new WorkbookStyleColorResolver(source, sourceStyles);
+            if (!mergeStyles || ExcelStylesheet.StyleCollection(sourceStyles, "cellXfs").IsNone) {
+                return (WorksheetStyleCopyMap.Empty, sourceColors, new WorkbookStyleColorResolver(target, ReadWorkbookStyles(target)));
             }
 
-            WorkbookStylesPart targetStylesPart = targetWorkbookPart.WorkbookStylesPart ?? targetWorkbookPart.AddNewPart<WorkbookStylesPart>();
-            Stylesheet targetStylesheet = targetStylesPart.Stylesheet ??= CreateDefaultStylesheet();
-            EnsureStylesheetPrimitives(targetStylesheet);
-            WorksheetStyleCopyMap styleMap = new StylesheetMerger(sourceWorkbookPart, sourceStylesheet, targetWorkbookPart, targetStylesheet).Merge();
-            EnsureStylesheetPrimitives(targetStylesheet);
-            targetStylesheet.Save();
-            return styleMap;
-        }
-
-        private static WorksheetStyleCopyMap RemapCopiedWorksheetStyles(WorkbookPart sourceWorkbookPart, WorkbookPart targetWorkbookPart, Worksheet worksheet) {
-            WorksheetStyleCopyMap styleMap = MergeSourceWorkbookStyles(sourceWorkbookPart, targetWorkbookPart);
-            if (ReferenceEquals(styleMap, WorksheetStyleCopyMap.Empty)) {
-                return styleMap;
-            }
-
-            IReadOnlyDictionary<uint, uint> cellFormatMap = styleMap.CellFormats;
-            var inheritedStyleCells = BuildInheritedStyleCellSet(worksheet);
-
-            foreach (Cell cell in worksheet.Descendants<Cell>()) {
-                uint? oldStyleIndex = ReadCopiedStyleIndex(cell.StyleIndex);
-                if (oldStyleIndex.HasValue && cellFormatMap.TryGetValue(oldStyleIndex.Value, out uint newStyleIndex)) {
-                    cell.StyleIndex = newStyleIndex;
-                } else if (cell.StyleIndex == null
-                    && !CellHasInheritedRowOrColumnStyle(cell, inheritedStyleCells)
-                    && cellFormatMap.TryGetValue(0U, out uint newDefaultStyleIndex)
-                    && newDefaultStyleIndex != 0U) {
-                    cell.StyleIndex = newDefaultStyleIndex;
-                }
-            }
-
-            foreach (Row row in worksheet.Descendants<Row>()) {
-                uint? oldStyleIndex = ReadCopiedStyleIndex(row.StyleIndex);
-                if (oldStyleIndex.HasValue && cellFormatMap.TryGetValue(oldStyleIndex.Value, out uint newStyleIndex)) {
-                    row.StyleIndex = newStyleIndex;
-                }
-            }
-
-            foreach (Column column in worksheet.Descendants<Column>()) {
-                uint? oldStyleIndex = ReadCopiedStyleIndex(column.Style);
-                if (oldStyleIndex.HasValue && cellFormatMap.TryGetValue(oldStyleIndex.Value, out uint newStyleIndex)) {
-                    column.Style = newStyleIndex;
-                }
-            }
-
-            return styleMap;
+            return EditWorkbookStyles(styles => {
+                styles.EnsureStylePrimitives();
+                var targetColors = new WorkbookStyleColorResolver(target, styles.Root);
+                WorksheetStyleCopyMap map = new StylesheetMerger(sourceStyles, styles, sourceColors, targetColors).Merge();
+                return (map, sourceColors, targetColors);
+            }, createDefaults: true);
         }
 
         // The attributes that hold dxf indexes in worksheets and table parts: conditional formats, color filters and
@@ -548,17 +448,6 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static NumberingFormats InsertNumberingFormats(Stylesheet stylesheet) {
-            var formats = new NumberingFormats();
-            if (stylesheet.Fonts != null) {
-                stylesheet.InsertBefore(formats, stylesheet.Fonts);
-            } else {
-                stylesheet.PrependChild(formats);
-            }
-
-            return formats;
-        }
-
         private sealed class WorksheetStyleCopyMap {
             internal static readonly WorksheetStyleCopyMap Empty = new WorksheetStyleCopyMap(
                 new Dictionary<uint, uint>(),
@@ -590,136 +479,6 @@ namespace OfficeIMO.Excel {
             internal IReadOnlyDictionary<string, string> TableNameMap { get; }
 
             internal IReadOnlyDictionary<int, int> ExternalReferenceMap { get; }
-        }
-
-        private sealed class WorkbookStyleColorResolver {
-            private readonly WorkbookPart _workbookPart;
-            private readonly Dictionary<uint, string> _indexedColors;
-
-            private WorkbookStyleColorResolver(WorkbookPart workbookPart, Dictionary<uint, string> indexedColors) {
-                _workbookPart = workbookPart;
-                _indexedColors = indexedColors;
-            }
-
-            internal static WorkbookStyleColorResolver Create(WorkbookPart workbookPart, Stylesheet stylesheet) {
-                return new WorkbookStyleColorResolver(workbookPart, ReadIndexedColors(stylesheet));
-            }
-
-            internal void NormalizeThemeAndIndexedColors(OpenXmlElement element) {
-                foreach (ColorType color in EnumerateColorTypes(element)) {
-                    NormalizeColor(color);
-                }
-            }
-
-            /// <summary>
-            /// Returns a copy of <paramref name="element"/> that keeps each theme and palette reference
-            /// <paramref name="other"/> resolves to the same color as this workbook does, and fixes every other color, or
-            /// null when there is no such reference.
-            /// </summary>
-            internal OpenXmlElement? CloneKeepingReferencesResolvedAlike(OpenXmlElement element, WorkbookStyleColorResolver other) {
-                if (!EnumerateColorTypes(element).Any(_ => ResolvesAlike(_, other))) {
-                    return null;
-                }
-
-                OpenXmlElement copy = element.CloneNode(true);
-                foreach (ColorType color in EnumerateColorTypes(copy)) {
-                    if (!ResolvesAlike(color, other)) {
-                        NormalizeColor(color);
-                    }
-                }
-
-                return copy;
-            }
-
-            /// <summary>
-            /// Fixes each theme or palette color under <paramref name="root"/> that <paramref name="target"/> would show
-            /// differently, so worksheet-level colors such as tab colors, color scales and data bars keep the source's
-            /// appearance. Colors that resolve alike keep their references, and automatic colors are left alone.
-            /// </summary>
-            internal void BindColorsTo(OpenXmlElement root, WorkbookStyleColorResolver target) {
-                foreach (ColorType color in EnumerateColorTypes(root)) {
-                    if (!ResolvesAlike(color, target)) {
-                        NormalizeColor(color);
-                    }
-                }
-
-                // Excel 2010 rule extensions (data bars, icon sets) use their own color element type.
-                foreach (X14.ColorType x14Color in root.Descendants<X14.ColorType>()) {
-                    if (x14Color.Rgb != null || (x14Color.Theme == null && x14Color.Indexed == null)) {
-                        continue;
-                    }
-
-                    var probe = new Color { Theme = x14Color.Theme?.Value, Indexed = x14Color.Indexed?.Value, Tint = x14Color.Tint?.Value };
-                    if (ResolvesAlike(probe, target)) {
-                        continue;
-                    }
-
-                    string? argb = Resolve(probe);
-                    if (argb == null) {
-                        continue;
-                    }
-
-                    x14Color.Rgb = argb;
-                    x14Color.Theme = null;
-                    x14Color.Indexed = null;
-                    x14Color.Tint = null;
-                }
-            }
-
-            private bool ResolvesAlike(ColorType color, WorkbookStyleColorResolver other) {
-                if (color.Rgb != null || (color.Theme == null && color.Indexed == null)) {
-                    return false;
-                }
-
-                string? argb = Resolve(color);
-                return argb != null && string.Equals(argb, other.Resolve(color), StringComparison.Ordinal);
-            }
-
-            private string? Resolve(ColorType color) =>
-                Utilities.ExcelThemeColorResolver.Resolve(color, _workbookPart, _indexedColors);
-
-            private void NormalizeColor(ColorType color) {
-                string? argb = Resolve(color);
-                if (argb == null) {
-                    return;
-                }
-
-                color.Rgb = argb;
-                color.Theme = null;
-                color.Indexed = null;
-                color.Tint = null;
-            }
-
-            private static IEnumerable<ColorType> EnumerateColorTypes(OpenXmlElement element) {
-                if (element is ColorType color) {
-                    yield return color;
-                }
-
-                foreach (ColorType child in element.Descendants<ColorType>()) {
-                    yield return child;
-                }
-            }
-
-            private static Dictionary<uint, string> ReadIndexedColors(Stylesheet sourceStylesheet) {
-                var colors = new Dictionary<uint, string>();
-                IndexedColors? indexedColors = sourceStylesheet.Colors?.IndexedColors;
-                if (indexedColors == null) {
-                    return colors;
-                }
-
-                uint customIndex = 0;
-                foreach (RgbColor color in indexedColors.Elements<RgbColor>()) {
-                    string? rgb = color.Rgb?.Value;
-                    string? argb = Utilities.ExcelThemeColorResolver.NormalizeArgb(rgb);
-                    if (argb != null) {
-                        colors[customIndex] = argb;
-                    }
-
-                    customIndex++;
-                }
-
-                return colors;
-            }
         }
     }
 }

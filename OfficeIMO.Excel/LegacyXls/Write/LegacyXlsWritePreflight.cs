@@ -1,12 +1,15 @@
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using System.Text;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsWritePreflight {
-        internal static void ThrowIfUnsupported(
+        /// <summary>Validates the workbook and returns the stylesheet snapshot used by the BIFF writer.</summary>
+        internal static OfficeXmlNode ThrowIfUnsupported(
             ExcelDocument document,
             IReadOnlyList<ExcelSheet> sheets,
             LegacyXlsFontTable fontTable,
@@ -54,7 +57,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ThrowUnsupported(workbookCalculationReason ?? "workbook calculation properties");
             }
 
-            if (!LegacyXlsWriter.SupportsWorkbookTableStyles(workbookPart.WorkbookStylesPart?.Stylesheet, out string? tableStyleReason)) {
+            OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document));
+            if (!LegacyXlsWriter.SupportsWorkbookTableStyles(stylesheet, out string? tableStyleReason)) {
                 ThrowUnsupported(tableStyleReason ?? "table styles");
             }
 
@@ -65,6 +69,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             for (int i = 0; i < sheets.Count; i++) {
                 ThrowIfUnsupported(sheets[i], i, workbookPart, fontTable, formulaNameIndex);
             }
+
+            return stylesheet;
         }
 
         internal static void ThrowIfUnsupported(

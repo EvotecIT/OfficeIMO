@@ -1,4 +1,5 @@
 using System.Data;
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.ComponentModel;
 using System.Text;
@@ -326,7 +327,7 @@ namespace OfficeIMO.Excel {
                             sheet,
                             sheetModel,
                             sheetData,
-                            _spreadSheetDocument.WorkbookPart?.WorkbookStylesPart?.Stylesheet,
+                            ReadWorkbookStyles(ExcelPartRef.FromSdk(_spreadSheetDocument.WorkbookPart)),
                             allowUnsupportedOverlayStyles: true,
                             out overlayCells,
                             out _);

@@ -1,0 +1,258 @@
+using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
+
+namespace OfficeIMO.Excel;
+
+internal sealed partial class ExcelStylesheet {
+    private static readonly OfficeXmlChildOrder BorderOrder = StyleOrder(
+        "start", "left", "end", "right", "top", "bottom", "diagonal", "vertical", "horizontal");
+    private static readonly string[] FormatAttributes = {
+        "numFmtId", "fontId", "fillId", "borderId", "xfId", "quotePrefix", "pivotButton", "applyNumberFormat", "applyFont",
+        "applyFill", "applyBorder", "applyAlignment", "applyProtection"
+    };
+    private static readonly string[] AlignmentAttributes = {
+        "horizontal", "vertical", "textRotation", "wrapText", "indent", "relativeIndent", "justifyLastLine", "shrinkToFit", "readingOrder", "mergeCell"
+    };
+    private readonly Dictionary<(uint, ExcelStyleOperation), uint> _cellStyleOperations = new();
+    private readonly Dictionary<(OfficeXmlNode, string), StyleEntries> _styleEntries = new();
+    private bool _cellStylePrimitivesEnsured;
+
+    internal uint ApplyCellStyle(uint baseStyle, ExcelStyleOperation operation) {
+        if (_cellStyleOperations.TryGetValue((baseStyle, operation), out uint known)) return known;
+        uint result = ApplyCellStyleCore(baseStyle, operation);
+        _cellStyleOperations[(baseStyle, operation)] = result;
+        return result;
+    }
+
+    private uint ApplyCellStyleCore(uint baseStyle, ExcelStyleOperation operation) {
+        switch (operation.Kind) {
+            case ExcelStyleOperationKind.Date:
+                OfficeXmlNode current = CellFormat(baseStyle);
+                uint id = current.UInt32Attribute("numFmtId") ?? 0U;
+                if (baseStyle != 0U && id != 0U
+                    && ExcelNumberFormatClassifier.ClassifySerialDateStyle(id, NumberFormatCode(Root, id)) == ExcelSerialDateStyle.Calendar) {
+                    return baseStyle;
+                }
+                return DeriveNumberFormat(baseStyle, 14);
+            case ExcelStyleOperationKind.Bold: return DeriveFont(baseStyle, font => SetFontProperty(font, "b", operation.Flag));
+            case ExcelStyleOperationKind.Italic: return DeriveFont(baseStyle, font => SetFontProperty(font, "i", operation.Flag));
+            case ExcelStyleOperationKind.Strike: return DeriveFont(baseStyle, font => SetFontProperty(font, "strike", operation.Flag));
+            case ExcelStyleOperationKind.Underline:
+                return DeriveFont(baseStyle, font => SetFontProperty(font, "u", operation.Text != null,
+                    string.IsNullOrEmpty(operation.Text) ? null : operation.Text));
+            case ExcelStyleOperationKind.VerticalTextAlignment:
+                return DeriveFont(baseStyle, font => SetFontProperty(font, "vertAlign", true, operation.Text));
+            case ExcelStyleOperationKind.FontName:
+                ExcelTextValidation.ThrowIfUnpairedSurrogate(operation.Text!, "fontName", "Font name");
+                return DeriveFont(baseStyle, font => {
+                    SetFontProperty(font, "scheme", false);
+                    SetFontProperty(font, "name", true, operation.Text!.Trim());
+                });
+            case ExcelStyleOperationKind.FontSize:
+                return DeriveFont(baseStyle, font => SetFontProperty(font, "sz", true, XmlConvert.ToString(operation.Number)));
+            case ExcelStyleOperationKind.FontColor:
+                return DeriveFont(baseStyle, font => SetFontColor(font, operation.Color!.Value));
+            case ExcelStyleOperationKind.Fill:
+                return DeriveFill(baseStyle, SolidFill(operation.Color!.Value));
+            case ExcelStyleOperationKind.Border:
+                return DeriveBorder(baseStyle, border => {
+                    if ((operation.Borders & ExcelCellBorders.Left) != 0) SetBorderSide(border, "left", operation.Text, operation.Color);
+                    if ((operation.Borders & ExcelCellBorders.Right) != 0) SetBorderSide(border, "right", operation.Text, operation.Color);
+                    if ((operation.Borders & ExcelCellBorders.Top) != 0) SetBorderSide(border, "top", operation.Text, operation.Color);
+                    if ((operation.Borders & ExcelCellBorders.Bottom) != 0) SetBorderSide(border, "bottom", operation.Text, operation.Color);
+                });
+            case ExcelStyleOperationKind.NumberFormat: return DeriveCustomNumberFormat(baseStyle, operation.Text!);
+            case ExcelStyleOperationKind.HorizontalAlignment:
+                return DeriveAlignment(baseStyle, alignment => alignment.SetAttribute("horizontal", operation.Text));
+            case ExcelStyleOperationKind.VerticalAlignment:
+                return DeriveAlignment(baseStyle, alignment => alignment.SetAttribute("vertical", operation.Text));
+            case ExcelStyleOperationKind.WrapText:
+                return DeriveAlignment(baseStyle, alignment => alignment.SetBooleanAttribute("wrapText", operation.Flag ? true : null));
+            case ExcelStyleOperationKind.ShrinkToFit:
+                return DeriveAlignment(baseStyle, alignment => alignment.SetBooleanAttribute("shrinkToFit", operation.Flag));
+            case ExcelStyleOperationKind.TextRotation:
+                return DeriveAlignment(baseStyle, alignment => alignment.SetUInt32Attribute("textRotation", (uint)operation.Number));
+            default:
+                throw new InvalidOperationException("Unknown Excel cell style operation.");
+        }
+    }
+
+    internal OfficeXmlNode CellFormat(uint index) => StyleEntry(Root, "cellXfs", "xf", index);
+
+    internal static OfficeXmlNode StyleEntry(OfficeXmlNode stylesheet, string collection, string name, uint index) =>
+        EntryAt(StyleCollection(stylesheet, collection), name, index);
+
+    internal static OfficeXmlNode IndexedPalette(OfficeXmlNode stylesheet) =>
+        StyleCollection(StyleCollection(stylesheet, "colors"), "indexedColors");
+
+    internal static string? NumberFormatCode(OfficeXmlNode stylesheet, uint id) {
+        foreach (OfficeXmlNode entry in StyleChildren(StyleCollection(stylesheet, "numFmts"), "numFmt")) {
+            if (entry.UInt32Attribute("numFmtId") == id && entry.Attribute("formatCode") is string code) return code;
+        }
+        return ExcelBuiltInNumberFormats.GetCode(id);
+    }
+
+    internal uint DeriveCellFormat(uint baseStyle, Action<OfficeXmlNode> edit) {
+        EnsureStylePrimitives();
+        OfficeXmlNode format = CloneCellFormat(baseStyle);
+        edit(format);
+        OrderStyleAttributes(format, FormatAttributes);
+        return FindOrAppend(StyleCollection(Root, "cellXfs"), "xf", format);
+    }
+
+    internal OfficeXmlNode CloneCellFormat(uint baseStyle) {
+        OfficeXmlNode format = IndexedEntry(StyleCollection(Root, "cellXfs"), "xf", baseStyle);
+        return format.Exists ? format.Clone() : CreateDefaultFormat(cellFormat: true);
+    }
+
+    internal uint DeriveAlignment(uint baseStyle, Action<OfficeXmlNode> edit) =>
+        DeriveCellFormat(baseStyle, format => {
+            OfficeXmlNode alignment = StyleCollection(format, "alignment");
+            if (alignment.IsNone) alignment = format.AddOrdered(Spreadsheet, "alignment", FormatOrder);
+            edit(alignment);
+            OrderStyleAttributes(alignment, AlignmentAttributes);
+            format.SetBooleanAttribute("applyAlignment", true);
+        });
+
+    internal uint DeriveFont(uint baseStyle, Action<OfficeXmlNode> edit) =>
+        DeriveCellFormat(baseStyle, format => {
+            uint id = DerivePrimitive(format, "fonts", "font", "fontId", edit);
+            format.SetUInt32Attribute("fontId", id);
+            format.SetBooleanAttribute("applyFont", true);
+        });
+
+    internal uint DeriveBorder(uint baseStyle, Action<OfficeXmlNode> edit) =>
+        DeriveCellFormat(baseStyle, format => {
+            uint id = DerivePrimitive(format, "borders", "border", "borderId", edit);
+            format.SetUInt32Attribute("borderId", id);
+            format.SetBooleanAttribute("applyBorder", true);
+        });
+
+    private uint DerivePrimitive(OfficeXmlNode format, string collection, string entry, string idAttribute, Action<OfficeXmlNode> edit) {
+        OfficeXmlNode table = GetOrAddCollection(collection);
+        OfficeXmlNode primitive = IndexedEntry(table, entry, format.UInt32Attribute(idAttribute) ?? 0U);
+        primitive = primitive.Exists ? primitive.Clone() : table.CreateElement(Spreadsheet, entry);
+        edit(primitive);
+        return FindOrAppend(table, entry, primitive);
+    }
+
+    internal uint DeriveFill(uint baseStyle, OfficeXmlNode fill) => DeriveCellFormat(baseStyle, format => {
+        format.SetUInt32Attribute("fillId", FindOrAppend(GetOrAddCollection("fills"), "fill", fill));
+        format.SetBooleanAttribute("applyFill", true);
+    });
+
+    internal OfficeXmlNode SolidFill(ExcelStyleColor color) {
+        OfficeXmlNode fill = Root.CreateElement(Spreadsheet, "fill");
+        OfficeXmlNode pattern = AddStyleElement(fill, "patternFill");
+        pattern.SetAttribute("patternType", "solid");
+        AddStyleElement(pattern, "fgColor").SetAttribute(color.Attribute, color.Value);
+        AddStyleElement(pattern, "bgColor").SetAttribute(color.Attribute, color.Value);
+        return fill;
+    }
+
+    internal OfficeXmlNode GradientFill(ExcelStyleColor start, ExcelStyleColor end, double angle) {
+        OfficeXmlNode fill = Root.CreateElement(Spreadsheet, "fill");
+        OfficeXmlNode gradient = AddStyleElement(fill, "gradientFill");
+        gradient.SetAttribute("type", "linear");
+        gradient.SetDoubleAttribute("degree", angle);
+        GradientStop(gradient, 0, start);
+        GradientStop(gradient, 1, end);
+        return fill;
+    }
+
+    private static void GradientStop(OfficeXmlNode gradient, double position, ExcelStyleColor color) {
+        OfficeXmlNode stop = AddStyleElement(gradient, "stop");
+        stop.SetDoubleAttribute("position", position);
+        AddStyleElement(stop, "color").SetAttribute(color.Attribute, color.Value);
+    }
+
+    internal static void SetFontProperty(OfficeXmlNode font, string name, bool enabled, string? value = null) {
+        OfficeXmlNode element = enabled ? font.CreateElement(Spreadsheet, name) : default;
+        if (value != null && element.Exists) element.SetAttribute("val", value);
+        ReplaceStyleChild(font, name, element, FontOrder);
+    }
+
+    internal static void SetFontColor(OfficeXmlNode font, ExcelStyleColor color) {
+        OfficeXmlNode element = font.CreateElement(Spreadsheet, "color");
+        element.SetAttribute(color.Attribute, color.Value);
+        ReplaceStyleChild(font, "color", element, FontOrder);
+    }
+
+    internal static void SetBorderSide(OfficeXmlNode border, string name, string? style, ExcelStyleColor? color) {
+        OfficeXmlNode side = border.CreateElement(Spreadsheet, name);
+        side.SetAttribute("style", style);
+        if (color.HasValue) AddStyleElement(side, "color").SetAttribute(color.Value.Attribute, color.Value.Value);
+        ReplaceStyleChild(border, name, side, BorderOrder);
+    }
+
+    private static void ReplaceStyleChild(OfficeXmlNode parent, string name, OfficeXmlNode element, OfficeXmlChildOrder order) {
+        OfficeXmlNode[] existing = StyleChildren(parent, name).ToArray();
+        if (element.Exists) {
+            if (existing.Length > 0) existing[0].Parent.InsertBefore(element, existing[0]);
+            else parent.InsertOrdered(element, order);
+        }
+        foreach (OfficeXmlNode child in existing) child.Remove();
+    }
+
+    internal static OfficeXmlNode AddStyleElement(OfficeXmlNode parent, string name) =>
+        parent.Append(parent.CreateElement(Spreadsheet, name));
+
+    private OfficeXmlNode IndexedEntry(OfficeXmlNode table, string name, uint index) {
+        List<OfficeXmlNode> entries = GetStyleEntries(table, name).Nodes;
+        return index < (uint)entries.Count ? entries[(int)index] : default;
+    }
+
+    private uint FindOrAppend(OfficeXmlNode table, string name, OfficeXmlNode entry) {
+        StyleEntries index = GetStyleEntries(table, name);
+        string key = Encoding.UTF8.GetString(entry.OuterXml());
+        if (index.Keys.TryGetValue(key, out uint existing)) return existing;
+        uint position = (uint)index.Nodes.Count;
+        index.Nodes.Add(table.InsertBefore(entry, TerminalExtension(table)));
+        index.Keys.Add(key, position);
+        table.SetUInt32Attribute("count", position + 1U);
+        return position;
+    }
+
+    private StyleEntries GetStyleEntries(OfficeXmlNode table, string name) {
+        if (!_styleEntries.TryGetValue((table, name), out StyleEntries? entries)) {
+            entries = new StyleEntries(StyleChildren(table, name).ToList());
+            _styleEntries.Add((table, name), entries);
+        }
+        return entries;
+    }
+
+    private sealed class StyleEntries {
+        internal readonly List<OfficeXmlNode> Nodes;
+        internal readonly Dictionary<string, uint> Keys = new(StringComparer.Ordinal);
+
+        internal StyleEntries(List<OfficeXmlNode> nodes) {
+            Nodes = nodes;
+            for (int index = 0; index < nodes.Count; index++) {
+                string key = Encoding.UTF8.GetString(nodes[index].OuterXml());
+                if (!Keys.ContainsKey(key)) Keys.Add(key, (uint)index);
+            }
+        }
+    }
+
+    private static OfficeXmlChildOrder StyleOrder(params string[] names) =>
+        new(Enumerable.Repeat(Spreadsheet, names.Length).ToArray(), names, Enumerable.Range(0, names.Length).ToArray());
+
+    private static void OrderStyleAttributes(OfficeXmlNode node, string[] names) {
+        var attributes = node.Attributes();
+        int previous = -1;
+        foreach (var attribute in attributes) {
+            if (attribute.NamespaceUri.Length != 0) continue;
+            int rank = Array.IndexOf(names, attribute.LocalName);
+            if (rank < 0) continue;
+            if (rank < previous) {
+                foreach (string name in names) node.RemoveAttribute(name);
+                foreach (string name in names) {
+                    string? value = attributes.FirstOrDefault(attribute => attribute.NamespaceUri.Length == 0 && attribute.LocalName == name).Value;
+                    if (value != null) node.SetAttribute(name, value);
+                }
+                return;
+            }
+            previous = rank;
+        }
+    }
+}

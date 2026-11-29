@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -47,15 +48,13 @@ namespace OfficeIMO.Excel {
                 map[builtInFormat.Key] = builtInFormat.Value;
             }
 
-            var numberingFormats = workbookPart.WorkbookStylesPart?.Stylesheet?.NumberingFormats;
-            if (numberingFormats == null) return map;
-
-            foreach (var format in numberingFormats.Elements<NumberingFormat>()) {
-                if (format.NumberFormatId?.Value is uint id && format.FormatCode?.Value is string code) {
+            OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.FromSdk(workbookPart));
+            OfficeXmlNode numberingFormats = ExcelStylesheet.StyleCollection(stylesheet, "numFmts");
+            foreach (OfficeXmlNode format in ExcelStylesheet.StyleChildren(numberingFormats, "numFmt")) {
+                if (format.UInt32Attribute("numFmtId") is uint id && format.Attribute("formatCode") is string code) {
                     map[id] = code;
                 }
             }
-
             return map;
         }
 

@@ -78,6 +78,9 @@ namespace OfficeIMO.Excel {
                         DirectDataSetWorkbookWriter.WriteExtendedWorksheet(archive, directWritePlan, directSheetModel, part.Path, tableRelationshipId, ct,
                             allowBackgroundCompression: execution?.AllowsBackgroundProcessing == true);
                         ReportTiming("Save.ExtendedPackage.WriteDirectWorksheet");
+                    } else if (part.Stylesheet is { } stylesheet) {
+                        WriteRawPartEntry(archive, part.Path, stylesheet);
+                        ReportTiming("Save.ExtendedPackage.WriteStylesheet");
                     } else if (part.CopyRawPart) {
                         WriteRawPartEntry(archive, part.Path, part.Part);
                         ReportTiming("Save.ExtendedPackage.WriteRawPart");

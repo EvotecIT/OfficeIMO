@@ -377,37 +377,8 @@ namespace OfficeIMO.Excel {
         private static uint? ResolveNumberFormatId(WorkbookPart workbookPart, uint? numberFormatId, string? numberFormat) {
             if (numberFormatId.HasValue) return numberFormatId.Value;
             if (string.IsNullOrWhiteSpace(numberFormat)) return null;
-            return GetOrCreateNumberFormatId(workbookPart, numberFormat!.Trim());
-        }
-
-        private static uint GetOrCreateNumberFormatId(WorkbookPart workbookPart, string numberFormat) {
-            WorkbookStylesPart? stylesPart = workbookPart.WorkbookStylesPart;
-            if (stylesPart == null) {
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
-            }
-
-            Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            stylesheet.NumberingFormats ??= new NumberingFormats();
-            NumberingFormat? existingFormat = stylesheet.NumberingFormats.Elements<NumberingFormat>()
-                .FirstOrDefault(n => n.FormatCode != null && string.Equals(n.FormatCode.Value, numberFormat, StringComparison.Ordinal));
-
-            if (existingFormat?.NumberFormatId?.Value is uint existingId) {
-                return existingId;
-            }
-
-            uint formatId = stylesheet.NumberingFormats.Elements<NumberingFormat>().Any()
-                ? Math.Max(164U, stylesheet.NumberingFormats.Elements<NumberingFormat>().Max(n => n.NumberFormatId?.Value ?? 0U) + 1U)
-                : 164U;
-
-            stylesheet.NumberingFormats.Append(new NumberingFormat {
-                NumberFormatId = formatId,
-                FormatCode = StringValue.FromString(numberFormat)
-            });
-            stylesheet.NumberingFormats.Count = (uint)stylesheet.NumberingFormats.Count();
-            stylesPart.Stylesheet.Save();
-            return formatId;
+            string code = numberFormat!.Trim();
+            return ExcelDocument.DeclarePivotNumberFormat(workbookPart, code);
         }
     }
 }

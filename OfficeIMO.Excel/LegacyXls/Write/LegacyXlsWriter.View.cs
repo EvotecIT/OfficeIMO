@@ -1,4 +1,7 @@
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static partial class LegacyXlsWriter {
@@ -263,15 +266,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool TryGetSheetTabColorIndex(ExcelSheet sheet, LegacyXlsFontTable fontTable, out ushort colorIndex, out string? reason) {
-            colorIndex = 0x7fff;
-            reason = null;
-            TabColor? tabColor = sheet.WorksheetPart.Worksheet!
-                .GetFirstChild<SheetProperties>()
-                ?.TabColor;
-            if (tabColor == null) {
-                return true;
-            }
-
+            const int main = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode tabColor = ExcelPartRef.Worksheet(sheet).Root.Child(main, "sheetPr").Child(main, "tabColor");
             return fontTable.TryGetColorIndex(tabColor, "worksheet tab", "tab colors", out colorIndex, out reason);
         }
 

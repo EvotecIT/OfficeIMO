@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
@@ -16,7 +17,7 @@ internal static class SpreadsheetXmlGeometry {
         var result = new uint?[257];
         var worksheet = sheet.WorksheetPart.Worksheet!;
         var format = worksheet.GetFirstChild<SheetFormatProperties>() ?? new SheetFormatProperties { DefaultRowHeight = 15 };
-        double digit = table.Attribute(Ss + "DefaultColumnWidth") != null || table.Elements(Ss + "Column").Any(item => item.Attribute(Ss + "Width") != null) ? DigitWidth(OfficeXmlNode.FromSdk(sheet.WorksheetPart.GetParentParts().OfType<WorkbookPart>().FirstOrDefault()?.WorkbookStylesPart?.Stylesheet), context) : 7;
+        double digit = table.Attribute(Ss + "DefaultColumnWidth") != null || table.Elements(Ss + "Column").Any(item => item.Attribute(Ss + "Width") != null) ? DigitWidth(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(sheet.Document)), context) : 7;
         if (table.Attribute(Ss + "DefaultColumnWidth") is XAttribute width) format.DefaultColumnWidth = Width(width.Value, digit);
         if (table.Attribute(Ss + "DefaultRowHeight") is XAttribute height) format.DefaultRowHeight = Dimension(height.Value, 409);
         worksheet.AddChild(format, true);

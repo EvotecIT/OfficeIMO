@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Projection {
@@ -18,22 +18,22 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
                     sheet.CreateConditionalCellIsRule(
                         range,
-                        ToOperator(conditionalFormatting.Operator.Value).ToOfficeEnum(),
+                        ToOperator(conditionalFormatting.Operator.Value),
                         conditionalFormatting.Formula1,
                         conditionalFormatting.Formula2,
                         fillColor: null,
                         conditionalFormatting.StopIfTrue,
                         conditionalFormatting.Priority);
-                    ApplyDifferentialFormatId(sheet, differentialFormatId, range, conditionalFormatting.Priority, ConditionalFormatValues.CellIs);
+                    ApplyDifferentialFormatId(sheet, differentialFormatId, range, conditionalFormatting.Priority, ExcelConditionalFormatType.CellIs);
                     break;
                 case LegacyXlsConditionalFormattingType.Formula:
                     sheet.CreateConditionalFormulaRule(range, conditionalFormatting.Formula1, fillColor: null, conditionalFormatting.StopIfTrue, conditionalFormatting.Priority);
-                    ApplyDifferentialFormatId(sheet, differentialFormatId, range, conditionalFormatting.Priority, ConditionalFormatValues.Expression);
+                    ApplyDifferentialFormatId(sheet, differentialFormatId, range, conditionalFormatting.Priority, ExcelConditionalFormatType.Expression);
                     break;
             }
         }
 
-        private static void ApplyDifferentialFormatId(ExcelSheet sheet, uint? differentialFormatId, string range, int? priority, ConditionalFormatValues type) {
+        private static void ApplyDifferentialFormatId(ExcelSheet sheet, uint? differentialFormatId, string range, int? priority, ExcelConditionalFormatType type) {
             if (differentialFormatId.HasValue) {
                 sheet.SetConditionalFormattingRuleDifferentialFormatId(range, priority, type, differentialFormatId.Value);
             }
@@ -44,177 +44,81 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return null;
             }
 
-            Font? font = TryCreateFont(differentialFormat);
-            NumberingFormat? numberFormat = TryCreateNumberingFormat(differentialFormat);
-            Fill? fill = TryCreateFill(differentialFormat);
-            Border? border = TryCreateBorder(differentialFormat);
-            if (font == null && numberFormat == null && fill == null && border == null) {
-                return null;
+            OfficeXmlNode format = OfficeXmlNode.None.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "dxf");
+            if (!string.IsNullOrWhiteSpace(differentialFormat.FontColor)
+                || differentialFormat.FontBold == true || differentialFormat.FontItalic == true) {
+                OfficeXmlNode font = Add(format, "font");
+                if (!string.IsNullOrWhiteSpace(differentialFormat.FontColor)) Add(font, "color").SetAttribute("rgb", differentialFormat.FontColor);
+                if (differentialFormat.FontBold == true) Add(font, "b");
+                if (differentialFormat.FontItalic == true) Add(font, "i");
             }
 
-            var openXmlFormat = new DifferentialFormat();
-            if (font != null) {
-                openXmlFormat.Append(font);
+            if (!string.IsNullOrWhiteSpace(differentialFormat.NumberFormatCode)) {
+                OfficeXmlNode numberFormat = Add(format, "numFmt");
+                numberFormat.SetUInt32Attribute("numFmtId", differentialFormat.NumberFormatId ?? 164U);
+                numberFormat.SetAttribute("formatCode", differentialFormat.NumberFormatCode);
             }
 
-            if (numberFormat != null) {
-                openXmlFormat.Append(numberFormat);
-            }
-
-            if (fill != null) {
-                openXmlFormat.Append(fill);
-            }
-
-            if (border != null) {
-                openXmlFormat.Append(border);
-            }
-
-            return sheet.AppendConditionalDifferentialFormat(openXmlFormat);
-        }
-
-        private static Font? TryCreateFont(LegacyXlsDifferentialFormat differentialFormat) {
-            if (string.IsNullOrWhiteSpace(differentialFormat.FontColor)
-                && differentialFormat.FontBold != true
-                && differentialFormat.FontItalic != true) {
-                return null;
-            }
-
-            var font = new Font();
-            if (!string.IsNullOrWhiteSpace(differentialFormat.FontColor)) {
-                font.Append(new Color { Rgb = differentialFormat.FontColor });
-            }
-
-            if (differentialFormat.FontBold == true) {
-                font.Append(new Bold());
-            }
-
-            if (differentialFormat.FontItalic == true) {
-                font.Append(new Italic());
-            }
-
-            return font;
-        }
-
-        private static NumberingFormat? TryCreateNumberingFormat(LegacyXlsDifferentialFormat differentialFormat) {
-            if (string.IsNullOrWhiteSpace(differentialFormat.NumberFormatCode)) {
-                return null;
-            }
-
-            return new NumberingFormat {
-                NumberFormatId = differentialFormat.NumberFormatId ?? 164U,
-                FormatCode = differentialFormat.NumberFormatCode
-            };
-        }
-
-        private static Fill? TryCreateFill(LegacyXlsDifferentialFormat differentialFormat) {
             string? color = differentialFormat.FillForegroundColor ?? differentialFormat.FillBackgroundColor;
-            if (string.IsNullOrWhiteSpace(color)) {
-                return null;
+            if (!string.IsNullOrWhiteSpace(color)) {
+                OfficeXmlNode pattern = Add(Add(format, "fill"), "patternFill");
+                pattern.SetAttribute("patternType", Pattern(differentialFormat.FillPattern));
+                Add(pattern, "fgColor").SetAttribute("rgb", color);
+                Add(pattern, "bgColor").SetAttribute("rgb", differentialFormat.FillBackgroundColor ?? color);
             }
 
-            PatternValues pattern = ToPattern(differentialFormat.FillPattern) ?? PatternValues.Solid;
-            var patternFill = new PatternFill {
-                PatternType = pattern,
-                ForegroundColor = new ForegroundColor { Rgb = color },
-                BackgroundColor = new BackgroundColor { Rgb = differentialFormat.FillBackgroundColor ?? color }
-            };
-            return new Fill(patternFill);
+            if (differentialFormat.Border is { HasAnySide: true } border) {
+                OfficeXmlNode markup = Add(format, "border");
+                AddBorderSide(markup, "left", border.Left);
+                AddBorderSide(markup, "right", border.Right);
+                AddBorderSide(markup, "top", border.Top);
+                AddBorderSide(markup, "bottom", border.Bottom);
+            }
+
+            return format.FirstChild.Exists ? sheet.AppendConditionalDifferentialFormat(format) : null;
         }
 
-        private static Border? TryCreateBorder(LegacyXlsDifferentialFormat differentialFormat) {
-            LegacyXlsDifferentialBorder? border = differentialFormat.Border;
-            if (border?.HasAnySide != true) {
-                return null;
-            }
+        private static OfficeXmlNode Add(OfficeXmlNode parent, string name) => ExcelStylesheet.AddStyleElement(parent, name);
 
-            var openXmlBorder = new Border();
-            if (border.Left != null) {
-                openXmlBorder.LeftBorder = CreateBorderSide<LeftBorder>(border.Left);
-            }
-
-            if (border.Right != null) {
-                openXmlBorder.RightBorder = CreateBorderSide<RightBorder>(border.Right);
-            }
-
-            if (border.Top != null) {
-                openXmlBorder.TopBorder = CreateBorderSide<TopBorder>(border.Top);
-            }
-
-            if (border.Bottom != null) {
-                openXmlBorder.BottomBorder = CreateBorderSide<BottomBorder>(border.Bottom);
-            }
-
-            return openXmlBorder;
+        private static void AddBorderSide(OfficeXmlNode parent, string name, LegacyXlsDifferentialBorderSide? side) {
+            if (side == null) return;
+            OfficeXmlNode element = Add(parent, name);
+            string? style = side.Style is > 0 and < 14 ? ((ExcelBorderStyle)side.Style).ToOpenXmlToken() : null;
+            element.SetAttribute("style", style);
+            if (!string.IsNullOrWhiteSpace(side.Color)) Add(element, "color").SetAttribute("rgb", side.Color);
         }
 
-        private static T CreateBorderSide<T>(LegacyXlsDifferentialBorderSide side) where T : BorderPropertiesType, new() {
-            var openXmlSide = new T();
-            BorderStyleValues? style = ToBorderStyle(side.Style);
-            if (style.HasValue) {
-                openXmlSide.Style = style.Value;
-            }
+        private static string Pattern(byte? pattern) => pattern switch {
+            2 => "mediumGray",
+            3 => "darkGray",
+            4 => "lightGray",
+            5 => "darkHorizontal",
+            6 => "darkVertical",
+            7 => "darkDown",
+            8 => "darkUp",
+            9 => "darkGrid",
+            10 => "darkTrellis",
+            11 => "lightHorizontal",
+            12 => "lightVertical",
+            13 => "lightDown",
+            14 => "lightUp",
+            15 => "lightGrid",
+            16 => "lightTrellis",
+            17 => "gray125",
+            18 => "gray0625",
+            _ => "solid"
+        };
 
-            if (!string.IsNullOrWhiteSpace(side.Color)) {
-                openXmlSide.Color = new Color { Rgb = side.Color };
-            }
-
-            return openXmlSide;
-        }
-
-        private static PatternValues? ToPattern(byte? pattern) {
-            return pattern switch {
-                null => null,
-                1 => PatternValues.Solid,
-                2 => PatternValues.MediumGray,
-                3 => PatternValues.DarkGray,
-                4 => PatternValues.LightGray,
-                5 => PatternValues.DarkHorizontal,
-                6 => PatternValues.DarkVertical,
-                7 => PatternValues.DarkDown,
-                8 => PatternValues.DarkUp,
-                9 => PatternValues.DarkGrid,
-                10 => PatternValues.DarkTrellis,
-                11 => PatternValues.LightHorizontal,
-                12 => PatternValues.LightVertical,
-                13 => PatternValues.LightDown,
-                14 => PatternValues.LightUp,
-                15 => PatternValues.LightGrid,
-                16 => PatternValues.LightTrellis,
-                17 => PatternValues.Gray125,
-                18 => PatternValues.Gray0625,
-                _ => null
-            };
-        }
-
-        private static BorderStyleValues? ToBorderStyle(ushort style) {
-            return style switch {
-                1 => BorderStyleValues.Thin,
-                2 => BorderStyleValues.Medium,
-                3 => BorderStyleValues.Dashed,
-                4 => BorderStyleValues.Dotted,
-                5 => BorderStyleValues.Thick,
-                6 => BorderStyleValues.Double,
-                7 => BorderStyleValues.Hair,
-                8 => BorderStyleValues.MediumDashed,
-                9 => BorderStyleValues.DashDot,
-                10 => BorderStyleValues.MediumDashDot,
-                11 => BorderStyleValues.DashDotDot,
-                12 => BorderStyleValues.MediumDashDotDot,
-                13 => BorderStyleValues.SlantDashDot,
-                _ => null
-            };
-        }
-
-        private static ConditionalFormattingOperatorValues ToOperator(LegacyXlsConditionalFormattingOperator @operator) {
+        private static ExcelConditionalFormattingOperator ToOperator(LegacyXlsConditionalFormattingOperator @operator) {
             return @operator switch {
-                LegacyXlsConditionalFormattingOperator.Between => ConditionalFormattingOperatorValues.Between,
-                LegacyXlsConditionalFormattingOperator.NotBetween => ConditionalFormattingOperatorValues.NotBetween,
-                LegacyXlsConditionalFormattingOperator.Equal => ConditionalFormattingOperatorValues.Equal,
-                LegacyXlsConditionalFormattingOperator.NotEqual => ConditionalFormattingOperatorValues.NotEqual,
-                LegacyXlsConditionalFormattingOperator.GreaterThan => ConditionalFormattingOperatorValues.GreaterThan,
-                LegacyXlsConditionalFormattingOperator.LessThan => ConditionalFormattingOperatorValues.LessThan,
-                LegacyXlsConditionalFormattingOperator.GreaterThanOrEqual => ConditionalFormattingOperatorValues.GreaterThanOrEqual,
-                _ => ConditionalFormattingOperatorValues.LessThanOrEqual
+                LegacyXlsConditionalFormattingOperator.Between => ExcelConditionalFormattingOperator.Between,
+                LegacyXlsConditionalFormattingOperator.NotBetween => ExcelConditionalFormattingOperator.NotBetween,
+                LegacyXlsConditionalFormattingOperator.Equal => ExcelConditionalFormattingOperator.Equal,
+                LegacyXlsConditionalFormattingOperator.NotEqual => ExcelConditionalFormattingOperator.NotEqual,
+                LegacyXlsConditionalFormattingOperator.GreaterThan => ExcelConditionalFormattingOperator.GreaterThan,
+                LegacyXlsConditionalFormattingOperator.LessThan => ExcelConditionalFormattingOperator.LessThan,
+                LegacyXlsConditionalFormattingOperator.GreaterThanOrEqual => ExcelConditionalFormattingOperator.GreaterThanOrEqual,
+                _ => ExcelConditionalFormattingOperator.LessThanOrEqual
             };
         }
     }

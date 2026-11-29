@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
@@ -26,7 +27,7 @@ internal static class SpreadsheetXmlReader {
             var workbook = workbookPart.Workbook!;
             workbook.WorkbookProperties ??= new WorkbookProperties();
             workbook.WorkbookProperties.Date1904 = date1904;
-            var stylesheet = OfficeXmlNode.FromSdk(workbookPart.WorkbookStylesPart!.Stylesheet);
+            var stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.FromSdk(workbookPart));
             var styles = SpreadsheetXmlStyles.Read(root.Element(Ss + "Styles"), stylesheet, context);
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (XElement source in sheets) {
