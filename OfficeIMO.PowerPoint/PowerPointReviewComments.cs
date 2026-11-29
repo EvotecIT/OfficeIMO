@@ -2,8 +2,8 @@ using System.Globalization;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using P = DocumentFormat.OpenXml.Presentation;
-using A = DocumentFormat.OpenXml.Drawing;
 using P188 = DocumentFormat.OpenXml.Office2021.PowerPoint.Comment;
 
 namespace OfficeIMO.PowerPoint {
@@ -223,9 +223,10 @@ namespace OfficeIMO.PowerPoint {
         private P.Comment RequireAttached() {
             _presentation.ThrowIfDisposedForCommentApi();
             _presentation.EnsureAttachedCommentSlide(_slide);
+            SlideCommentsPart? part = _slide.SlidePart.SlideCommentsPart;
             P.Comment? comment = _comment ?? (_ownedComments?.SdkCommentAt(_ownedIndex).SdkElement as P.Comment);
             if (comment == null || comment.Parent == null
-                || _slide.SlidePart.SlideCommentsPart?.CommentList?
+                || part?.CommentList?
                     .Elements<P.Comment>().Contains(comment) != true) {
                 throw new InvalidOperationException("The classic comment is no longer attached to the presentation.");
             }
@@ -241,275 +242,6 @@ namespace OfficeIMO.PowerPoint {
             return position;
         }
 
-    }
-
-    /// <summary>Editable modern threaded PowerPoint comment.</summary>
-    public sealed class PowerPointModernComment {
-        private readonly PowerPointDocument _presentation;
-        private readonly PowerPointSlide _slide;
-        private readonly PowerPointCommentPart _part;
-        private readonly P188.Comment _comment;
-
-        internal PowerPointModernComment(PowerPointDocument presentation,
-            PowerPointSlide slide, PowerPointCommentPart part, P188.Comment comment) {
-            _presentation = presentation;
-            _slide = slide;
-            _part = part;
-            _comment = comment;
-        }
-
-        /// <summary>Stable modern comment identifier.</summary>
-        public string Id => RequireAttached().Id?.Value ?? string.Empty;
-
-        /// <summary>Comment author.</summary>
-        public PowerPointCommentAuthor Author =>
-            _presentation.ResolveModernCommentAuthor(RequireAttached().AuthorId?.Value);
-
-        /// <summary>Visible review text.</summary>
-        /// <exception cref="NotSupportedException">The imported comment uses rich text markup that cannot be replaced without losing formatting.</exception>
-        public string Text {
-            get => PowerPointDocument.GetModernCommentText(RequireAttached());
-            set {
-                PowerPointDocument.ValidateCommentText(value);
-                PowerPointDocument.SetModernCommentText(RequireAttached(), value);
-            }
-        }
-
-        /// <summary>Review status.</summary>
-        public PowerPointModernCommentStatus Status {
-            get => PowerPointDocument.FromModernStatus(RequireAttached().Status?.Value);
-            set => RequireAttached().Status = PowerPointDocument.ToModernStatus(value);
-        }
-
-        /// <summary>Creation timestamp.</summary>
-        public DateTime? Created {
-            get => RequireAttached().Created?.Value;
-            set {
-                if (!value.HasValue) {
-                    throw new ArgumentNullException(nameof(value),
-                        "Modern comments require a creation timestamp.");
-                }
-                RequireAttached().Created = value.Value;
-            }
-        }
-
-        /// <summary>Comment X position within the DrawingML coordinate range.</summary>
-        public OfficeLength X {
-            get => OfficeLength.Emus(RequireAttached().GetFirstChild<P188.Point2DType>()?
-                .X?.Value ?? 0L);
-            set {
-                PowerPointDocument.ValidateModernCommentPosition(
-                    value.ToEmus(), nameof(value));
-                RequirePosition().X = value.ToEmus();
-            }
-        }
-
-        /// <summary>Comment Y position within the DrawingML coordinate range.</summary>
-        public OfficeLength Y {
-            get => OfficeLength.Emus(RequireAttached().GetFirstChild<P188.Point2DType>()?
-                .Y?.Value ?? 0L);
-            set {
-                PowerPointDocument.ValidateModernCommentPosition(
-                    value.ToEmus(), nameof(value));
-                RequirePosition().Y = value.ToEmus();
-            }
-        }
-
-        /// <summary>Replies in package order.</summary>
-        public IReadOnlyList<PowerPointModernCommentReply> Replies {
-            get {
-                P188.Comment comment = RequireAttached();
-                return (IReadOnlyList<PowerPointModernCommentReply>)(comment
-                    .GetFirstChild<P188.CommentReplyList>()?
-                    .Elements<P188.CommentReply>()
-                    .Select(reply => new PowerPointModernCommentReply(
-                        _presentation, _slide, _part, comment, reply)).ToArray()
-                    ?? Array.Empty<PowerPointModernCommentReply>());
-            }
-        }
-
-        /// <summary>Adds a reply to this comment.</summary>
-        public PowerPointModernCommentReply AddReply(PowerPointCommentAuthor author,
-            string text, PowerPointModernCommentStatus status = PowerPointModernCommentStatus.Active,
-            DateTime? created = null) {
-            ArgumentNullException.ThrowIfNull(author);
-            PowerPointDocument.ValidateCommentText(text);
-            P188.Comment comment = RequireAttached();
-            P188.CommentStatus modernStatus =
-                PowerPointDocument.ToModernStatus(status);
-            P188.Author modernAuthor = _presentation.GetOrCreateModernCommentAuthor(author);
-            var reply = new P188.CommentReply(
-                PowerPointDocument.CreateModernCommentTextBody(text)) {
-                Id = PowerPointDocument.CreateModernCommentId(),
-                AuthorId = modernAuthor.Id?.Value,
-                Status = modernStatus,
-                Created = created ?? DateTime.UtcNow
-            };
-            P188.CommentReplyList? replies = comment.GetFirstChild<P188.CommentReplyList>();
-            if (replies == null) {
-                replies = new P188.CommentReplyList();
-                comment.AddChild(replies, true);
-            }
-            replies.Append(reply);
-            return new PowerPointModernCommentReply(_presentation, _slide, _part,
-                comment, reply);
-        }
-
-        /// <summary>Reassigns the comment to an existing or newly created author.</summary>
-        public void SetAuthor(PowerPointCommentAuthor author) {
-            ArgumentNullException.ThrowIfNull(author);
-            P188.Comment attached = RequireAttached();
-            string? previousAuthorId = attached.AuthorId?.Value;
-            string? targetAuthorId = _presentation.GetOrCreateModernCommentAuthor(author).Id?.Value;
-            if (string.Equals(previousAuthorId, targetAuthorId,
-                    StringComparison.OrdinalIgnoreCase)) return;
-            attached.AuthorId = targetAuthorId;
-            _presentation.RemoveModernCommentAuthorIfUnused(previousAuthorId);
-        }
-
-        /// <summary>Removes the comment and all of its replies.</summary>
-        public void Remove() {
-            P188.Comment attached = RequireAttached();
-            bool isLastComment = _part.CommentList == null
-                || !_part.CommentList.Elements<P188.Comment>()
-                    .Any(comment => !ReferenceEquals(comment, attached));
-            if (isLastComment && _part.CommentList != null
-                && (_part.CommentList.ExtendedAttributes.Any()
-                    || _part.CommentList.ChildElements.Any(child =>
-                        child is not P188.Comment))) {
-                throw new NotSupportedException(
-                    "The last modern comment cannot be removed while its comment part contains producer metadata that must be preserved.");
-            }
-            string?[] authorIds = attached.Descendants<P188.CommentReply>()
-                .Select(reply => reply.AuthorId?.Value)
-                .Concat(new[] { attached.AuthorId?.Value })
-                .Where(authorId => !string.IsNullOrWhiteSpace(authorId))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-            _comment.Remove();
-            if (_part.CommentList == null
-                || !_part.CommentList.Elements<P188.Comment>().Any()) {
-                PowerPointDocument.RemoveModernCommentRelationship(_slide.SlidePart, _part);
-                _slide.SlidePart.DeletePart(_part);
-            }
-            foreach (string? authorId in authorIds) {
-                _presentation.RemoveModernCommentAuthorIfUnused(authorId);
-            }
-        }
-
-        private P188.Comment RequireAttached() {
-            _presentation.ThrowIfDisposedForCommentApi();
-            _presentation.EnsureAttachedCommentSlide(_slide);
-            if (_comment.Parent == null
-                || !_slide.SlidePart.Parts.Any(pair =>
-                    ReferenceEquals(pair.OpenXmlPart, _part))
-                || _part.CommentList?.Elements<P188.Comment>()
-                    .Contains(_comment) != true) {
-                throw new InvalidOperationException("The modern comment is no longer attached to the presentation.");
-            }
-            return _comment;
-        }
-
-        private P188.Point2DType RequirePosition() {
-            P188.Comment comment = RequireAttached();
-            P188.Point2DType? position = comment.GetFirstChild<P188.Point2DType>();
-            if (position != null) return position;
-            position = new P188.Point2DType { X = 0L, Y = 0L };
-            comment.AddChild(position, true);
-            return position;
-        }
-    }
-
-    /// <summary>Editable reply in a modern PowerPoint comment thread.</summary>
-    public sealed class PowerPointModernCommentReply {
-        private readonly PowerPointDocument _presentation;
-        private readonly PowerPointSlide _slide;
-        private readonly PowerPointCommentPart _part;
-        private readonly P188.Comment _parent;
-        private readonly P188.CommentReply _reply;
-
-        internal PowerPointModernCommentReply(PowerPointDocument presentation,
-            PowerPointSlide slide, PowerPointCommentPart part,
-            P188.Comment parent, P188.CommentReply reply) {
-            _presentation = presentation;
-            _slide = slide;
-            _part = part;
-            _parent = parent;
-            _reply = reply;
-        }
-
-        /// <summary>Stable reply identifier.</summary>
-        public string Id => RequireAttached().Id?.Value ?? string.Empty;
-
-        /// <summary>Reply author.</summary>
-        public PowerPointCommentAuthor Author =>
-            _presentation.ResolveModernCommentAuthor(RequireAttached().AuthorId?.Value);
-
-        /// <summary>Visible reply text.</summary>
-        /// <exception cref="NotSupportedException">The imported reply uses rich text markup that cannot be replaced without losing formatting.</exception>
-        public string Text {
-            get => PowerPointDocument.GetModernCommentText(RequireAttached());
-            set {
-                PowerPointDocument.ValidateCommentText(value);
-                PowerPointDocument.SetModernCommentText(RequireAttached(), value);
-            }
-        }
-
-        /// <summary>Review status.</summary>
-        public PowerPointModernCommentStatus Status {
-            get => PowerPointDocument.FromModernStatus(RequireAttached().Status?.Value);
-            set => RequireAttached().Status = PowerPointDocument.ToModernStatus(value);
-        }
-
-        /// <summary>Creation timestamp.</summary>
-        public DateTime? Created {
-            get => RequireAttached().Created?.Value;
-            set {
-                if (!value.HasValue) {
-                    throw new ArgumentNullException(nameof(value),
-                        "Modern comment replies require a creation timestamp.");
-                }
-                RequireAttached().Created = value.Value;
-            }
-        }
-
-        /// <summary>Reassigns the reply to an existing or newly created author.</summary>
-        public void SetAuthor(PowerPointCommentAuthor author) {
-            ArgumentNullException.ThrowIfNull(author);
-            P188.CommentReply attached = RequireAttached();
-            string? previousAuthorId = attached.AuthorId?.Value;
-            string? targetAuthorId = _presentation.GetOrCreateModernCommentAuthor(author).Id?.Value;
-            if (string.Equals(previousAuthorId, targetAuthorId,
-                    StringComparison.OrdinalIgnoreCase)) return;
-            attached.AuthorId = targetAuthorId;
-            _presentation.RemoveModernCommentAuthorIfUnused(previousAuthorId);
-        }
-
-        /// <summary>Removes this reply from its thread.</summary>
-        public void Remove() {
-            string? authorId = RequireAttached().AuthorId?.Value;
-            P188.CommentReplyList? list = _reply.Parent as P188.CommentReplyList;
-            _reply.Remove();
-            if (list != null && !list.Elements<P188.CommentReply>().Any()) list.Remove();
-            _presentation.RemoveModernCommentAuthorIfUnused(authorId);
-        }
-
-        private P188.CommentReply RequireAttached() {
-            _presentation.ThrowIfDisposedForCommentApi();
-            _presentation.EnsureAttachedCommentSlide(_slide);
-            P188.CommentReplyList? replyList =
-                _parent.GetFirstChild<P188.CommentReplyList>();
-            if (_reply.Parent == null || _parent.Parent == null
-                || !_slide.SlidePart.Parts.Any(pair =>
-                    ReferenceEquals(pair.OpenXmlPart, _part))
-                || _part.CommentList?.Elements<P188.Comment>()
-                    .Contains(_parent) != true
-                || replyList?.Elements<P188.CommentReply>()
-                    .Contains(_reply) != true) {
-                throw new InvalidOperationException("The modern comment reply is no longer attached to the presentation.");
-            }
-            return _reply;
-        }
     }
 
     public sealed partial class PowerPointDocument {
@@ -557,48 +289,28 @@ namespace OfficeIMO.PowerPoint {
             return new PowerPointClassicComment(this, slide, comment);
         }
 
-        /// <summary>Returns editable modern comments for a slide.</summary>
-        public IReadOnlyList<PowerPointModernComment> GetModernComments(PowerPointSlide slide) {
-            EnsureCommentSlide(slide);
-            return slide.SlidePart.Parts.Select(pair => pair.OpenXmlPart)
-                .OfType<PowerPointCommentPart>()
-                .SelectMany(part => (part.CommentList?.Elements<P188.Comment>()
-                    ?? Enumerable.Empty<P188.Comment>())
-                    .Select(comment => new PowerPointModernComment(this, slide, part, comment)))
-                .ToArray();
+        private PowerPointPartRef EnsureModernCommentPart(PowerPointSlide slide, PowerPointPartRef current) {
+            if (EditablePackage is { } package) {
+                if (!current.IsNone) throw new InvalidDataException("The comment part has no readable comment list.");
+                return CreateModernReviewPart(package, slide.PartRef, ModernReviewCommentsRelationship,
+                    ModernCommentContentType, "comments/modernComment.xml", "cmLst");
+            }
+            SlidePart owner = slide.SlidePart;
+            PowerPointCommentPart part = current.Current.SdkPart as PowerPointCommentPart ?? owner.AddNewPart<PowerPointCommentPart>();
+            part.CommentList ??= new P188.CommentList();
+            return PowerPointPartRef.FromSdk(part);
         }
 
-        /// <summary>Adds a modern threaded comment to a slide.</summary>
-        public PowerPointModernComment AddModernComment(PowerPointSlide slide,
-            PowerPointCommentAuthor author, string text,
-            PowerPointModernCommentStatus status = PowerPointModernCommentStatus.Active,
-            OfficeLength x = default, OfficeLength y = default, DateTime? created = null) {
-            EnsureCommentSlide(slide);
-            ArgumentNullException.ThrowIfNull(author);
-            ValidateCommentText(text);
-            ValidateModernCommentPosition(x.ToEmus(), nameof(x));
-            ValidateModernCommentPosition(y.ToEmus(), nameof(y));
-            P188.CommentStatus modernStatus = ToModernStatus(status);
-            P188.Author modernAuthor = GetOrCreateModernCommentAuthor(author);
-            var comment = new P188.Comment(
-                new P188.CommentUnknownAnchor(),
-                new P188.Point2DType { X = x.ToEmus(), Y = y.ToEmus() },
-                CreateModernCommentTextBody(text)) {
-                Id = CreateModernCommentId(),
-                AuthorId = modernAuthor.Id?.Value,
-                Status = modernStatus,
-                Created = created ?? DateTime.UtcNow
-            };
-            PowerPointCommentPart? commentsPart = slide.SlidePart.Parts
-                .Select(pair => pair.OpenXmlPart).OfType<PowerPointCommentPart>().FirstOrDefault();
-            if (commentsPart == null) {
-                commentsPart = slide.SlidePart.AddNewPart<PowerPointCommentPart>();
-                commentsPart.CommentList = new P188.CommentList();
+        private PowerPointPartRef EnsureModernAuthorPart(PowerPointPartRef current) {
+            if (EditablePackage is { } package) {
+                if (!current.IsNone) throw new InvalidDataException("The review part has no readable author list.");
+                return CreateModernReviewPart(package, PresentationPartRef, ModernReviewAuthorsRelationship,
+                    ModernAuthorsContentType, "authors.xml", "authorLst");
             }
-            if (commentsPart.CommentList == null) commentsPart.CommentList = new P188.CommentList();
-            EnsureModernCommentRelationship(slide.SlidePart, commentsPart);
-            commentsPart.CommentList.Append(comment);
-            return new PowerPointModernComment(this, slide, commentsPart, comment);
+            PresentationPart owner = SdkPresentationPart;
+            PowerPointAuthorsPart part = current.Current.SdkPart as PowerPointAuthorsPart ?? owner.AddNewPart<PowerPointAuthorsPart>();
+            part.AuthorList ??= new P188.AuthorList();
+            return PowerPointPartRef.FromSdk(part);
         }
 
         internal void ThrowIfDisposedForCommentApi() => ThrowIfDisposed();
@@ -680,78 +392,6 @@ namespace OfficeIMO.PowerPoint {
             SdkPresentationPart.DeletePart(part);
         }
 
-        internal P188.Author GetOrCreateModernCommentAuthor(PowerPointCommentAuthor author) {
-            ValidateCommentAuthorIdentity(author);
-            PowerPointAuthorsPart[] parts = SdkPresentationPart.Parts
-                .Select(pair => pair.OpenXmlPart).OfType<PowerPointAuthorsPart>()
-                .ToArray();
-            foreach (PowerPointAuthorsPart part in parts) {
-                P188.Author? existing = part.AuthorList?.Elements<P188.Author>()
-                    .FirstOrDefault(candidate => ModernAuthorExactlyMatches(candidate, author));
-                if (existing != null) return existing;
-            }
-            foreach (PowerPointAuthorsPart part in parts) {
-                P188.Author? existing = part.AuthorList?.Elements<P188.Author>()
-                    .FirstOrDefault(candidate => ModernAuthorMatchesCreatedDefaults(candidate, author));
-                if (existing != null) return existing;
-            }
-            PowerPointAuthorsPart target = parts.FirstOrDefault()
-                ?? SdkPresentationPart.AddNewPart<PowerPointAuthorsPart>();
-            if (target.AuthorList == null) target.AuthorList = new P188.AuthorList();
-            var created = new P188.Author {
-                Id = CreateModernCommentId(),
-                Name = author.Name,
-                Initials = author.ModernInitials,
-                UserId = ResolveModernCommentUserId(author),
-                ProviderId = ResolveModernCommentProviderId(author)
-            };
-            target.AuthorList.Append(created);
-            return created;
-        }
-
-        internal PowerPointCommentAuthor ResolveModernCommentAuthor(string? authorId) {
-            P188.Author? author = SdkPresentationPart.Parts.Select(pair => pair.OpenXmlPart)
-                .OfType<PowerPointAuthorsPart>()
-                .SelectMany(part => part.AuthorList?.Elements<P188.Author>()
-                    ?? Enumerable.Empty<P188.Author>())
-                .FirstOrDefault(candidate => string.Equals(candidate.Id?.Value, authorId,
-                    StringComparison.OrdinalIgnoreCase));
-            return author == null
-                ? new PowerPointCommentAuthor("Unknown")
-                : PowerPointCommentAuthor.FromImportedModern(
-                    author.Name?.Value ?? "Unknown",
-                    author.Initials?.Value, author.UserId?.Value, author.ProviderId?.Value);
-        }
-
-        internal void RemoveModernCommentAuthorIfUnused(string? authorId) {
-            if (string.IsNullOrWhiteSpace(authorId)) return;
-            bool inUse = LoadedSlides.SelectMany(slide => slide.SlidePart.Parts
-                    .Select(pair => pair.OpenXmlPart)
-                    .OfType<PowerPointCommentPart>())
-                .SelectMany(part => part.CommentList?.Elements<P188.Comment>()
-                    ?? Enumerable.Empty<P188.Comment>())
-                .Any(comment => string.Equals(comment.AuthorId?.Value, authorId,
-                        StringComparison.OrdinalIgnoreCase)
-                    || comment.Descendants<P188.CommentReply>().Any(reply =>
-                        string.Equals(reply.AuthorId?.Value, authorId,
-                            StringComparison.OrdinalIgnoreCase)));
-            if (inUse) return;
-
-            foreach (PowerPointAuthorsPart part in SdkPresentationPart.Parts
-                         .Select(pair => pair.OpenXmlPart)
-                         .OfType<PowerPointAuthorsPart>().ToArray()) {
-                P188.Author? author = part.AuthorList?.Elements<P188.Author>()
-                    .FirstOrDefault(candidate => string.Equals(
-                        candidate.Id?.Value, authorId,
-                        StringComparison.OrdinalIgnoreCase));
-                author?.Remove();
-                if (part.AuthorList == null
-                    || !part.AuthorList.Elements<P188.Author>().Any()) {
-                    SdkPresentationPart.DeletePart(part);
-                }
-            }
-        }
-
         internal void GetCommentAuthorIdsForSlideRemoval(
             PowerPointSlide slide, out uint[] classicAuthorIds,
             out string[] modernAuthorIds) {
@@ -784,95 +424,6 @@ namespace OfficeIMO.PowerPoint {
             foreach (string authorId in modernAuthorIds) {
                 RemoveModernCommentAuthorIfUnused(authorId);
             }
-        }
-
-        internal static P188.TextBodyType CreateModernCommentTextBody(string text) {
-            var body = new P188.TextBodyType(new A.BodyProperties(),
-                new A.ListStyle());
-            body.Append(CreateModernCommentParagraphs(text));
-            return body;
-        }
-
-        internal static string GetModernCommentText(DocumentFormat.OpenXml.OpenXmlElement element) {
-            A.Paragraph[] paragraphs = element.GetFirstChild<P188.TextBodyType>()?
-                .Elements<A.Paragraph>().ToArray() ?? Array.Empty<A.Paragraph>();
-            return string.Join("\n", paragraphs.Select(paragraph => {
-                var builder = new System.Text.StringBuilder();
-                foreach (DocumentFormat.OpenXml.OpenXmlElement item in
-                         paragraph.Descendants()) {
-                    if (item is A.Text text) builder.Append(text.Text);
-                    else if (item is A.Break) builder.Append('\n');
-                }
-                return builder.ToString();
-            }));
-        }
-
-        internal static void SetModernCommentText(DocumentFormat.OpenXml.OpenXmlElement element,
-            string text) {
-            P188.TextBodyType? body = element.GetFirstChild<P188.TextBodyType>();
-            if (body == null) {
-                body = CreateModernCommentTextBody(text);
-                if (element is P188.Comment comment) comment.AddChild(body, true);
-                else if (element is P188.CommentReply reply) reply.AddChild(body, true);
-                else element.Append(body);
-                return;
-            }
-            if (!HasPlainModernCommentTextBody(body)) {
-                throw new NotSupportedException(
-                    "Rich modern comment text cannot be replaced without discarding its formatting.");
-            }
-            body.RemoveAllChildren<A.Paragraph>();
-            body.Append(CreateModernCommentParagraphs(text));
-        }
-
-        internal static bool HasPlainModernCommentTextBody(
-            P188.TextBodyType body) {
-            if (body == null) return false;
-            if (body.Elements<A.BodyProperties>().Count() != 1
-                || body.Elements<A.ListStyle>().Count() != 1
-                || body.ChildElements.Any(child => child is not A.BodyProperties
-                    && child is not A.ListStyle
-                    && child is not A.Paragraph)) {
-                return false;
-            }
-
-            foreach (A.Paragraph paragraph in body.Elements<A.Paragraph>()) {
-                if (paragraph.ChildElements.Count == 0) continue;
-                if (paragraph.ChildElements.Count != 1
-                    || paragraph.FirstChild is not A.Run run
-                    || run.ChildElements.Count != 1
-                    || run.FirstChild is not A.Text) {
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        private static A.Paragraph[] CreateModernCommentParagraphs(string text) =>
-            text.Replace("\r\n", "\n").Replace('\r', '\n')
-                .Split(new[] { '\n' }, StringSplitOptions.None)
-                .Select(line => string.IsNullOrEmpty(line)
-                    ? new A.Paragraph()
-                    : new A.Paragraph(new A.Run(new A.Text(line))))
-                .ToArray();
-
-        internal static P188.CommentStatus ToModernStatus(PowerPointModernCommentStatus status) {
-            switch (status) {
-                case PowerPointModernCommentStatus.Active: return P188.CommentStatus.Active;
-                case PowerPointModernCommentStatus.Resolved: return P188.CommentStatus.Resolved;
-                case PowerPointModernCommentStatus.Closed: return P188.CommentStatus.Closed;
-                default: throw new ArgumentOutOfRangeException(nameof(status));
-            }
-        }
-
-        internal static PowerPointModernCommentStatus FromModernStatus(P188.CommentStatus? status) {
-            if (status.HasValue && status.Value.Equals(P188.CommentStatus.Resolved)) {
-                return PowerPointModernCommentStatus.Resolved;
-            }
-            if (status.HasValue && status.Value.Equals(P188.CommentStatus.Closed)) {
-                return PowerPointModernCommentStatus.Closed;
-            }
-            return PowerPointModernCommentStatus.Active;
         }
 
         internal static string CreateModernCommentId() =>
@@ -973,13 +524,13 @@ namespace OfficeIMO.PowerPoint {
         private void EnsureCommentSlide(PowerPointSlide slide) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(slide);
-            if (!LoadedSlides.Contains(slide)) {
+            if (!Slides.Contains(slide)) {
                 throw new ArgumentException("The slide does not belong to this presentation.", nameof(slide));
             }
         }
 
         internal void EnsureAttachedCommentSlide(PowerPointSlide slide) {
-            if (!LoadedSlides.Contains(slide)) {
+            if (!Slides.Contains(slide)) {
                 throw new InvalidOperationException(
                     "The comment's slide is no longer attached to the presentation.");
             }
@@ -993,26 +544,5 @@ namespace OfficeIMO.PowerPoint {
                 "classic-comment-author");
         }
 
-        private static bool ModernAuthorExactlyMatches(P188.Author candidate,
-            PowerPointCommentAuthor author) =>
-            string.Equals(candidate.Name?.Value, author.Name, StringComparison.Ordinal)
-            && string.Equals(candidate.Initials?.Value, author.ModernInitials, StringComparison.Ordinal)
-            && string.Equals(candidate.UserId?.Value, author.UserId, StringComparison.Ordinal)
-            && string.Equals(candidate.ProviderId?.Value, author.ProviderId, StringComparison.Ordinal);
-
-        private static bool ModernAuthorMatchesCreatedDefaults(P188.Author candidate,
-            PowerPointCommentAuthor author) =>
-            string.Equals(candidate.Name?.Value, author.Name, StringComparison.Ordinal)
-            && string.Equals(candidate.Initials?.Value, author.ModernInitials, StringComparison.Ordinal)
-            && string.Equals(candidate.UserId?.Value,
-                ResolveModernCommentUserId(author), StringComparison.Ordinal)
-            && string.Equals(candidate.ProviderId?.Value,
-                ResolveModernCommentProviderId(author), StringComparison.Ordinal);
-
-        private static string ResolveModernCommentUserId(
-            PowerPointCommentAuthor author) => author.UserId ?? author.Name;
-
-        private static string ResolveModernCommentProviderId(
-            PowerPointCommentAuthor author) => author.ProviderId ?? "OfficeIMO";
     }
 }

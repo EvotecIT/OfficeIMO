@@ -5,6 +5,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using Xunit;
@@ -69,7 +70,7 @@ namespace OfficeIMO.Tests {
             Assert.False(presentation.IsSdkLoaded);
 
             presentation.AddModernComment(presentation.Slides[1], reviewer, "Study note", created: created);
-            Assert.True(presentation.IsSdkLoaded);
+            Assert.False(presentation.IsSdkLoaded);
             held.Text = "Edited text";
             using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
             Assert.Equal(new[] { "First review", "Edited text" }, saved.GetClassicComments(saved.Slides[0]).Select(item => item.Text));
@@ -1588,6 +1589,28 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ModernThreadEditingAndSavingKeepThePackageMounted() {
+            using var source = PowerPointDocument.Create();
+            PowerPointSlide slide = source.AddSlide();
+            var author = new PowerPointCommentAuthor("Reviewer", "R");
+            PowerPointModernComment comment = source.AddModernComment(slide, author, "Original");
+            PowerPointModernCommentReply reply = comment.AddReply(author, "Reply");
+            comment.Text = "First line\nSecond line";
+            reply.Status = PowerPointModernCommentStatus.Resolved;
+            comment.X = OfficeLength.Points(27);
+            using var reopened = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
+            Assert.False(source.IsSdkLoaded);
+
+            PowerPointModernComment saved = Assert.Single(reopened.GetModernComments(reopened.Slides[0]));
+            Assert.Equal(comment.Id, saved.Id);
+            Assert.Equal(comment.Text, saved.Text);
+            Assert.Equal(comment.X, saved.X);
+            Assert.Equal(PowerPointModernCommentStatus.Resolved, Assert.Single(saved.Replies).Status);
+            Assert.False(reopened.IsSdkLoaded);
+            Assert.Empty(reopened.ValidateDocument());
+        }
+
+        [Fact]
         public void ModernCommentMutation_RemovesUnusedAuthorMetadata() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
@@ -1648,16 +1671,16 @@ namespace OfficeIMO.Tests {
             comment.Append(body);
 
             Assert.Equal("First\nSecond\nThird",
-                PowerPointDocument.GetModernCommentText(comment));
+                PowerPointDocument.GetModernCommentText(OfficeXmlNode.FromSdk(comment)));
             string original = body.OuterXml;
 
             Assert.Throws<NotSupportedException>(() =>
-                PowerPointDocument.SetModernCommentText(comment,
+                PowerPointDocument.SetModernCommentText(OfficeXmlNode.FromSdk(comment),
                     "Alpha\r\n\r\nBeta"));
 
             Assert.Equal(original, body.OuterXml);
             Assert.Equal("First\nSecond\nThird",
-                PowerPointDocument.GetModernCommentText(comment));
+                PowerPointDocument.GetModernCommentText(OfficeXmlNode.FromSdk(comment)));
         }
 
         [Fact]

@@ -360,7 +360,7 @@ namespace OfficeIMO.PowerPoint {
 
         private const string ModernReviewNamespace = "http://schemas.microsoft.com/office/powerpoint/2018/8/main";
         private const string ModernReviewAuthorsRelationship = "http://schemas.microsoft.com/office/2018/10/relationships/authors";
-        private const string ModernReviewCommentsRelationship = "http://schemas.microsoft.com/office/2018/10/relationships/comments";
+        internal const string ModernReviewCommentsRelationship = "http://schemas.microsoft.com/office/2018/10/relationships/comments";
 
         private static Dictionary<uint, string> GetClassicAuthors(PowerPointPartRef presentation) {
             const int p = OfficeXmlNamespaces.PresentationML;
