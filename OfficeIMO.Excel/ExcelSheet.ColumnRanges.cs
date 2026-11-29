@@ -1,4 +1,5 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -103,29 +104,23 @@ namespace OfficeIMO.Excel {
                 _excelDocument.MaterializeDeferredDataSetImport();
             }
 
-            Table? table = FindTableByRangeNameOrDisplayName(tableName);
-            if (table?.Reference?.Value == null || table.HeaderRowCount?.Value == 0) {
-                return false;
-            }
+            OfficeXmlNode table = FindTablePartByRangeNameOrDisplayName(tableName).Root;
+            string? reference = table.Attribute("ref");
+            uint headerRowCount = ReadLayoutUInt32(table, "headerRowCount") ?? 1U;
+            if (reference == null || headerRowCount == 0) return false;
+            if (!ExcelA1.TryParseRange(reference, out int startRow, out int startColumn, out int endRow, out _)) return false;
 
-            if (!ExcelA1.TryParseRange(table.Reference.Value, out int startRow, out int startColumn, out int endRow, out _)) {
-                return false;
-            }
-
-            int headerRows = (int)(table.HeaderRowCount?.Value ?? 1U);
             int columnOffset = 0;
-            foreach (TableColumn tableColumn in table.TableColumns?.Elements<TableColumn>() ?? Enumerable.Empty<TableColumn>()) {
-                if (HeadersMatch(tableColumn.Name?.Value, headerName, normalizeHeader)) {
+            foreach (OfficeXmlNode tableColumn in TableColumnsOf(table)) {
+                if (HeadersMatch(tableColumn.Attribute("name"), headerName, normalizeHeader)) {
                     int column = startColumn + columnOffset;
-                    int firstRow = includeHeader ? startRow : startRow + headerRows;
-                    int totalsRows = table.TotalsRowShown?.Value == true
-                        ? Math.Max(1, (int)(table.TotalsRowCount?.Value ?? 1U))
-                        : 0;
+                    int firstRow = includeHeader ? startRow : startRow + (int)headerRowCount;
+                    int totalsRows = ReadLayoutBoolean(table, "totalsRowShown")
+                        ? Math.Max(1, (int)(ReadLayoutUInt32(table, "totalsRowCount") ?? 1U)) : 0;
                     int lastRow = Math.Max(firstRow, endRow - totalsRows);
                     range = BuildSingleColumnRange(firstRow, column, lastRow);
                     return true;
                 }
-
                 columnOffset++;
             }
 

@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.Text;
 using OfficeIMO.Spreadsheet;
@@ -38,26 +39,9 @@ namespace OfficeIMO.Excel {
             || value == '%';
 
         private AutoFitTextContext CreateAutoFitTextContext(bool includeSharedStrings = true) {
-            var stylesheet = WorkbookPartRoot?.WorkbookStylesPart?.Stylesheet;
-            return new AutoFitTextContext(
-                includeSharedStrings ? _excelDocument.SharedStringTablePart?.SharedStringTable?.Elements<SharedStringItem>().ToList() : null,
-                stylesheet?.CellFormats?.Elements<CellFormat>().ToList(),
-                BuildCustomNumberFormatCache(stylesheet));
-        }
-
-        private static Dictionary<uint, string?>? BuildCustomNumberFormatCache(Stylesheet? stylesheet) {
-            var numberingFormats = stylesheet?.NumberingFormats;
-            if (numberingFormats == null) {
-                return null;
-            }
-
-            var cache = new Dictionary<uint, string?>();
-            foreach (var format in numberingFormats.Elements<NumberingFormat>()) {
-                uint id = format.NumberFormatId?.Value ?? 0U;
-                cache[id] = format.FormatCode?.Value;
-            }
-
-            return cache;
+            var styles = AutoFitStyleCatalog.Read(ExcelPartRef.Workbook(_excelDocument).WorkbookStyles.Root);
+            return new AutoFitTextContext(styles,
+                includeSharedStrings ? _excelDocument.SharedStringTablePart.SharedStringTable?.Elements<SharedStringItem>().ToList() : null);
         }
 
         private string GetCellAutoFitText(Cell cell, AutoFitTextContext? context = null) =>
@@ -75,24 +59,24 @@ namespace OfficeIMO.Excel {
                 return FormatAutoFitTextValue(GetInlineStringText(cell.InlineString), styleIndex, context);
             }
 
-            return GetAutoFitText(dataType, styleIndex, cell.CellValue?.InnerText ?? string.Empty, context, dateSystem);
+            return GetAutoFitText(dataType.ToOfficeEnum(), styleIndex, cell.CellValue?.InnerText ?? string.Empty, context, dateSystem);
         }
 
         /// <summary>The display text of a cell value that is neither a shared nor an inline string, from the cell's parts.</summary>
-        private static string GetAutoFitText(XCellValues? dataType, uint styleIndex, string raw, AutoFitTextContext context, ExcelDateSystem dateSystem) {
+        private static string GetAutoFitText(ExcelCellValueType? dataType, uint styleIndex, string raw, AutoFitTextContext context, ExcelDateSystem dateSystem) {
             if (string.IsNullOrEmpty(raw)) {
                 return string.Empty;
             }
 
-            if (dataType == XCellValues.Boolean) {
+            if (dataType == ExcelCellValueType.Boolean) {
                 return raw == "1" ? "TRUE" : raw == "0" ? "FALSE" : raw;
             }
 
-            if (dataType == XCellValues.Error) {
+            if (dataType == ExcelCellValueType.Error) {
                 return raw;
             }
 
-            if (dataType == XCellValues.Date
+            if (dataType == ExcelCellValueType.Date
                 && ExcelIsoDateText.TryParseForDisplay(raw, dateSystem, out DateTime date, out double serial)) {
                 uint numberFormatId = GetCellNumberFormatId(styleIndex, context);
                 string? formatCode = GetNumberFormatCode(numberFormatId, context);
@@ -101,11 +85,11 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            if (dataType == null || dataType == XCellValues.Number) {
+            if (dataType == null || dataType == ExcelCellValueType.Number) {
                 return FormatAutoFitNumericText(styleIndex, raw, context, dateSystem);
             }
 
-            return dataType == XCellValues.String ? FormatAutoFitTextValue(Utilities.ExcelSanitizer.DecodeXString(raw), styleIndex, context) : raw;
+            return dataType == ExcelCellValueType.String ? FormatAutoFitTextValue(Utilities.ExcelSanitizer.DecodeXString(raw), styleIndex, context) : raw;
         }
 
         private static string FormatAutoFitTextValue(Cell cell, string text, AutoFitTextContext context) =>
@@ -138,10 +122,7 @@ namespace OfficeIMO.Excel {
                 return cachedFormatId;
             }
 
-            var cellFormats = context.CellFormats;
-            CellFormat? cellFormat = cellFormats != null && styleIndex < cellFormats.Count ? cellFormats[(int)styleIndex] : null;
-
-            uint numberFormatId = cellFormat?.NumberFormatId?.Value ?? 0U;
+            uint numberFormatId = context.Styles.GetNumberFormatId(styleIndex);
             context.NumberFormatIdsByStyle[styleIndex] = numberFormatId;
 
             return numberFormatId;
@@ -164,11 +145,7 @@ namespace OfficeIMO.Excel {
                 return builtIn;
             }
 
-            if (context.CustomNumberFormats != null) {
-                return context.CustomNumberFormats.TryGetValue(numberFormatId, out string? formatCode) ? formatCode : null;
-            }
-
-            return null;
+            return context.Styles.GetCustomNumberFormat(numberFormatId);
         }
 
         private static bool TryGetSharedStringIndex(Cell cell, out int id) {
@@ -227,18 +204,13 @@ namespace OfficeIMO.Excel {
         }
 
         private sealed class AutoFitTextContext {
-            internal AutoFitTextContext(
-                IReadOnlyList<SharedStringItem>? sharedStrings,
-                IReadOnlyList<CellFormat>? cellFormats,
-                Dictionary<uint, string?>? customNumberFormats) {
+            internal AutoFitTextContext(AutoFitStyleCatalog styles, IReadOnlyList<SharedStringItem>? sharedStrings = null) {
+                Styles = styles;
                 SharedStrings = sharedStrings;
-                CellFormats = cellFormats;
-                CustomNumberFormats = customNumberFormats;
             }
 
+            internal AutoFitStyleCatalog Styles { get; }
             internal IReadOnlyList<SharedStringItem>? SharedStrings { get; }
-            internal IReadOnlyList<CellFormat>? CellFormats { get; }
-            internal Dictionary<uint, string?>? CustomNumberFormats { get; }
             internal Dictionary<uint, uint> NumberFormatIdsByStyle { get; } = new Dictionary<uint, uint>();
             internal Dictionary<uint, string?> NumberFormatCodes { get; } = new Dictionary<uint, string?>();
             /// <summary>Date width samples by number format and value sign (0 positive, 1 negative, 2 zero); null when the format shows no date.</summary>

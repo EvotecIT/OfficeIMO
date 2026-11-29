@@ -1,6 +1,8 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Data;
 using System.Globalization;
 
@@ -29,43 +31,8 @@ namespace OfficeIMO.Excel {
 
         private bool TryInsertDataTableByAppendingRowsCore(DataTable table, int startRow, int startColumn, bool includeHeaders, CancellationToken ct) {
             var sheetData = GetOrCreateSheetData();
-            int minExistingRow = int.MaxValue;
-            int minExistingColumn = int.MaxValue;
-            int maxExistingRow = 0;
-            int maxExistingColumn = 0;
-            foreach (var existingRow in sheetData.Elements<Row>()) {
-                if (existingRow.RowIndex == null) {
-                    return false;
-                }
-
-                int existingRowIndex = checked((int)(existingRow.RowIndex?.Value ?? 0U));
-                if (existingRowIndex >= startRow) {
-                    return false;
-                }
-
-                if (existingRowIndex <= 0 || !existingRow.HasChildren) {
-                    continue;
-                }
-
-                NormalizeReadRuleRow(existingRow);
-
-                foreach (var existingCell in existingRow.Elements<Cell>()) {
-                    int existingColumnIndex = 0;
-                    string? reference = existingCell.CellReference?.Value;
-                    if (!string.IsNullOrEmpty(reference)) {
-                        existingColumnIndex = ExcelA1.ParseColumnIndexFromCellReference(reference!);
-                    }
-
-                    if (existingColumnIndex <= 0) {
-                        continue;
-                    }
-
-                    if (existingRowIndex < minExistingRow) minExistingRow = existingRowIndex;
-                    if (existingRowIndex > maxExistingRow) maxExistingRow = existingRowIndex;
-                    if (existingColumnIndex < minExistingColumn) minExistingColumn = existingColumnIndex;
-                    if (existingColumnIndex > maxExistingColumn) maxExistingColumn = existingColumnIndex;
-                }
-            }
+            if (!TryGetEarlierTabularBounds(OfficeXmlNode.FromSdk(sheetData), startRow,
+                out int minExistingRow, out int minExistingColumn, out int maxExistingRow, out int maxExistingColumn)) return false;
 
             int columnCount = table.Columns.Count;
             string[] columnReferencePrefixes = BuildColumnReferencePrefixes(startColumn, columnCount);
@@ -186,43 +153,8 @@ namespace OfficeIMO.Excel {
 
         private bool TryInsertTabularRowSourceByAppendingRowsCore(IExcelSheetTabularRowSource source, int startRow, int startColumn, bool includeHeaders, CancellationToken ct, bool preserveMissingValues) {
             var sheetData = GetOrCreateSheetData();
-            int minExistingRow = int.MaxValue;
-            int minExistingColumn = int.MaxValue;
-            int maxExistingRow = 0;
-            int maxExistingColumn = 0;
-            foreach (var existingRow in sheetData.Elements<Row>()) {
-                if (existingRow.RowIndex == null) {
-                    return false;
-                }
-
-                int existingRowIndex = checked((int)(existingRow.RowIndex?.Value ?? 0U));
-                if (existingRowIndex >= startRow) {
-                    return false;
-                }
-
-                if (existingRowIndex <= 0 || !existingRow.HasChildren) {
-                    continue;
-                }
-
-                NormalizeReadRuleRow(existingRow);
-
-                foreach (var existingCell in existingRow.Elements<Cell>()) {
-                    int existingColumnIndex = 0;
-                    string? reference = existingCell.CellReference?.Value;
-                    if (!string.IsNullOrEmpty(reference)) {
-                        existingColumnIndex = ExcelA1.ParseColumnIndexFromCellReference(reference!);
-                    }
-
-                    if (existingColumnIndex <= 0) {
-                        continue;
-                    }
-
-                    if (existingRowIndex < minExistingRow) minExistingRow = existingRowIndex;
-                    if (existingRowIndex > maxExistingRow) maxExistingRow = existingRowIndex;
-                    if (existingColumnIndex < minExistingColumn) minExistingColumn = existingColumnIndex;
-                    if (existingColumnIndex > maxExistingColumn) maxExistingColumn = existingColumnIndex;
-                }
-            }
+            if (!TryGetEarlierTabularBounds(OfficeXmlNode.FromSdk(sheetData), startRow,
+                out int minExistingRow, out int minExistingColumn, out int maxExistingRow, out int maxExistingColumn)) return false;
 
             int columnCount = source.ColumnCount;
             string[] columnReferencePrefixes = BuildColumnReferencePrefixes(startColumn, columnCount);
@@ -349,5 +281,33 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        private static bool TryGetEarlierTabularBounds(
+            OfficeXmlNode sheetData, int startRow, out int minRow, out int minColumn, out int maxRow, out int maxColumn) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            minRow = minColumn = int.MaxValue;
+            maxRow = maxColumn = 0;
+            foreach (OfficeXmlNode row in sheetData.Children(spreadsheet, "row")) {
+                uint? explicitIndex = ReadLayoutUInt32(row, "r");
+                if (!explicitIndex.HasValue) return false;
+                int index = checked((int)explicitIndex.Value);
+                if (index >= startRow) return false;
+                if (index <= 0) continue;
+
+                // Unordered compact rows need the same reference normalization as individual cell reads.
+                if (row.SdkElement is ExcelStoredRow stored) NormalizeReadRuleRow(stored);
+                foreach (OfficeXmlNode cell in row.Children(spreadsheet, "c")) {
+                    string? reference = cell.Attribute("r");
+                    if (string.IsNullOrEmpty(reference)) continue;
+                    int column = ExcelA1.ParseColumnIndexFromCellReference(reference!);
+                    if (column <= 0) continue;
+
+                    minRow = Math.Min(minRow, index);
+                    maxRow = Math.Max(maxRow, index);
+                    minColumn = Math.Min(minColumn, column);
+                    maxColumn = Math.Max(maxColumn, column);
+                }
+            }
+            return true;
+        }
     }
 }

@@ -1,8 +1,10 @@
-using System.Collections.ObjectModel;
 using System.Xml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     /// <summary>Format-neutral workbook named-style metadata.</summary>
@@ -24,20 +26,59 @@ namespace OfficeIMO.Excel {
     }
 
     public partial class ExcelDocument {
+        private DeferredNamedStyleCatalog? _deferredNamedStyles;
+
         /// <summary>Lists workbook named styles.</summary>
-        public IReadOnlyList<ExcelNamedStyleInfo> GetNamedStyles() {
-            return Locking.ExecuteRead<IReadOnlyList<ExcelNamedStyleInfo>>(EnsureLock(), () => {
-                Stylesheet? stylesheet = WorkbookPartRoot.WorkbookStylesPart?.Stylesheet;
-                if (stylesheet?.CellStyles == null) return System.Array.Empty<ExcelNamedStyleInfo>();
-                return new ReadOnlyCollection<ExcelNamedStyleInfo>(stylesheet.CellStyles.Elements<CellStyle>()
-                    .Where(style => !string.IsNullOrWhiteSpace(style.Name?.Value))
-                    .Select(style => new ExcelNamedStyleInfo(
-                        style.Name!.Value!,
-                        style.FormatId?.Value ?? 0U,
-                        style.BuiltinId?.Value,
-                        style.Hidden?.Value == true))
-                    .ToArray());
+        public IReadOnlyList<ExcelNamedStyleInfo> GetNamedStyles() =>
+            Locking.ExecuteRead(EnsureLock(), () => {
+                if (_deferredWorkbook is not { } workbook || _deferredPackageBytes is not { } bytes) {
+                    Volatile.Write(ref _deferredNamedStyles, null);
+                    return ReadNamedStyles(ExcelPartRef.Workbook(this).WorkbookStyles.Root);
+                }
+                DeferredNamedStyleCatalog? cached = Volatile.Read(ref _deferredNamedStyles);
+                if (cached != null && cached.Matches(bytes)) return cached.Styles;
+
+                using var stream = new MemoryStream(bytes, writable: false);
+                using var package = OfficeOpcPackage.Open(stream);
+                string? partName = package.GetRelatedPartName(workbook.WorkbookPartName, StylesRelationshipType);
+                IReadOnlyList<ExcelNamedStyleInfo> result = Array.Empty<ExcelNamedStyleInfo>();
+                if (partName != null && package.PartExists(partName)) {
+                    using OfficePooledBytes content = package.ReadPart(partName);
+                    OfficeXmlTree tree = OfficeXmlTree.Parse(content.Array, content.Length, package.Namespaces);
+                    result = ReadNamedStyles(new OfficeXmlNode(tree, tree.Root));
+                }
+                Volatile.Write(ref _deferredNamedStyles, new DeferredNamedStyleCatalog(bytes, result));
+                return result;
             });
+
+        private static IReadOnlyList<ExcelNamedStyleInfo> ReadNamedStyles(OfficeXmlNode stylesheet) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode styles = stylesheet.Child(spreadsheet, "cellStyles");
+            if (styles.IsNone) return Array.Empty<ExcelNamedStyleInfo>();
+            var result = new List<ExcelNamedStyleInfo>();
+            foreach (OfficeXmlNode style in styles.Children(spreadsheet, "cellStyle")) {
+                string? name = style.Attribute("name");
+                if (string.IsNullOrWhiteSpace(name)) continue;
+                uint formatId = style.Attribute("xfId") is string format ? XmlConvert.ToUInt32(format) : 0U;
+                uint? builtInId = style.Attribute("builtinId") is string builtIn ? XmlConvert.ToUInt32(builtIn) : null;
+                bool hidden = style.Attribute("hidden") is string flag && XmlConvert.ToBoolean(flag);
+                result.Add(new ExcelNamedStyleInfo(name!, formatId, builtInId, hidden));
+            }
+            return result.AsReadOnly();
+        }
+
+        private sealed class DeferredNamedStyleCatalog {
+            private readonly WeakReference<byte[]> _package;
+
+            internal DeferredNamedStyleCatalog(byte[] package, IReadOnlyList<ExcelNamedStyleInfo> styles) {
+                _package = new WeakReference<byte[]>(package);
+                Styles = styles;
+            }
+
+            internal IReadOnlyList<ExcelNamedStyleInfo> Styles { get; }
+
+            internal bool Matches(byte[] package) =>
+                _package.TryGetTarget(out byte[]? source) && ReferenceEquals(source, package);
         }
 
         /// <summary>Removes a custom named-style catalog entry without changing already formatted cells.</summary>
@@ -63,7 +104,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Creates or replaces a workbook named style from a cell's current formatting.</summary>
         public ExcelNamedStyleInfo DefineNamedStyle(string name, int sourceRow, int sourceColumn, bool hidden = false) {
-            string normalizedName = ValidateNamedStyleName(name);
+            string normalizedName = ExcelStyleDefinition.ValidateNamedStyleName(name);
             if (sourceRow < 1 || sourceRow > ExcelA1.MaxRows) throw new ArgumentOutOfRangeException(nameof(sourceRow));
             if (sourceColumn < 1 || sourceColumn > ExcelA1.MaxColumns) throw new ArgumentOutOfRangeException(nameof(sourceColumn));
             ExcelNamedStyleInfo? result = null;
@@ -92,21 +133,6 @@ namespace OfficeIMO.Excel {
                 result = new ExcelNamedStyleInfo(normalizedName, formatId, null, hidden);
             });
             return result!;
-        }
-
-        internal static string ValidateNamedStyleName(string name) {
-            if (string.IsNullOrWhiteSpace(name)) throw new ArgumentNullException(nameof(name));
-            string normalizedName = name.Trim();
-            if (normalizedName.Length > 255) throw new ArgumentOutOfRangeException(nameof(name));
-            try {
-                XmlConvert.VerifyXmlChars(normalizedName);
-            } catch (XmlException exception) {
-                throw new ArgumentException(
-                    "Named-style names cannot contain characters that are invalid in XML.",
-                    nameof(name),
-                    exception);
-            }
-            return normalizedName;
         }
 
         /// <summary>Applies a workbook named style to a range with cancellation and a hard cell budget.</summary>

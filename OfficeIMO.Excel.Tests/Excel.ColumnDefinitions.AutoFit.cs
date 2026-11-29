@@ -4,11 +4,12 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Excel {
         [Theory]
-        [InlineData(false, false)]
-        [InlineData(false, true)]
-        [InlineData(true, false)]
-        [InlineData(true, true)]
-        public void Test_GetColumnDefinitions_ReflectsAutoFitBeforeSave(bool streamBacked, bool selectedOnly) {
+        [InlineData(false, false, false)]
+        [InlineData(false, true, false)]
+        [InlineData(true, false, false)]
+        [InlineData(true, true, false)]
+        [InlineData(false, false, true)]
+        public void Test_GetColumnDefinitions_ReflectsAutoFitBeforeSave(bool streamBacked, bool selectedOnly, bool startWithManualWidth) {
             using var source = new MemoryStream();
             using var output = new MemoryStream();
             using var document = streamBacked ? ExcelDocument.Create(source) : ExcelDocument.Create();
@@ -25,6 +26,9 @@ namespace OfficeIMO.Tests {
                 (3, 2, (object)(-13.50D)), (3, 3, (object)"B")
             }, ExcelExecutionMode.Parallel);
 
+            if (startWithManualWidth) {
+                sheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> { [1] = ExcelColumnWidth.Characters(12) });
+            }
             if (selectedOnly) sheet.AutoFitColumnsFor(new[] { 1 });
             else sheet.AutoFitColumns();
 

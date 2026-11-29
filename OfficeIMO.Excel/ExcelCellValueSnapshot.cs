@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
-
 namespace OfficeIMO.Excel {
     /// <summary>
     /// Identifies the native value kind stored in a worksheet cell.

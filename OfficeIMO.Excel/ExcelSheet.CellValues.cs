@@ -152,7 +152,7 @@ namespace OfficeIMO.Excel {
             }
 
             // Prepared buffers for parallel scenario
-            var prepared = new (int Row, int Col, CellValue Val, EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues> Type)[list.Count];
+            var prepared = new (int Row, int Col, string Val, ExcelCellValueType Type)[list.Count];
             var ssPlanner = new SharedStringPlanner();
 
             ExecuteWithPolicy(
@@ -184,8 +184,8 @@ namespace OfficeIMO.Excel {
                     for (int i = 0; i < list.Count; i++) {
                         ct.ThrowIfCancellationRequested();
                         var (r, c, v) = list[i];
-                        var (val, type) = CoerceForCellNoDom(v, ssPlanner);
-                        prepared[i] = (r, c, val!, type!);
+                        var (val, type) = CoerceForCellNoDom(v);
+                        prepared[i] = (r, c, val, type);
                     }
 
                     ssPlanner.ApplyAndFixup(prepared, _excelDocument);
@@ -198,8 +198,8 @@ namespace OfficeIMO.Excel {
                         MaxDegreeOfParallelism = EffectiveExecution.MaxDegreeOfParallelism ?? -1
                     }, i => {
                         var (r, c, obj) = list[i];
-                        var (val, type) = CoerceForCellNoDom(obj, ssPlanner);
-                        prepared[i] = (r, c, val!, type!);
+                        var (val, type) = CoerceForCellNoDom(obj);
+                        prepared[i] = (r, c, val, type);
                     });
                 },
                 applySequential: () => {
@@ -218,18 +218,8 @@ namespace OfficeIMO.Excel {
         /// Compute-only coercion for parallel scenarios. Does not mutate DOM.
         /// Uses <see cref="SharedStringPlanner"/> for string values.
         /// </summary>
-        private (CellValue cellValue, EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues> dataType) CoerceForCellNoDom(object? value, SharedStringPlanner planner) {
-            var dateTimeOffsetStrategy = _excelDocument.EffectiveDateTimeOffsetWriteStrategy;
-            var (cellValue, cellType) = CoerceValueHelper.Coerce(
-                value,
-                s => {
-                    var sanitized = planner.Note(s);
-                    return new CellValue(sanitized);
-                },
-                dateTimeOffsetStrategy,
-                _excelDocument.DateSystem);
-            return (cellValue, GetCachedDataTableCellType(cellType));
-        }
+        private (string cellValue, ExcelCellValueType dataType) CoerceForCellNoDom(object? value) =>
+            CoerceValueHelper.Coerce(value, SharedStringPlanner.Note, _excelDocument.EffectiveDateTimeOffsetWriteStrategy, _excelDocument.DateSystem);
 
     }
 }

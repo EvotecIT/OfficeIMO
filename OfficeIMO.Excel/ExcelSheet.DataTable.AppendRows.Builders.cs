@@ -257,27 +257,27 @@ namespace OfficeIMO.Excel {
             return columnReferencePrefixes;
         }
 
-        private static EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues> GetCachedDataTableCellType(DocumentFormat.OpenXml.Spreadsheet.CellValues cellType) {
-            if (cellType == DocumentFormat.OpenXml.Spreadsheet.CellValues.String) return DataTableStringCellType;
-            if (cellType == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString) return DataTableSharedStringCellType;
-            if (cellType == DocumentFormat.OpenXml.Spreadsheet.CellValues.Number) return DataTableNumberCellType;
-            if (cellType == DocumentFormat.OpenXml.Spreadsheet.CellValues.Boolean) return DataTableBooleanCellType;
-            return new EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues>(cellType);
+        private static EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues> GetCachedDataTableCellType(ExcelCellValueType cellType) {
+            if (cellType == ExcelCellValueType.String) return DataTableStringCellType;
+            if (cellType == ExcelCellValueType.SharedString) return DataTableSharedStringCellType;
+            if (cellType == ExcelCellValueType.Number) return DataTableNumberCellType;
+            if (cellType == ExcelCellValueType.Boolean) return DataTableBooleanCellType;
+            return new EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues>(cellType.ToOpenXml());
         }
 
         private static Cell CreateTabularAppendCell(
             string cellReference,
-            CellValue cellValue,
-            DocumentFormat.OpenXml.Spreadsheet.CellValues cellType) {
+            string cellValue,
+            ExcelCellValueType cellType) {
             var cell = new Cell {
                 CellReference = cellReference
             };
 
-            if (cellType != DocumentFormat.OpenXml.Spreadsheet.CellValues.Number) {
+            if (cellType != ExcelCellValueType.Number) {
                 cell.DataType = GetCachedDataTableCellType(cellType);
             }
 
-            cell.AppendChild(cellValue);
+            cell.AppendChild(new CellValue(cellValue));
             return cell;
         }
 
@@ -297,7 +297,7 @@ namespace OfficeIMO.Excel {
             return CreateTabularAppendCell(cellReference, cellValue, cellType);
         }
 
-        private (CellValue cellValue, DocumentFormat.OpenXml.Spreadsheet.CellValues cellType) CoerceTabularAppendValue(
+        private (string cellValue, ExcelCellValueType cellType) CoerceTabularAppendValue(
             object? value,
             TabularAppendColumnKind columnKind,
             bool useDirectStringCells,
@@ -353,21 +353,21 @@ namespace OfficeIMO.Excel {
             return CoerceDataTableAppendValue(value, useDirectStringCells, ref sharedStringIndexes);
         }
 
-        private (CellValue cellValue, DocumentFormat.OpenXml.Spreadsheet.CellValues cellType) CoerceTabularAppendStringValue(
+        private (string cellValue, ExcelCellValueType cellType) CoerceTabularAppendStringValue(
             string text,
             bool useDirectStringCells,
             ref Dictionary<string, int>? sharedStringIndexes) {
             return useDirectStringCells
-                ? (CreatePlainAppendStringValue(text), DocumentFormat.OpenXml.Spreadsheet.CellValues.String)
-                : (CreatePlainAppendSharedStringValue(text, ref sharedStringIndexes), DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString);
+                ? (CreatePlainAppendStringValue(text), ExcelCellValueType.String)
+                : (CreatePlainAppendSharedStringValue(text, ref sharedStringIndexes), ExcelCellValueType.SharedString);
         }
 
-        private (CellValue cellValue, DocumentFormat.OpenXml.Spreadsheet.CellValues cellType) CoerceDataTableAppendValue(
+        private (string cellValue, ExcelCellValueType cellType) CoerceDataTableAppendValue(
             object? value,
             bool useDirectStringCells,
             ref Dictionary<string, int>? sharedStringIndexes) {
             var indexes = sharedStringIndexes;
-            CellValue HandleString(string text) {
+            string HandleString(string text) {
                 return useDirectStringCells
                     ? CreatePlainAppendStringValue(text)
                     : CreatePlainAppendSharedStringValue(text, ref indexes);
@@ -380,8 +380,8 @@ namespace OfficeIMO.Excel {
                 _excelDocument.DateSystem);
             sharedStringIndexes = indexes;
 
-            if (useDirectStringCells && cellType == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString) {
-                cellType = DocumentFormat.OpenXml.Spreadsheet.CellValues.String;
+            if (useDirectStringCells && cellType == ExcelCellValueType.SharedString) {
+                cellType = ExcelCellValueType.String;
             }
 
             return (cellValue, cellType);

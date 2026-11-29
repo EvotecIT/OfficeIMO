@@ -1,6 +1,8 @@
 using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Excel.Utilities;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public readonly partial struct ExcelCell {
@@ -61,7 +63,7 @@ namespace OfficeIMO.Excel {
             Border? border = stylesheet.Borders?.Elements<Border>().ElementAtOrDefault((int)(format.BorderId?.Value ?? 0U));
             uint.TryParse(format.NumberFormatId?.InnerText, System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out uint numberFormatId);
-            string? numberFormatCode = GetNumberFormatCode(stylesheet, numberFormatId);
+            string? numberFormatCode = GetNumberFormatCode(OfficeXmlNode.FromSdk(stylesheet), numberFormatId);
             bool hasSimpleGradient = ExcelGradientFillResolver.TryResolveSimpleLinearGradient(fill, workbookPart, out ExcelGradientFillInfo gradient);
 
             return new ExcelCellStyleInfo {
@@ -219,13 +221,12 @@ namespace OfficeIMO.Excel {
             return string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToLowerInvariant();
         }
 
-        private static string? GetNumberFormatCode(Stylesheet stylesheet, uint numberFormatId) {
-            if (stylesheet.NumberingFormats != null) {
-                foreach (NumberingFormat numberingFormat in stylesheet.NumberingFormats.Elements<NumberingFormat>()) {
-                    if (uint.TryParse(numberingFormat.NumberFormatId?.InnerText, System.Globalization.NumberStyles.None,
-                            System.Globalization.CultureInfo.InvariantCulture, out uint candidateId) && candidateId == numberFormatId) {
-                        return numberingFormat.FormatCode?.Value;
-                    }
+        private static string? GetNumberFormatCode(OfficeXmlNode stylesheet, uint numberFormatId) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode format in stylesheet.Child(spreadsheet, "numFmts").Children(spreadsheet, "numFmt")) {
+                if (uint.TryParse(format.Attribute("numFmtId"), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out uint candidateId) && candidateId == numberFormatId) {
+                    return format.Attribute("formatCode");
                 }
             }
 

@@ -31,26 +31,13 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal static object? Parent(object element) => E(element).Parent;
 
-        /// <summary>Adds the descendant elements with this name, in document order, as the element handle walks them.</summary>
-        internal static void CollectDescendants(object element, int namespaceId, string localName, List<OfficeXmlNode> found) {
-            foreach (OpenXmlElement descendant in E(element).Descendants()) {
-                if (descendant is OpenXmlMiscNode) continue;
-                if (string.Equals(descendant.LocalName, localName, StringComparison.Ordinal) && Is(descendant, namespaceId, localName)) {
-                    found.Add(OfficeXmlNode.FromSdk(descendant));
-                }
-            }
-        }
-
-        /// <summary>
-        /// Adds the descendant elements with this name, in document order, leaving out <c>extLst</c> and
-        /// <c>mc:AlternateContent</c> elements and what they hold.
-        /// </summary>
-        internal static void CollectContentDescendants(object element, int namespaceId, string localName, List<OfficeXmlNode> found) {
+        /// <summary>Collects named descendants in document order, optionally skipping opaque extension and compatibility markup.</summary>
+        internal static void CollectDescendants(object element, int namespaceId, string localName, List<OfficeXmlNode> found, bool contentOnly = false) {
             OpenXmlElement root = E(element);
             OpenXmlElement? current = root.FirstChild;
             while (current != null) {
-                bool skip = current is OpenXmlMiscNode || current.LocalName == "extLst" ||
-                    current.LocalName == "AlternateContent" && Is(current, OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent");
+                bool skip = current is OpenXmlMiscNode || (contentOnly &&
+                    (current.LocalName == "extLst" || Is(current, OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")));
                 if (!skip && string.Equals(current.LocalName, localName, StringComparison.Ordinal) && Is(current, namespaceId, localName))
                     found.Add(OfficeXmlNode.FromSdk(current));
                 OpenXmlElement? next = skip ? null : current.FirstChild;
@@ -102,6 +89,12 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal static string? GetAttribute(object element, int namespaceId, string localName) {
             OpenXmlElement value = E(element);
+            if (namespaceId == OfficeXmlNamespaces.Xmlns) {
+                foreach (var declaration in value.NamespaceDeclarations) {
+                    if (string.Equals(declaration.Key, localName, StringComparison.Ordinal)) return declaration.Value;
+                }
+                return null;
+            }
             if (!value.HasAttributes) return null;
             string uri = Uri(namespaceId);
             var key = (value.GetType(), localName, uri);
@@ -128,7 +121,9 @@ namespace OfficeIMO.OpenXml.Internal {
         internal static void CollectAttributes(object element, List<OfficeXmlAttribute> attributes) {
             OpenXmlElement value = E(element);
             if (!value.HasAttributes) return;
-            foreach (OpenXmlAttribute attribute in value.GetAttributes()) {
+            IList<OpenXmlAttribute> source = value.GetAttributes();
+            for (int index = 0; index < source.Count; index++) {
+                OpenXmlAttribute attribute = source[index];
                 attributes.Add(new OfficeXmlAttribute(attribute.NamespaceUri, attribute.LocalName, attribute.Value ?? string.Empty));
             }
         }

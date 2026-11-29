@@ -1,7 +1,10 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Spreadsheet;
 using X14 = DocumentFormat.OpenXml.Office2010.Excel;
 
@@ -492,31 +495,32 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public IReadOnlyList<ExcelDataValidationInfo> GetDataValidations(string? a1Range = null) {
             (int r1, int c1, int r2, int c2)? filter = string.IsNullOrWhiteSpace(a1Range) ? null : ParseReferenceArgument(a1Range!);
-            var result = new List<ExcelDataValidationInfo>();
-            var validations = WorksheetRoot.GetFirstChild<DataValidations>();
-            if (validations == null) return result;
+            return _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadDataValidations(worksheet, filter));
+        }
 
-            foreach (var validation in validations.Elements<DataValidation>()) {
-                string range = validation.SequenceOfReferences?.InnerText ?? string.Empty;
-                if (filter.HasValue) {
-                    if (!ReferenceListOverlaps(range, filter.Value)) continue;
-                }
+        private static IReadOnlyList<ExcelDataValidationInfo> ReadDataValidations(OfficeXmlNode worksheet, (int r1, int c1, int r2, int c2)? filter) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            var result = new List<ExcelDataValidationInfo>();
+            OfficeXmlNode validations = worksheet.Child(spreadsheet, "dataValidations");
+            foreach (OfficeXmlNode validation in validations.Children(spreadsheet, "dataValidation")) {
+                string range = validation.Attribute("sqref") ?? string.Empty;
+                if (filter.HasValue && !ReferenceListOverlaps(range, filter.Value)) continue;
 
                 result.Add(new ExcelDataValidationInfo {
                     Range = range,
-                    Type = validation.Type?.InnerText ?? string.Empty,
-                    Operator = validation.Operator?.InnerText,
-                    AllowBlank = validation.AllowBlank?.Value ?? false,
-                    SuppressDropDown = validation.ShowDropDown?.Value ?? false,
-                    ErrorStyle = validation.ErrorStyle?.InnerText,
-                    ShowInputMessage = validation.ShowInputMessage?.Value ?? false,
-                    ShowErrorMessage = validation.ShowErrorMessage?.Value ?? false,
-                    Formula1 = validation.GetFirstChild<Formula1>()?.Text,
-                    Formula2 = validation.GetFirstChild<Formula2>()?.Text,
-                    PromptTitle = validation.PromptTitle?.Value,
-                    Prompt = validation.Prompt?.Value,
-                    ErrorTitle = validation.ErrorTitle?.Value,
-                    Error = validation.Error?.Value
+                    Type = validation.Attribute("type") ?? string.Empty,
+                    Operator = validation.Attribute("operator"),
+                    AllowBlank = ReadLayoutBoolean(validation, "allowBlank"),
+                    SuppressDropDown = ReadLayoutBoolean(validation, "showDropDown"),
+                    ErrorStyle = validation.Attribute("errorStyle"),
+                    ShowInputMessage = ReadLayoutBoolean(validation, "showInputMessage"),
+                    ShowErrorMessage = ReadLayoutBoolean(validation, "showErrorMessage"),
+                    Formula1 = validation.ChildText(spreadsheet, "formula1"),
+                    Formula2 = validation.ChildText(spreadsheet, "formula2"),
+                    PromptTitle = validation.Attribute("promptTitle"),
+                    Prompt = validation.Attribute("prompt"),
+                    ErrorTitle = validation.Attribute("errorTitle"),
+                    Error = validation.Attribute("error")
                 });
             }
 
@@ -545,10 +549,12 @@ namespace OfficeIMO.Excel {
             ArgumentNullException.ThrowIfNull(update);
             SetDataValidationMessagesCore(a1Range, validation => {
                 var options = new ExcelDataValidationMessageOptions {
-                    PromptTitle = validation.PromptTitle?.Value, Prompt = validation.Prompt?.Value,
-                    ErrorTitle = validation.ErrorTitle?.Value, Error = validation.Error?.Value,
-                    ShowInputMessage = validation.ShowInputMessage?.Value ?? false,
-                    ShowErrorMessage = validation.ShowErrorMessage?.Value ?? false,
+                    PromptTitle = validation.Attribute("promptTitle"),
+                    Prompt = validation.Attribute("prompt"),
+                    ErrorTitle = validation.Attribute("errorTitle"),
+                    Error = validation.Attribute("error"),
+                    ShowInputMessage = ReadLayoutBoolean(validation, "showInputMessage"),
+                    ShowErrorMessage = ReadLayoutBoolean(validation, "showErrorMessage"),
                     PreserveShowMessageFlags = true
                 };
                 update(options);
@@ -556,55 +562,45 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        private void SetDataValidationMessagesCore(string a1Range, Func<DataValidation, ExcelDataValidationMessageOptions> optionsFactory) {
+        private void SetDataValidationMessagesCore(string a1Range, Func<OfficeXmlNode, ExcelDataValidationMessageOptions> optionsFactory) {
             var filter = ParseReferenceArgument(a1Range);
             WriteLock(() => {
-                var validations = WorksheetRoot.GetFirstChild<DataValidations>();
-                if (validations == null) return;
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
+                OfficeXmlNode validations = WorksheetGridRoot.Child(spreadsheet, "dataValidations");
                 bool changed = false;
-                foreach (var validation in validations.Elements<DataValidation>()) {
-                    string range = validation.SequenceOfReferences?.InnerText ?? string.Empty;
+                foreach (OfficeXmlNode validation in validations.Children(spreadsheet, "dataValidation")) {
+                    string range = validation.Attribute("sqref") ?? string.Empty;
                     if (!ReferenceListOverlaps(range, filter)) continue;
                     var options = optionsFactory(validation);
-                bool showInputMessage = options.PreserveShowMessageFlags
-                    ? options.ShowInputMessage
-                    : options.ShowInputMessage || !string.IsNullOrEmpty(options.Prompt) || !string.IsNullOrEmpty(options.PromptTitle);
-                bool showErrorMessage = options.PreserveShowMessageFlags
-                    ? options.ShowErrorMessage
-                    : options.ShowErrorMessage || !string.IsNullOrEmpty(options.Error) || !string.IsNullOrEmpty(options.ErrorTitle);
+                    bool showInputMessage = options.ShowInputMessage || !options.PreserveShowMessageFlags
+                        && (!string.IsNullOrEmpty(options.Prompt) || !string.IsNullOrEmpty(options.PromptTitle));
+                    bool showErrorMessage = options.ShowErrorMessage || !options.PreserveShowMessageFlags
+                        && (!string.IsNullOrEmpty(options.Error) || !string.IsNullOrEmpty(options.ErrorTitle));
 
                     bool validationChanged =
-                        !string.Equals(validation.PromptTitle?.Value, options.PromptTitle, StringComparison.Ordinal)
-                        || !string.Equals(validation.Prompt?.Value, options.Prompt, StringComparison.Ordinal)
-                        || !string.Equals(validation.ErrorTitle?.Value, options.ErrorTitle, StringComparison.Ordinal)
-                        || !string.Equals(validation.Error?.Value, options.Error, StringComparison.Ordinal)
-                        || validation.ShowInputMessage?.Value != showInputMessage
-                        || validation.ShowErrorMessage?.Value != showErrorMessage
-                        || (options.ErrorStyle.HasValue && validation.ErrorStyle?.Value != options.ErrorStyle.Value.ToOpenXml())
-                        || (options.SuppressDropDown.HasValue && validation.ShowDropDown?.Value != options.SuppressDropDown.Value);
-
+                        !string.Equals(validation.Attribute("promptTitle"), options.PromptTitle, StringComparison.Ordinal)
+                        || !string.Equals(validation.Attribute("prompt"), options.Prompt, StringComparison.Ordinal)
+                        || !string.Equals(validation.Attribute("errorTitle"), options.ErrorTitle, StringComparison.Ordinal)
+                        || !string.Equals(validation.Attribute("error"), options.Error, StringComparison.Ordinal)
+                        || ReadLayoutOptionalBoolean(validation, "showInputMessage") != showInputMessage
+                        || ReadLayoutOptionalBoolean(validation, "showErrorMessage") != showErrorMessage
+                        || (options.ErrorStyle.HasValue && validation.Attribute("errorStyle") != options.ErrorStyle.Value.ToOpenXmlToken())
+                        || (options.SuppressDropDown.HasValue && ReadLayoutOptionalBoolean(validation, "showDropDown") != options.SuppressDropDown.Value);
                     if (!validationChanged) continue;
 
-                    validation.PromptTitle = options.PromptTitle;
-                    validation.Prompt = options.Prompt;
-                    validation.ErrorTitle = options.ErrorTitle;
-                    validation.Error = options.Error;
-                    validation.ShowInputMessage = showInputMessage;
-                    validation.ShowErrorMessage = showErrorMessage;
-                    if (options.ErrorStyle.HasValue) {
-                        validation.ErrorStyle = options.ErrorStyle.Value.ToOpenXml();
-                    }
-
-                    if (options.SuppressDropDown.HasValue) {
-                        validation.ShowDropDown = options.SuppressDropDown.Value;
-                    }
-
+                    validation.SetAttribute("promptTitle", options.PromptTitle);
+                    validation.SetAttribute("prompt", options.Prompt);
+                    validation.SetAttribute("errorTitle", options.ErrorTitle);
+                    validation.SetAttribute("error", options.Error);
+                    validation.SetBooleanAttribute("showInputMessage", showInputMessage);
+                    validation.SetBooleanAttribute("showErrorMessage", showErrorMessage);
+                    if (options.ErrorStyle.HasValue) validation.SetAttribute("errorStyle", options.ErrorStyle.Value.ToOpenXmlToken());
+                    if (options.SuppressDropDown.HasValue) validation.SetBooleanAttribute("showDropDown", options.SuppressDropDown.Value);
                     changed = true;
                 }
 
-                if (changed) {
-                    WorksheetRoot.Save();
-                }
+                if (changed) part.SaveRoot();
             });
         }
 
@@ -908,37 +904,37 @@ namespace OfficeIMO.Excel {
         }
 
         private void RemoveDataValidationsCore(string? a1Range) {
-            var validations = WorksheetRoot.GetFirstChild<DataValidations>();
-            if (validations == null) return;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
+            OfficeXmlNode validations = WorksheetGridRoot.Child(spreadsheet, "dataValidations");
+            if (validations.IsNone) return;
 
+            (int r1, int c1, int r2, int c2)? filter = string.IsNullOrWhiteSpace(a1Range) ? null : ParseReferenceArgument(a1Range!);
+            uint count = 0;
             bool changed = false;
-            if (string.IsNullOrWhiteSpace(a1Range)) {
-                foreach (var validation in validations.Elements<DataValidation>().ToList()) {
-                    validation.Remove();
+            OfficeXmlNode rule = validations.Child(spreadsheet, "dataValidation");
+            while (rule.Exists) {
+                OfficeXmlNode next = rule.NextSiblingNamed(spreadsheet, "dataValidation");
+                if (!filter.HasValue) {
+                    rule.Remove();
                     changed = true;
-                }
-            } else {
-                var filter = ParseReferenceArgument(a1Range!);
-                foreach (var validation in validations.Elements<DataValidation>().ToList()) {
-                    string range = validation.SequenceOfReferences?.InnerText ?? string.Empty;
-                    if (!TryRemoveReferenceOverlap(range, filter, out var remaining)) {
-                        continue;
-                    }
-
+                } else if (TryRemoveReferenceOverlap(rule.Attribute("sqref") ?? string.Empty, filter.Value, out var remaining)) {
                     if (remaining.Count == 0) {
-                        validation.Remove();
-                        changed = true;
+                        rule.Remove();
                     } else {
-                        string replacement = string.Join(" ", remaining);
-                        validation.SequenceOfReferences = new ListValue<StringValue> { InnerText = replacement };
-                        changed = true;
+                        rule.SetAttribute("sqref", string.Join(" ", remaining));
+                        count++;
                     }
+                    changed = true;
+                } else {
+                    count++;
                 }
+                rule = next;
             }
 
             if (changed) {
-                validations.Count = (uint)validations.Elements<DataValidation>().Count();
-                WorksheetRoot.Save();
+                validations.SetUInt32Attribute("count", count);
+                part.SaveRoot();
             }
         }
 

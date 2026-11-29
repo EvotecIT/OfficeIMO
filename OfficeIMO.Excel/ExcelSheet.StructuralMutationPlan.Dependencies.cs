@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -320,7 +322,7 @@ namespace OfficeIMO.Excel {
             int rowDelta = kind == ExcelRowMutationKind.Insert ? count : -count;
             int? lastDeletedRow = kind == ExcelRowMutationKind.Delete ? lastRow : null;
             GetTableFormulaAnchorDeltas(
-                table,
+                OfficeXmlNode.FromSdk(table),
                 firstRow,
                 rowDelta,
                 lastDeletedRow,
@@ -334,50 +336,16 @@ namespace OfficeIMO.Excel {
             foreach (OpenXmlElement element in table.Descendants()) {
                 budget.Consume();
                 inspectedElements.Add(element);
-                bool changes;
-                if (element is CalculatedColumnFormula calculatedColumnFormula) {
-                    changes = rewriteUnqualifiedReferences
-                        ? AnchoredFormulaChangesForPlan(
-                            calculatedColumnFormula,
-                            firstRow,
-                            rowDelta,
-                            lastDeletedRow,
-                            calculatedColumnAnchorDelta,
-                            calculatedColumnAnchorRow)
-                        : FormulaChangesForPlan(
-                            calculatedColumnFormula.Text,
-                            kind,
-                            firstRow,
-                            lastRow,
-                            count,
-                            rewriteUnqualifiedReferences: false);
-                } else if (element is TotalsRowFormula totalsRowFormula) {
-                    changes = rewriteUnqualifiedReferences
-                        ? AnchoredFormulaChangesForPlan(
-                            totalsRowFormula,
-                            firstRow,
-                            rowDelta,
-                            lastDeletedRow,
-                            totalsRowAnchorDelta,
-                            totalsRowAnchorRow)
-                        : FormulaChangesForPlan(
-                            totalsRowFormula.Text,
-                            kind,
-                            firstRow,
-                            lastRow,
-                            count,
-                            rewriteUnqualifiedReferences: false);
-                } else {
-                    changes = element is OpenXmlLeafTextElement formula
-                        && IsStructuralFormulaElement(formula)
-                        && FormulaChangesForPlan(
-                            formula.Text,
-                            kind,
-                            firstRow,
-                            lastRow,
-                            count,
-                            rewriteUnqualifiedReferences);
-                }
+            }
+            foreach (OfficeXmlNode formula in ReadTableColumnFormulas(OfficeXmlNode.FromSdk(table))) {
+                string text = formula.InnerText;
+                bool calculated = formula.LocalName == "calculatedColumnFormula";
+                bool changes = rewriteUnqualifiedReferences
+                    ? AnchoredFormulaChangesForPlan(text, firstRow, rowDelta, lastDeletedRow,
+                        calculated ? calculatedColumnAnchorDelta : totalsRowAnchorDelta,
+                        relativeReferencesFollowAnchor: true, relativeFormulaSourceRowDelta: 0,
+                        relativeFormulaAnchorRow: calculated ? calculatedColumnAnchorRow : totalsRowAnchorRow)
+                    : FormulaChangesForPlan(text, kind, firstRow, lastRow, count, rewriteUnqualifiedReferences: false);
 
                 if (changes) {
                     impacts++;
@@ -387,43 +355,56 @@ namespace OfficeIMO.Excel {
             return impacts;
         }
 
+        private static string? ReadActiveMetadataReferences(OfficeXmlNode metadata, bool validation, bool extended) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode parent = metadata.Parent;
+            if (!extended) {
+                if (validation) {
+                    return parent.Is(spreadsheet, "dataValidations") && parent.Parent.Is(spreadsheet, "worksheet")
+                        ? metadata.Attribute("sqref") : null;
+                }
+                return parent.Is(spreadsheet, "worksheet") ? metadata.Attribute("sqref") : null;
+            }
+
+            string groupName = validation ? "dataValidations" : "conditionalFormattings";
+            string extensionUri = validation ? Validation2010Extension : Office2010ConditionalFormattingExtensionUri;
+            // The plan also recognizes a record placed directly in its registered extension.
+            OfficeXmlNode extension = parent.Is(Spreadsheet2010Namespace, groupName) ? parent.Parent : parent;
+            OfficeXmlNode extensions = extension.Parent;
+            if (!extension.Is(spreadsheet, "ext") || !extensions.Is(spreadsheet, "extLst")
+                || !extensions.Parent.Is(spreadsheet, "worksheet")
+                || !string.Equals(extension.Attribute("uri"), extensionUri, StringComparison.OrdinalIgnoreCase)) return null;
+            OfficeXmlNode target = metadata.Child(ExcelFormulaNamespace, "sqref");
+            return target.Exists ? target.InnerText : null;
+        }
+
+        private static IEnumerable<string?> ReadAnchoredMetadataFormulaTexts(
+            OfficeXmlNode metadata, bool validation, bool extended) {
+            if (validation) {
+                string ns = metadata.NamespaceUri;
+                OfficeXmlNode first = metadata.Child(ns, "formula1");
+                OfficeXmlNode second = metadata.Child(ns, "formula2");
+                if (extended) {
+                    first = first.Child(ExcelFormulaNamespace, "f");
+                    second = second.Child(ExcelFormulaNamespace, "f");
+                }
+                if (first.Exists) yield return first.InnerText;
+                if (second.Exists) yield return second.InnerText;
+                yield break;
+            }
+            if (extended) {
+                foreach (OfficeXmlNode formula in ReadOffice2010ConditionalFormattingFormulas(metadata)) yield return formula.InnerText;
+                yield break;
+            }
+            foreach (OfficeXmlNode formula in ReadConditionalFormattingFormulas(metadata)) yield return formula.InnerText;
+            foreach (OfficeXmlNode threshold in ReadConditionalFormattingFormulaThresholds(metadata)) yield return threshold.Attribute("val");
+        }
+
         private int CountAnchoredMetadataFormulaPlanImpacts(
-            OpenXmlElement metadata,
-            IReadOnlyDictionary<OpenXmlElement, List<string?>>
-                anchoredMetadataFormulaTexts,
-            ExcelRowMutationKind kind,
-            int firstRow,
-            int lastRow,
-            int count) {
-            string? references;
-            switch (metadata) {
-                case DataValidation validation:
-                    references = validation.SequenceOfReferences?.InnerText;
-                    break;
-                case X14.DataValidation validation:
-                    references = validation.ReferenceSequence?.Text;
-                    break;
-                case ConditionalFormatting formatting:
-                    references = formatting.SequenceOfReferences?.InnerText;
-                    break;
-                case X14.ConditionalFormatting formatting:
-                    references = formatting.GetFirstChild<Xm.ReferenceSequence>()?.Text;
-                    break;
-                default:
-                    return 0;
-            }
-            IReadOnlyList<string?> formulaTexts =
-                anchoredMetadataFormulaTexts.TryGetValue(
-                    metadata,
-                    out List<string?>? recordedFormulaTexts)
-                    ? recordedFormulaTexts
-                    : Array.Empty<string?>();
-
-            if (string.IsNullOrWhiteSpace(references)
-                || !TryGetReferenceListAnchorRow(references!, out int oldAnchorRow)) {
-                return 0;
-            }
-
+            OfficeXmlNode metadata, string references, bool validation, bool extended,
+            ExcelRowMutationKind kind, int firstRow, int lastRow, int count) {
+            if (!TryGetReferenceListAnchorRow(references, out int oldAnchorRow)) return 0;
+            IEnumerable<string?> formulaTexts = ReadAnchoredMetadataFormulaTexts(metadata, validation, extended);
             int rowDelta = kind == ExcelRowMutationKind.Insert ? count : -count;
             int? lastDeletedRow = kind == ExcelRowMutationKind.Delete ? lastRow : null;
             string updatedReferences = references!;
@@ -461,53 +442,6 @@ namespace OfficeIMO.Excel {
                     relativeReferencesFollowAnchor: false,
                     relativeFormulaSourceRowDelta,
                     relativeFormulaAnchorRow: null));
-        }
-
-        private static void AddAnchoredMetadataFormulaText(
-            IDictionary<OpenXmlElement, List<string?>> formulaTextsByMetadata,
-            OpenXmlElement element) {
-            string? formulaText;
-            switch (element) {
-                case Formula1 formula1:
-                    formulaText = formula1.Text;
-                    break;
-                case Formula2 formula2:
-                    formulaText = formula2.Text;
-                    break;
-                case Formula formula:
-                    formulaText = formula.Text;
-                    break;
-                case Xm.Formula xmFormula:
-                    formulaText = xmFormula.Text;
-                    break;
-                case ConditionalFormatValueObject threshold
-                    when threshold.Type?.Value ==
-                        ConditionalFormatValueObjectValues.Formula:
-                    formulaText = threshold.Val?.Value;
-                    break;
-                default:
-                    return;
-            }
-
-            OpenXmlElement? metadata = element.Parent;
-            while (metadata != null
-                && metadata is not DataValidation
-                && metadata is not X14.DataValidation
-                && metadata is not ConditionalFormatting
-                && metadata is not X14.ConditionalFormatting) {
-                metadata = metadata.Parent;
-            }
-            if (metadata == null) {
-                return;
-            }
-
-            if (!formulaTextsByMetadata.TryGetValue(
-                    metadata,
-                    out List<string?>? formulaTexts)) {
-                formulaTexts = new List<string?>();
-                formulaTextsByMetadata.Add(metadata, formulaTexts);
-            }
-            formulaTexts.Add(formulaText);
         }
 
         private int CountCommentPlanImpacts(
@@ -677,24 +611,6 @@ namespace OfficeIMO.Excel {
                 }
             }
             return false;
-        }
-
-        private bool AnchoredFormulaChangesForPlan(
-            OpenXmlLeafTextElement formula,
-            int firstAffectedRow,
-            int rowDelta,
-            int? lastDeletedRow,
-            int anchorRowDelta,
-            int relativeFormulaAnchorRow) {
-            return AnchoredFormulaChangesForPlan(
-                formula.Text,
-                firstAffectedRow,
-                rowDelta,
-                lastDeletedRow,
-                anchorRowDelta,
-                relativeReferencesFollowAnchor: true,
-                relativeFormulaSourceRowDelta: 0,
-                relativeFormulaAnchorRow);
         }
 
         private bool AnchoredFormulaChangesForPlan(
