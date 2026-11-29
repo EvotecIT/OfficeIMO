@@ -8,7 +8,7 @@ internal sealed class WorkbookMarkup : IDisposable {
     private readonly Package _package;
 
     internal WorkbookMarkup(string path) {
-        _package = Package.Open(path, FileMode.Open, FileAccess.Read);
+        _package = Package.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         try {
             WorkbookPart = Resolve(_package.GetRelationshipsByType(Relationships.NamespaceName + "/officeDocument").Single());
             Workbook = Read(WorkbookPart);
@@ -23,7 +23,7 @@ internal sealed class WorkbookMarkup : IDisposable {
     internal XElement[] Sheets => Workbook.Root!.Element(Sheet + "sheets")!.Elements(Sheet + "sheet").ToArray();
     internal XElement Styles => Read(Parts(WorkbookPart, "styles").Single()).Root!;
 
-    internal string[] SharedStrings => Parts(WorkbookPart, "sharedStrings").SelectMany(part =>
+    internal string[] SharedStrings => Parts(WorkbookPart, "sharedStrings").Take(1).SelectMany(part =>
         Read(part).Root!.Elements(Sheet + "si").Select(item => string.Concat(item.Descendants(Sheet + "t").Select(text => text.Value)))).ToArray();
 
     internal PackagePart Worksheet(XElement sheet) =>
