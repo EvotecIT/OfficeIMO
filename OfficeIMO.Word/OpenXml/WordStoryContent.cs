@@ -7,6 +7,13 @@ internal static class WordStoryContent {
         ? node.LocalName is "t" or "instrText" or "delText" or "delInstrText"
         : node.NamespaceId is WordXml.M or WordXml.A && node.LocalName == "t";
 
+    /// <summary>Whether a subtree carries extension or compatibility markup that edits need to keep.</summary>
+    internal static bool HasOpaqueMarkup(OfficeXmlNode root) =>
+        IsOpaque(root) || root.DescendantElements().Any(IsOpaque);
+
+    private static bool IsOpaque(OfficeXmlNode node) =>
+        node.LocalName == "extLst" || node.Is(WordXml.Mc, "AlternateContent") || !WordXml.IsWordStoryMarkup(node);
+
     /// <summary>Yields recognized descendants in document order, leaving extension lists and inactive branches opaque.</summary>
     internal static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode root) {
         if (root.LocalName == "extLst") yield break;

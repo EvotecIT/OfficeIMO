@@ -350,15 +350,19 @@ public sealed class ContentSafetyContracts {
         Assert.DoesNotContain(report.Findings, item => item.TextPreview.Contains("visible body", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public void WordInspectionSkipsHiddenTextFromAnInactiveCompatibilityBranch() {
-        const string documentXml = """
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WordInspectionAndCleanupPreserveInactiveCompatibilityText(bool hasActiveText) {
+        string activeText = hasActiveText ? "<w:t>Selected run text</w:t>" : string.Empty;
+        string documentXml = $$"""
             <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
                         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                         xmlns:future="urn:officeimo:test:future">
               <w:body>
                 <w:p><w:r>
                   <w:rPr><w:vanish/></w:rPr>
+                  {{activeText}}
                   <mc:AlternateContent>
                     <mc:Choice Requires="future"><w:t>Inactive hidden text</w:t></mc:Choice>
                     <mc:Fallback/>
@@ -374,8 +378,25 @@ public sealed class ContentSafetyContracts {
             package.AddMainDocumentPart().FeedData(markup);
         }
 
-        OfficeContentSafetyReport report = WordDocument.InspectContentSafety(input.ToArray());
-        Assert.Empty(report.Findings);
+        byte[] bytes = input.ToArray();
+        OfficeContentSafetyReport report = WordDocument.InspectContentSafety(bytes);
+        if (!hasActiveText) {
+            Assert.Empty(report.Findings);
+            return;
+        }
+        OfficeContentSafetyFinding finding = Assert.Single(report.Findings);
+        Assert.Equal("Selected run text", finding.TextPreview);
+        OfficeContentCleanupResult cleaned = WordDocument.RemoveSelectedContent(bytes,
+            new OfficeContentCleanupSelection(new[] { finding.Id }));
+
+        using var output = new MemoryStream(cleaned.Output, writable: false);
+        using var zip = new ZipArchive(output, ZipArchiveMode.Read);
+        using Stream part = zip.GetEntry("word/document.xml")!.Open();
+        XDocument saved = XDocument.Load(part);
+        XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+        Assert.Equal("Inactive hidden text", Assert.Single(saved.Descendants(mc + "Choice")).Value);
+        Assert.DoesNotContain("Selected run text", saved.Root!.Value, StringComparison.Ordinal);
+        Assert.Empty(cleaned.After.Findings);
     }
 
     [Fact]

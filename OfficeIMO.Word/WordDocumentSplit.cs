@@ -85,7 +85,7 @@ namespace OfficeIMO.Word {
         }
 
         private static bool HasContent(OfficeXmlNode element) =>
-            element.Is(W, "tbl") || element.Is(W, "altChunk") ||
+            element.Is(W, "tbl") || element.Is(W, "altChunk") || WordStoryContent.HasOpaqueMarkup(element) ||
             WordStoryContent.Descendants(element).Any(node =>
                 node.NamespaceId == W && node.LocalName is "altChunk" or "drawing" or "pict" or "object" ||
                 WordStoryContent.IsText(node) && !string.IsNullOrWhiteSpace(node.InnerText));
@@ -244,15 +244,7 @@ namespace OfficeIMO.Word {
                 .Select(node => node.WAttr("name")).OfType<string>(), StringComparer.Ordinal);
             foreach (OfficeXmlNode link in stories.SelectMany(story => StoryElements(story, "hyperlink")).ToList()) {
                 if (link.Attribute(WordXml.R, "id") == null && link.WAttr("anchor") is string anchor && !bookmarkNames.Contains(anchor)) {
-                    OfficeXmlTree tree = link.Tree!;
-                    int parent = tree.ParentOf(link.Node);
-                    for (int child = tree.FirstChildOf(link.Node); child != OfficeXmlTree.NoNode;) {
-                        int next = tree.NextSiblingOf(child);
-                        tree.Remove(child);
-                        tree.InsertBefore(parent, child, link.Node);
-                        child = next;
-                    }
-                    link.Remove();
+                    link.Tree!.UnwrapElement(link.Node);
                 }
             }
         }

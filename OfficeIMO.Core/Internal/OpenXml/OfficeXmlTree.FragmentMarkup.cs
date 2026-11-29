@@ -20,6 +20,47 @@ internal sealed partial class OfficeXmlTree {
         return fragment.WriteElement(fragment.Root);
     }
 
+    /// <summary>Removes a wrapper while retaining its children and all source markup between them.</summary>
+    internal void UnwrapElement(int element) {
+        int parent = ParentOf(element);
+        int nextSibling = NextSiblingOf(element);
+        byte[]? pending = FragmentGap(element, leading: true);
+        for (int child = FirstChildOf(element); child != NoNode;) {
+            int next = NextSiblingOf(child);
+            byte[]? leading = JoinFragmentGaps(pending, FragmentGap(child, leading: true));
+            Remove(child);
+            InsertBefore(parent, child, element);
+            if (leading != null) SetFragmentLeadingMarkup(child, leading);
+            pending = null;
+            child = next;
+        }
+        pending = JoinFragmentGaps(pending, FragmentGap(element, leading: false));
+        Remove(element);
+        if (pending == null) return;
+
+        if (nextSibling != NoNode) {
+            SetFragmentLeadingMarkup(nextSibling, JoinFragmentGaps(pending, FragmentGap(nextSibling, leading: true))!);
+        } else {
+            var trailing = _fragmentTrailingMarkup ??= new Dictionary<int, byte[]>();
+            trailing.TryGetValue(parent, out byte[]? existing);
+            trailing[parent] = JoinFragmentGaps(pending, existing)!;
+        }
+    }
+
+    private void SetFragmentLeadingMarkup(int node, byte[] markup) {
+        if (node < _sourceNodeCount) _spans[node].GapStart = -1;
+        (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>())[node] = markup;
+    }
+
+    private static byte[]? JoinFragmentGaps(byte[]? first, byte[]? second) {
+        if (first == null) return second;
+        if (second == null) return first;
+        var result = new byte[checked(first.Length + second.Length)];
+        Buffer.BlockCopy(first, 0, result, 0, first.Length);
+        Buffer.BlockCopy(second, 0, result, first.Length, second.Length);
+        return result;
+    }
+
     private void PreserveFragmentBindings(OfficeXmlTree source, int element, int copy) {
         HashSet<string>? prefixes = null;
         source.CollectCompatibilityPrefixes(element, ref prefixes);

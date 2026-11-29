@@ -406,8 +406,19 @@ public partial class WordDocument {
                 _element.SetInnerText(current.Remove(_offset.Value, _length.Value));
                 return;
             }
-            if (_attribute == null) { _element.Remove(); return; }
-            _element.RemoveAttribute(_attribute == "description" ? "descr" : _attribute);
+            if (_attribute != null) {
+                _element.RemoveAttribute(_attribute == "description" ? "descr" : _attribute);
+                return;
+            }
+            if (!WordStoryContent.HasOpaqueMarkup(_element)) {
+                _element.Remove();
+                return;
+            }
+
+            // The selection covers the exposed text of this run. Keep its extension and compatibility markup.
+            foreach (OfficeXmlNode text in WordStoryContent.Descendants(_element).Where(WordStoryContent.IsText).ToArray()) {
+                text.SetInnerText(string.Empty);
+            }
         }
         public bool Equals(WordCleanupTarget? other) => other != null && _element == other._element && string.Equals(_attribute, other._attribute, StringComparison.Ordinal) && _offset == other._offset && _length == other._length;
         public override bool Equals(object? obj) => Equals(obj as WordCleanupTarget);
