@@ -15,8 +15,7 @@ namespace OfficeIMO.PowerPoint {
 
         private bool TryRemoveOwnedCustomShow(PowerPointCustomShow show) {
             if (EditablePackage is not { } package) return false;
-            PowerPointPartRef presentation = PresentationPartRef.ForMovingXmlNodes();
-            if (presentation.IsSdk) return false;
+            PowerPointPartRef presentation = PresentationPartRef;
 
             OfficeXmlNode node = RequireOwnedCustomShow(presentation, show);
             uint? id = PowerPointCustomShow.ReadId(node);
@@ -25,9 +24,10 @@ namespace OfficeIMO.PowerPoint {
 
             OfficeXmlNode list = node.Parent;
             // Keep the detached show readable after the package that held it has been released.
-            node.Tree!.RetainSourceBytes();
-            node.Remove();
-            if (KnownCustomShowChild(list, "custShow").IsNone) list.Remove();
+            OfficeXmlTree tree = node.Tree!;
+            tree.RetainSourceBytes();
+            tree.RemoveKeepingAdjacentMarkup(node.Node);
+            if (KnownCustomShowChild(list, "custShow").IsNone) tree.RemoveKeepingAdjacentMarkup(list.Node);
             ApplyOwnedCustomShowLinkEdits(edits);
             presentation.MarkEdited();
             return true;
@@ -36,9 +36,9 @@ namespace OfficeIMO.PowerPoint {
         private static void ApplyOwnedCustomShowLinkEdits(List<CustomShowLinkEdit>? edits) {
             if (edits == null) return;
             foreach (CustomShowLinkEdit edit in edits) {
-                foreach (OfficeXmlNode action in edit.Actions) action.Remove();
+                foreach (OfficeXmlNode action in edit.Actions) action.Tree!.RemoveKeepingAdjacentMarkup(action.Node);
                 if (edit.Relationships is { } relationships) {
-                    foreach (int relationship in edit.RemovedRelationships!) relationships.Remove(relationship);
+                    foreach (int relationship in edit.RemovedRelationships!) relationships.RemoveKeepingAdjacentMarkup(relationship);
                     edit.Owner.Document!.InvalidatePackageRelationships();
                 }
                 edit.Owner.MarkEdited();
@@ -60,8 +60,7 @@ namespace OfficeIMO.PowerPoint {
                     if (contentType.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) ||
                         contentType.Equals("application/xml", StringComparison.OrdinalIgnoreCase) ||
                         contentType.Equals("text/xml", StringComparison.OrdinalIgnoreCase)) {
-                        xmlParts[relationship.Part] = relationship.Type == PowerPointPartRef.SlideRelationshipType &&
-                            contentType == SlideContentType;
+                        xmlParts[relationship.Part] = IsCustomShowDrawingPart(relationship.Type, contentType);
                     }
                 }, root: presentation.Name)) return false;
 
@@ -79,14 +78,13 @@ namespace OfficeIMO.PowerPoint {
                     if (!part.Value && package.GetParsedXml(partName) == null) return false;
                     OfficeXmlTree tree = package.GetXml(partName);
                     OfficeXmlNode root = new OfficeXmlNode(tree, tree.Root);
-                    bool canEdit = part.Value && !tree.HasCommentsOrInstructions();
                     PowerPointPartRef owner = PowerPointPartRef.Package(this, partName);
                     var actions = new List<OfficeXmlNode>();
                     var relationships = new HashSet<string>(StringComparer.Ordinal);
                     foreach (OfficeXmlNode action in FindCustomShowLinks(root, showIds)) {
                         OfficeXmlNode extension = LinkOpaqueAncestor(action);
                         if (extension.Exists && IsUnknownSlideAction(action, extension)) continue;
-                        if (!canEdit || !IsOwnedSlideLink(action) ||
+                        if (!part.Value || !IsOwnedSlideLink(action) ||
                             action.Child(LinkDrawingNamespace, "snd").Exists) return false;
 
                         string? relationship = action.Attribute(LinkRelationshipNamespace, "id");
@@ -105,6 +103,15 @@ namespace OfficeIMO.PowerPoint {
                 return false;
             }
         }
+
+        private static bool IsCustomShowDrawingPart(string relationshipType, string contentType) => relationshipType switch {
+            PowerPointPartRef.SlideRelationshipType => contentType == SlideContentType,
+            SlideLayoutRelationshipType => contentType == PowerPointPackageModel.SlideLayoutContentType,
+            SlideMasterRelationshipType => contentType == PowerPointPackageModel.SlideMasterContentType,
+            NotesSlideRelationshipType => contentType == NotesSlideContentType,
+            NotesMasterRelationshipType => contentType == NotesMasterContentType,
+            _ => false
+        };
 
         private static bool MayHaveCustomShowLink(OfficeXmlPullReader reader, ICollection<uint> showIds) {
             // The streaming preflight only decides whether to inspect this part. The owned traversal selects its

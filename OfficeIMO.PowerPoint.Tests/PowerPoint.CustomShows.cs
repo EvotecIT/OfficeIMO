@@ -582,6 +582,37 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CustomShowRemovalPreservesAdjacentProducerCommentsOnLayouts() {
+            const string layoutName = "Custom show action layout";
+            using var source = PowerPointDocument.Create();
+            PowerPointSlide slide = source.AddSlide();
+            uint showId = source.AddCustomShow("Remove", new[] { slide }).Id;
+            source.SlideMasters[0].AddLayout(layoutName).AddShape(OfficePresetShapeType.Rectangle,
+                OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(20));
+            using var input = new MemoryStream();
+            source.Save(input);
+            input.Position = 0;
+            using (PresentationDocument fixture = PresentationDocument.Open(input, true)) {
+                NonVisualDrawingProperties properties = LayoutDrawing(fixture);
+                properties.Append(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!--layout producer comment-->"),
+                    new A.HyperlinkOnClick { Action = "ppaction://customshow?id=" + showId });
+            }
+            input.Position = 0;
+            using var presentation = PowerPointDocument.Load(input);
+            Assert.True(presentation.RemoveCustomShow(Assert.Single(presentation.CustomShows)));
+
+            Assert.False(presentation.IsSdkLoaded);
+            using var reopened = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+            NonVisualDrawingProperties edited = LayoutDrawing(reopened);
+            Assert.Empty(edited.Elements<A.HyperlinkOnClick>());
+            Assert.Contains("<!--layout producer comment-->", edited.OuterXml, StringComparison.Ordinal);
+
+            static NonVisualDrawingProperties LayoutDrawing(PresentationDocument package) => package.PresentationPart!
+                .SlideMasterParts.Single().SlideLayoutParts.Single(part => part.SlideLayout.CommonSlideData!.Name == layoutName)
+                .SlideLayout.CommonSlideData!.ShapeTree!.Elements<Shape>().Single().NonVisualShapeProperties!.NonVisualDrawingProperties!;
+        }
+
+        [Fact]
         public void CustomShowRemovalPreservesAnOpaquePartWithTheSlideContentType() {
             using var source = PowerPointDocument.Create();
             PowerPointSlide slide = source.AddSlide();
