@@ -10277,16 +10277,15 @@ class PdfDocumentImages {
             const shape = pngShape(data, limits.maxImagePixels, maximumWorkingBytes);
             return { format, shape, data: new Uint8Array(data) };
         }
-        let width, height, components;
+        let shape;
         if (format === "jpeg")
-            ({ width, height, components } = jpegSize(data));
+            shape = jpegSize(data);
         else if (format === "rgb" || format === "rgba") {
-            width = widthValue;
-            height = heightValue;
-            components = format === "rgba" ? 4 : 3;
+            shape = { width: widthValue, height: heightValue, components: format === "rgba" ? 4 : 3 };
         }
         else
             throw new NotSupportedError("PDF images support unprofiled PNG/JPEG or decoded RGB/RGBA pixels.");
+        const { width, height, components } = shape;
         if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 ||
             !Number.isSafeInteger(width * height) || width * height > limits.maxImagePixels)
             throw new OfficeIMOError("RESOURCE_LIMIT", "Image dimensions must be positive integers within maxImagePixels.");
@@ -10294,7 +10293,7 @@ class PdfDocumentImages {
             throw new RangeError("Raw image bytes must match width × height × channels exactly.");
         if (maximumWorkingBytes !== undefined && byteLength + (components === 4 ? width * height : 0) > maximumWorkingBytes)
             throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageWorkingBytes exceeded by image snapshot and alpha plane.");
-        return { format, shape: { width, height, components }, data: new Uint8Array(data) };
+        return { format, shape, data: new Uint8Array(data) };
     }
     async prepare(image) {
         const existing = this.images.get(image);
@@ -10334,9 +10333,11 @@ class PdfDocumentImages {
             mask = this.objects.reserve();
             await this.objects.stream(mask, alpha, "/Type /XObject /Subtype /Image /Width " + width + " /Height " + height + " /ColorSpace /DeviceGray /BitsPerComponent 8", options.compression !== false, true);
         }
+        const jpegFilter = format === "jpeg" ? " /Filter /DCTDecode" +
+            (source.shape.colorTransform === 0 ? " /DecodeParms << /ColorTransform 0 >>" : "") : "";
         const dictionary = "/Type /XObject /Subtype /Image /Width " + width + " /Height " + height + " /ColorSpace /" +
             (components === 1 ? "DeviceGray" : "DeviceRGB") + " /BitsPerComponent 8" + (mask ? " /SMask " + mask + " 0 R" : "") +
-            (format === "jpeg" ? " /Filter /DCTDecode" : "");
+            jpegFilter;
         await this.objects.stream(id, pixels, dictionary, format === "jpeg" ? false : options.compression !== false, true);
         const resource = { name, id, width, height };
         this.images.set(image, resource);
@@ -10347,7 +10348,7 @@ class PdfDocumentImages {
 function jpegSize(bytes) {
     if (bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[bytes.length - 2] !== 255 || bytes[bytes.length - 1] !== 217)
         throw new TypeError("JPEG images need complete SOI/EOI markers.");
-    let result;
+    let result, rgb = false, adobe = false;
     for (let p = 2; p < bytes.length;) {
         if (bytes[p++] !== 255)
             throw new TypeError("Invalid JPEG marker.");
@@ -10357,7 +10358,8 @@ function jpegSize(bytes) {
         if (marker === 218) {
             if (!result)
                 throw new TypeError("JPEG scan precedes its frame header.");
-            return result;
+            // PDF decoders otherwise assume a color transform for three-component JPEGs.
+            return rgb && !adobe ? { ...result, colorTransform: 0 } : result;
         }
         if (marker === 217)
             break;
@@ -10366,6 +10368,8 @@ function jpegSize(bytes) {
         const length = bytes[p] * 256 + bytes[p + 1], end = p + length;
         if (length < 2 || end > bytes.length)
             throw new TypeError("Truncated JPEG segment.");
+        if (marker === 238 && length >= 14 && String.fromCharCode(...bytes.subarray(p + 2, p + 7)) === "Adobe")
+            adobe = true;
         if (marker === 226 && length >= 14 && String.fromCharCode(...bytes.subarray(p + 2, p + 14)) === "ICC_PROFILE\0")
             throw new NotSupportedError("Normalize ICC-profiled JPEG colors before PDF embedding.");
         if (marker === 225 && length >= 8 && String.fromCharCode(...bytes.subarray(p + 2, p + 8)) === "Exif\0\0")
@@ -10378,7 +10382,8 @@ function jpegSize(bytes) {
                 throw new NotSupportedError("PDF JPEG images require grayscale or RGB components; CMYK is unsupported.");
             if (components === 3) {
                 const ids = [bytes[p + 8], bytes[p + 11], bytes[p + 14]].join(",");
-                if (ids !== "1,2,3" && ids !== "82,71,66")
+                rgb = ids === "82,71,66";
+                if (ids !== "1,2,3" && !rgb)
                     throw new NotSupportedError("Unsupported JPEG component color layout.");
             }
             if (result)

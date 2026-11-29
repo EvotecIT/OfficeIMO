@@ -10317,7 +10317,7 @@ _modules.set("6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8",
 return _exports;
 })();
 
-const _m84 = _modules.get("b20f75e6f9f8b59aa9d7554b61b65ddd6ad14394298d77f8b3a3f47269c23c19") ?? (() => {
+const _m84 = _modules.get("32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort, pause, taskYieldDue } = _m4;
@@ -10364,16 +10364,15 @@ class PdfDocumentImages {
             const shape = pngShape(data, limits.maxImagePixels, maximumWorkingBytes);
             return { format, shape, data: new Uint8Array(data) };
         }
-        let width, height, components;
+        let shape;
         if (format === "jpeg")
-            ({ width, height, components } = jpegSize(data));
+            shape = jpegSize(data);
         else if (format === "rgb" || format === "rgba") {
-            width = widthValue;
-            height = heightValue;
-            components = format === "rgba" ? 4 : 3;
+            shape = { width: widthValue, height: heightValue, components: format === "rgba" ? 4 : 3 };
         }
         else
             throw new NotSupportedError("PDF images support unprofiled PNG/JPEG or decoded RGB/RGBA pixels.");
+        const { width, height, components } = shape;
         if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 ||
             !Number.isSafeInteger(width * height) || width * height > limits.maxImagePixels)
             throw new OfficeIMOError("RESOURCE_LIMIT", "Image dimensions must be positive integers within maxImagePixels.");
@@ -10381,7 +10380,7 @@ class PdfDocumentImages {
             throw new RangeError("Raw image bytes must match width × height × channels exactly.");
         if (maximumWorkingBytes !== undefined && byteLength + (components === 4 ? width * height : 0) > maximumWorkingBytes)
             throw new OfficeIMOError("RESOURCE_LIMIT", "maxImageWorkingBytes exceeded by image snapshot and alpha plane.");
-        return { format, shape: { width, height, components }, data: new Uint8Array(data) };
+        return { format, shape, data: new Uint8Array(data) };
     }
     async prepare(image) {
         const existing = this.images.get(image);
@@ -10421,9 +10420,11 @@ class PdfDocumentImages {
             mask = this.objects.reserve();
             await this.objects.stream(mask, alpha, "/Type /XObject /Subtype /Image /Width " + width + " /Height " + height + " /ColorSpace /DeviceGray /BitsPerComponent 8", options.compression !== false, true);
         }
+        const jpegFilter = format === "jpeg" ? " /Filter /DCTDecode" +
+            (source.shape.colorTransform === 0 ? " /DecodeParms << /ColorTransform 0 >>" : "") : "";
         const dictionary = "/Type /XObject /Subtype /Image /Width " + width + " /Height " + height + " /ColorSpace /" +
             (components === 1 ? "DeviceGray" : "DeviceRGB") + " /BitsPerComponent 8" + (mask ? " /SMask " + mask + " 0 R" : "") +
-            (format === "jpeg" ? " /Filter /DCTDecode" : "");
+            jpegFilter;
         await this.objects.stream(id, pixels, dictionary, format === "jpeg" ? false : options.compression !== false, true);
         const resource = { name, id, width, height };
         this.images.set(image, resource);
@@ -10434,7 +10435,7 @@ class PdfDocumentImages {
 function jpegSize(bytes) {
     if (bytes.length < 4 || bytes[0] !== 255 || bytes[1] !== 216 || bytes[bytes.length - 2] !== 255 || bytes[bytes.length - 1] !== 217)
         throw new TypeError("JPEG images need complete SOI/EOI markers.");
-    let result;
+    let result, rgb = false, adobe = false;
     for (let p = 2; p < bytes.length;) {
         if (bytes[p++] !== 255)
             throw new TypeError("Invalid JPEG marker.");
@@ -10444,7 +10445,8 @@ function jpegSize(bytes) {
         if (marker === 218) {
             if (!result)
                 throw new TypeError("JPEG scan precedes its frame header.");
-            return result;
+            // PDF decoders otherwise assume a color transform for three-component JPEGs.
+            return rgb && !adobe ? { ...result, colorTransform: 0 } : result;
         }
         if (marker === 217)
             break;
@@ -10453,6 +10455,8 @@ function jpegSize(bytes) {
         const length = bytes[p] * 256 + bytes[p + 1], end = p + length;
         if (length < 2 || end > bytes.length)
             throw new TypeError("Truncated JPEG segment.");
+        if (marker === 238 && length >= 14 && String.fromCharCode(...bytes.subarray(p + 2, p + 7)) === "Adobe")
+            adobe = true;
         if (marker === 226 && length >= 14 && String.fromCharCode(...bytes.subarray(p + 2, p + 14)) === "ICC_PROFILE\0")
             throw new NotSupportedError("Normalize ICC-profiled JPEG colors before PDF embedding.");
         if (marker === 225 && length >= 8 && String.fromCharCode(...bytes.subarray(p + 2, p + 8)) === "Exif\0\0")
@@ -10465,7 +10469,8 @@ function jpegSize(bytes) {
                 throw new NotSupportedError("PDF JPEG images require grayscale or RGB components; CMYK is unsupported.");
             if (components === 3) {
                 const ids = [bytes[p + 8], bytes[p + 11], bytes[p + 14]].join(",");
-                if (ids !== "1,2,3" && ids !== "82,71,66")
+                rgb = ids === "82,71,66";
+                if (ids !== "1,2,3" && !rgb)
                     throw new NotSupportedError("Unsupported JPEG component color layout.");
             }
             if (result)
@@ -10477,7 +10482,7 @@ function jpegSize(bytes) {
     throw new TypeError("JPEG image has no complete frame and scan.");
 }
 const _exports = Object.freeze({ PdfDocumentImages: PdfDocumentImages, jpegSize: jpegSize });
-_modules.set("b20f75e6f9f8b59aa9d7554b61b65ddd6ad14394298d77f8b3a3f47269c23c19", _exports);
+_modules.set("32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec", _exports);
 return _exports;
 })();
 
@@ -11339,7 +11344,7 @@ _modules.set("a3ebee86ff33369e9ebc8b994d71bad32497a55433a313c426676277cb660d2f",
 return _exports;
 })();
 
-const _m83 = _modules.get("d5ea9d2295d6bfa51e3a149eb8c3e8b3f0da8d4454d421fa059fed29e6924264") ?? (() => {
+const _m83 = _modules.get("e7fe5a5c6b675c6217db5f5a72d8883609e8417ee3c6f3c2184d375463f93231") ?? (() => {
 const { BlobByteSink, withDestination } = _m3;
 
 const { OfficeIMOError } = _m2;
@@ -11631,11 +11636,11 @@ function captureTableOptions(options) {
     return { ...captured, ...(captured.wideTable === undefined ? {} : { wideTable: captureWideTable(captured.wideTable) }) };
 }
 const _exports = Object.freeze({ pdfTable: pdfTable, writePdfDocument: writePdfDocument, writePdfDocumentTo: writePdfDocumentTo });
-_modules.set("d5ea9d2295d6bfa51e3a149eb8c3e8b3f0da8d4454d421fa059fed29e6924264", _exports);
+_modules.set("e7fe5a5c6b675c6217db5f5a72d8883609e8417ee3c6f3c2184d375463f93231", _exports);
 return _exports;
 })();
 
-const _m82 = _modules.get("0c9f98fc8320587761d72c8f1ba282e45d188391e96940fcc5e3938a56397e0d") ?? (() => {
+const _m82 = _modules.get("37e4a768d57818c4335fd3d61b9b7aae633cde303e7634579655a6a3de4a86ce") ?? (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { BlobByteSink } = _m3;
@@ -11681,7 +11686,7 @@ async function writeGroupedPdfTo(report, destination, configuration) {
     return writePdfDocumentTo([pdfGroupedTable(report, tableOptions)], destination, documentOptions);
 }
 const _exports = Object.freeze({ pdfGroupedTable: _m91.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo });
-_modules.set("0c9f98fc8320587761d72c8f1ba282e45d188391e96940fcc5e3938a56397e0d", _exports);
+_modules.set("37e4a768d57818c4335fd3d61b9b7aae633cde303e7634579655a6a3de4a86ce", _exports);
 return _exports;
 })();
 
@@ -11725,10 +11730,10 @@ _modules.set("3d777096288d1be55a05a80bc015d4674212e587703f25a7e7cf99a8065feb86",
 return _exports;
 })();
 
-const _m56 = _modules.get("1be623f722a5d66bf400ef300085711b03811c94304e09df3c622f4f7fc308fb") ?? (() => {
+const _m56 = _modules.get("344fd55ffe1a37b32a8eb6a2bdaa14dff90e0fee0f37282457f9e4c3b7bce1ca") ?? (() => {
 
 const _exports = Object.freeze({ writePdf: _m57.writePdf, writePdfTo: _m57.writePdfTo, writeGroupedPdf: _m82.writeGroupedPdf, writeGroupedPdfTo: _m82.writeGroupedPdfTo, pdfGroupedTable: _m82.pdfGroupedTable, createGroupedReport: _m8.createGroupedReport, writePdfDocument: _m83.writePdfDocument, writePdfDocumentTo: _m83.writePdfDocumentTo, pdfTable: _m83.pdfTable, PdfFont: _m62.PdfFont, preflightPdfText: _m92.preflightPdfText, ExportCell: _m5.ExportCell, saveBlob: _m1.saveBlob });
-_modules.set("1be623f722a5d66bf400ef300085711b03811c94304e09df3c622f4f7fc308fb", _exports);
+_modules.set("344fd55ffe1a37b32a8eb6a2bdaa14dff90e0fee0f37282457f9e4c3b7bce1ca", _exports);
 return _exports;
 })();
 
@@ -11842,7 +11847,7 @@ _modules.set("ac8402d3d046ec8f54d00b5207b5342ec15c8d02aca85e597479db0f27d7cd6d",
 return _exports;
 })();
 
-const _m95 = _modules.get("3edde4b97f19b5e33fbe4ee4bfffc775eb0d9cf74c0c54afcc6f99174b470201") ?? (() => {
+const _m95 = _modules.get("f54d4d4723150fc5bcef9dc5e60d5b819452cd5007edfa3494a3c876459a0b01") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { jpegSize } = _m84;
@@ -11893,7 +11898,7 @@ function svgDataImage(href) {
     }
 }
 const _exports = Object.freeze({ svgDataImage: svgDataImage });
-_modules.set("3edde4b97f19b5e33fbe4ee4bfffc775eb0d9cf74c0c54afcc6f99174b470201", _exports);
+_modules.set("f54d4d4723150fc5bcef9dc5e60d5b819452cd5007edfa3494a3c876459a0b01", _exports);
 return _exports;
 })();
 
@@ -12545,7 +12550,7 @@ _modules.set("121725bdf2bbb700556fc2c27134a47be8f7f0314a1bcffdab5bbc886f1ef089",
 return _exports;
 })();
 
-const _m94 = _modules.get("767f58cccf25f95be17ad528c7602f7d6ff1fa8ca99fb6a206328dea8e9a7312") ?? (() => {
+const _m94 = _modules.get("11cb7de812b31909ea7f244067c0bbb605bdb3c85ca2e304d9b006893fb22eed") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
@@ -13331,7 +13336,7 @@ function svgToPdfDrawing(svg, options, version, signal) {
     return { version, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
 }
 const _exports = Object.freeze({ svgToPdfDrawing: svgToPdfDrawing });
-_modules.set("767f58cccf25f95be17ad528c7602f7d6ff1fa8ca99fb6a206328dea8e9a7312", _exports);
+_modules.set("11cb7de812b31909ea7f244067c0bbb605bdb3c85ca2e304d9b006893fb22eed", _exports);
 return _exports;
 })();
 
@@ -13481,7 +13486,7 @@ _modules.set("7f95b63decec4e2ba1f42fe3a3a9681568d33fb28d1017e9dd158b93eba26d36",
 return _exports;
 })();
 
-const _m0 = _modules.get("e23a3e88a03c03d905e08dfa8609bd1a72f6d6561bf750d30b1379bb5ca45be8") ?? (() => {
+const _m0 = _modules.get("ca03c551cbbfd3e6df4aae1a9d773797c3c21b0f36ac3f0a0c049177cf1b6e45") ?? (() => {
 const { BlobByteSink, checkAbort } = _m1;
 
 const { captureFields } = _m10;
@@ -13582,7 +13587,7 @@ async function exportChartForgeX(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ PdfFont: _m62.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
-_modules.set("e23a3e88a03c03d905e08dfa8609bd1a72f6d6561bf750d30b1379bb5ca45be8", _exports);
+_modules.set("ca03c551cbbfd3e6df4aae1a9d773797c3c21b0f36ac3f0a0c049177cf1b6e45", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

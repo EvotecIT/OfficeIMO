@@ -106,6 +106,21 @@ test("pictorial chart artwork becomes one shared PDF image with symbols, clips a
   assert.match(content, /45 7\.5 15 15 re W n\n/, "The partial symbol keeps its clip");
 });
 
+test("chart artwork preserves RGB JPEG colors and honors the Adobe transform marker", async () => {
+  // An 8 × 8 RGB JPEG with constant samples R=192, G=64, B=128 and no application markers.
+  const rgb = Buffer.from("/9j/2wBDAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQH/" +
+    "wAARCAAIAAgDUhEARxEAQhEA/8QAJwABAQAAAAAAAAAAAAAAAAAAAAoQAQAAAAAAAAAAAAAAAAAAAAD/2gAMA1IARwBCAAA/AKAE/wCP/9k=", "base64");
+  const adobe = Buffer.from("ffee000e41646f626500640000000000", "hex");
+  for (const [data, marker] of [[rgb, false], [Buffer.concat([rgb.subarray(0, 2), adobe, rgb.subarray(2)]), true]]) {
+    const capture = chart(["Chart"], `<image width="16" height="16" href="data:image/jpeg;base64,${data.toString("base64")}"/>`);
+    const pdf = await inspectPdf(await exportChartForgeX(capture, "pdf", { unsupported: "reject" }));
+    const image = [...pdf.objects.values()].find(object => object.body.includes("/Subtype /Image"));
+    assert.match(image.body, /\/DeviceRGB .*\/Filter \/DCTDecode/);
+    assert.equal(image.body.includes("/DecodeParms << /ColorTransform 0 >>"), !marker);
+    assert.deepEqual(image.stream, data);
+  }
+});
+
 test("a PNG with an unsupported color profile leaves the rest of the chart printable", async () => {
   const href = pngDataUrl([chunk("sRGB", Buffer.of(0))]), diagnostics = [];
   const capture = chart(["Revenue"], `<image width="20" height="20" href="${href}"/>`);
