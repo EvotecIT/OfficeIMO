@@ -23,9 +23,7 @@ namespace OfficeIMO.PowerPoint {
                 string source = slides.Entries[index].Part;
                 // A legacy hidden flag on the slide list entry is moved onto the slide by the model before it copies it.
                 if (slides.Presentation.GetAttribute(slides.Entries[index].Node, OfficeXmlNamespaces.None, "show") != null) return null;
-                if (!TryReadSharedRelationships(package, source, out var internalRelationships, out var externalRelationships)) return null;
-                // The copy's bytes are read before anything changes, so a part that can't be read leaves the package as it was.
-                byte[] sourceBytes = package.ReadPartBytes(source);
+                bool sharesParts = TryReadSharedRelationships(package, source, out var internalRelationships, out var externalRelationships);
 
                 List<uint>? ids = slides.ReadIds();
                 if (ids == null) return null;
@@ -44,6 +42,12 @@ namespace OfficeIMO.PowerPoint {
                 string relationshipId = NextPresentationRelationshipId(mainRelationships);
                 string partName = NextPartName(package, SlideContentType, folder + "slide", ".xml");
 
+                // Read and plan the entire copy before changing its slide entry or any relationships.
+                List<CopiedSlidePart>? copiedParts = sharesParts ? null : PlanDuplicatedSlideParts(package, source, partName);
+                if (!sharesParts && copiedParts == null) return null;
+                byte[]? sourceBytes = sharesParts ? package.ReadPartBytes(source) : null;
+                bool rooted = !sharesParts || _rootedAuthoringTargets;
+
                 int list = new PPresentationView(presentation, presentation.Root).GetOrAddSldIdLst().Node;
                 int entry = presentation.CreateElement(OfficeXmlNamespaces.PresentationML, "sldId");
                 presentation.SetAttribute(entry, OfficeXmlNamespaces.None, "id", newId.ToString(CultureInfo.InvariantCulture));
@@ -54,13 +58,37 @@ namespace OfficeIMO.PowerPoint {
                     return null;
                 }
 
-                package.CreateBinaryPart(partName, SlideContentType, sourceBytes);
-                // The model adds the shared parts first, in the source's order, then the external relationships.
-                foreach ((string id, string type, string target, bool external) in internalRelationships.Concat(externalRelationships)) {
-                    package.AddRelationship(partName, type, target, external, id);
+                try {
+                    if (copiedParts != null) {
+                        WriteDuplicatedSlideParts(package, copiedParts);
+                    } else {
+                        package.CreateBinaryPart(partName, SlideContentType, sourceBytes!);
+                        // Shared parts come first, then external relationships and hyperlinks.
+                        foreach ((string id, string type, string target, bool external) in internalRelationships.Concat(externalRelationships)) {
+                            string copiedTarget = target;
+                            if (rooted && !external && type != HyperlinkRelationshipType) {
+                                copiedTarget = OfficeOpcPartNames.ResolveRelationshipTarget(
+                                    OfficeOpcPartNames.GetRelationshipsPartName(source), target) ?? target;
+                            }
+                            package.AddRelationship(partName, type, copiedTarget, external, id);
+                        }
+                    }
+                    package.AddRelationship(slides.Main, PowerPointPartRef.SlideRelationshipType,
+                        rooted ? partName : OfficeOpcPartNames.GetRelativeTarget(slides.Main, partName), id: relationshipId);
+                } catch {
+                    presentation.Remove(entry);
+                    if (copiedParts != null) {
+                        foreach (CopiedSlidePart copied in copiedParts) {
+                            package.DeletePart(OfficeOpcPartNames.GetRelationshipsPartName(copied.Name));
+                            package.DeletePart(copied.Name);
+                        }
+                    } else {
+                        package.DeletePart(OfficeOpcPartNames.GetRelationshipsPartName(partName));
+                        package.DeletePart(partName);
+                    }
+                    throw;
                 }
-                package.AddRelationship(slides.Main, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slide",
-                    OfficeOpcPartNames.GetRelativeTarget(slides.Main, partName), id: relationshipId);
+                _rootedAuthoringTargets = rooted;
                 if (sections != null) PowerPointTreeSections.Apply(sections);
                 _pendingRelationships = null;
 

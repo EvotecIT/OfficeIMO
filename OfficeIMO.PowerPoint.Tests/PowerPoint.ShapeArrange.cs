@@ -202,6 +202,9 @@ namespace OfficeIMO.Tests {
                 });
                 if (wrapExtension) {
                     var choice = new AlternateContentChoice(extension.CloneNode(true)) { Requires = "p14" };
+                    var unselected = (Shape)opaque.CloneNode(true);
+                    unselected.NonVisualShapeProperties!.NonVisualDrawingProperties!.Id = uint.MaxValue;
+                    choice.PrependChild(unselected);
                     var wrapper = new AlternateContent(choice, new AlternateContentFallback(extension));
                     wrapper.AddNamespaceDeclaration("p14", "http://schemas.microsoft.com/office/powerpoint/2010/main");
                     tree.AppendChild(wrapper);

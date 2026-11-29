@@ -231,6 +231,7 @@ namespace OfficeIMO.Tests {
                 Assert.Single(presentation.Slides[0].Charts);
                 Assert.Single(presentation.Slides[1].Charts);
 
+                Assert.False(presentation.IsSdkLoaded);
                 presentation.Save();
             }
 

@@ -1,0 +1,142 @@
+using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
+
+namespace OfficeIMO.PowerPoint {
+    public sealed partial class PowerPointDocument {
+        private sealed record CopiedSlidePart(
+            string Name, string ContentType, byte[] Bytes, IReadOnlyList<CopiedPartRelationship> Relationships);
+
+        private readonly record struct CopiedPartRelationship(string Id, string Type, string Target, bool External);
+
+        private static List<CopiedSlidePart>? PlanDuplicatedSlideParts(OfficeOpcEditablePackage package, string source, string destination) {
+            var planned = new List<CopiedSlidePart>();
+            var active = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { PartIdentity(destination) };
+            var sequences = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            return Plan(source, destination, SlideContentType, 0) ? planned : null;
+
+            bool Plan(string original, string target, string contentType, int depth) {
+                if (depth >= MaxPartCloneDepth || !active.Add(PartIdentity(original))) return false;
+                try {
+                    IReadOnlyList<OfficeOpcRelationship>? edges = ReadEditablePackageRelationships(package, original, strictXml: true);
+                    if (edges == null) return false;
+                    var relationships = new List<CopiedPartRelationship>();
+                    planned.Add(new CopiedSlidePart(target, contentType, package.ReadPartBytes(original), relationships));
+                    var references = new List<CopiedPartRelationship>();
+                    var hyperlinks = new List<CopiedPartRelationship>();
+                    string? replacedBacklink = FindNotesBacklink(package, original, contentType, source, edges);
+                    foreach (OfficeOpcRelationship edge in edges) {
+                        if (edge.Type == HyperlinkRelationshipType) {
+                            hyperlinks.Add(new CopiedPartRelationship(edge.Id, edge.Type, edge.Target, edge.IsExternal));
+                            continue;
+                        }
+                        if (edge.IsExternal) {
+                            references.Add(new CopiedPartRelationship(edge.Id, edge.Type, edge.Target, true));
+                            continue;
+                        }
+                        if (edge.Id == replacedBacklink) continue;
+                        if (edge.TargetPartName is not { } originalRelated || package.GetPartName(originalRelated) is not { } relatedName ||
+                            package.GetContentType(relatedName) is not { } relatedType) return false;
+
+                        string relatedTarget = relatedName;
+                        if (!SharesPart(edge.Type)) {
+                            if (!TryGetDuplicatedPartStem(target, edge.Type, out string stem, out string extension)) return false;
+                            if (!sequences.TryGetValue(relatedType, out int index)) index = package.CountParts(relatedType, includeDeleted: false);
+                            do {
+                                index++;
+                                relatedTarget = stem + index.ToString(CultureInfo.InvariantCulture) + extension;
+                            } while (package.PartExists(relatedTarget) ||
+                                package.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(relatedTarget)) || !reserved.Add(PartIdentity(relatedTarget)));
+                            sequences[relatedType] = index;
+                            if (!Plan(relatedName, relatedTarget, relatedType, depth + 1)) return false;
+                        }
+                        relationships.Add(new CopiedPartRelationship(edge.Id, edge.Type, relatedTarget, false));
+                    }
+                    relationships.AddRange(references);
+                    relationships.AddRange(hyperlinks);
+                    if (replacedBacklink != null) relationships.Add(new CopiedPartRelationship(replacedBacklink,
+                        PowerPointPartRef.SlideRelationshipType, destination, false));
+                    return true;
+                } finally {
+                    active.Remove(PartIdentity(original));
+                }
+            }
+        }
+
+        private static bool SharesPart(string relationship) => relationship is SlideLayoutRelationshipType
+            or ImageRelationshipType or PowerPointPartRef.SlideRelationshipType
+            or OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster";
+
+        private static string? FindNotesBacklink(OfficeOpcEditablePackage package, string name, string contentType,
+            string sourceSlide, IReadOnlyList<OfficeOpcRelationship> relationships) {
+            if (contentType != NotesSlideContentType) return null;
+            OfficeXmlTree notes = package.GetXml(name);
+            var root = new OfficeXmlNode(notes, notes.Root);
+            foreach (OfficeOpcRelationship edge in relationships) {
+                if (edge.Type == PowerPointPartRef.SlideRelationshipType && edge.TargetPartName is { } target &&
+                    string.Equals(PartIdentity(target), PartIdentity(sourceSlide), StringComparison.OrdinalIgnoreCase) &&
+                    !PowerPointPartRef.ReferencesRelationship(root, edge.Id)) return edge.Id;
+            }
+            return null;
+        }
+
+        private static bool TryGetDuplicatedPartStem(string owner, string relationship, out string stem, out string extension) {
+            string directory = owner.Substring(0, owner.LastIndexOf('/') + 1);
+            extension = ".xml";
+            switch (relationship) {
+                case NotesSlideRelationshipType:
+                    stem = directory.Substring(0, directory.LastIndexOf('/', directory.Length - 2) + 1) + "notesSlides/notesSlide";
+                    return true;
+                case AuthoredChartRelationship:
+                    stem = directory + "charts/chart";
+                    return true;
+                case PowerPointChartPart.ChartStyleRelationshipType:
+                    stem = directory + "style";
+                    return true;
+                case ChartColorStyleRelationship:
+                    stem = directory + "colors";
+                    return true;
+                case PowerPointChartPart.PackageRelationshipType:
+                    stem = directory + "embeddings/package";
+                    extension = ".bin";
+                    return true;
+                case EmbeddedObjectRelationshipType:
+                    stem = directory + "embeddings/embeddedObject";
+                    extension = ".bin";
+                    return true;
+                default:
+                    stem = string.Empty;
+                    return false;
+            }
+        }
+
+        private static void WriteDuplicatedSlideParts(OfficeOpcEditablePackage package, IReadOnlyList<CopiedSlidePart> parts) {
+            var created = new List<string>(parts.Count);
+            try {
+                foreach (CopiedSlidePart part in parts) {
+                    if (part.Name.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)) {
+                        package.AddDefaultContentType("bin", part.ContentType);
+                        package.CreateBinaryPart(part.Name, null, part.Bytes);
+                        if (package.GetContentType(part.Name) != part.ContentType) package.SetOverride(part.Name, part.ContentType);
+                    } else {
+                        package.CreateBinaryPart(part.Name, part.ContentType, part.Bytes);
+                    }
+                    created.Add(part.Name);
+                }
+                foreach (CopiedSlidePart part in parts) {
+                    foreach (CopiedPartRelationship relation in part.Relationships) {
+                        package.AddRelationship(part.Name, relation.Type, relation.Target, relation.External, relation.Id);
+                    }
+                }
+            } catch {
+                foreach (string part in created) {
+                    package.DeletePart(OfficeOpcPartNames.GetRelationshipsPartName(part));
+                    package.DeletePart(part);
+                }
+                throw;
+            }
+        }
+    }
+}
