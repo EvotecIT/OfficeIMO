@@ -11,16 +11,6 @@ namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private const string CreatedWorkbookPartName = "/xl/workbook.xml";
         private const string CreatedWorkbookXml = "<?xml version=\"1.0\" encoding=\"utf-8\"?><x:workbook xmlns:x=\"" + SpreadsheetMainNamespace + "\" />";
-        // The model's default stylesheet; font zero, the Normal font, takes the creation theme's body size and family.
-        private const string CreatedStylesXmlStart = "<?xml version=\"1.0\" encoding=\"utf-8\"?><x:styleSheet xmlns:x=\"" + SpreadsheetMainNamespace + "\">"
-            + "<x:fonts count=\"1\"><x:font><x:sz val=\"";
-        private const string CreatedStylesXmlEnd = "\" /></x:font></x:fonts>"
-            + "<x:fills count=\"2\"><x:fill><x:patternFill patternType=\"none\" /></x:fill><x:fill><x:patternFill patternType=\"gray125\" /></x:fill></x:fills>"
-            + "<x:borders count=\"1\"><x:border /></x:borders>"
-            + "<x:cellStyleXfs count=\"1\"><x:xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" /></x:cellStyleXfs>"
-            + "<x:cellXfs count=\"1\"><x:xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" /></x:cellXfs>"
-            + "<x:cellStyles count=\"1\"><x:cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\" /></x:cellStyles>"
-            + "<x:dxfs count=\"0\" /><x:tableStyles count=\"0\" defaultTableStyle=\"TableStyleMedium2\" defaultPivotStyle=\"PivotStyleLight16\" /></x:styleSheet>";
         private const string CreatedApplicationPropertiesXml = "<?xml version=\"1.0\" encoding=\"utf-8\"?><Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\""
             + " xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\"><Application>OfficeIMO.Excel</Application></Properties>";
 
@@ -126,12 +116,6 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Writes the package of a new, empty workbook.</summary>
-        internal static string CreatedStylesXml(OfficeTheme? theme) {
-            OfficeTheme source = theme ?? OfficeTheme.Default;
-            return CreatedStylesXmlStart + source.TypeScale.Body.ToPoints().ToString("R", System.Globalization.CultureInfo.InvariantCulture)
-                + "\" /><x:name val=\"" + ExcelPartEdits.Escape(source.Fonts.Body.Family) + CreatedStylesXmlEnd;
-        }
-
         private static OfficeOpcEditablePackage CreateWorkbookPackage(string mainContentType, OfficeTheme? theme) {
             OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Create();
             package.CreateBinaryPart(CreatedWorkbookPartName, mainContentType, Encoding.UTF8.GetBytes(CreatedWorkbookXml));

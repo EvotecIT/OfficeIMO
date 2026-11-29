@@ -217,7 +217,7 @@ namespace OfficeIMO.Excel {
 
         private static void EnsureStylesheetPrimitives(Stylesheet stylesheet) {
             if (stylesheet.Fonts == null || !stylesheet.Fonts.Elements<Font>().Any()) {
-                stylesheet.Fonts = new Fonts(CreateDefaultFont());
+                stylesheet.Fonts = new Fonts(ExcelSheet.CreateDefaultFont());
             } else {
                 var defaultFont = stylesheet.Fonts.Elements<Font>().First();
                 defaultFont.FontSize ??= new FontSize { Val = OfficeTheme.Default.TypeScale.Body.ToPoints() };

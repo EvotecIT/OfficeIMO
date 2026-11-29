@@ -280,10 +280,17 @@ namespace OfficeIMO.Excel {
             writer.MarkModified();
         }
 
+        internal static DocumentFormat.OpenXml.Spreadsheet.Font CreateDefaultFont() {
+            OfficeTheme theme = OfficeTheme.Default;
+            return new DocumentFormat.OpenXml.Spreadsheet.Font(
+                new FontSize { Val = theme.TypeScale.Body.ToPoints() },
+                new FontName { Val = theme.Fonts.Body.Family });
+        }
+
         private static void EnsureDefaultStylePrimitivesCore(Stylesheet stylesheet) {
             // Fonts
             if (stylesheet.Fonts == null || !stylesheet.Fonts.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().Any()) {
-                stylesheet.Fonts = new Fonts(ExcelDocument.CreateDefaultFont());
+                stylesheet.Fonts = new Fonts(CreateDefaultFont());
             } else {
                 var defaultFont = stylesheet.Fonts.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().First();
                 defaultFont.FontSize ??= new FontSize { Val = OfficeTheme.Default.TypeScale.Body.ToPoints() };
