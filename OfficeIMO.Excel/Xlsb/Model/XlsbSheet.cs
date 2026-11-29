@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         private readonly List<XlsbColumnInfo> _columns = new List<XlsbColumnInfo>();
         private readonly List<XlsbCellRange> _mergedRanges = new List<XlsbCellRange>();
         private readonly List<XlsbHyperlink> _hyperlinks = new List<XlsbHyperlink>();
-        private readonly List<DocumentFormat.OpenXml.OpenXmlElement> _featureElements = new List<DocumentFormat.OpenXml.OpenXmlElement>();
+        private readonly List<OfficeXmlNode> _featureElements = new List<OfficeXmlNode>();
 
         internal XlsbSheet(string name, string relationshipId, uint tabId, uint state) {
             Name = name;
@@ -99,14 +99,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// Worksheet children decoded from BIFF12 record blocks that project directly to SpreadsheetML, such as page
         /// breaks or ignored-error ranges. The rewrite compares the document model against these to keep unchanged records.
         /// </summary>
-        internal IReadOnlyList<DocumentFormat.OpenXml.OpenXmlElement> FeatureElements => _featureElements;
+        internal IReadOnlyList<OfficeXmlNode> FeatureElements => _featureElements;
 
-        /// <summary>Provides the decoded worksheet feature records as SpreadsheetML fragments.</summary>
-        internal IEnumerable<OfficeXmlNode> ReadFeatureMarkup() {
-            foreach (var feature in _featureElements) yield return OfficeXmlNode.FromSdk(feature);
-        }
-
-        internal void AddFeatureElement(DocumentFormat.OpenXml.OpenXmlElement element) => _featureElements.Add(element);
+        internal void AddFeatureElement(OfficeXmlNode element) => _featureElements.Add(element);
 
         /// <summary>
         /// True when the source holds data validations that could not be decoded, so none were projected and the native

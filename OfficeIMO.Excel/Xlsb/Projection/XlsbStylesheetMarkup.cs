@@ -172,7 +172,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             }
         }
 
-        private static void WriteColor(OfficeXmlNode color, XlsbColor source) {
+        internal static void WriteColor(OfficeXmlNode color, XlsbColor source) {
             switch (source.Type) {
                 case 0: color.SetBooleanAttribute("auto", true); break;
                 case 1: color.SetUInt32Attribute("indexed", source.Index); break;

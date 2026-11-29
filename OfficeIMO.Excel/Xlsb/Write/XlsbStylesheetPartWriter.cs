@@ -427,7 +427,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal static void WriteColor(Stream output, ColorType? color, bool allowFullShade = true) =>
             WriteColor(output, OfficeXmlNode.FromSdk(color), allowFullShade);
 
-        private static void WriteColor(Stream output, OfficeXmlNode color, bool allowFullShade = true) {
+        internal static void WriteColor(Stream output, OfficeXmlNode color, bool allowFullShade = true) {
             byte type = 0;
             byte index = 0;
             byte red = 0;
