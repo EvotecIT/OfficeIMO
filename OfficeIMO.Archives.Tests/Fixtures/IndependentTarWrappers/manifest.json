@@ -9,28 +9,28 @@
   "fixtures": [
     {
       "file": "archive.tar",
-      "command": "bsdtar --format pax --no-xattrs --no-mac-metadata --uid 0 --gid 0 --uname \"\" --gname \"\" -cf archive.tar docs/text.txt docs/mixed.bin docs/text-link.txt",
-      "sha256": "ac4211cb352b2278ea1b2dd8139a21e51edd9ff6f4e373e306d1c8dd9910ca3e"
+      "command": "bsdtar --format pax --no-xattrs --no-mac-metadata --uname \"\" --gname \"\" -cf archive.tar @archive.mtree",
+      "sha256": "15cfc1ca019d7b9d630267f9546e092e6a8153f22d3fb1ee56e1385bdb8960cc"
     },
     {
       "file": "archive.tar.zst",
       "command": "zstd -19 -q -c < archive.tar",
-      "sha256": "c212055fdce9667cf68165cb3a816dd7d2b334cd202c0fbdd1ca557e6d49995f"
+      "sha256": "4f7d7ae25ebdadd6c791591694ed04ba0fcb3fd6e02b88ae6179e7cf4613b811"
     },
     {
       "file": "archive-window128m.tar.zst",
       "command": "zstd -3 --long=27 -q -c < archive.tar",
-      "sha256": "6379d45536c4c5be2369766793bbf7bbf9ec1b0c44a91d72cb6fb0649a7fccf8"
+      "sha256": "13166ba8357c6b23499bc018002fb3e945d14d378e7b7e750af0a58f056feaf2"
     },
     {
       "file": "archive.tar.xz",
       "command": "xz -6 -c < archive.tar",
-      "sha256": "b25eea7365905734bf9aa3c7f517c4704ad09e2ac1d279ad6bd38992c93c737a"
+      "sha256": "59718f18db35efc3721111cd0c9e6f76da37a257c09dcdd04212d23e89c2a54c"
     },
     {
       "file": "archive.tar.lz",
       "command": "lzip -6 -c < archive.tar",
-      "sha256": "624a6d0baa4f7cd12ecd0fff87e98452c4d4ce86504fd8171a8a21b6dd5b5f97"
+      "sha256": "1ce0bd88492be958c66f2fc743d02d09b6a36bace76ca15a9b9b8f35e1ac34c4"
     }
   ]
 }

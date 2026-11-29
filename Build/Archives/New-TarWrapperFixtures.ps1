@@ -4,7 +4,8 @@
 Regenerates the compressed TAR fixtures with bsdtar, zstd, xz and lzip.
 
 .DESCRIPTION
-Writes a small deterministic tree (a text file, a binary file and a symbolic link), archives it with bsdtar as pax,
+Writes a small deterministic tree (a text file, a binary file and a symbolic link), archives it with bsdtar as pax
+from an mtree spec that fixes every member's metadata,
 pipes the archive through each reference compressor, checks every output with the producing tool's test mode and
 records the tool versions, commands and SHA-256 hashes in manifest.json. The uncompressed archive.tar is kept as the
 reference content; the input tree is removed.
@@ -41,14 +42,22 @@ for ($chunk = 0; $chunk -lt 48; $chunk++) {
 }
 [System.IO.File]::WriteAllBytes((Join-Path $docs 'mixed.bin'), $mixed.ToArray())
 New-Item -ItemType SymbolicLink -Path (Join-Path $docs 'text-link.txt') -Target 'text.txt' | Out-Null
-$stamp = [datetime]::new(2026, 1, 2, 3, 4, 6)
-Get-ChildItem $docs -File | ForEach-Object { $_.LastWriteTime = $stamp }
+# bsdtar reads the members from an mtree spec, so the archive carries only the metadata listed here. Archiving the
+# files directly would add their access and change times, which differ on every run, as pax records. The sub-second
+# mtime keeps one pax extended header on each member.
+$spec = @(
+    '#mtree'
+    'docs/text.txt type=file mode=0644 uid=0 gid=0 time=1767323046.500000000 contents=docs/text.txt'
+    'docs/mixed.bin type=file mode=0644 uid=0 gid=0 time=1767323046.500000000 contents=docs/mixed.bin'
+    'docs/text-link.txt type=link mode=0755 uid=0 gid=0 time=1767323046.500000000 link=text.txt'
+)
+Set-Content -Path (Join-Path $tree 'archive.mtree') -Value $spec -Encoding ascii
 
 $archive = Join-Path $Destination 'archive.tar'
 $env:COPYFILE_DISABLE = '1'
 Push-Location $tree
 try {
-    & $Tar --format pax --no-xattrs --no-mac-metadata --uid 0 --gid 0 --uname '' --gname '' -cf $archive docs/text.txt docs/mixed.bin docs/text-link.txt
+    & $Tar --format pax --no-xattrs --no-mac-metadata --uname '' --gname '' -cf $archive '@archive.mtree'
     if ($LASTEXITCODE -ne 0) { throw 'bsdtar failed.' }
 } finally {
     Pop-Location
@@ -82,7 +91,7 @@ $fixtures = @(
 )
 $records = @([ordered]@{
     file = 'archive.tar'
-    command = 'bsdtar --format pax --no-xattrs --no-mac-metadata --uid 0 --gid 0 --uname "" --gname "" -cf archive.tar docs/text.txt docs/mixed.bin docs/text-link.txt'
+    command = 'bsdtar --format pax --no-xattrs --no-mac-metadata --uname "" --gname "" -cf archive.tar @archive.mtree'
 })
 foreach ($fixture in $fixtures) {
     Invoke-Compressor $fixture.Tool $fixture.Arguments $fixture.File

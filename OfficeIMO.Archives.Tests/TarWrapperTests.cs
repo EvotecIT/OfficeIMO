@@ -146,6 +146,23 @@ public sealed class TarWrapperTests {
         Assert.Equal(1, budget.Usage.EntryCount);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACallbackThatCancelsASingleCompressedFileReadIsReportedAsCancellation(bool cancelInSelection) {
+        using var cancellation = new CancellationTokenSource();
+        byte[] stream = XzLzipArchiveTests.UncompressedChunksStream(0x16, System.Text.Encoding.ASCII.GetBytes("one document"));
+        var options = new ArchiveReadOptions {
+            IncludeFile = _ => {
+                if (!cancelInSelection) return true;
+                cancellation.Cancel();
+                return false;
+            }
+        };
+        Assert.ThrowsAny<OperationCanceledException>(() => ArchiveReader.ReadCompressedMembers(new MemoryStream(stream), options,
+            "notes.txt", (_, _) => { cancellation.Cancel(); return false; }, cancellation.Token));
+    }
+
     private static byte[] ReadFixture(string name) =>
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTarWrappers", name));
 }

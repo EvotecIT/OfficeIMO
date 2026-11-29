@@ -85,9 +85,14 @@ public static partial class ArchiveReader {
         ArchiveLimits.Check(length, Math.Min(entryLimit ? limits.Entry : limits.Expanded, int.MaxValue),
             entryLimit ? nameof(ArchiveReadOptions.MaxEntryBytes) : nameof(ArchiveReadOptions.MaxExpandedBytes));
         limits.Operation.AdmitEntries(1);
-        if (!limits.Select(singleName)) return Array.Empty<(string, long, byte[]?)>();
+        bool selected = limits.Select(singleName);
+        // The selection and admission callbacks can request cancellation; report it rather than an empty or skipped result.
+        token.ThrowIfCancellationRequested();
+        if (!selected) return Array.Empty<(string, long, byte[]?)>();
         limits.Operation.Select(length);
-        if (!admit(singleName, length)) return new[] { (singleName, length, (byte[]?)null) };
+        bool admitted = admit(singleName, length);
+        token.ThrowIfCancellationRequested();
+        if (!admitted) return new[] { (singleName, length, (byte[]?)null) };
         var data = new byte[length];
         TarArchiveContent.ReadExactly(content.Stream, 0, data);
         token.ThrowIfCancellationRequested();
