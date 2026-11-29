@@ -90,9 +90,9 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         /// <param name="index">Index of the slide to remove.</param>
         public void RemoveSlide(int index) {
-            if (TryRemoveSlideWithoutSdk(index)) return;
             ArgumentOutOfRangeException.ThrowIfNegative(index);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, LoadedSlides.Count);
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Slides.Count);
+            if (TryRemoveSlideWithoutSdk(index)) return;
 
             SlideIdList? slideIdList = PresentationRoot.SlideIdList;
             if (slideIdList == null) {
@@ -253,12 +253,13 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="fromIndex">Current index of the slide.</param>
         /// <param name="toIndex">Destination index of the slide.</param>
         public void MoveSlide(int fromIndex, int toIndex) {
-            if (TryMoveSlideWithoutSdk(fromIndex, toIndex)) return;
             ArgumentOutOfRangeException.ThrowIfNegative(fromIndex);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(fromIndex, LoadedSlides.Count);
+            int count = Slides.Count;
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(fromIndex, count);
 
             ArgumentOutOfRangeException.ThrowIfNegative(toIndex);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(toIndex, LoadedSlides.Count);
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(toIndex, count);
+            if (TryMoveSlideWithoutSdk(fromIndex, toIndex)) return;
 
             if (fromIndex == toIndex) {
                 return;

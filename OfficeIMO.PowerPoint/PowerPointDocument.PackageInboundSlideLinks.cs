@@ -25,7 +25,8 @@ namespace OfficeIMO.PowerPoint {
 
                 string? matchId = null;
                 foreach (OfficeOpcRelationship edge in edges) {
-                    if (edge.IsExternal || edge.TargetPartName is not { } target ||
+                    if (edge.IsExternal || edge.Type == PowerPointPartRef.HyperlinkRelationshipType ||
+                        edge.TargetPartName is not { } target ||
                         !OfficeAsciiIgnoreCaseComparer.Instance.Equals(PartIdentity(target), removedPart)) continue;
                     // Ambiguous targets and other part kinds retain the model's deletion path.
                     if (matchId != null || edge.Type != PowerPointPartRef.SlideRelationshipType) return false;
@@ -71,9 +72,6 @@ namespace OfficeIMO.PowerPoint {
             foreach (OfficeOpcRelationship relationship in relationships) {
                 if (relationship.Id.Length == 0 || relationship.Type.Length == 0) return false;
                 XmlConvert.VerifyNCName(relationship.Id);
-                // The SDK does not count hyperlink references to physical parts in its deletion graph.
-                if (!relationship.IsExternal && relationship.Type == PowerPointPartRef.HyperlinkRelationshipType &&
-                    relationship.TargetPartName is { } target && package.PartExists(target)) return false;
             }
             edges = relationships;
             return true;

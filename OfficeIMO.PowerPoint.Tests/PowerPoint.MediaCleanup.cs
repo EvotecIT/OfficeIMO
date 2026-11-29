@@ -31,18 +31,20 @@ namespace OfficeIMO.Tests {
                 removed.SetClassicAnimationSound(shape, animationSound,
                     "Animation");
             }
-            Assert.Equal(3, presentation.OpenXmlDocument.DataParts.Count());
+            using (PresentationDocument before = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false)) {
+                Assert.Equal(3, before.DataParts.Count());
+            }
 
             presentation.RemoveSlide(1);
 
             Assert.Single(presentation.Slides);
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.False(presentation.IsSdkLoaded);
             using var stream = new MemoryStream(presentation.ToBytes(),
                 writable: false);
             using PresentationDocument package =
                 PresentationDocument.Open(stream, false);
             Assert.Empty(package.DataParts);
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(package));
         }
 
         [Fact]

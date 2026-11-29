@@ -135,9 +135,7 @@ namespace OfficeIMO.PowerPoint {
                 foreach (string part in Reachable(package, slidePart, null, null)) {
                     if (!kept.Contains(part)) removed.Add(part);
                 }
-                foreach (string part in removed) {
-                    if (!CanRemoveWithSlide(package, part, slidePart)) return false;
-                }
+                if (HasClassicSlideComments(package, slidePart)) return false;
                 if (!PowerPointTreeSections.TryPlan(presentation, package.Namespaces.GetId(PowerPointTreeSections.P14Namespace), ids, out PowerPointTreeSections.Plan? sections)) return false;
 
                 if (!TryPlanPackageSlideCustomShows(package, slides, relationship, out SlideCustomShowPruning? customShows)) return false;
@@ -169,21 +167,19 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        // Comments update the presentation's comment authors, and media the model looks for elsewhere before deleting.
-        private static bool CanRemoveWithSlide(OfficeOpcEditablePackage package, string part, string slide) {
-            string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(part);
-            if (!package.PartExists(relationshipsPart)) return true;
+        // Removing a slide with classic comments also reconciles the presentation's comment authors.
+        private static bool HasClassicSlideComments(OfficeOpcEditablePackage package, string slide) {
+            string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(slide);
+            if (!package.PartExists(relationshipsPart)) return false;
             OfficeXmlTree relationships = package.GetXml(relationshipsPart);
-            for (int node = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;
+            for (int node = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship");
+                 node != OfficeXmlTree.NoNode;
                  node = relationships.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
-                string type = relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Type") ?? string.Empty;
-                if (EndsWith(type, "/media") || EndsWith(type, "/audio") || EndsWith(type, "/video")) return false;
-                if (EndsWith(type, "/comments") && OfficeAsciiIgnoreCaseComparer.Instance.Equals(part, slide)) return false;
+                if (relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Type")?.EndsWith("/comments", StringComparison.OrdinalIgnoreCase) == true)
+                    return true;
             }
-            return true;
+            return false;
         }
-
-        private static bool EndsWith(string value, string suffix) => value.EndsWith(suffix, StringComparison.OrdinalIgnoreCase);
 
         private static int FindRelationship(OfficeXmlTree relationships, string id) {
             for (int node = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;
@@ -193,7 +189,7 @@ namespace OfficeIMO.PowerPoint {
             return OfficeXmlTree.NoNode;
         }
 
-        // Internal relationships of the parts the pending package holds, by source part identity ("" for the package),
+        // Internal owning relationships of the parts the pending package holds, by source part identity ("" for the package),
         // read once: removing slides walks them for every slide. Only slide removal changes them, and it keeps them current.
         private Dictionary<string, List<(string Id, string Target)>>? _pendingRelationships;
 
@@ -213,6 +209,7 @@ namespace OfficeIMO.PowerPoint {
                             || !reader.IsElement(OfficeXmlNamespaces.PackageRelationships, "Relationship")) continue;
                         if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "TargetMode", out string mode)
                             && string.Equals(mode, "External", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "Type", out string type) && IsHyperlinkReference(type)) continue;
                         string? target = OfficeOpcPartNames.ResolveRelationshipTarget(relationshipsPart,
                             reader.TryGetAttribute(OfficeXmlNamespaces.None, "Target", out string value) ? value : null);
                         if (target == null || !package.PartExists(target)) continue;
@@ -223,7 +220,8 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlTree relationships = package.GetXml(relationshipsPart);
                 for (int node = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;
                      node = relationships.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
-                    if (string.Equals(relationships.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (string.Equals(relationships.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase) ||
+                        IsHyperlinkReference(relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Type"))) continue;
                     string? target = OfficeOpcPartNames.ResolveRelationshipTarget(relationshipsPart, relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Target"));
                     if (target == null || !package.PartExists(target)) continue;
                     edges.Add((relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Id") ?? string.Empty, PartIdentity(target)));
@@ -232,6 +230,9 @@ namespace OfficeIMO.PowerPoint {
             _pendingRelationships.Add(source, edges);
             return edges;
         }
+
+        private static bool IsHyperlinkReference(string? type) =>
+            type != null && OfficeXmlNamespaces.NormalizeRelationshipType(type) == PowerPointPartRef.HyperlinkRelationshipType;
 
         // Identities of the parts reachable from a part, or from the package when it is "", the part itself included,
         // optionally leaving out planned relationship removals. A stopped part is included, but its edges are not followed.

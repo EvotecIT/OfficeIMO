@@ -221,7 +221,7 @@ public class PowerPointSlideOrderWithoutSdkTests {
     }
 
     [Fact]
-    public void SlideRemovalPreservesSdkDeletionWhenAHyperlinkReferencesAnImagePart() {
+    public void SlideRemovalDoesNotRetainAnImageOwnedOnlyByTheRemovedSlide() {
         using var source = PowerPointDocument.Create();
         PowerPointSlide first = source.AddSlide();
         PowerPointSlide removed = source.AddSlide();
@@ -240,9 +240,10 @@ public class PowerPointSlideOrderWithoutSdkTests {
         Assert.False(presentation.IsSdkLoaded);
         presentation.RemoveSlide(1);
 
-        Assert.True(presentation.IsSdkLoaded);
+        Assert.False(presentation.IsSdkLoaded);
         using var saved = OfficeOpcPackage.Open(new MemoryStream(presentation.ToBytes(), writable: false));
         Assert.False(saved.PartExists(imageName));
+        AssertNoDifferences(Differences(bytes, ("remove a slide with a non-owning reference", 2, (deck, _) => deck.RemoveSlide(1))));
     }
 
     [Theory]
