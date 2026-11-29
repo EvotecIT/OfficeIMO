@@ -16,28 +16,46 @@ public sealed class PdfFormOcrRemediationTests {
         var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var cleaning = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pendingAtCleanupExit = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var cancellation = new CancellationTokenSource();
+        using var watchdogCancellation = new CancellationTokenSource();
+        var watchdog = Task.Delay(TimeSpan.FromSeconds(30), watchdogCancellation.Token);
         OcrOperation? actual = null;
+        Task? preparationCompletion = null;
         var engine = new DelegateOcrEngine("form-lifetime", async (request, token) => {
-            actual = request.Operation; entered.TrySetResult(true);
-            try { await Task.Delay(Timeout.Infinite, token); }
-            finally { cleaning.TrySetResult(true); await release.Task; }
+            actual = request.Operation;
+            entered.TrySetResult(true);
+            try {
+                await Task.Delay(Timeout.Infinite, token);
+            } finally {
+                cleaning.TrySetResult(true);
+                await release.Task;
+                // Observe the public task at the provider boundary before cleanup exits.
+                pendingAtCleanupExit.TrySetResult(preparationCompletion is { IsCompleted: false });
+            }
             return new OcrResult();
         }, new OcrEngineCapabilities { SupportsConcurrentRequests = concurrent, SupportsOrientationDetection = orientation });
         var preparation = source.PrepareFormOcrAsync(engine, new() { Dpi = 72, DetectOrientation = orientation }, cancellation.Token);
+        preparationCompletion = preparation;
         try {
-            // Check the signal when execution resumes, even if the guard completed first on a loaded host.
-            await Task.WhenAny(entered.Task, Task.Delay(TimeSpan.FromSeconds(10)));
-            Assert.True(entered.Task.IsCompleted, "Form OCR provider did not enter."); await entered.Task; cancellation.Cancel();
-            await Task.WhenAny(cleaning.Task, Task.Delay(TimeSpan.FromSeconds(10)));
-            Assert.True(cleaning.Task.IsCompleted, "Form OCR provider cleanup did not start."); await cleaning.Task; await Task.Delay(100);
-            Assert.False(preparation.IsCompleted);
+            Assert.Same(entered.Task, await Task.WhenAny(entered.Task, preparation, watchdog));
+            cancellation.Cancel();
+            Assert.Same(cleaning.Task, await Task.WhenAny(cleaning.Task, preparation, watchdog));
             Assert.Equal(orientation ? OcrOperation.DetectOrientation : OcrOperation.RecognizeText, actual);
-            release.TrySetResult(true); await Assert.ThrowsAnyAsync<OperationCanceledException>(() => preparation);
+
+            release.TrySetResult(true);
+            Assert.Same(preparation, await Task.WhenAny(preparation, watchdog));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => preparation);
+            Assert.Same(pendingAtCleanupExit.Task, await Task.WhenAny(pendingAtCleanupExit.Task, watchdog));
+            Assert.True(await pendingAtCleanupExit.Task, "Form preparation completed before provider cleanup exited.");
             Assert.Equal(original, source.ToBytes());
         } finally {
-            release.TrySetResult(true); cancellation.Cancel();
-            try { await preparation; } catch (OperationCanceledException) { }
+            cancellation.Cancel();
+            release.TrySetResult(true);
+            if (await Task.WhenAny(preparation, watchdog) == preparation) {
+                try { await preparation; } catch (OperationCanceledException) { }
+            }
+            watchdogCancellation.Cancel();
         }
     }
 
