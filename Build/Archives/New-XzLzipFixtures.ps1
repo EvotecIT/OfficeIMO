@@ -140,8 +140,15 @@ foreach ($record in $records) {
     $record.sha256 = (Get-FileHash -Algorithm SHA256 $path).Hash.ToLowerInvariant()
 }
 
+$producers = foreach ($tool in @($Xz, $Lzip)) {
+    $version = (& $tool --version) | Select-Object -First 1
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($version)) {
+        throw "Could not determine the version of $tool."
+    }
+    $version
+}
 $manifest = [ordered]@{
-    producers = @(((& $Xz --version) | Select-Object -First 1), ((& $Lzip --version) | Select-Object -First 1))
+    producers = @($producers)
     sources = @('https://tukaani.org/xz/', 'https://www.nongnu.org/lzip/')
     verification = 'xz -t or lzip -t applied to each fixture.'
     fixtures = $records

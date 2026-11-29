@@ -58,14 +58,17 @@ public sealed class TarArchiveWriter : IDisposable {
 
     /// <summary>Adds one file member from the stream's current position to its end. A nonseekable stream is staged first
     /// so the header can carry its size. The stream is left open.</summary>
-    public void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null, CancellationToken cancellationToken = default) {
+    public void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null, CancellationToken cancellationToken = default) =>
+        AddFile(path, content, lastWriteTime, cancellationToken, 0);
+
+    private void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime, CancellationToken cancellationToken, int unixExecuteBits) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(content);
         string normalized = ValidateFile(path);
         if (content.CanSeek) {
             long length = content.Length - content.Position;
             Guard(() => {
-                WriteHeader(normalized, '0', length, lastWriteTime, 0x1a4);
+                WriteHeader(normalized, '0', length, lastWriteTime, 0x1a4 | unixExecuteBits);
                 if (Copy(content, length, cancellationToken) != length || content.ReadByte() != -1)
                     throw new IOException("The source stream changed length while it was archived: " + path);
                 Pad(length);
@@ -81,7 +84,7 @@ public sealed class TarArchiveWriter : IDisposable {
         }
         staged.Position = 0;
         Guard(() => {
-            WriteHeader(normalized, '0', staged.Length, lastWriteTime, 0x1a4);
+            WriteHeader(normalized, '0', staged.Length, lastWriteTime, 0x1a4 | unixExecuteBits);
             Copy(staged, staged.Length, cancellationToken);
             Pad(staged.Length);
         });
@@ -93,7 +96,7 @@ public sealed class TarArchiveWriter : IDisposable {
         if (entry.IsDirectory) { AddDirectory(entry.Path, entry.LastWriteTime); return; }
         ThrowIfUnavailable();
         using Stream content = entry.OpenContent();
-        AddFile(entry.Path, content, entry.LastWriteTime, cancellationToken);
+        AddFile(entry.Path, content, entry.LastWriteTime, cancellationToken, entry.UnixExecuteBits);
     }
 
     /// <summary>Writes the end-of-archive blocks, record padding and any gzip trailer. Dispose also finishes.</summary>

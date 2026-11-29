@@ -77,7 +77,9 @@ public sealed class TarWrapperTests {
         Assert.Equal(format, result.Format);
         Assert.Equal("harbour-log.txt", Assert.Single(result.Files).RelativePath);
         Assert.Equal(File.ReadAllBytes(Path.Combine(source, "inputs", "text.txt")), File.ReadAllBytes(Path.Combine(output.Destination, "harbour-log.txt")));
-        Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(package));
+        using ArchiveInspection inspection = ArchiveInspector.Open(package);
+        Assert.Equal(format, inspection.Format);
+        Assert.Equal("harbour-log.txt", Assert.Single(inspection.Entries).RawName);
         Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadTar(File.ReadAllBytes(package)));
     }
 
@@ -86,8 +88,11 @@ public sealed class TarWrapperTests {
         using var output = new ArchiveFixtures();
         string package = Path.Combine(output.Root, "archive.tar.xz");
         File.WriteAllBytes(package, ReadFixture("archive.tar.xz"));
+        var budget = new ArchiveOperationBudget();
         Assert.Throws<NotSupportedException>(() => ArchiveExtractor.Extract(package, output.Destination,
-            new ArchiveExtractionOptions { AllowedFormats = new[] { ArchiveFormat.TarGZip } }));
+            new ArchiveExtractionOptions { AllowedFormats = new[] { ArchiveFormat.TarGZip }, OperationBudget = budget }));
+        Assert.Equal(0, budget.Usage.InputBytes);
+        Assert.Equal(0, budget.Usage.DecompressionWorkBytes);
         ArchiveExtractionResult result = ArchiveExtractor.Extract(package, output.Destination,
             new ArchiveExtractionOptions { AllowedFormats = new[] { ArchiveFormat.TarXz, ArchiveFormat.Lzip }, IncludeFile = name => !name.Contains("link") });
         Assert.Equal(ArchiveFormat.TarXz, result.Format);
@@ -118,6 +123,13 @@ public sealed class TarWrapperTests {
         string zerosDestination = Path.Combine(output.Root, "zero-file");
         Assert.Equal(ArchiveFormat.Xz, ArchiveExtractor.Extract(zeros, zerosDestination).Format);
         Assert.Equal(new byte[1025], File.ReadAllBytes(Path.Combine(zerosDestination, "zeros.dat")));
+    }
+
+    [Fact]
+    public void AZeroPrefixedRawFileWithNonzeroTrailingDataIsNotATarInventory() {
+        var content = new byte[2048];
+        content[1024] = 1;
+        Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(new MemoryStream(content)));
     }
 
     [Fact]
@@ -161,9 +173,11 @@ public sealed class TarWrapperTests {
     public void ASingleCompressedFileReadForAHostIsAdmittedAsOneEntry() {
         var budget = new ArchiveOperationBudget();
         byte[] content = System.Text.Encoding.ASCII.GetBytes("one document");
-        var members = ArchiveReader.ReadCompressedMembers(new MemoryStream(XzLzipArchiveTests.UncompressedChunksStream(0x16, content)),
-            new ArchiveReadOptions { OperationBudget = budget }, "notes.txt", (_, _) => true, CancellationToken.None);
-        Assert.Equal(content, Assert.Single(members).Data);
+        using var archive = ArchiveInspector.Open(new MemoryStream(XzLzipArchiveTests.UncompressedChunksStream(0x16, content)),
+            new ArchiveInspectionOptions { OperationBudget = budget });
+        using var output = new MemoryStream();
+        archive.CopyTo(Assert.Single(archive.Entries).Ordinal, output);
+        Assert.Equal(content, output.ToArray());
         Assert.Equal(1, budget.Usage.EntryCount);
     }
 
@@ -195,21 +209,20 @@ public sealed class TarWrapperTests {
         Assert.Equal(new byte[1024], staged.ToArray());
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ACallbackThatCancelsASingleCompressedFileReadIsReportedAsCancellation(bool cancelInSelection) {
+    [Fact]
+    public void ASelectionCallbackThatCancelsSingleFileExtractionPreventsPublication() {
         using var cancellation = new CancellationTokenSource();
+        using var output = new ArchiveFixtures();
         byte[] stream = XzLzipArchiveTests.UncompressedChunksStream(0x16, System.Text.Encoding.ASCII.GetBytes("one document"));
-        var options = new ArchiveReadOptions {
+        var options = new ArchiveExtractionOptions {
             IncludeFile = _ => {
-                if (!cancelInSelection) return true;
                 cancellation.Cancel();
                 return false;
             }
         };
-        Assert.ThrowsAny<OperationCanceledException>(() => ArchiveReader.ReadCompressedMembers(new MemoryStream(stream), options,
-            "notes.txt", (_, _) => { cancellation.Cancel(); return false; }, cancellation.Token));
+        Assert.ThrowsAny<OperationCanceledException>(() => ArchiveExtractor.Extract(new MemoryStream(stream), output.Destination,
+            options, sourceName: "notes.txt.xz", cancellationToken: cancellation.Token));
+        Assert.False(Directory.Exists(output.Destination));
     }
 
     private static byte[] ReadFixture(string name) =>
