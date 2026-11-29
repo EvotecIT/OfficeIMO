@@ -152,7 +152,7 @@ namespace OfficeIMO.Excel {
             }
 
             // Prepared buffers for compute/apply
-            var prepared = new (int Row, int Col, CellValue Val, EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues> Type)[cells.Count];
+            var prepared = new (int Row, int Col, string Val, ExcelCellValueType Type)[cells.Count];
             var wrapFlags = new bool[cells.Count];
             var ssPlanner = new SharedStringPlanner();
             var stylePlanner = new StylePlanner();
@@ -185,11 +185,9 @@ namespace OfficeIMO.Excel {
                         MaxDegreeOfParallelism = EffectiveExecution.MaxDegreeOfParallelism ?? -1
                     }, i => {
                         var (r, c, obj, fmt) = cells[i];
-                        var (val, type) = CoerceForCellNoDom(obj, ssPlanner);
-                        val ??= new CellValue(string.Empty);
-                        type ??= GetCachedDataTableCellType(DocumentFormat.OpenXml.Spreadsheet.CellValues.String);
-                        if (type.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString && val.Text is string raw) {
-                            if (raw.Contains("\n") || raw.Contains("\r"))
+                        var (val, type) = CoerceForCellNoDom(obj);
+                        if (type == ExcelCellValueType.SharedString) {
+                            if (val.Contains("\n") || val.Contains("\r"))
                                 wrapFlags[i] = true;
                         }
                         if (!string.IsNullOrWhiteSpace(fmt))

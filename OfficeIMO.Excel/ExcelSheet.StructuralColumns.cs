@@ -1,3 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -290,64 +293,65 @@ namespace OfficeIMO.Excel {
         }
 
         private IReadOnlyList<(int Row, int Column, string Name)> AdjustTableSchemasForColumnMutation(int firstColumn, int lastColumn, int count, bool deleting) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             var pendingHeaders = new List<(int Row, int Column, string Name)>();
-            foreach (TableDefinitionPart part in _worksheetPart.TableDefinitionParts) {
-                Table? table = part.Table;
-                if (!ExcelReference.TryParse(table?.Reference?.Value, out ExcelReference? range)) continue;
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            foreach (ExcelPartRef part in worksheet.PartsOfKind(ExcelPartKind.Table)) {
+                OfficeXmlNode table = part.Root;
+                if (!ExcelReference.TryParse(table.Attribute("ref"), out ExcelReference? range)) continue;
                 range!.GetBounds(out int r1, out int c1, out _, out int c2);
-                TableColumns? columns = table!.TableColumns;
-                if (columns == null) continue;
-                List<TableColumn> existing = columns.Elements<TableColumn>().ToList();
+                OfficeXmlNode columns = table.Child(spreadsheet, "tableColumns");
+                if (columns.IsNone) continue;
+
+                var existing = new List<OfficeXmlNode>();
+                foreach (OfficeXmlNode column in TableColumnsOf(table)) existing.Add(column);
+                OfficeXmlNode filter = table.Child(spreadsheet, "autoFilter");
                 bool schemaChanged = false;
                 if (!deleting && firstColumn > c1 && firstColumn <= c2) {
                     schemaChanged = true;
                     int offset = firstColumn - c1;
-                    uint nextId = existing.Select(item => item.Id?.Value ?? 0U).DefaultIfEmpty().Max() + 1U;
-                    var used = new HashSet<string>(existing.Select(item => item.Name?.Value ?? string.Empty), StringComparer.OrdinalIgnoreCase);
+                    uint nextId = existing.Select(item => ReadLayoutUInt32(item, "id") ?? 0U).DefaultIfEmpty().Max() + 1U;
+                    var used = new HashSet<string>(existing.Select(item => item.Attribute("name") ?? string.Empty), StringComparer.OrdinalIgnoreCase);
+                    OfficeXmlNode before = offset < existing.Count ? existing[offset] : columns.LastChild;
+                    if (offset >= existing.Count && !before.Is(spreadsheet, "extLst")) before = default;
+                    bool hasHeader = (ReadLayoutUInt32(table, "headerRowCount") ?? 1U) > 0U;
                     for (int index = 0; index < count; index++) {
                         string name = CreateUnusedTableColumnName(used, offset + index + 1);
-                        var added = new TableColumn { Id = nextId++, Name = name };
-                        TableColumn? before = columns.Elements<TableColumn>().ElementAtOrDefault(offset + index);
-                        if (before == null) columns.Append(added); else columns.InsertBefore(added, before);
-                        if ((table.HeaderRowCount?.Value ?? 1U) > 0U) {
-                            pendingHeaders.Add((r1, firstColumn + index, name));
-                        }
+                        OfficeXmlNode added = columns.CreateElement(spreadsheet, "tableColumn");
+                        added.SetUInt32Attribute("id", nextId++);
+                        added.SetAttribute("name", name);
+                        columns.InsertBefore(added, before);
+                        if (hasHeader) pendingHeaders.Add((r1, firstColumn + index, name));
                     }
-                    AutoFilter? filter = table.GetFirstChild<AutoFilter>();
-                    if (filter != null) {
-                        foreach (FilterColumn column in filter.Elements<FilterColumn>()) {
-                            uint id = column.ColumnId?.Value ?? uint.MaxValue;
-                            if (id >= (uint)offset) column.ColumnId = id + (uint)count;
-                        }
+                    foreach (OfficeXmlNode column in filter.Children(spreadsheet, "filterColumn")) {
+                        uint id = ReadLayoutUInt32(column, "colId") ?? uint.MaxValue;
+                        if (id >= (uint)offset) column.SetUInt32Attribute("colId", id + (uint)count);
                     }
                 } else if (deleting && firstColumn <= c2 && lastColumn >= c1) {
                     schemaChanged = true;
                     int removeStart = Math.Max(firstColumn, c1) - c1;
                     int removeEnd = Math.Min(lastColumn, c2) - c1;
-                    string[] removedNames = existing.Skip(removeStart).Take(removeEnd - removeStart + 1)
-                        .Select(item => item.Name?.Value ?? string.Empty).Where(name => name.Length > 0).ToArray();
+                    int removed = removeEnd - removeStart + 1;
+                    string[] removedNames = existing.Skip(removeStart).Take(removed)
+                        .Select(item => item.Attribute("name") ?? string.Empty).Where(name => name.Length > 0).ToArray();
                     for (int index = removeEnd; index >= removeStart; index--) existing[index].Remove();
-                    AutoFilter? filter = table.GetFirstChild<AutoFilter>();
-                    if (filter != null) {
-                        int removed = removeEnd - removeStart + 1;
-                        foreach (FilterColumn column in filter.Elements<FilterColumn>().ToList()) {
-                            uint id = column.ColumnId?.Value ?? uint.MaxValue;
-                            if (id >= (uint)removeStart && id <= (uint)removeEnd) column.Remove();
-                            else if (id > (uint)removeEnd) column.ColumnId = id - (uint)removed;
-                        }
+                    OfficeXmlNode column = filter.Child(spreadsheet, "filterColumn");
+                    while (column.Exists) {
+                        OfficeXmlNode next = column.NextSiblingNamed(spreadsheet, "filterColumn");
+                        uint id = ReadLayoutUInt32(column, "colId") ?? uint.MaxValue;
+                        if (id >= (uint)removeStart && id <= (uint)removeEnd) column.Remove();
+                        else if (id > (uint)removeEnd) column.SetUInt32Attribute("colId", id - (uint)removed);
+                        column = next;
                     }
-                    string tableName = table.Name?.Value ?? table.DisplayName?.Value ?? string.Empty;
+                    string tableName = table.Attribute("name") ?? table.Attribute("displayName") ?? string.Empty;
                     if (tableName.Length > 0 && removedNames.Length > 0) {
-                        _excelDocument.InvalidateTableColumnReferences(tableName, removedNames, table);
+                        _excelDocument.InvalidateTableColumnReferences(tableName, removedNames, this, table);
                     }
                 }
-                columns.Count = (uint)columns.Elements<TableColumn>().Count();
-                if (schemaChanged) {
-                    string[] names = columns.Elements<TableColumn>()
-                        .Select(column => column.Name?.Value ?? string.Empty)
-                        .ToArray();
-                    SynchronizeQueryTableSchema(table, columns, names);
-                }
+                var names = new List<string>();
+                foreach (OfficeXmlNode column in TableColumnsOf(table)) names.Add(column.Attribute("name") ?? string.Empty);
+                columns.SetUInt32Attribute("count", (uint)names.Count);
+                if (schemaChanged) SynchronizeQueryTableSchema(part, columns, names);
             }
             return pendingHeaders;
         }

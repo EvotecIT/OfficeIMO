@@ -1,5 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using X14 = DocumentFormat.OpenXml.Office2010.Excel;
 using Xm = DocumentFormat.OpenXml.Office.Excel;
 
@@ -29,60 +31,53 @@ namespace OfficeIMO.Excel {
             CleanupEmptyMetadataExtensions();
         }
 
-        private void RemoveProtectedRangeOverlap((int r1, int c1, int r2, int c2) bounds) {
-            ProtectedRanges? ranges = WorksheetRoot.GetFirstChild<ProtectedRanges>();
-            if (ranges == null) return;
-            foreach (ProtectedRange range in ranges.Elements<ProtectedRange>().ToList()) {
-                string references = range.SequenceOfReferences?.InnerText ?? string.Empty;
-                if (!TryRemoveReferenceOverlap(references, bounds, out List<string> remaining)) continue;
-                if (remaining.Count == 0) range.Remove();
-                else {
-                    range.SequenceOfReferences = new ListValue<StringValue> {
-                        InnerText = string.Join(" ", remaining)
-                    };
-                }
-            }
-            if (!ranges.Elements<ProtectedRange>().Any()) ranges.Remove();
-        }
+        private void RemoveProtectedRangeOverlap((int r1, int c1, int r2, int c2) bounds) =>
+            RemoveMetadataReferenceOverlap(
+                WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "protectedRanges"),
+                "protectedRange", extended: false, bounds);
 
         private void RemoveIgnoredErrorOverlap((int r1, int c1, int r2, int c2) bounds) {
-            IgnoredErrors? errors = WorksheetRoot.GetFirstChild<IgnoredErrors>();
-            if (errors != null) {
-                foreach (IgnoredError error in errors.Elements<IgnoredError>().ToList()) {
-                    string references = error.SequenceOfReferences?.InnerText ?? string.Empty;
-                    if (!TryRemoveReferenceOverlap(references, bounds, out List<string> remaining)) continue;
-                    if (remaining.Count == 0) error.Remove();
-                    else {
-                        error.SequenceOfReferences = new ListValue<StringValue> {
-                            InnerText = string.Join(" ", remaining)
-                        };
-                    }
-                }
-                if (!errors.Elements<IgnoredError>().Any()) errors.Remove();
-            }
-
-            foreach (X14.IgnoredErrors extendedErrors in WorksheetRoot.Descendants<X14.IgnoredErrors>().ToList()) {
-                foreach (X14.IgnoredError error in extendedErrors.Elements<X14.IgnoredError>().ToList()) {
-                    string references = error.ReferenceSequence?.Text ?? string.Empty;
-                    if (!TryRemoveReferenceOverlap(references, bounds, out List<string> remaining)) continue;
-                    if (remaining.Count == 0) error.Remove();
-                    else error.ReferenceSequence!.Text = string.Join(" ", remaining);
-                }
-                if (!extendedErrors.Elements<X14.IgnoredError>().Any()) extendedErrors.Remove();
+            RemoveMetadataReferenceOverlap(
+                WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "ignoredErrors"),
+                "ignoredError", extended: false, bounds);
+            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(IgnoredErrors2010Extension, "ignoredErrors")) {
+                RemoveMetadataReferenceOverlap(group, "ignoredError", extended: true, bounds);
             }
         }
 
         private void RemoveOffice2010ValidationOverlap((int r1, int c1, int r2, int c2) bounds) {
-            foreach (X14.DataValidations validations in WorksheetRoot.Descendants<X14.DataValidations>().ToList()) {
-                foreach (X14.DataValidation validation in validations.Elements<X14.DataValidation>().ToList()) {
-                    string references = validation.ReferenceSequence?.Text ?? string.Empty;
-                    if (!TryRemoveReferenceOverlap(references, bounds, out List<string> remaining)) continue;
-                    if (remaining.Count == 0) validation.Remove();
-                    else validation.ReferenceSequence!.Text = string.Join(" ", remaining);
-                }
-                validations.Count = (uint)validations.Elements<X14.DataValidation>().Count();
-                if (validations.Count?.Value == 0U) validations.Remove();
+            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Validation2010Extension, "dataValidations")) {
+                RemoveMetadataReferenceOverlap(group, "dataValidation", extended: true, bounds);
             }
+        }
+
+        private void RemoveMetadataReferenceOverlap(
+            OfficeXmlNode group, string entryName, bool extended, (int r1, int c1, int r2, int c2) bounds) {
+            string namespaceUri = group.NamespaceUri;
+            uint count = 0U;
+            OfficeXmlNode entry = group.Child(namespaceUri, entryName);
+            while (entry.Exists) {
+                OfficeXmlNode next = entry.NextSibling;
+                if (entry.Is(namespaceUri, entryName)) {
+                    OfficeXmlNode target = extended ? entry.Child(ExcelFormulaNamespace, "sqref") : default;
+                    string references = extended ? target.InnerText : entry.Attribute("sqref") ?? string.Empty;
+                    if (TryRemoveReferenceOverlap(references, bounds, out List<string> remaining)) {
+                        if (remaining.Count == 0) {
+                            entry.Remove();
+                            entry = next;
+                            continue;
+                        }
+                        if (extended) target.SetInnerText(string.Join(" ", remaining));
+                        else entry.SetAttribute("sqref", string.Join(" ", remaining));
+                    }
+                    count++;
+                }
+                entry = next;
+            }
+
+            if (group.IsNone) return;
+            if (entryName == "dataValidation") group.SetUInt32Attribute("count", count);
+            if (count == 0U && group.FirstChild.IsNone) group.Remove();
         }
 
         private void RemoveOffice2010ConditionalFormattingOverlap(

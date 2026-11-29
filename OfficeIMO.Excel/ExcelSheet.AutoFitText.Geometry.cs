@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel;
@@ -24,6 +23,6 @@ public partial class ExcelSheet {
         return (width * cosine + height * sine, width * sine + height * cosine);
     }
 
-    private static double GetAutoFitIndentPixels(Alignment? alignment, ExcelTextMeasurer measurer, ExcelTextMeasurer.Style style) =>
-        (alignment?.Indent?.Value ?? 0U) * 3D * measurer.MeasureWidthOrDefault(" ", style, 0);
+    private static double GetAutoFitIndentPixels(uint indent, ExcelTextMeasurer measurer, ExcelTextMeasurer.Style style) =>
+        indent * 3D * measurer.MeasureWidthOrDefault(" ", style, 0);
 }

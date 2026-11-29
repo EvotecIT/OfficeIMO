@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -98,27 +100,12 @@ namespace OfficeIMO.Excel {
 
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                Worksheet worksheet = WorksheetRoot;
-                Columns? columns = worksheet.GetFirstChild<Columns>();
-                if (columns == null) {
-                    columns = worksheet.InsertAt(new Columns(), 0);
-                }
-
-                Column? column = columns.Elements<Column>()
-                    .FirstOrDefault(c => c.Min != null && c.Max != null && c.Min.Value <= (uint)columnIndex && c.Max.Value >= (uint)columnIndex);
-                if (column != null) {
-                    column = SplitColumn(columns, column, (uint)columnIndex);
-                }
-
-                if (column == null) {
-                    column = CreateDefaultWidthColumn((uint)columnIndex);
-                    columns.Append(column);
-                }
-
-                column.Style = styleIndex;
+                OfficeXmlNode columns = GetWorksheetColumns();
+                OfficeXmlNode column = GetOrCreateSingleColumn(columns, columnIndex);
+                column.SetUInt32Attribute("style", styleIndex);
                 ReorderColumns(columns);
                 if (save) {
-                    worksheet.Save();
+                    ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
                 }
             });
         }

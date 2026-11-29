@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using XCellValues = DocumentFormat.OpenXml.Spreadsheet.CellValues;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -58,19 +57,19 @@ namespace OfficeIMO.Excel {
             private Token ReadCell(int attributesStart, int tagEnd, bool selfClosing, out AutoFitCellParts parts) {
                 parts = default;
                 uint styleIndex = 0U;
-                XCellValues? dataType = null;
+                ExcelCellValueType? dataType = null;
                 int attributesEnd = selfClosing ? tagEnd - 1 : tagEnd;
                 int position = attributesStart;
                 while (TryReadAttribute(ref position, attributesEnd, out int nameStart, out int nameLength, out int valueStart, out int valueLength)) {
                     if (IsName(nameStart, nameLength, "s")) {
                         if (!TryParseUInt(valueStart, valueLength, out styleIndex)) return Token.Unsupported;
                     } else if (IsName(nameStart, nameLength, "t")) {
-                        if (IsName(valueStart, valueLength, "n")) dataType = XCellValues.Number;
-                        else if (IsName(valueStart, valueLength, "b")) dataType = XCellValues.Boolean;
-                        else if (IsName(valueStart, valueLength, "e")) dataType = XCellValues.Error;
-                        else if (IsName(valueStart, valueLength, "str")) dataType = XCellValues.String;
-                        else if (IsName(valueStart, valueLength, "inlineStr")) dataType = XCellValues.InlineString;
-                        else if (IsName(valueStart, valueLength, "d")) dataType = XCellValues.Date;
+                        if (IsName(valueStart, valueLength, "n")) dataType = ExcelCellValueType.Number;
+                        else if (IsName(valueStart, valueLength, "b")) dataType = ExcelCellValueType.Boolean;
+                        else if (IsName(valueStart, valueLength, "e")) dataType = ExcelCellValueType.Error;
+                        else if (IsName(valueStart, valueLength, "str")) dataType = ExcelCellValueType.String;
+                        else if (IsName(valueStart, valueLength, "inlineStr")) dataType = ExcelCellValueType.InlineString;
+                        else if (IsName(valueStart, valueLength, "d")) dataType = ExcelCellValueType.Date;
                         else return Token.Unsupported;
                     }
                 }
