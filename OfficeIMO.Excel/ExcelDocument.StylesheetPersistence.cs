@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel {
                 && bytes.AsSpan().SequenceEqual(state.BorrowedBytes)) return;
             state.Part = part;
             state.BorrowedBytes = IsPackageExposed(workbook.OpenXmlPackage) ? bytes : null;
-            state.Styles = bytes.Length == 0 ? null : ExcelStylesheet.Parse(bytes);
+            state.Styles = bytes.Length == 0 ? null : ExcelStylesheet.Parse(bytes, StylesheetCompatibilityVersion(workbook.OpenXmlPackage));
             state.Loaded = true;
             state.Pending = false;
         }
@@ -73,11 +73,10 @@ namespace OfficeIMO.Excel {
                 WorkbookPart workbook = WorkbookPartRoot;
                 WorkbookStylesState state = StylesState(workbook);
                 lock (state) {
-                    if (loadForSave) _ = workbook.WorkbookStylesPart?.Stylesheet;
                     LoadWorkbookStyles(workbook, state);
                     bool seedDefaults = state.Styles == null && createDefaults;
                     byte[] bytes = state.Styles?.Write() ?? (seedDefaults ? Encoding.UTF8.GetBytes(CreatedStylesXml(null)) : Array.Empty<byte>());
-                    ExcelStylesheet styles = ExcelStylesheet.Parse(bytes);
+                    ExcelStylesheet styles = ExcelStylesheet.Parse(bytes, StylesheetCompatibilityVersion(workbook.OpenXmlPackage));
                     T result = edit(styles);
                     if (styles.Changed || seedDefaults) {
                         state.Styles = styles;
@@ -93,7 +92,7 @@ namespace OfficeIMO.Excel {
             WorkbookStylesPart? part = workbook.WorkbookStylesPart;
             bool exposed = IsPackageExposed(workbook.OpenXmlPackage);
             if (exposed && part != null) _ = part.Stylesheet;
-            WriteStylesheetPart(workbook, part, state.Styles.Write(), retainLoadedRoot: exposed || part?.IsRootElementLoaded == true);
+            WriteStylesheetPart(workbook, part, state.Styles.Write(), retainLoadedRoot: exposed);
             state.Part = workbook.WorkbookStylesPart;
             state.Pending = false;
             state.BorrowedBytes = null;
@@ -237,7 +236,7 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
             if (part == null) return Array.Empty<byte>();
             // A package exposed to callers can have edits pending in the root they hold.
-            if (part.IsRootElementLoaded && part.Stylesheet is Stylesheet loaded) {
+            if (IsPackageExposed(part.OpenXmlPackage) && part.IsRootElementLoaded && part.Stylesheet is Stylesheet loaded) {
                 return Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?>" + loaded.OuterXml);
             }
             byte[] bytes;
@@ -246,12 +245,22 @@ namespace OfficeIMO.Excel {
                 input.CopyTo(output);
                 bytes = output.ToArray();
             }
-            ExcelStylesheet.ValidateXml(bytes, cancellationToken);
-            if ((ExcelPartRef.FromSdk(part).ProcessesMarkupCompatibility || part.OpenXmlPackage.MaxCharactersInPart > 0)
-                && part.Stylesheet is Stylesheet processed) {
-                return Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?>" + processed.OuterXml);
-            }
+            ExcelStylesheet.ValidateXml(bytes, cancellationToken, part.OpenXmlPackage.MaxCharactersInPart);
             return bytes;
+        }
+
+        private static OfficeOpenXmlFileFormatVersion StylesheetCompatibilityVersion(OpenXmlPackage package) {
+            MarkupCompatibilityProcessSettings settings = package.MarkupCompatibilityProcessSettings;
+            if (settings.ProcessMode == MarkupCompatibilityProcessMode.NoProcess) return OfficeOpenXmlFileFormatVersion.Office2007;
+            return settings.TargetFileFormatVersions switch {
+                FileFormatVersions.Office2010 => OfficeOpenXmlFileFormatVersion.Office2010,
+                FileFormatVersions.Office2013 => OfficeOpenXmlFileFormatVersion.Office2013,
+                FileFormatVersions.Office2016 => OfficeOpenXmlFileFormatVersion.Office2016,
+                FileFormatVersions.Office2019 => OfficeOpenXmlFileFormatVersion.Office2019,
+                FileFormatVersions.Office2021 => OfficeOpenXmlFileFormatVersion.Office2021,
+                FileFormatVersions.Microsoft365 => OfficeOpenXmlFileFormatVersion.Microsoft365,
+                _ => OfficeOpenXmlFileFormatVersion.Office2007
+            };
         }
 
         /// <summary>

@@ -204,9 +204,7 @@ namespace OfficeIMO.Excel {
 
                 string path = NormalizePackagePartPath(part.Uri);
                 ExtendedPartModel model;
-                if (TryCopyRawSupportedPart(part, path, out var rawModel)) {
-                    model = rawModel;
-                } else if (part is WorkbookStylesPart stylesPart) {
+                if (part is WorkbookStylesPart stylesPart) {
                     WorkbookPart? workbook = stylesPart.GetParentParts().OfType<WorkbookPart>().FirstOrDefault();
                     ExcelStylesheet? stylesheet = workbook == null ? null : ReadAttachedStyles(workbook);
                     if (stylesheet == null) {
@@ -214,6 +212,8 @@ namespace OfficeIMO.Excel {
                         return false;
                     }
                     model = new ExtendedPartModel(part, path, part.ContentType, rootElement: null, copyRawPart: false, stylesheet: stylesheet);
+                } else if (TryCopyRawSupportedPart(part, path, out var rawModel)) {
+                    model = rawModel;
                 } else if (keepsBufferedComments && part is WorksheetCommentsPart { Comments: { } comments }) {
                     model = new ExtendedPartModel(part, path, part.ContentType, comments, copyRawPart: false);
                 } else {

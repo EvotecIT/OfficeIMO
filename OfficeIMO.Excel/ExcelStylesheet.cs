@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -11,10 +12,14 @@ namespace OfficeIMO.Excel {
             "numFmts", "fonts", "fills", "borders", "cellStyleXfs", "cellXfs", "cellStyles", "dxfs", "tableStyles", "colors", "extLst"
         };
 
+        private static readonly ConditionalWeakTable<OfficeXmlTree, CompatibilityTarget> CompatibilityTargets = new();
         private readonly OfficeXmlTree _tree;
 
-        private ExcelStylesheet(OfficeXmlTree tree) {
+        private ExcelStylesheet(OfficeXmlTree tree, OfficeOpenXmlFileFormatVersion compatibilityVersion) {
             _tree = tree;
+            if (compatibilityVersion != OfficeOpenXmlFileFormatVersion.Office2007) {
+                CompatibilityTargets.Add(tree, new CompatibilityTarget(compatibilityVersion));
+            }
             Root = new OfficeXmlNode(tree, tree.Root);
             if (!Root.Is(Spreadsheet, "styleSheet")) throw new XmlException("Expected an Excel stylesheet.");
         }
@@ -23,11 +28,12 @@ namespace OfficeIMO.Excel {
 
         internal bool Changed => _tree.IsChanged;
 
-        internal static ExcelStylesheet Parse(byte[] bytes) {
+        internal static ExcelStylesheet Parse(byte[] bytes,
+            OfficeOpenXmlFileFormatVersion compatibilityVersion = OfficeOpenXmlFileFormatVersion.Office2007) {
             if (bytes.Length == 0) bytes = Encoding.UTF8.GetBytes(
                 "<?xml version=\"1.0\" encoding=\"utf-8\"?><x:styleSheet xmlns:x=\""
                 + SpreadsheetXmlContent.SpreadsheetNamespace + "\" />");
-            return new ExcelStylesheet(OfficeXmlTree.Parse(bytes, bytes.Length, new OfficeXmlNamespaces.Table()));
+            return new ExcelStylesheet(OfficeXmlTree.Parse(bytes, bytes.Length, new OfficeXmlNamespaces.Table()), compatibilityVersion);
         }
 
         internal static ExcelStylesheet Parse(Stream input, CancellationToken cancellationToken) {
@@ -48,10 +54,11 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal static void ValidateXml(byte[] bytes, CancellationToken cancellationToken) {
+        internal static void ValidateXml(byte[] bytes, CancellationToken cancellationToken, long maxCharacters = 0) {
             if (bytes.Length == 0) return;
             using var stream = new MemoryStream(bytes, writable: false);
-            using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
+            var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, MaxCharactersInDocument = maxCharacters };
+            using XmlReader reader = XmlReader.Create(stream, settings);
             while (reader.Read()) cancellationToken.ThrowIfCancellationRequested();
         }
 
@@ -114,7 +121,9 @@ namespace OfficeIMO.Excel {
                 if (!branch.Is(OfficeXmlNamespaces.MarkupCompatibility, "Choice")) continue;
                 string? requires = branch.Attribute("Requires");
                 if (string.IsNullOrWhiteSpace(requires)) continue;
-                if (Tokens(requires!).All(prefix => IsUnderstoodStyleNamespace(ResolvePrefix(branch, prefix)))) return branch;
+                OfficeOpenXmlFileFormatVersion version = branch.Tree is { } tree && CompatibilityTargets.TryGetValue(tree, out CompatibilityTarget? target)
+                    ? target.Version : OfficeOpenXmlFileFormatVersion.Office2007;
+                if (Tokens(requires!).All(prefix => IsUnderstoodStyleNamespace(ResolvePrefix(branch, prefix), version))) return branch;
             }
             return default;
         }
@@ -133,11 +142,24 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static bool IsUnderstoodStyleNamespace(string? uri) =>
-            uri == SpreadsheetXmlContent.SpreadsheetNamespace
-            || uri == SpreadsheetXmlContent.StrictSpreadsheetNamespace
-            || uri == "http://schemas.openxmlformats.org/markup-compatibility/2006"
-            || uri == "http://www.w3.org/XML/1998/namespace";
+        private sealed class CompatibilityTarget {
+            internal CompatibilityTarget(OfficeOpenXmlFileFormatVersion version) => Version = version;
+            internal OfficeOpenXmlFileFormatVersion Version { get; }
+        }
+
+        private static bool IsUnderstoodStyleNamespace(string? uri, OfficeOpenXmlFileFormatVersion version) => uri switch {
+            SpreadsheetXmlContent.SpreadsheetNamespace or SpreadsheetXmlContent.StrictSpreadsheetNamespace
+                or "http://schemas.openxmlformats.org/markup-compatibility/2006" or "http://www.w3.org/XML/1998/namespace" => true,
+            "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"
+                or "http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac" => (int)version >= (int)OfficeOpenXmlFileFormatVersion.Office2010,
+            "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main"
+                or "http://schemas.microsoft.com/office/spreadsheetml/2011/1/main" => (int)version >= (int)OfficeOpenXmlFileFormatVersion.Office2013,
+            "http://schemas.microsoft.com/office/spreadsheetml/2014/revision"
+                or "http://schemas.microsoft.com/office/spreadsheetml/2015/revision2"
+                or "http://schemas.microsoft.com/office/spreadsheetml/2016/revision3" => (int)version >= (int)OfficeOpenXmlFileFormatVersion.Office2016,
+            "http://schemas.microsoft.com/office/spreadsheetml/2017/richdata" => (int)version >= (int)OfficeOpenXmlFileFormatVersion.Office2019,
+            _ => false
+        };
 
         private static string? ResolvePrefix(OfficeXmlNode scope, string prefix) {
             if (prefix == "xml") return "http://www.w3.org/XML/1998/namespace";
