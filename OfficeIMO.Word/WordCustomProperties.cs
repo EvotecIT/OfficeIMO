@@ -1,207 +1,190 @@
-using DocumentFormat.OpenXml.CustomProperties;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.VariantTypes;
 using System.Globalization;
+using System.Text;
+using System.Xml;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Word {
-    /// <summary>
-    /// Provides access to custom document properties stored within a Word document.
-    /// </summary>
+    /// <summary>Loads or writes the custom properties stored in a Word document.</summary>
     public class WordCustomProperties {
-        private WordprocessingDocument _wordprocessingDocument;
-        private WordDocument _document;
-        private Properties? _customProperties;
+        private const int Properties = OfficeXmlNamespaces.CustomProperties;
+        private const int Variant = OfficeXmlNamespaces.DocPropsVTypes;
+        private const string FormatId = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}";
+        private static readonly OfficeXmlChildOrder PropertyOrder = new(new[] { Properties }, new[] { "property" });
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="WordCustomProperties"/> class.
-        /// </summary>
+        /// <summary>Initializes a new instance bound to the specified document.</summary>
         /// <param name="document">The parent document.</param>
-        /// <param name="create">When set to <c>true</c>, the custom properties part will be created if missing.</param>
+        /// <param name="create">Whether to write the current custom properties.</param>
         public WordCustomProperties(WordDocument document, bool? create = null) {
-            _document = document;
-            _wordprocessingDocument = document._wordprocessingDocument;
-
-            if (create == true) {
-                CreateCustomProperty(document);
-            } else {
-                LoadCustomProperties(document);
-            }
+            ArgumentNullException.ThrowIfNull(document);
+            if (create == true) Write(document);
+            else _ = document.CustomProperties;
         }
 
-        private void LoadCustomProperties(WordDocument document) {
-            //CreateCustomProperties(document);
-
-            var customProps = _wordprocessingDocument.CustomFilePropertiesPart;
-            if (customProps != null) {
-                _customProperties = customProps.Properties;
-                if (_customProperties?.CustomFilePropertiesPart?.Properties != null) {
-                    foreach (CustomDocumentProperty property in _customProperties.CustomFilePropertiesPart.Properties.OfType<CustomDocumentProperty>()) {
-                        WordCustomProperty wordCustomProperty = new WordCustomProperty(property);
-                        _document.CustomProperties.Add(property.Name!, wordCustomProperty);
-                    }
-                }
+        internal static Dictionary<string, WordCustomProperty> Read(OfficeXmlNode root) {
+            var result = new Dictionary<string, WordCustomProperty>();
+            foreach (OfficeXmlNode property in root.Children(Properties, "property")) {
+                result.Add(property.Attribute("name")!, ReadValue(property));
             }
+            return result;
         }
 
-        private void CreateCustomProperties(WordDocument document) {
-            var customProps = _wordprocessingDocument.CustomFilePropertiesPart;
-            if (customProps == null) {
-                if (document.FileOpenAccess != FileAccess.Read) {
-                    customProps = _wordprocessingDocument.AddCustomFilePropertiesPart();
-                    customProps.Properties = new DocumentFormat.OpenXml.CustomProperties.Properties();
-                    _customProperties = customProps.Properties;
+        internal static void Write(WordDocument document) {
+            Dictionary<string, WordCustomProperty> properties = document.CustomProperties;
+            if (properties.Count == 0) return;
+
+            // Convert all values before editing the package.
+            var pending = new Dictionary<string, (string Token, string Text)>(properties.Count, StringComparer.Ordinal);
+            foreach (KeyValuePair<string, WordCustomProperty> property in properties) {
+                pending.Add(property.Key, WriteValue(property.Value));
+            }
+            OfficeXmlNode root = document.GetCustomPropertiesRoot(create: true);
+            if (root.IsNone) return;
+
+            bool changed = false;
+            var existing = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
+            var names = new List<string>();
+            foreach (OfficeXmlNode property in root.Children(Properties, "property")) {
+                string? name = property.Attribute("name");
+                if (name != null && pending.ContainsKey(name) && !existing.ContainsKey(name)) {
+                    existing.Add(name, property);
+                    names.Add(name);
                 } else {
-                    throw new ArgumentException("Document is read only!");
+                    // Properties outside the caller's current dictionary keep their original place.
+                    names.Add(string.Empty);
                 }
-            } else {
-                _customProperties = customProps.Properties;
             }
+
+            bool reorder = names.Count < pending.Count || !names.Skip(names.Count - pending.Count).SequenceEqual(pending.Keys);
+            if (reorder) {
+                foreach (OfficeXmlNode property in existing.Values) property.Remove();
+            }
+            foreach (KeyValuePair<string, (string Token, string Text)> property in pending) {
+                if (!existing.TryGetValue(property.Key, out OfficeXmlNode element)) {
+                    element = root.AddOrdered(Properties, "property", PropertyOrder);
+                    element.SetAttribute("fmtid", FormatId);
+                    element.SetAttribute("name", property.Key);
+                    changed = true;
+                } else {
+                    if (reorder) {
+                        element = root.InsertOrdered(element, PropertyOrder);
+                        changed = true;
+                    }
+                    changed |= SetAttribute(element, "fmtid", FormatId);
+                }
+
+                (string token, string text) = property.Value;
+                OfficeXmlNode first = element.FirstChild;
+                while (first.Exists && !IsVariantValue(first)) first = first.NextSibling;
+                bool sameValue = first.Is(Variant, token) && !HasAdditionalValues(first)
+                    && (token == "vector" ? Encoding.UTF8.GetString(first.OuterXml()) == text : first.InnerText == text);
+                if (!sameValue) {
+                    OfficeXmlNode value = CreateValue(element, token, text);
+                    element.InsertBefore(value, first.Exists ? first : element.FirstChild);
+                    for (OfficeXmlNode child = first; child.Exists;) {
+                        OfficeXmlNode next = child.NextSibling;
+                        if (IsVariantValue(child)) child.Remove();
+                        child = next;
+                    }
+                    changed = true;
+                }
+            }
+            int id = 2;
+            foreach (OfficeXmlNode element in root.Children(Properties, "property")) {
+                changed |= SetAttribute(element, "pid", (id++).ToString(CultureInfo.InvariantCulture));
+            }
+            if (changed) document._ownedModel?.MarkChanged();
         }
 
-        /// <summary>
-        /// Adds a custom property to the document.
-        /// </summary>
-        /// <param name="name">Name of the property.</param>
-        /// <param name="value">Value to assign.</param>
-        /// <param name="propertyType">Type of the value.</param>
-        /// <returns>The created <see cref="CustomDocumentProperty"/>.</returns>
-        internal CustomDocumentProperty Add(string name, object value, WordCustomPropertyType propertyType) {
-            var newProp = new CustomDocumentProperty();
-            bool propSet = false;
+        private static OfficeXmlNode CreateValue(OfficeXmlNode property, string token, string text) {
+            if (token == "vector") {
+                byte[] markup = Encoding.UTF8.GetBytes(text);
+                OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
+                return new OfficeXmlNode(tree, tree.Root);
+            }
 
-            // Calculate the correct type.
-            switch (propertyType) {
-                case WordCustomPropertyType.DateTime:
-                    // Be sure you were passed a real date, 
-                    // and if so, format in the correct way. 
-                    // The date/time value passed in should 
-                    // represent a UTC date/time.
-                    if ((value) is DateTime) {
-                        newProp.VTFileTime = new VTFileTime(string.Format("{0:s}Z", Convert.ToDateTime(value)));
-                        propSet = true;
-                    }
+            OfficeXmlNode value = property.CreateElement(Variant, token);
+            value.SetInnerText(text);
+            return value;
+        }
 
-                    break;
+        private static bool HasAdditionalValues(OfficeXmlNode value) {
+            for (OfficeXmlNode sibling = value.NextSibling; sibling.Exists; sibling = sibling.NextSibling) {
+                if (IsVariantValue(sibling)) return true;
+            }
+            return false;
+        }
 
-                case WordCustomPropertyType.NumberInteger:
-                    if (value is int i) {
-                        newProp.VTInt32 = new VTInt32(i.ToString(CultureInfo.InvariantCulture));
-                        propSet = true;
-                    } else if (value is long l) {
-                        newProp.VTInt64 = new VTInt64(l.ToString(CultureInfo.InvariantCulture));
-                        propSet = true;
-                    }
+        private static bool IsVariantValue(OfficeXmlNode node) => node.NamespaceId == Variant && !node.IsExtensionMarkup();
 
-                    break;
+        private static bool SetAttribute(OfficeXmlNode node, string name, string value) {
+            if (node.Attribute(name) == value) return false;
+            node.SetAttribute(name, value);
+            return true;
+        }
 
-                case WordCustomPropertyType.NumberDouble:
-                    if (value is double d) {
-                        newProp.VTFloat = new VTFloat(OfficeIMO.Core.Internal.OfficeRoundTripText.Format(d, CultureInfo.InvariantCulture));
-                        propSet = true;
-                    }
+        private static WordCustomProperty ReadValue(OfficeXmlNode node) {
+            // Prefer these values in the same order for a property with more than one variant child.
+            if (node.ChildText(Variant, "i4") is string i4) return new WordCustomProperty(int.Parse(i4, CultureInfo.CurrentCulture));
+            if (node.ChildText(Variant, "filetime") is string fileTime) return new WordCustomProperty(DateTime.Parse(fileTime, CultureInfo.CurrentCulture).ToUniversalTime());
+            if (node.ChildText(Variant, "r4") is string r4) return new WordCustomProperty(ReadDouble(r4));
+            if (node.ChildText(Variant, "lpwstr") is string text) return new WordCustomProperty(text);
+            if (node.ChildText(Variant, "bool") is string boolean) return new WordCustomProperty(bool.Parse(boolean));
+            if (node.ChildText(Variant, "r8") is string r8) return new WordCustomProperty(ReadDouble(r8));
+            if (node.ChildText(Variant, "i8") is string i8) return new WordCustomProperty(long.Parse(i8, CultureInfo.CurrentCulture));
+            if ((node.ChildText(Variant, "blob") ?? node.ChildText(Variant, "oblob")) is string blob) {
+                return new WordCustomProperty(Convert.FromBase64String(blob));
+            }
+            if (node.Child(Variant, "vector") is { Exists: true } vector) {
+                return WordCustomProperty.FromVector(Encoding.UTF8.GetString(vector.OuterXml()));
+            }
+            if (node.Child(Variant, "empty").Exists) return new WordCustomProperty(string.Empty);
+            if (node.ChildText(Variant, "date") is string date) return new WordCustomProperty(DateTime.Parse(date, CultureInfo.CurrentCulture).ToUniversalTime());
+            return new WordCustomProperty();
+        }
 
-                    break;
+        private static double ReadDouble(string text) =>
+            OfficeRoundTripText.ParseDouble(text, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
 
+        private static (string Token, string Text) WriteValue(WordCustomProperty property) {
+            if (property.PropertyType == WordCustomPropertyType.Text && property.VectorMarkup is { } markup
+                && Equals(property.Value, markup)) return ("vector", markup);
+
+            object value = property.Value;
+            switch (property.PropertyType) {
                 case WordCustomPropertyType.Text:
-                    newProp.VTLPWSTR = new VTLPWSTR(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
-                    propSet = true;
-
-                    break;
-
-                case WordCustomPropertyType.YesNo:
-                    if (value is bool) {
-                        // Must be lowercase.
-                        newProp.VTBool = new VTBool(Convert.ToBoolean(value).ToString().ToLower());
-                        propSet = true;
-                    }
-
-                    break;
-
+                    return ("lpwstr", Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
                 case WordCustomPropertyType.Binary:
-                    newProp.VTBlob = new VTBlob(Convert.ToBase64String(GetBinaryValue(value)));
-                    propSet = true;
-
-                    break;
-
+                    byte[] bytes = value is byte[] binary
+                        ? binary
+                        : Convert.FromBase64String(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
+                    return ("blob", Convert.ToBase64String(bytes));
+                case WordCustomPropertyType.YesNo when value is bool boolean:
+                    return ("bool", XmlConvert.ToString(boolean));
+                case WordCustomPropertyType.DateTime when value is DateTime date:
+                    return ("filetime", date.ToString("s", CultureInfo.InvariantCulture) + "Z");
+                case WordCustomPropertyType.NumberInteger when value is int integer:
+                    return ("i4", integer.ToString(CultureInfo.InvariantCulture));
+                case WordCustomPropertyType.NumberInteger when value is long integer:
+                    return ("i8", integer.ToString(CultureInfo.InvariantCulture));
+                case WordCustomPropertyType.NumberDouble when value is double number:
+                    return ("r4", OfficeRoundTripText.Format(number, CultureInfo.InvariantCulture));
+                case WordCustomPropertyType.YesNo:
+                case WordCustomPropertyType.DateTime:
+                case WordCustomPropertyType.NumberInteger:
+                case WordCustomPropertyType.NumberDouble:
+                    throw new InvalidDataException("propertyValue of uknown ");
                 default:
-                    if (value is bool) {
-                        // Must be lowercase.
-                        newProp.VTBool = new VTBool(Convert.ToBoolean(value).ToString().ToLower());
-                        propSet = true;
-                    } else if (value is string s) {
-                        newProp.VTLPWSTR = new VTLPWSTR(s);
-                        propSet = true;
-                    } else if (value is double d2) {
-                        newProp.VTFloat = new VTFloat(OfficeIMO.Core.Internal.OfficeRoundTripText.Format(d2, CultureInfo.InvariantCulture));
-                        propSet = true;
-                    } else if (value is int i2) {
-                        newProp.VTInt32 = new VTInt32(i2.ToString(CultureInfo.InvariantCulture));
-                        propSet = true;
-                    } else if (value is long l2) {
-                        newProp.VTInt64 = new VTInt64(l2.ToString(CultureInfo.InvariantCulture));
-                        propSet = true;
-                    } else if (value is byte[] bytes) {
-                        newProp.VTBlob = new VTBlob(Convert.ToBase64String(bytes));
-                        propSet = true;
-                    } else if (value is DateTime dt) {
-                        newProp.VTFileTime = new VTFileTime(string.Format(CultureInfo.InvariantCulture, "{0:s}Z", dt));
-                        propSet = true;
-                    }
-
-                    break;
-            }
-
-            if (!propSet) {
-                // If the code was not able to convert the 
-                // property to a valid value, throw an exception.
-                throw new InvalidDataException("propertyValue of uknown ");
-            }
-
-            // Now that you have handled the parameters, start
-            // working on the document.
-            newProp.FormatId = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}";
-            newProp.Name = name;
-            return newProp;
-        }
-
-        private static byte[] GetBinaryValue(object value) {
-            return value is byte[] bytes
-                ? bytes
-                : Convert.FromBase64String(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
-        }
-
-        private void Add(string name, CustomDocumentProperty newProp) {
-            if (_customProperties != null) {
-                // This will trigger an exception if the property's Name
-                // property is null, but if that happens, the property is damaged,
-                // and probably should raise an exception.
-                var prop = _customProperties.Where(p => ((CustomDocumentProperty)p).Name?.Value == name).FirstOrDefault();
-
-                // Does the property exist? If so, get the return value,
-                // and then delete the property.
-                if (prop != null) {
-                    prop.Remove();
-                }
-
-                // Append the new property, and
-                // fix up all the property ID values.
-                // The PropertyId value must start at 2.
-                _customProperties.AppendChild(newProp);
-                int pid = 2;
-                foreach (CustomDocumentProperty item in _customProperties) {
-                    item.PropertyId = pid++;
-                }
-                _customProperties.Save();
-            }
-        }
-
-        private void CreateCustomProperty(WordDocument document) {
-            if (document.CustomProperties.Count > 0) {
-                CreateCustomProperties(document);
-                foreach (var property in document.CustomProperties.Keys) {
-                    var prop = Add(property, document.CustomProperties[property].Value, document.CustomProperties[property].PropertyType);
-                    Add(property, prop);
-                }
+                    return value switch {
+                        bool boolean => ("bool", XmlConvert.ToString(boolean)),
+                        string text => ("lpwstr", text),
+                        DateTime date => ("filetime", date.ToString("s", CultureInfo.InvariantCulture) + "Z"),
+                        int integer => ("i4", integer.ToString(CultureInfo.InvariantCulture)),
+                        long integer => ("i8", integer.ToString(CultureInfo.InvariantCulture)),
+                        double number => ("r4", OfficeRoundTripText.Format(number, CultureInfo.InvariantCulture)),
+                        byte[] inferredBytes => ("blob", Convert.ToBase64String(inferredBytes)),
+                        _ => throw new InvalidDataException("propertyValue of uknown ")
+                    };
             }
         }
     }

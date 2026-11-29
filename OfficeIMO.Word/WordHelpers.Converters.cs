@@ -1,46 +1,54 @@
 using OfficeIMO.Core.Internal;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
-    /// <summary>
-    /// Provides helper methods for Word document manipulation.
-    /// </summary>
     internal static partial class WordHelpers {
-        /// <summary>
-        /// Converts a DOTX template to a DOCX document.
-        ///
-        /// Based on: https://github.com/onizet/html2openxml/wiki/Convert-.dotx-to-.docx
-        /// </summary>
-        /// <param name="templatePath">The path to the DOTX template file.</param>
-        /// <param name="outputPath">The path where the converted DOCX file will be saved.</param>
+        /// <summary>Converts a DOTX template to a DOCX document, removing its attached-template link.</summary>
+        /// <param name="templatePath">The template file.</param>
+        /// <param name="outputPath">The destination document.</param>
         public static void ConvertDotxToDocx(string templatePath, string outputPath) {
-            string fullTemplatePath = Path.GetFullPath(templatePath);
-            byte[] templateBytes = File.ReadAllBytes(fullTemplatePath);
-            using (var documentStream = new MemoryStream()) {
-                documentStream.Write(templateBytes, 0, templateBytes.Length);
-                documentStream.Position = 0;
-
-                using (WordprocessingDocument template = WordprocessingDocument.Open(documentStream, true)) {
-                    template.ChangeDocumentType(DocumentFormat.OpenXml.WordprocessingDocumentType.Document);
-
-                    MainDocumentPart mainPart = template.MainDocumentPart ?? throw new InvalidOperationException("MainDocumentPart is missing in template.");
-                    DocumentSettingsPart? settingsPart = mainPart.DocumentSettingsPart;
-                    if (settingsPart != null) {
-                        const string attachedTemplateRelationship =
-                            "http://schemas.openxmlformats.org/officeDocument/2006/relationships/attachedTemplate";
-                        foreach (ExternalRelationship relationship in settingsPart.ExternalRelationships
-                            .Where(relationship => relationship.RelationshipType == attachedTemplateRelationship)
-                            .ToList()) {
-                            settingsPart.DeleteExternalRelationship(relationship.Id);
-                        }
-                        settingsPart.Settings?.RemoveAllChildren<DocumentFormat.OpenXml.Wordprocessing.AttachedTemplate>();
-                        settingsPart.Settings?.Save();
-                    }
-                    mainPart.Document?.Save();
+            const string attachedTemplate = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "attachedTemplate";
+            byte[] template = File.ReadAllBytes(Path.GetFullPath(templatePath));
+            using var source = new MemoryStream(template, writable: false);
+            string main;
+            string? settings;
+            using (OfficeOpcPackage read = OfficeOpcPackage.Open(source, leaveOpen: true)) {
+                main = read.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)
+                    ?? throw new InvalidOperationException("MainDocumentPart is missing in template.");
+                if (!read.PartExists(main) || WordFormatCatalog.GetOpenXmlDescriptor(read.GetContentType(main)) == null) {
+                    throw new InvalidDataException("The template package does not contain a Word main document part.");
                 }
-
-                OfficeFileCommit.WriteAllBytes(outputPath, documentStream.ToArray());
+                settings = read.GetRelatedPartName(main, WordPackageView.SettingsRelationshipType);
             }
+
+            source.Position = 0;
+            using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source);
+            package.SetOverride(main, WordPackageModel.DocumentMainContentType);
+            if (settings != null && package.PartExists(settings)) {
+                OfficeXmlTree settingsTree = package.GetXml(settings);
+                var root = new OfficeXmlNode(settingsTree, settingsTree.Root);
+                root.RemoveChildren(WordXml.W, "attachedTemplate");
+
+                if (package.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(settings))) {
+                    OfficeXmlTree relationships = package.GetRelationships(settings);
+                    var relationshipRoot = new OfficeXmlNode(relationships, relationships.Root);
+                    for (OfficeXmlNode child = relationshipRoot.FirstChild; child.Exists;) {
+                        OfficeXmlNode next = child.NextSibling;
+                        if (child.Is(OfficeXmlNamespaces.PackageRelationships, "Relationship")
+                            && child.Attribute("TargetMode") == "External"
+                            && child.Attribute("Type") is { } type
+                            && OfficeXmlNamespaces.NormalizeRelationshipType(type) == attachedTemplate) {
+                            child.Remove();
+                        }
+                        child = next;
+                    }
+                }
+            }
+
+            using var output = new MemoryStream();
+            package.Save(output);
+            OfficeFileCommit.WriteAllBytes(outputPath, output.ToArray());
         }
     }
 }

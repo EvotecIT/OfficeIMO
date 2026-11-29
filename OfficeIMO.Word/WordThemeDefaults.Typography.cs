@@ -1,57 +1,90 @@
+using System.Globalization;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
 internal static partial class WordThemeDefaults {
-    internal static RunFonts BodyFonts() => new() {
-        AsciiTheme = ThemeFontValues.MinorAscii, HighAnsiTheme = ThemeFontValues.MinorHighAnsi,
-        EastAsiaTheme = ThemeFontValues.MinorEastAsia, ComplexScriptTheme = ThemeFontValues.MinorBidi
-    };
+    private static readonly OfficeXmlChildOrder StylePropertyOrder = WordXml.ChildOrder(W,
+        "name", "aliases", "basedOn", "next", "link", "autoRedefine", "hidden", "uiPriority", "semiHidden", "unhideWhenUsed",
+        "qFormat", "locked", "personal", "personalCompose", "personalReply", "rsid",
+        "pPr", "rPr", "tblPr", "trPr", "tcPr", "tblStylePr");
 
-    internal static Style CreateBody(OfficeTheme theme) => new(
-        new StyleParagraphProperties(new SpacingBetweenLines {
-            Before = Twips(theme.Spacing.ParagraphBefore.ToPoints()), After = Twips(theme.Spacing.ParagraphAfter.ToPoints()),
-            Line = Math.Round(theme.TextStyle.LineSpacing * 240D, MidpointRounding.AwayFromZero).ToString(System.Globalization.CultureInfo.InvariantCulture),
-            LineRule = LineSpacingRuleValues.Auto
-        }),
-        new StyleRunProperties(BodyFonts(), new Color { Val = PageText(theme).ToRgbHex() },
-            new FontSize { Val = HalfPoints(theme.TypeScale.Body) },
-            new FontSizeComplexScript { Val = HalfPoints(theme.TypeScale.Body) }));
-
-    /// <summary>Creates table body/header text defaults for both new content and explicit document restyling.</summary>
-    internal static Style CreateTableTextStyle(OfficeTheme theme, bool header) {
-        Style appearance = CreateTableStyle(theme);
-        appearance.StyleRunProperties!.RunFonts = BodyFonts();
-        if (header) {
-            RunPropertiesBaseStyle properties = appearance.Elements<TableStyleProperties>()
-                .Single(part => part.Type?.Value == TableStyleOverrideValues.FirstRow).RunPropertiesBaseStyle!;
-            foreach (OpenXmlElement property in properties.ChildElements) SetVisualChild(appearance.StyleRunProperties, property);
-        }
-        return appearance;
+    internal static OfficeXmlNode AddBodyFonts(OfficeXmlNode run) {
+        OfficeXmlNode fonts = AddThemeFonts(run, major: false);
+        fonts.SetAttribute(W, "asciiTheme", "minorAscii");
+        return fonts;
     }
 
-    /// <summary>Updates existing role definitions without changing style identity, inheritance, or default flags.</summary>
-    internal static void ApplyCreationTypography(Styles styles, OfficeTheme theme) {
-        foreach (Style existing in styles.Elements<Style>()) {
-            // Built-in styles are recognized by name, so a localized template's Titre1 is themed as heading 1.
-            string? id = existing.Type?.Value == StyleValues.Paragraph ? WordBuiltInStyleNames.GetBuiltInId(existing) ?? existing.StyleId?.Value : existing.StyleId?.Value;
-            Style? appearance = null;
-            if (id == "Normal" || existing.Type?.Value == StyleValues.Paragraph && existing.Default?.Value == true)
-                appearance = CreateBody(theme);
-            else if (id == "Title") appearance = CreateTitle(theme);
-            else if (id == "Subtitle") appearance = CreateSubtitle(theme);
-            else if (TryHeadingLevel(id, out int level)) appearance = CreateHeading(level, theme);
-            else if (id != null && id.EndsWith("Char", StringComparison.Ordinal) && TryHeadingLevel(id.Substring(0, id.Length - 4), out level))
-                appearance = CreateHeadingCharacter(level, theme);
-            if (appearance == null) continue;
+    internal static OfficeXmlNode CreateBody(OfficeXmlNode context, OfficeTheme theme) {
+        OfficeXmlNode style = context.CreateElement(W, "style");
+        AddSpacing(Add(style, "pPr"), Twips(theme.Spacing.ParagraphBefore.ToPoints()), Twips(theme.Spacing.ParagraphAfter.ToPoints()),
+            Math.Round(theme.TextStyle.LineSpacing * 240D, MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture));
+        OfficeXmlNode run = Add(style, "rPr");
+        AddBodyFonts(run);
+        Add(run, "color", PageText(theme).ToRgbHex());
+        AddSize(run, HalfPoints(theme.TypeScale.Body));
+        return style;
+    }
 
-            StyleRunProperties run = existing.StyleRunProperties ??= new StyleRunProperties();
-            foreach (OpenXmlElement child in appearance.StyleRunProperties!.ChildElements) SetVisualChild(run, child);
-            if (appearance.StyleParagraphProperties?.SpacingBetweenLines is { } spacing) {
-                StyleParagraphProperties paragraph = existing.StyleParagraphProperties ??= new StyleParagraphProperties();
-                SetVisualChild(paragraph, spacing);
+    /// <summary>Creates the table text defaults consumed by the Markdown importer's existing Word style API.</summary>
+    internal static Style CreateTableTextStyle(OfficeTheme theme, bool header) =>
+        (Style)CreateTableTextStyle(OfficeXmlNode.FromSdk(new Styles()), theme, header).SdkElement!;
+
+    /// <summary>Projects a table text default onto an authored run in the Markdown importer.</summary>
+    internal static void SetVisualChild(OpenXmlCompositeElement target, OpenXmlElement value) =>
+        SetVisualChild(OfficeXmlNode.FromSdk(target), OfficeXmlNode.FromSdk(value), WRPrView.Order);
+
+    /// <summary>Creates table body or header typography for existing content.</summary>
+    internal static OfficeXmlNode CreateTableTextStyle(OfficeXmlNode context, OfficeTheme theme, bool header) {
+        OfficeXmlNode table = CreateTableStyle(context, theme);
+        OfficeXmlNode run = table.WChild("rPr");
+        run.WChild("rFonts").Remove();
+        OfficeXmlNode replacement = context.CreateElement(W, "rFonts");
+        OfficeXmlNode fonts = run.InsertBefore(replacement, run.FirstChild);
+        fonts.SetAttribute(W, "asciiTheme", "minorAscii");
+        fonts.SetAttribute(W, "hAnsiTheme", "minorHAnsi");
+        fonts.SetAttribute(W, "eastAsiaTheme", "minorEastAsia");
+        fonts.SetAttribute(W, "cstheme", "minorBidi");
+        if (header) {
+            foreach (OfficeXmlNode region in table.Children(W, "tblStylePr")) {
+                if (region.WAttr("type") != "firstRow") continue;
+                foreach (OfficeXmlNode visual in region.WChild("rPr").Children()) SetVisualChild(run, visual, WRPrView.Order);
+                break;
             }
+        }
+        return table;
+    }
+
+    /// <summary>Updates role definitions while preserving identity, inheritance and default flags.</summary>
+    internal static void ApplyCreationTypography(OfficeXmlNode styles, OfficeTheme theme) {
+        foreach (OfficeXmlNode existing in styles.Children(W, "style")) {
+            string? type = existing.WAttr("type");
+            string? id = existing.WAttr("styleId");
+            if (type == "paragraph") {
+                id = WordBuiltInStyleNames.Classify(id, existing.WChild("name").WVal(), type) ?? id;
+            }
+
+            OfficeXmlNode appearance = default;
+            if (id == "Normal" || type == "paragraph" && WordXml.ParseOnOff(existing.WAttr("default")) == true) {
+                appearance = CreateBody(styles, theme);
+            } else if (id == "Title") {
+                appearance = CreateTitle(styles, theme);
+            } else if (id == "Subtitle") {
+                appearance = CreateSubtitle(styles, theme);
+            } else if (TryHeadingLevel(id, out int level)) {
+                appearance = CreateHeading(styles, level, theme);
+            } else if (id != null && id.EndsWith("Char", StringComparison.Ordinal) && TryHeadingLevel(id.Substring(0, id.Length - 4), out level)) {
+                appearance = CreateHeadingCharacter(styles, level, theme);
+            }
+            if (appearance.IsNone) continue;
+
+            OfficeXmlNode run = existing.GetOrAddChild(W, "rPr", StylePropertyOrder);
+            foreach (OfficeXmlNode child in appearance.WChild("rPr").Children()) SetVisualChild(run, child, WRPrView.Order);
+            OfficeXmlNode spacing = appearance.WChild("pPr").WChild("spacing");
+            if (spacing.Exists) SetVisualChild(existing.GetOrAddChild(W, "pPr", StylePropertyOrder), spacing, WPPrView.Order);
         }
     }
 
@@ -62,9 +95,8 @@ internal static partial class WordThemeDefaults {
         return true;
     }
 
-    internal static void SetVisualChild(OpenXmlCompositeElement target, OpenXmlElement value) {
-        foreach (OpenXmlElement existing in target.ChildElements.Where(child => child.LocalName == value.LocalName && child.NamespaceUri == value.NamespaceUri).ToArray())
-            existing.Remove();
-        target.AddChild(value.CloneNode(true), true);
+    internal static void SetVisualChild(OfficeXmlNode target, OfficeXmlNode value, OfficeXmlChildOrder order) {
+        target.RemoveChildren(value.NamespaceId, value.LocalName);
+        target.InsertOrdered(value.Clone(), order);
     }
 }

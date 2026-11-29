@@ -1,5 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
@@ -34,76 +35,77 @@ namespace OfficeIMO.Excel {
             int column,
             OfficeIMO.Drawing.OfficeTextCase textCase,
             CultureInfo? culture) {
-            Cell? cell = TryGetExistingCell(row, column);
-            OpenXmlCompositeElement? source = ResolveRichTextOwner(cell);
-            Text[] sourceTextNodes = source == null ? Array.Empty<Text>() : EnumerateRichTextNodes(source).ToArray();
-            if (cell == null || source == null || sourceTextNodes.Length == 0 || !source.Elements<Run>().Any()) {
-                return false;
-            }
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode cell = OfficeXmlNode.FromSdk(TryGetExistingCell(row, column));
+            OfficeXmlNode source = ResolveRichTextOwner(cell);
+            if (source.IsNone || !source.Child(spreadsheet, "r").Exists) return false;
+            OfficeXmlNode[] sourceTextNodes = EnumerateRichTextNodes(source).ToArray();
+            if (sourceTextNodes.Length == 0) return false;
 
-            string[] original = sourceTextNodes.Select(text => Utilities.ExcelSanitizer.DecodeXString(text.Text ?? string.Empty)).ToArray();
+            string[] original = sourceTextNodes.Select(text => Utilities.ExcelSanitizer.DecodeXString(text.InnerText)).ToArray();
             IReadOnlyList<string> transformed = OfficeIMO.Drawing.OfficeTextCaseTransformer.ApplySegments(original, textCase, culture);
-            if (original.SequenceEqual(transformed, StringComparer.Ordinal)) {
-                return true;
-            }
+            if (original.SequenceEqual(transformed, StringComparer.Ordinal)) return true;
 
-            InlineString inline;
-            if (source is InlineString existingInline) {
-                inline = TryGetTableHeader(row, column, out _, out _)
-                    ? (InlineString)existingInline.CloneNode(true)
-                    : existingInline;
+            OfficeXmlNode inline;
+            if (source.Is(spreadsheet, "is")) {
+                inline = TryGetTableHeader(row, column, out _, out _) ? source.Clone() : source;
             } else {
-                inline = new InlineString();
-                foreach (OpenXmlElement child in source.ChildElements) {
-                    inline.Append(child.CloneNode(true));
-                }
+                inline = cell.CreateElement(spreadsheet, "is");
+                foreach (OfficeXmlNode child in source.Children()) inline.Append(child.Clone());
             }
 
-            Text[] targetTextNodes = EnumerateRichTextNodes(inline).ToArray();
+            OfficeXmlNode[] targetTextNodes = EnumerateRichTextNodes(inline).ToArray();
             if (targetTextNodes.Length != transformed.Count) {
                 throw new InvalidOperationException("The Excel rich-text text-node collection changed while its text case was being transformed.");
             }
 
             for (int index = 0; index < targetTextNodes.Length; index++) {
-                targetTextNodes[index].Text = Utilities.ExcelSanitizer.EncodeXString(transformed[index]);
+                targetTextNodes[index].SetInnerText(Utilities.ExcelSanitizer.EncodeXString(transformed[index]));
             }
 
             PrepareTableHeaderRichText(row, column, inline);
-            cell.CellFormula = null;
-            cell.CellValue = null;
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString;
-            cell.InlineString = inline;
+            cell.Child(spreadsheet, "f").Remove();
+            cell.Child(spreadsheet, "v").Remove();
+            cell.SetAttribute("t", "inlineStr");
+            OfficeXmlNode previous = cell.Child(spreadsheet, "is");
+            if (previous != inline) {
+                OfficeXmlNode extension = cell.Child(spreadsheet, "extLst");
+                cell.InsertBefore(inline, previous.Exists ? previous : extension);
+                previous.Remove();
+            }
             _excelDocument.MarkFormulaInputMutation();
             ClearHeaderCache();
             return true;
         }
 
-        private static IEnumerable<Text> EnumerateRichTextNodes(OpenXmlCompositeElement owner) {
-            foreach (OpenXmlElement child in owner.ChildElements) {
-                if (child is Text text) {
-                    yield return text;
-                } else if (child is Run run && run.Text != null) {
-                    yield return run.Text;
+        private static IEnumerable<OfficeXmlNode> EnumerateRichTextNodes(OfficeXmlNode owner) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode child in owner.Children()) {
+                if (child.Is(spreadsheet, "t")) {
+                    yield return child;
+                } else if (child.Is(spreadsheet, "r")) {
+                    OfficeXmlNode text = child.Child(spreadsheet, "t");
+                    if (text.Exists) yield return text;
                 }
             }
         }
 
-        private OpenXmlCompositeElement? ResolveRichTextOwner(Cell? cell) {
-            if (cell?.InlineString != null) {
-                return cell.InlineString;
-            }
+        private OfficeXmlNode ResolveRichTextOwner(OfficeXmlNode cell) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode inline = cell.Child(spreadsheet, "is");
+            if (inline.Exists) return inline;
+            if (cell.Attribute("t") != "s" ||
+                !int.TryParse(cell.Child(spreadsheet, "v").InnerText, NumberStyles.None, CultureInfo.InvariantCulture, out int index) ||
+                index < 0) return default;
 
-            if (cell?.DataType?.Value != DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString
-                || !int.TryParse(cell.CellValue?.InnerText, NumberStyles.None, CultureInfo.InvariantCulture, out int sharedStringIndex)
-                || sharedStringIndex < 0) {
-                return null;
+            foreach ((_, ExcelPartRef part) in ExcelPartRef.Workbook(_excelDocument).Parts) {
+                if (part.RelationshipType != OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sharedStrings") continue;
+                foreach (OfficeXmlNode item in part.Root.Children(spreadsheet, "si")) {
+                    if (index-- == 0) return item;
+                }
+                break;
             }
-
-            return _spreadSheetDocument.WorkbookPart?
-                .SharedStringTablePart?
-                .SharedStringTable?
-                .Elements<SharedStringItem>()
-                .ElementAtOrDefault(sharedStringIndex);
+            return default;
         }
     }
 }

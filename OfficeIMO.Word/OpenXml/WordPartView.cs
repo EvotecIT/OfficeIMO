@@ -32,6 +32,7 @@ internal sealed partial class WordPackageView {
     internal const string StylesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "styles";
     internal const string StylesWithEffectsRelationshipType = "http://schemas.microsoft.com/office/2007/relationships/stylesWithEffects";
     internal const string SettingsRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings";
+    internal const string ThemeRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme";
     internal const string CommentsRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "comments";
     internal const string ImageRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image";
     internal const string HyperlinkRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "hyperlink";
@@ -75,8 +76,8 @@ internal sealed partial class WordPackageView {
                 _mainRead = true;
                 if (_owned != null) {
                     _main = Document?._ownedModel is { } model ? OwnedPart(model.MainPartName) : null;
-                } else {
-                    object? part = SdkMainPart(SdkDocument!);
+                } else if (SdkDocument != null) {
+                    object? part = SdkMainPart(SdkDocument);
                     _main = part == null ? null : SdkPart(part);
                 }
             }

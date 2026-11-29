@@ -1,131 +1,117 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         internal void CleanupTableArtifacts() {
-            var worksheet = WorksheetRoot;
-            var usedTableIds = CollectUsedTableIds(excludeWorksheetPart: _worksheetPart);
-            var usedTableNames = CollectUsedTableNames(excludeWorksheetPart: _worksheetPart);
+            var worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            OfficeXmlNode worksheetRoot = WorksheetGridRoot;
+            var usedIds = new HashSet<uint>();
+            var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (ExcelPartRef other in WorkbookTableParts(worksheet)) {
+                OfficeXmlNode table = other.Root;
+                uint id = ReadLayoutUInt32(table, "id") ?? 0U;
+                if (id > 0U) usedIds.Add(id);
+                AddTableNames(table, usedNames);
+            }
+
             var validRelationshipIds = new List<string>();
-
-            foreach (var tableDefinitionPart in _worksheetPart.TableDefinitionParts.ToList()) {
-                string? relationshipId = null;
-                try {
-                    relationshipId = _worksheetPart.GetIdOfPart(tableDefinitionPart);
-                } catch {
-                    // If the relationship is already broken, deleting the part is the safest repair.
-                }
-
-                var table = tableDefinitionPart.Table;
-                if (table == null || !TryNormalizeTable(table, usedTableIds, usedTableNames)) {
-                    DeleteTableDefinitionPart(tableDefinitionPart);
+            foreach (ExcelPartRef part in worksheet.PartsOfKind(ExcelPartKind.Table).ToArray()) {
+                OfficeXmlNode table = part.Root;
+                if (table.IsNone || !TryNormalizeTable(table, usedIds, usedNames)) {
+                    DeleteTableDefinitionPart(part);
                     continue;
                 }
 
-                if (!string.IsNullOrWhiteSpace(relationshipId)) {
-                    validRelationshipIds.Add(relationshipId!);
-                }
-
-                tableDefinitionPart.Table!.Save();
+                string? relationshipId = worksheet.GetIdOfPart(part);
+                if (!string.IsNullOrWhiteSpace(relationshipId)) validRelationshipIds.Add(relationshipId!);
+                part.SaveRoot();
             }
 
-            SyncWorksheetTableParts(worksheet, validRelationshipIds);
-            RefreshWorkbookTableNameCache();
+            SyncWorksheetTableParts(worksheetRoot, validRelationshipIds);
+            var cache = _excelDocument.GetOrInitTableNameCache();
+            cache.Clear();
+            foreach (ExcelPartRef tablePart in WorkbookTableParts()) AddTableNames(tablePart.Root, cache);
         }
 
-        private bool TryNormalizeTable(Table table, HashSet<uint> usedTableIds, HashSet<string> usedTableNames) {
-            string? tableRange = table.Reference?.Value;
+        private bool TryNormalizeTable(OfficeXmlNode table, HashSet<uint> usedTableIds, HashSet<string> usedTableNames) {
+            string? tableRange = table.Attribute("ref");
             if (string.IsNullOrWhiteSpace(tableRange) || !ExcelA1.TryParseRange(tableRange!, out int startRow, out int startColumn, out _, out int endColumn)) {
                 return false;
             }
 
-            table.Id = NormalizeTableId(table.Id?.Value, usedTableIds);
-
-            // Native object-model names may differ from formula-facing display names.
-            // Preserve a unique, bounded name instead of applying display-name syntax to it.
-            string? nativeName = table.Name?.Value;
+            uint id = NormalizeTableId(ReadLayoutUInt32(table, "id"), usedTableIds);
+            table.SetUInt32Attribute("id", id);
+            // The native name and the formula-facing display name can differ.
+            string? nativeName = table.Attribute("name");
             string normalizedName = !string.IsNullOrWhiteSpace(nativeName) && nativeName!.Length <= 255 && usedTableNames.Add(nativeName!)
-                ? nativeName! : NormalizeTableName(nativeName ?? table.DisplayName?.Value, table.Id!.Value, usedTableNames);
-            table.Name = normalizedName;
-            // Its own name is also a permitted display alias, rather than a collision.
+                ? nativeName! : NormalizeTableName(nativeName ?? table.Attribute("displayName"), id, usedTableNames);
+            table.SetAttribute("name", normalizedName);
             usedTableNames.Remove(normalizedName);
-            table.DisplayName = NormalizeTableName(table.DisplayName?.Value ?? normalizedName, table.Id!.Value, usedTableNames);
+            table.SetAttribute("displayName", NormalizeTableName(table.Attribute("displayName") ?? normalizedName, id, usedTableNames));
             usedTableNames.Add(normalizedName);
 
-            uint headerRowCount = table.HeaderRowCount?.Value ?? 1U;
-            if (headerRowCount > 1U) {
-                headerRowCount = 1U;
-            }
+            uint headerRowCount = Math.Min(ReadLayoutUInt32(table, "headerRowCount") ?? 1U, 1U);
             _excelDocument.InvalidateTableLayouts();
-            table.HeaderRowCount = headerRowCount;
+            table.SetUInt32Attribute("headerRowCount", headerRowCount);
 
             NormalizeTableColumns(table, startRow, startColumn, endColumn, headerRowCount > 0U);
             return true;
         }
 
-        private void NormalizeTableColumns(Table table, int startRow, int startColumn, int endColumn, bool hasHeaderRow) {
+        private void NormalizeTableColumns(OfficeXmlNode table, int startRow, int startColumn, int endColumn, bool hasHeaderRow) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             int width = endColumn - startColumn + 1;
-            var existingColumns = table.TableColumns?.Elements<TableColumn>().ToList() ?? new List<TableColumn>();
-            bool requiresRebuild = table.TableColumns == null ||
-                                   existingColumns.Count != width ||
-                                   existingColumns.Any(column => (column.Id?.Value ?? 0U) == 0U ||
-                                                                 string.IsNullOrWhiteSpace(column.Name?.Value)) ||
-                                   existingColumns.Select(column => column.Id!.Value).Distinct().Count() != existingColumns.Count;
+            OfficeXmlNode tableColumns = table.Child(spreadsheet, "tableColumns");
+            var existing = new List<OfficeXmlNode>();
+            foreach (OfficeXmlNode column in tableColumns.Children(spreadsheet, "tableColumn")) existing.Add(column);
 
+            bool requiresRebuild = tableColumns.IsNone || existing.Count != width
+                || existing.Any(column => (ReadLayoutUInt32(column, "id") ?? 0U) == 0U || string.IsNullOrWhiteSpace(column.Attribute("name")))
+                || existing.Select(column => ReadLayoutUInt32(column, "id")!.Value).Distinct().Count() != existing.Count;
             if (!requiresRebuild) {
-                table.TableColumns!.Count = (uint)width;
+                tableColumns.SetUInt32Attribute("count", (uint)width);
                 return;
             }
 
-            var rebuiltColumns = table.TableColumns != null ? (TableColumns)table.TableColumns.CloneNode(true) : new TableColumns();
-            rebuiltColumns.RemoveAllChildren<TableColumn>();
-            rebuiltColumns.Count = (uint)width;
+            OfficeXmlNode rebuiltColumns = tableColumns.Exists ? tableColumns.Clone() : table.CreateElement(spreadsheet, "tableColumns");
+            rebuiltColumns.RemoveChildren(spreadsheet, "tableColumn");
+            rebuiltColumns.SetUInt32Attribute("count", (uint)width);
+            OfficeXmlNode terminal = rebuiltColumns.LastChild;
+            if (!terminal.Is(spreadsheet, "extLst")) terminal = default;
             var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            // Column IDs are identities, not positions. Reserve valid IDs before repairing
-            // missing/duplicate columns so dependent query and slicer bindings stay intact.
-            var retainedIds = new HashSet<uint>(existingColumns.Take(width)
-                .Select(column => column.Id?.Value ?? 0U)
-                .Where(id => id != 0U)
-                .GroupBy(id => id)
-                .Where(group => group.Count() == 1)
-                .Select(group => group.Key));
+            // Column IDs are identities. Reserve valid IDs before repairing missing or duplicate columns.
+            var retainedIds = new HashSet<uint>(existing.Take(width).Select(column => ReadLayoutUInt32(column, "id") ?? 0U)
+                .Where(id => id != 0U).GroupBy(id => id).Where(group => group.Count() == 1).Select(group => group.Key));
             var usedIds = new HashSet<uint>(retainedIds);
             uint nextId = 1U;
             for (int index = 0; index < width; index++) {
-                var source = index < existingColumns.Count ? existingColumns[index] : null;
-                var rebuilt = source != null ? (TableColumn)source.CloneNode(true) : new TableColumn();
-                uint sourceId = source?.Id?.Value ?? 0U;
+                OfficeXmlNode source = index < existing.Count ? existing[index] : default;
+                OfficeXmlNode rebuilt = source.Exists ? source.Clone() : rebuiltColumns.CreateElement(spreadsheet, "tableColumn");
+                uint sourceId = ReadLayoutUInt32(source, "id") ?? 0U;
                 if (!retainedIds.Contains(sourceId)) {
                     while (!usedIds.Add(nextId)) nextId++;
-                    rebuilt.Id = nextId;
+                    rebuilt.SetUInt32Attribute("id", nextId);
                 }
-                rebuilt.Name = EnsureUniqueColumnName(ResolveTableColumnName(source, startRow, startColumn + index, hasHeaderRow, index), usedNames);
-                rebuiltColumns.Append(rebuilt);
+                rebuilt.SetAttribute("name", EnsureUniqueColumnName(
+                    ResolveTableColumnName(source, startRow, startColumn + index, hasHeaderRow, index), usedNames));
+                rebuiltColumns.InsertBefore(rebuilt, terminal);
             }
 
-            if (table.TableColumns != null) {
-                table.ReplaceChild(rebuiltColumns, table.TableColumns);
-            } else if (table.TableStyleInfo != null) {
-                table.InsertBefore(rebuiltColumns, table.TableStyleInfo);
-            } else {
-                table.Append(rebuiltColumns);
-            }
+            OfficeXmlNode before = tableColumns.Exists ? tableColumns : table.Child(spreadsheet, "tableStyleInfo");
+            if (before.IsNone) before = table.Child(spreadsheet, "extLst");
+            table.InsertBefore(rebuiltColumns, before);
+            tableColumns.Remove();
         }
 
-        private string ResolveTableColumnName(TableColumn? source, int headerRow, int columnIndex, bool hasHeaderRow, int zeroBasedIndex) {
-            string? existingName = source?.Name?.Value;
-            if (!string.IsNullOrWhiteSpace(existingName)) {
-                return existingName!;
-            }
-
+        private string ResolveTableColumnName(OfficeXmlNode source, int headerRow, int columnIndex, bool hasHeaderRow, int zeroBasedIndex) {
+            string? name = source.Attribute("name");
+            if (!string.IsNullOrWhiteSpace(name)) return name!;
             if (hasHeaderRow) {
-                string headerCellValue = GetCellText(GetCell(headerRow, columnIndex));
-                if (!string.IsNullOrWhiteSpace(headerCellValue)) {
-                    return headerCellValue;
-                }
+                string header = GetCellText(GetCell(headerRow, columnIndex));
+                if (!string.IsNullOrWhiteSpace(header)) return header;
             }
-
             return $"Column{zeroBasedIndex + 1}";
         }
 
@@ -194,111 +180,71 @@ namespace OfficeIMO.Excel {
             return candidate;
         }
 
-        private void SyncWorksheetTableParts(Worksheet worksheet, List<string> validRelationshipIds) {
-            var tableParts = worksheet.Elements<TableParts>().FirstOrDefault();
+        private static void SyncWorksheetTableParts(OfficeXmlNode worksheet, List<string> validRelationshipIds) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            const int relationships = OfficeXmlNamespaces.Relationships;
+            OfficeXmlNode tableParts = worksheet.Child(spreadsheet, "tableParts");
             if (validRelationshipIds.Count == 0) {
-                if (tableParts != null) {
-                    worksheet.RemoveChild(tableParts);
-                }
+                tableParts.Remove();
                 return;
             }
 
-            if (tableParts == null) {
-                tableParts = new TableParts();
-                worksheet.Append(tableParts);
+            if (tableParts.IsNone) {
+                tableParts = worksheet.InsertBefore(worksheet.CreateElement(spreadsheet, "tableParts"),
+                    worksheet.Child(spreadsheet, "extLst"));
             }
 
             var desiredIds = new HashSet<string>(validRelationshipIds, StringComparer.Ordinal);
-            foreach (var tablePart in tableParts.Elements<TablePart>().ToList()) {
-                string? id = tablePart.Id?.Value;
+            var existingIds = new HashSet<string>(StringComparer.Ordinal);
+            uint count = 0;
+            OfficeXmlNode tablePart = tableParts.Child(spreadsheet, "tablePart");
+            while (tablePart.Exists) {
+                OfficeXmlNode next = tablePart.NextSiblingNamed(spreadsheet, "tablePart");
+                string? id = tablePart.Attribute(relationships, "id");
                 if (string.IsNullOrWhiteSpace(id) || !desiredIds.Contains(id!)) {
                     tablePart.Remove();
+                } else {
+                    existingIds.Add(id!);
+                    count++;
                 }
+
+                tablePart = next;
             }
 
-            var existingIds = new HashSet<string>(
-                tableParts.Elements<TablePart>().Select(tablePart => tablePart.Id?.Value).Where(id => !string.IsNullOrWhiteSpace(id))!.Cast<string>(),
-                StringComparer.Ordinal);
-
+            OfficeXmlNode terminal = tableParts.LastChild;
+            if (!terminal.Is(spreadsheet, "extLst")) terminal = default;
             foreach (string relationshipId in validRelationshipIds) {
-                if (existingIds.Add(relationshipId)) {
-                    tableParts.Append(new TablePart { Id = relationshipId });
-                }
+                if (!existingIds.Add(relationshipId)) continue;
+                tablePart = tableParts.CreateElement(spreadsheet, "tablePart");
+                tablePart.SetAttribute(relationships, "id", relationshipId);
+                tableParts.InsertBefore(tablePart, terminal);
+                count++;
             }
-
-            if (!tableParts.Elements<TablePart>().Any()) {
-                worksheet.RemoveChild(tableParts);
-            } else {
-                tableParts.Count = (uint)tableParts.Elements<TablePart>().Count();
-            }
+            tableParts.SetUInt32Attribute("count", count);
         }
 
-        private void DeleteTableDefinitionPart(TableDefinitionPart tableDefinitionPart) {
-            _excelDocument.RemoveReservedTableName(tableDefinitionPart.Table?.DisplayName?.Value ?? string.Empty);
-            string? tableName = tableDefinitionPart.Table?.Name?.Value;
-            if (!string.IsNullOrWhiteSpace(tableName)) {
-                _excelDocument.RemoveReservedTableName(tableName!);
-            }
+        private void DeleteTableDefinitionPart(ExcelPartRef tablePart) {
+            OfficeXmlNode table = tablePart.Root;
+            _excelDocument.RemoveReservedTableName(table.Attribute("displayName") ?? string.Empty);
+            string? tableName = table.Attribute("name");
+            if (!string.IsNullOrWhiteSpace(tableName)) _excelDocument.RemoveReservedTableName(tableName!);
 
             _excelDocument.InvalidateTableLayouts();
-            _worksheetPart.DeletePart(tableDefinitionPart);
+            ExcelPartRef.WorksheetForMetadata(this).DeletePart(tablePart);
         }
 
-        private HashSet<uint> CollectUsedTableIds(WorksheetPart excludeWorksheetPart) {
-            var usedIds = new HashSet<uint>();
-            var workbookPart = WorkbookPartRoot;
-            foreach (var worksheetPart in workbookPart.WorksheetParts) {
-                if (worksheetPart == excludeWorksheetPart) {
-                    continue;
-                }
-
-                foreach (var tableDefinitionPart in worksheetPart.TableDefinitionParts) {
-                    uint id = tableDefinitionPart.Table?.Id?.Value ?? 0U;
-                    if (id > 0U) {
-                        usedIds.Add(id);
-                    }
-                }
+        private IEnumerable<ExcelPartRef> WorkbookTableParts(ExcelPartRef excluded = default) {
+            foreach (ExcelPartRef worksheet in ExcelPartRef.WorksheetParts(_excelDocument)) {
+                if (worksheet == excluded) continue;
+                foreach (ExcelPartRef table in worksheet.PartsOfKind(ExcelPartKind.Table)) yield return table;
             }
-
-            return usedIds;
         }
 
-        private HashSet<string> CollectUsedTableNames(WorksheetPart excludeWorksheetPart) {
-            var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var workbookPart = WorkbookPartRoot;
-            foreach (var worksheetPart in workbookPart.WorksheetParts) {
-                if (worksheetPart == excludeWorksheetPart) {
-                    continue;
-                }
-
-                foreach (var tableDefinitionPart in worksheetPart.TableDefinitionParts) {
-                    string? name = tableDefinitionPart.Table?.Name?.Value ?? tableDefinitionPart.Table?.DisplayName?.Value;
-                    if (!string.IsNullOrWhiteSpace(name)) {
-                        usedNames.Add(name!);
-                    }
-                    string? displayName = tableDefinitionPart.Table?.DisplayName?.Value;
-                    if (!string.IsNullOrWhiteSpace(displayName)) usedNames.Add(displayName!);
-                }
-            }
-
-            return usedNames;
-        }
-
-        private void RefreshWorkbookTableNameCache() {
-            var cache = _excelDocument.GetOrInitTableNameCache();
-            cache.Clear();
-
-            var workbookPart = WorkbookPartRoot;
-            foreach (var worksheetPart in workbookPart.WorksheetParts) {
-                foreach (var tableDefinitionPart in worksheetPart.TableDefinitionParts) {
-                    string? name = tableDefinitionPart.Table?.Name?.Value;
-                    if (!string.IsNullOrWhiteSpace(name)) {
-                        cache.Add(name!);
-                    }
-                    string? displayName = tableDefinitionPart.Table?.DisplayName?.Value;
-                    if (!string.IsNullOrWhiteSpace(displayName)) cache.Add(displayName!);
-                }
-            }
+        private static void AddTableNames(OfficeXmlNode table, HashSet<string> names) {
+            string? name = table.Attribute("name");
+            if (!string.IsNullOrWhiteSpace(name)) names.Add(name!);
+            string? displayName = table.Attribute("displayName");
+            if (!string.IsNullOrWhiteSpace(displayName)) names.Add(displayName!);
         }
     }
 }

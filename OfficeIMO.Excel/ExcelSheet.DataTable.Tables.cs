@@ -1,8 +1,8 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Data;
 using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -263,13 +263,14 @@ namespace OfficeIMO.Excel {
                 _excelDocument.MaterializeDeferredDataSetImport(ct);
             }
 
-            var tableDefinitionPart = FindTableDefinitionPart(tableName);
-            var table = tableDefinitionPart?.Table;
-            if (table == null) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef tableDefinitionPart = FindTablePartByRangeNameOrDisplayName(tableName, matchRange: false);
+            OfficeXmlNode table = tableDefinitionPart.Root;
+            if (table.IsNone) {
                 throw new InvalidOperationException($"Table '{tableName}' was not found on worksheet '{Name}'.");
             }
 
-            string? currentRange = table.Reference?.Value;
+            string? currentRange = table.Attribute("ref");
             if (string.IsNullOrWhiteSpace(currentRange) || !ExcelA1.TryParseRange(currentRange!, out int startRow, out int startColumn, out int endRow, out int endColumn)) {
                 throw new InvalidOperationException($"Table '{tableName}' does not have a valid range.");
             }
@@ -279,13 +280,13 @@ namespace OfficeIMO.Excel {
             }
 
             int tableColumnCount = endColumn - startColumn + 1;
-            var tableColumnNames = GetTableColumnNames(table.TableColumns, tableColumnCount);
+            var tableColumnNames = GetTableColumnNames(table, tableColumnCount);
             if (tableColumnNames.Count != tableColumnCount) {
                 throw new InvalidOperationException($"Table '{tableName}' column metadata does not match its range.");
             }
 
-            bool hasHeaderRow = (table.HeaderRowCount?.Value ?? 1U) > 0U;
-            bool useHeaderMapping = matchColumnsByHeader && ShouldMapAppendColumnsByHeader(dataTable, tableColumnNames, hasHeaderRow);
+            bool hasHeaderRow = (ReadLayoutUInt32(table, "headerRowCount") ?? 1U) > 0U;
+            bool useHeaderMapping = matchColumnsByHeader && ShouldMapAppendColumnsByHeader(tableColumnNames, hasHeaderRow);
             DataTable appendTable = BuildAppendDataTable(dataTable, tableColumnNames, useHeaderMapping);
             if (appendTable.Rows.Count == 0) {
                 return currentRange!;
@@ -304,32 +305,14 @@ namespace OfficeIMO.Excel {
             string updatedRange = ExcelA1.CellReference(startRow, startColumn) + ":" + ExcelA1.CellReference(appendEndRow, endColumn);
             WriteLock(() => {
                 _excelDocument.InvalidateTableLayouts();
-                table.Reference = updatedRange;
-                table.InsertRow = null;
-                var autoFilter = table.GetFirstChild<AutoFilter>();
-                if (autoFilter != null) {
-                    autoFilter.Reference = updatedRange;
-                }
-
-                DeferPartSave(table.OpenXmlPart!);
+                table.SetAttribute("ref", updatedRange);
+                table.SetAttribute("insertRow", null);
+                OfficeXmlNode filter = table.Child(spreadsheet, "autoFilter");
+                if (filter.Exists) filter.SetAttribute("ref", updatedRange);
+                DeferPartSave(tableDefinitionPart);
             });
 
             return updatedRange;
-        }
-
-        private TableDefinitionPart? FindTableDefinitionPart(string tableName) {
-            return _worksheetPart.TableDefinitionParts
-                .FirstOrDefault(part => {
-                    var table = part.Table;
-                    if (table == null) {
-                        return false;
-                    }
-
-                    string? name = table.Name?.Value;
-                    string? displayName = table.DisplayName?.Value;
-                    return string.Equals(name, tableName, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(displayName, tableName, StringComparison.OrdinalIgnoreCase);
-                });
         }
 
         private static DataTable BuildAppendDataTable(DataTable source, IReadOnlyList<string> tableColumnNames, bool matchColumnsByHeader) {
@@ -386,30 +369,16 @@ namespace OfficeIMO.Excel {
             return ordered;
         }
 
-        private static List<string> GetTableColumnNames(TableColumns? tableColumns, int capacity) {
-            if (tableColumns == null) {
-                return new List<string>();
+        private static List<string> GetTableColumnNames(OfficeXmlNode table, int capacity) {
+            var names = new List<string>(capacity);
+            foreach (OfficeXmlNode column in TableColumnsOf(table)) {
+                names.Add(column.Attribute("name") ?? string.Empty);
             }
-
-            var names = new List<string>(Math.Max(0, capacity));
-            foreach (TableColumn column in tableColumns.Elements<TableColumn>()) {
-                names.Add(column.Name?.Value ?? string.Empty);
-            }
-
             return names;
         }
 
-        private static bool ShouldMapAppendColumnsByHeader(DataTable source, IReadOnlyList<string> tableColumnNames, bool hasHeaderRow) {
-            if (hasHeaderRow) {
-                return true;
-            }
-
-            if (HasDefaultHeaderlessColumnNames(tableColumnNames)) {
-                return false;
-            }
-
-            return true;
-        }
+        private static bool ShouldMapAppendColumnsByHeader(IReadOnlyList<string> tableColumnNames, bool hasHeaderRow) =>
+            hasHeaderRow || !HasDefaultHeaderlessColumnNames(tableColumnNames);
 
         private static bool HasDefaultHeaderlessColumnNames(IReadOnlyList<string> tableColumnNames) {
             for (int i = 0; i < tableColumnNames.Count; i++) {
@@ -421,13 +390,9 @@ namespace OfficeIMO.Excel {
             return tableColumnNames.Count > 0;
         }
 
-        private static bool HasActiveTotalsRow(Table table) {
-            uint? totalsRowCount = table.TotalsRowCount?.Value;
-            if (totalsRowCount.HasValue) {
-                return totalsRowCount.Value > 0U;
-            }
-
-            return table.TotalsRowShown?.Value == true;
+        private static bool HasActiveTotalsRow(OfficeXmlNode table) {
+            uint? totalsRowCount = ReadLayoutUInt32(table, "totalsRowCount");
+            return totalsRowCount.HasValue ? totalsRowCount.Value > 0U : ReadLayoutBoolean(table, "totalsRowShown");
         }
 
         private void EnsureAppendTargetIsEmpty(int startRow, int endRow, int startColumn, int endColumn, string tableName) {
@@ -435,18 +400,20 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            var sheetData = WorksheetRoot.GetFirstChild<SheetData>();
-            foreach (Row rowElement in sheetData?.Elements<Row>() ?? Enumerable.Empty<Row>()) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode sheetData = worksheet.Child(spreadsheet, "sheetData");
+            foreach (OfficeXmlNode rowElement in sheetData.Children(spreadsheet, "row")) {
                 int ordinalColumnIndex = 0;
-                foreach (Cell cell in rowElement.Elements<Cell>()) {
+                foreach (OfficeXmlNode cell in rowElement.Children(spreadsheet, "c")) {
                     ordinalColumnIndex++;
-                    string? reference = cell.CellReference?.Value;
+                    string? reference = cell.Attribute("r");
                     int rowIndex;
                     int columnIndex;
                     if (!string.IsNullOrEmpty(reference)) {
                         (rowIndex, columnIndex) = ExcelA1.ParseCellRef(reference!);
                     } else {
-                        uint rawRowIndex = rowElement.RowIndex?.Value ?? 0U;
+                        uint rawRowIndex = ReadLayoutUInt32(rowElement, "r") ?? 0U;
                         rowIndex = rawRowIndex <= ExcelA1.MaxRows ? (int)rawRowIndex : 0;
                         columnIndex = ordinalColumnIndex;
                     }
@@ -463,41 +430,53 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            EnsureAppendTargetHasNoRangeMetadata(startRow, endRow, startColumn, endColumn, tableName);
+            EnsureAppendTargetHasNoRangeMetadata(worksheet, startRow, endRow, startColumn, endColumn, tableName);
         }
 
-        private void EnsureAppendTargetHasNoRangeMetadata(int startRow, int endRow, int startColumn, int endColumn, string tableName) {
-            foreach (Hyperlink hyperlink in WorksheetRoot.Descendants<Hyperlink>()) {
-                if (AppendTargetIntersectsReference(hyperlink.Reference?.Value, startRow, endRow, startColumn, endColumn)) {
-                    throw new InvalidOperationException($"Cannot append to table '{tableName}' because the target range contains a hyperlink.");
+        private void EnsureAppendTargetHasNoRangeMetadata(OfficeXmlNode worksheet, int startRow, int endRow, int startColumn, int endColumn, string tableName) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode container in worksheet.Children(spreadsheet, "hyperlinks")) {
+                foreach (OfficeXmlNode hyperlink in container.Children(spreadsheet, "hyperlink")) {
+                    if (AppendTargetIntersectsReference(hyperlink.Attribute("ref"), startRow, endRow, startColumn, endColumn)) {
+                        throw new InvalidOperationException($"Cannot append to table '{tableName}' because the target range contains a hyperlink.");
+                    }
                 }
             }
 
-            foreach (MergeCell mergeCell in WorksheetRoot.Descendants<MergeCell>()) {
-                if (AppendTargetIntersectsReference(mergeCell.Reference?.Value, startRow, endRow, startColumn, endColumn)) {
-                    throw new InvalidOperationException($"Cannot append to table '{tableName}' because the target range intersects a merged cell.");
+            foreach (OfficeXmlNode container in worksheet.Children(spreadsheet, "mergeCells")) {
+                foreach (OfficeXmlNode mergeCell in container.Children(spreadsheet, "mergeCell")) {
+                    if (AppendTargetIntersectsReference(mergeCell.Attribute("ref"), startRow, endRow, startColumn, endColumn)) {
+                        throw new InvalidOperationException($"Cannot append to table '{tableName}' because the target range intersects a merged cell.");
+                    }
                 }
             }
 
-            foreach (DataValidation validation in WorksheetRoot.Descendants<DataValidation>()) {
-                if (AppendTargetIntersectsReferences(validation.SequenceOfReferences?.InnerText, startRow, endRow, startColumn, endColumn)) {
-                    throw new InvalidOperationException($"Cannot append to table '{tableName}' because the target range contains data validation.");
+            foreach (OfficeXmlNode container in worksheet.Children(spreadsheet, "dataValidations")) {
+                foreach (OfficeXmlNode validation in container.Children(spreadsheet, "dataValidation")) {
+                    if (AppendTargetIntersectsReferences(validation.Attribute("sqref"), startRow, endRow, startColumn, endColumn)) {
+                        throw new InvalidOperationException($"Cannot append to table '{tableName}' because the target range contains data validation.");
+                    }
                 }
             }
 
-            foreach (ConditionalFormatting formatting in WorksheetRoot.Descendants<ConditionalFormatting>()) {
-                if (AppendTargetIntersectsReferences(formatting.SequenceOfReferences?.InnerText, startRow, endRow, startColumn, endColumn)) {
+            foreach (OfficeXmlNode formatting in worksheet.Children(spreadsheet, "conditionalFormatting")) {
+                if (AppendTargetIntersectsReferences(formatting.Attribute("sqref"), startRow, endRow, startColumn, endColumn)) {
                     throw new InvalidOperationException($"Cannot append to table '{tableName}' because the target range contains conditional formatting.");
                 }
             }
 
-            var comments = _worksheetPart.WorksheetCommentsPart?.Comments?.CommentList;
-            if (comments != null) {
-                foreach (Comment comment in comments.Elements<Comment>()) {
-                    if (AppendTargetIntersectsReference(comment.Reference?.Value, startRow, endRow, startColumn, endColumn)) {
+            ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
+            const string commentsRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "comments";
+            foreach ((_, ExcelPartRef related) in part.Parts) {
+                if (related.RelationshipType != commentsRelationship) continue;
+
+                OfficeXmlNode comments = related.Root.Child(spreadsheet, "commentList");
+                foreach (OfficeXmlNode comment in comments.Children(spreadsheet, "comment")) {
+                    if (AppendTargetIntersectsReference(comment.Attribute("ref"), startRow, endRow, startColumn, endColumn)) {
                         throw new InvalidOperationException($"Cannot append to table '{tableName}' because the target range contains a comment.");
                     }
                 }
+                break;
             }
         }
 

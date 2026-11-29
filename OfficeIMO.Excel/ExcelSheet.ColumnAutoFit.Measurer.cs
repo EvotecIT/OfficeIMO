@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel {
@@ -8,32 +7,17 @@ namespace OfficeIMO.Excel {
             private readonly ExcelTextMeasurer textMeasurer;
             private readonly float defaultMdw;
             private readonly AutoFitTextContext textContext;
-            private readonly List<CellFormat>? cellFormats;
-            private readonly List<DocumentFormat.OpenXml.Spreadsheet.Font>? fonts;
+            private readonly AutoFitStyleCatalog styles;
+            private readonly Dictionary<uint, AutoFitFormat> formatCache = new();
             private readonly Dictionary<uint, ExcelTextMeasurer.Style> styleCache = new();
             private readonly Dictionary<(uint styleIndex, string text), float> textWidthCache = new();
             private readonly Dictionary<uint, Dictionary<char, float>> charWidthCache = new();
 
-            internal AutoFitWidthMeasurer(Stylesheet? stylesheet, OfficeFontInfo? defaultFont = null) {
-                var font = stylesheet?.Fonts?.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().FirstOrDefault();
-                textMeasurer = ExcelTextMeasurer.Create(defaultFont ?? (font == null ? null : CreateFontInfoFromOpenXml(font, 11F)));
+            internal AutoFitWidthMeasurer(AutoFitStyleCatalog catalog, OfficeFontInfo? defaultFont = null) {
+                styles = catalog;
+                textMeasurer = ExcelTextMeasurer.Create(defaultFont ?? catalog.GetFont(0U, 11F));
                 defaultMdw = textMeasurer.DefaultStyle.MaximumDigitWidth;
-                cellFormats = stylesheet?.CellFormats?.Elements<CellFormat>().ToList();
-                fonts = stylesheet?.Fonts?.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().ToList();
-                textContext = new AutoFitTextContext(null, cellFormats, BuildCustomNumberFormatCache(stylesheet));
-            }
-
-            /// <summary>Measures one serialized streaming cell with its resolved XF and canonical date sampling.</summary>
-            internal double MeasureCell(Cell cell, ExcelDateSystem dateSystem, bool tableHeader, bool filterButton) {
-                uint style = GetCellDisplayStyleIndex(cell);
-                string text = TryGetDateAutoFitSample(cell, textContext, out string sample)
-                    ? sample : GetCellAutoFitText(cell, textContext, dateSystem);
-                double width = Measure(text, style, GetCellAutoFitRichTextRuns(cell, textContext));
-                if (tableHeader) {
-                    string header = GetCellAutoFitText(cell, textContext, dateSystem);
-                    width = Math.Max(width, MeasureHeader(header, style, bold: true, filterButton));
-                }
-                return width;
+                textContext = new AutoFitTextContext(catalog);
             }
 
             /// <summary>Converts canonical display text or rich runs to native column units.</summary>
@@ -59,14 +43,13 @@ namespace OfficeIMO.Excel {
             }
 
             private float ApplyTextGeometry(string text, float pixels, uint styleIndex, ExcelTextMeasurer.Style style) {
-                Alignment? alignment = cellFormats != null && styleIndex < cellFormats.Count
-                    ? cellFormats[(int)styleIndex].Alignment : null;
-                uint rotation = alignment?.TextRotation?.Value ?? 0U;
-                if (rotation == 0U && (alignment?.Indent?.Value ?? 0U) == 0U) return pixels;
+                AutoFitFormat format = GetFormat(styleIndex);
+                uint rotation = format.Rotation;
+                if (rotation == 0U && format.Indent == 0U) return pixels;
                 double lineHeight = Math.Ceiling(textMeasurer.MeasureHeightOrDefault("Xg", style, 0) + 2D);
                 int lines = rotation == 255U ? 1 : text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None).Length;
                 var box = ProjectAutoFitTextBox(text, pixels, lineHeight * lines, rotation, textMeasurer, style);
-                return (float)(box.Width + GetAutoFitIndentPixels(alignment, textMeasurer, style));
+                return (float)(box.Width + GetAutoFitIndentPixels(format.Indent, textMeasurer, style));
             }
 
             private double ToColumnWidth(float pixels, double buttonPixels = 0D) =>
@@ -78,19 +61,20 @@ namespace OfficeIMO.Excel {
                 }
 
                 var info = textMeasurer.DefaultStyle;
-                if (cellFormats != null && fonts != null) {
-                    var cellFormat = styleIndex < cellFormats.Count ? cellFormats[(int)styleIndex] : null;
-                    if (cellFormat?.FontId != null) {
-                        uint fontId = cellFormat.FontId.Value;
-                        if (fontId < fonts.Count) {
-                            var fontInfo = CreateFontInfoFromOpenXml(fonts[(int)fontId], textMeasurer.DefaultFontSize);
-                            info = textMeasurer.CreateStyle(fontInfo);
-                        }
-                    }
+                if (GetFormat(styleIndex).FontId is uint fontId && styles.GetFont(fontId, textMeasurer.DefaultFontSize) is { } font) {
+                    info = textMeasurer.CreateStyle(font);
                 }
 
                 styleCache[styleIndex] = info;
                 return info;
+            }
+
+            private AutoFitFormat GetFormat(uint index) {
+                if (!formatCache.TryGetValue(index, out AutoFitFormat format)) {
+                    format = styles.GetFormat(index);
+                    formatCache.Add(index, format);
+                }
+                return format;
             }
 
             private float MeasureTextWidth(string text, uint styleIndex, ExcelTextMeasurer.Style styleInfo) {

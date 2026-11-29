@@ -7,10 +7,10 @@ namespace OfficeIMO.Excel {
         /// Removes the previous value, formula and inline text before assigning
         /// tabular replacement data, without changing the cell's style.
         /// </summary>
-        private void SetPreparedTabularCellValue(Cell cell, CellValue value, DocumentFormat.OpenXml.EnumValue<CellValues> type) {
+        private void SetPreparedTabularCellValue(Cell cell, string value, ExcelCellValueType type) {
             ClearTabularReplacementValueMetadata(cell);
-            cell.CellValue = value;
-            cell.DataType = type;
+            cell.CellValue = new CellValue(value);
+            cell.DataType = GetCachedDataTableCellType(type);
         }
 
         internal void SetImportedBlank(int row, int column) =>

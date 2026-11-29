@@ -1,6 +1,9 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using X14 = DocumentFormat.OpenXml.Office2010.Excel;
 using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 using Xm = DocumentFormat.OpenXml.Office.Excel;
@@ -225,59 +228,8 @@ namespace OfficeIMO.Excel {
                     worksheetPart.Worksheet.Save();
                 }
 
-                foreach (TableDefinitionPart tablePart in worksheetPart.TableDefinitionParts) {
-                    if (tablePart.Table == null) {
-                        continue;
-                    }
-
-                    bool tableChanged = false;
-                    GetTableFormulaAnchorDeltas(
-                        tablePart.Table,
-                        firstAffectedRow,
-                        rowDelta,
-                        lastDeletedRow,
-                        out int calculatedColumnAnchorDelta,
-                        out int totalsRowAnchorDelta,
-                        out int calculatedColumnAnchorRow,
-                        out int totalsRowAnchorRow);
-                    foreach (CalculatedColumnFormula formula in tablePart.Table.Descendants<CalculatedColumnFormula>()) {
-                        tableChanged |= isMutatedSheet
-                            ? RewriteAnchoredFormulaText(
-                                formula,
-                                firstAffectedRow,
-                                rowDelta,
-                                lastDeletedRow,
-                                calculatedColumnAnchorDelta,
-                                relativeReferencesFollowAnchor: true,
-                                relativeFormulaAnchorRow: calculatedColumnAnchorRow)
-                            : RewriteStructuralFormulaText(
-                                formula,
-                                firstAffectedRow,
-                                rowDelta,
-                                lastDeletedRow,
-                                rewriteUnqualifiedReferences: false);
-                    }
-                    foreach (TotalsRowFormula formula in tablePart.Table.Descendants<TotalsRowFormula>()) {
-                        tableChanged |= isMutatedSheet
-                            ? RewriteAnchoredFormulaText(
-                                formula,
-                                firstAffectedRow,
-                                rowDelta,
-                                lastDeletedRow,
-                                totalsRowAnchorDelta,
-                                relativeReferencesFollowAnchor: true,
-                                relativeFormulaAnchorRow: totalsRowAnchorRow)
-                            : RewriteStructuralFormulaText(
-                                formula,
-                                firstAffectedRow,
-                                rowDelta,
-                                lastDeletedRow,
-                                rewriteUnqualifiedReferences: false);
-                    }
-
-                    if (tableChanged) {
-                        tablePart.Table.Save();
-                    }
+                foreach (ExcelPartRef tablePart in ExcelPartRef.FromSdk(worksheetPart).PartsOfKind(ExcelPartKind.Table)) {
+                    RewriteTableColumnFormulas(tablePart, isMutatedSheet, firstAffectedRow, rowDelta, lastDeletedRow);
                 }
 
                 if (!isMutatedSheet && worksheetPart.DrawingsPart != null) {
@@ -319,8 +271,38 @@ namespace OfficeIMO.Excel {
             RewriteChartsheetAndExtendedChartReferences(firstAffectedRow, rowDelta, lastDeletedRow);
         }
 
+        private void RewriteTableColumnFormulas(
+            ExcelPartRef tablePart, bool isMutatedSheet, int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            OfficeXmlNode table = tablePart.Root;
+            if (table.IsNone) return;
+
+            GetTableFormulaAnchorDeltas(table, firstAffectedRow, rowDelta, lastDeletedRow,
+                out int calculatedDelta, out int totalsDelta, out int calculatedRow, out int totalsRow);
+            bool changed = false;
+            foreach (OfficeXmlNode formula in ReadTableColumnFormulas(table)) {
+                bool calculated = formula.LocalName == "calculatedColumnFormula";
+                changed |= RewriteTableFormula(formula, calculated ? calculatedDelta : totalsDelta, calculated ? calculatedRow : totalsRow);
+            }
+
+            if (changed) tablePart.SaveRoot();
+
+            bool RewriteTableFormula(OfficeXmlNode formula, int anchorDelta, int anchorRow) {
+                if (isMutatedSheet) {
+                    return RewriteAnchoredFormulaText(formula, firstAffectedRow, rowDelta, lastDeletedRow, anchorDelta,
+                        relativeReferencesFollowAnchor: true, relativeFormulaAnchorRow: anchorRow);
+                }
+
+                string text = formula.InnerText;
+                if (text.Length == 0) return false;
+                string rewritten = RewriteStructuralFormula(text, firstAffectedRow, rowDelta, lastDeletedRow, rewriteUnqualifiedReferences: false);
+                if (string.Equals(text, rewritten, StringComparison.Ordinal)) return false;
+                formula.SetInnerText(rewritten);
+                return true;
+            }
+        }
+
         private static void GetTableFormulaAnchorDeltas(
-            Table table,
+            OfficeXmlNode table,
             int firstAffectedRow,
             int rowDelta,
             int? lastDeletedRow,
@@ -332,7 +314,7 @@ namespace OfficeIMO.Excel {
             totalsRowAnchorDelta = 0;
             calculatedColumnAnchorRow = 0;
             totalsRowAnchorRow = 0;
-            if (table.Reference?.Value is not string reference
+            if (table.Attribute("ref") is not string reference
                 || !ExcelA1.TryParseRange(
                     reference.Replace("$", string.Empty),
                     out int oldFirstRow,
@@ -342,7 +324,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            bool hasHeaderRow = (table.HeaderRowCount?.Value ?? 1U) > 0U;
+            bool hasHeaderRow = (ReadLayoutUInt32(table, "headerRowCount") ?? 1U) > 0U;
             calculatedColumnAnchorRow = oldFirstRow + (hasHeaderRow ? 1 : 0);
             totalsRowAnchorRow = oldLastRow;
 
@@ -598,7 +580,17 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            string rewritten = lastDeletedRow.HasValue
+            string rewritten = RewriteStructuralFormula(text, firstAffectedRow, rowDelta, lastDeletedRow, rewriteUnqualifiedReferences);
+            if (string.Equals(text, rewritten, StringComparison.Ordinal)) {
+                return false;
+            }
+
+            formula.Text = rewritten;
+            return true;
+        }
+        private string RewriteStructuralFormula(
+            string text, int firstAffectedRow, int rowDelta, int? lastDeletedRow, bool rewriteUnqualifiedReferences) {
+            return lastDeletedRow.HasValue
                 ? RewriteDeletedFormulaReferences(
                     text,
                     firstAffectedRow,
@@ -612,12 +604,6 @@ namespace OfficeIMO.Excel {
                     rowDelta,
                     Name,
                     rewriteUnqualifiedReferences);
-            if (string.Equals(text, rewritten, StringComparison.Ordinal)) {
-                return false;
-            }
-
-            formula.Text = rewritten;
-            return true;
         }
     }
 }

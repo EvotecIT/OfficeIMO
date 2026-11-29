@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
 using OpenXmlCellValues = DocumentFormat.OpenXml.Spreadsheet.CellValues;
@@ -258,7 +259,7 @@ namespace OfficeIMO.Excel {
 
             int inferredRow = 0;
             foreach (var row in sheetData.Elements<Row>()) {
-                int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(row, ref inferredRow);
+                int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(row), ref inferredRow);
 
                 if (rowIndex == headerRowIndex) {
                     return row.Elements<Cell>().Count();
@@ -285,7 +286,7 @@ namespace OfficeIMO.Excel {
             Row? headerRow = null;
             int inferredRow = 0;
             foreach (var row in sheetData.Elements<Row>()) {
-                int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(row, ref inferredRow);
+                int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(row), ref inferredRow);
 
                 if (rowIndex == headerRowIndex) {
                     headerRow = row;
@@ -300,7 +301,7 @@ namespace OfficeIMO.Excel {
                 var headerCells = new Cell?[columnCount];
                 int maxSharedStringIndex = -1;
                 foreach (var cell in headerRow.Elements<Cell>()) {
-                    int columnIndex = ExcelWorksheetCoordinates.GetColumnIndex(cell, ref nextColumnIndex);
+                    int columnIndex = ExcelWorksheetCoordinates.GetColumnIndex(cell.CellReference?.Value, ref nextColumnIndex);
 
                     if (columnIndex < firstColumn || columnIndex > lastColumn) {
                         continue;

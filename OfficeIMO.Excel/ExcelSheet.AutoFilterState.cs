@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
-using DocumentFormat.OpenXml.Spreadsheet;
+using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     /// <summary>Format-neutral AutoFilter criterion family.</summary>
@@ -35,15 +37,19 @@ namespace OfficeIMO.Excel {
 
     /// <summary>One date grouping entry in an AutoFilter value criterion.</summary>
     public sealed class ExcelAutoFilterDateGroupInfo {
-        internal ExcelAutoFilterDateGroupInfo(DateGroupItem item) {
-            Grouping = item.DateTimeGrouping?.InnerText;
-            Year = item.Year?.Value;
-            Month = item.Month?.Value;
-            Day = item.Day?.Value;
-            Hour = item.Hour?.Value;
-            Minute = item.Minute?.Value;
-            Second = item.Second?.Value;
+        internal ExcelAutoFilterDateGroupInfo(OfficeXmlNode item) {
+            Grouping = item.Attribute("dateTimeGrouping");
+            Year = GetComponent(item, "year");
+            Month = GetComponent(item, "month");
+            Day = GetComponent(item, "day");
+            Hour = GetComponent(item, "hour");
+            Minute = GetComponent(item, "minute");
+            Second = GetComponent(item, "second");
         }
+
+        private static ushort? GetComponent(OfficeXmlNode item, string name) =>
+            item.Attribute(name) is string text ? XmlConvert.ToUInt16(text) : null;
+
         /// <summary>Date grouping precision.</summary>
         public string? Grouping { get; }
         /// <summary>Year component.</summary>
@@ -162,67 +168,76 @@ namespace OfficeIMO.Excel {
 
     public partial class ExcelSheet {
         /// <summary>Reads worksheet and table AutoFilter criteria/state.</summary>
-        public IReadOnlyList<ExcelAutoFilterInfo> GetAutoFilters() {
-            return Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
+        public IReadOnlyList<ExcelAutoFilterInfo> GetAutoFilters() =>
+            Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
+                if (_excelDocument.TryReadDeferredAutoFilters(this, out IReadOnlyList<ExcelAutoFilterInfo> filters)) return filters;
+
                 var result = new List<ExcelAutoFilterInfo>();
-                AutoFilter? worksheetFilter = WorksheetRoot.GetFirstChild<AutoFilter>();
-                if (worksheetFilter != null) result.Add(ReadAutoFilter(worksheetFilter, null));
-                foreach (var tablePart in _worksheetPart.TableDefinitionParts) {
-                    Table? table = tablePart.Table;
-                    AutoFilter? tableFilter = table?.GetFirstChild<AutoFilter>();
-                    if (tableFilter != null) {
-                        result.Add(ReadAutoFilter(tableFilter, table!.DisplayName?.Value ?? table.Name?.Value));
-                    }
+                ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+                AddAutoFilter(WorksheetGridRoot, null, result);
+                foreach (ExcelPartRef part in worksheet.PartsOfKind(ExcelPartKind.Table)) {
+                    OfficeXmlNode table = part.Root;
+                    AddAutoFilter(table, table.Attribute("displayName") ?? table.Attribute("name"), result);
                 }
-                return new ReadOnlyCollection<ExcelAutoFilterInfo>(result);
+                return result.AsReadOnly();
             });
+
+        internal static void AddAutoFilter(OfficeXmlNode owner, string? tableName, List<ExcelAutoFilterInfo> result) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode filter = owner.Child(spreadsheet, "autoFilter");
+            if (filter.IsNone) return;
+
+            var columns = new List<ExcelAutoFilterColumnInfo>();
+            foreach (OfficeXmlNode column in filter.Children(spreadsheet, "filterColumn")) columns.Add(ReadAutoFilterColumn(column));
+            result.Add(new ExcelAutoFilterInfo(filter.Attribute("ref") ?? string.Empty, tableName,
+                new ReadOnlyCollection<ExcelAutoFilterColumnInfo>(columns.OrderBy(column => column.ColumnOffset).ToArray())));
         }
 
-        private static ExcelAutoFilterInfo ReadAutoFilter(AutoFilter filter, string? tableName) {
-            var columns = filter.Elements<FilterColumn>()
-                .Select(ReadAutoFilterColumn)
-                .OrderBy(column => column.ColumnOffset)
-                .ToArray();
-            return new ExcelAutoFilterInfo(
-                filter.Reference?.Value ?? string.Empty,
-                tableName,
-                new ReadOnlyCollection<ExcelAutoFilterColumnInfo>(columns));
-        }
-
-        private static ExcelAutoFilterColumnInfo ReadAutoFilterColumn(FilterColumn column) {
-            Filters? values = column.GetFirstChild<Filters>();
-            CustomFilters? custom = column.GetFirstChild<CustomFilters>();
-            Top10? top = column.GetFirstChild<Top10>();
-            DynamicFilter? dynamic = column.GetFirstChild<DynamicFilter>();
-            ColorFilter? color = column.GetFirstChild<ColorFilter>();
-            IconFilter? icon = column.GetFirstChild<IconFilter>();
-            ExcelAutoFilterCriteriaKind kind = values != null ? ExcelAutoFilterCriteriaKind.Values
-                : custom != null ? ExcelAutoFilterCriteriaKind.Custom
-                : top != null ? ExcelAutoFilterCriteriaKind.TopBottom
-                : dynamic != null ? ExcelAutoFilterCriteriaKind.Dynamic
-                : color != null ? ExcelAutoFilterCriteriaKind.Color
-                : icon != null ? ExcelAutoFilterCriteriaKind.Icon
+        private static ExcelAutoFilterColumnInfo ReadAutoFilterColumn(OfficeXmlNode column) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode values = column.Child(spreadsheet, "filters");
+            OfficeXmlNode custom = column.Child(spreadsheet, "customFilters");
+            OfficeXmlNode top = column.Child(spreadsheet, "top10");
+            OfficeXmlNode dynamic = column.Child(spreadsheet, "dynamicFilter");
+            OfficeXmlNode color = column.Child(spreadsheet, "colorFilter");
+            OfficeXmlNode icon = column.Child(spreadsheet, "iconFilter");
+            ExcelAutoFilterCriteriaKind kind = values.Exists ? ExcelAutoFilterCriteriaKind.Values
+                : custom.Exists ? ExcelAutoFilterCriteriaKind.Custom
+                : top.Exists ? ExcelAutoFilterCriteriaKind.TopBottom
+                : dynamic.Exists ? ExcelAutoFilterCriteriaKind.Dynamic
+                : color.Exists ? ExcelAutoFilterCriteriaKind.Color
+                : icon.Exists ? ExcelAutoFilterCriteriaKind.Icon
                 : ExcelAutoFilterCriteriaKind.Unsupported;
+
+            var literals = new List<string>();
+            foreach (OfficeXmlNode item in values.Children(spreadsheet, "filter")) literals.Add(item.Attribute("val") ?? string.Empty);
+            var conditions = new List<ExcelAutoFilterConditionInfo>();
+            foreach (OfficeXmlNode item in custom.Children(spreadsheet, "customFilter")) {
+                conditions.Add(new ExcelAutoFilterConditionInfo(item.Attribute("operator"), item.Attribute("val")));
+            }
+            var dates = new List<ExcelAutoFilterDateGroupInfo>();
+            foreach (OfficeXmlNode item in values.Children(spreadsheet, "dateGroupItem")) dates.Add(new ExcelAutoFilterDateGroupInfo(item));
+
             return new ExcelAutoFilterColumnInfo(
-                column.ColumnId?.Value ?? 0U,
+                ReadLayoutUInt32(column, "colId") ?? 0U,
                 kind,
-                new ReadOnlyCollection<string>(values?.Elements<Filter>().Select(item => item.Val?.Value ?? string.Empty).ToArray() ?? System.Array.Empty<string>()),
-                new ReadOnlyCollection<ExcelAutoFilterConditionInfo>(custom?.Elements<CustomFilter>().Select(item => new ExcelAutoFilterConditionInfo(item.Operator?.InnerText, item.Val?.Value)).ToArray() ?? System.Array.Empty<ExcelAutoFilterConditionInfo>()),
-                new ReadOnlyCollection<ExcelAutoFilterDateGroupInfo>(values?.Elements<DateGroupItem>().Select(item => new ExcelAutoFilterDateGroupInfo(item)).ToArray() ?? System.Array.Empty<ExcelAutoFilterDateGroupInfo>()),
-                custom?.And?.Value == true,
-                values?.Blank?.Value == true,
-                column.HiddenButton?.Value == true,
-                column.ShowButton?.Value ?? true,
-                top == null ? (bool?)null : top.Top?.Value ?? true,
-                top == null ? (bool?)null : top.Percent?.Value ?? false,
-                top?.Val?.Value,
-                dynamic?.Type?.InnerText,
-                dynamic?.Val?.Value,
-                dynamic?.MaxVal?.Value,
-                color?.FormatId?.Value,
-                color == null ? (bool?)null : color.CellColor?.Value ?? true,
-                icon?.IconSet?.InnerText,
-                icon?.IconId?.Value);
+                literals.AsReadOnly(),
+                conditions.AsReadOnly(),
+                dates.AsReadOnly(),
+                ReadLayoutBoolean(custom, "and"),
+                ReadLayoutBoolean(values, "blank"),
+                ReadLayoutBoolean(column, "hiddenButton"),
+                ReadLayoutOptionalBoolean(column, "showButton") ?? true,
+                top.IsNone ? (bool?)null : ReadLayoutOptionalBoolean(top, "top") ?? true,
+                top.IsNone ? (bool?)null : ReadLayoutBoolean(top, "percent"),
+                ReadLayoutDouble(top, "val"),
+                dynamic.Attribute("type"),
+                ReadLayoutDouble(dynamic, "val"),
+                ReadLayoutDouble(dynamic, "maxVal"),
+                ReadLayoutUInt32(color, "dxfId"),
+                color.IsNone ? (bool?)null : ReadLayoutOptionalBoolean(color, "cellColor") ?? true,
+                icon.Attribute("iconSet"),
+                ReadLayoutUInt32(icon, "iconId"));
         }
     }
 }

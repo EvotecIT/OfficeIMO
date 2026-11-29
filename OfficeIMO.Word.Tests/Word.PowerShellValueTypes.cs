@@ -28,7 +28,6 @@ namespace OfficeIMO.Tests
             Assert.Equal(JustificationValues.Center, WordParagraphAlignment.Center.ToOpenXml());
             Assert.Equal(UnderlineValues.Double, WordUnderlineStyle.Double.ToOpenXml());
             Assert.Equal(TableVerticalAlignmentValues.Bottom, WordTableVerticalAlignment.Bottom.ToOpenXml());
-            Assert.Equal(DocumentProtectionValues.ReadOnly, WordDocumentProtectionType.ReadOnly.ToOpenXml());
             Assert.Equal(TextDirectionValues.LefToRightTopToBottom, WordTextDirection.LeftToRightTopToBottom.ToOpenXml());
             Assert.Equal(HorizontalRelativePositionValues.Column, WordHorizontalRelativePosition.Column.ToOpenXml());
             Assert.Equal(VerticalRelativePositionValues.Paragraph, WordVerticalRelativePosition.Paragraph.ToOpenXml());
@@ -37,7 +36,6 @@ namespace OfficeIMO.Tests
             AssertCompleteMapping<WordParagraphAlignment>(value => value.ToOpenXml());
             AssertCompleteMapping<WordUnderlineStyle>(value => value.ToOpenXml());
             AssertCompleteMapping<WordTableVerticalAlignment>(value => value.ToOpenXml());
-            AssertCompleteMapping<WordDocumentProtectionType>(value => value.ToOpenXml());
             AssertCompleteMapping<WordTextDirection>(value => value.ToOpenXml());
             AssertCompleteMapping<WordHorizontalRelativePosition>(value => value.ToOpenXml());
             AssertCompleteMapping<WordVerticalRelativePosition>(value => value.ToOpenXml());

@@ -31,26 +31,13 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal static object? Parent(object element) => E(element).Parent;
 
-        /// <summary>Adds the descendant elements with this name, in document order, as the element handle walks them.</summary>
-        internal static void CollectDescendants(object element, int namespaceId, string localName, List<OfficeXmlNode> found) {
-            foreach (OpenXmlElement descendant in E(element).Descendants()) {
-                if (descendant is OpenXmlMiscNode) continue;
-                if (string.Equals(descendant.LocalName, localName, StringComparison.Ordinal) && Is(descendant, namespaceId, localName)) {
-                    found.Add(OfficeXmlNode.FromSdk(descendant));
-                }
-            }
-        }
-
-        /// <summary>
-        /// Adds the descendant elements with this name, in document order, leaving out <c>extLst</c> and
-        /// <c>mc:AlternateContent</c> elements and what they hold.
-        /// </summary>
-        internal static void CollectContentDescendants(object element, int namespaceId, string localName, List<OfficeXmlNode> found) {
+        /// <summary>Collects named descendants in document order, optionally skipping opaque extension and compatibility markup.</summary>
+        internal static void CollectDescendants(object element, int namespaceId, string localName, List<OfficeXmlNode> found, bool contentOnly = false) {
             OpenXmlElement root = E(element);
             OpenXmlElement? current = root.FirstChild;
             while (current != null) {
-                bool skip = current is OpenXmlMiscNode || current.LocalName == "extLst" ||
-                    current.LocalName == "AlternateContent" && Is(current, OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent");
+                bool skip = current is OpenXmlMiscNode || (contentOnly &&
+                    (current.LocalName == "extLst" || Is(current, OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")));
                 if (!skip && string.Equals(current.LocalName, localName, StringComparison.Ordinal) && Is(current, namespaceId, localName))
                     found.Add(OfficeXmlNode.FromSdk(current));
                 OpenXmlElement? next = skip ? null : current.FirstChild;
@@ -102,6 +89,12 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal static string? GetAttribute(object element, int namespaceId, string localName) {
             OpenXmlElement value = E(element);
+            if (namespaceId == OfficeXmlNamespaces.Xmlns) {
+                foreach (var declaration in value.NamespaceDeclarations) {
+                    if (string.Equals(declaration.Key, localName, StringComparison.Ordinal)) return declaration.Value;
+                }
+                return null;
+            }
             if (!value.HasAttributes) return null;
             string uri = Uri(namespaceId);
             var key = (value.GetType(), localName, uri);
@@ -128,7 +121,9 @@ namespace OfficeIMO.OpenXml.Internal {
         internal static void CollectAttributes(object element, List<OfficeXmlAttribute> attributes) {
             OpenXmlElement value = E(element);
             if (!value.HasAttributes) return;
-            foreach (OpenXmlAttribute attribute in value.GetAttributes()) {
+            IList<OpenXmlAttribute> source = value.GetAttributes();
+            for (int index = 0; index < source.Count; index++) {
+                OpenXmlAttribute attribute = source[index];
                 attributes.Add(new OfficeXmlAttribute(attribute.NamespaceUri, attribute.LocalName, attribute.Value ?? string.Empty));
             }
         }
@@ -300,18 +295,18 @@ namespace OfficeIMO.OpenXml.Internal {
         /// Parses an element's markup as a child of <paramref name="parent"/>, so the SDK picks the typed class the
         /// parent expects there, and inserts it.
         /// </summary>
-        internal static object InsertMarkupBefore(object parent, byte[] markup, object? reference) {
+        internal static object InsertMarkupBefore(object parent, byte[] markup, object? reference, object? previous = null, bool preserveNamespaceDeclarations = false) {
             OpenXmlElement target = E(parent);
             OpenXmlElement probe = target.CloneNode(false);
             probe.InnerXml = Encoding.UTF8.GetString(markup);
             OpenXmlElement child = probe.FirstChild ?? throw new InvalidOperationException("The markup holds no element.");
             child.Remove();
-            DropInheritedDeclarations(target, child);
+            if (!preserveNamespaceDeclarations) DropInheritedDeclarations(target, child);
             OfficeXmlTree source = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
             RestoreAttributeNames(child, source, source.Root);
-            if (reference == null) target.AppendChild(child);
-            else target.InsertBefore(child, E(reference));
-            return child;
+            if (reference != null && previous is OpenXmlElement preceding && preceding.Parent == target && ReferenceEquals(preceding.NextSibling(), reference))
+                return target.InsertAfter(child, preceding)!;
+            return (reference == null ? target.AppendChild(child) : target.InsertBefore(child, E(reference)))!;
         }
 
         // The SDK reads a few attributes under another name when it parses markup, such as w:left and w:right on w:ind as

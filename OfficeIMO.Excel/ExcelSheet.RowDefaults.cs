@@ -1,43 +1,36 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>
         /// Gets the worksheet default row height as a physical dimension, or null when the sheet uses the application default.
         /// </summary>
-        public ExcelColumnWidth? DefaultRowHeight {
-            get {
-                SheetFormatProperties? sheetFormat = WorksheetRoot.GetFirstChild<SheetFormatProperties>();
-                return sheetFormat?.DefaultRowHeight?.Value is double height ? ExcelColumnWidth.Length(OfficeLength.Points(height)) : (ExcelColumnWidth?)null;
-            }
-        }
+        public ExcelColumnWidth? DefaultRowHeight => ReadSheetFormat(format =>
+            ReadLayoutDouble(format, "defaultRowHeight") is double height ? ExcelColumnWidth.Length(OfficeLength.Points(height)) : (ExcelColumnWidth?)null);
 
         /// <summary>
         /// Gets whether empty worksheet rows are hidden by default.
         /// </summary>
-        public bool DefaultRowsHidden => WorksheetRoot
-            .GetFirstChild<SheetFormatProperties>()
-            ?.ZeroHeight
-            ?.Value == true;
+        public bool DefaultRowsHidden => ReadSheetFormat(format => ReadLayoutBoolean(format, "zeroHeight"));
 
         /// <summary>
         /// Gets the worksheet default column width in character units, or null when the sheet uses the application default.
         /// </summary>
-        public ExcelColumnWidth? DefaultColumnWidth {
-            get {
-                SheetFormatProperties? sheetFormat = WorksheetRoot.GetFirstChild<SheetFormatProperties>();
-                return sheetFormat?.DefaultColumnWidth?.Value is double width ? ExcelColumnWidth.Characters(width) : (ExcelColumnWidth?)null;
-            }
-        }
+        public ExcelColumnWidth? DefaultColumnWidth => ReadSheetFormat(format =>
+            ReadLayoutDouble(format, "defaultColWidth") is double width ? ExcelColumnWidth.Characters(width) : (ExcelColumnWidth?)null);
 
         /// <summary>Gets the unpadded base column width used when no default width is authored.</summary>
         internal void SetImportedBaseColumnWidth(uint width) {
             if (width > 255) throw new InvalidDataException("Invalid imported base column width.");
-            WriteLockConditional(() => ChangeDefaultColumnWidth(() => GetOrCreateSheetFormatProperties().BaseColumnWidth = width));
+            WriteLockConditional(() => ChangeDefaultColumnWidth(() => GetOrCreateSheetFormatProperties().SetUInt32Attribute("baseColWidth", width)));
         }
 
-        internal double BaseColumnWidth => WorksheetRoot.GetFirstChild<SheetFormatProperties>()
-            ?.BaseColumnWidth?.Value ?? 8U;
+        internal double BaseColumnWidth => ReadSheetFormat(format => ReadLayoutUInt32(format, "baseColWidth") ?? 8U);
+
+        private T ReadSheetFormat<T>(Func<OfficeXmlNode, T> read) => _excelDocument.ReadWorksheetGridMarkup(this,
+            worksheet => read(worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetFormatPr")));
 
         /// <summary>
         /// Sets the worksheet default row height from characters or a physical length.
@@ -55,11 +48,11 @@ namespace OfficeIMO.Excel {
                 return;
             }
             WriteLock(() => {
-                SheetFormatProperties sheetFormat = GetOrCreateSheetFormatProperties();
-                sheetFormat.DefaultRowHeight = 0d;
-                sheetFormat.CustomHeight = true;
-                sheetFormat.ZeroHeight = hidden;
-                if (save) WorksheetRoot.Save();
+                OfficeXmlNode sheetFormat = GetOrCreateSheetFormatProperties();
+                sheetFormat.SetDoubleAttribute("defaultRowHeight", 0d);
+                sheetFormat.SetBooleanAttribute("customHeight", true);
+                sheetFormat.SetBooleanAttribute("zeroHeight", hidden);
+                if (save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             });
         }
 
@@ -70,12 +63,12 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLock(() => {
-                SheetFormatProperties sheetFormat = GetOrCreateSheetFormatProperties();
-                sheetFormat.DefaultRowHeight = roundToHundredths ? OfficeRounding.Round(height, 2) : height;
-                sheetFormat.CustomHeight = true;
-                sheetFormat.ZeroHeight = hidden;
+                OfficeXmlNode sheetFormat = GetOrCreateSheetFormatProperties();
+                sheetFormat.SetDoubleAttribute("defaultRowHeight", roundToHundredths ? OfficeRounding.Round(height, 2) : height);
+                sheetFormat.SetBooleanAttribute("customHeight", true);
+                sheetFormat.SetBooleanAttribute("zeroHeight", hidden);
                 if (save) {
-                    WorksheetRoot.Save();
+                    ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
                 }
             });
         }
@@ -99,37 +92,27 @@ namespace OfficeIMO.Excel {
 
             WriteLock(() => {
                 ChangeDefaultColumnWidth(() => {
-                    SheetFormatProperties sheetFormat = GetOrCreateSheetFormatProperties();
-                    sheetFormat.DefaultColumnWidth = roundToHundredths ? OfficeRounding.Round(width, 2) : width;
+                    OfficeXmlNode sheetFormat = GetOrCreateSheetFormatProperties();
+                    sheetFormat.SetDoubleAttribute("defaultColWidth", roundToHundredths ? OfficeRounding.Round(width, 2) : width);
                 });
                 if (save) {
-                    WorksheetRoot.Save();
+                    ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
                 }
             });
         }
 
-        private SheetFormatProperties GetOrCreateSheetFormatProperties() {
-            Worksheet worksheet = WorksheetRoot;
-            SheetFormatProperties? sheetFormat = worksheet.GetFirstChild<SheetFormatProperties>();
-            if (sheetFormat != null) {
-                return sheetFormat;
-            }
+        private OfficeXmlNode GetOrCreateSheetFormatProperties() {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode sheetFormat = worksheet.Child(spreadsheet, "sheetFormatPr");
+            if (sheetFormat.Exists) return sheetFormat;
 
-            sheetFormat = new SheetFormatProperties { DefaultRowHeight = GetDefaultRowHeightPoints() };
-            Columns? columns = worksheet.GetFirstChild<Columns>();
-            if (columns != null) {
-                worksheet.InsertBefore(sheetFormat, columns);
-                return sheetFormat;
-            }
-
-            SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
-            if (sheetData != null) {
-                worksheet.InsertBefore(sheetFormat, sheetData);
-                return sheetFormat;
-            }
-
-            worksheet.Append(sheetFormat);
-            return sheetFormat;
+            OfficeXmlNode before = worksheet.Child(spreadsheet, "cols");
+            if (before.IsNone) before = worksheet.Child(spreadsheet, "sheetData");
+            if (before.IsNone) before = worksheet.Child(spreadsheet, "extLst");
+            sheetFormat = worksheet.CreateElement(spreadsheet, "sheetFormatPr");
+            sheetFormat.SetDoubleAttribute("defaultRowHeight", 15D);
+            return worksheet.InsertBefore(sheetFormat, before);
         }
     }
 }

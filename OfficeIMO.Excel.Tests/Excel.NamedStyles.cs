@@ -1,9 +1,25 @@
+using System.Data;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
+        [Fact]
+        public void Test_NamedStyles_ListDoesNotMaterializeDeferredDataSet() {
+            using var document = ExcelDocument.Create();
+            using var source = new DataSet();
+            DataTable table = source.Tables.Add("Data");
+            table.Columns.Add("Amount", typeof(int));
+            table.Rows.Add(2);
+            table.Rows.Add(13);
+
+            document.InsertDataSet(source);
+            Assert.True(document.HasUnmaterializedDirectDataSetRows);
+            _ = document.GetNamedStyles();
+            Assert.True(document.HasUnmaterializedDirectDataSetRows);
+        }
+
         [Fact]
         public void Test_NamedStyles_DefineApplyListAndRemoveCatalogEntry() {
             using var document = ExcelDocument.Create();

@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Data;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Data;
 
 namespace OfficeIMO.Excel {
@@ -151,15 +151,30 @@ namespace OfficeIMO.Excel {
         /// that row is left out so a SUBTOTAL label or blank date does not become an object.
         /// </summary>
         private string? ExcludeTableTotalsRows(string? a1Range) {
-            if (_worksheetPart.TableDefinitionParts.FirstOrDefault() == null) return a1Range;
+            if (DeferredEntry is { } entry && _excelDocument.TryGetDeferredTableParts(entry) is { } tables) {
+                return tables.Count == 0 ? a1Range : ExcludeTableTotalsRows(a1Range,
+                    tables.Select(table => (table.Reference, (int)(table.TotalsRowCount ?? 0U))));
+            }
+
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            return worksheet.FirstPartOfKind(ExcelPartKind.Table).IsNone ? a1Range
+                : ExcludeTableTotalsRows(a1Range, ReadTableTotals(worksheet));
+        }
+
+        private static IEnumerable<(string? Reference, int Count)> ReadTableTotals(ExcelPartRef worksheet) {
+            foreach (ExcelPartRef part in worksheet.PartsOfKind(ExcelPartKind.Table)) {
+                OfficeXmlNode table = part.Root;
+                yield return (table.Attribute("ref"), (int)(ReadLayoutUInt32(table, "totalsRowCount") ?? 0U));
+            }
+        }
+
+        private string? ExcludeTableTotalsRows(string? a1Range, IEnumerable<(string? Reference, int Count)> totals) {
             string range = a1Range ?? GetUsedRangeA1();
             if (!ExcelA1.TryParseRange(range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) return a1Range;
             int trimmedLastRow = lastRow;
-            foreach (TableDefinitionPart part in _worksheetPart.TableDefinitionParts) {
-                Table? table = part.Table;
-                int totalsRows = (int)(table?.TotalsRowCount?.Value ?? 0U);
-                if (table == null || totalsRows <= 0 ||
-                    !ExcelA1.TryParseRange(table.Reference?.Value ?? string.Empty, out int tableFirstRow, out int tableFirstColumn, out int tableLastRow, out int tableLastColumn) ||
+            foreach ((string? tableRange, int totalsRows) in totals) {
+                if (totalsRows <= 0 ||
+                    !ExcelA1.TryParseRange(tableRange ?? string.Empty, out int tableFirstRow, out int tableFirstColumn, out int tableLastRow, out int tableLastColumn) ||
                     tableLastRow != trimmedLastRow || tableFirstColumn > lastColumn || tableLastColumn < firstColumn) {
                     continue;
                 }
