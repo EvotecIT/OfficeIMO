@@ -41,6 +41,36 @@ public sealed class PowerPointModernSubtypeLoadTests {
         Assert.Contains(Assert.Single(reopened.Slides).TextBoxes, box => box.Text == "Pending edit");
     }
 
+    [Fact]
+    public void TemplateWithAnOpaqueRootPartCanBeEditedAndConverted() {
+        const string opaqueType = "urn:fixture:unknown-part";
+        byte[] payload = { 7, 5, 33 };
+        byte[] source = CreateFixture(PresentationDocumentType.Template, signed: false);
+        byte[] prepared = EditPackage(source, package => {
+            const string destination = "/opaque/content.bin";
+            package.CreateBinaryPart(destination, "application/octet-stream", payload);
+            package.AddRelationship(null, opaqueType, destination, id: "rIdOpaque");
+        });
+        using var deck = PowerPointDocument.Load(new MemoryStream(prepared, writable: false),
+            new PowerPointLoadOptions { OpenSettings = new OfficeOpenXmlLoadSettings {
+                CompatibilityLevel = OfficeOpenXmlCompatibilityLevel.Version220,
+                MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2021
+            } });
+        Assert.Equal(".potx", deck.SourceFormatDescriptor.Extension);
+        Assert.Single(deck.Slides).AddTextBox("Pending edit");
+        byte[] saved = deck.ToBytes();
+        Assert.False(deck.IsSdkLoaded);
+
+        using var package = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
+        OfficeOpcRelationship opaque = Assert.Single(package.GetRelationships(null), edge => edge.Type == opaqueType);
+        Assert.Equal("rIdOpaque", opaque.Id);
+        Assert.Equal("/opaque/content.bin", opaque.Target);
+        using var member = package.ReadPart(opaque.TargetPartName!);
+        Assert.Equal(payload, member.Array.Take(member.Length));
+        using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+        Assert.Contains(Assert.Single(reopened.Slides).TextBoxes, box => box.Text == "Pending edit");
+    }
+
     [Theory]
     [InlineData(PresentationDocumentType.MacroEnabledPresentation, ".pptm", null)]
     [InlineData(PresentationDocumentType.Template, ".potx", "occupied name")]

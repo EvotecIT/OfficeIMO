@@ -92,6 +92,9 @@ namespace OfficeIMO.PowerPoint {
 #endif
                     IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart>? parts =
                         projection == null ? null : CreatePackageSaveProjection(editable, projection);
+                    if (_useSubtypeCloneRelationships && validateSubtype) {
+                        parts = ApplySubtypeCloneRelationships(editable, parts, values.MainPart, keepsSubtype ? null : destinationContentType);
+                    }
                     if (_strictSource) parts = CreateStrictSaveProjection(editable, parts);
                     editable.Save(saved, parts);
                     bytes = saved.ToArray();

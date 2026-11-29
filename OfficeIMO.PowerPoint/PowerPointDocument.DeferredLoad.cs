@@ -82,25 +82,26 @@ namespace OfficeIMO.PowerPoint {
         internal int DeferredSdkOpenCount { get; private set; }
 
 
-        // Settings beyond the defaults change how the SDK reads parts, so those loads open it right away. A part size
-        // limit is kept: the SDK gets it when it opens, and the load checks the one part the SDK would read.
+        // A markup-processing request changes the XML view. In NoProcess mode the target version is not used.
         private static bool IsPlainOpenSettings(OfficeOpenXmlLoadSettings? settings) =>
             settings == null
             || settings.MaxCharactersInPart >= 0
-            && settings.CompatibilityLevel == new OfficeOpenXmlLoadSettings().CompatibilityLevel
-            && settings.MarkupCompatibilityMode == new OfficeOpenXmlLoadSettings().MarkupCompatibilityMode
-            && settings.MarkupCompatibilityTargetVersion == new OfficeOpenXmlLoadSettings().MarkupCompatibilityTargetVersion;
+            && Enum.IsDefined(typeof(OfficeOpenXmlCompatibilityLevel), settings.CompatibilityLevel)
+            && settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.NoProcess
+            && Enum.IsDefined(typeof(OfficeOpenXmlFileFormatVersion), settings.MarkupCompatibilityTargetVersion);
 
         /// <summary>
         /// Checks the presentation subtype, records its signature carriers, and resolves slide entries to their parts.
         /// </summary>
         private static bool CanDeferSdk(Stream packageStream, PowerPointLoadOptions options, out int slideCount,
-            out OfficeOpcPackage? loaded, out string? sourceExtension, out bool hasSignatureCarrier, out bool strict) {
+            out OfficeOpcPackage? loaded, out string? sourceExtension, out bool hasSignatureCarrier, out bool strict,
+            out bool useCloneRelationships) {
             slideCount = 0;
             loaded = null;
             sourceExtension = null;
             hasSignatureCarrier = false;
             strict = false;
+            useCloneRelationships = false;
             if (!IsPlainOpenSettings(options.OpenSettings) || !packageStream.CanSeek) return false;
             long position = packageStream.Position;
             OfficeOpcPackage? package = null;
@@ -108,13 +109,16 @@ namespace OfficeIMO.PowerPoint {
                 packageStream.Position = 0;
                 package = OfficeOpcPackage.Open(packageStream, leaveOpen: true);
                 sourceExtension = GetPresentationExtensionForLoad(package, options.OpenSettings?.MaxCharactersInPart ?? 0,
-                    out slideCount, out hasSignatureCarrier, out strict);
+                    out slideCount, out hasSignatureCarrier, out strict, out bool extendedRoot);
                 if (sourceExtension == null || hasSignatureCarrier && package.HasXmlPartLongerThan(MaximumApplicationPropertiesBytes)) {
                     package.Dispose();
                     return false;
                 }
                 // The document keeps the package it checked, so reads and saves of the bytes as loaded don't open it again.
                 loaded = package;
+                useCloneRelationships = extendedRoot || options.OpenSettings is { } settings &&
+                    (settings.CompatibilityLevel != OfficeOpenXmlCompatibilityLevel.Version30 ||
+                     settings.MarkupCompatibilityTargetVersion != OfficeOpenXmlFileFormatVersion.Office2007);
                 return true;
             } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException
                 or ArgumentException or FormatException or NotSupportedException or InvalidOperationException or OverflowException) {
@@ -126,9 +130,10 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static string? GetPresentationExtensionForLoad(OfficeOpcPackage package, long maximumCharactersInPart,
-            out int slideCount, out bool hasSignatureCarrier, out bool strict) {
+            out int slideCount, out bool hasSignatureCarrier, out bool strict, out bool extendedRoot) {
             slideCount = 0;
             strict = false;
+            extendedRoot = false;
             IReadOnlyList<OfficeOpcRelationship> relationships = package.GetRelationships(null);
             // An unreferenced signature part still counts as metadata.
             hasSignatureCarrier = package.DeclaresContentType(SignatureContentType)
@@ -150,9 +155,8 @@ namespace OfficeIMO.PowerPoint {
                 : PresentationExtension(contentType);
             if (extension == null) return null;
             bool validateRoot = extension != ".pptx";
-            if (validateRoot && (package.HasInterleavedParts || !CanDeferSubtypeRelationships(package, relationships))) return null;
-            // A UTF-8 part has no more characters than bytes, so one within the limit in bytes is within it in characters.
-            if (maximumCharactersInPart > 0 && package.GetPartLength(main) > maximumCharactersInPart) return null;
+            if (validateRoot && (package.HasInterleavedParts || !CanDeferSubtypeRelationships(package, relationships, out extendedRoot))) return null;
+            EnforceLoadPartCharacterLimit(package, main, maximumCharactersInPart);
             string? application = package.GetRelatedPartName(null, ExtendedPropertiesRelationshipType);
             // The signature check reads the conventional properties part even when nothing relates to it.
             bool validateApplicationRoot = validateRoot && application != null;
@@ -160,15 +164,18 @@ namespace OfficeIMO.PowerPoint {
             if (application != null && package.PartExists(application)) {
                 // The signature check at an SDK load reads this part under the part size limit too.
                 long length = package.GetPartLength(application);
-                if (length > MaximumApplicationPropertiesBytes || maximumCharactersInPart > 0 && length > maximumCharactersInPart) return null;
+                if (length > MaximumApplicationPropertiesBytes) return null;
+                EnforceLoadPartCharacterLimit(package, application, maximumCharactersInPart);
                 hasSignatureCarrier |= HasDigitalSignatureFlag(package, application, validateApplicationRoot);
             }
             return SlideListResolves(package, main, out slideCount, out strict) ? extension : null;
         }
 
         // These subtypes previously validated their typed root parts during the SDK load.
-        private static bool CanDeferSubtypeRelationships(OfficeOpcPackage package, IReadOnlyList<OfficeOpcRelationship> relationships) {
+        private static bool CanDeferSubtypeRelationships(OfficeOpcPackage package, IReadOnlyList<OfficeOpcRelationship> relationships,
+            out bool extendedRoot) {
             int mainParts = 0;
+            extendedRoot = false;
             foreach (OfficeOpcRelationship relationship in relationships) {
                 if (relationship.IsExternal) continue;
                 if (relationship.TargetPartName is not { } part || !package.PartExists(part)) return false;
@@ -190,11 +197,26 @@ namespace OfficeIMO.PowerPoint {
                         if (package.GetContentType(part) == null) return false;
                         continue;
                     default:
-                        return false;
+                        // Extended parts have their own content types and are copied opaquely.
+                        if (!Uri.TryCreate(relationship.Type, UriKind.Absolute, out _) || package.GetContentType(part) == null) return false;
+                        extendedRoot = true;
+                        continue;
                 }
                 if (!string.Equals(expectedType, package.GetContentType(part), StringComparison.Ordinal)) return false;
             }
             return mainParts == 1;
+        }
+
+        private static void EnforceLoadPartCharacterLimit(OfficeOpcPackage package, string part, long limit) {
+            if (limit <= 0 || package.GetPartLength(part) <= limit) return;
+            // Part lengths are bytes. Read through the character limit when a multibyte part may still fit.
+            using Stream source = package.OpenPartContentStream(part, default);
+            using XmlReader reader = XmlReader.Create(source, new XmlReaderSettings {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null,
+                MaxCharactersInDocument = limit
+            });
+            while (reader.Read()) { }
         }
 
         // These reads leave markup compatibility as written, as the SDK's default NoProcess mode reads it.

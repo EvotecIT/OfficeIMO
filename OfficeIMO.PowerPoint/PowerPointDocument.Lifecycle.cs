@@ -575,12 +575,13 @@ namespace OfficeIMO.PowerPoint {
         private static PowerPointDocument? TryOpenDeferredPackage(Stream packageStream, string? filePath,
             Stream? associatedStream, PowerPointLoadOptions options) {
             if (!CanDeferSdk(packageStream, options, out int slideCount, out OfficeOpcPackage? loadedPackage,
-                out string? sourceExtension, out bool hasSignatureCarrier, out bool strict)) return null;
+                out string? sourceExtension, out bool hasSignatureCarrier, out bool strict, out bool useCloneRelationships)) return null;
             var deferred = new PowerPointDocument(filePath ?? string.Empty, options.AccessMode) {
                 _loadedPackage = loadedPackage,
                 _loadedWithSignatureCarrier = hasSignatureCarrier,
                 _strictSource = strict,
-                _rootedAuthoringTargets = strict || options.OpenSettings?.MaxCharactersInPart > 0,
+                _rootedAuthoringTargets = strict || useCloneRelationships || options.OpenSettings?.MaxCharactersInPart > 0,
+                _useSubtypeCloneRelationships = useCloneRelationships,
                 _deferredSlideCount = slideCount,
                 _packageStream = packageStream,
                 _sourceStream = associatedStream,

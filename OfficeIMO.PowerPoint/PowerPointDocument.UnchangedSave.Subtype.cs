@@ -23,7 +23,7 @@ namespace OfficeIMO.PowerPoint {
                 }
 
                 return TryVisitPackageGraph(Relationships, package.GetPartName, package.GetContentType, default,
-                    edge => reachable.Add(PartIdentity(edge.Part)), validateForSave: true)
+                    edge => reachable.Add(PartIdentity(edge.Part)), validateForSave: true, allowUnknownPartTypes: true)
                     && package.PartNames.All(name => reachable.Contains(PartIdentity(name)));
             } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException or IOException
                 or ArgumentException or NotSupportedException or InvalidOperationException or OverflowException) {
@@ -53,7 +53,7 @@ namespace OfficeIMO.PowerPoint {
             return false;
         }
 
-        // The SDK has fixed content types for these parts. Files with other part kinds use the existing clone path.
+        // Known relationship types must have their fixed content type. Other parts can be copied opaquely.
         internal static bool MatchesSubtypeSavePart(string relationship, string type, bool allowUnknown = false) {
             const string r = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
             const string ppt = "application/vnd.openxmlformats-officedocument.presentationml.";
