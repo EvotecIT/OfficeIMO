@@ -74,11 +74,15 @@ public sealed class PowerPointEmbeddedPayloadTests {
         OfficeEmbeddedPayloadInfo info = Assert.Single(presentation.GetEmbeddedPayloads());
         Assert.Equal(PayloadIdentity, info.Id);
         Assert.Equal(256, info.Length);
+        using OfficeEmbeddedPayloadInspection inspection = presentation.InspectEmbeddedPayloads();
+        Assert.Equal(PayloadIdentity, Assert.Single(inspection.Payloads).Id);
+        Assert.Equal(0, inspection.ReadBytes);
+        using Stream payload = presentation.OpenEmbeddedPayload(PayloadIdentity, 256);
+        Assert.Equal(256, payload.Length);
+        Assert.Equal(29, payload.ReadByte());
         Assert.False(presentation.IsSdkLoaded);
     }
 
-#if !NET8_0
-    // Clearing slides still uses the SDK for interleaved parts, which System.IO.Packaging 8.0 cannot read.
     [Fact]
     public void ClearingSlidesRemovesAssetsOwnedByAnInterleavedRelationshipPart() {
         using var presentation = PowerPointDocument.Load(new MemoryStream(CreateInterleavedFixture(), writable: false));
@@ -86,13 +90,14 @@ public sealed class PowerPointEmbeddedPayloadTests {
 
         presentation.ClearSlides();
         byte[] saved = presentation.ToBytes();
+        Assert.False(presentation.IsSdkLoaded);
 
         using var package = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
         Assert.False(package.PartExists(Slide));
         Assert.False(package.PartExists(PackagePart));
         Assert.False(package.HasInterleavedParts);
     }
-#endif
+
 
     private static byte[] CreateInterleavedFixture() {
         byte[] fixture = CreateFixture(256);
@@ -135,15 +140,9 @@ public sealed class PowerPointEmbeddedPayloadTests {
         using var bytes = new MemoryStream();
         storage.Save(bytes);
         byte[] fixture = bytes.ToArray();
-        using var baseline = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-        Exception? expected = Record.Exception(() => {
-            _ = baseline.OpenXmlDocument;
-            baseline.InspectEmbeddedPayloads().Dispose();
-        });
-
-        Assert.NotNull(expected);
-        Assert.IsType(expected.GetType(), Record.Exception(() => presentation.InspectEmbeddedPayloads().Dispose()));
+        Assert.Throws<InvalidDataException>(() => presentation.InspectEmbeddedPayloads().Dispose());
+        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]

@@ -14,7 +14,7 @@ namespace OfficeIMO.PowerPoint {
             get {
                 ThrowIfDisposed();
                 if (TryReadPackageVbaProject(maximumBytes: null, inspectSignature: false, out var project, out _)) return project.HasValue;
-                return SdkPresentationPart.VbaProjectPart != null;
+                return ReadPackageVbaSnapshot(maximumBytes: null, inspectSignature: false, out _).HasValue;
             }
         }
 
@@ -26,10 +26,8 @@ namespace OfficeIMO.PowerPoint {
             ThrowIfDisposed();
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);
             if (TryReadPackageVbaProject(maximumBytes, inspectSignature: false, out _, out byte[]? bytes)) return bytes;
-            VbaProjectPart? part = SdkPresentationPart.VbaProjectPart;
-            if (part == null) return null;
-            using Stream input = part.GetStream(FileMode.Open, FileAccess.Read);
-            return OfficeStreamReader.ReadAllBytes(input, maximumBytes);
+            ReadPackageVbaSnapshot(maximumBytes, inspectSignature: false, out bytes);
+            return bytes;
         }
 
         /// <summary>
@@ -97,9 +95,6 @@ namespace OfficeIMO.PowerPoint {
                 part = presentation.AddNewPart<VbaProjectPart>();
             }
         }
-
-        private byte[]? ReadSourceVbaBytesUsingSdk(int maximumBytes) => SdkPresentationPart.VbaProjectPart is { } part
-            ? OfficeVbaProjectPartEditor.Read(part, maximumBytes) : null;
 
         private void SetSourceVbaProjectUsingSdk(byte[] bytes, OfficeVbaWriteOptions options) =>
             OfficeVbaProjectPartEditor.Apply(SdkPresentationPart, SdkPresentationPart.VbaProjectPart, bytes, options, out _, create: AddSdkVbaProject);

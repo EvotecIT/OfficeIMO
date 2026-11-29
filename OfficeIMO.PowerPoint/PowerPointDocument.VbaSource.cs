@@ -9,7 +9,9 @@ public sealed partial class PowerPointDocument {
         ThrowIfDisposed();
         options ??= new OfficeVbaReadOptions();
         if (options.MaximumProjectBytes <= 0 || !TryReadPackageVbaProject(options.MaximumProjectBytes, inspectSignature: false,
-            out _, out byte[]? bytes, validateForSource: true)) bytes = ReadSourceVbaBytesUsingSdk(options.MaximumProjectBytes);
+            out _, out byte[]? bytes, validateForSource: true)) {
+            ReadPackageVbaSnapshot(options.MaximumProjectBytes, inspectSignature: false, out bytes);
+        }
         return bytes == null ? null : OfficeVbaProject.Load(bytes, options);
     }
 

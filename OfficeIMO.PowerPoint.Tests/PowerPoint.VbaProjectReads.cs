@@ -274,7 +274,7 @@ public sealed class PowerPointVbaProjectReadTests {
     [InlineData("project")]
     [InlineData("signature")]
     [InlineData("slide")]
-    public void MalformedRelationshipsKeepTheExistingVbaReadFailure(string damagedOwner) {
+    public void MalformedRelationshipsRejectVbaInventory(string damagedOwner) {
         const string projectType = "http://schemas.microsoft.com/office/2006/relationships/vbaProject";
         byte[] fixture = CreateFixture(ReadInertProject(), includeSignature: true, includeSlide: damagedOwner != "project");
         using var original = OfficeOpcPackage.Open(new MemoryStream(fixture, writable: false));
@@ -309,19 +309,13 @@ public sealed class PowerPointVbaProjectReadTests {
         using var output = new MemoryStream();
         package.Save(output);
         fixture = output.ToArray();
-        using var baseline = LoadReadOnly(fixture);
         using var presentation = LoadReadOnly(fixture);
-        Exception? expected = Record.Exception(() => {
-            _ = baseline.OpenXmlDocument;
-            _ = baseline.InspectVbaProjectMetadata();
-        });
-
-        Assert.NotNull(expected);
-        Assert.IsType(expected.GetType(), Record.Exception(() => presentation.InspectVbaProjectMetadata()));
+        Assert.Throws<InvalidDataException>(() => presentation.InspectVbaProjectMetadata());
+        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]
-    public void VbaReadsHonorTheConfiguredSdkPartLimit() {
+    public void VbaInventorySupportsConfiguredPartLimitsWithoutOpeningTheSdk() {
         byte[] fixture = CreateFixture(ReadInertProject(), includeSignature: false);
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false),
             new PowerPointLoadOptions {
@@ -330,7 +324,7 @@ public sealed class PowerPointVbaProjectReadTests {
             });
 
         Assert.NotNull(presentation.InspectVbaProjectMetadata());
-        Assert.True(presentation.IsSdkLoaded);
+        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Theory]
@@ -450,7 +444,8 @@ public sealed class PowerPointVbaProjectReadTests {
             _ = baseline.ReadVbaProject();
         });
         using var reader = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-        Assert.IsType(expected.GetType(), Record.Exception(() => reader.ReadVbaProject()));
+        Assert.Throws<InvalidDataException>(() => reader.ReadVbaProject());
+        Assert.False(reader.IsSdkLoaded);
 
         using var writer = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
         source.SetModuleSource("Helpers", "' changed source");

@@ -16,8 +16,7 @@ namespace OfficeIMO.PowerPoint {
             int[] removedRelationships = Array.Empty<int>();
             string[] removedParts = Array.Empty<string>();
             try {
-                if (package.PartNames.Any(name => name.EndsWith(".piece", StringComparison.OrdinalIgnoreCase) &&
-                    OfficeOpcPieceAssembler.HasPieceSuffix(name))) return false;
+                AssemblePackagePieces(package, default);
                 slides = PackageSlideList.Read(package);
                 if (slides == null) return false;
                 var excluded = new HashSet<string>(slides.Entries.Select(entry => entry.Relationship), StringComparer.Ordinal);
