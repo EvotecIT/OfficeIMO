@@ -1,16 +1,16 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static partial class LegacyXlsWriter {
-        internal static bool SupportsWorksheetPhoneticProperties(PhoneticProperties properties, out string? reason) {
+        internal static bool SupportsWorksheetPhoneticProperties(OfficeXmlNode properties, out string? reason) {
             reason = null;
-            if (properties.HasChildren) {
+            if (properties.FirstChild.Exists) {
                 reason = "worksheet phonetic settings";
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in properties.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in properties.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)
                     || (attribute.LocalName != "fontId"
                         && attribute.LocalName != "type"
@@ -20,22 +20,22 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
-            if (properties.HasAttributes && properties.FontId == null) {
+            if (properties.HasAttributes && properties.UInt32Attribute("fontId") == null) {
                 reason = "worksheet phonetic settings without fontId";
                 return false;
             }
 
-            if (properties.FontId?.Value > ushort.MaxValue) {
+            if (properties.UInt32Attribute("fontId") > ushort.MaxValue) {
                 reason = "worksheet phonetic font ids outside BIFF8 limits";
                 return false;
             }
 
-            if (!TryGetBiffPhoneticType(properties.Type?.Value, out _)) {
+            if (!TryGetBiffPhoneticType(properties.Attribute("type"), out _)) {
                 reason = "worksheet phonetic type";
                 return false;
             }
 
-            if (!TryGetBiffPhoneticAlignment(properties.Alignment?.Value, out _)) {
+            if (!TryGetBiffPhoneticAlignment(properties.Attribute("alignment"), out _)) {
                 reason = "worksheet phonetic alignment";
                 return false;
             }
@@ -51,10 +51,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool TryCreateWorksheetPhoneticInfoPayload(ExcelSheet sheet, out byte[]? payload) {
             payload = null;
-            PhoneticProperties? properties = sheet.WorksheetPart.Worksheet?
-                .Elements<PhoneticProperties>()
-                .FirstOrDefault(properties => properties.HasAttributes || properties.HasChildren);
-            if (properties == null) {
+            OfficeXmlNode worksheet = ExcelPartRef.Worksheet(sheet).Root;
+            OfficeXmlNode properties = default;
+            foreach (OfficeXmlNode candidate in worksheet.Children(ViewNamespace, "phoneticPr")) {
+                if (candidate.HasAttributes || candidate.FirstChild.Exists) {
+                    properties = candidate;
+                    break;
+                }
+            }
+            if (properties.IsNone) {
                 return false;
             }
 
@@ -62,13 +67,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 throw new NotSupportedException($"Native XLS saving does not yet support {reason ?? "worksheet phonetic settings"}. Save as .xlsx or remove this feature before saving as .xls.");
             }
 
-            if (properties.FontId == null) {
+            if (properties.UInt32Attribute("fontId") is not uint font) {
                 return false;
             }
 
-            ushort fontId = checked((ushort)properties.FontId.Value);
-            TryGetBiffPhoneticType(properties.Type?.Value, out ushort typeCode);
-            TryGetBiffPhoneticAlignment(properties.Alignment?.Value, out ushort alignmentCode);
+            ushort fontId = checked((ushort)font);
+            TryGetBiffPhoneticType(properties.Attribute("type"), out ushort typeCode);
+            TryGetBiffPhoneticAlignment(properties.Attribute("alignment"), out ushort alignmentCode);
 
             using var stream = new MemoryStream();
             WriteUInt16(stream, fontId);
@@ -78,56 +83,26 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool TryGetBiffPhoneticType(PhoneticValues? value, out ushort code) {
-            PhoneticValues resolved = value ?? PhoneticValues.FullWidthKatakana;
-            if (resolved == PhoneticValues.HalfWidthKatakana) {
-                code = 0;
-                return true;
-            }
-
-            if (resolved == PhoneticValues.FullWidthKatakana) {
-                code = 1;
-                return true;
-            }
-
-            if (resolved == PhoneticValues.Hiragana) {
-                code = 2;
-                return true;
-            }
-
-            if (resolved == PhoneticValues.NoConversion) {
-                code = 3;
-                return true;
-            }
-
-            code = 0;
-            return false;
+        private static bool TryGetBiffPhoneticType(string? value, out ushort code) {
+            code = value switch {
+                "halfwidthKatakana" => 0,
+                null or "fullwidthKatakana" => 1,
+                "Hiragana" => 2,
+                "noConversion" => 3,
+                _ => ushort.MaxValue
+            };
+            return code != ushort.MaxValue;
         }
 
-        private static bool TryGetBiffPhoneticAlignment(PhoneticAlignmentValues? value, out ushort code) {
-            PhoneticAlignmentValues resolved = value ?? PhoneticAlignmentValues.Left;
-            if (resolved == PhoneticAlignmentValues.NoControl) {
-                code = 0;
-                return true;
-            }
-
-            if (resolved == PhoneticAlignmentValues.Left) {
-                code = 1;
-                return true;
-            }
-
-            if (resolved == PhoneticAlignmentValues.Center) {
-                code = 2;
-                return true;
-            }
-
-            if (resolved == PhoneticAlignmentValues.Distributed) {
-                code = 3;
-                return true;
-            }
-
-            code = 0;
-            return false;
+        private static bool TryGetBiffPhoneticAlignment(string? value, out ushort code) {
+            code = value switch {
+                "noControl" => 0,
+                null or "left" => 1,
+                "center" => 2,
+                "distributed" => 3,
+                _ => ushort.MaxValue
+            };
+            return code != ushort.MaxValue;
         }
     }
 }

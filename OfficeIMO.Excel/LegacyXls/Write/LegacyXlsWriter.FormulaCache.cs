@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Globalization;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write;
 
 internal static partial class LegacyXlsWriter {
     /// <summary>Encodes only the cached result while retaining the original formula tokens and native group definitions.</summary>
-    internal static IReadOnlyList<BiffRecord> EncodePreservedFormulaCache(ExcelSheet sheet, Cell cell, IReadOnlyList<BiffRecord> original,
+    internal static IReadOnlyList<BiffRecord> EncodePreservedFormulaCache(OfficeXmlNode cell, SharedStringLookup sharedStrings, IReadOnlyList<BiffRecord> original,
         ExcelDateSystem dateSystem, IReadOnlyDictionary<uint, uint?>? names) {
         byte[] payload = original[0].Payload;
         if (original[0].Type != 0x0006 || payload.Length < 22) throw new InvalidDataException("A retained formula cache has no complete Formula record.");
@@ -16,8 +16,8 @@ internal static partial class LegacyXlsWriter {
         byte[] tokens = payload.Skip(22).Take(count).ToArray(), extra = payload.Skip(22 + count).ToArray();
         if (names?.Any(item => item.Key != item.Value) == true) BiffFormulaTokenScanner.RewriteNames(tokens, 0, tokens.Length, names);
         ushort row = BiffRecordReader.ReadUInt16(payload, 0), column = BiffRecordReader.ReadUInt16(payload, 2), style = BiffRecordReader.ReadUInt16(payload, 4);
-        var converted = ConvertCachedFormulaCell(sheet, cell, row, column, style, dateSystem, tokens, extra, null, null,
-            cell.CellReference?.Value ?? string.Empty, false);
+        var converted = ConvertCachedFormulaCell(cell, sharedStrings, row, column, style, dateSystem, tokens, extra, null, null,
+            ReadCellReference(cell) ?? string.Empty);
         using var output = new MemoryStream();
         WriteCellRecords(output, 0, new[] { converted }, new LegacyXlsSharedStringTable(Array.Empty<LegacyXlsSharedStringEntry>(), 0));
         var result = BiffRecordReader.ReadRecords(output.ToArray(), new()).ToList();
@@ -32,8 +32,8 @@ internal static partial class LegacyXlsWriter {
     }
 
         private static LegacyXlsCell ConvertCachedFormulaCell(
-            ExcelSheet sheet,
-            Cell cell,
+            OfficeXmlNode cell,
+            SharedStringLookup sharedStrings,
             ushort row,
             ushort column,
             ushort styleIndex,
@@ -42,13 +42,13 @@ internal static partial class LegacyXlsWriter {
             byte[] formulaExtraData,
             byte[]? arrayFormulaPayload,
             byte[]? sharedFormulaPayload,
-            string address,
-            bool isArrayFormula) {
-            if (cell.CellValue == null && cell.InlineString == null)
+            string address) {
+            OfficeXmlNode valueNode = cell.Child(ViewNamespace, "v");
+            if (valueNode.IsNone && cell.Child(ViewNamespace, "is").IsNone)
                 return LegacyXlsCell.FormulaEmpty(row, column, styleIndex, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload);
-            DocumentFormat.OpenXml.Spreadsheet.CellValues? dataType = cell.DataType?.Value;
-            string rawValue = cell.CellValue?.InnerText ?? string.Empty;
-            if (dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.Boolean) {
+            string? dataType = ReadCellType(cell);
+            string rawValue = ReadCellScalarText(valueNode);
+            if (dataType == "b") {
                 if (string.IsNullOrWhiteSpace(rawValue)) {
                     throw new NotSupportedException($"Native XLS saving requires a cached result for formula cell {address}. Enable formula evaluation before saving or save as .xlsx.");
                 }
@@ -57,10 +57,8 @@ internal static partial class LegacyXlsWriter {
                 return LegacyXlsCell.FormulaBoolean(row, column, styleIndex, value, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload);
             }
 
-            if (dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.String
-                || dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString
-                || dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString) {
-                string text = sheet.GetCellText(cell);
+            if (dataType is "str" or "s" or "inlineStr") {
+                string text = LegacyXlsRichTextCellWriter.GetCellText(cell, sharedStrings, dataType, rawValue);
                 EnsureSupportedFormulaTextLength(text, address);
                 return LegacyXlsCell.FormulaText(
                     row,
@@ -73,7 +71,7 @@ internal static partial class LegacyXlsWriter {
                     sharedFormulaPayload: sharedFormulaPayload);
             }
 
-            if (dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.Error) {
+            if (dataType == "e") {
                 if (string.IsNullOrWhiteSpace(rawValue)) {
                     throw new NotSupportedException($"Native XLS saving requires a cached result for formula cell {address}. Enable formula evaluation before saving or save as .xlsx.");
                 }
@@ -85,7 +83,7 @@ internal static partial class LegacyXlsWriter {
                 throw new NotSupportedException($"Native XLS saving does not support cached error result '{rawValue}' for formula cell {address}.");
             }
 
-            if (dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.Date) {
+            if (dataType == "d") {
                 if (string.IsNullOrWhiteSpace(rawValue)) {
                     throw new NotSupportedException($"Native XLS saving requires a cached result for formula cell {address}. Enable formula evaluation before saving or save as .xlsx.");
                 }
@@ -97,7 +95,7 @@ internal static partial class LegacyXlsWriter {
                 throw new NotSupportedException($"Native XLS saving does not support cached date result '{rawValue}' for formula cell {address}.");
             }
 
-            if ((dataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.Number || dataType == null)
+            if ((dataType is "n" or null)
                 && !string.IsNullOrWhiteSpace(rawValue)
                 && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)) {
                 return LegacyXlsCell.FormulaNumber(row, column, styleIndex, number, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload);

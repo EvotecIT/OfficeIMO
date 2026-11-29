@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
 
@@ -24,21 +24,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 _definitions = definitions;
             }
 
-            internal static LegacyXlsSharedFormulaTable Create(ExcelSheet sheet, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
-                SheetData? sheetData = sheet.WorksheetPart.Worksheet?.GetFirstChild<SheetData>();
+            internal static LegacyXlsSharedFormulaTable Create(OfficeXmlNode sheetData, string sheetName, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
                 var definitions = new Dictionary<uint, LegacyXlsSharedFormulaDefinition>();
-                if (sheetData == null) {
+                if (sheetData.IsNone) {
                     return new LegacyXlsSharedFormulaTable(definitions);
                 }
 
-                foreach (Row row in sheetData.Elements<Row>()) {
-                    uint rowIndex = row.RowIndex?.Value ?? 0U;
+                foreach (OfficeXmlNode row in sheetData.Children(ViewNamespace, "row")) {
+                    uint rowIndex = row.UInt32Attribute("r") ?? 0U;
                     int sequentialColumn = 1;
-                    foreach (Cell cell in row.Elements<Cell>()) {
-                        CellFormula? formula = cell.CellFormula;
-                        if (formula?.FormulaType?.Value != DocumentFormat.OpenXml.Spreadsheet.CellFormulaValues.Shared) {
-                            if (!string.IsNullOrEmpty(cell.CellReference?.Value)) {
-                                ParseCellReference(cell.CellReference!.Value!, out _, out sequentialColumn);
+                    foreach (OfficeXmlNode cell in row.Children(ViewNamespace, "c")) {
+                        OfficeXmlNode formula = cell.Child(ViewNamespace, "f");
+                        if (formula.Attribute("t") != "shared") {
+                            if (!string.IsNullOrEmpty(cell.Attribute("r"))) {
+                                ParseCellReference(cell.Attribute("r")!, out _, out sequentialColumn);
                             }
 
                             sequentialColumn++;
@@ -47,32 +46,34 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
                         uint effectiveRow = rowIndex;
                         int effectiveColumn = sequentialColumn;
-                        if (!string.IsNullOrEmpty(cell.CellReference?.Value)) {
-                            ParseCellReference(cell.CellReference!.Value!, out effectiveRow, out effectiveColumn);
+                        if (!string.IsNullOrEmpty(cell.Attribute("r"))) {
+                            ParseCellReference(cell.Attribute("r")!, out effectiveRow, out effectiveColumn);
                         }
 
                         sequentialColumn = effectiveColumn + 1;
-                        if (effectiveRow == 0 || effectiveColumn <= 0 || formula.SharedIndex == null || string.IsNullOrWhiteSpace(formula.Text)) {
+                        string formulaText = ReadCellScalarText(formula);
+                        uint? index = formula.UInt32Attribute("si");
+                        if (effectiveRow == 0 || effectiveColumn <= 0 || !index.HasValue || string.IsNullOrWhiteSpace(formulaText)) {
                             continue;
                         }
 
-                        uint sharedIndex = formula.SharedIndex.Value;
+                        uint sharedIndex = index.Value;
                         if (definitions.ContainsKey(sharedIndex)) {
-                            throw new NotSupportedException($"Native XLS saving found duplicate shared formula definition index {sharedIndex} on worksheet '{sheet.Name}'. Save as .xlsx or remove this formula before saving as .xls.");
+                            throw new NotSupportedException($"Native XLS saving found duplicate shared formula definition index {sharedIndex} on worksheet '{sheetName}'. Save as .xlsx or remove this formula before saving as .xls.");
                         }
 
                         ushort anchorRow = checked((ushort)(effectiveRow - 1U));
                         ushort anchorColumn = checked((ushort)(effectiveColumn - 1));
-                        if (!TryParseFormulaRange(formula.Reference?.Value, out ushort firstRow, out ushort firstColumn, out ushort lastRow, out ushort lastColumn)
+                        if (!TryParseFormulaRange(formula.Attribute("ref"), out ushort firstRow, out ushort firstColumn, out ushort lastRow, out ushort lastColumn)
                             || anchorRow < firstRow
                             || anchorRow > lastRow
                             || anchorColumn < firstColumn
                             || anchorColumn > lastColumn) {
-                            throw new NotSupportedException($"Native XLS saving does not support shared formula range '{formula.Reference?.Value}' at {ToA1Address(anchorRow, anchorColumn)}. Save as .xlsx or remove this formula before saving as .xls.");
+                            throw new NotSupportedException($"Native XLS saving does not support shared formula range '{formula.Attribute("ref")}' at {ToA1Address(anchorRow, anchorColumn)}. Save as .xlsx or remove this formula before saving as .xls.");
                         }
 
-                        if (!LegacyXlsFormulaEncoder.TryEncode(formula.Text, formulaNameIndex, sheetIndex, out byte[] formulaTokens, out string? reason)) {
-                            throw new NotSupportedException($"Native XLS saving does not yet support shared formula '{formula.Text}' at {ToA1Address(anchorRow, anchorColumn)}: {reason} Save as .xlsx or remove this formula before saving as .xls.");
+                        if (!LegacyXlsFormulaEncoder.TryEncode(formulaText, formulaNameIndex, sheetIndex, out byte[] formulaTokens, out string? reason)) {
+                            throw new NotSupportedException($"Native XLS saving does not yet support shared formula '{formulaText}' at {ToA1Address(anchorRow, anchorColumn)}: {reason} Save as .xlsx or remove this formula before saving as .xls.");
                         }
 
                         byte[] sharedFormulaTokens = Array.Empty<byte>();
@@ -87,7 +88,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                         definitions[sharedIndex] = new LegacyXlsSharedFormulaDefinition(
                             anchorRow,
                             anchorColumn,
-                            formula.Text,
+                            formulaText,
                             payload);
                     }
                 }

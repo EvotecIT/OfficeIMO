@@ -1,5 +1,4 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
@@ -7,16 +6,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private const ushort FeatHdrRecordType = 0x0867;
         private const ushort IsfProtection = 0x0002;
 
-        internal static bool TryCreatePayload(SheetProtection? protection, bool forceDefault, out byte[]? payload) {
+        internal static bool TryCreatePayload(OfficeXmlNode protection, bool forceDefault, out byte[]? payload) {
             payload = null;
-            if ((protection == null || protection.Sheet?.Value == false) && !forceDefault) {
+            if ((protection.IsNone || protection.BooleanAttribute("sheet") == false) && !forceDefault) {
                 return false;
             }
 
-            LegacyXlsWorksheetProtectionPermissions permissions = protection == null
+            LegacyXlsWorksheetProtectionPermissions permissions = protection.IsNone
                 ? LegacyXlsWorksheetProtectionPermissions.Default(null, null)
                 : ExtractPermissions(protection);
-            if (!forceDefault && permissions.Equals(LegacyXlsWorksheetProtectionPermissions.Default(protection!.Objects?.Value, protection.Scenarios?.Value))) {
+            if (!forceDefault && permissions.Equals(LegacyXlsWorksheetProtectionPermissions.Default(protection.BooleanAttribute("objects"), protection.BooleanAttribute("scenarios")))) {
                 return false;
             }
 
@@ -24,25 +23,23 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        internal static LegacyXlsWorksheetProtectionPermissions ExtractPermissions(SheetProtection protection) {
-            ArgumentNullException.ThrowIfNull(protection);
-
+        private static LegacyXlsWorksheetProtectionPermissions ExtractPermissions(OfficeXmlNode protection) {
             return new LegacyXlsWorksheetProtectionPermissions(
-                allowEditObjects: !(protection.Objects?.Value ?? false),
-                allowEditScenarios: !(protection.Scenarios?.Value ?? false),
-                allowFormatCells: IsProtectionActionAllowed(protection.FormatCells, lockedWhenOmitted: true),
-                allowFormatColumns: IsProtectionActionAllowed(protection.FormatColumns, lockedWhenOmitted: true),
-                allowFormatRows: IsProtectionActionAllowed(protection.FormatRows, lockedWhenOmitted: true),
-                allowInsertColumns: IsProtectionActionAllowed(protection.InsertColumns, lockedWhenOmitted: true),
-                allowInsertRows: IsProtectionActionAllowed(protection.InsertRows, lockedWhenOmitted: true),
-                allowInsertHyperlinks: IsProtectionActionAllowed(protection.InsertHyperlinks, lockedWhenOmitted: true),
-                allowDeleteColumns: IsProtectionActionAllowed(protection.DeleteColumns, lockedWhenOmitted: true),
-                allowDeleteRows: IsProtectionActionAllowed(protection.DeleteRows, lockedWhenOmitted: true),
-                allowSelectLockedCells: IsProtectionActionAllowed(protection.SelectLockedCells, lockedWhenOmitted: false),
-                allowSort: IsProtectionActionAllowed(protection.Sort, lockedWhenOmitted: true),
-                allowAutoFilter: IsProtectionActionAllowed(protection.AutoFilter, lockedWhenOmitted: true),
-                allowPivotTables: IsProtectionActionAllowed(protection.PivotTables, lockedWhenOmitted: true),
-                allowSelectUnlockedCells: IsProtectionActionAllowed(protection.SelectUnlockedCells, lockedWhenOmitted: false));
+                allowEditObjects: !(protection.BooleanAttribute("objects") ?? false),
+                allowEditScenarios: !(protection.BooleanAttribute("scenarios") ?? false),
+                allowFormatCells: IsProtectionActionAllowed(protection.BooleanAttribute("formatCells"), lockedWhenOmitted: true),
+                allowFormatColumns: IsProtectionActionAllowed(protection.BooleanAttribute("formatColumns"), lockedWhenOmitted: true),
+                allowFormatRows: IsProtectionActionAllowed(protection.BooleanAttribute("formatRows"), lockedWhenOmitted: true),
+                allowInsertColumns: IsProtectionActionAllowed(protection.BooleanAttribute("insertColumns"), lockedWhenOmitted: true),
+                allowInsertRows: IsProtectionActionAllowed(protection.BooleanAttribute("insertRows"), lockedWhenOmitted: true),
+                allowInsertHyperlinks: IsProtectionActionAllowed(protection.BooleanAttribute("insertHyperlinks"), lockedWhenOmitted: true),
+                allowDeleteColumns: IsProtectionActionAllowed(protection.BooleanAttribute("deleteColumns"), lockedWhenOmitted: true),
+                allowDeleteRows: IsProtectionActionAllowed(protection.BooleanAttribute("deleteRows"), lockedWhenOmitted: true),
+                allowSelectLockedCells: IsProtectionActionAllowed(protection.BooleanAttribute("selectLockedCells"), lockedWhenOmitted: false),
+                allowSort: IsProtectionActionAllowed(protection.BooleanAttribute("sort"), lockedWhenOmitted: true),
+                allowAutoFilter: IsProtectionActionAllowed(protection.BooleanAttribute("autoFilter"), lockedWhenOmitted: true),
+                allowPivotTables: IsProtectionActionAllowed(protection.BooleanAttribute("pivotTables"), lockedWhenOmitted: true),
+                allowSelectUnlockedCells: IsProtectionActionAllowed(protection.BooleanAttribute("selectUnlockedCells"), lockedWhenOmitted: false));
         }
 
         private static byte[] BuildPayload(LegacyXlsWorksheetProtectionPermissions permissions) {
@@ -76,8 +73,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return flags;
         }
 
-        private static bool IsProtectionActionAllowed(BooleanValue? lockFlag, bool lockedWhenOmitted) {
-            return !(lockFlag?.Value ?? lockedWhenOmitted);
+        private static bool IsProtectionActionAllowed(bool? lockFlag, bool lockedWhenOmitted) {
+            return !(lockFlag ?? lockedWhenOmitted);
         }
 
         private static void SetBit(ref uint flags, int bit, bool value) {

@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
@@ -20,13 +20,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return stream.ToArray();
         }
 
-        private static IReadOnlyList<LegacyXlsSelection> ExtractSelections(SheetView? sheetView, int frozenRowCount, int frozenColumnCount, LegacyXlsSplitPaneView? splitPane) {
+        private static IReadOnlyList<LegacyXlsSelection> ExtractSelections(OfficeXmlNode sheetView, int frozenRowCount, int frozenColumnCount, LegacyXlsSplitPaneView? splitPane) {
             var selections = new List<LegacyXlsSelection>();
-            if (sheetView != null) {
-                foreach (Selection selection in sheetView.Elements<Selection>()) {
-                    if (TryCreateSelection(selection, out LegacyXlsSelection? legacySelection)) {
-                        selections.Add(legacySelection!);
-                    }
+            foreach (OfficeXmlNode selection in sheetView.Children(ViewNamespace, "selection")) {
+                if (TryCreateSelection(selection, out LegacyXlsSelection? legacySelection)) {
+                    selections.Add(legacySelection!);
                 }
             }
 
@@ -53,21 +51,21 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return selections;
         }
 
-        private static bool TryCreateSelection(Selection selection, out LegacyXlsSelection? legacySelection) {
+        private static bool TryCreateSelection(OfficeXmlNode selection, out LegacyXlsSelection? legacySelection) {
             legacySelection = null;
-            string activeCell = selection.ActiveCell?.Value ?? "A1";
+            string activeCell = selection.Attribute("activeCell") ?? "A1";
             if (!ExcelA1.TryParseCellReferenceFast(activeCell, out int activeRow, out int activeColumn)
                 || !IsWithinBiff8Limits(activeRow, activeColumn)) {
                 return false;
             }
 
-            IReadOnlyList<LegacyXlsSelectedRange> selectedRanges = ParseSelectedRanges(selection.SequenceOfReferences?.InnerText, activeRow, activeColumn);
+            IReadOnlyList<LegacyXlsSelectedRange> selectedRanges = ParseSelectedRanges(selection.Attribute("sqref"), activeRow, activeColumn);
             if (selectedRanges.Count == 0) {
                 return false;
             }
 
             legacySelection = new LegacyXlsSelection(
-                ToLegacyPane(selection.Pane?.Value),
+                ToLegacyPane(selection.Attribute("pane")),
                 activeRow,
                 activeColumn,
                 0,
@@ -118,12 +116,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return row >= 1 && row <= 65536 && column >= 1 && column <= 256;
         }
 
-        private static byte ToLegacyPane(PaneValues? pane) {
-            if (!pane.HasValue) return 3;
-            if (pane.Value == PaneValues.BottomRight) return 0;
-            if (pane.Value == PaneValues.TopRight) return 1;
-            if (pane.Value == PaneValues.BottomLeft) return 2;
-            return 3;
-        }
+        private static byte ToLegacyPane(string? pane) => pane switch {
+            "bottomRight" => 0,
+            "topRight" => 1,
+            "bottomLeft" => 2,
+            _ => 3
+        };
     }
 }

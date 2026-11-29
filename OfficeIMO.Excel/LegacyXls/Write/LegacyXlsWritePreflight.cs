@@ -1,6 +1,9 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using System.Text;
 
@@ -9,6 +12,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         internal static void ThrowIfUnsupported(
             ExcelDocument document,
             IReadOnlyList<ExcelSheet> sheets,
+            LegacyXlsWriter.SharedStringLookup sharedStrings,
             LegacyXlsFontTable fontTable,
             LegacyXlsFormulaNameIndex formulaNameIndex) {
             ArgumentNullException.ThrowIfNull(document);
@@ -50,11 +54,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ThrowUnsupported(writeReservationReason ?? "write-reservation metadata");
             }
 
-            if (!SupportsWorkbookCalculationProperties(workbook, out string? workbookCalculationReason)) {
+            if (!SupportsWorkbookCalculationProperties(ExcelPartRef.Workbook(document).Root, out string? workbookCalculationReason)) {
                 ThrowUnsupported(workbookCalculationReason ?? "workbook calculation properties");
             }
 
-            if (!LegacyXlsWriter.SupportsWorkbookTableStyles(workbookPart.WorkbookStylesPart?.Stylesheet, out string? tableStyleReason)) {
+            if (!LegacyXlsWriter.SupportsWorkbookTableStyles(ExcelPartRef.Workbook(document).WorkbookStyles.Root, out string? tableStyleReason)) {
                 ThrowUnsupported(tableStyleReason ?? "table styles");
             }
 
@@ -63,14 +67,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             for (int i = 0; i < sheets.Count; i++) {
-                ThrowIfUnsupported(sheets[i], i, workbookPart, fontTable, formulaNameIndex);
+                ThrowIfUnsupported(sheets[i], i, sharedStrings, fontTable, formulaNameIndex);
             }
         }
 
         internal static void ThrowIfUnsupported(
             ExcelSheet sheet,
             int sheetIndex,
-            WorkbookPart workbookPart,
+            LegacyXlsWriter.SharedStringLookup sharedStrings,
             LegacyXlsFontTable fontTable,
             LegacyXlsFormulaNameIndex formulaNameIndex) {
             WorksheetPart worksheetPart = sheet.WorksheetPart;
@@ -137,7 +141,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ThrowUnsupported(sheet, sortReason ?? "sort states");
             }
 
-            if (!LegacyXlsRichTextCellWriter.SupportsWorksheetCellTextRuns(workbookPart, worksheet, fontTable, out string? richTextReason)) {
+            if (!LegacyXlsRichTextCellWriter.SupportsWorksheetCellTextRuns(sharedStrings, ExcelPartRef.Worksheet(sheet).Root, fontTable, out string? richTextReason)) {
                 ThrowUnsupported(sheet, richTextReason ?? "rich-text cells");
             }
 
@@ -403,21 +407,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        internal static bool SupportsWorkbookCalculationProperties(Workbook workbook, out string? reason) {
+        internal static bool SupportsWorkbookCalculationProperties(OfficeXmlNode workbook, out string? reason) {
             reason = null;
-            CalculationProperties? properties = workbook.GetFirstChild<CalculationProperties>();
-            if (properties == null) {
+            OfficeXmlNode properties = workbook.Child(OfficeXmlNamespaces.SpreadsheetML, "calcPr");
+            if (properties.IsNone) {
                 return true;
             }
-
-            if (properties.HasChildren) {
+            if (properties.FirstChild.Exists) {
                 reason = "workbook calculation properties";
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in properties.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in properties.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)
-                    || !IsSupportedWorkbookCalculationAttribute(attribute.LocalName)) {
+                    || !IsSupportedWorkbookCalculationAttribute(attribute)) {
                     reason = "workbook calculation properties";
                     return false;
                 }
@@ -426,17 +429,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool IsSupportedWorkbookCalculationAttribute(string localName) {
-            return string.Equals(localName, "fullCalcOnLoad", StringComparison.Ordinal)
-                || string.Equals(localName, "forceFullCalc", StringComparison.Ordinal)
-                || string.Equals(localName, "calcMode", StringComparison.Ordinal)
-                || string.Equals(localName, "iterateCount", StringComparison.Ordinal)
-                || string.Equals(localName, "fullPrecision", StringComparison.Ordinal)
-                || string.Equals(localName, "refMode", StringComparison.Ordinal)
-                || string.Equals(localName, "iterateDelta", StringComparison.Ordinal)
-                || string.Equals(localName, "iterate", StringComparison.Ordinal)
-                || string.Equals(localName, "calcOnSave", StringComparison.Ordinal);
-        }
+        private static bool IsSupportedWorkbookCalculationAttribute(OfficeXmlAttribute attribute) =>
+            attribute.LocalName switch {
+                "fullCalcOnLoad" or "forceFullCalc" or "fullPrecision" or "iterate" or "calcOnSave" =>
+                    OfficeXmlViewValues.ParseBoolean(attribute.Value).HasValue,
+                "calcMode" => attribute.Value is "auto" or "autoNoTable" or "manual",
+                "refMode" => attribute.Value is "A1" or "R1C1",
+                "iterateCount" => OfficeXmlViewValues.ParseUInt32(attribute.Value).HasValue,
+                "iterateDelta" => OfficeXmlViewValues.ParseDouble(attribute.Value).HasValue,
+                _ => false
+            };
 
         private static bool SupportsWorksheetPrinterSettings(WorksheetPart worksheetPart, out string? reason) {
             reason = null;
@@ -592,13 +594,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (worksheet.Elements<SheetCalculationProperties>().Any(properties => !SupportsWorksheetCalculationProperties(properties))) {
+            if (worksheet.Elements<SheetCalculationProperties>().Any(properties => !SupportsWorksheetCalculationProperties(OfficeXmlNode.FromSdk(properties)))) {
                 reason = "worksheet calculation properties";
                 return false;
             }
 
             foreach (PhoneticProperties properties in worksheet.Elements<PhoneticProperties>()) {
-                if (!LegacyXlsWriter.SupportsWorksheetPhoneticProperties(properties, out reason)) {
+                if (!LegacyXlsWriter.SupportsWorksheetPhoneticProperties(OfficeXmlNode.FromSdk(properties), out reason)) {
                     reason ??= "worksheet phonetic settings";
                     return false;
                 }
@@ -790,14 +792,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return value.Length;
         }
 
-        internal static bool SupportsWorksheetCalculationProperties(SheetCalculationProperties properties) {
-            if (properties.HasChildren) {
+        internal static bool SupportsWorksheetCalculationProperties(OfficeXmlNode properties) {
+            if (properties.FirstChild.Exists) {
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in properties.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in properties.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)
-                    || !string.Equals(attribute.LocalName, "fullCalcOnLoad", StringComparison.Ordinal)) {
+                    || !string.Equals(attribute.LocalName, "fullCalcOnLoad", StringComparison.Ordinal)
+                    || !OfficeXmlViewValues.ParseBoolean(attribute.Value).HasValue) {
                     return false;
                 }
             }
