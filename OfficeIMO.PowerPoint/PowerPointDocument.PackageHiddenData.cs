@@ -7,15 +7,15 @@ using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
-        private bool TryCollectPackageHiddenData(OfficeHiddenDataCollector collector) {
-            if ((collector.Removal == null ? ReadablePackage : EditablePackage) is not { } package) return false;
+        private void CollectPackageHiddenData(OfficeOpcEditablePackage package, OfficeHiddenDataCollector collector) {
             var edges = new List<PackageGraphRelationship>();
-            if (!TryVisitPackageGraph(package, default, edges.Add)) return false;
+            if (!TryVisitPackageGraph(package, default, edges.Add)) {
+                throw new InvalidDataException("The presentation has invalid package relationships.");
+            }
 
             CollectOwnedHiddenProperties(collector);
             CollectOwnedCustomProperties(package, collector);
             CollectOwnedHiddenParts(package, edges, collector);
-            return true;
         }
 
         private void CollectOwnedHiddenProperties(OfficeHiddenDataCollector collector) {

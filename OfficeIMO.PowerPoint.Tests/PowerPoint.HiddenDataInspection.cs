@@ -1,4 +1,5 @@
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -44,7 +45,6 @@ namespace OfficeIMO.Tests {
                 }
 
                 using (PowerPointDocument reopened = PowerPointDocument.Load(filePath)) {
-                    Assert.Empty(reopened.ValidateDocument());
                     Assert.Equal(slidesBefore - 1, reopened.Slides.Count);
                     PowerPointSlide slide = reopened.Slides.Single(candidate => candidate.Shapes.OfType<PowerPointTextBox>().Any(box => box.Text == "Agenda"));
                     Assert.DoesNotContain(slide.Shapes.OfType<PowerPointTextBox>(), box => box.Text == "Parked idea");
@@ -58,6 +58,7 @@ namespace OfficeIMO.Tests {
                 }
 
                 using PresentationDocument package = PresentationDocument.Open(filePath, false);
+                Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365).Validate(package));
                 string authors = string.Concat(package.PresentationPart!.Parts.Select(pair => pair.OpenXmlPart)
                     .Where(part => part.Uri.ToString().IndexOf("author", StringComparison.OrdinalIgnoreCase) >= 0)
                     .Select(part => part.RootElement?.OuterXml));
@@ -84,26 +85,33 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void RemoveHiddenDataRemovesCommentAuthorsNoCommentRefersTo() {
-            using var stream = new MemoryStream();
-            using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            using var seed = new MemoryStream();
+            using (PowerPointDocument presentation = PowerPointDocument.Create()) {
                 PowerPointSlide slide = presentation.AddSlide();
                 var reviewer = new PowerPointCommentAuthor("Former Reviewer", "FR");
                 presentation.AddClassicComment(slide, reviewer, "Classic note.");
                 presentation.AddModernComment(slide, reviewer, "Modern note.");
-                // Another tool deleted the comments but left the author lists behind.
-                slide.SlidePart.SlideCommentsPart!.CommentList!.RemoveAllChildren();
-                foreach (PowerPointCommentPart part in slide.SlidePart.Parts.Select(pair => pair.OpenXmlPart).OfType<PowerPointCommentPart>()) {
-                    part.CommentList!.RemoveAllChildren();
-                }
-
-                OfficeHiddenDataReport removed = presentation.RemoveHiddenData();
-                Assert.Equal(2, removed.GetFindings(OfficeHiddenDataKind.PersonalIdentities).Count(finding =>
-                    finding.Value == "Former Reviewer" && finding.Outcome == OfficeHiddenDataOutcome.Removed));
-                presentation.Save();
+                seed.Write(presentation.ToBytes());
             }
 
-            stream.Position = 0;
-            using PresentationDocument package = PresentationDocument.Open(stream, false);
+            seed.Position = 0;
+            // Another tool deleted the comments but left the author lists behind.
+            using (var modified = PresentationDocument.Open(seed, true)) {
+                SlidePart slide = Assert.Single(modified.PresentationPart!.SlideParts);
+                slide.SlideCommentsPart!.CommentList!.RemoveAllChildren();
+                foreach (PowerPointCommentPart part in slide.Parts.Select(pair => pair.OpenXmlPart).OfType<PowerPointCommentPart>()) {
+                    part.CommentList!.RemoveAllChildren();
+                }
+            }
+
+            seed.Position = 0;
+            using var presentationToClean = PowerPointDocument.Load(seed);
+            OfficeHiddenDataReport removed = presentationToClean.RemoveHiddenData();
+            Assert.Equal(2, removed.GetFindings(OfficeHiddenDataKind.PersonalIdentities).Count(finding =>
+                finding.Value == "Former Reviewer" && finding.Outcome == OfficeHiddenDataOutcome.Removed));
+            byte[] saved = presentationToClean.ToBytes();
+            Assert.False(presentationToClean.IsSdkLoaded);
+            using PresentationDocument package = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
             string authors = string.Concat(package.PresentationPart!.Parts.Select(pair => pair.OpenXmlPart)
                 .Where(part => part.Uri.ToString().IndexOf("author", StringComparison.OrdinalIgnoreCase) >= 0)
                 .Select(part => part.RootElement?.OuterXml));
