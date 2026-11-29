@@ -113,14 +113,38 @@ test("a PNG with an unsupported color profile leaves the rest of the chart print
   await assert.rejects(exportChartForgeX(capture, "pdf", { unsupported: "reject" }), /IMAGE_SKIPPED/);
 });
 
-test("SVG image aspect ratios fit, align and crop like the browser", () => {
+test("SVG image aspect ratios fit, align and crop within the resolved geometry", () => {
   const href = pngDataUrl();
-  const at = aspect => chartForgeXDrawing(`<svg width="100" height="100"><image width="40" height="40" preserveAspectRatio="${aspect}" href="${href}"/></svg>`, 2).elements[0];
+  const at = (aspect, extra = "") => chartForgeXDrawing(`<svg width="100" height="100"><image width="40" height="40" preserveAspectRatio="${aspect}" href="${href}" ${extra}/></svg>`, 2).elements[0];
   assert.deepEqual(at("xMidYMid meet"), { kind: "image", image: at("none").image, x: 0, y: 7.5, width: 30, height: 15 });
   assert.deepEqual(at("xMinYMax meet").y, 15);
-  const sliced = at("xMidYMid slice");
+  const sliced = at("defer xMidYMid slice");
   assert.deepEqual(sliced.clip, { x: 0, y: 0, width: 30, height: 30 });
   assert.deepEqual([sliced.elements[0].x, sliced.elements[0].width, sliced.elements[0].height], [-15, 60, 30]);
+  assert.deepEqual(at("xMidYMid slice", 'overflow="visible"'), sliced.elements[0]);
+  const styled = at("none", 'x="5" y="3" style="x:20px;y:10px;width:60px;height:20px"');
+  assert.deepEqual([styled.x, styled.y, styled.width, styled.height], [15, 7.5, 45, 15]);
+});
+
+test("an image whose transform was dropped is omitted from the chart PDF", async () => {
+  const notes = [];
+  const svg = `<svg viewBox="10 10 100 100"><g transform="rotate(45)">
+    <image x="20" y="20" width="40" height="20" href="${pngDataUrl()}"/>
+  </g><text x="20" y="75">Chart</text></svg>`;
+  const pdf = await inspectPdf(await exportChartForgeX({ version: 1, x: { kind: "category" }, series: [], svg },
+    "pdf", { onDiagnostic: d => notes.push(d.code) }));
+  assert.deepEqual(pdf.pages[0].lines, ["Chart"]);
+  assert.doesNotMatch(bodies(pdf), /\/Subtype \/Image/);
+  assert.deepEqual(notes, ["TRANSFORM_ORIGIN_IGNORED", "IMAGE_SKIPPED"]);
+});
+
+test("strict chart export preserves group opacity for one image and rejects multiple painted children", async () => {
+  const image = `<image x="10" y="20" width="40" height="20" href="${pngDataUrl()}"/>`;
+  const grouped = content => chart(["Chart"], `<g opacity=".5"><g>${content}</g></g>`);
+  const pdf = await inspectPdf(await exportChartForgeX(grouped(image), "pdf", { unsupported: "reject" }));
+  assert.match(pdf.pages[0].content, /\/GA1 gs\n30 0 0 -15 7\.5 30 cm \/Image1 Do/);
+  assert.match(bodies(pdf), /\/ExtGState << \/GA1 << \/ca 0\.5 \/CA 0\.5 >> >>/);
+  await assert.rejects(exportChartForgeX(grouped(image + image), "pdf", { unsupported: "reject" }), /OPACITY_FLATTENED/);
 });
 
 test("drawing images validate their schema and share the image of an image block", async () => {

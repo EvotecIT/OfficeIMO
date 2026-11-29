@@ -894,6 +894,7 @@ const inherited = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "strok
 const own = ["opacity", "display", "clip-path", "mask", "filter", "marker-start", "marker-mid", "marker-end", "vector-effect", "overflow"];
 const skipped = new Set(["defs", "clipPath", "mask", "marker", "pattern", "linearGradient", "radialGradient", "symbol", "script", "title", "desc",
     "metadata", "filter", "stop", "font", "font-face"]);
+const containers = new Set(["svg", "symbol", "g", "a", "use", "switch"]);
 const shapes = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon"]);
 const initial = new Map([["fill", "black"], ["stroke", "none"], ["stroke-width", "1"], ["font-size", "16"], ["color", "black"]]);
 const nonUniform = (m) => {
@@ -1032,18 +1033,20 @@ function svgToPdfDrawing(svg, options, version, signal) {
             return undefined;
         const size = read("font-size");
         const fontSize = size === "initial" ? 16 : size !== undefined ? fontSizeOf(size, parent.fontSize) : parent.fontSize;
-        const transform = localTransform(node, declared, parent, fontSize) ?? identity;
+        const transform = localTransform(node, declared, parent, fontSize);
         const overflow = values.get("overflow")?.trim();
-        const nestedViewport = (node.local === "svg" || node.local === "symbol") && node !== root;
+        const clipOverflowByDefault = node.local === "image" || ((node.local === "svg" || node.local === "symbol") && node !== root);
         const overflowVisible = overflow === "inherit" ? parent.overflowVisible :
-            overflow === undefined || overflow === "revert" ? !nestedViewport : /^(?:visible(?:\s+visible)?|initial|unset)$/.test(overflow);
+            overflow === undefined || overflow === "revert" ? !clipOverflowByDefault : /^(?:visible(?:\s+visible)?|initial|unset)$/.test(overflow);
         const opacity = alpha(values.get("opacity")) ?? 1;
-        // Images keep real opacity; vector paint is flattened over white.
-        if (opacity < 1 && opacity > 0 && node.local !== "image")
+        const groupOpacity = version === 2 && containers.has(node.local) && opacity > 0 && opacity < 1;
+        if (!groupOpacity && opacity < 1 && opacity > 0 && node.local !== "image")
             diagnose("OPACITY_FLATTENED", node.local);
         const xmlSpace = attribute(node, "xml:space");
-        return { context: { ...parent, matrix: multiply(parent.matrix, transform), style, fontSize, opacity: parent.opacity * opacity,
-                overflowVisible, ...(xmlSpace === undefined ? {} : { xmlSpace }) }, own: values };
+        const context = { ...parent, matrix: multiply(parent.matrix, transform ?? identity),
+            imageTransformValid: parent.imageTransformValid && transform !== undefined, style, fontSize, opacity: parent.opacity * opacity,
+            overflowVisible, ...(xmlSpace === undefined ? {} : { xmlSpace }) };
+        return { context, own: values, declared, groupOpacity };
     }
     function fontSizeOf(value, parent) {
         const keywords = { "xx-small": 9, "x-small": 10, small: 13, medium: 16, large: 18, "x-large": 24, "xx-large": 32 };
@@ -1456,7 +1459,13 @@ function svgToPdfDrawing(svg, options, version, signal) {
     }
     // One decoded source per distinct data URL, so repeated artwork shares one PDF image.
     const decoded = new Map();
-    function placeImage(node, context, target) {
+    function placeImage(node, context, declared, target) {
+        const m = context.matrix;
+        // Embedded images are placed upright and require a fully resolved transform.
+        if (!context.imageTransformValid || Math.abs(m[1]) > 1e-9 || Math.abs(m[2]) > 1e-9 || !(m[0] > 0) || !(m[3] > 0)) {
+            diagnose("IMAGE_SKIPPED", "image");
+            return;
+        }
         const href = (attribute(node, "href") ?? attribute(node, "xlink:href"))?.trim();
         let source = href === undefined ? null : decoded.get(href);
         if (href !== undefined && source === undefined) {
@@ -1464,16 +1473,11 @@ function svgToPdfDrawing(svg, options, version, signal) {
             source = svgDataImage(href) ?? null;
             decoded.set(href, source);
         }
-        const m = context.matrix;
-        // Embedded images are placed upright; a rotated, skewed or mirrored placement has no rectangle equivalent.
-        if (!source || Math.abs(m[1]) > 1e-9 || Math.abs(m[2]) > 1e-9 || !(m[0] > 0) || !(m[3] > 0)) {
+        if (!source) {
             diagnose("IMAGE_SKIPPED", "image");
             return;
         }
-        const a = (name, reference) => {
-            const value = attribute(node, name);
-            return value === undefined || value === "auto" ? undefined : length(value, context.fontSize, reference);
-        };
+        const a = (name, reference) => length(declared.get(name) ?? attribute(node, name), context.fontSize, reference);
         const x = a("x", context.userWidth) ?? 0, y = a("y", context.userHeight) ?? 0;
         const declaredWidth = a("width", context.userWidth), declaredHeight = a("height", context.userHeight);
         const width = declaredWidth ?? (declaredHeight === undefined ? source.width : declaredHeight * source.width / source.height);
@@ -1481,13 +1485,14 @@ function svgToPdfDrawing(svg, options, version, signal) {
         if (!(width > 0 && height > 0))
             return;
         let placed = { x, y, width, height }, crop;
-        const aspect = (attribute(node, "preserveAspectRatio") ?? "xMidYMid meet").trim().split(/\s+/);
-        if (aspect[0] !== "none") {
-            const sx = width / source.width, sy = height / source.height, scale = aspect[1] === "slice" ? Math.max(sx, sy) : Math.min(sx, sy);
-            const align = aspect[0] ?? "xMidYMid", fittedWidth = source.width * scale, fittedHeight = source.height * scale;
+        const aspect = attribute(node, "preserveAspectRatio")?.trim().replace(/^defer(?:\s+|$)/, "");
+        const [align = "xMidYMid", fit = "meet"] = (aspect || "xMidYMid meet").split(/\s+/);
+        if (align !== "none") {
+            const sx = width / source.width, sy = height / source.height, scale = fit === "slice" ? Math.max(sx, sy) : Math.min(sx, sy);
+            const fittedWidth = source.width * scale, fittedHeight = source.height * scale;
             placed = { x: x + (width - fittedWidth) * (align.includes("xMid") ? .5 : align.includes("xMax") ? 1 : 0),
                 y: y + (height - fittedHeight) * (align.includes("YMid") ? .5 : align.includes("YMax") ? 1 : 0), width: fittedWidth, height: fittedHeight };
-            if (aspect[1] === "slice") {
+            if (fit === "slice" && !context.overflowVisible) {
                 crop = rectangularClip(m, x, y, width, height);
                 if (crop === null)
                     return;
@@ -1510,6 +1515,13 @@ function svgToPdfDrawing(svg, options, version, signal) {
                 diagnose("CLIP_DEPTH_IGNORED", "image");
             addElement(target, element);
         }
+    }
+    // A group with one image can use that image's opacity, even through nested rectangular clips.
+    function singleImage(elements, start) {
+        if (elements.length !== start + 1)
+            return false;
+        const element = elements[start];
+        return element.kind === "image" || (element.kind === "group" && singleImage(element.elements, 0));
     }
     const active = new Set();
     function render(node, parent, target, depth, useSize) {
@@ -1579,7 +1591,7 @@ function svgToPdfDrawing(svg, options, version, signal) {
             else
                 context = { ...context, clipDepth: context.clipDepth + 1 };
         }
-        const output = clip ? [] : target;
+        const output = clip ? [] : target, start = output.length;
         const visible = context.style.get("visibility") !== "hidden" && context.style.get("visibility") !== "collapse";
         if (shapes.has(node.local)) {
             if (visible)
@@ -1589,7 +1601,7 @@ function svgToPdfDrawing(svg, options, version, signal) {
             textRuns(node, context, output);
         else if (node.local === "image") {
             if (visible)
-                placeImage(node, context, output);
+                placeImage(node, context, cascaded.declared, output);
         }
         else if (node.local === "use") {
             const href = (attribute(node, "href") ?? attribute(node, "xlink:href"))?.replace(/^#/, ""), referenced = href === undefined ? undefined : ids.get(href);
@@ -1618,7 +1630,7 @@ function svgToPdfDrawing(svg, options, version, signal) {
                 break;
             }
         }
-        else if (["svg", "symbol", "g", "a"].includes(node.local)) {
+        else if (containers.has(node.local)) {
             for (const child of node.children) {
                 if (typeof child === "string")
                     charge();
@@ -1628,12 +1640,14 @@ function svgToPdfDrawing(svg, options, version, signal) {
         }
         else
             diagnose("ELEMENT_SKIPPED", node.local);
+        if (cascaded.groupOpacity && output.length > start && !singleImage(output, start))
+            diagnose("OPACITY_FLATTENED", node.local);
         if (clip && output.length)
             addElement(target, { kind: "group", clip, elements: output });
     }
     render(root, { matrix: [unit * outer.matrix[0], 0, 0, unit * outer.matrix[3], unit * outer.matrix[4], unit * outer.matrix[5]],
         userWidth: outer.userWidth, userHeight: outer.userHeight, viewportOriginZero: outer.originZero, clipDepth: 0,
-        overflowVisible: true, style: initial, fontSize: 16, opacity: 1 }, elements, 0);
+        overflowVisible: true, imageTransformValid: true, style: initial, fontSize: 16, opacity: 1 }, elements, 0);
     // Image elements can only be added when rendering version 2.
     return { version, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
 }
