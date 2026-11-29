@@ -68,6 +68,38 @@ public class PowerPointUnchangedSaveTests {
             reopened.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text).ToArray());
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void ImportsStrictSlidesWithoutOpeningTheSdk(bool strictSource, bool strictDestination) {
+        const string extension = "<p:extLst><p:ext uri=\"urn:officeimo:import-test\"><custom:payload xmlns:custom=\"urn:officeimo:custom\">"
+            + "<p:sp><p:txBody><a:p><a:r><a:t>Extension-only text</a:t></a:r></a:p></p:txBody></p:sp>"
+            + "</custom:payload></p:ext></p:extLst>";
+        byte[] plain = CreateDeckWithStaleProperties();
+        byte[] withExtension = Rewrite(plain, "ppt/slides/slide2.xml", xml => xml.Replace("</p:spTree>", extension + "</p:spTree>"));
+        using var source = PowerPointDocument.Load(new MemoryStream(strictSource ? CreateStrictDeck(withExtension) : withExtension));
+        using var destination = PowerPointDocument.Load(new MemoryStream(strictDestination ? CreateStrictDeck(plain) : plain));
+        PowerPointSlide imported = destination.ImportSlide(source, 1, insertAt: 1);
+
+        byte[] saved = destination.ToBytes();
+        Assert.False(source.IsSdkLoaded);
+        Assert.False(destination.IsSdkLoaded);
+        Assert.Equal(2, source.Slides.Count);
+        string importedPart = imported.PackagePartName!;
+        var parts = ReadParts(saved);
+        Assert.Contains("Extension-only text", System.Text.Encoding.UTF8.GetString(parts[importedPart.TrimStart('/')]));
+        if (strictDestination) {
+            XElement relationships = XElement.Parse(System.Text.Encoding.UTF8.GetString(parts["ppt/_rels/presentation.xml.rels"]));
+            Assert.Equal(importedPart, (string?)relationships.Elements().First().Attribute("Target"));
+        }
+        using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
+        Assert.Equal(new[] { "First", "Second", "Second" }, reopened.Slides.Select(slide => Assert.Single(slide.TextBoxes).Text));
+        Assert.True(reopened.Slides[1].Hidden);
+        Assert.Equal("Notes", reopened.Slides[1].GetSpeakerNotesText());
+        Assert.Equal(0, CountValidationErrors(saved));
+    }
+
     private static byte[] CreateStrictDeck(byte[] source) {
         using var strict = new MemoryStream();
         using (var archive = new ZipArchive(strict, ZipArchiveMode.Create, leaveOpen: true)) {

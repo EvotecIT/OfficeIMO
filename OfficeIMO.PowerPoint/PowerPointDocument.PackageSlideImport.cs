@@ -13,8 +13,7 @@ public sealed partial class PowerPointDocument {
             PackageSlideList.Read(input) is not { } sources) return null;
         const int p = OfficeXmlNamespaces.PresentationML;
         var presentation = new OfficeXmlNode(slides.Presentation, slides.Presentation.Root);
-        if (OfficeXmlNamespaces.IsStrictUriId(slides.Presentation.UriIdOf(slides.Presentation.Root)) ||
-            OfficeXmlNamespaces.IsStrictUriId(sources.Presentation.UriIdOf(sources.Presentation.Root))) return null;
+        bool strictSource = OfficeXmlNamespaces.IsStrictUriId(sources.Presentation.UriIdOf(sources.Presentation.Root));
 
         var sourcesByName = new Dictionary<string, PowerPointSlide>(OfficeAsciiIgnoreCaseComparer.Instance);
         foreach (PowerPointSlide slide in source.Slides) {
@@ -57,7 +56,7 @@ public sealed partial class PowerPointDocument {
         if (!TryPlanImportedSlideSections(slides.Presentation, ids, id, index, ordered.Length,
             out OfficeXmlNode previousSections, out OfficeXmlTree? updatedSections)) return null;
 
-        var allocator = new PackageSlideImportParts(target, input, includeLinkedSlides);
+        var allocator = new PackageSlideImportParts(target, input, includeLinkedSlides, strictSource);
         var partNames = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
         string slidePrefix = PartDirectory(slides.Main) + "slides/slide";
         foreach (PackageSlideImportSource entry in ordered) {
@@ -98,6 +97,8 @@ public sealed partial class PowerPointDocument {
         // Each top-level slide part is created before any of the imported slides' child parts.
         copies = copies.OrderBy(part => part.ContentType == SlideContentType ? 0 : 1).ToList();
         OfficeXmlTree mainRelationships = target.GetRelationships(slides.Main);
+        int firstStrictRelationship = FindFirstStrictImportRelationship(mainRelationships);
+        List<int>? strictImportLinks = firstStrictRelationship == OfficeXmlTree.NoNode ? null : new List<int>();
         HashSet<string> used = ReadPackageRelationshipIds(mainRelationships);
         long relationshipCursor = _slideRelationshipSearchStart;
         string[] relationshipIds = ordered.Select(_ => ReserveSlideRelationshipId(used, ref relationshipCursor)).ToArray();
@@ -123,10 +124,11 @@ public sealed partial class PowerPointDocument {
             // Standalone exports keep the media extensions declared while copying, even for payloads later removed.
             if (!includeLinkedSlides) RemoveUnreferencedImportedMedia(copies, target);
             list = new PPresentationView(presentation).GetOrAddSldIdLst().Element;
+            if (nextEntry.IsNone) nextEntry = list.Child(p, "extLst");
             for (int offset = 0; offset < ordered.Length; offset++) {
                 string part = partNames[PartIdentity(ordered[offset].Source)];
                 string relationship = relationshipIds[offset];
-                target.AddRelationship(slides.Main, PowerPointPartRef.SlideRelationshipType, part, id: relationship);
+                AddImportRelationship(PowerPointPartRef.SlideRelationshipType, part, relationship);
                 OfficeXmlNode item = list.InsertBefore(list.CreateElement(p, "sldId"), nextEntry);
                 attached.Add(item);
                 item.SetUInt32Attribute("id", ++id);
@@ -141,9 +143,9 @@ public sealed partial class PowerPointDocument {
                 long nextMasterRelationship = 1;
                 foreach (ImportedPackageMaster master in importedMasters) {
                     string relationship = ReserveSlideRelationshipId(used, ref nextMasterRelationship);
-                    target.AddRelationship(slides.Main, SlideMasterRelationshipType, master.Part, id: relationship);
+                    AddImportRelationship(SlideMasterRelationshipType, master.Part, relationship);
                     masterRelationships.Add(relationship);
-                    OfficeXmlNode item = masterList.AppendNew(p, "sldMasterId");
+                    OfficeXmlNode item = masterList.InsertBefore(masterList.CreateElement(p, "sldMasterId"), masterList.Child(p, "extLst"));
                     attached.Add(item);
                     item.SetUInt32Attribute("id", master.Id);
                     item.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationship);
@@ -157,6 +159,13 @@ public sealed partial class PowerPointDocument {
             if (updatedSections != null) {
                 previousSections.Parent.InsertFragment(updatedSections, previousSections, default);
                 previousSections.Remove();
+            }
+            if (strictImportLinks != null) {
+                // New Transitional links precede the Strict links that are normalized on save.
+                foreach (int link in strictImportLinks) {
+                    mainRelationships.RemoveKeepingAdjacentMarkup(link);
+                    mainRelationships.InsertBefore(mainRelationships.Root, link, firstStrictRelationship);
+                }
             }
         } catch {
             foreach (OfficeXmlNode node in attached) node.Remove();
@@ -184,6 +193,22 @@ public sealed partial class PowerPointDocument {
         PackageSlidesChanged();
         PackageStructureChanged();
         return added.Take(requested.Count).ToArray();
+
+        void AddImportRelationship(string type, string part, string id) {
+            target.AddRelationship(slides.Main, type, part, id: id);
+            strictImportLinks?.Add(mainRelationships.LastChildOf(mainRelationships.Root));
+        }
+    }
+
+    private int FindFirstStrictImportRelationship(OfficeXmlTree relationships) {
+        if (!_strictSource) return OfficeXmlTree.NoNode;
+        const int ns = OfficeXmlNamespaces.PackageRelationships;
+        for (int node = relationships.FindChild(relationships.Root, ns, "Relationship"); node != OfficeXmlTree.NoNode;
+             node = relationships.FindNextSibling(node, ns, "Relationship")) {
+            string? type = relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Type");
+            if (type != null && type != OfficeXmlNamespaces.NormalizeRelationshipType(type)) return node;
+        }
+        return OfficeXmlTree.NoNode;
     }
 
     private sealed record PackageSlideImportSource(string Source, PowerPointPartRef SourceLayout, string? Layout,
@@ -194,7 +219,7 @@ public sealed partial class PowerPointDocument {
         const int p = OfficeXmlNamespaces.PresentationML;
         PowerPointPartRef source = slide.PartRef;
         OfficeXmlNode root = source.Root;
-        if (!root.Is(p, "sld") || root.Tree is not { } tree || OfficeXmlNamespaces.IsStrictUriId(tree.UriIdOf(root.Node))) return null;
+        if (!root.Is(p, "sld") || root.Tree == null) return null;
         if (slide.OwnerDocument?.GetPackageSlideEntry(source.Name) is { } entry &&
             entry.Tree.GetAttribute(entry.Node, OfficeXmlNamespaces.None, "show") != null) return null;
         if (ReadEditablePackageRelationships(input, source.Name, strictXml: true) is not { } relationships) return null;

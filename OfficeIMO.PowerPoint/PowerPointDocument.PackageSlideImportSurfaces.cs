@@ -16,7 +16,7 @@ public sealed partial class PowerPointDocument {
             if (!sourceMaster.Root.Is(p, "sldMaster") ||
                 ReadEditablePackageRelationships(_source, sourceMaster.Name, strictXml: true) is not { } links) return null;
             string destination = Allocate(PartDirectory(presentation) + "slideMasters/slideMaster", ".xml", PowerPointPackageModel.SlideMasterContentType);
-            byte[] markup = _source.ReadPartBytes(sourceMaster.Name);
+            byte[] markup = ReadImportPart(sourceMaster.Name);
             OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, _target.Namespaces);
             var root = new OfficeXmlNode(tree, tree.Root);
             OfficeXmlNode.ChildList layoutIds = root.Child(p, "sldLayoutIdLst").Children(p, "sldLayoutId");
@@ -60,7 +60,7 @@ public sealed partial class PowerPointDocument {
             const string type = PowerPointPackageModel.SlideLayoutContentType;
             if (_source.GetContentType(source) != type || ReadEditablePackageRelationships(_source, source, strictXml: true) is not { } links)
                 return null;
-            byte[] markup = _source.ReadPartBytes(source);
+            byte[] markup = ReadImportPart(source);
             OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, _source.Namespaces);
             var root = new OfficeXmlNode(tree, tree.Root);
             if (!root.Is(p, "sldLayout")) return null;

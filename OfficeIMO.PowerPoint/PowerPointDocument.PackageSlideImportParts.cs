@@ -14,14 +14,17 @@ public sealed partial class PowerPointDocument {
         private readonly OfficeOpcEditablePackage _target;
         private readonly OfficeOpcEditablePackage _source;
         private readonly bool _includeLinkedSlides;
+        private readonly bool _strictSource;
         private readonly HashSet<string> _reserved = new(OfficeAsciiIgnoreCaseComparer.Instance);
         private readonly Dictionary<string, int> _sequences = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _media = new(OfficeAsciiIgnoreCaseComparer.Instance);
 
-        internal PackageSlideImportParts(OfficeOpcEditablePackage target, OfficeOpcEditablePackage source, bool includeLinkedSlides) {
+        internal PackageSlideImportParts(OfficeOpcEditablePackage target, OfficeOpcEditablePackage source,
+            bool includeLinkedSlides, bool strictSource) {
             _target = target;
             _source = source;
             _includeLinkedSlides = includeLinkedSlides;
+            _strictSource = strictSource;
         }
 
         internal string Allocate(string stem, string extension, string contentType, bool allowUnnumbered = false) {
@@ -73,7 +76,7 @@ public sealed partial class PowerPointDocument {
             relationships.AddRange(hyperlinks);
             relationships.AddRange(dataReferences);
             if (notes is { } note && !TryPlanNotes(part, note, slides, copies, relationships)) return false;
-            byte[] markup = _source.ReadPartBytes(entry.Source);
+            byte[] markup = ReadImportPart(entry.Source);
             if (omittedSlideLinks != null) markup = RemoveExportedSlideLinks(markup, _source.Namespaces, omittedSlideLinks);
             copies.Add(new CopiedSlidePart(part, SlideContentType, markup, relationships));
             return true;
@@ -118,7 +121,7 @@ public sealed partial class PowerPointDocument {
                 PackageSlideList.ReadPresentation(_target) is not { } presentation ||
                 FirstRelated(_target, presentation.Main, NotesMasterRelationship, out _) is not { } notesMaster) return false;
             string part = Allocate(stem, suffix, NotesSlideContentType);
-            byte[] markup = _source.ReadPartBytes(source);
+            byte[] markup = ReadImportPart(source);
             OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, _source.Namespaces);
             var root = new OfficeXmlNode(tree, tree.Root);
             if (!root.Is(OfficeXmlNamespaces.PresentationML, "notes")) return false;
@@ -181,7 +184,7 @@ public sealed partial class PowerPointDocument {
             } else {
                 return false;
             }
-            byte[] markup = _source.ReadPartBytes(original);
+            byte[] markup = ReadImportPart(original);
             if (diagramStem != null) {
                 var diagram = OfficeXmlTree.Parse(markup, markup.Length, _source.Namespaces);
                 int version = diagram.Version;
@@ -214,6 +217,11 @@ public sealed partial class PowerPointDocument {
                 (PowerPointSmartArt.DiagramDataRelationshipType, diagram + "Data+xml") => "data",
                 _ => null
             };
+        }
+
+        private byte[] ReadImportPart(string name) {
+            byte[] bytes = _source.ReadPartBytes(name);
+            return _strictSource && MayProjectStrictXml(_source, name) ? ConvertStrictXml(bytes) ?? bytes : bytes;
         }
 
     }
