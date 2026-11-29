@@ -169,9 +169,12 @@ namespace OfficeIMO.PowerPoint {
         private static bool IsOwnedSlideLink(OfficeXmlNode link) {
             OfficeXmlNode owner = link.Parent;
             if (owner.Is(LinkPresentationNamespace, "cNvPr")) {
+                if (link.LocalName is not ("hlinkClick" or "hlinkHover")) return false;
                 OfficeXmlNode shape = owner.Parent.Parent;
-                return link.LocalName is "hlinkClick" or "hlinkHover" &&
-                    PowerPointShape.NonVisualDrawingElement(shape, create: false).Equals(owner) && IsSlideLinkShape(shape);
+                if (IsSlideLinkTree(shape)) {
+                    return shape.Child(LinkPresentationNamespace, "nvGrpSpPr").Child(LinkPresentationNamespace, "cNvPr").Equals(owner);
+                }
+                return PowerPointShape.NonVisualDrawingElement(shape, create: false).Equals(owner) && IsSlideLinkShape(shape);
             }
 
             if (link.LocalName is not ("hlinkClick" or "hlinkMouseOver")) return false;
@@ -199,11 +202,16 @@ namespace OfficeIMO.PowerPoint {
         private static bool IsSlideLinkShape(OfficeXmlNode shape) {
             OfficeXmlNode container = LogicalDrawingParent(shape);
             while (container.Is(LinkPresentationNamespace, "grpSp")) container = LogicalDrawingParent(container);
-            OfficeXmlNode common = container.Parent;
-            OfficeXmlNode slide = common.Parent;
-            return container.Is(LinkPresentationNamespace, "spTree") && common.Is(LinkPresentationNamespace, "cSld") &&
-                slide.Is(LinkPresentationNamespace, "sld") && slide.Parent.IsNone;
+            return IsSlideLinkTree(container);
         }
+
+        private static bool IsSlideLinkTree(OfficeXmlNode tree) =>
+            tree.Is(LinkPresentationNamespace, "spTree") && tree.Parent.Is(LinkPresentationNamespace, "cSld") &&
+            IsSlideDrawingRoot(tree.Parent.Parent);
+
+        private static bool IsSlideDrawingRoot(OfficeXmlNode root) =>
+            root.Parent.IsNone && root.NamespaceId == LinkPresentationNamespace &&
+            root.LocalName is "sld" or "sldLayout" or "sldMaster" or "notes" or "notesMaster";
 
         private static OfficeXmlNode LogicalDrawingParent(OfficeXmlNode node) {
             const int mc = OfficeXmlNamespaces.MarkupCompatibility;

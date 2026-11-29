@@ -7,7 +7,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         private sealed record InboundSlideLinkEdit(OfficeXmlTree Relationships, int Relationship, List<OfficeXmlNode> Actions,
-            PowerPointPartRef Owner);
+            PowerPointPartRef Owner, HashSet<string> Sounds);
 
         private bool TryPlanPackageInboundSlideLinks(OfficeOpcEditablePackage package, PackageSlideList slides,
             string removedPart, string presentationRelationship, HashSet<string> reachable,
@@ -33,31 +33,32 @@ namespace OfficeIMO.PowerPoint {
                     matchId = edge.Id;
                 }
                 if (matchId == null) continue;
-                if (!slides.Entries.Any(entry => OfficeAsciiIgnoreCaseComparer.Instance.Equals(PartIdentity(entry.Part), owner)) ||
-                    IsOverPartLimit(package, owner)) return false;
+                PowerPointPartRef part = PowerPointPartRef.Package(this, owner);
+                if (part.Kind is not (PowerPointPartKind.Slide or PowerPointPartKind.SlideLayout or PowerPointPartKind.SlideMaster
+                    or PowerPointPartKind.NotesSlide or PowerPointPartKind.NotesMaster) || IsOverPartLimit(package, owner)) return false;
 
                 OfficeXmlTree relationships = package.GetRelationships(owner);
                 int relationship = FindRelationship(relationships, matchId);
                 if (relationship == OfficeXmlTree.NoNode) return false;
 
                 OfficeXmlTree tree = package.GetXml(owner);
-                if (tree.HasCommentsOrInstructions()) return false;
                 var root = new OfficeXmlNode(tree, tree.Root);
                 var actions = new List<OfficeXmlNode>();
-                if (!root.Is(LinkPresentationNamespace, "sld")) return false;
-                foreach (string name in SlideActionMarkup.Names) {
-                    foreach (OfficeXmlNode action in root.Descendants(LinkDrawingNamespace, name)) {
-                        if (action.Attribute(LinkRelationshipNamespace, "id") != matchId) continue;
-                        OfficeXmlNode opaque = LinkOpaqueAncestor(action);
-                        if (opaque.Exists) {
-                            if (IsUnknownSlideAction(action, opaque)) continue;
-                            return false;
-                        }
-                        if (!IsOwnedSlideLink(action) || action.Child(LinkDrawingNamespace, "snd").Exists) return false;
-                        actions.Add(action);
+                var sounds = new HashSet<string>(StringComparer.Ordinal);
+                if (!IsSlideDrawingRoot(root)) return false;
+                foreach (OfficeXmlNode action in SelectedDrawingContent(root)) {
+                    if (action.NamespaceId != LinkDrawingNamespace ||
+                        Array.IndexOf(SlideActionMarkup.Names, action.LocalName) < 0 ||
+                        action.Attribute(LinkRelationshipNamespace, "id") != matchId ||
+                        !IsOwnedSlideLink(action)) continue;
+                    foreach (OfficeXmlNode sound in action.Children(LinkDrawingNamespace, "snd")) {
+                        if (sound.Attribute(LinkRelationshipNamespace, "embed") is { Length: > 0 } id &&
+                            edges.Any(edge => edge.Id == id && !edge.IsExternal &&
+                                edge.Type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio")) sounds.Add(id);
                     }
+                    actions.Add(action);
                 }
-                edits.Add(new InboundSlideLinkEdit(relationships, relationship, actions, PowerPointPartRef.Package(this, owner)));
+                edits.Add(new InboundSlideLinkEdit(relationships, relationship, actions, part, sounds));
                 excluded.Add(owner, matchId);
             }
 
@@ -81,12 +82,16 @@ namespace OfficeIMO.PowerPoint {
             foreach (InboundSlideLinkEdit edit in edits) {
                 // Custom-show cleanup may already have removed a shared action or relationship.
                 foreach (OfficeXmlNode action in edit.Actions) {
-                    if (action.Parent.Exists) action.Remove();
+                    if (action.Parent.Exists) action.Tree!.RemoveKeepingAdjacentMarkup(action.Node);
                 }
-                if (edit.Relationships.ParentOf(edit.Relationship) != OfficeXmlTree.NoNode) edit.Relationships.Remove(edit.Relationship);
+                if (edit.Relationships.ParentOf(edit.Relationship) != OfficeXmlTree.NoNode)
+                    edit.Relationships.RemoveKeepingAdjacentMarkup(edit.Relationship);
                 edit.Owner.MarkEdited();
             }
             InvalidatePackageRelationships();
+            foreach (InboundSlideLinkEdit edit in edits) {
+                foreach (string sound in edit.Sounds) edit.Owner.RemoveRelationshipIfUnused(sound, edit.Owner);
+            }
         }
     }
 }

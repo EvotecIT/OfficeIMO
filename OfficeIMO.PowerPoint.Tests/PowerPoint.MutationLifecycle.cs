@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
 using System.Buffers;
 using System.Text;
@@ -304,8 +305,10 @@ namespace OfficeIMO.Tests {
             Assert.Empty(exported.ValidateDocument());
         }
 
-        [Fact]
-        public void RemovingSlideCleansLayoutAndSoundedInboundLinks() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void RemovingSlideCleansLayoutAndSoundedInboundLinks(bool opaqueActions) {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide source = presentation.AddSlide(
@@ -321,24 +324,68 @@ namespace OfficeIMO.Tests {
             SlideLayoutPart layoutPart = source.SlidePart.SlideLayoutPart!;
             const string LayoutRelationshipId = "rIdSlideTarget";
             layoutPart.AddPart(target.SlidePart, LayoutRelationshipId);
-            NonVisualDrawingProperties layoutProperties = layoutPart
-                .SlideLayout!.Descendants<NonVisualDrawingProperties>()
-                .First();
+            ShapeTree layoutShapes = layoutPart.SlideLayout!.CommonSlideData!.ShapeTree!;
+            NonVisualDrawingProperties layoutProperties = opaqueActions
+                ? layoutShapes.Elements<Shape>().First().NonVisualShapeProperties!.NonVisualDrawingProperties!
+                : layoutShapes.GetFirstChild<NonVisualGroupShapeProperties>()!.GetFirstChild<NonVisualDrawingProperties>()!;
             layoutProperties.Append(new A.HyperlinkOnClick {
                 Id = LayoutRelationshipId
             });
+            string slideName = source.SlidePart.Uri.OriginalString;
+            string layoutName = layoutPart.Uri.OriginalString;
+            string targetName = target.SlidePart.Uri.OriginalString;
+            byte[] fixture = presentation.ToBytes();
+            if (opaqueActions) fixture = AddOpaqueInboundActions(fixture, layoutName);
 
-            presentation.RemoveSlide(1);
+            using var edited = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
+            edited.RemoveSlide(1);
+            Assert.False(edited.IsSdkLoaded);
+            using var package = OfficeOpcEditablePackage.Open(new MemoryStream(edited.ToBytes(), writable: false));
+            Assert.False(package.PartExists(targetName));
+            Assert.DoesNotContain(package.PartNames, part => part.StartsWith("/ppt/media/", StringComparison.Ordinal));
+            OfficeXmlTree slide = package.GetXml(slideName);
+            const int a = OfficeXmlNamespaces.DrawingML, p = OfficeXmlNamespaces.PresentationML;
+            const int r = OfficeXmlNamespaces.Relationships, mc = OfficeXmlNamespaces.MarkupCompatibility;
+            Assert.Empty(new OfficeXmlNode(slide, slide.Root).Descendants(a, "hlinkClick"));
+            OfficeXmlTree layout = package.GetXml(layoutName);
+            var root = new OfficeXmlNode(layout, layout.Root);
+            Assert.Empty(root.ContentDescendants(a, "hlinkClick"));
+            if (opaqueActions) {
+                OfficeXmlNode extension = root.Child(p, "extLst").Child(p, "ext");
+                Assert.Equal(LayoutRelationshipId, extension.Child(a, "hlinkClick").Attribute(r, "id"));
+                OfficeXmlNode choice = root.Child(p, "cSld").Child(p, "spTree").Child(mc, "AlternateContent").Child(mc, "Choice");
+                Assert.Equal(LayoutRelationshipId, Assert.Single(choice.Descendants(a, "hlinkClick")).Attribute(r, "id"));
+                Assert.Empty(choice.Parent.Child(mc, "Fallback").Descendants(a, "hlinkClick"));
+            }
+            OfficeXmlTree relationships = package.GetRelationships(layoutName);
+            Assert.DoesNotContain(new OfficeXmlNode(relationships, relationships.Root).Children(
+                OfficeXmlNamespaces.PackageRelationships, "Relationship").ToList(), edge => edge.Attribute("Id") == LayoutRelationshipId);
+            if (!opaqueActions) Assert.Empty(edited.ValidateDocument());
 
-            Assert.Empty(source.SlidePart.Slide!
-                .Descendants<A.HyperlinkOnClick>());
-            Assert.Empty(layoutPart.SlideLayout
-                .Descendants<A.HyperlinkOnClick>());
-            Assert.DoesNotContain(layoutPart.Parts, pair =>
-                pair.RelationshipId == LayoutRelationshipId);
-            Assert.Empty(source.SlidePart.DataPartReferenceRelationships);
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
-            Assert.Empty(presentation.ValidateDocument());
+            static byte[] AddOpaqueInboundActions(byte[] bytes, string name) {
+                using var input = OfficeOpcEditablePackage.Open(new MemoryStream(bytes, writable: false));
+                OfficeXmlTree tree = input.GetXml(name);
+                var layoutRoot = new OfficeXmlNode(tree, tree.Root);
+                OfficeXmlNode shapeTree = layoutRoot.Child(p, "cSld").Child(p, "spTree");
+                OfficeXmlNode action = Assert.Single(shapeTree.Descendants(a, "hlinkClick"));
+                OfficeXmlNode shape = action.Parent.Parent.Parent;
+                OfficeXmlNode alternate = shapeTree.CreateElement(mc, "AlternateContent");
+                OfficeXmlNode choice = alternate.Append(alternate.CreateElement(mc, "Choice"));
+                choice.SetAttribute(OfficeXmlNamespaces.Xmlns, "future", "urn:fixture:unsupported");
+                choice.SetAttribute("Requires", "future");
+                choice.Append(shape.Clone());
+                alternate.Append(alternate.CreateElement(mc, "Fallback")).Append(shape.Clone());
+                shapeTree.InsertBefore(alternate, shape);
+                shape.Remove();
+                OfficeXmlNode extensions = layoutRoot.Child(p, "extLst");
+                if (extensions.IsNone) extensions = layoutRoot.Append(layoutRoot.CreateElement(p, "extLst"));
+                OfficeXmlNode extension = extensions.Append(extensions.CreateElement(p, "ext"));
+                extension.SetAttribute("uri", "urn:fixture:opaque-action");
+                extension.Append(action.Clone());
+                using var result = new MemoryStream();
+                input.Save(result);
+                return result.ToArray();
+            }
         }
 
         [Fact]
