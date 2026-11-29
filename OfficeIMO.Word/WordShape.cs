@@ -8,19 +8,19 @@ namespace OfficeIMO.Word {
         private const int EmusPerPoint = 12700;
         internal WordDocument _document { get; }
         private readonly WordParagraph _wordParagraph;
-        internal OfficeXmlNode ShapeDrawingNode { get; }
-        internal OfficeXmlNode VmlShapeNode { get; }
-        private readonly OfficeXmlNode _selectedShape;
-        internal OfficeXmlNode DrawingShapeNode => !_selectedShape.IsNone ? _selectedShape : WordFieldInventory.EnumerateFieldContent(ShapeDrawingNode)
+        private WordDrawingOccurrence _occurrence;
+        private readonly bool _isDrawing;
+        internal OfficeXmlNode ShapeDrawingNode => _isDrawing ? _occurrence.Node : default;
+        internal OfficeXmlNode VmlShapeNode => _isDrawing ? default : _occurrence.Node;
+        internal OfficeXmlNode DrawingShapeNode => WordStoryContent.Descendants(ShapeDrawingNode)
             .FirstOrDefault(node => node.Is(WordXml.Wps, "wsp"));
         internal OfficeXmlNode ShapeRunNode => _wordParagraph.InlineRunNode;
 
-        internal WordShape(WordParagraph paragraph, OfficeXmlNode occurrence, OfficeXmlNode selectedShape = default) {
-            _selectedShape = selectedShape;
+        internal WordShape(WordParagraph paragraph, OfficeXmlNode occurrence) {
             _document = paragraph._document;
             _wordParagraph = paragraph;
-            if (occurrence.Is(WordXml.W, "drawing")) ShapeDrawingNode = occurrence;
-            else VmlShapeNode = occurrence;
+            _isDrawing = occurrence.IsW("drawing");
+            _occurrence = new WordDrawingOccurrence(paragraph, occurrence);
         }
 
         internal WordShape(WordDocument document, WordParagraph paragraph, OfficeLength width, OfficeLength height, string fillColor = "#FFFFFF")
@@ -274,7 +274,9 @@ namespace OfficeIMO.Word {
         private void SetStyle(string style) => SetVml("style", style);
         private void SetVml(string attribute, string? value) {
             if (VmlShapeNode.IsNone) return;
-            VmlShapeNode.SetAttribute(attribute, value);
+            OfficeXmlNode shape = VmlShapeNode;
+            shape.SetAttribute(attribute, value);
+            if (attribute == "id") _occurrence = new WordDrawingOccurrence(_wordParagraph, shape);
             MarkShapeChanged();
         }
 

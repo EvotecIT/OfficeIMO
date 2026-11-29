@@ -304,8 +304,10 @@ internal static class WordTestDrawingMarkup {
     internal static DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalPosition SdkHorizontalPosition(this WordImage image) =>
         (DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalPosition)image.PositionNode(horizontal: true, required: true).SdkElement!;
 
-    internal static DocumentFormat.OpenXml.Wordprocessing.Drawing SdkDrawing(this WordImage image) =>
-        (DocumentFormat.OpenXml.Wordprocessing.Drawing)image.ImageDrawingNode.SdkElement!;
+    internal static DocumentFormat.OpenXml.Wordprocessing.Drawing SdkDrawing(this WordImage image) {
+        _ = image.Paragraph._paragraph;
+        return (DocumentFormat.OpenXml.Wordprocessing.Drawing)image.ImageDrawingNode.SdkElement!;
+    }
 
     internal static TextBoxContent SdkTextBoxContent(this WordTextBox box) =>
         (TextBoxContent)box.BoxContentNode.SdkElement!;

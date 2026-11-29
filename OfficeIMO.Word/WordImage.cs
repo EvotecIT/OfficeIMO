@@ -9,9 +9,7 @@ namespace OfficeIMO.Word {
         private const double PixelsPerInch = 96;
         private const int DrawingAngleUnitsPerDegree = 60000;
 
-        private OfficeXmlNode _occurrence;
-        private OfficeXmlNode _occurrenceParagraph;
-        private string? _occurrenceIdentity;
+        private WordDrawingOccurrence _occurrence;
         private bool _isVmlOccurrence;
         private string? _externalRelationshipId;
         private WordDocument _document = null!;
@@ -51,34 +49,12 @@ namespace OfficeIMO.Word {
             SetOccurrence(paragraph.AppendInlineDrawing(drawing));
         }
 
-        internal OfficeXmlNode OccurrenceNode {
-            get {
-                if (_occurrence.Tree == null || _occurrenceParagraph.IsNone || _sourceParagraph == null) return _occurrence;
-                OfficeXmlNode paragraph = _sourceParagraph.ParagraphNode;
-                if (paragraph == _occurrenceParagraph) return _occurrence;
-
-                // The identity belongs to the occurrence in this paragraph, independent of the package representation.
-                string? identity = _occurrenceIdentity;
-                OfficeXmlNode current = identity == null ? default : WordStoryContent.Descendants(paragraph)
-                    .SingleOrDefault(element => (_isVmlOccurrence ? element.Is(WordXml.V, "shape") : element.IsW("drawing")) &&
-                        PictureIdentity(element, _isVmlOccurrence) == identity);
-                if (current.IsNone) throw new InvalidOperationException("Picture is no longer present in the paragraph.");
-                _occurrence = current;
-                _occurrenceParagraph = paragraph;
-                return current;
-            }
-        }
+        internal OfficeXmlNode OccurrenceNode => _occurrence.Node;
 
         private void SetOccurrence(OfficeXmlNode occurrence) {
-            _occurrence = occurrence;
+            _occurrence = new WordDrawingOccurrence(_sourceParagraph, occurrence);
             _isVmlOccurrence = occurrence.Is(WordXml.V, "shape");
-            if (occurrence.Tree == null) return;
-            _occurrenceParagraph = _sourceParagraph?.ParagraphNode ?? default;
-            _occurrenceIdentity = PictureIdentity(occurrence, _isVmlOccurrence);
         }
-
-        private static string? PictureIdentity(OfficeXmlNode occurrence, bool vml) =>
-            vml ? occurrence.Attribute("id") : ReadImageFrame(occurrence).Child(WordXml.Wp, "docPr").Attribute("id");
 
         private OfficeXmlNode VmlImageData => ImageVmlNode.Child(WordXml.V, "imagedata");
         private OfficeXmlNode ImageBlipNode => ImagePicture.Child(WordXml.Pic, "blipFill").Child(WordXml.A, "blip");
