@@ -71,6 +71,7 @@ public partial class PowerPointSlide {
         OfficeXmlNode alternate = scope.CreateElement(mc, "AlternateContent");
         OfficeXmlNode choice = alternate.Append(alternate.CreateElement(mc, "Choice"));
         choice.SetAttribute("Requires", "p159");
+        if (scope.LookupNamespace("p159") != P159Namespace) choice.DeclareNamespace("p159", P159Namespace);
         choice.Append(CreateMorphEffect(choice));
         OfficeXmlNode fallback = alternate.Append(alternate.CreateElement(mc, "Fallback"));
         fallback.Append(scope.CreateElement(TransitionPresentationNamespace, "fade"));

@@ -214,6 +214,7 @@ namespace OfficeIMO.Tests {
             var choice = new XElement(mc + "Choice", new XAttribute("Requires", "future"),
                 new XAttribute(XNamespace.Xmlns + "future", "urn:officeimo:transition-producer"), new XElement(decoy));
             previous.ReplaceWith(new XElement(mc + "AlternateContent", choice, new XElement(mc + "Fallback",
+                new XAttribute(XNamespace.Xmlns + "p159", "urn:officeimo:producer-prefix"),
                 new XComment("before the selected transition"), previous)));
             var terminal = new XElement(mc + "AlternateContent", new XElement(mc + "Choice",
                 new XAttribute("Requires", "future"), new XAttribute(XNamespace.Xmlns + "future", "urn:officeimo:transition-producer")),
