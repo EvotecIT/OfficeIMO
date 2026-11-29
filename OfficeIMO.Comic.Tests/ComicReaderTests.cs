@@ -6,6 +6,7 @@ namespace OfficeIMO.Comic.Tests;
 public sealed class ComicReaderTests {
     [Theory]
     [InlineData("harbour.cbz", "harbour.cbz")]
+    [InlineData("harbour.cbt", "harbour.cbt")]
     [InlineData("harbour.cb7", "harbour.cb7")]
     [InlineData("harbour.cbr", "harbour.cbr")]
     [InlineData("harbour.cbz", "harbour.cbr")]
@@ -25,6 +26,33 @@ public sealed class ComicReaderTests {
         Assert.Contains("width=120", book.Chapters[1].Html);
         Assert.Contains("width=144", book.Chapters[2].Html);
         Assert.Contains(book.Resources, item => item.Path.EndsWith("image-1.png", StringComparison.Ordinal) && item.Properties == "cover-image");
+    }
+
+    [Fact]
+    public void CbzOutputLimitLeavesTheCallerDestinationIntact() {
+        using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour.cbt"));
+        using var output = new MemoryStream();
+        output.WriteByte(42);
+        output.Position = 0;
+
+        var error = Assert.Throws<InvalidDataException>(() => ComicWriter.ExportCbz(source, "harbour.cbt", output, maximumOutputBytes: 32));
+
+        Assert.Contains("output limit", error.Message, StringComparison.Ordinal);
+        Assert.Equal(new byte[] { 42 }, output.ToArray());
+    }
+
+    [Fact]
+    public void CbzExportRejectsLinkedCbtPagesBeforeChangingTheDestination() {
+        using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour-linked.cbt"));
+        using var output = new MemoryStream();
+        output.WriteByte(42);
+        output.Position = 0;
+
+        var error = Assert.Throws<InvalidDataException>(() => ComicWriter.ExportCbz(source, "harbour-linked.cbt", output, failOnLoss: true));
+
+        Assert.Contains("page3.png", error.Message, StringComparison.Ordinal);
+        Assert.Contains("hard link", error.Message, StringComparison.Ordinal);
+        Assert.Equal(new byte[] { 42 }, output.ToArray());
     }
 
     [Fact]

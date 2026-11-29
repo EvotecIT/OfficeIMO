@@ -554,6 +554,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfLoadOptions loadOptions = request.OutputPdfLoadOptions;
         string extension = Path.GetExtension(outputPath).ToLowerInvariant();
         switch (extension) {
+            case ".cbz":
+                using (FileStream stream = OpenStagedArtifact(stagingPath))
+                    OfficeWorkflow.ValidateCbzArtifact(stream, request.Limits.MaximumOutputBytes, cancellationToken);
+                break;
             case ".epub" when request.Registration is null && OfficeWorkflow.IsManuscriptEpubRoute(request.Route?.Id): {
                 using FileStream stream = OpenStagedArtifact(stagingPath);
                 var settings = request.UnifiedConversionOptions?.RegisteredSettings as OfficeWorkflowRouteSettings;

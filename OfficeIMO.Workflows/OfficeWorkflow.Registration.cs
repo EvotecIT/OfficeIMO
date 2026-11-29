@@ -10,7 +10,7 @@ public static partial class OfficeWorkflow {
         foreach (OfficeWorkflowRoute route in OfficeWorkflowCatalog.ExecutableRoutes.Where(route => !OfficeConverter.IsBuiltinRoute(route.Id) && !IsPairRoute(route.Id)))
             OfficeConverter.Register(new BuiltinWorkflowRoute(route.Id));
         foreach (string id in PairRouteIds) OfficeConverter.Register(new PairRoute(id));
-        foreach (ImportedEbookRoute route in ImportedEbookRoutes) OfficeConverter.Register(route);
+        foreach (IOfficeConversionRoute route in ImportedEbookRoutes) OfficeConverter.Register(route);
         return true;
     }
 

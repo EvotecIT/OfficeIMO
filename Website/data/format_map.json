@@ -143,6 +143,10 @@
       "family": "books"
     },
     {
+      "name": "Comic book TAR",
+      "family": "books"
+    },
+    {
       "name": "FictionBook 2",
       "family": "books"
     },
@@ -1267,6 +1271,20 @@
       "example": "Export-OfficeDocumentImage -Path ./in.docx -OutputDirectory ./Images -Format Webp"
     },
     {
+      "id": "ebook-cb7-cbz",
+      "source": "Comic book 7z",
+      "target": "Comic book ZIP",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "FixedLayout",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
       "id": "ebook-cb7-epub",
       "source": "Comic book 7z",
       "target": "EPUB",
@@ -1323,6 +1341,20 @@
       ]
     },
     {
+      "id": "ebook-cbr-cbz",
+      "source": "Comic book RAR 5 (stored)",
+      "target": "Comic book ZIP",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "FixedLayout",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
       "id": "ebook-cbr-epub",
       "source": "Comic book RAR 5 (stored)",
       "target": "EPUB",
@@ -1367,6 +1399,76 @@
     {
       "id": "ebook-cbr-pdf",
       "source": "Comic book RAR 5 (stored)",
+      "target": "PDF",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "FixedLayout",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
+      "id": "ebook-cbt-cbz",
+      "source": "Comic book TAR",
+      "target": "Comic book ZIP",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "FixedLayout",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
+      "id": "ebook-cbt-epub",
+      "source": "Comic book TAR",
+      "target": "EPUB",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "FixedLayout",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
+      "id": "ebook-cbt-html",
+      "source": "Comic book TAR",
+      "target": "HTML",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
+      "id": "ebook-cbt-markdown",
+      "source": "Comic book TAR",
+      "target": "Markdown",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
+      "id": "ebook-cbt-pdf",
+      "source": "Comic book TAR",
       "target": "PDF",
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",

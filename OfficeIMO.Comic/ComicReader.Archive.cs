@@ -1,0 +1,61 @@
+using OfficeIMO.Archives;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO.Comic;
+
+public static partial class ComicReader {
+    internal static (string Format, ArchiveEntryData[] Pages, ArchiveEntryData? ComicInfo) ReadArchive(Stream source,
+        string sourceName, long maximumInputBytes, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
+        if (maximumInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maximumInputBytes));
+
+        var omitted = new List<string>();
+        ArchiveReadOptions options = ArchiveOptions(maximumInputBytes);
+        options.IncludeFile = path => {
+            if (path.StartsWith("__MACOSX/", StringComparison.OrdinalIgnoreCase) ||
+                Path.GetFileName(path).StartsWith(".", StringComparison.Ordinal)) return false;
+            if (IsComicInfo(path) || OfficeImageReader.IsKnownImageExtension(path)) return true;
+            omitted.Add(path);
+            return false;
+        };
+        (ArchiveFormat container, IReadOnlyList<ArchiveEntryData> entries) = IsCbt(sourceName)
+            ? (ArchiveFormat.Tar, ArchiveReader.ReadTar(source, options, rejectLinks: true, token))
+            : IsCbr(sourceName) ? ArchiveReader.ReadZipSevenZipOrRar5(source, options, token)
+            : IsSevenZip(sourceName) ? (ArchiveFormat.SevenZip, ArchiveReader.ReadSevenZip(source, options, token))
+            : (ArchiveFormat.Zip, ArchiveReader.ReadZip(source, options, token));
+        string format = container switch {
+            ArchiveFormat.Tar => "CBT",
+            ArchiveFormat.SevenZip => "CB7",
+            ArchiveFormat.Rar5 => "CBR",
+            _ => "CBZ"
+        };
+        foreach (string path in omitted)
+            diagnostics.Add(Loss(format + "_MEMBER_OMITTED", "The archive member is not a supported comic page or ComicInfo.", path));
+
+        ArchiveEntryData[] pages = entries.Where(entry => !IsComicInfo(entry.RelativePath))
+            .OrderBy(entry => entry.RelativePath, ComicPageOrder.Instance).ToArray();
+        if (pages.Length is 0 or > 1_000)
+            throw new InvalidDataException($"A {format} archive must contain between 1 and 1,000 page images.");
+        return (format, pages, entries.FirstOrDefault(entry => IsComicInfo(entry.RelativePath)));
+    }
+
+    private static ArchiveReadOptions ArchiveOptions(long maximumInputBytes) => new() {
+        MaxInputBytes = Math.Min(MaximumInputBytes, maximumInputBytes), MaxEntryCount = 2_000,
+        MaxEntryBytes = 16L * 1024 * 1024, MaxExpandedBytes = 120L * 1024 * 1024, MaxPathDepth = 16
+    };
+
+    private static bool IsCbt(string? name) => name?.EndsWith(".cbt", StringComparison.OrdinalIgnoreCase) == true;
+
+    private static bool ProbeTar(Stream source, long maximumInputBytes, CancellationToken token) {
+        long? position = source.CanSeek ? source.Position : null;
+        try {
+            return ArchiveReader.ListTar(source, ArchiveOptions(maximumInputBytes), token).Any(entry =>
+                entry.Kind == ArchiveEntryKind.File && OfficeImageReader.IsKnownImageExtension(entry.Name));
+        } catch (Exception error) when (error is InvalidDataException or NotSupportedException or IOException) {
+            return false;
+        } finally {
+            if (position.HasValue) source.Position = position.Value;
+        }
+    }
+}

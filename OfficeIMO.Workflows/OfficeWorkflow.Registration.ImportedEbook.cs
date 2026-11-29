@@ -13,13 +13,16 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Workflows;
 
 public static partial class OfficeWorkflow {
-    private static readonly ImportedEbookRoute[] ImportedEbookRoutes = CreateImportedEbookRoutes().ToArray();
+    private static readonly IOfficeConversionRoute[] ImportedEbookRoutes = CreateImportedEbookRoutes().ToArray();
 
-    private static IEnumerable<ImportedEbookRoute> CreateImportedEbookRoutes() {
-        var routes = new List<ImportedEbookRoute>();
+    private static IEnumerable<IOfficeConversionRoute> CreateImportedEbookRoutes() {
+        var routes = new List<IOfficeConversionRoute>();
         AddImportedEbookRoutes(routes, "cbr", ComicReader.Import, maximumWorkingHtmlBytes: 192 * 1024 * 1024);
         AddImportedEbookRoutes(routes, "cb7", ComicReader.Import, maximumWorkingHtmlBytes: 192 * 1024 * 1024);
         AddImportedEbookRoutes(routes, "cbz", ComicReader.Import, maximumWorkingHtmlBytes: 192 * 1024 * 1024);
+        AddImportedEbookRoutes(routes, "cbt", ComicReader.Import, maximumWorkingHtmlBytes: 192 * 1024 * 1024);
+        foreach (string format in new[] { "cbt", "cb7", "cbr" })
+            routes.Add(new ComicCbzRoute("ebook-" + format + "-cbz"));
         AddImportedEbookRoutes(routes, "fb2", Fb2Reader.Import, maximumWorkingHtmlBytes: 128 * 1024 * 1024,
             maximumHtmlNodes: EpubImportedPublication.MaximumHtmlNodes);
         AddImportedEbookRoutes(routes, "mobi", MobiReader.Import, maximumWorkingHtmlBytes: 128 * 1024 * 1024,
@@ -27,7 +30,7 @@ public static partial class OfficeWorkflow {
         return routes;
     }
 
-    private static void AddImportedEbookRoutes(List<ImportedEbookRoute> routes, string format,
+    private static void AddImportedEbookRoutes(List<IOfficeConversionRoute> routes, string format,
         Func<Stream, string, long, CancellationToken, OfficeConversionResult<EpubPublication>> import,
         int maximumWorkingHtmlBytes, int? maximumHtmlNodes = null) {
         foreach (string target in new[] { "epub", "pdf", "html", "markdown" })
