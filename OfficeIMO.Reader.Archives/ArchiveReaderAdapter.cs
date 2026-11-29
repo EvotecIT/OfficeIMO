@@ -200,15 +200,24 @@ internal static partial class ArchiveReaderAdapter {
         string virtualPath = BuildVirtualPath(archivePath, entryName);
         OfficeDocumentReadResult? document = null;
         string? parseError = null;
+        bool archive = false;
         try {
             using var content = new MemoryStream(bytes!, 0, (int)length, writable: false, publiclyVisible: true);
-            document = ReaderNestedContent.ReadDocumentInContainer(content, entryName, virtualPath, readerOptions, context.Token);
+            archive = DocumentReaderEngine.ResolvesToHandler(content, entryName, readerOptions,
+                OfficeDocumentReaderBuilderArchiveExtensions.HandlerId, context.Token);
+            if (!archive) document = ReaderNestedContent.ReadDocumentInContainer(content, entryName, virtualPath, readerOptions, context.Token);
         } catch (Exception ex) when (IsRecoverable(ex)) {
             parseError = $"Skipped archive entry due parse error: {ex.GetType().Name}.";
         }
         if (parseError != null) {
             yield return BuildWarningChunk(context.Source, archivePath, entryName, context.Warnings.Next(), parseError, readerOptions.ComputeHashes,
                 sourceLengthBytes: length, sourceLastWriteTime: lastWriteTime);
+            yield break;
+        }
+
+        if (archive) {
+            // An archive recognized by its content is still a nested archive, with the same limits and budget.
+            foreach (var chunk in ReadNested(entryName, archivePath, length, lastWriteTime, () => bytes!, nestedDepth, budget, context)) yield return chunk;
             yield break;
         }
 
@@ -263,6 +272,13 @@ internal static partial class ArchiveReaderAdapter {
         }
         foreach (var chunk in nestedChunks!) yield return chunk;
     }
+
+    /// <summary>Reports an exceeded archive limit. A nested archive over one of its own limits is skipped with a warning, so
+    /// its siblings are still read; an exhausted cumulative budget ends the whole read.</summary>
+    private static Exception LimitExceeded(OfficeIMO.OfficeInspectionResourceLimitException error, int nestedDepth) =>
+        nestedDepth > 0 && !error.LimitName.StartsWith("Operation.", StringComparison.Ordinal)
+            ? new InvalidDataException(error.Message, error)
+            : new ReaderResourceLimitException(error.LimitName, error.Maximum, error);
 
     private static bool IsRecoverable(Exception error) => error is not OperationCanceledException and not ReaderResourceLimitException
         and not ReaderAdmissionLimitException and not OfficeIMO.OfficeInspectionResourceLimitException;

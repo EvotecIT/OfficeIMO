@@ -113,6 +113,11 @@ public sealed class ReaderAllPresetTests {
             OfficeDocumentReadResult packageResult = reader.ReadDocument(package, "preset.onepkg");
             AssertOneNotePresetResult(packageResult);
         }
+        // A OneNote package is a Cabinet file, so the archive handler's .cab registration must not claim it.
+        byte[] cabinetNotebook = OneNotePackageWriter.Write(notebook);
+        foreach (ReaderDetectionMode mode in new[] { ReaderDetectionMode.ContentWhenUnknown, ReaderDetectionMode.PreferContent }) {
+            AssertOneNotePresetResult(reader.ReadDocument(new MemoryStream(cabinetNotebook), "preset.cab", new ReaderOptions { DetectionMode = mode }));
+        }
 
         string root = Path.Combine(Path.GetTempPath(), "OfficeIMO-Reader-All-OneNote-" + Guid.NewGuid().ToString("N"));
         try {

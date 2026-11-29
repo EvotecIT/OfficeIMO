@@ -27,7 +27,7 @@ internal static partial class ArchiveReaderAdapter {
                 members = ArchiveReader.ReadTarMembers(source, options, (path, length) => Admit(path, length, nestedDepth, context), context.Token);
             }
         } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
-            throw new ReaderResourceLimitException(error.LimitName, error.Maximum, error);
+            throw LimitExceeded(error, nestedDepth);
         }
 
         foreach (var (entryName, length, data) in members) {

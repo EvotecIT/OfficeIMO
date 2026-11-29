@@ -9,15 +9,20 @@ internal static partial class ArchiveReaderAdapter {
         ReadContext context) {
         IReadOnlyList<SevenZipArchiveEntry> listing;
         IReadOnlyDictionary<string, byte[]> data;
+        int maxEntries = Math.Max(1, context.Traversal.MaxEntries);
+        int files = 0;
         try {
             source.Position = 0;
-            (listing, data) = ArchiveReader.ReadSevenZipMembers(source, ReadOptions(context, budget, path => IsWanted(path, context.Archive)),
+            (listing, data) = ArchiveReader.ReadSevenZipMembers(source,
+                ReadOptions(context, budget, path => files++ < maxEntries && IsWanted(path, context.Archive)),
                 entry => Admit(entry.RelativePath, entry.Length, nestedDepth, context), context.Token);
         } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
-            throw new ReaderResourceLimitException(error.LimitName, error.Maximum, error);
+            throw LimitExceeded(error, nestedDepth);
         }
 
-        foreach (SevenZipArchiveEntry entry in listing.Where(entry => entry.Kind == ArchiveEntryKind.File && IsWanted(entry.RelativePath, context.Archive))
+        SevenZipArchiveEntry[] members = listing.Where(entry => entry.Kind == ArchiveEntryKind.File).ToArray();
+        if (members.Length > maxEntries) yield return MaxEntriesWarning(members[maxEntries].RelativePath, archivePath, context);
+        foreach (SevenZipArchiveEntry entry in members.Take(maxEntries).Where(entry => IsWanted(entry.RelativePath, context.Archive))
                      .OrderBy(entry => entry.RelativePath, StringComparer.Ordinal)) {
             context.Token.ThrowIfCancellationRequested();
             string path = entry.RelativePath;
@@ -35,6 +40,9 @@ internal static partial class ArchiveReaderAdapter {
         source.Position = 0;
         ArchiveInspection inspection;
         var data = new Dictionary<int, byte[]>();
+        var failures = new Dictionary<int, Exception>();
+        ArchiveInspectionEntry[] members;
+        int maxEntries = Math.Max(1, context.Traversal.MaxEntries);
         try {
             // Unlike ZIP, whose traversal turns oversized entries into warnings, the entry and total expansion limits
             // apply to the inventory here, as they do to TAR and 7z.
@@ -43,32 +51,38 @@ internal static partial class ArchiveReaderAdapter {
             options.MaxExpandedBytes = Math.Max(1, context.Traversal.MaxTotalUncompressedBytes ?? long.MaxValue);
             inspection = ArchiveInspector.Open(source, options, context.Token);
         } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
-            throw new ReaderResourceLimitException(error.LimitName, error.Maximum, error);
+            throw LimitExceeded(error, nestedDepth);
         }
         using (inspection) {
             try {
-                var admitted = inspection.Entries.Where(entry => !entry.IsDirectory && entry.Diagnostic == null
+                members = inspection.Entries.Where(entry => !entry.IsDirectory).ToArray();
+                // Folders are read one at a time, so a damaged folder costs only its own members.
+                var folders = members.Take(maxEntries).Where(entry => entry.Diagnostic == null
                         && IsWanted(MemberName(entry), context.Archive) && Admit(MemberName(entry), entry.Length, nestedDepth, context))
-                    .Select(entry => entry.Ordinal).ToArray();
-                if (admitted.Length != 0) {
-                    using ArchiveReadBatch batch = inspection.ReadMembers(admitted, long.MaxValue, context.Token);
-                    foreach (ArchiveReadMember member in batch.Members) {
-                        var bytes = new byte[member.Entry.Length];
-                        using var output = new MemoryStream(bytes);
-                        member.Content.CopyTo(output);
-                        data[member.Entry.Ordinal] = bytes;
+                    .GroupBy(entry => (entry.CabinetName, entry.FolderOrdinal)).Select(group => group.Select(entry => entry.Ordinal).ToArray()).ToArray();
+                foreach (int[] folder in folders) {
+                    try {
+                        using ArchiveReadBatch batch = inspection.ReadMembers(folder, long.MaxValue, context.Token);
+                        foreach (ArchiveReadMember member in batch.Members) {
+                            var bytes = new byte[member.Entry.Length];
+                            using var output = new MemoryStream(bytes);
+                            member.Content.CopyTo(output);
+                            data[member.Entry.Ordinal] = bytes;
+                        }
+                    } catch (InvalidDataException error) {
+                        foreach (int ordinal in folder) failures[ordinal] = error;
                     }
                 }
             } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
-                throw new ReaderResourceLimitException(error.LimitName, error.Maximum, error);
+                throw LimitExceeded(error, nestedDepth);
             }
 
-            var names = inspection.Entries.Where(entry => !entry.IsDirectory).Select(entry => MemberName(entry)).ToList();
+            if (members.Length > maxEntries) yield return MaxEntriesWarning(MemberName(members[maxEntries]), archivePath, context);
+            var names = members.Select(entry => MemberName(entry)).ToList();
             var duplicates = new HashSet<string>(names.GroupBy(name => name, StringComparer.Ordinal).Where(group => group.Count() > 1)
                 .Select(group => group.Key), StringComparer.Ordinal);
-            foreach (ArchiveInspectionEntry entry in inspection.Entries) {
+            foreach (ArchiveInspectionEntry entry in members.Take(maxEntries)) {
                 context.Token.ThrowIfCancellationRequested();
-                if (entry.IsDirectory) continue;
                 string name = MemberName(entry);
                 string entryArchivePath = duplicates.Contains(name) ? DuplicatePath(archivePath, entry.Ordinal) : archivePath;
                 if (entry.Diagnostic != null) {
@@ -81,11 +95,16 @@ internal static partial class ArchiveReaderAdapter {
                 }
                 int ordinal = entry.Ordinal;
                 foreach (var chunk in EmitMember(name, entryArchivePath, entry.Length, entry.LastWriteTime,
-                             () => Admitted(data.TryGetValue(ordinal, out byte[]? bytes) ? bytes : null, name), nestedDepth, inspection.OperationBudget, context))
+                             () => failures.TryGetValue(ordinal, out Exception? failure) ? throw failure
+                                 : Admitted(data.TryGetValue(ordinal, out byte[]? bytes) ? bytes : null, name), nestedDepth, inspection.OperationBudget, context))
                     yield return chunk;
             }
         }
     }
+
+    private static ReaderChunk MaxEntriesWarning(string entryPath, string archivePath, ReadContext context) =>
+        BuildWarningChunk(context.Source, archivePath, entryPath, context.Warnings.Next(),
+            $"Stopped archive traversal because MaxEntries ({context.Traversal.MaxEntries}) was reached.", context.ReaderOptions.ComputeHashes);
 
     /// <summary>The installed target path for MSI files, otherwise the authored member name, with forward slashes.</summary>
     private static string MemberName(ArchiveInspectionEntry entry) => (entry.AuthoredPath ?? entry.RawName).Replace('\\', '/');

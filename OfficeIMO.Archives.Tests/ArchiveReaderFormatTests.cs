@@ -123,6 +123,52 @@ public sealed class ArchiveReaderFormatTests {
     }
 
     [Fact]
+    public void NestedArchivesOverTheirOwnLimitsLeaveTheirSiblings() {
+        byte[] outer = Zip(("inner.7z", SevenZip("solid-lzma2.7z")), ("ok.txt", Encoding.UTF8.GetBytes("still read")));
+        ReaderChunk[] chunks = ReadWith(new ArchiveTraversalOptions { MaxPhysicalEntries = 2 }, outer, "outer.zip");
+        Assert.Contains(chunks, chunk => chunk.Location.Path == "outer.zip::inner.7z" && chunk.Text.Contains("Skipped nested archive"));
+        Assert.Contains(chunks, chunk => chunk.Location.Path == "outer.zip::ok.txt" && chunk.Text.Contains("still read"));
+
+        // The cumulative budget still ends the whole read.
+        Assert.Throws<ReaderResourceLimitException>(() => ReadWith(new ArchiveTraversalOptions {
+            OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxEntryCount = 3 })
+        }, outer, "outer.zip"));
+    }
+
+    [Fact]
+    public void ArchivesRecognizedByContentKeepTheNestedLimits() {
+        byte[] inner = Zip(("deep.txt", Encoding.UTF8.GetBytes("hidden archive")));
+        byte[] outer = Zip(("inner.txt", inner));
+        var options = new ReaderOptions { ComputeHashes = false, DetectionMode = ReaderDetectionMode.PreferContent };
+
+        Assert.Contains(ReadWith(null, outer, "outer.zip", options), chunk => chunk.Location.Path == "outer.zip::inner.txt::deep.txt");
+        ReaderChunk skipped = Assert.Single(ReadWith(null, outer, "outer.zip", options, new ReaderArchiveOptions { MaxNestedDepth = 0 }));
+        Assert.Contains("MaxNestedDepth (0)", skipped.Text);
+    }
+
+    [Fact]
+    public void DamagedCabinetFoldersCostOnlyTheirOwnMembers() {
+        byte[] cabinet = TwoFolderCab(damageFirst: true);
+        ReaderChunk[] chunks = Read(cabinet, "docs.cab");
+        Assert.Contains(chunks, chunk => chunk.Location.Path == "docs.cab::bad.txt" && chunk.Text.Contains("read error"));
+        Assert.Contains(chunks, chunk => chunk.Location.Path == "docs.cab::good.txt" && chunk.Text.Contains("readable"));
+    }
+
+    [Fact]
+    public void MaxEntriesStopsSevenZipAndCabinetTraversal() {
+        var options = new ArchiveTraversalOptions { MaxEntries = 1 };
+        ReaderChunk[] cabinet = ReadWith(options, TwoFolderCab(damageFirst: false), "docs.cab");
+        Assert.Contains(cabinet, chunk => chunk.Location.Path == "docs.cab::bad.txt" && chunk.Text.Contains("damaged"));
+        Assert.Contains(cabinet, chunk => chunk.Text.Contains("MaxEntries (1)"));
+        Assert.DoesNotContain(cabinet, chunk => chunk.Text.Contains("readable"));
+
+        ReaderChunk[] sevenZip = ReadWith(new ArchiveTraversalOptions { MaxEntries = 2 }, SevenZip("independent-lzma.7z"), "notes.7z");
+        Assert.Contains(sevenZip, chunk => chunk.Text.Contains("MaxEntries (2)"));
+        Assert.Single(new[] { "notes.7z::notes/café.txt", "notes.7z::notes/second.txt" }, path =>
+            sevenZip.Any(chunk => chunk.Location.Path == path && chunk.Text.Contains("Harbour lights")));
+    }
+
+    [Fact]
     public void RegisteredExtensionsFollowTheInstallerOption() {
         string[] plain = Extensions(new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build());
         Assert.Contains(".7z", plain);
@@ -141,6 +187,40 @@ public sealed class ArchiveReaderFormatTests {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
             .AddArchiveHandler(readerArchiveOptions: options).Build();
         return reader.Enumerate(new MemoryStream(bytes), name, new ReaderOptions { ComputeHashes = false }).ToArray();
+    }
+
+    private static ReaderChunk[] ReadWith(ArchiveTraversalOptions? traversal, byte[] bytes, string name, ReaderOptions? readerOptions = null,
+        ReaderArchiveOptions? options = null) =>
+        new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(traversal, options).Build()
+            .Enumerate(new MemoryStream(bytes), name, readerOptions ?? new ReaderOptions { ComputeHashes = false }).ToArray();
+
+    /// <summary>A stored cabinet with bad.txt and good.txt in a folder each; damaging the first gives it a wrong checksum.</summary>
+    private static byte[] TwoFolderCab(bool damageFirst) {
+        byte[][] payloads = { Encoding.ASCII.GetBytes("damaged folder"), Encoding.ASCII.GetBytes("readable folder") };
+        string[] names = { "bad.txt\0", "good.txt\0" };
+        int files = 36 + 2 * 8;
+        int data = files + names.Sum(name => 16 + name.Length);
+        using var memory = new MemoryStream();
+        using var writer = new BinaryWriter(memory);
+        writer.Write(Encoding.ASCII.GetBytes("MSCF")); writer.Write(0); writer.Write(data + payloads.Sum(payload => 8 + payload.Length)); writer.Write(0);
+        writer.Write(files); writer.Write(0); writer.Write((byte)3); writer.Write((byte)1); writer.Write((ushort)2); writer.Write((ushort)2);
+        writer.Write((ushort)0); writer.Write(0);
+        int offset = data;
+        foreach (byte[] payload in payloads) {
+            writer.Write(offset); writer.Write((ushort)1); writer.Write((ushort)0);
+            offset += 8 + payload.Length;
+        }
+        for (int index = 0; index < 2; index++) {
+            writer.Write(payloads[index].Length); writer.Write(0); writer.Write((ushort)index);
+            writer.Write((ushort)0); writer.Write((ushort)0); writer.Write((ushort)0);
+            writer.Write(Encoding.ASCII.GetBytes(names[index]));
+        }
+        for (int index = 0; index < 2; index++) {
+            // A zero checksum means unchecked.
+            writer.Write(damageFirst && index == 0 ? 0xDEADBEEFu : 0u);
+            writer.Write((ushort)payloads[index].Length); writer.Write((ushort)payloads[index].Length); writer.Write(payloads[index]);
+        }
+        return memory.ToArray();
     }
 
     private static byte[] Zip(params (string Name, byte[] Data)[] members) {
