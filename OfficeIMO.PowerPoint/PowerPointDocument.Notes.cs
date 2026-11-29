@@ -38,17 +38,19 @@ namespace OfficeIMO.PowerPoint {
             bool needsSlide = !Relates(package, notes, slidePart);
             bool needsMaster = master == null || !Relates(package, notes, master);
             byte[]? themeContent = null;
+            bool addPresentationTheme = false;
             if (master != null && FirstRelated(package, master, PowerPointPartRef.ThemeRelationshipType, out _) == null) {
-                if (HasRelationshipOfType(package, master, PowerPointPartRef.ThemeRelationshipType) ||
-                    FirstRelated(package, slides.Main, PowerPointPartRef.ThemeRelationshipType, out _) is not { } theme) return null;
-                themeContent = package.ReadPartBytes(theme);
+                if (HasRelationshipOfType(package, master, PowerPointPartRef.ThemeRelationshipType)) return null;
+                themeContent = ReadNotesMasterTheme(package, slides.Main, out addPresentationTheme);
+                if (themeContent == null) return null;
             }
 
             using OfficeOpcEditablePackage.Edit edit = package.BeginEdit();
             // Capture the presentation part before editing its master list.
             package.GetXml(slides.Main);
-            if (master == null && !TryAddPackageNotesMaster(package, slides, out master, out masterId, rootedTargets: true)) return null;
-            if (themeContent != null) AddNotesMasterTheme(package, master!, themeContent, rootedTargets: true);
+            if (master == null && !TryAddPackageNotesMaster(package, slides, out master, out masterId, out _, rootedTargets: true)) return null;
+            if (themeContent != null) AddNotesMasterTheme(package, master!, themeContent, rootedTargets: true,
+                defaultThemeOwner: addPresentationTheme ? slides.Main : null);
             if (needsSlide) package.AddRelationship(notes, PowerPointPartRef.SlideRelationshipType, slidePart, id: NewRelationshipId());
             if (needsMaster) package.AddRelationship(notes, NotesMasterRelationshipType, master!, id: NewRelationshipId());
             EnsureNotesMasterId(slides.Presentation, masterId!);
@@ -90,30 +92,41 @@ namespace OfficeIMO.PowerPoint {
             + "<p:spPr /><p:txBody><a:bodyPr /><a:lstStyle />" + (endProperties ? "<a:p><a:endParaRPr lang=\"en-US\" /></a:p>" : "<a:p />") + "</p:txBody></p:sp>";
 
         // Adds the default notes master with a copy of the presentation's theme, relates it to the presentation and lists
-        // it there, as the model does when it first needs one. False, having changed nothing, when the presentation has
-        // no theme to copy.
+        // it there, as the model does when it first needs one.
         private bool TryAddPackageNotesMaster(OfficeOpcEditablePackage package, PackageSlideList slides,
-            out string? master, out string? relationship, bool rootedTargets = false) {
+            out string? master, out string? relationship, out bool addedPresentationTheme, bool rootedTargets = false) {
             master = relationship = null;
-            const string prefix = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
-            if (FirstRelated(package, slides.Main, prefix + "theme", out _) is not { } theme) return false;
-            // The theme is read before any part is added, so a failed read leaves the package as it was.
-            byte[] themeContent = package.ReadPartBytes(theme);
+            byte[]? themeContent = ReadNotesMasterTheme(package, slides.Main, out addedPresentationTheme);
+            if (themeContent == null) return false;
+            rootedTargets |= addedPresentationTheme;
             string masterPart = NextPartName(package, NotesMasterContentType, "/ppt/notesMasters/notesMaster", ".xml");
             package.CreateBinaryPart(masterPart, NotesMasterContentType, CreateDefaultNotesMaster());
-            AddNotesMasterTheme(package, masterPart, themeContent, rootedTargets);
             relationship = package.AddRelationship(slides.Main, NotesMasterRelationshipType,
                 rootedTargets ? masterPart : OfficeOpcPartNames.GetRelativeTarget(slides.Main, masterPart), id: NewRelationshipId());
+            AddNotesMasterTheme(package, masterPart, themeContent, rootedTargets,
+                defaultThemeOwner: addedPresentationTheme ? slides.Main : null);
             EnsureNotesMasterId(slides.Presentation, relationship);
             master = masterPart;
             return true;
         }
 
-        private void AddNotesMasterTheme(OfficeOpcEditablePackage package, string master, byte[] content, bool rootedTargets) {
-            string theme = NextPartName(package, ThemeContentType, PartDirectory(master) + "theme/theme", ".xml");
-            package.CreateBinaryPart(theme, ThemeContentType, content);
-            package.AddRelationship(master, PowerPointPartRef.ThemeRelationshipType,
-                rootedTargets ? theme : OfficeOpcPartNames.GetRelativeTarget(master, theme), id: NewRelationshipId());
+        private static byte[]? ReadNotesMasterTheme(OfficeOpcEditablePackage package, string presentation, out bool addPresentationTheme) {
+            string? part = FirstRelated(package, presentation, PowerPointPartRef.ThemeRelationshipType, out _);
+            addPresentationTheme = part == null && !HasRelationshipOfType(package, presentation, PowerPointPartRef.ThemeRelationshipType);
+            return part != null ? package.ReadPartBytes(part) : addPresentationTheme ? PowerPointPackageModel.DefaultThemeBytes : null;
+        }
+
+        private void AddNotesMasterTheme(OfficeOpcEditablePackage package, string master, byte[] content, bool rootedTargets,
+            string? defaultThemeOwner = null) {
+            AttachTheme(master);
+            if (defaultThemeOwner != null) AttachTheme(defaultThemeOwner);
+
+            void AttachTheme(string owner) {
+                string theme = NextPartName(package, ThemeContentType, PartDirectory(owner) + "theme/theme", ".xml");
+                package.CreateBinaryPart(theme, ThemeContentType, content);
+                package.AddRelationship(owner, PowerPointPartRef.ThemeRelationshipType,
+                    rootedTargets ? theme : OfficeOpcPartNames.GetRelativeTarget(owner, theme), id: NewRelationshipId());
+            }
         }
 
         private static OfficeXmlNode EnsureNotesMasterId(OfficeXmlTree presentation, string relationship) {

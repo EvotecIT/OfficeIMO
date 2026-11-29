@@ -12,6 +12,48 @@ namespace OfficeIMO.Tests;
 /// </summary>
 public class PowerPointNotesWithoutSdkTests {
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void WritesNotesWhenThePresentationHasNoTheme(bool existingNotes, bool retainMaster) {
+        using var initial = PowerPointDocument.Create();
+        PowerPointSlide original = initial.AddSlide();
+        if (retainMaster) original.Notes.Text = "Original notes";
+        using var input = new MemoryStream();
+        initial.Save(input);
+        input.Position = 0;
+        using (var fixture = PresentationDocument.Open(input, true)) {
+            PresentationPart presentation = fixture.PresentationPart!;
+            presentation.DeletePart(presentation.ThemePart!);
+            if (retainMaster) {
+                NotesMasterPart master = presentation.NotesMasterPart!;
+                master.DeletePart(master.ThemePart!);
+                if (!existingNotes) {
+                    SlidePart slidePart = Assert.Single(presentation.SlideParts);
+                    slidePart.DeletePart(slidePart.NotesSlidePart!);
+                }
+            } else {
+                if (presentation.NotesMasterPart is { } master) presentation.DeletePart(master);
+                presentation.Presentation!.NotesMasterIdList?.Remove();
+            }
+        }
+        input.Position = 0;
+        using var document = PowerPointDocument.Load(input);
+        PowerPointSlide slide = Assert.Single(document.Slides);
+        slide.Notes.Text = "New speaker notes";
+        Assert.Equal("New speaker notes", slide.Notes.Text);
+        Assert.False(document.IsSdkLoaded);
+
+        using var saved = PresentationDocument.Open(new MemoryStream(document.ToBytes()), false);
+        PresentationPart output = saved.PresentationPart!;
+        Assert.NotNull(output.ThemePart?.Theme);
+        NotesMasterPart notesMaster = Assert.IsType<NotesMasterPart>(output.NotesMasterPart);
+        Assert.NotNull(notesMaster.ThemePart?.Theme);
+        Assert.NotEqual(output.ThemePart!.Uri, notesMaster.ThemePart!.Uri);
+        Assert.Same(notesMaster, Assert.Single(output.SlideParts).NotesSlidePart!.NotesMasterPart);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void ExistingNotesRecoverTheirSlideMasterAndThemeLinks(bool emptyNotes) {

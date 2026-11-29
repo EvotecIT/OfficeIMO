@@ -465,8 +465,10 @@ namespace OfficeIMO.Tests {
             Assert.Empty(new OpenXmlValidator().Validate(saved));
         }
 
-        [Fact]
-        public void ImportSlidesCreateOneMissingNotesMaster() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ImportSlidesCreateOneMissingNotesMaster(bool removePresentationTheme) {
             using var source = PowerPointDocument.Create();
             source.AddSlide().Notes.Text = "First note";
             source.AddSlide().Notes.Text = "Second note";
@@ -478,6 +480,7 @@ namespace OfficeIMO.Tests {
                 PresentationPart main = package.PresentationPart!;
                 if (main.NotesMasterPart is { } master) main.DeletePart(master);
                 main.Presentation!.NotesMasterIdList?.Remove();
+                if (removePresentationTheme) main.DeletePart(main.ThemePart!);
             }
             input.Position = 0;
             using var target = PowerPointDocument.Load(input);
@@ -489,6 +492,7 @@ namespace OfficeIMO.Tests {
             using var saved = PresentationDocument.Open(new MemoryStream(target.ToBytes()), false);
             PresentationPart presentation = saved.PresentationPart!;
             NotesMasterPart notesMaster = Assert.IsType<NotesMasterPart>(presentation.NotesMasterPart);
+            Assert.NotNull(presentation.ThemePart);
             Assert.NotNull(notesMaster.ThemePart);
             Assert.Equal(presentation.GetIdOfPart(notesMaster),
                 Assert.Single(presentation.Presentation!.NotesMasterIdList!.Elements<NotesMasterId>())

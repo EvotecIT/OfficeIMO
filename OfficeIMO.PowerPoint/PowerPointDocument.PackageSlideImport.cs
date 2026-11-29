@@ -119,7 +119,7 @@ public sealed partial class PowerPointDocument {
         OfficeXmlNode nextEntry = index < slides.Entries.Count ? new OfficeXmlNode(slides.Presentation, slides.Entries[index].Node) : default;
         var attached = new List<OfficeXmlNode>(ordered.Length);
         var added = new List<PowerPointSlide>(ordered.Length);
-        var masterRelationships = new List<string>(importedMasters.Count);
+        var addedPresentationRelationships = new List<string>(importedMasters.Count);
         WriteDuplicatedSlideParts(target, copies);
         try {
             // Standalone exports keep the media extensions declared while copying, even for payloads later removed.
@@ -145,7 +145,7 @@ public sealed partial class PowerPointDocument {
                 foreach (ImportedPackageMaster master in importedMasters) {
                     string relationship = ReserveSlideRelationshipId(used, ref nextMasterRelationship);
                     AddImportRelationship(SlideMasterRelationshipType, master.Part, relationship);
-                    masterRelationships.Add(relationship);
+                    addedPresentationRelationships.Add(relationship);
                     OfficeXmlNode item = masterList.InsertBefore(masterList.CreateElement(p, "sldMasterId"), masterList.Child(p, "extLst"));
                     attached.Add(item);
                     item.SetUInt32Attribute("id", master.Id);
@@ -154,8 +154,12 @@ public sealed partial class PowerPointDocument {
             }
             if (allocator.PlannedNotesMaster is { } notesMaster) {
                 AddImportRelationship(NotesMasterRelationshipType, notesMaster.Part, notesMaster.Relationship);
-                masterRelationships.Add(notesMaster.Relationship);
+                addedPresentationRelationships.Add(notesMaster.Relationship);
                 attached.Add(EnsureNotesMasterId(slides.Presentation, notesMaster.Relationship));
+            }
+            if (allocator.PlannedPresentationTheme is { } theme) {
+                AddImportRelationship(MasterThemeRelationship, theme.Part, theme.Relationship);
+                addedPresentationRelationships.Add(theme.Relationship);
             }
             if (importedShows.Count > 0) {
                 showList = presentation.GetOrAddChild(p, "custShowLst", PPresentationView.Order);
@@ -179,7 +183,7 @@ public sealed partial class PowerPointDocument {
             if (priorShowList.IsNone && showList.Exists) showList.Remove();
             if (priorList.IsNone && list.Exists) list.Remove();
             if (priorMasterList.IsNone && masterList.Exists) masterList.Remove();
-            foreach (string relationship in relationshipIds.Concat(masterRelationships)) {
+            foreach (string relationship in relationshipIds.Concat(addedPresentationRelationships)) {
                 int node = FindRelationship(mainRelationships, relationship);
                 if (node != OfficeXmlTree.NoNode) mainRelationships.Remove(node);
             }

@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>An object that works on the package and binds to its SDK element once the SDK opens.</summary>
@@ -178,15 +179,24 @@ namespace OfficeIMO.PowerPoint {
                 if (PackageSlideList.ReadPresentation(package) is not { } slides) return null;
                 string? master = FirstRelated(package, slides.Main, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster", out string? masterRelationship);
                 // A presentation without a notes master gets the default one, as the model adds it on first use.
-                if (master == null && !HasRelationshipOfType(package, slides.Main, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster")
-                    && !TryAddPackageNotesMaster(package, slides, out master, out masterRelationship)) {
-                    return null;
+                bool addMaster = master == null && !HasRelationshipOfType(package, slides.Main, NotesMasterRelationshipType);
+                bool repairTheme = master != null && FirstRelated(package, master, PowerPointPartRef.ThemeRelationshipType, out _) == null;
+                using OfficeOpcEditablePackage.Edit? edit = addMaster || repairTheme ? package.BeginEdit() : null;
+                if (addMaster) {
+                    package.GetXml(slides.Main);
+                    if (!TryAddPackageNotesMaster(package, slides, out master, out masterRelationship, out bool addedPresentationTheme)) return null;
+                    rootedTargets |= addedPresentationTheme;
+                } else if (repairTheme) {
+                    if (HasRelationshipOfType(package, master!, PowerPointPartRef.ThemeRelationshipType)) return null;
+                    byte[]? theme = ReadNotesMasterTheme(package, slides.Main, out bool addPresentationTheme);
+                    if (theme == null) return null;
+                    AddNotesMasterTheme(package, master!, theme, rootedTargets: true,
+                        defaultThemeOwner: addPresentationTheme ? slides.Main : null);
+                    rootedTargets = true;
                 }
-                if (master == null || masterRelationship == null
-                    || FirstRelated(package, master, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme", out _) == null
-                    || !package.GetXml(master).IsElement(package.GetXml(master).Root, OfficeXmlNamespaces.PresentationML, "notesMaster")) {
-                    return null;
-                }
+                if (master == null || masterRelationship == null) return null;
+                OfficeXmlTree masterTree = package.GetXml(master);
+                if (!masterTree.IsElement(masterTree.Root, OfficeXmlNamespaces.PresentationML, "notesMaster")) return null;
                 OfficeXmlTree presentation = slides.Presentation;
                 int list = presentation.FindChild(presentation.Root, OfficeXmlNamespaces.PresentationML, "notesMasterIdLst");
                 bool listed = false;
@@ -228,6 +238,7 @@ namespace OfficeIMO.PowerPoint {
                     rootedTargets ? slidePart : OfficeOpcPartNames.GetRelativeTarget(notesPart, slidePart), id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
                 package.AddRelationship(notesPart, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster",
                     rootedTargets ? master : OfficeOpcPartNames.GetRelativeTarget(notesPart, master), id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                edit?.Commit();
                 _pendingRelationships = null;
                 _pendingEdits = true;
                 _packageNotesAdded = true;

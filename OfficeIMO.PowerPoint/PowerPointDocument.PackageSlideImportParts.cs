@@ -18,6 +18,7 @@ public sealed partial class PowerPointDocument {
         private readonly Dictionary<string, string> _media = new(OfficeAsciiIgnoreCaseComparer.Instance);
 
         internal (string Part, string Relationship)? PlannedNotesMaster { get; private set; }
+        internal (string Part, string Relationship)? PlannedPresentationTheme { get; private set; }
 
         internal PackageSlideImportParts(OfficeOpcEditablePackage target, OfficeOpcEditablePackage source,
             bool includeLinkedSlides, bool strictSource) {
@@ -164,16 +165,22 @@ public sealed partial class PowerPointDocument {
             if (PackageSlideList.ReadPresentation(_target) is not { } presentation) return null;
             string? existing = FirstRelated(_target, presentation.Main, NotesMasterRelationshipType, out _);
             if (existing != null) return existing;
-            if (HasRelationshipOfType(_target, presentation.Main, NotesMasterRelationshipType) ||
-                FirstRelated(_target, presentation.Main, MasterThemeRelationship, out _) is not { } sourceTheme) return null;
+            if (HasRelationshipOfType(_target, presentation.Main, NotesMasterRelationshipType)) return null;
+            byte[]? themeContent = ReadNotesMasterTheme(_target, presentation.Main, out bool addPresentationTheme);
+            if (themeContent == null) return null;
 
             string master = Allocate("/ppt/notesMasters/notesMaster", ".xml", NotesMasterContentType);
             string theme = Allocate(PartDirectory(master) + "theme/theme", ".xml", ThemeContentType);
             copies.Add(new CopiedSlidePart(master, NotesMasterContentType, CreateDefaultNotesMaster(), new[] {
                 new CopiedPartRelationship(NewRelationshipId(), MasterThemeRelationship, theme, false)
             }));
-            copies.Add(new CopiedSlidePart(theme, ThemeContentType, _target.ReadPartBytes(sourceTheme), Array.Empty<CopiedPartRelationship>()));
+            copies.Add(new CopiedSlidePart(theme, ThemeContentType, themeContent, Array.Empty<CopiedPartRelationship>()));
             PlannedNotesMaster = (master, NewRelationshipId());
+            if (addPresentationTheme) {
+                string part = Allocate(PartDirectory(presentation.Main) + "theme/theme", ".xml", ThemeContentType);
+                copies.Add(new CopiedSlidePart(part, ThemeContentType, themeContent, Array.Empty<CopiedPartRelationship>()));
+                PlannedPresentationTheme = (part, NewRelationshipId());
+            }
             return master;
         }
 
