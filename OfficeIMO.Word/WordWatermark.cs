@@ -16,7 +16,8 @@ namespace OfficeIMO.Word {
     /// <summary>Represents a watermark stored in a Word building block.</summary>
     public class WordWatermark : WordElement {
         private readonly WordDocument _document;
-        internal OfficeXmlNode BlockNode { get; }
+        private readonly OfficeXmlNode _block;
+        internal OfficeXmlNode BlockNode => _document.ReadRetainedNode(_block);
         private OfficeXmlNode Shape => WordFieldInventory.EnumerateFieldContent(FindPicture(BlockNode))
             .FirstOrDefault(node => node.Is(WordXml.V, "shape"));
         private OfficeXmlNode TextPath => Shape.Child(WordXml.V, "textpath");
@@ -209,7 +210,7 @@ namespace OfficeIMO.Word {
             document.AssignNewSdtIds(block);
             OfficeXmlNode finalSection = header == null ? owner.LastChild(WordXml.W, "sectPr") : default;
             using Stream? imageStream = style == WordWatermarkStyle.Image ? File.OpenRead(textOrFilePath) : null;
-            BlockNode = finalSection.IsNone ? WordParagraph.InsertBeforeTerminalExtension(owner, block) : owner.InsertBefore(block, finalSection);
+            _block = document.TrackRetainedNode(finalSection.IsNone ? WordParagraph.InsertBeforeTerminalExtension(owner, block) : owner.InsertBefore(block, finalSection));
             MarkChanged();
 
             if (style == WordWatermarkStyle.Text) {
@@ -230,7 +231,7 @@ namespace OfficeIMO.Word {
 
         internal WordWatermark(WordDocument document, OfficeXmlNode block) {
             _document = document;
-            BlockNode = block;
+            _block = _document.TrackRetainedNode(block);
         }
 
         private void SetImage(WordImageLocation image) {
@@ -249,7 +250,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Removes this watermark from the document.</summary>
         public void Remove() {
-            BlockNode.Remove();
+            _document.RemoveContentWithOwnedParts(BlockNode);
             MarkChanged();
         }
 
@@ -286,7 +287,7 @@ namespace OfficeIMO.Word {
 
         private static string? GetStyleComponent(string? style, string key) {
             var component = GetStyleSegment(style, key);
-            return component?.Split(':').LastOrDefault();
+            return component?.Split(new[] { ':' }, 2).LastOrDefault();
         }
 
         private static string? GetStyleSegment(string? style, string key) {
@@ -299,7 +300,7 @@ namespace OfficeIMO.Word {
 
         private static Dictionary<string, string> ParseStyleMap(string style) =>
             style.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)
-                .Select(part => part.Split(':'))
+                .Select(part => part.Split(new[] { ':' }, 2))
                 .ToDictionary(part => part[0], part => part.Length > 1 ? part[1] : string.Empty);
 
         private static double? ParseWatermarkStylePoint(string value) {

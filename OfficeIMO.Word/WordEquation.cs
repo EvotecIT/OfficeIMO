@@ -29,7 +29,7 @@ namespace OfficeIMO.Word {
 
         internal WordEquation(WordParagraph paragraph, OfficeXmlNode equation, OfficeXmlNode mathContainer = default) {
             Paragraph = paragraph;
-            _math = equation;
+            _math = paragraph._document.TrackRetainedNode(equation);
             _mathContainer = mathContainer;
         }
 
@@ -143,7 +143,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Removes the equation and its backing markup from the document.</summary>
         public void Remove() {
-            OfficeXmlNode math = _mathContainer.IsNone ? _math : _mathContainer;
+            OfficeXmlNode math = MathContainer.IsNone ? MathNode : MathContainer;
             if (!math.IsNone) {
                 Paragraph.MarkInlineEdit(math);
                 math.Remove();
@@ -159,7 +159,8 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode run in runs) run.Remove();
         }
 
-        private OfficeXmlNode MathNode => _math;
+        private OfficeXmlNode MathNode => Paragraph._document.ReadRetainedNode(_math);
+        private OfficeXmlNode MathContainer => Paragraph._document.ReadRetainedNode(_mathContainer);
 
         internal void TransformMathText(OfficeTextCase textCase, System.Globalization.CultureInfo? culture) {
             OfficeXmlNode math = MathNode;
@@ -297,7 +298,8 @@ namespace OfficeIMO.Word {
         // Format adapters select the equation itself without excluding its
         // enclosing hyperlink or content control and their unrelated siblings.
         internal bool IsBackingElement(OfficeXmlNode element) {
-            if (!_math.IsNone) return element == _math || element == _mathContainer;
+            OfficeXmlNode math = MathNode;
+            if (!math.IsNone) return element == math || element == MathContainer;
             if (_field == null) return false;
             (OfficeXmlNode simple, List<OfficeXmlNode> runs) = _field.CurrentNodes();
             return !simple.IsNone ? element == simple : runs.Contains(element);
@@ -354,7 +356,7 @@ namespace OfficeIMO.Word {
         }
 
         private bool TryGetChildRange(List<OfficeXmlNode> children, out int startIndex, out int endIndex) {
-            OfficeXmlNode first = _mathContainer.IsNone ? _math : _mathContainer;
+            OfficeXmlNode first = MathContainer.IsNone ? MathNode : MathContainer;
             OfficeXmlNode last = first;
             if (_field != null) {
                 (OfficeXmlNode simple, List<OfficeXmlNode> runs) = _field.CurrentNodes();

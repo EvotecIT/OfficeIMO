@@ -35,8 +35,12 @@ public partial class WordShape {
         if (!properties.IsNone) {
             if (stroke) properties = properties.Child(WordXml.A, "ln");
             OfficeXmlNode fill = properties.Child(WordXml.A, "solidFill");
-            return fill.IsNone ? OfficeColor.Transparent :
-                OfficeXmlThemeColors.ResolveColor(fill, ReadShapeColorScheme()) ?? OfficeColor.Transparent;
+            if (fill.IsNone) return OfficeColor.Transparent;
+            OfficeColor? resolved = OfficeXmlThemeColors.ResolveColor(fill, ReadShapeColorScheme());
+            if (resolved.HasValue) return resolved.Value;
+            OfficeXmlNode scheme = fill.Child(WordXml.A, "schemeClr");
+            return scheme.FirstChild.IsNone && WordRunColor.ReadRole(scheme.Attribute("val")) is { } role
+                ? role.Resolve(_document.EffectiveCreationTheme) : OfficeColor.Transparent;
         }
         string? value = VmlShapeNode.Attribute(stroke ? "strokecolor" : "fillcolor");
         return value is { Length: > 0 } ? OfficeColor.Parse(NormalizeHexNoHash(value)) : OfficeColor.Transparent;

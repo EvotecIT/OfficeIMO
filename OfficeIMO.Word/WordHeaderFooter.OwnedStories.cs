@@ -25,6 +25,9 @@ public partial class WordHeaderFooter {
         return model.Package.GetXml(_ownedPartName);
     }
 
+    internal string? StoryPartName => _ownedPartName is { } name && IsCurrentOwnedStory(name)
+        ? name : ((OpenXmlPartRootElement?)_headerElement ?? _footerElement)?.OpenXmlPart?.Uri.OriginalString;
+
     internal OfficeXmlNode StoryRoot {
         get {
             if (ReadOwnedStory(out _) is { } tree) return new OfficeXmlNode(tree, tree.Root);
@@ -177,8 +180,15 @@ public partial class WordDocument {
         ReferenceEquals(tree, model.Document) ||
         _runningStoryBindings != null && _runningStoryBindings.TryGetValue(tree, out RunningStoryBinding? binding) && !binding.Retired;
 
+    private HashSet<OfficeXmlTree>? _retainedTrees;
+    private Dictionary<OfficeXmlTree, object?[]>? _retainedPartNodeMaps;
+
+    internal bool IsRetiredRunningStory(OfficeXmlTree tree) =>
+        _runningStoryBindings != null && _runningStoryBindings.TryGetValue(tree, out RunningStoryBinding? story) && story.Retired;
+
     internal object?[]? FindSdkWordNodeMap(OfficeXmlTree tree) {
         if (ReferenceEquals(tree, _ownedNodeTree)) return _ownedNodeElements;
+        if (_retainedPartNodeMaps != null && _retainedPartNodeMaps.TryGetValue(tree, out object?[]? elements)) return elements;
         if (_runningStoryBindings == null) return null;
         if (_runningStoryBindings.TryGetValue(tree, out RunningStoryBinding? binding)) return binding.Retired ? null : binding.SdkElements;
         foreach (RunningStoryBinding story in _runningStoryBindings.Values) {
@@ -220,6 +230,32 @@ public partial class WordDocument {
                 WordParagraph.BindPageNumberFormatting(pair.Key, mapped);
                 WordParagraph.BindPageNumberFormatting(copy, elements);
             }
+        }
+    }
+
+    private void BindRetainedPartNodes(WordPackageModel model) {
+        if (_retainedTrees is not { } trees || _wordprocessingDocumentValue is not { } document) return;
+        _retainedTrees = null;
+        if (trees.All(tree => FindSdkWordNodeMap(tree) != null || IsRetiredRunningStory(tree))) return;
+
+        // The main and registered running stories already have maps. Other retained nodes may belong
+        // to charts, comments, numbering or running stories read through the package directly.
+        var byName = new Dictionary<string, OfficeXmlTree>(StringComparer.OrdinalIgnoreCase);
+        foreach (string partName in model.Package.PartNames) {
+            if (model.Package.GetParsedXml(partName) is not { } tree || !trees.Contains(tree) ||
+                FindSdkWordNodeMap(tree) != null || IsRetiredRunningStory(tree)) continue;
+            byName[OfficeOpcPackage.GetPartIdentity(partName)] = tree;
+        }
+        if (byName.Count == 0) return;
+        _retainedPartNodeMaps = new Dictionary<OfficeXmlTree, object?[]>();
+        foreach (OpenXmlPart part in WordPackageParts.Enumerate(document, int.MaxValue)) {
+            if (byName.TryGetValue(OfficeOpcPackage.GetPartIdentity(part.Uri.OriginalString), out OfficeXmlTree? tree) &&
+                part.RootElement is { } root) {
+                _retainedPartNodeMaps.Add(tree, WordOpenXmlSdkBridge.MapOwnedTree(tree, root));
+            }
+        }
+        foreach (OfficeXmlTree tree in byName.Values) {
+            if (!_retainedPartNodeMaps.ContainsKey(tree)) _retainedPartNodeMaps.Add(tree, Array.Empty<object?>());
         }
     }
 

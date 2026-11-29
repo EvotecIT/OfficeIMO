@@ -71,13 +71,8 @@ internal static partial class WordDocumentSplit {
             }
         }
 
-        internal static bool IsRemovableRelationship(string type) => type is
-            StandardRelationship + "header" or StandardRelationship + "footer" or StandardRelationship + "image" or
-            StandardRelationship + "chart" or StandardRelationship + "package" or StandardRelationship + "oleObject" or
-            StandardRelationship + "control" or StandardRelationship + "diagramData" or StandardRelationship + "diagramLayout" or
-            StandardRelationship + "diagramQuickStyle" or StandardRelationship + "diagramColors" or StandardRelationship + "aFChunk" or
-            StandardRelationship + "hyperlink" or "http://schemas.microsoft.com/office/2007/relationships/diagramDrawing" or
-            "http://schemas.microsoft.com/office/2014/relationships/chartEx";
+        internal static bool IsRemovableRelationship(string type) => WordPartView.IsInlineAssetRelationship(type) ||
+            type is StandardRelationship + "header" or StandardRelationship + "footer" or StandardRelationship + "hyperlink";
 
         internal void RemoveTargetRelationship(string source, string target) {
             foreach (var relationship in Relationships(source).Where(pair => pair.Target == target).ToList())

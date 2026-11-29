@@ -19,7 +19,8 @@ namespace OfficeIMO.Word {
         internal OfficeXmlNode DrawingShapeNode {
             get {
                 OfficeXmlNode drawing = ShapeDrawingNode;
-                if (!_selectedShape.IsNone && drawing == _selectionDrawing) return _selectedShape;
+                if (!_selectedShape.IsNone && drawing == _document.ReadRetainedNode(_selectionDrawing))
+                    return _document.ReadRetainedNode(_selectedShape);
                 return ShapesIn(drawing).Skip(_shapeIndex).FirstOrDefault();
             }
         }

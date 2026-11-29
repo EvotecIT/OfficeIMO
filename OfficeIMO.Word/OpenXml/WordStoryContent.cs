@@ -15,7 +15,7 @@ internal static class WordStoryContent {
         node.LocalName == "extLst" || node.Is(WordXml.Mc, "AlternateContent") || !WordXml.IsWordStoryMarkup(node);
 
     /// <summary>Yields recognized descendants in document order, leaving extension lists and inactive branches opaque.</summary>
-    internal static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode root) {
+    internal static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode root, bool traverseOpaqueWrappers = false) {
         if (root.LocalName == "extLst") yield break;
         if (root.Is(WordXml.Mc, "AlternateContent")) root = WordAlternateContentResolver.SelectBranch(root);
         OfficeXmlNode node = root.FirstChild;
@@ -23,7 +23,7 @@ internal static class WordStoryContent {
             OfficeXmlNode next = default;
             if (node.Is(WordXml.Mc, "AlternateContent")) {
                 next = WordAlternateContentResolver.SelectBranch(node).FirstChild;
-            } else if (node.LocalName != "extLst" && WordXml.IsWordStoryMarkup(node)) {
+            } else if (node.LocalName != "extLst" && (traverseOpaqueWrappers || WordXml.IsWordStoryMarkup(node))) {
                 yield return node;
                 next = node.FirstChild;
             }

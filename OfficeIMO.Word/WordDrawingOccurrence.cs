@@ -17,7 +17,7 @@ internal struct WordDrawingOccurrence {
 
     internal WordDrawingOccurrence(WordParagraph? paragraph, OfficeXmlNode node) {
         _paragraph = paragraph;
-        _node = node;
+        _node = paragraph?._document?.TrackRetainedNode(node) ?? node;
         _paragraphNode = node.Tree == null ? default : paragraph?.ParagraphNode ?? default;
         _namespace = node.NamespaceId;
         _name = node.LocalName;
@@ -26,6 +26,13 @@ internal struct WordDrawingOccurrence {
 
     internal OfficeXmlNode Node {
         get {
+            if (_paragraph?._document is { } document && _node.Tree != null) {
+                OfficeXmlNode live = document.ReadRetainedNode(_node);
+                if (live.IsSdk || live.IsNone) {
+                    _node = live;
+                    return live;
+                }
+            }
             OfficeXmlTree? source = _node.Tree;
             if (source == null || _paragraphNode.IsNone || _paragraph == null) return _node;
             OfficeXmlNode paragraph = _paragraph.ParagraphNode;

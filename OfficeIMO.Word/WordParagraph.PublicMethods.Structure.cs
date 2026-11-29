@@ -42,15 +42,23 @@ namespace OfficeIMO.Word {
             if (paragraph.Parent.IsNone)
                 throw new InvalidOperationException($"Cannot remove paragraph because it no longer has a parent. Paragraph text: '{Text}'.");
 
+            OfficeXmlNode control = InlineControl;
+            if (!control.IsNone) {
+                _document.RemoveContentWithOwnedParts(control);
+                return;
+            }
+            OfficeXmlNode run = InlineRunNode;
+            if (!run.IsNone && !run.Ancestor(W, "hyperlink").IsNone) {
+                _document.RemoveContentWithOwnedParts(run);
+                return;
+            }
+
             bool owned = paragraph.Tree != null;
             if (!owned || _ownedBookmarkNode != NoNode) Bookmark?.Remove();
             Break?.Remove();
             if (ParagraphNode.Parent.IsNone) return;
             Equation?.Remove();
             if (Hyperlink != null) RemoveHyperLink();
-            if (!owned || InlineRunNode.SelectedChildren().Any(child => child.Is(W, "drawing") || child.Is(W, "pict")))
-                Image?.Remove();
-            if (!owned) StructuredDocumentTag?.Remove();
             if (!owned || _ownedFieldProjection) {
                 WordField? field = Field;
                 if (field?.Field != null) field.Remove();
@@ -62,44 +70,7 @@ namespace OfficeIMO.Word {
             bool multipleRuns = !first.IsNone && !first.NextSiblingNamed(W, "r").IsNone;
             OfficeXmlNode removal = multipleRuns ? InlineRunNode : paragraph;
             if (removal.IsNone || (multipleRuns && removal.Parent != paragraph)) return;
-            if (removal.Tree != null) RemoveOwnedInlineContent(paragraph, removal);
-            else WordDocument.RemoveWithOwnedParts((OpenXmlElement)removal.SdkElement!);
-        }
-
-        private void RemoveOwnedInlineContent(OfficeXmlNode paragraph, OfficeXmlNode element) {
-            var ids = new HashSet<string>(RelationshipIds(element), StringComparer.Ordinal);
-            WordPartView? part = ids.Count == 0 ? null : WordPackageView.PartContaining(_document, paragraph);
-            MarkInlineEdit(paragraph);
-            element.Remove();
-            if (part == null) return;
-
-            // Surviving opaque content can still reference a part even when it has no visible inline object.
-            ids.ExceptWith(RelationshipIds(part.Root, includeOpaque: true));
-            foreach (string id in ids) part.RemoveImageRelationship(id);
-            const string chart = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "chart";
-            string[] targets = part.Relationships.Where(relationship => ids.Contains(relationship.Id) &&
-                    relationship.Type == chart && !relationship.IsExternal)
-                .Select(relationship => relationship.Target).OfType<string>().ToArray();
-            if (targets.Length == 0) return;
-
-            OfficeOpcEditablePackage package = part.Package.OwnedPackage;
-            OfficeXmlTree tree = package.GetRelationships(part.PartName);
-            var root = new OfficeXmlNode(tree, tree.Root);
-            foreach (OfficeXmlNode relationship in root.Elements(OfficeXmlNamespaces.PackageRelationships, "Relationship").ToList()) {
-                string? id = relationship.Attribute("Id");
-                if (id != null && ids.Contains(id) && package.GetRelationshipTarget(part.PartName, id) is { } target &&
-                    targets.Contains(target, StringComparer.Ordinal)) relationship.Remove();
-            }
-        }
-
-        private static IEnumerable<string> RelationshipIds(OfficeXmlNode root, bool includeOpaque = false) {
-            string namespaceUri = OfficeXmlNamespaces.KnownUri(WordXml.R)!;
-            IEnumerable<OfficeXmlNode> children = includeOpaque ? root.DescendantElements() : WordFieldInventory.EnumerateFieldContent(root);
-            foreach (OfficeXmlNode node in children.Prepend(root)) {
-                foreach (OfficeXmlAttribute attribute in node.Attributes()) {
-                    if (attribute.NamespaceUri == namespaceUri) yield return attribute.Value;
-                }
-            }
+            _document.RemoveContentWithOwnedParts(removal);
         }
 
         /// <summary>

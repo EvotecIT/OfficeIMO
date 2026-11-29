@@ -50,34 +50,86 @@ internal sealed partial class WordPartView {
                 sdk.DeleteExternalRelationship(link);
             }
         } else {
-            OfficeOpcEditablePackage package = Package.OwnedPackage;
-            OfficeXmlTree rels = package.GetRelationships(PartName);
-            var root = new OfficeXmlNode(rels, rels.Root);
-            OfficeXmlNode relationship = root.Elements(OfficeXmlNamespaces.PackageRelationships, "Relationship")
-                .FirstOrDefault(candidate => candidate.Attribute("Id") == id);
-            if (relationship.IsNone) return false;
-            relationship.Remove();
-            if (!image.IsExternal && !HasIncomingRelationship(package, image.Target)) package.DeletePart(image.Target);
-            Package.Document?._ownedModel?.MarkChanged();
+            RemoveOwnedInlineAssetRelationships(new HashSet<string>(StringComparer.Ordinal) { id });
         }
         Added(id);
         return true;
     }
 
-    private static bool HasIncomingRelationship(OfficeOpcEditablePackage package, string target) {
-        string identity = OfficeOpcPackage.GetPartIdentity(target);
+    internal static bool IsInlineAssetRelationship(string type) => type is
+        StandardRelationship + "image" or StandardRelationship + "chart" or StandardRelationship + "package" or
+        StandardRelationship + "oleObject" or StandardRelationship + "control" or StandardRelationship + "aFChunk" or
+        StandardRelationship + "diagramData" or StandardRelationship + "diagramLayout" or
+        StandardRelationship + "diagramQuickStyle" or StandardRelationship + "diagramColors" or
+        "http://schemas.microsoft.com/office/2007/relationships/diagramDrawing" or
+        "http://schemas.microsoft.com/office/2014/relationships/chartEx";
+
+    private const string StandardRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
+
+    internal void RemoveOwnedInlineAssetRelationships(HashSet<string> ids) {
+        if (ids.Count == 0) return;
+        OfficeOpcEditablePackage package = Package.OwnedPackage;
+        string relationshipPart = OfficeOpcPartNames.GetRelationshipsPartName(PartName);
+        if (!package.PartExists(relationshipPart)) return;
+
+        var targets = new List<string>();
+        foreach (OfficeXmlNode link in RelationshipElements(package, relationshipPart).ToList()) {
+            string? id = link.Attribute("Id");
+            if (id == null || !ids.Contains(id) || link.Attribute("Type") is not { } type ||
+                !IsInlineAssetRelationship(type)) continue;
+            if (InternalTarget(relationshipPart, link) is { } target) targets.Add(target);
+            link.Remove();
+            Package.Document?._ownedModel?.MarkChanged();
+            Added(id);
+        }
+        RemoveUnreferencedParts(package, targets);
+    }
+
+    private static void RemoveUnreferencedParts(OfficeOpcEditablePackage package, List<string> targets) {
+        if (targets.Count == 0) return;
+        var candidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var pending = new Queue<string>(targets);
+        while (pending.Count > 0) {
+            string part = pending.Dequeue();
+            if (!package.PartExists(part) || !candidates.Add(part)) continue;
+            EnqueueTargets(OfficeOpcPartNames.GetRelationshipsPartName(part));
+        }
+
+        // References from every surviving part protect their entire subgraphs, even when parts are
+        // shared across stories or an existing opaque package has relationships outside the document.
+        var candidateRelationships = new HashSet<string>(candidates.Select(OfficeOpcPartNames.GetRelationshipsPartName),
+            StringComparer.OrdinalIgnoreCase);
         foreach (string path in package.PartNames) {
-            if (!path.EndsWith(".rels", StringComparison.OrdinalIgnoreCase)) continue;
-            string? directory = OfficeOpcPartNames.GetRelationshipSourceDirectory(path);
-            OfficeXmlTree tree = package.GetXml(path);
-            var root = new OfficeXmlNode(tree, tree.Root);
-            foreach (OfficeXmlNode relationship in root.Elements(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
-                if (string.Equals(relationship.Attribute("TargetMode"), "External", StringComparison.OrdinalIgnoreCase)) continue;
-                string? resolved = OfficeOpcPartNames.ResolveRelationshipTargetFrom(directory, relationship.Attribute("Target"));
-                if (resolved != null && string.Equals(identity, OfficeOpcPackage.GetPartIdentity(resolved), StringComparison.OrdinalIgnoreCase))
-                    return true;
+            if (path.EndsWith(".rels", StringComparison.OrdinalIgnoreCase) &&
+                !candidateRelationships.Contains(OfficeOpcPackage.GetPartIdentity(path))) EnqueueTargets(path);
+        }
+
+        while (pending.Count > 0) {
+            string part = pending.Dequeue();
+            if (candidates.Remove(part)) EnqueueTargets(OfficeOpcPartNames.GetRelationshipsPartName(part));
+        }
+
+        foreach (string part in candidates) {
+            package.DeletePart(OfficeOpcPartNames.GetRelationshipsPartName(part));
+            package.DeletePart(part);
+        }
+
+        void EnqueueTargets(string path) {
+            if (!package.PartExists(path)) return;
+            foreach (OfficeXmlNode link in RelationshipElements(package, path)) {
+                if (InternalTarget(path, link) is { } target) pending.Enqueue(target);
             }
         }
-        return false;
+    }
+
+    private static IEnumerable<OfficeXmlNode> RelationshipElements(OfficeOpcEditablePackage package, string partName) {
+        OfficeXmlTree tree = package.GetXml(partName);
+        return new OfficeXmlNode(tree, tree.Root).Elements(OfficeXmlNamespaces.PackageRelationships, "Relationship");
+    }
+
+    private static string? InternalTarget(string relationshipPart, OfficeXmlNode relationship) {
+        if (string.Equals(relationship.Attribute("TargetMode"), "External", StringComparison.OrdinalIgnoreCase)) return null;
+        string? target = OfficeOpcPartNames.ResolveRelationshipTarget(relationshipPart, relationship.Attribute("Target"));
+        return target == null ? null : OfficeOpcPackage.GetPartIdentity(target);
     }
 }

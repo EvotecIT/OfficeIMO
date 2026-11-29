@@ -62,12 +62,12 @@ public partial class WordTableStyleDetails {
     }
 
     // Only the table's own w:shd counts, not one inside extension markup.
-    private OfficeXmlNode Shading => _properties.Child(W, "shd");
+    private OfficeXmlNode Shading => Properties.Child(W, "shd");
 
     private OfficeXmlNode GetOrCreateTableShading() {
         OfficeXmlNode shading = Shading;
         if (shading.IsNone) {
-            shading = _properties.AddOrdered(W, "shd", WTblPrView.Order);
+            shading = Properties.AddOrdered(W, "shd", WTblPrView.Order);
             shading.SetAttribute(W, "val", "clear");
         }
         return shading;

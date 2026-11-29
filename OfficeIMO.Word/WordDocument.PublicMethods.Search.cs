@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using System.Text;
@@ -473,7 +474,7 @@ namespace OfficeIMO.Word {
 
             // A document-level operation edits each authored running story once, even when several
             // section references point to the same part. Section searches retain their resolved roles.
-            HashSet<OfficeXmlNode>? visitedStories = section == null ? new HashSet<OfficeXmlNode>() : null;
+            HashSet<string>? visitedStories = section == null ? new HashSet<string>(StringComparer.OrdinalIgnoreCase) : null;
             if (section != null) {
                 VisitSectionStories(section, resolveLinks: true);
                 return;
@@ -505,7 +506,9 @@ namespace OfficeIMO.Word {
             void VisitHeaderFooter(WordHeaderFooter? part, List<WordParagraph>? destination) {
                 if (part == null) return;
                 OfficeXmlNode story = part.StoryRoot;
-                if (story.IsNone || (visitedStories != null && !visitedStories.Add(story))) return;
+                if (story.IsNone) return;
+                if (visitedStories != null && part.StoryPartName is { } name &&
+                    !visitedStories.Add(OfficeOpcPackage.GetPartIdentity(name))) return;
                 bool hasTables = !story.WChild("tbl").IsNone;
                 visit(part.Paragraphs, destination);
                 if (hasTables) {

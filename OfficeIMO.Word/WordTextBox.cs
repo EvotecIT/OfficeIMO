@@ -8,9 +8,8 @@ namespace OfficeIMO.Word;
 public partial class WordTextBox : WordElement {
     private readonly WordDocument _document;
     private readonly WordParagraph _paragraph;
-    private readonly OfficeXmlNode _alternate;
-    private readonly OfficeXmlNode _drawing;
-    private readonly OfficeXmlNode _vmlTextBox;
+    private readonly OfficeXmlNode _occurrence;
+    private OfficeXmlNode Occurrence => _document.ReadRetainedNode(_occurrence);
 
     /// <summary>Adds a text box in a new paragraph in the body.</summary>
     public WordTextBox(WordDocument wordDocument, string text, WordImageTextWrapping wrapTextImage)
@@ -24,24 +23,33 @@ public partial class WordTextBox : WordElement {
     public WordTextBox(WordDocument wordDocument, WordParagraph paragraph, string text, WordImageTextWrapping wrapTextImage) {
         _document = wordDocument;
         _paragraph = paragraph;
-        _alternate = CreateTextBox(paragraph, text, wrapTextImage);
+        _occurrence = _document.TrackRetainedNode(CreateTextBox(paragraph, text, wrapTextImage));
     }
 
     internal WordTextBox(WordParagraph paragraph, OfficeXmlNode occurrence) {
         _document = paragraph._document;
         _paragraph = paragraph;
-        if (occurrence.Is(WordXml.W, "drawing")) _drawing = occurrence;
-        else if (occurrence.Is(WordXml.V, "textbox")) _vmlTextBox = occurrence;
-        else if (occurrence.Is(WordXml.Mc, "AlternateContent")) _alternate = occurrence;
+        _occurrence = _document.TrackRetainedNode(occurrence);
     }
 
     internal WordDocument Document => _document;
-    internal OfficeXmlNode DrawingNode => !_drawing.IsNone ? _drawing : !_alternate.IsNone
-        ? WordAlternateContentResolver.SelectBranch(_alternate).WChild("drawing") : default;
+    internal OfficeXmlNode DrawingNode {
+        get {
+            OfficeXmlNode occurrence = Occurrence;
+            if (occurrence.Is(WordXml.W, "drawing")) return occurrence;
+            return occurrence.Is(WordXml.Mc, "AlternateContent")
+                ? WordAlternateContentResolver.SelectBranch(occurrence).WChild("drawing") : default;
+        }
+    }
     internal OfficeXmlNode AnchorNode => DrawingNode.Child(WordXml.Wp, "anchor");
     internal OfficeXmlNode InlineNode => DrawingNode.Child(WordXml.Wp, "inline");
-    internal OfficeXmlNode VmlShapeNode => _vmlTextBox.AncestorOrSelf(WordXml.V, "shape");
-    internal OfficeXmlNode VmlTextBoxNode => _vmlTextBox;
+    internal OfficeXmlNode VmlShapeNode => VmlTextBoxNode.AncestorOrSelf(WordXml.V, "shape");
+    internal OfficeXmlNode VmlTextBoxNode {
+        get {
+            OfficeXmlNode occurrence = Occurrence;
+            return occurrence.Is(WordXml.V, "textbox") ? occurrence : default;
+        }
+    }
     private OfficeXmlNode Frame => AnchorNode.IsNone ? InlineNode : AnchorNode;
     private OfficeXmlNode GraphicData => Frame.Child(WordXml.A, "graphic").Child(WordXml.A, "graphicData");
     private OfficeXmlNode Shape {
@@ -57,7 +65,7 @@ public partial class WordTextBox : WordElement {
     internal OfficeXmlNode BoxContentNode {
         get {
             OfficeXmlNode textbox = Shape.Elements(WordXml.Wps, "txbx").FirstOrDefault();
-            return textbox.IsNone ? WordFieldInventory.EnumerateFieldContent(_vmlTextBox).FirstOrDefault(
+            return textbox.IsNone ? WordFieldInventory.EnumerateFieldContent(VmlTextBoxNode).FirstOrDefault(
                 child => child.Is(WordXml.W, "txbxContent")) : textbox.WChild("txbxContent");
         }
     }
@@ -338,13 +346,13 @@ public partial class WordTextBox : WordElement {
 
     /// <summary>Removes the text box from its run.</summary>
     public void Remove() {
-        OfficeXmlNode occurrence = !_alternate.IsNone ? _alternate : !_drawing.IsNone ? _drawing : _vmlTextBox;
+        OfficeXmlNode occurrence = Occurrence;
         if (occurrence.IsNone) return;
-        if (occurrence == _drawing) {
+        if (occurrence.Is(WordXml.W, "drawing")) {
             OfficeXmlNode alternate = occurrence.Ancestor(WordXml.Mc, "AlternateContent");
             if (WordAlternateContentResolver.SelectBranch(alternate).SelectedChildren().SequenceEqual(new[] { occurrence }))
                 occurrence = alternate;
-        } else if (occurrence == _vmlTextBox) {
+        } else if (occurrence.Is(WordXml.V, "textbox")) {
             OfficeXmlNode shape = VmlShapeNode;
             if (!shape.IsNone && shape.Child(WordXml.V, "imagedata").IsNone) occurrence = shape;
         }
@@ -364,5 +372,5 @@ public partial class WordTextBox : WordElement {
         if (parent.Is(WordXml.W, "p") && !parent.Elements().Any(node => !node.Is(WordXml.W, "pPr"))) parent.Remove();
     }
 
-    private void MarkChanged() => _paragraph.MarkInlineEdit(DrawingNode.IsNone ? _vmlTextBox : DrawingNode);
+    private void MarkChanged() => _paragraph.MarkInlineEdit(Occurrence);
 }

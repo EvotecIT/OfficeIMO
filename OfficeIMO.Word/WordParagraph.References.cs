@@ -27,8 +27,8 @@ namespace OfficeIMO.Word {
         public WordBookmark? Bookmark =>
             _bookmarkStart is not null ? new WordBookmark(_document, _paragraph, _bookmarkStart) : null;
 
-        private OfficeXmlNode InlineEquationNode => OwnedModel != null
-            ? _ownedEquation
+        private OfficeXmlNode InlineEquationNode => !_ownedEquation.IsNone
+            ? _document.ReadRetainedNode(_ownedEquation)
             : OfficeXmlNode.FromSdk((OpenXmlElement?)_officeMath ?? _mathParagraph);
 
         /// <summary>
@@ -54,9 +54,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the hyperlink contained in this paragraph, if present.
         /// </summary>
-        public WordHyperLink? Hyperlink => OwnedModel != null
-            ? _ownedHyperlink.IsNone ? null : new WordHyperLink(_document, ParagraphNode, _ownedHyperlink, InlineRunNode)
-            : _hyperlink is not null ? new WordHyperLink(_document, _paragraph, _hyperlink, _run) : null;
+        public WordHyperLink? Hyperlink {
+            get {
+                OfficeXmlNode link = InlineHyperlinkNode;
+                return link.IsNone ? null : new WordHyperLink(_document, ParagraphNode, link, InlineRunNode);
+            }
+        }
 
         /// <summary>
         /// Gets the footnote associated with this paragraph, if any.

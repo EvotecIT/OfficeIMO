@@ -16,7 +16,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordTableCellBorder Borders => _borders ??= new WordTableCellBorder(_document, this);
 
-        internal OfficeXmlNode CellNode { get; }
+        private readonly OfficeXmlNode _cellNode;
+        internal OfficeXmlNode CellNode => _document.ReadRetainedNode(_cellNode);
 
         // The SDK's XML comments and processing instructions are physical children too.
         internal static IEnumerable<OfficeXmlNode> PhysicalChildren(OfficeXmlNode cell) =>
@@ -337,7 +338,7 @@ namespace OfficeIMO.Word {
                 .ElementAtOrDefault(columnIndex).WAttr("w");
             OfficeXmlNode cell = WordTableXml.AppendContent(row, "tc");
             WordTable.AddAuthoredCellContent(cell, string.IsNullOrEmpty(gridWidth) ? "2400" : gridWidth!, initializeParagraph: true);
-            CellNode = cell;
+            _cellNode = document.TrackRetainedNode(cell);
             _wordTable = wordTable;
             _wordTableRow = wordTableRow;
             _document = document;
@@ -352,7 +353,7 @@ namespace OfficeIMO.Word {
         /// <param name="wordTableRow"></param>
         /// <param name="cell"></param>
         internal WordTableCell(WordDocument document, WordTable wordTable, WordTableRow wordTableRow, OfficeXmlNode cell) {
-            CellNode = cell;
+            _cellNode = document.TrackRetainedNode(cell);
             _wordTable = wordTable;
             _wordTableRow = wordTableRow;
             _document = document;
@@ -373,7 +374,7 @@ namespace OfficeIMO.Word {
         /// Remove a cell from a table
         /// </summary>
         public void Remove() {
-            WordDocument.RemoveWithOwnedParts((TableCell)CellNode.SdkElement!);
+            _document.RemoveContentWithOwnedParts(CellNode);
         }
 
         /// <summary>

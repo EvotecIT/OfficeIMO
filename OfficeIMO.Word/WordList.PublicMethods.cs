@@ -48,9 +48,9 @@ namespace OfficeIMO.Word {
                 parent = _headerFooter.StoryRoot;
                 if (parent.Tree is { } headerTree) _headerFooter.TrackOwnedParagraphs(headerTree);
                 before = TerminalExtension(parent);
-            } else if (!_tableCell.IsNone || _wordParagraph?.ParagraphNode.Parent.Is(WList, "tc") == true) {
+            } else if (!TableCell.IsNone || _wordParagraph?.ParagraphNode.Parent.Is(WList, "tc") == true) {
                 OfficeXmlNode lastItem = ListItems.LastOrDefault()?.ParagraphNode ?? default;
-                parent = !lastItem.IsNone ? lastItem.Parent : !_tableCell.IsNone ? _tableCell : _wordParagraph!.ParagraphNode.Parent;
+                parent = !lastItem.IsNone ? lastItem.Parent : !TableCell.IsNone ? TableCell : _wordParagraph!.ParagraphNode.Parent;
                 before = lastItem.IsNone ? TerminalExtension(parent) : lastItem.NextSibling;
             } else {
                 if (_document._ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);

@@ -64,7 +64,8 @@ namespace OfficeIMO.Word {
 
         private OfficeXmlNode _ownedHyperlink;
 
-        internal OfficeXmlNode InlineHyperlinkNode => OwnedModel != null ? _ownedHyperlink : OfficeXmlNode.FromSdk(_hyperlink);
+        internal OfficeXmlNode InlineHyperlinkNode => !_ownedHyperlink.IsNone
+            ? _document.ReadRetainedNode(_ownedHyperlink) : OfficeXmlNode.FromSdk(_hyperlink);
 
         private OfficeXmlNode OwnedHyperlinkRun {
             get {
@@ -90,7 +91,7 @@ namespace OfficeIMO.Word {
         }
 
         internal void SetInlineHyperlink(OfficeXmlNode hyperlink) {
-            if (OwnedModel != null) _ownedHyperlink = hyperlink;
+            if (OwnedModel != null) _ownedHyperlink = _document.TrackRetainedNode(hyperlink);
             else _hyperlink = hyperlink.SdkElement as Hyperlink;
         }
 
@@ -98,7 +99,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode run = default) {
             if (paragraph.Tree != null) {
                 WordParagraph view = Wrap(document, paragraph, run);
-                view._ownedHyperlink = hyperlink;
+                view._ownedHyperlink = document.TrackRetainedNode(hyperlink);
                 return view;
             }
             if (run.IsNone) return new WordParagraph(document, (Paragraph)paragraph.SdkElement!, (Hyperlink)hyperlink.SdkElement!);

@@ -200,7 +200,8 @@ namespace OfficeIMO.Word {
         }
 
         internal Table _table => (Table)TableNode.SdkElement!;
-        internal OfficeXmlNode TableNode { get; }
+        private readonly OfficeXmlNode _tableNode;
+        internal OfficeXmlNode TableNode => _document.ReadRetainedNode(_tableNode);
         // Conversion views read valid omitted properties without provisioning the
         // editing defaults used by ordinary public table wrappers.
         internal bool IsReadOnlyView { get; }
@@ -342,7 +343,7 @@ namespace OfficeIMO.Word {
         internal WordTable(WordDocument document, OfficeXmlNode table, bool readOnly = false) {
             IsReadOnlyView = readOnly;
             if (!readOnly) document.MarkTableNormalizationRequired();
-            TableNode = table;
+            _tableNode = document.TrackRetainedNode(table);
             _document = document;
             // Rows and cells are wrapped lazily; reading a table never changes its XML.
 
@@ -364,7 +365,7 @@ namespace OfficeIMO.Word {
 
         internal WordTable(WordDocument document, WordParagraph wordParagraph, int rows, int columns, WordTableStyle tableStyle, string location) {
             _document = document;
-            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
+            _tableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
 
             // Establish Position property
             Position = new WordTablePosition(this);
@@ -388,7 +389,7 @@ namespace OfficeIMO.Word {
         /// <param name="insert">If set to <c>true</c> the table is appended to the document immediately.</param>
         internal WordTable(WordDocument document, int rows, int columns, WordTableStyle tableStyle, bool insert = true) {
             _document = document;
-            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
+            _tableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
 
             // Establish Position property
             Position = new WordTablePosition(this);
@@ -410,7 +411,7 @@ namespace OfficeIMO.Word {
         internal WordTable(WordDocument document, OfficeXmlNode cell, int rows, int columns, WordTableStyle tableStyle) {
             _document = document;
 
-            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle, GetCellTextWidthTwips(document, cell)));
+            _tableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle, GetCellTextWidthTwips(document, cell)));
 
             // Establish Position property
             Position = new WordTablePosition(this);
@@ -420,7 +421,7 @@ namespace OfficeIMO.Word {
 
         internal WordTable(WordDocument document, Footer footer, int rows, int columns, WordTableStyle tableStyle) {
             _document = document;
-            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
+            _tableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
 
             // Establish Position property
             Position = new WordTablePosition(this);
@@ -430,7 +431,7 @@ namespace OfficeIMO.Word {
         }
         internal WordTable(WordDocument document, Header header, int rows, int columns, WordTableStyle tableStyle) {
             _document = document;
-            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
+            _tableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
 
             // Establish Position property
             Position = new WordTablePosition(this);
@@ -505,7 +506,7 @@ namespace OfficeIMO.Word {
         /// Remove table from document
         /// </summary>
         public void Remove() {
-            WordDocument.RemoveWithOwnedParts(_table);
+            _document.RemoveContentWithOwnedParts(TableNode);
         }
 
         private OfficeIMO.OpenXml.Internal.OfficeXmlNode GetIndexedRowNode(int rowIndex) {

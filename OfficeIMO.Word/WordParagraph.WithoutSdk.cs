@@ -81,7 +81,7 @@ namespace OfficeIMO.Word {
 
         internal static WordParagraph CreateOwnedEquation(WordDocument document, OfficeXmlTree tree, int paragraph, int equation) {
             WordParagraph view = CreateOwned(document, tree, paragraph);
-            view._ownedEquation = new OfficeXmlNode(tree, equation);
+            view._ownedEquation = document.TrackRetainedNode(new OfficeXmlNode(tree, equation));
             return view;
         }
 

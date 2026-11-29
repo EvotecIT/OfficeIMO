@@ -3,7 +3,11 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public partial class WordParagraph {
-        internal OfficeXmlNode InlineControl { get; private set; }
+        private OfficeXmlNode _inlineControl;
+        internal OfficeXmlNode InlineControl {
+            get => _document?.ReadRetainedNode(_inlineControl) ?? _inlineControl;
+            private set => _inlineControl = _document?.TrackRetainedNode(value) ?? value;
+        }
         private OfficeXmlNode InlineControlProperties => InlineControl.WChild("sdtPr");
 
         internal static WordParagraph WrapContentControl(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode control) {

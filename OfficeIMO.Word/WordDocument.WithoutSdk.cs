@@ -53,14 +53,20 @@ namespace OfficeIMO.Word {
 
         /// <summary>Keeps the owned story readable after a caller retains one of its elements.</summary>
         internal OfficeXmlNode TrackRetainedNode(OfficeXmlNode node) {
-            if (node.Tree != null && _ownedModel is { } model) model.ParagraphsHandedOut = true;
+            if (node.Tree is { } tree && _ownedModel is { } model) {
+                model.ParagraphsHandedOut = true;
+                (_retainedTrees ??= new HashSet<OfficeXmlTree>()).Add(tree);
+            }
             return node;
         }
 
-        /// <summary>Reads a retained element from the saved story when the live tree has been disposed.</summary>
+        /// <summary>Resolves a retained element against the live package or the saved story of a disposed document.</summary>
         internal OfficeXmlNode ReadRetainedNode(OfficeXmlNode node) {
-            if (!IsDisposed || node.Tree is not { } source || DisposedReadModel is not { } copy)
-                return node;
+            if (node.Tree is not { } source) return node;
+            if (FindSdkWordNodeMap(source) is { } elements)
+                return node.Node >= 0 && node.Node < elements.Length ? OfficeXmlNode.FromSdk(elements[node.Node]) : default;
+            if (IsRetiredRunningStory(source)) return default;
+            if (!IsDisposed || DisposedReadModel is not { } copy) return source.NodeCount == 0 ? default : node;
             OfficeXmlTree? target = GetDisposedWordTree(copy, source);
             return target == null || ReferenceEquals(target, source)
                 ? node : new OfficeXmlNode(target, DisposedCopyNode(source, node.Node));
@@ -210,10 +216,12 @@ namespace OfficeIMO.Word {
                 _ownedNodeTree = model.Document;
                 _ownedNodeElements = WordOpenXmlSdkBridge.MapOwnedTree(model.Document, _documentValue!);
                 BindOwnedSections();
-                BindOwnedRunningStories(model);
                 WordParagraph.BindPageNumberFormatting(model.Document, _ownedNodeElements);
-                if (!IsDisposed && model.BodyHasFieldsOrContentControls) WordTableOfContent.RetainPlaceholdersAtSdkHandoff(this);
             }
+            BindOwnedRunningStories(model);
+            BindRetainedPartNodes(model);
+            if (!IsDisposed && model.IsDocumentParsed && model.BodyHasFieldsOrContentControls)
+                WordTableOfContent.RetainPlaceholdersAtSdkHandoff(this);
             if (disposeModel) model.Dispose();
         }
 

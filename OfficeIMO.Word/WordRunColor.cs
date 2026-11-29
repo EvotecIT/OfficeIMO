@@ -93,7 +93,7 @@ internal static class WordRunColor {
         return OfficeColor.TryParseHex(value, out var color) ? color : null;
     }
 
-    private static OfficeColor? ReadRole(string? slot) => slot switch {
+    internal static OfficeColor? ReadRole(string? slot) => slot switch {
         "accent1" => OfficeColor.Accent1, "accent2" => OfficeColor.Accent2,
         "accent3" => OfficeColor.Accent3, "accent4" => OfficeColor.Accent4,
         "accent5" => OfficeColor.Accent5, "accent6" => OfficeColor.Accent6,

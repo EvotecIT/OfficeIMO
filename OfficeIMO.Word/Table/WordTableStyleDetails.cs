@@ -17,7 +17,7 @@ public partial class WordTableStyleDetails {
         new[] { "top", "left", "start", "bottom", "right", "end" });
 
     private readonly WordTable _table;
-    private readonly OfficeXmlNode _properties;
+    private OfficeXmlNode Properties => _table.TableNode.WChild("tblPr");
 
     /// <summary>
     /// Constructor for Table Style Details
@@ -26,7 +26,6 @@ public partial class WordTableStyleDetails {
     internal WordTableStyleDetails(WordTable table) {
         _table = table ?? throw new ArgumentNullException(nameof(table));
         _table.CheckTableProperties();
-        _properties = table.TableNode.WChild("tblPr");
     }
 
     /// <summary>
@@ -70,7 +69,7 @@ public partial class WordTableStyleDetails {
     /// Values round to whole twips and must fit 0 through 32767 twips.
     /// </summary>
     public global::OfficeIMO.OfficeLength? CellSpacing {
-        get => ReadNonnegativeTwips(_properties.Child(W, "tblCellSpacing").Attribute(W, "w"));
+        get => ReadNonnegativeTwips(Properties.Child(W, "tblCellSpacing").Attribute(W, "w"));
         set {
             short? native = ToMarginTwips(value, nameof(value));
             _table.CheckTableProperties();
@@ -83,7 +82,7 @@ public partial class WordTableStyleDetails {
     /// Values round to whole twips within the signed 32-bit native range.
     /// </summary>
     public global::OfficeIMO.OfficeLength? TableIndentation {
-        get => ReadIndentation(OfficeXmlViewValues.ParseInt32(_properties.Child(W, "tblInd").Attribute(W, "w")));
+        get => ReadIndentation(OfficeXmlViewValues.ParseInt32(Properties.Child(W, "tblInd").Attribute(W, "w")));
         set {
             int? native = ToIndentationTwips(value, nameof(value));
             _table.CheckTableProperties();
@@ -93,13 +92,13 @@ public partial class WordTableStyleDetails {
 
     // Only the table's own w:tblCellMar counts, not one inside extension markup.
     private global::OfficeIMO.OfficeLength? GetMargin(string side) =>
-        ReadNonnegativeTwips(_properties.Child(W, "tblCellMar").Child(W, side).Attribute(W, "w"));
+        ReadNonnegativeTwips(Properties.Child(W, "tblCellMar").Child(W, side).Attribute(W, "w"));
 
     private void SetMargin(string side, global::OfficeIMO.OfficeLength? value) {
         short? native = ToMarginTwips(value, nameof(value));
         _table.CheckTableProperties();
         // The margins element is added even when a margin is cleared, as the table always has.
-        OfficeXmlNode margins = _properties.GetOrAddChild(W, "tblCellMar", WTblPrView.Order);
+        OfficeXmlNode margins = Properties.GetOrAddChild(W, "tblCellMar", WTblPrView.Order);
         if (native.HasValue) {
             OfficeXmlNode margin = margins.GetOrAddChild(W, side, MarginOrder);
             margin.SetAttribute(W, "w", native.Value.ToString(CultureInfo.InvariantCulture));
@@ -111,10 +110,10 @@ public partial class WordTableStyleDetails {
 
     private void SetWidth(string localName, string? twips) {
         if (twips == null) {
-            _properties.Child(W, localName).Remove();
+            Properties.Child(W, localName).Remove();
             return;
         }
-        OfficeXmlNode width = _properties.GetOrAddChild(W, localName, WTblPrView.Order);
+        OfficeXmlNode width = Properties.GetOrAddChild(W, localName, WTblPrView.Order);
         width.SetAttribute(W, "w", twips);
         width.SetAttribute(W, "type", "dxa");
     }

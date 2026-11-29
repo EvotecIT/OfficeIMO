@@ -105,7 +105,7 @@ namespace OfficeIMO.Word {
         private IEnumerable<string> GetSvgRelationshipIds() {
             OfficeXmlNode extensions = ImageBlipNode.Child(WordXml.A, "extLst");
             foreach (OfficeXmlNode entry in extensions.Elements(WordXml.A, "ext")) {
-                foreach (OfficeXmlNode svg in entry.SelectedChildren()) {
+                foreach (OfficeXmlNode svg in WordStoryContent.Descendants(entry, traverseOpaqueWrappers: true)) {
                     if (!svg.Is(SvgNamespace, "svgBlip") && !svg.Is(WordXml.A14, "svgBlip")) continue;
                     if (svg.Attribute(WordXml.R, "embed") is { Length: > 0 } id) yield return id;
                 }

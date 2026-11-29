@@ -28,6 +28,7 @@ public partial class WordList : WordElement {
     private readonly bool _replaceInsertionAnchor;
     private readonly WordHeaderFooter? _headerFooter;
     private readonly OfficeXmlNode _tableCell;
+    private OfficeXmlNode TableCell => _document.ReadRetainedNode(_tableCell);
 
     private readonly List<WordParagraph> _listItems = new();
 
@@ -230,7 +231,7 @@ public partial class WordList : WordElement {
         WordParagraph? insertionAnchor = null,
         bool replaceInsertionAnchor = false) {
         _document = wordDocument;
-        _tableCell = tableCell;
+        _tableCell = wordDocument.TrackRetainedNode(tableCell);
         _wordParagraph = insertionAnchor;
         _replaceInsertionAnchor = replaceInsertionAnchor;
     }

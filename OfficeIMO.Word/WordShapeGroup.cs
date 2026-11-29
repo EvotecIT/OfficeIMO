@@ -38,23 +38,25 @@ namespace OfficeIMO.Word {
     /// </summary>
     public sealed class WordShapeGroup : WordElement {
         private readonly OfficeXmlNode _drawing;
+        private OfficeXmlNode Drawing => _paragraph._document.ReadRetainedNode(_drawing);
         private readonly WordParagraph _paragraph;
 
         internal WordShapeGroup(WordParagraph paragraph, OfficeXmlNode drawing) {
             _paragraph = paragraph;
-            _drawing = drawing;
+            _drawing = _paragraph._document.TrackRetainedNode(drawing);
         }
 
         /// <summary>Number of preset shape children persisted in the group.</summary>
-        public int ChildCount => WordFieldInventory.EnumerateFieldContent(_drawing).Count(child => child.Is(WordXml.Wps, "wsp"));
+        public int ChildCount => WordFieldInventory.EnumerateFieldContent(Drawing).Count(child => child.Is(WordXml.Wps, "wsp"));
 
         /// <summary>Reads the group's inline or anchored geometry from the document.</summary>
-        public bool TryGetLayoutSnapshot(out WordDrawingLayoutInfo? snapshot) => WordDrawingLayoutReader.TryRead(_drawing, out snapshot);
+        public bool TryGetLayoutSnapshot(out WordDrawingLayoutInfo? snapshot) => WordDrawingLayoutReader.TryRead(Drawing, out snapshot);
 
         /// <summary>Removes the group drawing from its containing paragraph.</summary>
         public void Remove() {
-            _paragraph.MarkInlineEdit(_drawing);
-            _drawing.Remove();
+            OfficeXmlNode drawing = Drawing;
+            _paragraph.MarkInlineEdit(drawing);
+            drawing.Remove();
         }
 
         internal static WordShapeGroup Add(WordParagraph paragraph, IEnumerable<WordShapeGroupItem> items, OfficeLength? left, OfficeLength? top) {

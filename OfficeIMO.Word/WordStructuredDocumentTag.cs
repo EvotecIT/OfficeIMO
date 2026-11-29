@@ -228,7 +228,7 @@ namespace OfficeIMO.Word {
         }
 
         internal static void Remove(WordDocument document, OfficeXmlNode node) {
-            node.Remove();
+            document.RemoveContentWithOwnedParts(node);
             MarkChanged(document, node);
         }
 

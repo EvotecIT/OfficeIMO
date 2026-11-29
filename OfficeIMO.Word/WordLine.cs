@@ -8,7 +8,8 @@ namespace OfficeIMO.Word {
     /// <summary>Represents a simple line shape inside a paragraph.</summary>
     public class WordLine : WordElement {
         private readonly WordParagraph _paragraph;
-        internal OfficeXmlNode LineNode { get; }
+        private readonly OfficeXmlNode _line;
+        internal OfficeXmlNode LineNode => _paragraph._document.ReadRetainedNode(_line);
 
         internal WordLine(WordParagraph paragraph, OfficeLength startX, OfficeLength startY, OfficeLength endX, OfficeLength endY,
             string color, OfficeLength strokeWeight) {
@@ -21,12 +22,12 @@ namespace OfficeIMO.Word {
             line.SetAttribute("to", $"{WordShape.FormatVmlLength(endX)},{WordShape.FormatVmlLength(endY)}");
             line.SetAttribute("strokecolor", EnsurePrefix(color));
             line.SetAttribute("strokeweight", WordShape.FormatVmlLength(strokeWeight));
-            LineNode = paragraph.AppendInlineDrawing(picture).Child(WordXml.V, "line");
+            _line = paragraph._document.TrackRetainedNode(paragraph.AppendInlineDrawing(picture).Child(WordXml.V, "line"));
         }
 
         internal WordLine(WordParagraph paragraph, OfficeXmlNode line) {
             _paragraph = paragraph;
-            LineNode = line;
+            _line = paragraph._document.TrackRetainedNode(line);
         }
 
         /// <summary>Gets or sets the stroke color using <see cref="OfficeIMO.OfficeColor"/>.</summary>
