@@ -58,19 +58,7 @@ internal sealed class XlsbCellTextRuns {
         }
     }
 
-    /// <summary>Returns the formatted runs for the existing rich-text font encoder.</summary>
-    internal Run[] GetRuns(OfficeXmlNode cell) {
-        var runs = ReadRuns(cell);
-        if (runs.Count == 0) return Array.Empty<Run>();
-        var result = new Run[runs.Count];
-        int i = 0;
-        foreach (OfficeXmlNode run in runs) {
-            result[i++] = run.SdkElement as Run ?? new Run(Encoding.UTF8.GetString(run.OuterXml()));
-        }
-        return result;
-    }
-
-    private OfficeXmlNode.ChildList ReadRuns(OfficeXmlNode cell) {
+    internal OfficeXmlNode.ChildList ReadRuns(OfficeXmlNode cell) {
         OfficeXmlNode inline = cell.Child(Spreadsheet, "is");
         if (inline.Exists) return inline.Children(Spreadsheet, "r");
         if (ReadCellType(cell) != "s"
@@ -80,14 +68,14 @@ internal sealed class XlsbCellTextRuns {
     }
 
     /// <summary>Whether the cell text carries run formatting.</summary>
-    internal bool HasFormattedRuns(OfficeXmlNode cell) {
-        foreach (OfficeXmlNode run in ReadRuns(cell)) {
+    internal bool HasFormattedRuns(OfficeXmlNode cell) => HasFormattedRuns(ReadRuns(cell));
+
+    internal static bool HasFormattedRuns(OfficeXmlNode.ChildList runs) {
+        foreach (OfficeXmlNode run in runs) {
             if (run.Child(Spreadsheet, "rPr").FirstChild.Exists) return true;
         }
         return false;
     }
-
-    internal static bool HasFormattedRuns(Run[] runs) => runs.Any(run => run.RunProperties?.HasChildren == true);
 
     /// <summary>Whether the cell's runs are the ones projected from the native source cell, so its record can be kept.</summary>
     internal bool MatchesSource(OfficeXmlNode cell, XlsbCell source) {
