@@ -33,7 +33,7 @@ public sealed class ArchiveExtractionOptions {
     public long MaxEntryBytes { get; set; } = 256L * 1024 * 1024;
     /// <summary>Maximum aggregate expanded bytes. CAB folder decoding also observes this bound.</summary>
     public long MaxExpandedBytes { get; set; } = 1024L * 1024 * 1024;
-    /// <summary>Maximum aggregate decompression work bytes for CAB folders, embedded MSI cabinets, 7z folders and RAR5 archives.
+    /// <summary>Maximum aggregate decompression and verification work for the selected archive or its embedded containers.
     /// Defaults to 2 GiB, independently of expanded content. Each frame charges the greatest of 32 KiB,
     /// its complete CFDATA record size, and its expanded size plus any MSZIP dictionary replay.
     /// This bounds processing work rather than measuring exact CPU time.</summary>

@@ -20,8 +20,12 @@ namespace OfficeIMO.Archives {
                 bool directory = name.EndsWith("/", StringComparison.Ordinal) || name.EndsWith("\\", StringComparison.Ordinal);
                 var diagnostic = ZipArchiveContent.Unsupported(record, _limits.ZipPassword, out ZipMemberScheme scheme);
                 ushort method = diagnostic == null || diagnostic.Code == ZipArchiveContent.PasswordRequired ? scheme.Method : record.CompressionMethod;
-                var compression = method == 0 ? ArchiveCompression.Store
-                    : method == 8 ? ArchiveCompression.Deflate : ArchiveCompression.Unknown;
+                var compression = method switch {
+                    0 => ArchiveCompression.Store,
+                    8 => ArchiveCompression.Deflate,
+                    ZipEncryption.Zstandard => ArchiveCompression.Zstandard,
+                    _ => ArchiveCompression.Unknown
+                };
                 entries.Add(new ArchiveInspectionEntry(entries.Count, name, null, name, record.UncompressedSize,
                     null, null, null, compression, record.CompressionMethod, null, null, null, null, null,
                     diagnostic, directory, record.CompressedSize, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime),
@@ -33,7 +37,7 @@ namespace OfficeIMO.Archives {
         private Stream OpenZipMember(int ordinal, CancellationToken token) {
             var record = _zipRecords![ordinal];
             ReserveZipRead(record);
-            byte[] bytes = ZipArchiveContent.ReadVerified(_zipSource!, record, _limits.ZipPassword, Entries[ordinal].RawName, token);
+            byte[] bytes = ZipArchiveContent.ReadVerified(_zipSource!, record, _limits, Entries[ordinal].RawName, ref _zipWorkBytes, token);
             if (Entries[ordinal].IsDirectory && bytes.Length != 0) throw new InvalidDataException("ZIP directory member has content.");
             return new MemoryStream(bytes, writable: false);
         }
@@ -48,7 +52,7 @@ namespace OfficeIMO.Archives {
             var record = _zipRecords![ordinal];
             ReserveZipRead(record);
             if (Entries[ordinal].IsDirectory && record.UncompressedSize != 0) throw new InvalidDataException("ZIP directory member has content.");
-            ZipArchiveContent.CopyVerified(_zipSource!, record, _limits.ZipPassword, Entries[ordinal].RawName, destination, token);
+            ZipArchiveContent.CopyVerified(_zipSource!, record, _limits, Entries[ordinal].RawName, destination, ref _zipWorkBytes, token);
         }
 
         private ArchiveReadBatch ReadZipMembers(IReadOnlyList<int> ordinals, long maximum, CancellationToken token) {
