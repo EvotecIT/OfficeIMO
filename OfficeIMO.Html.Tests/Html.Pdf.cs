@@ -1962,6 +1962,99 @@ public sealed class HtmlPdfTests {
         Assert.Contains("data-unsafe-href=\"javascript:alert(1)\"", positionedHtml, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Pdf_ToSemanticHtml_PlacesLinkOnTheCoveredOccurrence(bool includeEmphasis) {
+        const string uri = "https://example.com/details";
+        byte[] pdf = PdfCore.PdfDocument.Create().Paragraph(paragraph => {
+            paragraph.AddText("Details before ");
+            paragraph.AddLink("Details", uri).SetBold();
+            paragraph.AddText(" and Details after.");
+        }).ToBytes();
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+        options.IncludeInlineEmphasis = includeEmphasis;
+
+        string html = PdfCore.PdfDocumentReadResult.Load(pdf, new PdfCore.PdfTextLayoutOptions { ForceSingleColumn = true }).ToHtml(options);
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
+        var anchor = Assert.Single(parsed.QuerySelectorAll("a[href='" + uri + "']"));
+        Assert.Equal("Details", anchor.TextContent);
+        Assert.Equal("P", anchor.ParentElement!.TagName);
+        Assert.Equal("Details before ", anchor.PreviousSibling?.TextContent);
+        Assert.Equal("Details before Details and Details after.", anchor.ParentElement.TextContent);
+        Assert.Equal(includeEmphasis, anchor.QuerySelector("strong") is not null);
+    }
+
+    [Fact]
+    public void Pdf_ToSemanticHtml_KeepsStandaloneLinkWhenNoTextIsCovered() {
+        const string uri = "https://example.com/unplaced";
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+
+        string html = PdfCore.PdfDocumentReadResult.Load(CreateLinkAnnotationPdf(uri)).ToHtml(options);
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
+        Assert.Single(parsed.QuerySelectorAll("p.pdf-link > a[href='" + uri + "']"));
+    }
+
+    [Theory]
+    [InlineData(false, "p")]
+    [InlineData(true, "li")]
+    public void Pdf_ToSemanticHtml_PreservesMeasuredLinkBoundaryInsideText(bool useList, string container) {
+        const string uri = "https://example.com/open";
+        var source = PdfCore.PdfDocument.Create();
+        if (useList) {
+            source.RichNumbered(new[] {
+                PdfCore.PdfListItem.Rich(new[] { PdfCore.PdfTextRun.Link("Open", uri), PdfCore.PdfTextRun.Normal("AI") }),
+                PdfCore.PdfListItem.Plain("Next item")
+            });
+        } else {
+            source.Paragraph(paragraph => {
+                paragraph.AddLink("Open", uri);
+                paragraph.AddText("AI");
+            });
+        }
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+
+        string html = PdfCore.PdfDocumentReadResult.Load(source.ToBytes()).ToHtml(options);
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
+        var anchor = Assert.Single(parsed.QuerySelectorAll("a[href='" + uri + "']"));
+        Assert.Equal("Open", anchor.TextContent);
+        Assert.Equal(container, anchor.ParentElement!.LocalName);
+        Assert.Equal("OpenAI", anchor.ParentElement.TextContent);
+    }
+
+    [Fact]
+    public void Pdf_ToSemanticHtml_KeepsSupplementaryCharacterTogetherAtLinkEdge() {
+        const string uri = "https://example.com/symbol";
+        const string content = "BT /F1 20 Tf 20 100 Td /Span << /ActualText <FEFFD83DDE00> >> BDC (W) Tj EMC ( end) Tj ET";
+        byte[] bytes = Encoding.ASCII.GetBytes($"""
+            %PDF-1.4
+            1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+            2 0 obj << /Type /Pages /Count 1 /Kids [3 0 R] >> endobj
+            3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R
+                      /Resources << /Font << /F1 5 0 R >> >> /Annots [6 0 R] >> endobj
+            4 0 obj << /Length {content.Length} >>
+            stream
+            {content}
+            endstream
+            endobj
+            5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+            6 0 obj << /Type /Annot /Subtype /Link /Rect [20 98 30 117] /A << /S /URI /URI ({uri}) >> >> endobj
+            trailer << /Root 1 0 R >>
+            %%EOF
+            """);
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+
+        string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
+        var anchor = Assert.Single(parsed.QuerySelectorAll("a[href='" + uri + "']"));
+        Assert.Equal("😀", anchor.TextContent);
+        Assert.Equal("😀 end", anchor.ParentElement!.TextContent);
+    }
+
     [Fact]
     public void Pdf_ToHtmlResult_ReportsActiveActionDiagnosticsWithoutPayloads() {
         byte[] pdf = CreateActiveContentDiagnosticsPdf();
