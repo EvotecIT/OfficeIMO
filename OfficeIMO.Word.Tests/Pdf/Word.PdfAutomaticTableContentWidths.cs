@@ -21,13 +21,13 @@ public partial class Word {
         WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
         table.Width = WordTableWidth.Auto;
         table.GridColumnWidth = new List<int> { firstGridTwips, secondGridTwips }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
-        table._tableProperties.TableLayout = new W.TableLayout { Type = W.TableLayoutValues.Autofit };
+        table._table.TableProperties.TableLayout = new W.TableLayout { Type = W.TableLayoutValues.Autofit };
         if (spacingTwips > 0) {
-            table._tableProperties.TableCellSpacing = new W.TableCellSpacing {
+            table._table.TableProperties.TableCellSpacing = new W.TableCellSpacing {
                 Type = W.TableWidthUnitValues.Dxa, Width = spacingTwips.ToString(System.Globalization.CultureInfo.InvariantCulture)
             };
         }
-        table._tableProperties.TableCellMarginDefault = new W.TableCellMarginDefault(
+        table._table.TableProperties.TableCellMarginDefault = new W.TableCellMarginDefault(
             new W.TopMargin { Type = W.TableWidthUnitValues.Dxa, Width = "0" },
             new W.BottomMargin { Type = W.TableWidthUnitValues.Dxa, Width = "0" },
             new W.TableCellLeftMargin { Type = W.TableWidthValues.Dxa, Width = 240 },

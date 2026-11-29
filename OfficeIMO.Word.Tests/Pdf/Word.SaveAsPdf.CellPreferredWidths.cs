@@ -51,14 +51,14 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateAutomaticWidthControl(document, 1440, 1440);
         table.LayoutMode = WordTableLayoutMode.AutoFit;
-        table._tableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
+        table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
         foreach (WordTableCell cell in table.Rows[0].Cells) {
             cell.Paragraphs[0].Text = "S";
             ConfigurePartialColumnParagraph(cell.Paragraphs[0]);
         }
         WordTableRow row = table.AddRow();
         row.Cells[0].MergeHorizontally(1);
-        row.Cells[0]._tableCellProperties!.TableCellWidth = new W.TableCellWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
+        row.Cells[0].SdkCell().TableCellProperties!.TableCellWidth = new W.TableCellWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
         row.Cells[0].Paragraphs[0].Text = string.Join(" ", Enumerable.Repeat("AAA BBB CCCC", 8));
         ConfigurePartialColumnParagraph(row.Cells[0].Paragraphs[0]);
         var fonts = new OfficeIMO.Pdf.PdfCreateOptions();
@@ -80,7 +80,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateAutomaticWidthControl(document, 2160, 720);
         table.LayoutMode = layout;
-        table._tableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa, Width = "2880" };
+        table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa, Width = "2880" };
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points((spacing) / 20D);
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
@@ -105,7 +105,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateAutomaticWidthControl(document, 1440, 1440);
         table.LayoutMode = layout;
-        table._tableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
+        table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
         table.Rows[0].Cells[0].MergeHorizontally(1);
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "AAA BBB CCCC";
@@ -148,7 +148,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateAutomaticWidthControl(document, 1440, 1440);
         table.LayoutMode = WordTableLayoutMode.AutoFit;
-        table._tableProperties!.TableWidth = new W.TableWidth {
+        table._table.TableProperties!.TableWidth = new W.TableWidth {
             Type = automaticFrame ? W.TableWidthUnitValues.Auto : W.TableWidthUnitValues.Dxa,
             Width = automaticFrame ? "0" : "2880"
         };
@@ -197,13 +197,13 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateAutomaticWidthControl(document, Enumerable.Repeat(1440, columns).ToArray());
         table.LayoutMode = layout;
-        table._tableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
+        table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
         int[] percentages = columns == 2 ? new[] { 75, 25 } : new[] { 25, 50, 25 };
         for (int column = 0; column < columns; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Paragraphs[0].Text = "S" + (char)('A' + column);
             ConfigurePartialColumnParagraph(cell.Paragraphs[0]);
-            cell._tableCellProperties!.TableCellWidth = new W.TableCellWidth {
+            cell.SdkCell().TableCellProperties!.TableCellWidth = new W.TableCellWidth {
                 Type = W.TableWidthUnitValues.Pct, Width = (percentages[column] * 50).ToString()
             };
         }
@@ -213,7 +213,7 @@ public partial class Word {
             WordTableCell cell = mergedRow.Cells[column];
             cell.Paragraphs[0].Text = column == 0 ? "Top" : "SB";
             ConfigurePartialColumnParagraph(cell.Paragraphs[0]);
-            cell._tableCellProperties!.TableCellWidth = new W.TableCellWidth {
+            cell.SdkCell().TableCellProperties!.TableCellWidth = new W.TableCellWidth {
                 Type = W.TableWidthUnitValues.Pct, Width = column == 0 ? columns == 2 ? "5000" : "3750" : "1250"
             };
         }
@@ -235,13 +235,13 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateAutomaticWidthControl(document, 1440, 1440);
         table.LayoutMode = WordTableLayoutMode.AutoFit;
-        table._tableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
+        table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
         string left = new('A', 27), right = new('B', 24);
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Paragraphs[0].Text = column == 0 ? left : right;
             ConfigurePartialColumnParagraph(cell.Paragraphs[0]);
-            cell._tableCellProperties!.TableCellWidth = new W.TableCellWidth {
+            cell.SdkCell().TableCellProperties!.TableCellWidth = new W.TableCellWidth {
                 Type = W.TableWidthUnitValues.Pct, Width = column == 0 ? "3750" : "1250"
             };
         }
@@ -302,7 +302,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateAutomaticWidthControl(document, 1440, 1440);
         table.LayoutMode = layout;
-        table._tableProperties!.TableWidth = new W.TableWidth {
+        table._table.TableProperties!.TableWidth = new W.TableWidth {
             Type = automaticFrame ? W.TableWidthUnitValues.Auto : W.TableWidthUnitValues.Dxa,
             Width = automaticFrame ? "0" : "2880"
         };

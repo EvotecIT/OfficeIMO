@@ -7,66 +7,99 @@ namespace OfficeIMO.Excel {
         private const string ThemeRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme";
         private const string VbaProjectRelationshipType = "http://schemas.microsoft.com/office/2006/relationships/vbaProject";
 
-        /// <summary>
-        /// Replaces the theme part of a workbook that has not opened its SDK package, which already has a theme and a
-        /// stylesheet; false, having changed nothing, otherwise.
-        /// </summary>
-        private bool TrySetDeferredWorkbookThemeXml(string themeXml) {
-            if (_deferredWorkbook is not { } workbook) return false;
-            string? themePart;
-            using (var source = new MemoryStream(_deferredPackageBytes!, writable: false))
-            using (OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true)) {
-                themePart = package.GetRelatedPartName(workbook.WorkbookPartName, ThemeRelationshipType);
-                string? stylesPart = package.GetRelatedPartName(workbook.WorkbookPartName, StylesRelationshipType);
-                if (themePart == null || !package.PartExists(themePart) || stylesPart == null || !package.PartExists(stylesPart)) return false;
-            }
-            byte[] bytes;
-            using (var input = new MemoryStream(_deferredPackageBytes!, writable: false))
-            using (OfficeOpcEditablePackage editable = OfficeOpcEditablePackage.Open(input, leaveOpen: true)) {
-                byte[] theme = Encoding.UTF8.GetBytes(themeXml);
-                editable.ReplacePart(themePart, theme, theme.Length);
-                using var output = new MemoryStream(_deferredPackageBytes!.Length + theme.Length);
-                editable.Save(output);
-                bytes = output.ToArray();
-            }
-            _deferredPackageBytes = bytes;
-            ForgetDeferredTables();
-            _deferredPackageWrittenHere = true;
-            MarkPackageDirty();
+        private const string WorkbookThemeContentType = "application/vnd.openxmlformats-officedocument.theme+xml";
+
+        private bool TryEnsureDeferredWorkbookThemeAndStyles() {
+            if (!TryReadOwnedPackage((package, workbook) => {
+                string? theme = package.GetRelatedPartName(workbook.WorkbookPartName, ThemeRelationshipType);
+                string? styles = package.GetRelatedPartName(workbook.WorkbookPartName, StylesRelationshipType);
+                return theme != null && package.PartExists(theme) && styles != null && HasStyles(package, styles);
+            }, out bool present)) return false;
+            if (present) return true;
+
+            return TryEditOwnedPackage((package, workbookPartName) => {
+                string? theme = package.GetRelatedPartName(workbookPartName, ThemeRelationshipType);
+                if (theme == null || !package.PartExists(theme)) WriteOwnedTheme(package, workbookPartName, DefaultThemeBytes.Value);
+                EnsureOwnedDefaultStyles(package, workbookPartName);
+                return true;
+            }, canRewriteAsTabular: true, preserveCalculationChain: true);
+        }
+
+        private bool TrySetDeferredWorkbookThemeXml(string themeXml) => TryEditOwnedPackage((package, workbookPartName) => {
+            WriteOwnedTheme(package, workbookPartName, Encoding.UTF8.GetBytes(themeXml));
+            EnsureOwnedDefaultStyles(package, workbookPartName);
             return true;
+        }, canRewriteAsTabular: true, preserveCalculationChain: true);
+
+        private static void WriteOwnedTheme(OfficeOpcEditablePackage package, string workbook, byte[] theme) {
+            string? current = package.GetRelatedPartName(workbook, ThemeRelationshipType);
+            if (current != null && package.PartExists(current)) {
+                package.ReplacePart(current, theme, theme.Length);
+                return;
+            }
+            CreateWorkbookRelatedPart(package, workbook, current, "theme/theme", 1, ThemeRelationshipType, WorkbookThemeContentType, theme);
+        }
+
+        private void EnsureOwnedDefaultStyles(OfficeOpcEditablePackage package, string workbook) {
+            string? partName = package.GetRelatedPartName(workbook, StylesRelationshipType);
+            if (partName != null && HasStyles(package, partName)) return;
+            byte[] styles = Encoding.UTF8.GetBytes(CreatedStylesXml(_defaultFontTheme));
+            if (partName != null && package.PartExists(partName)) {
+                package.ReplacePart(partName, styles, styles.Length);
+                return;
+            }
+            CreateWorkbookRelatedPart(package, workbook, partName, "styles", 0, StylesRelationshipType,
+                ExcelReadWorkbookParts.StylesContentType, styles);
+        }
+
+        private static bool HasStyles(OfficeOpcEditablePackage package, string partName) =>
+            package.PartExists(partName) && (!package.TryGetBinaryLength(partName, out long length) || length > 0);
+
+        private static void CreateWorkbookRelatedPart(OfficeOpcEditablePackage package, string workbook, string? relatedPartName,
+            string fileStem, int number, string relationshipType, string contentType, byte[] data) {
+            if (relatedPartName != null) {
+                package.CreateBinaryPart(relatedPartName, contentType, data);
+                return;
+            }
+
+            string directory = workbook.Substring(0, workbook.LastIndexOf('/') + 1);
+            string relative;
+            do {
+                relative = fileStem + (number == 0 ? string.Empty : InvariantNumberText.Get(number)) + ".xml";
+                number++;
+            } while (package.PartExists(directory + relative));
+            package.CreateBinaryPart(directory + relative, contentType, data);
+            package.AddRelationship(workbook, relationshipType, relative);
         }
 
         /// <summary>The theme part of a workbook that has not opened its SDK package, or null when it has none.</summary>
-        private string? ReadDeferredThemeXml() {
-            if (_deferredWorkbook is not { } workbook) return null;
-            using var source = new MemoryStream(_deferredPackageBytes!, writable: false);
-            using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
+        private bool TryReadDeferredThemeXml(out string? themeXml) => TryReadOwnedPackage((package, workbook) => {
             string? themePart = package.GetRelatedPartName(workbook.WorkbookPartName, ThemeRelationshipType);
             if (themePart == null || !package.PartExists(themePart)) return null;
-            using OfficePooledBytes content = package.ReadPart(themePart);
-            return Encoding.UTF8.GetString(content.Array, 0, content.Length);
-        }
+            byte[] content = package.ReadPartBytes(themePart);
+            using var source = new MemoryStream(content, writable: false);
+            using var reader = new StreamReader(source, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            return reader.ReadToEnd();
+        }, out themeXml);
 
-        /// <summary>
-        /// The document type a workbook that has not opened its SDK package has, from its main content type, and whether
-        /// it holds a VBA project; false when the content type is not one the owned path knows.
-        /// </summary>
+        /// <summary>The workbook's owned content type and whether its relationships name a VBA project.</summary>
         private bool TryReadDeferredDocumentType(out ExcelDocumentType type, out bool hasMacros) {
-            type = ExcelDocumentType.Workbook;
-            hasMacros = false;
-            if (_deferredWorkbook is not { } workbook) return false;
-            string? contentType = ReadDeferredMainContentType();
-            ExcelDocumentType? known = null;
-            foreach (ExcelDocumentType candidate in new[] { ExcelDocumentType.Workbook, ExcelDocumentType.Template,
-                         ExcelDocumentType.MacroEnabledWorkbook, ExcelDocumentType.MacroEnabledTemplate, ExcelDocumentType.AddIn }) {
-                if (string.Equals(CreatedMainContentType(candidate), contentType, StringComparison.OrdinalIgnoreCase)) known = candidate;
-            }
-            if (known == null) return false;
-            type = known.Value;
-            using var source = new MemoryStream(_deferredPackageBytes!, writable: false);
-            using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
-            hasMacros = package.GetRelatedPartName(workbook.WorkbookPartName, VbaProjectRelationshipType) != null;
-            return true;
+            bool available = TryReadOwnedPackage((package, workbook) => {
+                string? contentType = package.GetContentType(workbook.WorkbookPartName);
+                ExcelDocumentType? known = contentType?.ToLowerInvariant() switch {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml" => ExcelDocumentType.Workbook,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.template.main+xml" => ExcelDocumentType.Template,
+                    "application/vnd.ms-excel.sheet.macroenabled.main+xml" => ExcelDocumentType.MacroEnabledWorkbook,
+                    "application/vnd.ms-excel.template.macroenabled.main+xml" => ExcelDocumentType.MacroEnabledTemplate,
+                    "application/vnd.ms-excel.addin.macroenabled.main+xml" => ExcelDocumentType.AddIn,
+                    _ => null
+                };
+                bool macros = package.GetRelatedPartName(workbook.WorkbookPartName, VbaProjectRelationshipType) != null;
+                return (known, macros);
+            }, out var result);
+            type = result.known ?? ExcelDocumentType.Workbook;
+            hasMacros = result.macros;
+            return available && result.known.HasValue;
         }
     }
 }

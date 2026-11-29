@@ -219,13 +219,13 @@ public sealed class HtmlWordMarkupPlacementTests {
         using var document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
         WordTableCell cell = table.Rows[0].Cells[0];
-        W.Paragraph existing = cell._tableCell.Elements<W.Paragraph>().Single();
+        W.Paragraph existing = cell.SdkCell().Elements<W.Paragraph>().Single();
         existing.AppendChild(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--keep-->"));
 
         cell.AddHtml("<p>Added</p>");
 
-        Assert.Contains(cell._tableCell.Elements<W.Paragraph>(), paragraph => ReferenceEquals(paragraph, existing));
-        Assert.Contains("keep", cell._tableCell.OuterXml, StringComparison.Ordinal);
+        Assert.Contains(cell.SdkCell().Elements<W.Paragraph>(), paragraph => ReferenceEquals(paragraph, existing));
+        Assert.Contains("keep", cell.SdkCell().OuterXml, StringComparison.Ordinal);
     }
 
     private static bool ExportsWithin(WordDocument document, int limit) {

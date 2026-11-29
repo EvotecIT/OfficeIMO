@@ -1,6 +1,6 @@
-using DocumentFormat.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word;
-using W = DocumentFormat.OpenXml.Wordprocessing;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -12,8 +12,7 @@ public sealed class WordLogicalTableMutationAtomicityTests {
         WordTable table = document.AddTable(2, 2);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "ANCHOR";
         table.Rows[0].Cells[1].Paragraphs[0].Text = "NEIGHBOR";
-        OpenXmlElement target = table.Rows[1].Cells[1]._tableCell;
-        WrapBeyondLimit(target, row: false);
+        WrapBeyondLimit(table.Rows[1].Cells[1].CellNode);
         string before = table._table.OuterXml;
 
         Assert.Throws<InvalidDataException>(() => table.MergeCells(0, 0, 2, 2, copyParagraphs: true));
@@ -25,7 +24,7 @@ public sealed class WordLogicalTableMutationAtomicityTests {
     public void InsertionRejectsExcessiveRowDepthBeforeAppending() {
         using WordDocument document = WordDocument.Create();
         var table = document.AddTable(2, 1);
-        WrapBeyondLimit(table!.Rows[1]._tableRow, row: true);
+        WrapBeyondLimit(table!.Rows[1].RowNode);
         string before = table._table.OuterXml;
 
         Assert.Throws<InvalidDataException>(() => table.InsertRow(0, "NEW"));
@@ -58,8 +57,8 @@ public sealed class WordLogicalTableMutationAtomicityTests {
                 first.VerticalMerge = last.VerticalMerge = WordCellMerge.Continue;
             }
         }
-        OpenXmlElement target = direction == "vertical-row" ? table.Rows[2]._tableRow : last._tableCell;
-        WrapBeyondLimit(target, direction == "vertical-row");
+        OfficeXmlNode target = direction == "vertical-row" ? table.Rows[2].RowNode : last.CellNode;
+        WrapBeyondLimit(target);
         string before = table._table.OuterXml;
 
         Assert.Throws<InvalidDataException>(() => {
@@ -75,10 +74,11 @@ public sealed class WordLogicalTableMutationAtomicityTests {
         Assert.Equal(before, table._table.OuterXml);
     }
 
-    private static void WrapBeyondLimit(OpenXmlElement target, bool row) {
+    private static void WrapBeyondLimit(OfficeXmlNode target) {
         for (int depth = 0; depth < 129; depth++) {
-            OpenXmlElement wrapper = row ? new W.CustomXmlRow() : new W.CustomXmlCell();
-            target.Parent!.ReplaceChild(wrapper, target);
+            OfficeXmlNode parent = target.Parent;
+            OfficeXmlNode wrapper = parent.InsertBefore(parent.CreateElement(WordXml.W, "customXml"), target);
+            target.Remove();
             wrapper.Append(target);
             target = wrapper;
         }

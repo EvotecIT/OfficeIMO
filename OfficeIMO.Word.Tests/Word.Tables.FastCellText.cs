@@ -1,4 +1,8 @@
+using DocumentFormat.OpenXml;
+using SdkWord = DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word;
+using static OfficeIMO.Word.OpenXml.WordXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -46,6 +50,58 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentOutOfRangeException>(() => table.SetCellText(0, -1, "x"));
             Assert.Throws<ArgumentOutOfRangeException>(() => table.SetCellText(2, 0, "x"));
             Assert.Throws<ArgumentOutOfRangeException>(() => table.SetCellText(0, 2, "x"));
+        }
+
+        [Fact]
+        public void AddingATableKeepsTheTerminalBodyExtensionLast() {
+            using WordDocument document = WordDocument.Create();
+            OfficeXmlNode body = OfficeXmlNode.FromSdk(document.BodyRoot);
+            OfficeXmlNode section = body.WChild("sectPr");
+            if (section.Exists) section.Remove();
+            OfficeXmlNode extension = body.Append(body.CreateElement(W, "extLst"));
+            extension.Append(extension.CreateElement(W, "tbl"));
+
+            WordTable table = document.AddTable(1, 1);
+
+            Assert.Equal(table.TableNode, Assert.Single(body.WElements("tbl")));
+            Assert.Equal(extension, body.LastChild);
+            Assert.True(extension.WChild("tbl").Exists);
+        }
+
+        [Fact]
+        public void SetCellTextUsesRemainingRowAfterAnotherViewRemovesTheFirstRow() {
+            using WordDocument document = WordDocument.Create();
+            WordTable firstView = document.AddTable(2, 1);
+            firstView.SetCellText(0, 0, "First").SetCellText(1, 0, "Second");
+            WordTable otherView = Assert.Single(document.Tables);
+            Assert.NotSame(firstView, otherView);
+
+            otherView.FirstRow.Remove();
+            firstView.SetCellText(0, 0, "Updated");
+
+            Assert.Equal("Updated", Assert.Single(Assert.Single(otherView.Rows).Cells).Paragraphs[0].Text);
+            Assert.Throws<ArgumentOutOfRangeException>(() => firstView.SetCellText(1, 0, "Outside"));
+        }
+
+        [Fact]
+        public void SetCellTextClearsTheSelectedCompatibilityBranchAndKeepsOpaqueContent() {
+            using WordDocument document = WordDocument.Create();
+            WordTable table = document.AddTable(1, 1);
+            OfficeXmlNode paragraph = table.FirstRow.Cells[0].CellNode.WChild("p");
+            var choice = new AlternateContentChoice(new SdkWord.Run(new SdkWord.Text("Selected old text"))) { Requires = "w14" };
+            choice.AddNamespaceDeclaration("w14", W14);
+            var fallback = new AlternateContentFallback(new SdkWord.Run(new SdkWord.Text("Inactive text")));
+            var opaqueExtension = new OpenXmlUnknownElement("w", "extLst", paragraph.NamespaceUri);
+            opaqueExtension.Append(new SdkWord.Run(new SdkWord.Text("Extension text")));
+            ((SdkWord.Paragraph)paragraph.SdkElement!).Append(new AlternateContent(choice, fallback), opaqueExtension);
+
+            table.SetCellText(0, 0, "New text");
+
+            Assert.Equal(string.Empty, choice.InnerText);
+            Assert.Equal("Inactive text", fallback.InnerText);
+            Assert.Equal("New text", Assert.Single(paragraph.WElements("r")).InnerText);
+            Assert.Same(opaqueExtension, paragraph.LastChild.SdkElement);
+            Assert.Equal("Extension text", opaqueExtension.InnerText);
         }
 
         [Fact]

@@ -1,12 +1,7 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.CustomXmlDataProperties;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Internal;
 using System.Text.RegularExpressions;
-using System.Xml;
-using System.Xml.Linq;
-using System.Xml.XPath;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -33,7 +28,7 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(values);
 
-            foreach (var root in EnumerateTemplateRoots(document)) {
+            foreach (var root in WordTemplateStories.EditRoots(document)) {
                 ReplaceMergeFields(root, values, removeFields);
             }
         }
@@ -44,7 +39,7 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(values);
 
             var results = new List<WordMailMergeFieldResult>();
-            foreach (var root in EnumerateTemplateRoots(document)) {
+            foreach (var root in WordTemplateStories.EditRoots(document)) {
                 ReplaceMergeFields(root, values, removeFields, results);
             }
             return new WordMailMergeExecutionReport(results);
@@ -182,18 +177,17 @@ namespace OfficeIMO.Word {
             }
 
             var rowValues = rows.ToList();
-            TableRow templateRow = tableRows[templateRowIndex]._tableRow;
-
-            foreach (var values in rowValues) {
-                if (values == null) throw new ArgumentException("Rows cannot contain null value dictionaries.", nameof(rows));
-
-                var clonedRow = (TableRow)templateRow.CloneNode(true);
-                WordTable.CopyGridNormalizationState(templateRow, clonedRow);
-                ReplaceMergeFields(clonedRow, values, removeFields);
-                templateRow.InsertBeforeSelf(clonedRow);
+            OfficeXmlNode templateRow = tableRows[templateRowIndex].Node();
+            try {
+                foreach (var values in rowValues) {
+                    if (values == null) throw new ArgumentException("Rows cannot contain null value dictionaries.", nameof(rows));
+                    BindAndInsertRow(templateRow, templateRow, values, removeFields);
+                }
+                templateRow.Remove();
+            } finally {
+                table.InvalidateRowElements();
+                table.Document._ownedModel?.MarkChanged();
             }
-
-            templateRow.Remove();
             return rowValues.Count;
         }
 
@@ -224,32 +218,36 @@ namespace OfficeIMO.Word {
             }
 
             var groupList = groups.ToList();
-            TableRow groupTemplateRow = tableRows[groupTemplateRowIndex]._tableRow;
-            TableRow detailTemplateRow = tableRows[detailTemplateRowIndex]._tableRow;
+            OfficeXmlNode groupTemplateRow = tableRows[groupTemplateRowIndex].Node();
+            OfficeXmlNode detailTemplateRow = tableRows[detailTemplateRowIndex].Node();
             int detailRowCount = 0;
 
-            foreach (var group in groupList) {
-                if (group == null) throw new ArgumentException("Groups cannot contain null items.", nameof(groups));
+            try {
+                foreach (var group in groupList) {
+                    if (group == null) throw new ArgumentException("Groups cannot contain null items.", nameof(groups));
+                    BindAndInsertRow(groupTemplateRow, groupTemplateRow, group.Values, removeFields);
 
-                var clonedGroupRow = (TableRow)groupTemplateRow.CloneNode(true);
-                WordTable.CopyGridNormalizationState(groupTemplateRow, clonedGroupRow);
-                ReplaceMergeFields(clonedGroupRow, group.Values, removeFields);
-                groupTemplateRow.InsertBeforeSelf(clonedGroupRow);
-
-                foreach (var rowValues in group.Rows) {
-                    if (rowValues == null) throw new ArgumentException("Group rows cannot contain null value dictionaries.", nameof(groups));
-
-                    var clonedDetailRow = (TableRow)detailTemplateRow.CloneNode(true);
-                    WordTable.CopyGridNormalizationState(detailTemplateRow, clonedDetailRow);
-                    ReplaceMergeFields(clonedDetailRow, rowValues, removeFields);
-                    groupTemplateRow.InsertBeforeSelf(clonedDetailRow);
-                    detailRowCount++;
+                    foreach (var rowValues in group.Rows) {
+                        if (rowValues == null) throw new ArgumentException("Group rows cannot contain null value dictionaries.", nameof(groups));
+                        BindAndInsertRow(detailTemplateRow, groupTemplateRow, rowValues, removeFields);
+                        detailRowCount++;
+                    }
                 }
-            }
 
-            detailTemplateRow.Remove();
-            groupTemplateRow.Remove();
+                detailTemplateRow.Remove();
+                groupTemplateRow.Remove();
+            } finally {
+                table.InvalidateRowElements();
+                table.Document._ownedModel?.MarkChanged();
+            }
             return new WordMailMergeTableRowGroupResult(groupList.Count, detailRowCount);
+        }
+
+        private static void BindAndInsertRow(OfficeXmlNode source, OfficeXmlNode before, IDictionary<string, string> values, bool removeFields) {
+            OfficeXmlNode clone = source.Clone();
+            WordTable.CopyGridNormalizationState(source, clone);
+            ReplaceMergeFields(clone, values, removeFields);
+            before.Parent.InsertBefore(clone, before);
         }
 
         /// <summary>
@@ -278,7 +276,7 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(regions);
 
             int generated = 0;
-            foreach (var root in EnumerateTemplateRoots(document)) {
+            foreach (var root in WordTemplateStories.EditRoots(document)) {
                 generated += ExecuteRepeatingBlocks(root, regions, removeFields);
             }
 
@@ -304,7 +302,7 @@ namespace OfficeIMO.Word {
             }
 
             int processed = 0;
-            foreach (var root in EnumerateTemplateRoots(document)) {
+            foreach (var root in WordTemplateStories.EditRoots(document)) {
                 processed += ExecuteConditionalBlocks(root, conditionLookup, removeMarkers);
             }
 
@@ -326,7 +324,7 @@ namespace OfficeIMO.Word {
             var conditionalNames = new List<string>();
             var repeatingNames = new List<string>();
 
-            foreach (var root in EnumerateTemplateRoots(document)) {
+            foreach (var root in WordTemplateStories.Roots(document)) {
                 mergeFields.AddRange(EnumerateMergeFieldNames(root));
                 issues.AddRange(EnumerateMalformedMergeFieldIssues(root));
                 issues.AddRange(EnumerateUnsupportedMergeFieldFormattingIssues(root));

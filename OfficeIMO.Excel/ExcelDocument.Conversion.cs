@@ -1,6 +1,5 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.Xlsb;

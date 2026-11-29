@@ -104,13 +104,13 @@ public sealed class WordPdfLigatureTests {
         WordParagraph paragraph;
         if (story == "cell") {
             var table = document.AddTable(1, 1);
-            table._tableProperties!.TableStyle = null;
+            table._table.TableProperties!.TableStyle = null;
             if (conditional != null) {
                 part.StyleDefinitionsPart!.Styles!.Append(new W.Style(new W.TableStyleProperties(
                     new W.RunPropertiesBaseStyle(Ligatures(conditional))) { Type = W.TableStyleOverrideValues.FirstRow }) {
                     Type = W.StyleValues.Table, StyleId = "ConditionalLigatures"
                 });
-                table._tableProperties.TableStyle = new W.TableStyle { Val = "ConditionalLigatures" };
+                table._table.TableProperties.TableStyle = new W.TableStyle { Val = "ConditionalLigatures" };
                 table.ConditionalFormattingFirstRow = true;
             }
             paragraph = table.Rows[0].Cells[0].Paragraphs[0];

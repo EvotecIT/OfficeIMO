@@ -77,14 +77,14 @@ public class WordAllSeverityBatch18SecurityTests {
     public void TableCommentRepairsCellsWithoutParagraphs() {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
-        table.Rows[0].Cells[0]._tableCell.RemoveAllChildren<Paragraph>();
+        table.Rows[0].Cells[0].SdkCell().RemoveAllChildren<Paragraph>();
 
         Exception? exception = Record.Exception(
             () => table.AddComment("Reviewer", "R", "Comment"));
 
         Assert.Null(exception);
         Paragraph paragraph = Assert.Single(
-            table.Rows[0].Cells[0]._tableCell.Elements<Paragraph>());
+            table.Rows[0].Cells[0].SdkCell().Elements<Paragraph>());
         Assert.NotNull(paragraph.GetFirstChild<CommentRangeStart>());
         Assert.NotNull(paragraph.GetFirstChild<CommentRangeEnd>());
         Assert.NotNull(paragraph.Descendants<CommentReference>().SingleOrDefault());
@@ -98,7 +98,7 @@ public class WordAllSeverityBatch18SecurityTests {
 
         table.AddComment("Reviewer", "R", "Comment");
 
-        TableCell outerLastCell = table.Rows[0].Cells[1]._tableCell;
+        TableCell outerLastCell = table.Rows[0].Cells[1].SdkCell();
         Paragraph outerLastParagraph = outerLastCell.Elements<Paragraph>().Last();
         Assert.NotNull(outerLastParagraph.GetFirstChild<CommentRangeEnd>());
         Assert.NotNull(outerLastParagraph.Descendants<CommentReference>().SingleOrDefault());
@@ -128,15 +128,15 @@ public class WordAllSeverityBatch18SecurityTests {
     public void VerticalMergeUsesCellIndexWhenRowsHaveProperties() {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(2, 2);
-        table.Rows[0]._tableRow.TableRowProperties = new TableRowProperties();
-        table.Rows[1]._tableRow.TableRowProperties = new TableRowProperties();
+        table.Rows[0].AddTableRowProperties();
+        table.Rows[1].AddTableRowProperties();
 
         table.Rows[0].Cells[0].MergeVertically(1);
 
         Assert.Equal(MergedCellValues.Restart,
-            table.Rows[0].Cells[0]._tableCell.TableCellProperties?.VerticalMerge?.Val?.Value);
+            table.Rows[0].Cells[0].SdkCell().TableCellProperties?.VerticalMerge?.Val?.Value);
         Assert.Equal(MergedCellValues.Continue,
-            table.Rows[1].Cells[0]._tableCell.TableCellProperties?.VerticalMerge?.Val?.Value);
-        Assert.Null(table.Rows[1].Cells[1]._tableCell.TableCellProperties?.VerticalMerge);
+            table.Rows[1].Cells[0].SdkCell().TableCellProperties?.VerticalMerge?.Val?.Value);
+        Assert.Null(table.Rows[1].Cells[1].SdkCell().TableCellProperties?.VerticalMerge);
     }
 }

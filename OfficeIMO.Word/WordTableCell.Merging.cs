@@ -1,4 +1,6 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word;
 
@@ -7,53 +9,59 @@ public partial class WordTableCell {
     /// <param name="cellsCount">Number of additional cells to merge after this cell.</param>
     /// <param name="copyParagraphs">Moves merged cells' paragraphs into this cell when true; otherwise clears them.</param>
     public void MergeHorizontally(int cellsCount, bool copyParagraphs = false) {
-        TableCell[] targets = WordTableContent.CellsAfter(_tableCell, cellsCount).ToArray();
+        OfficeXmlNode[] targets = WordTableXml.CellsAfter(this.Node(), cellsCount).ToArray();
         HorizontalMerge = WordCellMerge.Restart;
-        foreach (TableCell next in targets) {
+        foreach (OfficeXmlNode next in targets) {
             MergeParagraphs(next, copyParagraphs);
-            TableCellProperties properties = GetOrCreateTableCellProperties(next);
-            properties.HorizontalMerge = new HorizontalMerge { Val = MergedCellValues.Continue };
-            NormalizeTableCellPropertiesOrder(properties);
+            SetMergeContinuation(next, "hMerge");
         }
     }
 
     /// <summary>Removes horizontal merge declarations from this cell and the specified following logical cells.</summary>
     /// <param name="cellsCount">Number of additional cells to split after this cell.</param>
     public void SplitHorizontally(int cellsCount) {
-        TableCell[] targets = WordTableContent.CellsAfter(_tableCell, cellsCount).ToArray();
+        OfficeXmlNode[] targets = WordTableXml.CellsAfter(this.Node(), cellsCount).ToArray();
         HorizontalMerge = null;
-        foreach (TableCell next in targets)
-            GetOrCreateTableCellProperties(next).HorizontalMerge?.Remove();
+        foreach (OfficeXmlNode next in targets)
+            WordXmlEdits.RemoveChild(next.GetOrPrependChild(W, "tcPr"), "hMerge");
     }
 
     /// <summary>Merges this cell with cells at the same logical index in the specified following rows.</summary>
     /// <param name="cellsCount">Number of additional rows to merge below this cell.</param>
     /// <param name="copyParagraphs">Moves merged cells' paragraphs into this cell when true; otherwise clears them.</param>
     public void MergeVertically(int cellsCount, bool copyParagraphs = false) {
-        TableCell[] targets = WordTableContent.CellsBelow(_tableCell, cellsCount).ToArray();
+        OfficeXmlNode[] targets = WordTableXml.CellsBelow(this.Node(), cellsCount).ToArray();
         VerticalMerge = WordCellMerge.Restart;
-        foreach (TableCell next in targets) {
+        foreach (OfficeXmlNode next in targets) {
             MergeParagraphs(next, copyParagraphs);
-            TableCellProperties properties = GetOrCreateTableCellProperties(next);
-            properties.VerticalMerge = new VerticalMerge { Val = MergedCellValues.Continue };
-            NormalizeTableCellPropertiesOrder(properties);
+            SetMergeContinuation(next, "vMerge");
         }
     }
 
     /// <summary>Removes vertical merge declarations from this cell and cells at the same logical index below it.</summary>
     /// <param name="cellsCount">Number of additional rows to split below this cell.</param>
     public void SplitVertically(int cellsCount) {
-        TableCell[] targets = WordTableContent.CellsBelow(_tableCell, cellsCount).ToArray();
+        OfficeXmlNode[] targets = WordTableXml.CellsBelow(this.Node(), cellsCount).ToArray();
         VerticalMerge = null;
-        foreach (TableCell next in targets)
-            GetOrCreateTableCellProperties(next).VerticalMerge?.Remove();
+        foreach (OfficeXmlNode next in targets)
+            WordXmlEdits.RemoveChild(next.GetOrPrependChild(W, "tcPr"), "vMerge");
     }
 
-    private void MergeParagraphs(TableCell source, bool copyParagraphs) {
-        foreach (Paragraph paragraph in source.Elements<Paragraph>().ToList()) {
+    private static void SetMergeContinuation(OfficeXmlNode cell, string name) {
+        OfficeXmlNode properties = cell.GetOrPrependChild(W, "tcPr");
+        WordXmlEdits.ReplaceChild(properties, name, WTcPrView.Order, "continue");
+        WordTableCellPropertiesNormalizer.Normalize(properties);
+    }
+
+    private void MergeParagraphs(OfficeXmlNode source, bool copyParagraphs) {
+        OfficeXmlNode destination = this.Node();
+        foreach (OfficeXmlNode paragraph in source.WElements("p").ToArray()) {
             paragraph.Remove();
-            if (copyParagraphs) _tableCell.Append(paragraph);
+            if (copyParagraphs) {
+                OfficeXmlNode last = destination.LastChild;
+                destination.InsertBefore(paragraph, last.LocalName == "extLst" ? last : default);
+            }
         }
-        source.Append(new Paragraph());
+        WordTableXml.AppendContent(source, "p");
     }
 }

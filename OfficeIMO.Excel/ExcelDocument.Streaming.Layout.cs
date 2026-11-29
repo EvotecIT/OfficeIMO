@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
-
 namespace OfficeIMO.Excel;
 
 public partial class ExcelDocument {
@@ -76,17 +74,14 @@ public partial class ExcelDocument {
             ViewsXml = frozenRows != 0 || frozenColumns != 0 ? FrozenViewsXml(frozenRows, frozenColumns) : ExcelSheet.DefaultSheetViewsXml;
         }
 
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static string FrozenViewsXml(int frozenRows, int frozenColumns) {
-            var view = new SheetView { WorkbookViewId = 0U };
-            PaneValues pane = frozenRows != 0 ? frozenColumns != 0 ? PaneValues.BottomRight : PaneValues.BottomLeft : PaneValues.TopRight;
-            view.Append(new Pane {
-                State = PaneStateValues.Frozen, VerticalSplit = frozenRows, HorizontalSplit = frozenColumns,
-                TopLeftCell = ExcelA1.CellReference(frozenRows + 1, frozenColumns + 1), ActivePane = pane
-            });
-            view.Append(new Selection { Pane = pane, ActiveCell = ExcelA1.CellReference(frozenRows + 1, frozenColumns + 1),
-                SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = ExcelA1.CellReference(frozenRows + 1, frozenColumns + 1) } });
-            return new SheetViews(view).OuterXml;
+            string activePane = frozenRows == 0 ? "topRight" : frozenColumns == 0 ? "bottomLeft" : "bottomRight";
+            string visibleCell = ExcelA1.CellReference(frozenRows + 1, frozenColumns + 1);
+            return "<x:sheetViews xmlns:x=\"" + SpreadsheetMainNamespace + "\"><x:sheetView workbookViewId=\"0\">"
+                + "<x:pane xSplit=\"" + InvariantNumberText.Get(frozenColumns) + "\" ySplit=\"" + InvariantNumberText.Get(frozenRows)
+                + "\" topLeftCell=\"" + visibleCell + "\" activePane=\"" + activePane + "\" state=\"frozen\" />"
+                + "<x:selection pane=\"" + activePane + "\" activeCell=\"" + visibleCell + "\" sqref=\"" + visibleCell
+                + "\" /></x:sheetView></x:sheetViews>";
         }
         internal int FirstRow { get; }
         internal int FirstColumn { get; }

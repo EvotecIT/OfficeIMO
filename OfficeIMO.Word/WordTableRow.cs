@@ -1,12 +1,16 @@
-using DocumentFormat.OpenXml.Wordprocessing;
 using System.Runtime.CompilerServices;
+using System.Globalization;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
+using DocumentFormat.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a row within a <see cref="WordTable"/> and exposes row level operations.
     /// </summary>
     public class WordTableRow : System.IEquatable<WordTableRow> {
-        internal readonly TableRow _tableRow;
+        internal OfficeXmlNode RowNode { get; }
 
         /// <summary>
         /// Gets the row's cells in document order, including cells inside content controls and custom XML.
@@ -21,8 +25,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="readOnly">Kept for compatibility; reads are non-mutating either way.</param>
         public List<WordTableCell> GetCells(bool readOnly = false) {
-            var list = new List<WordTableCell>(_tableRow.ChildElements.Count);
-            foreach (TableCell cell in WordTableContent.Cells(_tableRow)) {
+            var list = new List<WordTableCell>();
+            foreach (OfficeXmlNode cell in WordTableXml.Cells(RowNode)) {
                 list.Add(GetOrCreateCell(cell));
             }
             return list;
@@ -30,31 +34,24 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Return first cell for given row
         /// </summary>
-        public WordTableCell FirstCell => GetOrCreateCell(WordTableContent.Cells(_tableRow).First());
+        public WordTableCell FirstCell => GetOrCreateCell(WordTableXml.Cells(RowNode).First());
 
         /// <summary>
         /// Return last cell for given row
         /// </summary>
-        public WordTableCell LastCell => GetOrCreateCell(WordTableContent.Cells(_tableRow).Last());
+        public WordTableCell LastCell => GetOrCreateCell(WordTableXml.Cells(RowNode).Last());
 
         /// <summary>
         /// Gets cells count
         /// </summary>
-        public int CellsCount => WordTableContent.Cells(_tableRow).Count();
+        public int CellsCount => WordTableXml.Cells(RowNode).Count();
 
         /// <summary>
         /// Gets the declared row height as a physical length, or sets an exact height. Null removes the height constraint.
         /// </summary>
         public global::OfficeIMO.OfficeLength? Height {
-            get {
-                var height = _tableRow.TableRowProperties?.OfType<TableRowHeight>().FirstOrDefault();
-                return height?.Val != null ? global::OfficeIMO.OfficeLength.Points(((int)height.Val.Value) / 20D) : null;
-            }
-            set {
-                if (value.HasValue && value.Value < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(value), "Row height cannot be negative.");
-                var wordNativeValue = checked((int?)(value?.ToTwips()));
-                SetRowHeight(wordNativeValue, HeightRuleValues.Exact);
-            }
+            get => ReadHeight(this.Node().WChild("trPr").WChild("trHeight"));
+            set => SetRowHeight(value, "exact");
         }
 
         /// <summary>
@@ -63,32 +60,33 @@ namespace OfficeIMO.Word {
         /// </summary>
         public global::OfficeIMO.OfficeLength? MinimumHeight {
             get {
-                var height = _tableRow.TableRowProperties?.OfType<TableRowHeight>().FirstOrDefault();
-                return height?.Val != null && height.HeightType?.Value == HeightRuleValues.AtLeast
-                    ? global::OfficeIMO.OfficeLength.Points(((int)height.Val.Value) / 20D) : null;
+                OfficeXmlNode height = this.Node().WChild("trPr").WChild("trHeight");
+                return height.WAttr("hRule") == "atLeast" ? ReadHeight(height) : null;
             }
             set {
-                if (value.HasValue && value.Value < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(value), "Row height cannot be negative.");
-                var wordNativeValue = checked((int?)(value?.ToTwips()));
-                if (wordNativeValue == null && MinimumHeight == null) return;
-                SetRowHeight(wordNativeValue, HeightRuleValues.AtLeast);
+                if (value == null && MinimumHeight == null) return;
+                SetRowHeight(value, "atLeast");
             }
         }
 
-        private void SetRowHeight(int? value, HeightRuleValues rule) {
-            if (value < 0) throw new ArgumentOutOfRangeException(nameof(value), "Row height cannot be negative.");
-            var height = _tableRow.TableRowProperties?.OfType<TableRowHeight>().FirstOrDefault();
-            if (value == null) {
-                height?.Remove();
+        private static OfficeLength? ReadHeight(OfficeXmlNode height) {
+            string? value = height.WAttr("val");
+            return value == null ? null : OfficeLength.Points(unchecked((int)uint.Parse(value, CultureInfo.InvariantCulture)) / 20D);
+        }
+
+        private void SetRowHeight(OfficeLength? value, string rule) {
+            if (value.HasValue && value.Value < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(value), "Row height cannot be negative.");
+            int? twips = checked((int?)value?.ToTwips());
+            OfficeXmlNode row = this.Node();
+            OfficeXmlNode properties = row.WChild("trPr");
+            if (twips == null) {
+                WordXmlEdits.RemoveChild(properties, "trHeight");
                 return;
             }
-            AddTableRowProperties();
-            if (height == null) {
-                height = new TableRowHeight();
-                _tableRow.TableRowProperties!.InsertAt(height, 0);
-            }
-            height.Val = (uint)value.Value;
-            height.HeightType = rule;
+            properties = AddTableRowProperties();
+            OfficeXmlNode height = properties.GetOrPrependChild(W, "trHeight");
+            height.SetAttribute(W, "val", twips.Value.ToString(CultureInfo.InvariantCulture));
+            height.SetAttribute(W, "hRule", rule);
         }
 
         /// <summary>
@@ -96,37 +94,18 @@ namespace OfficeIMO.Word {
         /// When set to <c>false</c>, the row is kept intact on a single page.
         /// </summary>
         public bool AllowRowToBreakAcrossPages {
-            get {
-                if (_tableRow.TableRowProperties != null) {
-                    var cantSplit = _tableRow.TableRowProperties.OfType<CantSplit>().FirstOrDefault();
-                    if (cantSplit != null) {
-                        return !ReadOnOff(cantSplit);
-                    }
-                }
-
-                return true;
-            }
+            get => !ReadOnOff(this.Node().WChild("trPr").WChild("cantSplit"));
             set {
+                OfficeXmlNode row = this.Node();
+                OfficeXmlNode properties = row.WChild("trPr");
                 if (value) {
-                    if (_tableRow.TableRowProperties != null) {
-                        var cantSplit = _tableRow.TableRowProperties.OfType<CantSplit>().FirstOrDefault();
-                        if (cantSplit != null) {
-                            cantSplit.Remove();
-                        }
-                    } else {
-                        // nothing to do as CantSplit doesn't exists, because TableRowProperties doesn't exists
-                        return;
-                    }
-                } else {
-                    AddTableRowProperties();
-                    var tableRowProperties = _tableRow.TableRowProperties!;
-                    var cantSplit = tableRowProperties.OfType<CantSplit>().FirstOrDefault();
-                    if (cantSplit == null) {
-                        tableRowProperties.InsertAt(new CantSplit(), 0);
-                    } else {
-                        cantSplit.Val = OnOffOnlyValues.On;
-                    }
+                    WordXmlEdits.RemoveChild(properties, "cantSplit");
+                    return;
                 }
+                properties = AddTableRowProperties();
+                OfficeXmlNode cantSplit = properties.WChild("cantSplit");
+                if (cantSplit.IsNone) properties.InsertBefore(properties.CreateElement(W, "cantSplit"), properties.FirstChild);
+                else cantSplit.SetAttribute(W, "val", "on");
             }
         }
 
@@ -136,46 +115,27 @@ namespace OfficeIMO.Word {
         /// Setting <c>false</c> explicitly overrides a repeating header inherited from a table style.
         /// </summary>
         public bool RepeatHeaderRowAtTheTopOfEachPage {
-            get {
-                if (_tableRow.TableRowProperties != null) {
-                    var rowHeader = _tableRow.TableRowProperties.OfType<TableHeader>().FirstOrDefault();
-                    if (rowHeader != null) {
-                        return ReadOnOff(rowHeader);
-                    }
-                }
-                return false;
-            }
+            get => ReadOnOff(this.Node().WChild("trPr").WChild("tblHeader"));
             set {
-                AddTableRowProperties();
-                var tableRowProperties = _tableRow.TableRowProperties!;
-                var rowHeader = tableRowProperties.OfType<TableHeader>().FirstOrDefault();
-                if (rowHeader != null) {
-                    rowHeader.Val = value ? OnOffOnlyValues.On : OnOffOnlyValues.Off;
-                } else {
-                    tableRowProperties.InsertAt(new TableHeader {
-                        Val = value ? OnOffOnlyValues.On : OnOffOnlyValues.Off
-                    }, 0);
-                }
+                OfficeXmlNode properties = AddTableRowProperties();
+                properties.GetOrPrependChild(W, "tblHeader").SetAttribute(W, "val", value ? "on" : "off");
             }
         }
 
         private readonly WordTable _wordTable;
         private readonly WordDocument _document;
-        private readonly ConditionalWeakTable<TableCell, WordTableCell> _cellCache = new();
+        private readonly ConditionalWeakTable<object, WordTableCell> _cellCache = new();
 
         internal void TrackCell(WordTableCell cell) {
-            if (!_cellCache.TryGetValue(cell._tableCell, out _)) {
-                _cellCache.Add(cell._tableCell, cell);
-            }
+            object element = cell.CellNode.SdkElement!;
+            if (!_cellCache.TryGetValue(element, out _)) _cellCache.Add(element, cell);
         }
 
-        private WordTableCell GetOrCreateCell(TableCell cell) {
-            if (_cellCache.TryGetValue(cell, out WordTableCell? cachedCell)) {
-                return cachedCell;
-            }
-
-            var wordCell = new WordTableCell(_document, _wordTable, this, cell, ensureCellProperties: false);
-            _cellCache.Add(cell, wordCell);
+        private WordTableCell GetOrCreateCell(OfficeXmlNode cell) {
+            object element = cell.SdkElement!;
+            if (_cellCache.TryGetValue(element, out WordTableCell? existing)) return existing;
+            var wordCell = new WordTableCell(_document, _wordTable, this, cell);
+            _cellCache.Add(element, wordCell);
             return wordCell;
         }
 
@@ -190,23 +150,21 @@ namespace OfficeIMO.Word {
         /// <param name="document">The parent <see cref="WordDocument"/>.</param>
         /// <param name="wordTable">The table to which this row belongs.</param>
         public WordTableRow(WordDocument document, WordTable wordTable) {
-            // Create a row.
-            TableRow tableRow = new TableRow();
-            _tableRow = tableRow;
+            RowNode = wordTable.TableNode.CreateElement(W, "tr");
             _document = document;
             _wordTable = wordTable;
             wordTable.TrackRow(this);
 
         }
         /// <summary>
-        /// Initializes a new instance of the <see cref="WordTableRow"/> class from an existing <see cref="TableRow"/>.
+        /// Initializes a new instance of the <see cref="WordTableRow"/> class from an existing row.
         /// </summary>
         /// <param name="wordTable">The parent <see cref="WordTable"/>.</param>
-        /// <param name="row">The underlying Open XML table row.</param>
+        /// <param name="row">The XML element that contains the row.</param>
         /// <param name="document">The parent <see cref="WordDocument"/>.</param>
-        internal WordTableRow(WordTable wordTable, TableRow row, WordDocument document) {
+        internal WordTableRow(WordTable wordTable, OfficeXmlNode row, WordDocument document) {
             _document = document;
-            _tableRow = row;
+            RowNode = row;
             _wordTable = wordTable;
         }
 
@@ -217,41 +175,21 @@ namespace OfficeIMO.Word {
         /// Remove a row
         /// </summary>
         public void Remove() {
-            _wordTable.ReleaseVerticalMerges(_tableRow);
-            _wordTable.TrackRemovedRow(_tableRow);
-            WordDocument.RemoveWithOwnedParts(_tableRow);
+            _wordTable.ReleaseVerticalMerges(this.Node());
+            _wordTable.InvalidateRowElements();
+            WordDocument.RemoveWithOwnedParts((OpenXmlElement)RowNode.SdkElement!);
         }
 
-        /// <summary>
-        /// Generate table row properties for the row if it doesn't exists
-        /// </summary>
-        internal void AddTableRowProperties() {
-            if (_tableRow.TableRowProperties == null) {
-                _tableRow.InsertAt(new TableRowProperties(), 0);
-            }
+        internal OfficeXmlNode AddTableRowProperties() => this.Node().GetOrPrependChild(W, "trPr");
+
+        /// <summary>Reads an on/off row flag. An omitted value enables an existing flag.</summary>
+        internal static bool ReadOnOff(OfficeXmlNode flag) {
+            if (flag.IsNone) return false;
+            string? value = flag.WAttr("val");
+            return !string.Equals(value, "0", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(value, "false", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(value, "off", StringComparison.OrdinalIgnoreCase);
         }
-
-        private static bool ReadOnOff(CantSplit value) {
-            if (value.Val == null) {
-                return true;
-            }
-
-            return ReadOnOffValue(value.Val.InnerText);
-        }
-
-        /// <summary>Reads a repeat-header flag, treating an omitted value as enabled and explicit off forms as disabled.</summary>
-        internal static bool ReadOnOff(TableHeader value) {
-            if (value.Val == null) {
-                return true;
-            }
-
-            return ReadOnOffValue(value.Val.InnerText);
-        }
-
-        private static bool ReadOnOffValue(string? value) =>
-            !string.Equals(value, "0", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(value, "false", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(value, "off", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// Merges cells starting from the specified column across subsequent rows.
@@ -261,7 +199,7 @@ namespace OfficeIMO.Word {
         /// <param name="copyParagraphs">True to move paragraphs from merged cells to the first cell; false to discard them.</param>
         public void MergeVertically(int cellIndex, int rowsCount, bool copyParagraphs = false) {
             var rows = _wordTable.Rows;
-            int startIndex = rows.FindIndex(r => r._tableRow == _tableRow);
+            int startIndex = rows.FindIndex(r => r.RowNode == RowNode);
             if (startIndex < 0 || cellIndex < 0 || cellIndex >= CellsCount || rowsCount < 0) {
                 return;
             }
@@ -273,36 +211,8 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            var firstCell = rows[startIndex].Cells[cellIndex];
-            firstCell.AddTableCellProperties();
-            firstCell.VerticalMerge = WordCellMerge.Restart;
-            var targetCell = firstCell._tableCell;
-
-            for (int i = 0; i < rowsToMerge; i++) {
-                int idx = startIndex + i + 1;
-                if (idx >= rows.Count) break;
-
-                var row = rows[idx];
-                var cell = row.Cells[cellIndex];
-                cell.AddTableCellProperties();
-
-                if (copyParagraphs) {
-                    var paragraphs = cell._tableCell.ChildElements.OfType<Paragraph>().ToList();
-                    foreach (var paragraph in paragraphs) {
-                        paragraph.Remove();
-                        targetCell.Append(paragraph);
-                    }
-                    cell._tableCell.Append(new Paragraph());
-                } else {
-                    var paragraphs = cell._tableCell.ChildElements.OfType<Paragraph>().ToList();
-                    foreach (var paragraph in paragraphs) {
-                        paragraph.Remove();
-                    }
-                    cell._tableCell.Append(new Paragraph());
-                }
-
-                cell.VerticalMerge = WordCellMerge.Continue;
-            }
+            WordTableCell firstCell = rows[startIndex].Cells[cellIndex];
+            firstCell.MergeVertically(rowsToMerge, copyParagraphs);
         }
 
         /// <summary>
@@ -311,14 +221,14 @@ namespace OfficeIMO.Word {
         public bool Equals(WordTableRow? other) {
             if (other is null) return false;
             if (ReferenceEquals(this, other)) return true;
-            return ReferenceEquals(_tableRow, other._tableRow);
+            return RowNode == other.RowNode;
         }
 
         /// <inheritdoc/>
         public override bool Equals(object? obj) => obj is WordTableRow other && Equals(other);
 
         /// <inheritdoc/>
-        public override int GetHashCode() => _tableRow?.GetHashCode() ?? 0;
+        public override int GetHashCode() => RowNode.GetHashCode();
 
         /// <summary>
         /// Compares two rows for equality based on the underlying OpenXML row reference.

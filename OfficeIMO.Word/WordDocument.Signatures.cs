@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Security;
 
 namespace OfficeIMO.Word {
@@ -94,119 +95,108 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(securityProvider);
             options ??= new WordSignatureValidationOptions();
             OfficePackageSignatureValidator.ValidateOptions(options);
-            var originPart = _wordprocessingDocument.DigitalSignatureOriginPart;
-            bool hasApplicationSignatureMetadata = ApplicationProperties.HasDigitalSignatureMetadata;
-            if (originPart == null || !originPart.XmlSignatureParts.Any()) {
-                WordSignatureInfo unsignedInfo = WordSignatureInspector.Inspect(
-                    _wordprocessingDocument,
-                    originPart,
-                    hasApplicationSignatureMetadata,
-                    packageBytes: null,
-                    maxPackageParts: options.MaxPackageParts,
-                    maxPartBytes: options.MaxPartBytes,
-                    maxSignedReferences: options.MaxSignedReferences,
-                    maxTotalDigestBytes: options.MaxTotalDigestBytes,
-                    maxSignatureBytes: options.MaxSignatureBytes,
-                    maxCertificates: options.MaxCertificates,
-                    maxCertificateBytes: options.MaxCertificateBytes,
-                    maxTotalCertificateBytes: options.MaxTotalCertificateBytes,
-                    verifyDigests: false);
-                return WordSignatureValidationReport.From(unsignedInfo);
-            }
-            if (originPart != null && originPart.XmlSignatureParts.Skip(options.MaxSignatureParts).Any()) {
-                var boundedInfo = new WordSignatureInfo(
-                    hasDigitalSignatureOriginPart: true,
-                    originPart!.Uri.ToString(),
-                    originRelationshipId: null,
-                    hasApplicationSignatureMetadata,
-                    Array.Empty<WordSignaturePartInfo>(),
-                    Array.Empty<string>(),
-                    new[] { "Digital-signature inspection stopped before parsing because the signature-part count exceeded policy." });
-                return WordSignatureValidationReport.WithValidationFailure(
-                    WordSignatureValidationReport.From(boundedInfo),
-                    "signature-resource-limit-exceeded",
-                    "The package contains more than " + options.MaxSignatureParts + " XML signature parts.");
-            }
-            byte[] packageBytes;
             try {
-                packageBytes = CreateSignatureValidationSnapshot(options);
+                return WithEncodedSignatureSource(source => {
+                    using var original = new WordSignatureParts(source, options.MaxPackageParts, options.MaxPartBytes);
+                    WordSignatureParts.Part? origin = original.Origin;
+                    if (origin == null || !origin.XmlSignatureParts.Any()) {
+                        Func<bool>? readCurrentApplicationMetadata = null;
+                        if (_ownedModel?.PendingApplicationProperties is { } pending) {
+                            readCurrentApplicationMetadata = () => ReadCurrentApplicationSignatureMetadata(pending, options.MaxPartBytes);
+                        } else if (_wordprocessingDocumentValue != null) {
+                            readCurrentApplicationMetadata = () => ReadCurrentApplicationSignatureMetadata(options.MaxPartBytes);
+                        }
+                        return WordSignatureValidationReport.From(WordSignatureInspector.Inspect(original, options,
+                            verifyDigests: false, readCurrentApplicationMetadata: readCurrentApplicationMetadata));
+                    }
+                    if (origin.XmlSignatureParts.Skip(options.MaxSignatureParts).Any()) {
+                        var bounded = new WordSignatureInfo(
+                            true, origin.Uri, originRelationshipId: null, original.HasApplicationMetadata,
+                            Array.Empty<WordSignaturePartInfo>(), Array.Empty<string>(),
+                            new[] { "Digital-signature inspection stopped before parsing because the signature-part count exceeded policy." });
+                        return WordSignatureValidationReport.WithValidationFailure(WordSignatureValidationReport.From(bounded),
+                            "signature-resource-limit-exceeded", "The package contains more than " + options.MaxSignatureParts + " XML signature parts.");
+                    }
+
+                    byte[] packageBytes;
+                    try {
+                        packageBytes = _ownedModel?.CurrentBytes() ?? CreateSignatureValidationSnapshot(options);
+                        if (packageBytes.LongLength > options.MaxPackageBytes) {
+                            throw new InvalidDataException("The current OPC package exceeds the " + options.MaxPackageBytes + " byte validation limit.");
+                        }
+                    } catch (SignatureValidationSnapshotResourceException exception) {
+                        var bounded = new WordSignatureInfo(
+                            true, origin.Uri, originRelationshipId: null, original.HasApplicationMetadata,
+                            Array.Empty<WordSignaturePartInfo>(), Array.Empty<string>(), new[] { exception.Message });
+                        return WordSignatureValidationReport.WithValidationFailure(
+                            WordSignatureValidationReport.From(bounded), "signature-resource-limit-exceeded", exception.Message);
+                    } catch (InvalidDataException exception) {
+                        return WordSignatureValidationReport.WithValidationFailure(
+                            WordSignatureValidationReport.From(WordSignatureInspector.Inspect(original, options, verifyDigests: false)),
+                            "package-byte-limit-exceeded", exception.Message);
+                    }
+
+                    using var current = new WordSignatureParts(packageBytes, options.MaxPackageParts, options.MaxPartBytes, securityProvider);
+                    WordSignatureInfo inspection = WordSignatureInspector.Inspect(current, options);
+                    WordSignatureValidationReport structural = WordSignatureValidationReport.From(inspection);
+                    if (inspection.InspectionResourceLimitExceeded) {
+                        return WordSignatureValidationReport.WithValidationFailure(structural, "signature-resource-limit-exceeded",
+                            inspection.UnsupportedDetails.FirstOrDefault() ?? "Digital-signature inspection stopped at the configured package resource limit.");
+                    }
+                    if (!inspection.HasSignatures || current.Origin == null) return structural;
+                    try {
+                        return WordSignatureValidationReport.WithCryptographicValidation(structural,
+                            OfficePackageSignatureValidator.Validate(current, inspection, securityProvider, options));
+                    } catch (InvalidDataException exception) {
+                        return WordSignatureValidationReport.WithValidationFailure(structural, "signature-resource-limit-exceeded", exception.Message);
+                    }
+                });
+            } catch (OfficePackageSignatureResourceLimitException exception) {
+                return WordSignatureValidationReport.WithValidationFailure(
+                    WordSignatureValidationReport.From(new WordSignatureInfo(
+                        false, null, null, false, Array.Empty<WordSignaturePartInfo>(),
+                        new[] { exception.Message }, Array.Empty<string>(), inspectionResourceLimitExceeded: true)),
+                    "signature-resource-limit-exceeded", exception.Message);
+            }
+        }
+
+        private static bool ReadCurrentApplicationSignatureMetadata(OfficeXmlTree properties, long maxPartBytes) {
+            try {
+                // Check the size of the live part as it would be saved without buffering the serialized XML.
+                using var output = new SignatureValidationPartWriteStream(Stream.Null, maxPartBytes);
+                var writer = new OfficeXmlUtf8Writer { Target = output };
+                properties.WriteTo(writer);
+                writer.Flush();
+                return properties.FindChild(properties.Root, OfficeXmlNamespaces.ExtendedProperties, "DigSig") != OfficeXmlTree.NoNode;
             } catch (SignatureValidationSnapshotResourceException exception) {
-                var boundedInfo = new WordSignatureInfo(
-                    hasDigitalSignatureOriginPart: true,
-                    originPart!.Uri.ToString(),
-                    originRelationshipId: null,
-                    hasApplicationSignatureMetadata,
-                    Array.Empty<WordSignaturePartInfo>(),
-                    Array.Empty<string>(),
-                    new[] { exception.Message });
-                return WordSignatureValidationReport.WithValidationFailure(
-                    WordSignatureValidationReport.From(boundedInfo),
-                    "signature-resource-limit-exceeded",
-                    exception.Message);
-            } catch (InvalidDataException exception) {
-                WordSignatureInfo boundedInfo = WordSignatureInspector.Inspect(
-                    _wordprocessingDocument,
-                    originPart,
-                    hasApplicationSignatureMetadata,
-                    packageBytes: null,
-                    maxPackageParts: options.MaxPackageParts,
-                    maxPartBytes: options.MaxPartBytes,
-                    maxSignedReferences: options.MaxSignedReferences,
-                    maxTotalDigestBytes: options.MaxTotalDigestBytes,
-                    maxSignatureBytes: options.MaxSignatureBytes,
-                    maxCertificates: options.MaxCertificates,
-                    maxCertificateBytes: options.MaxCertificateBytes,
-                    maxTotalCertificateBytes: options.MaxTotalCertificateBytes,
-                    verifyDigests: false);
-                return WordSignatureValidationReport.WithValidationFailure(
-                    WordSignatureValidationReport.From(boundedInfo),
-                    "package-byte-limit-exceeded",
-                    exception.Message);
+                throw new OfficePackageSignatureResourceLimitException(exception.Message);
             }
+        }
 
-            using var validationStream = new MemoryStream(packageBytes, writable: false);
-            using WordprocessingDocument validationPackage = WordprocessingDocument.Open(validationStream, false);
-            DigitalSignatureOriginPart? validationOriginPart = validationPackage.DigitalSignatureOriginPart;
-            bool validationHasApplicationSignatureMetadata = validationPackage.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null;
-            WordSignatureInfo signatureInfo = WordSignatureInspector.Inspect(
-                validationPackage,
-                validationOriginPart,
-                validationHasApplicationSignatureMetadata,
-                packageBytes,
-                options.MaxPackageParts,
-                options.MaxPartBytes,
-                options.MaxSignedReferences,
-                options.MaxTotalDigestBytes,
-                options.MaxSignatureBytes,
-                options.MaxCertificates,
-                options.MaxCertificateBytes,
-                options.MaxTotalCertificateBytes,
-                securityProvider: securityProvider);
-            WordSignatureValidationReport structural = WordSignatureValidationReport.From(signatureInfo);
-            if (signatureInfo.InspectionResourceLimitExceeded) {
-                return WordSignatureValidationReport.WithValidationFailure(
-                    structural,
-                    "signature-resource-limit-exceeded",
-                    signatureInfo.UnsupportedDetails.FirstOrDefault() ??
-                    "Digital-signature inspection stopped at the configured package resource limit.");
-            }
-            if (!signatureInfo.HasSignatures || validationOriginPart == null) {
-                return structural;
-            }
-
+        private bool ReadCurrentApplicationSignatureMetadata(long maxPartBytes) {
+            if (_wordprocessingDocumentValue?.ExtendedFilePropertiesPart is not { } part) return false;
             try {
-                IReadOnlyList<WordSignaturePartValidationResult> signatures = OfficePackageSignatureValidator.Validate(
-                    validationOriginPart,
-                    packageBytes,
-                    signatureInfo,
-                    securityProvider,
-                    options);
-                return WordSignatureValidationReport.WithCryptographicValidation(structural, signatures);
-            } catch (InvalidDataException exception) {
-                return WordSignatureValidationReport.WithValidationFailure(
-                    structural,
-                    "signature-resource-limit-exceeded",
-                    exception.Message);
+                byte[] content = ReadCurrentSignatureSnapshotPart(part, maxPartBytes);
+                return WordSignatureParts.ReadApplicationMetadata(
+                    new OfficeXmlPullReader(content, content.Length, processMarkupCompatibility: false));
+            } catch (SignatureValidationSnapshotResourceException exception) {
+                throw new OfficePackageSignatureResourceLimitException(exception.Message);
+            }
+        }
+
+        private T WithEncodedSignatureSource<T>(Func<Stream, T> action) {
+            if (_ownedModel is { } model) {
+                using var input = new MemoryStream(model.SourceBytes, writable: false);
+                return action(input);
+            }
+            Stream inputStream = _ownedPackageStream
+                ?? throw new InvalidDataException("The current OPC package has no encoded package stream available for validation.");
+            long position = inputStream.Position;
+            try {
+                inputStream.Position = 0;
+                return action(inputStream);
+            } finally {
+                inputStream.Position = position;
             }
         }
 

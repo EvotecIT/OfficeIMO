@@ -9,6 +9,106 @@ using W15 = DocumentFormat.OpenXml.Office2013.Word;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
+        [Fact]
+        public void Merge_KeepsTerminalBodyExtensionsAfterRepeatedAppends() {
+            using WordDocument destination = WordDocument.Create();
+            destination.AddParagraph("Destination");
+            AddExtension(destination, "Destination extension");
+            using WordDocument source = WordDocument.Create();
+            source.AddParagraph("Source");
+            AddExtension(source, "Source extension");
+
+            destination.AppendDocument(source);
+            destination.AddParagraph("Between appends");
+            AssertTerminalExtensions(destination.BodyRoot, "Source extension", "Destination extension");
+
+            using WordDocument next = WordDocument.Create();
+            next.AddParagraph("Next source");
+            AddExtension(next, "Next source first extension");
+            AddExtension(next, "Next source second extension");
+            destination.AppendDocument(next);
+            string[] expected = { "Next source first extension", "Next source second extension", "Source extension", "Destination extension" };
+            AssertTerminalExtensions(destination.BodyRoot, expected);
+            using var bytes = new MemoryStream(destination.ToBytes());
+            using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
+            AssertTerminalExtensions(saved.MainDocumentPart!.Document.Body!, expected);
+
+            static void AssertTerminalExtensions(Body body, params string[] expected) {
+                OpenXmlElementList children = body.ChildElements;
+                Assert.Equal(expected.Length, children.Count(element => element.LocalName == "extLst"));
+                OpenXmlElement[] suffix = children.Skip(children.Count - expected.Length - 1).ToArray();
+                Assert.IsType<SectionProperties>(suffix[0]);
+                Assert.Equal(expected, suffix.Skip(1).Select(element => element.InnerText));
+                Assert.All(suffix.Skip(1), element => Assert.Equal("extLst", element.LocalName));
+            }
+
+            static void AddExtension(WordDocument document, string text) {
+                var markup = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:merge-trivia");
+                markup.Append(new Paragraph(new Run(new Text(text))));
+                document.BodyRoot.Append(markup);
+            }
+        }
+
+        [Fact]
+        public void Merge_PreservesBothImagePartsOfAnSvgPicture() {
+            using WordDocument source = WordDocument.Create();
+            string svgPath = Path.Combine(_directoryWithImages, "Sample.svg");
+            source.AddParagraph().AddImage(svgPath, global::OfficeIMO.OfficeLength.Pixels(50), global::OfficeIMO.OfficeLength.Pixels(50));
+            using WordDocument destination = WordDocument.Create();
+
+            destination.AppendDocument(source);
+
+            using var bytes = new MemoryStream(destination.ToBytes());
+            using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
+            MainDocumentPart main = saved.MainDocumentPart!;
+            var png = Assert.Single(main.Document!.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+            OpenXmlElement svg = Assert.Single(png.Descendants(), node => node.LocalName == "svgBlip");
+            string svgId = svg.GetAttribute("embed", "http://schemas.openxmlformats.org/officeDocument/2006/relationships").Value!;
+            Assert.Equal("image/png", main.GetPartById(png.Embed!.Value!).ContentType);
+            Assert.Equal("image/svg+xml", main.GetPartById(svgId).ContentType);
+        }
+
+        [Fact]
+        public void Merge_PreservesFallbackStyleAndBodyAnnotations() {
+            const string styleId = "CompatibilityBody";
+            using WordDocument destination = WordDocument.Create();
+            destination.AddParagraph("Destination").SetStyleId(styleId);
+            destination.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.Append(CreateStyle("AA0000"));
+            using WordDocument source = WordDocument.Create();
+            WordParagraph imported = source.AddParagraph("Imported");
+            imported.SetStyleId(styleId);
+            source.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.Append(CreateStyle("0000AA"));
+            imported._paragraph.InsertAfterSelf(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!-- merge annotation -->"));
+            source.AddParagraph("Final");
+
+            destination.AppendDocument(source, new WordDocumentMergeOptions { StyleConflictMode = WordStyleConflictMode.Rename });
+
+            byte[] output = destination.ToBytes();
+            using (var bytes = new MemoryStream(output))
+            using (WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false)) {
+                MainDocumentPart main = saved.MainDocumentPart!;
+                Paragraph paragraph = Assert.Single(main.Document!.Body!.Elements<Paragraph>(), node => node.InnerText == "Imported");
+                string assigned = paragraph.ParagraphProperties!.ParagraphStyleId!.Val!.Value!;
+                Assert.NotEqual(styleId, assigned);
+                Style definition = Assert.Single(main.StyleDefinitionsPart!.Styles!.Elements<Style>(), node => node.StyleId?.Value == assigned);
+                AlternateContentFallback fallback = Assert.Single(definition.Descendants<AlternateContentFallback>());
+                Assert.Equal("0000AA", Assert.Single(fallback.Elements<Color>()).Val!.Value);
+            }
+            using var archive = new System.IO.Compression.ZipArchive(new MemoryStream(output));
+            using var body = new StreamReader(archive.GetEntry("word/document.xml")!.Open());
+            Assert.Contains("<!-- merge annotation -->", body.ReadToEnd(), StringComparison.Ordinal);
+
+            static Style CreateStyle(string fallbackColor) {
+                var choice = new AlternateContentChoice(new Color { Val = "111111" }) { Requires = "w14" };
+                choice.AddNamespaceDeclaration("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
+                var fallback = new AlternateContentFallback(new Color { Val = fallbackColor });
+                return new Style(new StyleName { Val = "Compatibility body" },
+                    new StyleRunProperties(new AlternateContent(choice, fallback))) {
+                    Type = StyleValues.Paragraph, StyleId = styleId
+                };
+            }
+        }
+
         [Theory]
         [InlineData(WordStyleConflictMode.KeepTarget)]
         [InlineData(WordStyleConflictMode.Rename)]

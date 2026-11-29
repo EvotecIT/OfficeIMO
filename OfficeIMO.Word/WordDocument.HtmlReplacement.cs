@@ -406,8 +406,8 @@ namespace OfficeIMO.Word {
                     var definitions = WordListNumberingResolver.GetCachedStyleCatalog(original._document).ListDefinitions;
                     if (definitions.TryGetValue(numbering.NumberId, out var definition) &&
                         definition.Levels.TryGetValue(numbering.Level, out var level) &&
-                        level.SourceIndentation is Indentation listIndentation) {
-                        continuation.Indentation = MergeFragmentIndentation(listIndentation, continuation.Indentation);
+                        level.SourceIndentation.Exists) {
+                        continuation.Indentation = MergeFragmentIndentation(level.SourceIndentation, continuation.Indentation);
                     }
                 }
                 result.ParagraphProperties = continuation;
@@ -415,15 +415,20 @@ namespace OfficeIMO.Word {
             return result;
         }
 
-        private static Indentation MergeFragmentIndentation(Indentation listIndentation, Indentation? directIndentation) {
+        private static Indentation MergeFragmentIndentation(OfficeIMO.OpenXml.Internal.OfficeXmlNode listIndentation, Indentation? directIndentation) {
             directIndentation ??= new Indentation();
 
             // Keep the list's text inset, but leave its marker's first-line position on the original paragraph.
             var directEdges = new HashSet<string>(directIndentation.GetAttributes().Select(attribute => Edge(attribute.LocalName)), StringComparer.Ordinal);
-            foreach (OpenXmlAttribute attribute in listIndentation.GetAttributes()) {
+            foreach (var attribute in listIndentation.Attributes()) {
                 string edge = Edge(attribute.LocalName);
                 if (edge != "firstLine" && !directEdges.Contains(edge)) {
-                    directIndentation.SetAttribute(attribute);
+                    string prefix = attribute.NamespaceUri switch {
+                        "http://www.w3.org/XML/1998/namespace" => "xml",
+                        "http://schemas.openxmlformats.org/wordprocessingml/2006/main" => "w",
+                        _ => string.Empty
+                    };
+                    directIndentation.SetAttribute(new OpenXmlAttribute(prefix, attribute.LocalName, attribute.NamespaceUri, attribute.Value));
                 }
             }
             return directIndentation;

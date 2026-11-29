@@ -29,10 +29,10 @@ public partial class Word {
         WordTable original = source.AddTable(1, 1);
         original.Rows[0].Cells[0].Paragraphs[0].Text = "Imported table";
         original.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("FFFF00");
-        if (kind == "no-properties") original._tableProperties!.Remove();
+        if (kind == "no-properties") original._table.TableProperties!.Remove();
         else {
-            original._tableProperties!.TableStyle?.Remove();
-            if (kind == "direct-shading") original._tableProperties.AddChild(
+            original._table.TableProperties!.TableStyle?.Remove();
+            if (kind == "direct-shading") original._table.TableProperties.AddChild(
                 new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "FF0000" }, true);
         }
         // Settings access supplies missing table properties; existing style-free properties are already valid.
@@ -40,7 +40,7 @@ public partial class Word {
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes()));
         WordTable table = loaded.Tables[0];
         if (kind != "no-properties") Assert.Empty(loaded.DocumentValidationErrors);
-        Assert.Null(table._tableProperties?.TableStyle);
+        Assert.Null(table._table.TableProperties?.TableStyle);
         WordTableStyleDetails details = Assert.IsType<WordTableStyleDetails>(table.StyleDetails);
         Assert.Equal(kind == "direct-shading" ? OfficeColor.Parse("FF0000") : null, details.ShadingFillColor);
         details.ShadingFillColor = OfficeColor.Parse("0000FF");
@@ -48,7 +48,7 @@ public partial class Word {
         using WordDocument roundtrip = WordDocument.Load(new MemoryStream(loaded.ToBytes()));
         Assert.Equal(OfficeColor.Parse("0000FF"), roundtrip.Tables[0].StyleDetails!.ShadingFillColor);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(6), roundtrip.Tables[0].StyleDetails!.CellSpacing);
-        Assert.Null(roundtrip.Tables[0]._tableProperties!.TableStyle);
+        Assert.Null(roundtrip.Tables[0]._table.TableProperties!.TableStyle);
         Assert.IsType<W.TableProperties>(roundtrip.Tables[0]._table.ChildElements[0]);
         Assert.Equal(OfficeColor.Parse("FFFF00"), roundtrip.Tables[0].Rows[0].Cells[0].ShadingFillColor);
         Assert.Equal("Imported table", roundtrip.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text);
@@ -87,7 +87,7 @@ public partial class Word {
         var shading = new W.Shading { Val = W.ShadingPatternValues.Percent20,
             Fill = "FFFFFF", ThemeFill = W.ThemeColorValues.Accent1, ThemeFillTint = "80", ThemeFillShade = "40",
             Color = "000000", ThemeColor = W.ThemeColorValues.Accent2, ThemeTint = "60", ThemeShade = "20" };
-        table._tableProperties!.AddChild(shading, true);
+        table._table.TableProperties!.AddChild(shading, true);
         WordTableStyleDetails style = table.StyleDetails!;
         if (channel == "fill") {
             style.ShadingFillColor = Color.Red;
@@ -150,12 +150,12 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
         table.StyleDetails!.ShadingFillColor = Color.Red;
-        string xml = table._tableProperties!.OuterXml;
+        string xml = table._table.TableProperties!.OuterXml;
         Assert.Throws<ArgumentException>(() => {
             if (foreground) table.StyleDetails.ShadingColorValue = "FF112233";
             else table.StyleDetails.ShadingFillValue = "not-a-color";
         });
-        Assert.Equal(xml, table._tableProperties.OuterXml);
+        Assert.Equal(xml, table._table.TableProperties.OuterXml);
     }
 
     [Fact]

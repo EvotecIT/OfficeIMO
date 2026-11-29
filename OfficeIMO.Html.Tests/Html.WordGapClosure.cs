@@ -317,7 +317,7 @@ public partial class HtmlWordGapClosure {
         cell.AddHtml(HtmlConversionDocument.Parse(
             """<div style="border:1px solid #123456;break-before:page">Framed</div>"""));
 
-        Paragraph paragraph = Assert.Single(cell._tableCell.Elements<Paragraph>());
+        Paragraph paragraph = Assert.Single(cell.SdkCell().Elements<Paragraph>());
         WordParagraph framed = Assert.Single(cell.Paragraphs, candidate => candidate.Text == "Framed");
         Assert.Equal("Framed", paragraph.InnerText);
         Assert.Equal(WordBorderStyle.Single, framed.Borders.TopStyle);
@@ -619,7 +619,7 @@ public partial class HtmlWordGapClosure {
             ? cell.AddHtml(HtmlConversionDocument.Parse(html))
             : cell.AddHtml(html);
 
-        Paragraph paragraph = Assert.Single(cell._tableCell.Elements<Paragraph>());
+        Paragraph paragraph = Assert.Single(cell.SdkCell().Elements<Paragraph>());
         Assert.Equal("Imported paragraph", paragraph.InnerText);
         WordParagraph imported = Assert.Single(created.OfType<WordParagraph>(), element => element.Text == "Imported paragraph");
         Assert.All(created, element => Assert.Same(paragraph, Assert.IsType<WordParagraph>(element)._paragraph));
@@ -629,7 +629,7 @@ public partial class HtmlWordGapClosure {
         document.Save(stream);
         using WordDocument reloaded = WordDocument.Load(new MemoryStream(stream.ToArray()));
         WordTableCell reloadedCell = reloaded.Tables[0].Rows[0].Cells[0];
-        Paragraph reloadedParagraph = Assert.Single(reloadedCell._tableCell.Elements<Paragraph>());
+        Paragraph reloadedParagraph = Assert.Single(reloadedCell.SdkCell().Elements<Paragraph>());
         Assert.Equal("Imported paragraph", reloadedParagraph.InnerText);
         Assert.True(reloadedCell.Paragraphs.Single(element => element.Text == "Imported paragraph").Bold);
     }
@@ -675,7 +675,7 @@ public partial class HtmlWordGapClosure {
 
         Assert.Equal(
             new[] { "Existing", "One", "Middle", "Two" },
-            cell._tableCell.Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            cell.SdkCell().Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
         WordParagraph[] headings = cell.Paragraphs
             .Where(paragraph => paragraph.Text == "One" || paragraph.Text == "Two")
             .ToArray();
@@ -693,7 +693,7 @@ public partial class HtmlWordGapClosure {
 
         Assert.Equal(
             new[] { "Existing", "One", "Middle", "Two" },
-            reloadedCell._tableCell.Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            reloadedCell.SdkCell().Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
         Assert.Equal(2, reloadedHeadings.Length);
         Assert.All(reloadedHeadings, paragraph => Assert.Equal(WordListStyle.Headings111, paragraph.ListStyle));
         Assert.Equal(new int?[] { 0, 1 }, reloadedHeadings.Select(paragraph => paragraph.ListItemLevel).ToArray());
@@ -707,7 +707,7 @@ public partial class HtmlWordGapClosure {
 
         cell.AddHtml(HtmlConversionDocument.Parse("<h1>One</h1><h2>Two</h2>"), options);
 
-        Paragraph[] paragraphs = cell._tableCell.Elements<Paragraph>().ToArray();
+        Paragraph[] paragraphs = cell.SdkCell().Elements<Paragraph>().ToArray();
         Assert.Equal(2, paragraphs.Length);
         Assert.Equal(new[] { "One", "Two" }, paragraphs.Select(paragraph => paragraph.InnerText).ToArray());
         Assert.DoesNotContain(document.Sections[0].Paragraphs, paragraph => paragraph.Text == "One" || paragraph.Text == "Two");

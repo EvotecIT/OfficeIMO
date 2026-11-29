@@ -44,9 +44,7 @@ namespace OfficeIMO.Excel.Utilities {
                     argb = NormalizeArgb(custom);
                 } else {
                     argb = ResolveWorkbookIndexedColor(indexed, workbookPart, workbookIndexedPalette);
-                    if (argb == null && indexed < IndexedColors.Length) {
-                        argb = NormalizeArgb(IndexedColors[indexed]);
-                    }
+                    argb ??= ResolveDefaultIndexedColor(indexed);
                 }
             }
 
@@ -77,10 +75,11 @@ namespace OfficeIMO.Excel.Utilities {
             return color?.ToArgbHex();
         }
 
-        internal static string? ResolveTheme(uint themeIndex, double? tint, WorkbookPart? workbookPart) {
-            OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveSpreadsheetThemeColor(
-                GetColorScheme(workbookPart),
-                themeIndex);
+        internal static string? ResolveTheme(uint themeIndex, double? tint, WorkbookPart? workbookPart) =>
+            ResolveTheme(themeIndex, tint, OfficeXmlNode.FromSdk(GetColorScheme(workbookPart)));
+
+        internal static string? ResolveTheme(uint themeIndex, double? tint, OfficeXmlNode colorScheme) {
+            OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveSpreadsheetThemeColor(colorScheme, themeIndex);
             if (!color.HasValue) {
                 return null;
             }
@@ -89,6 +88,9 @@ namespace OfficeIMO.Excel.Utilities {
                 ? OfficeColorTransforms.SpreadsheetTint(color.Value, NormalizeSpreadsheetTint(tint.Value)).ToArgbHex()
                 : color.Value.ToArgbHex();
         }
+
+        internal static string? ResolveDefaultIndexedColor(uint index) =>
+            index < IndexedColors.Length ? NormalizeArgb(IndexedColors[index]) : null;
 
         internal static string ApplySpreadsheetTint(string argb, double tint) {
             if (!TryParseArgb(argb, out OfficeColor color)) {

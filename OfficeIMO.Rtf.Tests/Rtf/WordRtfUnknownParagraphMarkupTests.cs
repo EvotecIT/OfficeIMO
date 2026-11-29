@@ -99,7 +99,7 @@ public sealed class WordRtfUnknownParagraphMarkupTests {
         if (markup != null) {
             OpenXmlElement target = parent switch {
                 "run" => paragraph._paragraph.Elements<DocumentFormat.OpenXml.Wordprocessing.Run>().First(),
-                "table cell" => table.Rows[0].Cells[0]._tableCell,
+                "table cell" => table.Rows[0].Cells[0].SdkCell(),
                 "section" => document._wordprocessingDocument!.MainDocumentPart!.Document!.Body!
                     .Elements<DocumentFormat.OpenXml.Wordprocessing.SectionProperties>().Last(),
                 _ => table._table.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.TableProperties>()!
@@ -170,7 +170,7 @@ public sealed class WordRtfUnknownParagraphMarkupTests {
         OpenXmlElement? target = wrappedStory switch {
             "body" => body._paragraph,
             "run" => body._paragraph.Elements<DocumentFormat.OpenXml.Wordprocessing.Run>().First(),
-            "table cell" => table.Rows[0].Cells[0]._tableCell,
+            "table cell" => table.Rows[0].Cells[0].SdkCell(),
             "header" => header._paragraph,
             "footnote" => note.Paragraphs!.Last()._paragraph,
             "text box" => box.Paragraphs.Last()._paragraph,

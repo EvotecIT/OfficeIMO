@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Provenance;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -55,36 +56,23 @@ public partial class WordDocument {
 
     private static bool HasRelationshipOwnedApplicationSignatureMetadata(byte[] data, OfficeProvenanceOptions limits) {
         using var stream = new MemoryStream(data, writable: false);
-        using WordprocessingDocument document = WordprocessingDocument.Open(stream, false);
-        ExtendedFilePropertiesPart? applicationProperties = document.ExtendedFilePropertiesPart;
-        ValidateApplicationProperties(applicationProperties, limits);
-        return applicationProperties?.Properties?.DigitalSignature != null;
+        using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(stream, leaveOpen: true);
+        return WordPackageSignatureMarkup.FindApplicationSignature(package, input => ValidateApplicationProperties(input, limits)).Exists;
     }
 
     private static OfficeProvenanceSignatureStripResult StripPackageSignatures(byte[] data, OfficeProvenanceRemovalOptions options) {
-        OfficeProvenanceOptions limits = options.Limits;
-        using var stream = new OfficeProvenanceBoundedMemoryStream(options.EffectiveMaxIntermediateBytes, data.Length);
-        stream.Write(data, 0, data.Length);
-        stream.Position = 0;
-        bool hadSignatures;
-        using (WordprocessingDocument document = WordprocessingDocument.Open(stream, true)) {
-            DigitalSignatureOriginPart? origin = document.DigitalSignatureOriginPart;
-            ExtendedFilePropertiesPart? applicationProperties = document.ExtendedFilePropertiesPart;
-            ValidateApplicationProperties(applicationProperties, limits);
-            bool hasApplicationMetadata = applicationProperties?.Properties?.DigitalSignature != null;
-            hadSignatures = origin != null || hasApplicationMetadata;
-            if (origin != null) document.DeletePart(origin);
-            if (hasApplicationMetadata) {
-                document.ExtendedFilePropertiesPart!.Properties!.DigitalSignature = null;
-                document.ExtendedFilePropertiesPart.Properties.Save();
-            }
-        }
-        return new OfficeProvenanceSignatureStripResult(stream.ToArray(), hadSignatures);
+        long maximumBytes = options.EffectiveMaxIntermediateBytes;
+        if (data.LongLength > maximumBytes)
+            throw OfficeProvenanceLimitException.CreateOutput($"The rewritten asset exceeds the configured output limit of {maximumBytes} bytes.");
+        using var input = new MemoryStream(data, writable: false);
+        using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
+        if (!WordPackageSignatureMarkup.Remove(package, stream => ValidateApplicationProperties(stream, options.Limits)))
+            return new OfficeProvenanceSignatureStripResult(data, hadSignatures: false);
+        using var output = new OfficeProvenanceBoundedMemoryStream(maximumBytes, data.Length);
+        package.Save(output);
+        return new OfficeProvenanceSignatureStripResult(output.ToArray(), hadSignatures: true);
     }
 
-    private static void ValidateApplicationProperties(ExtendedFilePropertiesPart? part, OfficeProvenanceOptions limits) {
-        if (part == null) return;
-        using Stream input = part.GetStream(FileMode.Open, FileAccess.Read);
+    private static void ValidateApplicationProperties(Stream input, OfficeProvenanceOptions limits) =>
         OfficeProvenanceXml.ValidateMaterializedNodeBudget(input, limits, "Open XML application metadata");
-    }
 }

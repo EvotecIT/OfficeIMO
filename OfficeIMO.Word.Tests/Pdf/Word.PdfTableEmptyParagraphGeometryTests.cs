@@ -34,7 +34,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
         table.ConditionalFormattingFirstRow = false;
-        table._tableProperties!.TableCellMarginDefault = new W.TableCellMarginDefault(
+        table._table.TableProperties!.TableCellMarginDefault = new W.TableCellMarginDefault(
             new W.TopMargin { Width = "0", Type = W.TableWidthUnitValues.Dxa },
             new W.BottomMargin { Width = "0", Type = W.TableWidthUnitValues.Dxa });
         for (int row = 0; row < 2; row++) {

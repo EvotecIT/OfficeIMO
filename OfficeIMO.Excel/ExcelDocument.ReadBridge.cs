@@ -1,13 +1,19 @@
+using OfficeIMO.Excel.OpenXml;
+
 namespace OfficeIMO.Excel {
     // Convenience bridge methods exposing read helpers on an open ExcelDocument to avoid re-opening files.
     public partial class ExcelDocument {
         /// <summary>
-        /// Creates a reader that shares this document's underlying OpenXML handle (no new file handle).
+        /// Creates a reader over the current contents of this workbook.
         /// Caller should dispose the reader after use; it will not close this document.
         /// </summary>
         internal ExcelDocumentReader CreateReader(ExcelReaderOptions? options = null) {
+            ExcelReaderOptions resolved = options ?? new ExcelReaderOptions();
+            if (IsSdkDeferred && AcquireReadSnapshot() is { } snapshot) {
+                return ExcelDocumentReader.Wrap(snapshot, resolved, readOnlySnapshot: FileOpenAccess == FileAccess.Read);
+            }
             MaterializeDeferredDataSetImport();
-            return ExcelDocumentReader.Wrap(_spreadSheetDocument, options ?? new ExcelReaderOptions());
+            return ExcelDocumentReader.Wrap(ExcelPartRef.Workbook(this), resolved);
         }
 
         /// <summary>

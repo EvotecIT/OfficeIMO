@@ -1,4 +1,7 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using System.Globalization;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -13,11 +16,24 @@ namespace OfficeIMO.Word {
     public class WordTablePosition {
         private readonly WordTable _table;
 
-        private TableProperties? TableProperties => _table._tableProperties;
+        private OfficeXmlNode Position => _table.PropertiesNode().WChild("tblpPr");
 
-        private TableProperties EnsureTableProperties() {
-            _table.CheckTableProperties();
-            return _table._tableProperties ?? throw new InvalidOperationException("Table properties are not available.");
+        private OfficeXmlNode EditProperties() =>
+            _table.Node().GetOrPrependChild(W, "tblPr");
+
+        private OfficeXmlNode EditPosition() =>
+            EditProperties().GetOrAddChild(W, "tblpPr", WTblPrView.Order);
+
+        private OfficeLength? ReadLength(string attribute, bool isTextGap) {
+            string? value = Position.WAttr(attribute);
+            if (value == null) return null;
+            int twips = isTextGap ? short.Parse(value, CultureInfo.InvariantCulture) : int.Parse(value, CultureInfo.InvariantCulture);
+            return OfficeLength.Emus((long)twips * 635);
+        }
+
+        private void SetLength(string attribute, int? twips) {
+            OfficeXmlNode node = twips.HasValue ? EditPosition() : Position;
+            if (node.Exists) node.SetAttribute(W, attribute, twips?.ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>
@@ -32,92 +48,32 @@ namespace OfficeIMO.Word {
         ///     Get or set Distance From Left of Table to Text
         /// </summary>
         public OfficeLength? LeftFromText {
-            get {
-                var native = TableProperties?.TablePositionProperties?.LeftFromText;
-                return native != null ? OfficeLength.Emus((long)native.Value * 635) : (OfficeLength?)null;
-            }
-            set {
-                var native = checked((short?)(value?.ToTwips()));
-                if (!native.HasValue) {
-                    var position = TableProperties?.TablePositionProperties;
-                    if (position != null) position.LeftFromText = null;
-                    return;
-                }
-
-                var tableProperties = EnsureTableProperties();
-                if (tableProperties.TablePositionProperties == null)
-                    tableProperties.TablePositionProperties = new TablePositionProperties();
-                tableProperties.TablePositionProperties.LeftFromText = native.Value;
-            }
+            get => ReadLength("leftFromText", isTextGap: true);
+            set => SetLength("leftFromText", checked((short?)value?.ToTwips()));
         }
 
         /// <summary>
         ///     Get or set Distance From Right of Table to Text
         /// </summary>
         public OfficeLength? RightFromText {
-            get {
-                var native = TableProperties?.TablePositionProperties?.RightFromText;
-                return native != null ? OfficeLength.Emus((long)native.Value * 635) : (OfficeLength?)null;
-            }
-            set {
-                var native = checked((short?)(value?.ToTwips()));
-                if (!native.HasValue) {
-                    var position = TableProperties?.TablePositionProperties;
-                    if (position != null) position.RightFromText = null;
-                    return;
-                }
-
-                var tableProperties = EnsureTableProperties();
-                if (tableProperties.TablePositionProperties == null)
-                    tableProperties.TablePositionProperties = new TablePositionProperties();
-                tableProperties.TablePositionProperties.RightFromText = native.Value;
-            }
+            get => ReadLength("rightFromText", isTextGap: true);
+            set => SetLength("rightFromText", checked((short?)value?.ToTwips()));
         }
 
         /// <summary>
         ///     Get or set Distance From Bottom of Table to Text
         /// </summary>
         public OfficeLength? BottomFromText {
-            get {
-                var native = TableProperties?.TablePositionProperties?.BottomFromText;
-                return native != null ? OfficeLength.Emus((long)native.Value * 635) : (OfficeLength?)null;
-            }
-            set {
-                var native = checked((short?)(value?.ToTwips()));
-                if (!native.HasValue) {
-                    var position = TableProperties?.TablePositionProperties;
-                    if (position != null) position.BottomFromText = null;
-                    return;
-                }
-
-                var tableProperties = EnsureTableProperties();
-                if (tableProperties.TablePositionProperties == null)
-                    tableProperties.TablePositionProperties = new TablePositionProperties();
-                tableProperties.TablePositionProperties.BottomFromText = native.Value;
-            }
+            get => ReadLength("bottomFromText", isTextGap: true);
+            set => SetLength("bottomFromText", checked((short?)value?.ToTwips()));
         }
 
         /// <summary>
         ///     Get or set Distance From Top of Table to Text
         /// </summary>
         public OfficeLength? TopFromText {
-            get {
-                var native = TableProperties?.TablePositionProperties?.TopFromText;
-                return native != null ? OfficeLength.Emus((long)native.Value * 635) : (OfficeLength?)null;
-            }
-            set {
-                var native = checked((short?)(value?.ToTwips()));
-                if (!native.HasValue) {
-                    var position = TableProperties?.TablePositionProperties;
-                    if (position != null) position.TopFromText = null;
-                    return;
-                }
-
-                var tableProperties = EnsureTableProperties();
-                if (tableProperties.TablePositionProperties == null)
-                    tableProperties.TablePositionProperties = new TablePositionProperties();
-                tableProperties.TablePositionProperties.TopFromText = native.Value;
-            }
+            get => ReadLength("topFromText", isTextGap: true);
+            set => SetLength("topFromText", checked((short?)value?.ToTwips()));
         }
 
         /// <summary>
@@ -125,22 +81,10 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordTableVerticalAnchor? VerticalAnchor {
             get {
-                var tableProperties = TableProperties;
-                if (tableProperties?.TablePositionProperties?.VerticalAnchor != null)
-                    return tableProperties.TablePositionProperties.VerticalAnchor.Value.ToOfficeEnum();
-
-                return null;
+                string? token = Position.WAttr("vertAnchor");
+                return token == null ? null : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTableVerticalAnchor value), value, token);
             }
-            set {
-                var tableProperties = EnsureTableProperties();
-                if (tableProperties.TablePositionProperties == null)
-                    tableProperties.TablePositionProperties = new TablePositionProperties();
-
-                if (value != null)
-                    tableProperties.TablePositionProperties.VerticalAnchor = value.Value.ToOpenXml();
-                else
-                    tableProperties.TablePositionProperties.VerticalAnchor = null;
-            }
+            set => EditPosition().SetAttribute(W, "vertAnchor", value?.ToOpenXmlToken());
         }
 
         /// <summary>
@@ -148,68 +92,26 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordTableHorizontalAnchor? HorizontalAnchor {
             get {
-                var tableProperties = TableProperties;
-                if (tableProperties?.TablePositionProperties?.HorizontalAnchor != null)
-                    return tableProperties.TablePositionProperties.HorizontalAnchor.Value.ToOfficeEnum();
-
-                return null;
+                string? token = Position.WAttr("horzAnchor");
+                return token == null ? null : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTableHorizontalAnchor value), value, token);
             }
-            set {
-                var tableProperties = EnsureTableProperties();
-                if (tableProperties.TablePositionProperties == null)
-                    tableProperties.TablePositionProperties = new TablePositionProperties();
-
-                if (value != null)
-                    tableProperties.TablePositionProperties.HorizontalAnchor = value.Value.ToOpenXml();
-                else
-                    tableProperties.TablePositionProperties.HorizontalAnchor = null;
-            }
+            set => EditPosition().SetAttribute(W, "horzAnchor", value?.ToOpenXmlToken());
         }
 
         /// <summary>
         ///     Gets or sets the signed vertical distance from the anchor.
         /// </summary>
         public OfficeLength? TablePositionY {
-            get {
-                var native = TableProperties?.TablePositionProperties?.TablePositionY;
-                return native != null ? OfficeLength.Emus((long)native.Value * 635) : (OfficeLength?)null;
-            }
-            set {
-                var native = checked((int?)(value?.ToTwips()));
-                if (!native.HasValue) {
-                    var position = TableProperties?.TablePositionProperties;
-                    if (position != null) position.TablePositionY = null;
-                    return;
-                }
-
-                var tableProperties = EnsureTableProperties();
-                if (tableProperties.TablePositionProperties == null)
-                    tableProperties.TablePositionProperties = new TablePositionProperties();
-                tableProperties.TablePositionProperties.TablePositionY = native.Value;
-            }
+            get => ReadLength("tblpY", isTextGap: false);
+            set => SetLength("tblpY", checked((int?)value?.ToTwips()));
         }
 
         /// <summary>
         ///     Get or set Absolute Horizontal Distance From Anchor
         /// </summary>
         public OfficeLength? TablePositionX {
-            get {
-                var native = TableProperties?.TablePositionProperties?.TablePositionX;
-                return native != null ? OfficeLength.Emus((long)native.Value * 635) : (OfficeLength?)null;
-            }
-            set {
-                var native = checked((int?)(value?.ToTwips()));
-                if (!native.HasValue) {
-                    var position = TableProperties?.TablePositionProperties;
-                    if (position != null) position.TablePositionX = null;
-                    return;
-                }
-
-                var tableProperties = EnsureTableProperties();
-                if (tableProperties.TablePositionProperties == null)
-                    tableProperties.TablePositionProperties = new TablePositionProperties();
-                tableProperties.TablePositionProperties.TablePositionX = native.Value;
-            }
+            get => ReadLength("tblpX", isTextGap: false);
+            set => SetLength("tblpX", checked((int?)value?.ToTwips()));
         }
 
         /// <summary>
@@ -217,22 +119,10 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordTableVerticalPositionAlignment? TablePositionYAlignment {
             get {
-                var tableProperties = TableProperties;
-                if (tableProperties?.TablePositionProperties?.TablePositionYAlignment != null)
-                    return tableProperties.TablePositionProperties.TablePositionYAlignment.Value.ToOfficeEnum();
-
-                return null;
+                string? token = Position.WAttr("tblpYSpec");
+                return token == null ? null : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTableVerticalPositionAlignment value), value, token);
             }
-            set {
-                var tableProperties = EnsureTableProperties();
-                if (tableProperties.TablePositionProperties == null)
-                    tableProperties.TablePositionProperties = new TablePositionProperties();
-
-                if (value != null)
-                    tableProperties.TablePositionProperties.TablePositionYAlignment = value.Value.ToOpenXml();
-                else
-                    tableProperties.TablePositionProperties.TablePositionYAlignment = null;
-            }
+            set => EditPosition().SetAttribute(W, "tblpYSpec", value?.ToOpenXmlToken());
         }
 
         /// <summary>
@@ -240,22 +130,10 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordTableHorizontalAlignment? TablePositionXAlignment {
             get {
-                var tableProperties = TableProperties;
-                if (tableProperties?.TablePositionProperties?.TablePositionXAlignment != null)
-                    return tableProperties.TablePositionProperties.TablePositionXAlignment.Value.ToOfficeEnum();
-
-                return null;
+                string? token = Position.WAttr("tblpXSpec");
+                return token == null ? null : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTableHorizontalAlignment value), value, token);
             }
-            set {
-                var tableProperties = EnsureTableProperties();
-                if (tableProperties.TablePositionProperties == null)
-                    tableProperties.TablePositionProperties = new TablePositionProperties();
-
-                if (value != null)
-                    tableProperties.TablePositionProperties.TablePositionXAlignment = value.Value.ToOpenXml();
-                else
-                    tableProperties.TablePositionProperties.TablePositionXAlignment = null;
-            }
+            set => EditPosition().SetAttribute(W, "tblpXSpec", value?.ToOpenXmlToken());
         }
 
         /// <summary>
@@ -263,19 +141,13 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordTableOverlap? TableOverlap {
             get {
-                var tableProperties = TableProperties;
-                if (tableProperties?.TableOverlap?.Val != null)
-                    return tableProperties.TableOverlap.Val.Value.ToOfficeEnum();
-
-                return null;
+                string? token = _table.PropertiesNode().WChild("tblOverlap").WVal();
+                return token == null ? null : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTableOverlap value), value, token);
             }
             set {
-                var tableProperties = EnsureTableProperties();
-                if (tableProperties.TableOverlap == null) tableProperties.TableOverlap = new TableOverlap();
-                if (value != null)
-                    tableProperties.TableOverlap.Val = value.Value.ToOpenXml();
-                else
-                    tableProperties.TableOverlap.Remove();
+                OfficeXmlNode properties = EditProperties();
+                if (value.HasValue) properties.GetOrAddChild(W, "tblOverlap", WTblPrView.Order).SetAttribute(W, "val", value.Value.ToOpenXmlToken());
+                else WordXmlEdits.RemoveChild(properties, "tblOverlap");
             }
         }
     }

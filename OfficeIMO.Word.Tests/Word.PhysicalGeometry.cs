@@ -79,13 +79,13 @@ public partial class Word {
         WordTableRow row = document.AddTable(1, 1).Rows[0];
         OfficeLength negative = OfficeLength.Emus(-1);
         string sectionBefore = section._sectionProperties.OuterXml;
-        string rowBefore = row._tableRow.OuterXml;
+        byte[] rowBefore = row.RowNode.OuterXml();
         Assert.Throws<ArgumentOutOfRangeException>(() => section.PageSetup.Margins.Left = negative);
         Assert.Throws<ArgumentOutOfRangeException>(() => section.PageSetup.Margins.HeaderDistance = negative);
         Assert.Throws<ArgumentOutOfRangeException>(() => section.PageSetup.Size.Width = negative);
         Assert.Throws<ArgumentOutOfRangeException>(() => row.Height = negative);
         Assert.Throws<ArgumentOutOfRangeException>(() => row.MinimumHeight = negative);
         Assert.Equal(sectionBefore, section._sectionProperties.OuterXml);
-        Assert.Equal(rowBefore, row._tableRow.OuterXml);
+        Assert.Equal(rowBefore, row.RowNode.OuterXml());
     }
 }

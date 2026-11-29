@@ -2,11 +2,15 @@ using System.Xml;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.SpreadsheetXml.SpreadsheetXmlContext;
 
 namespace OfficeIMO.Excel.SpreadsheetXml;
 
 internal static class SpreadsheetXmlMetadata {
+    private const int Ns = OfficeXmlNamespaces.SpreadsheetML;
+    private const string HyperlinkRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "hyperlink";
     internal static void ReadCell(XElement source, ExcelSheet sheet, int row, int column, SpreadsheetXmlContext context) {
         string reference = ExcelA1.CellReference(row, column);
         if ((string?)source.Attribute(Ss + "HRef") is string link) {
@@ -50,48 +54,53 @@ internal static class SpreadsheetXmlMetadata {
         }
     }
 
-    internal static void WriteNames(XmlWriter writer, WorkbookPart workbook, uint? scope, SpreadsheetXmlContext context) {
-        var names = workbook.Workbook!.DefinedNames?.Elements<DefinedName>().Where(item => item.LocalSheetId?.Value == scope).ToArray() ?? Array.Empty<DefinedName>();
+    internal static void WriteNames(XmlWriter writer, OfficeXmlNode workbook, uint? scope, SpreadsheetXmlContext context) {
+        var names = workbook.Child(Ns, "definedNames").Children(Ns, "definedName").ToList()
+            .Where(item => item.UInt32Attribute("localSheetId") == scope).ToArray();
         if (names.Length == 0) return;
         writer.WriteStartElement("Names", Ss.NamespaceName);
-        foreach (DefinedName name in names) {
+        foreach (OfficeXmlNode name in names) {
             context.Options.CancellationToken.ThrowIfCancellationRequested();
             writer.WriteStartElement("NamedRange", Ss.NamespaceName);
-            string text = name.Name?.Value ?? throw new InvalidDataException("Unnamed defined name.");
+            string text = name.Attribute("name") ?? throw new InvalidDataException("Unnamed defined name.");
             if (text.StartsWith("_xlnm.", StringComparison.Ordinal)) text = text.Substring(6);
             writer.WriteAttributeString("ss", "Name", Ss.NamespaceName, text);
-            writer.WriteAttributeString("ss", "RefersTo", Ss.NamespaceName, "=" + ExcelFormulaSyntaxTree.Parse(name.Text).ConvertReferences(ExcelReferenceStyle.R1C1, 1, 1));
-            if (name.Hidden?.Value == true) writer.WriteAttributeString("ss", "Hidden", Ss.NamespaceName, "1");
-            foreach (var attribute in name.GetAttributes())
+            writer.WriteAttributeString("ss", "RefersTo", Ss.NamespaceName, "=" + ExcelFormulaSyntaxTree.Parse(name.InnerText).ConvertReferences(ExcelReferenceStyle.R1C1, 1, 1));
+            if (name.BooleanAttribute("hidden") == true) writer.WriteAttributeString("ss", "Hidden", Ss.NamespaceName, "1");
+            foreach (var attribute in name.Attributes())
                 if (attribute.LocalName is not "name" and not "localSheetId" and not "hidden") context.Omitted("defined-name metadata " + attribute.LocalName);
             writer.WriteEndElement();
         }
         writer.WriteEndElement();
     }
 
-    internal static Dictionary<string, XElement> WriteCellMetadata(WorksheetPart part, SpreadsheetXmlContext context) {
+    internal static Dictionary<string, XElement> WriteCellMetadata(SpreadsheetXmlPackage package, OfficeXmlNode worksheet, string partName,
+        IReadOnlyList<OfficeOpcRelationship> relationships, SpreadsheetXmlColors colors, SpreadsheetXmlContext context) {
         var result = new Dictionary<string, XElement>(StringComparer.OrdinalIgnoreCase);
-        foreach (Hyperlink link in part.Worksheet!.GetFirstChild<Hyperlinks>()?.Elements<Hyperlink>() ?? Enumerable.Empty<Hyperlink>()) {
-            string reference = link.Reference?.Value ?? string.Empty;
+        foreach (OfficeXmlNode link in worksheet.Child(Ns, "hyperlinks").Children(Ns, "hyperlink")) {
+            string reference = link.Attribute("ref") ?? string.Empty;
             if (!ExcelReference.TryParse(reference, out var parsed) || parsed?.Kind != ExcelReferenceKind.Cell) { context.Omitted("range hyperlinks"); continue; }
-            string? target = link.Id != null ? part.HyperlinkRelationships.FirstOrDefault(item => item.Id == link.Id.Value)?.Uri.OriginalString : null;
-            if (link.Location?.Value is string location) target = target == null ? "#" + location : target + "#" + location;
+            string? id = link.Attribute(OfficeXmlNamespaces.Relationships, "id");
+            string? target = id != null ? relationships.FirstOrDefault(item => item.Type == HyperlinkRelationship && item.Id == id)?.Target : null;
+            if (link.Attribute("location") is string location) target = target == null ? "#" + location : target + "#" + location;
             if (target == null) { context.Omitted("unresolved hyperlink"); continue; }
             XElement cell = Get(reference);
             cell.SetAttributeValue(Ss + "HRef", target);
-            if (link.Tooltip?.Value is string tooltip) cell.SetAttributeValue(X + "HRefScreenTip", tooltip);
+            if (link.Attribute("tooltip") is string tooltip) cell.SetAttributeValue(X + "HRefScreenTip", tooltip);
         }
-        var comments = part.WorksheetCommentsPart?.Comments;
-        string[] authors = comments?.Authors?.Elements<Author>().Select(item => item.Text).ToArray() ?? Array.Empty<string>();
-        foreach (Comment comment in comments?.CommentList?.Elements<Comment>() ?? Enumerable.Empty<Comment>()) {
-            string reference = comment.Reference?.Value ?? throw new InvalidDataException("Comment has no cell reference.");
-            uint author = comment.AuthorId?.Value ?? 0;
-            if (author >= authors.Length) throw new InvalidDataException("Invalid comment author index.");
-            var node = new XElement(Ss + "Comment", new XAttribute(Ss + "Author", authors[author]), new XElement(Ss + "Data", comment.CommentText?.InnerText ?? string.Empty));
-            if (comment.CommentText?.Elements<Run>().Any() == true) {
+        OfficeXmlNode comments = package.Read(package.RelatedPart(partName, "comments"));
+        var authors = comments.Child(Ns, "authors").Children(Ns, "author").ToList();
+        foreach (OfficeXmlNode comment in comments.Child(Ns, "commentList").Children(Ns, "comment")) {
+            string reference = comment.Attribute("ref") ?? throw new InvalidDataException("Comment has no cell reference.");
+            uint author = comment.UInt32Attribute("authorId") ?? 0;
+            if (author >= authors.Count) throw new InvalidDataException("Invalid comment author index.");
+            OfficeXmlNode text = comment.Child(Ns, "text");
+            var node = new XElement(Ss + "Comment", new XAttribute(Ss + "Author", authors[(int)author].InnerText),
+                new XElement(Ss + "Data", text.ChildText(Ns, "t") ?? string.Empty));
+            if (text.Child(Ns, "r").Exists) {
                 XElement data = node.Element(Ss + "Data")!; data.RemoveNodes();
                 using var writer = data.CreateWriter();
-                SpreadsheetXmlRichText.Write(writer, comment.CommentText, part.GetParentParts().OfType<WorkbookPart>().Single(), context);
+                SpreadsheetXmlRichText.Write(writer, text, colors, context);
             }
             Get(reference).Add(node);
         }

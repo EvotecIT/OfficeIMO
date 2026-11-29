@@ -43,7 +43,7 @@ public partial class Word {
             item.Cell.Paragraphs[0].LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(lineHeight));
         }
 
-        W.Paragraph terminal = Assert.Single(parent._tableCell.Elements<W.Paragraph>());
+        W.Paragraph terminal = Assert.Single(parent.SdkCell().Elements<W.Paragraph>());
         var terminalView = new WordParagraph(document, terminal);
         ConfigureNestedLayoutParagraph(terminalView, kind == NestedTableTerminalKind.Visible ? "VISIBLETAIL" : string.Empty);
         terminalView.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(lineHeight));
@@ -57,7 +57,7 @@ public partial class Word {
             foreach (OpenXmlElement child in terminal.ChildElements.Where(child => child is not W.ParagraphProperties).ToArray())
                 child.Remove();
         if (kind == NestedTableTerminalKind.TwoEmptyParagraphs)
-            parent._tableCell.Append(terminal.CloneNode(true));
+            parent.SdkCell().Append(terminal.CloneNode(true));
 
         WordParagraph after = document.AddParagraph();
         ConfigureNestedLayoutParagraph(after, "TERMINALAFTER");

@@ -1,3 +1,5 @@
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word.Pdf;
 using OfficeIMO.Word;
@@ -97,7 +99,7 @@ public partial class Word {
 
             WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635)));
             table.Rows[0].Cells[1].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635)));
 
@@ -146,7 +148,7 @@ public partial class Word {
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
             table.Rows[0].Cells[0].Paragraphs[0].Text = "TableStyledSub";
 
@@ -226,7 +228,7 @@ public partial class Word {
             intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(100D);
             document.AddParagraph("ParagraphTableChainLead").SetStyleId(styleId);
             WordTable table = document.AddTable(3, 1, WordTableStyle.TableGrid);
-            table._tableProperties!.TableStyle?.Remove();
+            table._table.TableProperties!.TableStyle?.Remove();
             table.Rows[0].Cells[0].Paragraphs[0].Text = "ParagraphTableChainFirst";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "ParagraphTableChainSecond";
             table.Rows[2].Cells[0].Paragraphs[0].Text = "ParagraphTableChainThird";
@@ -277,9 +279,9 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeTableRowOnOffFalse.docx"));
         WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
         table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
-        table.Rows[0]._tableRow.TableRowProperties!.GetFirstChild<TableHeader>()!.Val = OnOffOnlyValues.Off;
+        table.Rows[0].AddTableRowProperties().WChild("tblHeader").SetAttribute(WordXml.W, "val", "off");
         table.Rows[1].AllowRowToBreakAcrossPages = false;
-        table.Rows[1]._tableRow.TableRowProperties!.GetFirstChild<CantSplit>()!.Val = OnOffOnlyValues.Off;
+        table.Rows[1].AddTableRowProperties().WChild("cantSplit").SetAttribute(WordXml.W, "val", "off");
 
         Assert.False(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
         Assert.True(table.Rows[1].AllowRowToBreakAcrossPages);
@@ -422,8 +424,7 @@ public partial class Word {
             table.Rows[1].Cells[0].Paragraphs[0].Text = "GBOffset";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "GBEnd";
             table.Rows[1].Cells[2].Remove();
-            table.Rows[1]._tableRow.TableRowProperties ??= new TableRowProperties();
-            table.Rows[1]._tableRow.TableRowProperties.Append(new GridBefore { Val = 1 });
+            table.Rows[1].AddTableRowProperties().Append(OfficeXmlNode.FromSdk(new GridBefore { Val = 1 }));
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -465,8 +466,7 @@ public partial class Word {
             table.Rows[0].Cells[0].Paragraphs[0].Text = "GALeft";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "GAMid";
             table.Rows[0].Cells[2].Remove();
-            table.Rows[0]._tableRow.TableRowProperties ??= new TableRowProperties();
-            table.Rows[0]._tableRow.TableRowProperties.Append(new GridAfter { Val = 1 });
+            table.Rows[0].AddTableRowProperties().Append(OfficeXmlNode.FromSdk(new GridAfter { Val = 1 }));
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -587,7 +587,7 @@ public partial class Word {
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(900) * 635)));
             cell.WrapText = wrapText;
             if (explicitNoWrapOff) {
-                cell._tableCell.TableCellProperties!.AddChild(new NoWrap { Val = OnOffOnlyValues.Off }, true);
+                cell.SdkCell().TableCellProperties!.AddChild(new NoWrap { Val = OnOffOnlyValues.Off }, true);
             }
             cell.Paragraphs[0].Text = tableMarker + " Alpha Beta Gamma Delta Epsilon";
 
@@ -635,7 +635,7 @@ public partial class Word {
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = firstMarker;
             paragraph.AddBreak();
@@ -788,7 +788,7 @@ public partial class Word {
             });
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.Rows[0].Cells[0].Paragraphs[0].Text = "StyledTableRun";
 
             document.Save();
@@ -827,7 +827,7 @@ public partial class Word {
             });
 
             WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.Rows[0].Cells[0].Paragraphs[0].Text = "InheritedFill";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "DirectFill";
             table.Rows[0].Cells[1].ShadingFillColor = OfficeColor.Parse("F4CCCC");
@@ -873,11 +873,11 @@ public partial class Word {
             WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingFirstColumn = true;
             foreach (WordTableRow row in table.Rows) {
                 row.Height = global::OfficeIMO.OfficeLength.Points(60D);
-                row._tableRow.TableRowProperties!.GetFirstChild<TableRowHeight>()!.HeightType = HeightRuleValues.Exact;
+                row.AddTableRowProperties().WChild("trHeight").SetAttribute(WordXml.W, "hRule", "exact");
                 foreach (WordTableCell cell in row.Cells) {
                     cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1800) * 635)));
                 }
@@ -934,7 +934,7 @@ public partial class Word {
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingFirstRow = true;
             foreach (WordTableRow row in table.Rows) {
                 row.Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
@@ -990,7 +990,7 @@ public partial class Word {
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(900) * 635)));
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingFirstRow = true;
             foreach (WordTableRow row in table.Rows) {
                 row.Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(900) * 635)));
@@ -1044,7 +1044,7 @@ public partial class Word {
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingFirstRow = true;
             foreach (WordTableRow row in table.Rows) {
                 row.Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
@@ -1214,7 +1214,7 @@ public partial class Word {
             paragraphDefaults.GetFirstChild<SpacingBetweenLines>()!.After = "600";
 
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
-            table._tableProperties!.TableStyle?.Remove();
+            table._table.TableProperties!.TableStyle?.Remove();
             table.Rows[0].Cells[0].Paragraphs[0].Text = "CellSpacingOne";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "CellSpacingTwo";
 
@@ -1253,7 +1253,7 @@ public partial class Word {
             });
 
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
-            table._tableProperties!.TableStyle?.Remove();
+            table._table.TableProperties!.TableStyle?.Remove();
             table.Rows[0].Cells[0].Paragraphs[0].Text = "StyledCellSpacingOne";
             table.Rows[0].Cells[0].Paragraphs[0].SetStyleId(styleId);
             table.Rows[1].Cells[0].Paragraphs[0].Text = "StyledCellSpacingTwo";
@@ -1308,7 +1308,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
-            table._tableProperties!.TableStyle?.Remove();
+            table._table.TableProperties!.TableStyle?.Remove();
             table.Rows[0].Cells[0].Paragraphs[0].Text = "CompactCellOne";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "CompactCellTwo";
 
@@ -1401,7 +1401,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-            table._tableProperties!.TableStyle?.Remove();
+            table._table.TableProperties!.TableStyle?.Remove();
             table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Paragraphs[0].Text = firstMarker;
@@ -1445,7 +1445,7 @@ public partial class Word {
             });
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-            table._tableProperties!.TableStyle?.Remove();
+            table._table.TableProperties!.TableStyle?.Remove();
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3200) * 635)));
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3200) * 635)));
@@ -1498,7 +1498,7 @@ public partial class Word {
             });
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-            table._tableProperties!.TableStyle?.Remove();
+            table._table.TableProperties!.TableStyle?.Remove();
             table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Paragraphs[0].Text = firstMarker;

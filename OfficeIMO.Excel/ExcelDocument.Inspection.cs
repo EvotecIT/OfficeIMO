@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using System.Xml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -75,7 +76,7 @@ namespace OfficeIMO.Excel {
                     : null;
                 CountInspectedPackageParts(workbookPart, snapshot);
                 var sheetElements = workbook.Sheets?.Elements<Sheet>().ToList() ?? new List<Sheet>();
-                int? activeWorksheetIndex = GetActiveWorksheetIndex(workbook, sheetElements.Count);
+                int? activeWorksheetIndex = GetActiveWorksheetIndex(OfficeXmlNode.FromSdk(workbook), sheetElements.Count);
                 if (activeWorksheetIndex.HasValue) {
                     snapshot.ActiveWorksheetIndex = activeWorksheetIndex.Value;
                     snapshot.ActiveWorksheetName = sheetElements[activeWorksheetIndex.Value].Name?.Value;
@@ -750,23 +751,6 @@ namespace OfficeIMO.Excel {
             // The attribute text is kept as written, including values outside the schema enumeration.
             string? value = borderSide.Style?.InnerText;
             return string.IsNullOrWhiteSpace(value) ? null : value!.Trim().ToLowerInvariant();
-        }
-
-        private static int? GetActiveWorksheetIndex(Workbook workbook, int sheetCount) {
-            if (sheetCount <= 0) {
-                return null;
-            }
-
-            uint activeTab = workbook.GetFirstChild<BookViews>()?
-                .Elements<WorkbookView>()
-                .FirstOrDefault()?
-                .ActiveTab?.Value ?? 0U;
-
-            if (activeTab >= sheetCount) {
-                return sheetCount - 1;
-            }
-
-            return checked((int)activeTab);
         }
 
         private static int ConvertToInt(DoubleValue? value) {

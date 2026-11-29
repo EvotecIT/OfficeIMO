@@ -108,6 +108,14 @@ internal sealed class WordPackageModel : IDisposable {
             "application/vnd.openxmlformats-officedocument.extended-properties+xml",
             OfficeXmlNamespaces.ExtendedProperties, "Properties", create);
 
+    /// <summary>Returns the application properties when the owned XML differs from the encoded part.</summary>
+    internal OfficeXmlTree? PendingApplicationProperties {
+        get {
+            string? part = WordOwnedSave.RelatedParts(this, null, new[] { ExtendedPropertiesRelationshipType }).FirstOrDefault();
+            return part != null && Package.GetParsedXml(part) is { IsChanged: true } tree ? tree : null;
+        }
+    }
+
     internal bool HasCustomProperties => WordOwnedSave.RelatedParts(this, null, new[] { CustomPropertiesRelationshipType }).Any();
 
     internal OfficeXmlNode CustomPropertiesRoot(bool create) =>

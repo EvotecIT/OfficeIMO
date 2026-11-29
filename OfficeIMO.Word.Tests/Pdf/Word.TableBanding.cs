@@ -33,7 +33,7 @@ public partial class Word {
                     : (band == 1 ? W.TableStyleOverrideValues.Band1Horizontal : W.TableStyleOverrideValues.Band2Horizontal) });
         }
         source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.AppendChild(definition);
-        table._tableProperties!.TableStyle = new W.TableStyle { Val = "GroupedBands" };
+        table._table.TableProperties!.TableStyle = new W.TableStyle { Val = "GroupedBands" };
         table.ConditionalFormattingFirstRow = !vertical && edge;
         table.ConditionalFormattingFirstColumn = vertical && edge;
         table.ConditionalFormattingNoHorizontalBand = vertical;

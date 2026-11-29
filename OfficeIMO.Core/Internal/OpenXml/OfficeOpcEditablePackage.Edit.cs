@@ -1,0 +1,84 @@
+namespace OfficeIMO.Core.Internal.OpenXml;
+
+internal sealed partial class OfficeOpcEditablePackage {
+    private Edit? _activeEdit;
+
+    /// <summary>Captures the original storage of parts accessed for editing until the caller commits.</summary>
+    internal Edit BeginEdit() {
+        if (_activeEdit != null) throw new InvalidOperationException("The package already has an active edit.");
+        return _activeEdit = new Edit(this);
+    }
+
+    private void CaptureForEdit(Part? part, string name) => _activeEdit?.Capture(part, name);
+
+    internal sealed class Edit : IDisposable {
+        private OfficeOpcEditablePackage? _package;
+        private readonly Dictionary<string, Part?> _before = new(OfficeAsciiIgnoreCaseComparer.Instance);
+
+        internal Edit(OfficeOpcEditablePackage package) => _package = package;
+
+        internal void Commit() {
+            if (_package == null) return;
+            _package._activeEdit = null;
+            _package = null;
+            _before.Clear();
+        }
+
+        internal void Capture(Part? part, string name) {
+            string identity = Identity(name);
+            if (_before.ContainsKey(identity)) return;
+
+            Part? original = null;
+            if (part != null) {
+                original = new Part(part.Name, part.Member) {
+                    Deleted = part.Deleted,
+                    DeletedContentType = part.DeletedContentType,
+                    FromSource = part.FromSource,
+                    Writer = part.Writer
+                };
+
+                if (part.Tree is { } tree && (tree.IsChanged || !part.FromSource && part.Content == null)) {
+                    // A previously edited XML part no longer matches its source ZIP entry.
+                    using var output = new MemoryStream();
+                    _package!.WritePart(part, output, new OfficeXmlUtf8Writer());
+                    original.Content = output.ToArray();
+                    original.ContentLength = original.Content.Length;
+                    original.FromSource = false;
+                } else if (part.Content is { } bytes) {
+                    if (part.ContentPooled) {
+                        original.Content = new byte[part.ContentLength];
+                        Buffer.BlockCopy(bytes, 0, original.Content, 0, part.ContentLength);
+                    } else {
+                        original.Content = bytes;
+                    }
+                    original.ContentLength = part.ContentLength;
+                }
+            }
+            _before.Add(identity, original);
+        }
+
+        public void Dispose() {
+            if (_package is not { } package) return;
+            package._activeEdit = null;
+            _package = null;
+
+            foreach (KeyValuePair<string, Part?> entry in _before) {
+                if (!package._byIdentity.TryGetValue(entry.Key, out Part? current)) continue;
+                int index = package._parts.IndexOf(current);
+                package.ReleaseStorage(current);
+                if (entry.Value is { } previous) {
+                    package._parts[index] = previous;
+                    package._byIdentity[entry.Key] = previous;
+                } else {
+                    package._parts.RemoveAt(index);
+                    package._byIdentity.Remove(entry.Key);
+                }
+            }
+
+            package._contentTypes = null;
+            package._overrides = null;
+            package._relationshipIds.Clear();
+            _before.Clear();
+        }
+    }
+}

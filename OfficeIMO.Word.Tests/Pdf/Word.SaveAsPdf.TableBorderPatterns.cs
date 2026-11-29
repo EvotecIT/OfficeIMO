@@ -80,7 +80,7 @@ public partial class Word {
                     new InsideVerticalBorder { Val = style, Color = "FF0000", Size = 12U }))) {
                 Type = StyleValues.Table, StyleId = styleId, CustomStyle = true
             });
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
         } else {
             table.StyleDetails!.SetBordersForAllSides(borderStyle, global::OfficeIMO.OfficeLength.Points(1.5), OfficeIMO.OfficeColor.Red);
         }

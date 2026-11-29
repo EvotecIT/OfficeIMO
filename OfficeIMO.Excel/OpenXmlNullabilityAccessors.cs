@@ -32,19 +32,13 @@ namespace OfficeIMO.Excel {
             _knownWorkbookPart = null;
         }
 
-        internal Workbook WorkbookRoot {
-            get => WorkbookPartRoot.Workbook ?? throw new InvalidOperationException("Workbook is null.");
-            set => WorkbookPartRoot.Workbook = value;
-        }
+        internal Workbook WorkbookRoot => WorkbookPartRoot.Workbook ?? throw new InvalidOperationException("Workbook is null.");
     }
 
     public partial class ExcelSheet {
         private WorkbookPart WorkbookPartRoot => _excelDocument.WorkbookPartRoot;
 
-        private Workbook WorkbookRoot {
-            get => _excelDocument.WorkbookRoot;
-            set => _excelDocument.WorkbookRoot = value;
-        }
+        private Workbook WorkbookRoot => _excelDocument.WorkbookRoot;
 
         internal Worksheet WorksheetRoot {
             get {
@@ -73,63 +67,5 @@ namespace OfficeIMO.Excel {
         }
 
         private WorksheetCommentsPart? WorksheetCommentsPartRoot => _worksheetPart.WorksheetCommentsPart;
-    }
-
-    // The table APIs still use the editing model. Open it only when one of those APIs is called.
-    internal sealed partial class ExcelDocumentReader {
-        private IDisposable? _tableDocument;
-        private Stream? _tableStream;
-
-        private WorkbookPart WorkbookPartRoot {
-            get {
-                if (_liveWorkbook?.SdkPart is WorkbookPart live) return live;
-                if (_tableDocument is not SpreadsheetDocument document) {
-                    Stream stream = _package!.OpenSource();
-                    try {
-                        document = OpenTableWorkbook(ref stream);
-                        _tableDocument = document;
-                        _tableStream = stream;
-                    } catch {
-                        stream.Dispose();
-                        throw;
-                    }
-                }
-                return document.WorkbookPart ?? throw new InvalidOperationException("WorkbookPart is null.");
-            }
-        }
-
-        private SpreadsheetDocument OpenTableWorkbook(ref Stream stream) {
-            try {
-                return OpenValidatedTableWorkbook(stream);
-            } catch (Exception exception) when (exception is OpenXmlPackageException || CanRetryWithNormalizedContentTypes(exception)) {
-                stream.Dispose();
-                using Stream source = _package!.OpenSource();
-                stream = OpenNormalizedPackageStream(ReadInput(source, _opt), _opt.CancellationToken);
-                return OpenValidatedTableWorkbook(stream);
-            }
-        }
-
-        private static SpreadsheetDocument OpenValidatedTableWorkbook(Stream stream) {
-            SpreadsheetDocument document = OfficeIMO.OpenXml.Internal.OfficeOpenXmlReadOnlyPackage.OpenSpreadsheet(stream, new OpenSettings());
-            try {
-                // The SDK validates the typed relationships on first access to WorkbookPart.
-                _ = document.WorkbookPart ?? throw new InvalidOperationException("WorkbookPart is null.");
-                return document;
-            } catch {
-                document.Dispose();
-                throw;
-            }
-        }
-
-        private Workbook WorkbookRoot =>
-            WorkbookPartRoot.Workbook ?? throw new InvalidOperationException("Workbook is null.");
-
-        private void DisposeTableWorkbook() {
-            try {
-                _tableDocument?.Dispose();
-            } finally {
-                _tableStream?.Dispose();
-            }
-        }
     }
 }

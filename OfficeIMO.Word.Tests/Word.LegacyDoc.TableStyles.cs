@@ -33,8 +33,8 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(3, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                    table._tableProperties.TableLook = new TableLook {
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties.TableLook = new TableLook {
                         FirstRow = true,
                         FirstColumn = true,
                         LastRow = false,
@@ -91,8 +91,8 @@ namespace OfficeIMO.Tests {
                     document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
 
                     WordTable table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-                    table._tableProperties.TableLook = new TableLook {
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+                    table._table.TableProperties.TableLook = new TableLook {
                         FirstRow = true,
                         FirstColumn = false,
                         LastRow = false,
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
             style.Append(new TableStyleProperties { Type = new DocumentFormat.OpenXml.EnumValue<TableStyleOverrideValues> { InnerText = "diagonalCell" } });
             document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
 
             NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.ToBytes(WordFileFormat.Doc));
 
@@ -174,7 +174,7 @@ namespace OfficeIMO.Tests {
                     styles.Append(childStyle);
 
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = childStyleId };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = childStyleId };
                     table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1440) * 635)));
                     table.Rows[0].Cells[0].AddParagraph("Inherited layout", removeExistingParagraphs: true);
                     table.Rows[0].Cells[1].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1440) * 635)));
@@ -234,8 +234,8 @@ namespace OfficeIMO.Tests {
                     styles.Append(childStyle);
 
                     WordTable table = document.AddTable(4, 1, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = childStyleId };
-                    table._tableProperties.TableLook = new TableLook {
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = childStyleId };
+                    table._table.TableProperties.TableLook = new TableLook {
                         FirstRow = false,
                         FirstColumn = false,
                         LastRow = false,
@@ -297,7 +297,7 @@ namespace OfficeIMO.Tests {
                     styles.Append(childStyle);
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = childStyleId };
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = childStyleId };
                     table.Rows[0].Cells[0].AddParagraph("Inherited text", removeExistingParagraphs: true);
 
                     document.Save(docPath);
@@ -358,8 +358,8 @@ namespace OfficeIMO.Tests {
                     styles.Append(childStyle);
 
                     WordTable table = document.AddTable(3, 1, WordTableStyle.TableNormal);
-                    table._tableProperties!.TableStyle = new TableStyle { Val = childStyleId };
-                    table._tableProperties.TableLook = new TableLook {
+                    table._table.TableProperties!.TableStyle = new TableStyle { Val = childStyleId };
+                    table._table.TableProperties.TableLook = new TableLook {
                         FirstRow = true,
                         FirstColumn = false,
                         LastRow = false,

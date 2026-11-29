@@ -32,7 +32,7 @@ public partial class Word {
         var border = actual.GetBorderProperties(WordTableBorderSide.Top);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(0.25), border.Size);
         Assert.Equal(OfficeColor.Parse("FF0000"), border.Color);
-        TableProperties native = loaded.Tables[0]._tableProperties!;
+        TableProperties native = loaded.Tables[0]._table.TableProperties!;
         Assert.Equal("1", native.TableCellMarginDefault!.TopMargin!.Width!.Value);
         Assert.Equal("0", native.TableCellMarginDefault.BottomMargin!.Width!.Value);
         Assert.Null(native.TableCellMarginDefault.TableCellRightMargin);

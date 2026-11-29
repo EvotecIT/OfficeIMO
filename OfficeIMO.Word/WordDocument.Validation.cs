@@ -173,7 +173,7 @@ namespace OfficeIMO.Word {
 
         private void PreSaving() {
             MoveSectionProperties();
-            Dictionary<OpenXmlElement, List<Table>> tablesByRoot = RepairEmptyTableStructure();
+            Dictionary<OfficeXmlNode, List<OfficeXmlNode>> tablesByRoot = RepairEmptyTableStructure();
             // Keep tblGrid consistent for online viewers without changing authoring semantics.
             NormalizeTablesForOnline(tablesByRoot);
             SaveNumbering();

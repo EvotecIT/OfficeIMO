@@ -243,8 +243,8 @@ namespace OfficeIMO.Tests {
                 ?? throw new InvalidOperationException("Table row analysis implementation was not found.");
 
             analyzeTableRow.Invoke(null, new object?[] {
-                OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(source.Tables[0].Rows[0]._tableRow),
-                OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(target.Tables[0].Rows[0]._tableRow),
+                source.Tables[0].Rows[0].RowNode,
+                target.Tables[0].Rows[0].RowNode,
                 null,
                 null,
                 0,

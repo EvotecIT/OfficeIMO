@@ -76,7 +76,7 @@ public sealed class WordPdfLatinFontFallbackTests {
         WordParagraph paragraph;
         if (layer is "table" or "conditional") {
             WordTable table = document.AddTable(1, 1);
-            table._tableProperties!.TableStyle = new TableStyle { Val = "FallbackStyle" };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = "FallbackStyle" };
             table.ConditionalFormattingFirstRow = true;
             paragraph = table.Rows[0].Cells[0].Paragraphs[0]; paragraph.Text = "Fallback";
         } else {
@@ -176,7 +176,7 @@ public sealed class WordPdfLatinFontFallbackTests {
         document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(parent, child);
         if (type == StyleValues.Table) {
             WordTable table = document.AddTable(1, 1);
-            table._tableProperties!.TableStyle = new TableStyle { Val = "FallbackChild" };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = "FallbackChild" };
             table.ConditionalFormattingFirstRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Fallback";
         } else {

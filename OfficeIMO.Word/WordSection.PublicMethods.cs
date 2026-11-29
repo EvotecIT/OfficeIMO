@@ -107,7 +107,7 @@ namespace OfficeIMO.Word {
         }
 
         private OpenXmlElement? GetFinalSectionBoundaryElement() {
-            return _document.GetFinalSectionPropertiesInsertionBoundary()
+            return _document.GetBodyInsertionBoundary()
                 ?? (_sectionProperties.Parent is Body ? _sectionProperties : null);
         }
 
@@ -378,14 +378,14 @@ namespace OfficeIMO.Word {
             OpenXmlElement reference = sectionEnd;
             for (int i = startIndex; i < endIndex; i++) {
                 var clone = bodyElements[i].CloneNode(true);
-                WordTable.CopyGridNormalizationState(bodyElements[i], clone);
+                WordTable.CopyGridNormalizationState(OfficeXmlNode.FromSdk(bodyElements[i]), OfficeXmlNode.FromSdk(clone));
                 reference = reference.InsertAfterSelf(clone);
             }
 
             WordSection newSection;
             if (sectionEnd is Paragraph paragraph) {
                 var clonedParagraph = (Paragraph)paragraph.CloneNode(true);
-                WordTable.CopyGridNormalizationState(paragraph, clonedParagraph);
+                WordTable.CopyGridNormalizationState(OfficeXmlNode.FromSdk(paragraph), OfficeXmlNode.FromSdk(clonedParagraph));
                 reference = reference.InsertAfterSelf(clonedParagraph);
                 var sectPr = clonedParagraph.ParagraphProperties?.SectionProperties;
                 newSection = new WordSection(_document, sectPr, clonedParagraph);

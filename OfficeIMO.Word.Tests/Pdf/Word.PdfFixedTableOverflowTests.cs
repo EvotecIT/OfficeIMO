@@ -70,7 +70,7 @@ public partial class Word {
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)((int)(width * 20D)) * 635)));
         table.GridColumnWidth = new List<int> { 2250, 2250 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points(6);
-        table._tableProperties.TableBorders = new W.TableBorders(
+        table._table.TableProperties.TableBorders = new W.TableBorders(
             new W.TopBorder { Val = W.BorderValues.Single, Size = 8U },
             new W.LeftBorder { Val = W.BorderValues.Single, Size = 8U },
             new W.BottomBorder { Val = W.BorderValues.Single, Size = 8U },
@@ -114,7 +114,7 @@ public partial class Word {
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points(6);
         W.BorderValues borderValue = borderSize > 0 ? W.BorderValues.Single : W.BorderValues.Nil;
         uint size = (uint)borderSize;
-        table._tableProperties.TableBorders = new W.TableBorders(
+        table._table.TableProperties.TableBorders = new W.TableBorders(
             new W.TopBorder { Val = borderValue, Size = size },
             new W.LeftBorder { Val = borderValue, Size = size },
             new W.BottomBorder { Val = borderValue, Size = size },
@@ -164,7 +164,7 @@ public partial class Word {
         table.StyleDetails!.CellSpacing = spacingTwips == 0 ? null : global::OfficeIMO.OfficeLength.Points((spacingTwips) / 20D);
         uint size = (uint)(cellOverride ? 8 : borderSize);
         W.BorderValues value = size == 0 ? W.BorderValues.Nil : W.BorderValues.Single;
-        table._tableProperties.TableBorders = new W.TableBorders(
+        table._table.TableProperties.TableBorders = new W.TableBorders(
             new W.TopBorder { Val = value, Size = size },
             new W.LeftBorder { Val = value, Size = size },
             new W.BottomBorder { Val = value, Size = size },
@@ -177,7 +177,7 @@ public partial class Word {
             cell.Paragraphs[0].Text = column == 0 ? "L" : "R";
             if (cellOverride) {
                 W.BorderValues overrideValue = borderSize == 0 ? W.BorderValues.Nil : W.BorderValues.Single;
-                cell._tableCellProperties!.TableCellBorders = column == 0
+                cell.SdkCell().TableCellProperties!.TableCellBorders = column == 0
                     ? new W.TableCellBorders(new W.LeftBorder { Val = overrideValue, Size = (uint)borderSize })
                     : new W.TableCellBorders(new W.RightBorder { Val = overrideValue, Size = (uint)borderSize });
             }

@@ -1,5 +1,4 @@
 using System.Globalization;
-using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word;
 
@@ -83,7 +82,7 @@ public sealed partial class WordPaperStyle {
             paragraph.Bold = true;
             paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(level == 1 ? 16 : level == 2 ? 12 : 8);
             paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(level == 1 ? 8 : level == 2 ? 6 : 4);
-            (paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties()).KeepNext = new KeepNext();
+            paragraph.KeepWithNext = true;
         }
     }
 
