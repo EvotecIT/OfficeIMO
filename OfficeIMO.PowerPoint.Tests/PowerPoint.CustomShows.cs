@@ -532,14 +532,16 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CustomShowRemovalKeepsSdkCleanupForTypedAlternateShapes() {
+        public void CustomShowRemovalCleansTheSelectedAlternateShape() {
             using var source = PowerPointDocument.Create();
             PowerPointSlide slide = source.AddSlide();
             PowerPointCustomShow show = source.AddCustomShow("Alternates", new[] { slide });
             PowerPointAutoShape rectangle = slide.AddRectangle(OfficeLength.Points(20), OfficeLength.Points(20),
                 OfficeLength.Points(120), OfficeLength.Points(40));
             const string relationshipId = "rIdAlternateAction";
+            const string decoyId = "rIdOpaqueAlternateAction";
             slide.SlidePart.AddHyperlinkRelationship(new Uri("https://example.test/alternate"), true, relationshipId);
+            slide.SlidePart.AddHyperlinkRelationship(new Uri("https://example.test/opaque"), true, decoyId);
             AppendCustomShowAction(rectangle, show.Id, relationshipId);
 
             var shape = (Shape)rectangle.Element;
@@ -547,6 +549,11 @@ namespace OfficeIMO.Tests {
             shape.Remove();
             var choice = new AlternateContentChoice { Requires = "future" };
             choice.AddNamespaceDeclaration("future", "urn:fixture:unsupported");
+            var opaque = new OpenXmlUnknownElement("future", "payload", "urn:fixture:unsupported");
+            var decoy = (Shape)shape.CloneNode(true);
+            decoy.Descendants<A.HyperlinkOnClick>().Single().Id = decoyId;
+            opaque.Append(decoy);
+            choice.Append(opaque);
             shapeTree.Append(new AlternateContent(choice, new AlternateContentFallback(shape)));
 
             byte[] bytes = source.ToBytes();
@@ -559,9 +566,19 @@ namespace OfficeIMO.Tests {
             using var presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
             Assert.False(presentation.IsSdkLoaded);
             Assert.True(presentation.RemoveCustomShow(Assert.Single(presentation.CustomShows)));
-            Assert.True(presentation.IsSdkLoaded);
-            Assert.Empty(presentation.Slides[0].SlidePart.Slide!.Descendants<A.HyperlinkOnClick>());
-            Assert.DoesNotContain(presentation.Slides[0].SlidePart.HyperlinkRelationships, item => item.Id == relationshipId);
+            Assert.False(presentation.IsSdkLoaded);
+            byte[] saved = presentation.ToBytes();
+            PowerPointUnchangedSaveTests.AssertSamePackage(bytes, sdk.ToBytes(), saved, keptAsLoaded: false);
+            using PresentationDocument actual = PresentationDocument.Open(new MemoryStream(saved), false);
+            SlidePart actualSlide = Assert.Single(actual.PresentationPart!.SlideParts);
+            Assert.Empty(actualSlide.Slide!.Descendants<A.HyperlinkOnClick>());
+            Assert.DoesNotContain(actualSlide.HyperlinkRelationships, item => item.Id == relationshipId);
+            Assert.Contains(actualSlide.HyperlinkRelationships, item => item.Id == decoyId);
+            using var package = OfficeOpcEditablePackage.Open(new MemoryStream(saved, writable: false));
+            OfficeXmlTree tree = package.GetXml(actualSlide.Uri.OriginalString);
+            var root = new OfficeXmlNode(tree, tree.Root);
+            Assert.Equal(decoyId, Assert.Single(root.Descendants(OfficeXmlNamespaces.DrawingML, "hlinkClick"))
+                .Attribute(OfficeXmlNamespaces.Relationships, "id"));
         }
 
         [Fact]

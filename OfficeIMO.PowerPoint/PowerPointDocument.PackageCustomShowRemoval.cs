@@ -85,11 +85,7 @@ namespace OfficeIMO.PowerPoint {
                     var relationships = new HashSet<string>(StringComparer.Ordinal);
                     foreach (OfficeXmlNode action in FindCustomShowLinks(root, showIds)) {
                         OfficeXmlNode extension = LinkOpaqueAncestor(action);
-                        if (extension.Exists) {
-                            if (IsUnknownSlideAction(action, extension)) continue;
-                            // The SDK can recognize slide shapes and supported extensions inside these wrappers.
-                            return false;
-                        }
+                        if (extension.Exists && IsUnknownSlideAction(action, extension)) continue;
                         if (!canEdit || !IsOwnedSlideLink(action) ||
                             action.Child(LinkDrawingNamespace, "snd").Exists) return false;
 
@@ -111,8 +107,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static bool MayHaveCustomShowLink(OfficeXmlPullReader reader, ICollection<uint> showIds) {
-            // A link in a compatibility wrapper can require the original typed cleanup. Include it in this
-            // preflight, then accept owned edits only for known content outside the wrappers.
+            // The streaming preflight only decides whether to inspect this part. The owned traversal selects its
+            // compatibility branches and skips its extensions before it examines actions.
             while (reader.Read()) {
                 if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
                 if (reader.NamespaceId == LinkDrawingNamespace &&
@@ -124,11 +120,43 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static IEnumerable<OfficeXmlNode> FindCustomShowLinks(OfficeXmlNode root, ICollection<uint> showIds) {
-            foreach (string name in SlideActionMarkup.Names) {
-                foreach (OfficeXmlNode link in root.Descendants(LinkDrawingNamespace, name)) {
-                    if (TryParseCustomShowAction(link.Attribute("action"), out uint id, out _) && showIds.Contains(id)) yield return link;
-                }
+            foreach (OfficeXmlNode link in SelectedDrawingContent(root)) {
+                if (link.NamespaceId == LinkDrawingNamespace && Array.IndexOf(SlideActionMarkup.Names, link.LocalName) >= 0 &&
+                    TryParseCustomShowAction(link.Attribute("action"), out uint id, out _) && showIds.Contains(id)) yield return link;
             }
+        }
+
+        private static IEnumerable<OfficeXmlNode> SelectedDrawingContent(OfficeXmlNode root) {
+            const int mc = OfficeXmlNamespaces.MarkupCompatibility;
+            var pending = new Stack<OfficeXmlNode>();
+            PushChildren(root);
+            while (pending.Count > 0) {
+                OfficeXmlNode node = pending.Pop();
+                if (node.LocalName == "extLst") continue;
+                if (node.Is(mc, "AlternateContent")) {
+                    PushChildren(SelectDrawingBranch(node));
+                    continue;
+                }
+                if (!OfficeXmlNamespaces.IsEcma376(node.NamespaceId)) continue;
+                yield return node;
+                PushChildren(node);
+            }
+
+            void PushChildren(OfficeXmlNode parent) {
+                for (OfficeXmlNode child = parent.LastChild; child.Exists; child = child.PreviousSibling) pending.Push(child);
+            }
+        }
+
+        private static OfficeXmlNode SelectDrawingBranch(OfficeXmlNode alternate) {
+            const int mc = OfficeXmlNamespaces.MarkupCompatibility;
+            foreach (OfficeXmlNode choice in alternate.Children(mc, "Choice")) {
+                string? requires = choice.Attribute("Requires");
+                if (string.IsNullOrWhiteSpace(requires)) continue;
+                string[] prefixes = requires!.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                if (prefixes.All(prefix => choice.LookupNamespace(prefix) is { } uri &&
+                    OfficeXmlNamespaces.TryGetKnownId(uri, out int id) && OfficeXmlNamespaces.IsEcma376(id))) return choice;
+            }
+            return alternate.Child(mc, "Fallback");
         }
 
         private static OfficeXmlNode LinkOpaqueAncestor(OfficeXmlNode link) {
@@ -181,12 +209,21 @@ namespace OfficeIMO.PowerPoint {
             IsSlideLinkShape(body.Parent);
 
         private static bool IsSlideLinkShape(OfficeXmlNode shape) {
-            OfficeXmlNode container = shape.Parent;
-            while (container.Is(LinkPresentationNamespace, "grpSp")) container = container.Parent;
+            OfficeXmlNode container = LogicalDrawingParent(shape);
+            while (container.Is(LinkPresentationNamespace, "grpSp")) container = LogicalDrawingParent(container);
             OfficeXmlNode common = container.Parent;
             OfficeXmlNode slide = common.Parent;
             return container.Is(LinkPresentationNamespace, "spTree") && common.Is(LinkPresentationNamespace, "cSld") &&
                 slide.Is(LinkPresentationNamespace, "sld") && slide.Parent.IsNone;
+        }
+
+        private static OfficeXmlNode LogicalDrawingParent(OfficeXmlNode node) {
+            const int mc = OfficeXmlNamespaces.MarkupCompatibility;
+            OfficeXmlNode parent = node.Parent;
+            while ((parent.Is(mc, "Choice") || parent.Is(mc, "Fallback")) && parent.Parent.Is(mc, "AlternateContent")) {
+                parent = parent.Parent.Parent;
+            }
+            return parent;
         }
 
         private static (OfficeXmlTree? Tree, List<int>? Remove) PlanUnusedCustomShowRelationships(OfficeOpcEditablePackage package,
