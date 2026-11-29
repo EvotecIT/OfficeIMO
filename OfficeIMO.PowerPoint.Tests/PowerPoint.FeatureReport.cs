@@ -194,6 +194,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath, new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
                     PowerPointFeatureReport report = presentation.InspectFeatures();
 
+                    Assert.False(presentation.IsSdkLoaded);
                     Assert.Contains(report.EditableFeatures, feature => feature.Name == "Slides" && feature.Count == 1);
                     Assert.Contains(report.EditableFeatures, feature => feature.Name == "Text boxes" && feature.Count == 1);
                     Assert.Contains(report.EditableFeatures, feature => feature.Name == "Tables" && feature.Count == 1);

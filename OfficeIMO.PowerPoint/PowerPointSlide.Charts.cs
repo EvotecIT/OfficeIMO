@@ -1,6 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
-using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 
@@ -10,14 +10,14 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a basic clustered column chart with default data.
         /// </summary>
         internal PowerPointChart AddChart() {
-            return AddChartInternal(PowerPointChartKind.ClusteredColumn, null, 0L, 0L, 5486400L, 3200400L);
+            return AddChartInternal(OfficeChartType.ColumnClustered, null, 0L, 0L, 5486400L, 3200400L);
         }
 
         /// <summary>
         ///     Adds a basic clustered column chart with default data at a specific position.
         /// </summary>
         internal PowerPointChart AddChart(long left, long top, long width, long height) {
-            return AddChartInternal(PowerPointChartKind.ClusteredColumn, null, left, top, width, height);
+            return AddChartInternal(OfficeChartType.ColumnClustered, null, left, top, width, height);
         }
 
         /// <summary>
@@ -62,7 +62,7 @@ namespace OfficeIMO.PowerPoint {
             long height = 3200400L) {
             ArgumentNullException.ThrowIfNull(data);
 
-            return AddChartInternal(PowerPointChartKind.ClusteredColumn, data, left, top, width, height);
+            return AddChartInternal(OfficeChartType.ColumnClustered, data, left, top, width, height);
         }
 
         /// <summary>
@@ -157,21 +157,21 @@ namespace OfficeIMO.PowerPoint {
             long left, long top, long width, long height,
             params PowerPointChartSeriesDefinition<T>[] seriesDefinitions) {
             var data = PowerPointChartData.From(items, categorySelector, seriesDefinitions);
-            return AddChartInternal(PowerPointChartKind.ClusteredColumn, data, left, top, width, height);
+            return AddChartInternal(OfficeChartType.ColumnClustered, data, left, top, width, height);
         }
 
         /// <summary>
         ///     Adds a line chart with default data.
         /// </summary>
         internal PowerPointChart AddLineChart() {
-            return AddChartInternal(PowerPointChartKind.Line, null, 0L, 0L, 5486400L, 3200400L);
+            return AddChartInternal(OfficeChartType.Line, null, 0L, 0L, 5486400L, 3200400L);
         }
 
         /// <summary>
         ///     Adds a line chart with default data at a specific position.
         /// </summary>
         internal PowerPointChart AddLineChart(long left, long top, long width, long height) {
-            return AddChartInternal(PowerPointChartKind.Line, null, left, top, width, height);
+            return AddChartInternal(OfficeChartType.Line, null, left, top, width, height);
         }
 
         /// <summary>
@@ -216,7 +216,7 @@ namespace OfficeIMO.PowerPoint {
             long height = 3200400L) {
             ArgumentNullException.ThrowIfNull(data);
 
-            return AddChartInternal(PowerPointChartKind.Line, data, left, top, width, height);
+            return AddChartInternal(OfficeChartType.Line, data, left, top, width, height);
         }
 
         /// <summary>
@@ -311,7 +311,7 @@ namespace OfficeIMO.PowerPoint {
             long left, long top, long width, long height,
             params PowerPointChartSeriesDefinition<T>[] seriesDefinitions) {
             var data = PowerPointChartData.From(items, categorySelector, seriesDefinitions);
-            return AddChartInternal(PowerPointChartKind.Line, data, left, top, width, height);
+            return AddChartInternal(OfficeChartType.Line, data, left, top, width, height);
         }
 
         /// <summary>
@@ -472,14 +472,14 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a pie chart with default data.
         /// </summary>
         internal PowerPointChart AddPieChart() {
-            return AddChartInternal(PowerPointChartKind.Pie, null, 0L, 0L, 5486400L, 3200400L);
+            return AddChartInternal(OfficeChartType.Pie, null, 0L, 0L, 5486400L, 3200400L);
         }
 
         /// <summary>
         ///     Adds a pie chart with default data at a specific position.
         /// </summary>
         internal PowerPointChart AddPieChart(long left, long top, long width, long height) {
-            return AddChartInternal(PowerPointChartKind.Pie, null, left, top, width, height);
+            return AddChartInternal(OfficeChartType.Pie, null, left, top, width, height);
         }
 
         /// <summary>
@@ -524,7 +524,7 @@ namespace OfficeIMO.PowerPoint {
             long height = 3200400L) {
             ArgumentNullException.ThrowIfNull(data);
 
-            return AddChartInternal(PowerPointChartKind.Pie, data, left, top, width, height);
+            return AddChartInternal(OfficeChartType.Pie, data, left, top, width, height);
         }
 
         /// <summary>
@@ -619,21 +619,21 @@ namespace OfficeIMO.PowerPoint {
             long left, long top, long width, long height,
             params PowerPointChartSeriesDefinition<T>[] seriesDefinitions) {
             var data = PowerPointChartData.From(items, categorySelector, seriesDefinitions);
-            return AddChartInternal(PowerPointChartKind.Pie, data, left, top, width, height);
+            return AddChartInternal(OfficeChartType.Pie, data, left, top, width, height);
         }
 
         /// <summary>
         ///     Adds a doughnut chart with default data.
         /// </summary>
         internal PowerPointChart AddDoughnutChart() {
-            return AddChartInternal(PowerPointChartKind.Doughnut, null, 0L, 0L, 5486400L, 3200400L);
+            return AddChartInternal(OfficeChartType.Doughnut, null, 0L, 0L, 5486400L, 3200400L);
         }
 
         /// <summary>
         ///     Adds a doughnut chart with default data at a specific position.
         /// </summary>
         internal PowerPointChart AddDoughnutChart(long left, long top, long width, long height) {
-            return AddChartInternal(PowerPointChartKind.Doughnut, null, left, top, width, height);
+            return AddChartInternal(OfficeChartType.Doughnut, null, left, top, width, height);
         }
 
         /// <summary>
@@ -678,7 +678,7 @@ namespace OfficeIMO.PowerPoint {
             long height = 3200400L) {
             ArgumentNullException.ThrowIfNull(data);
 
-            return AddChartInternal(PowerPointChartKind.Doughnut, data, left, top, width, height);
+            return AddChartInternal(OfficeChartType.Doughnut, data, left, top, width, height);
         }
 
         /// <summary>
@@ -773,26 +773,28 @@ namespace OfficeIMO.PowerPoint {
             long left, long top, long width, long height,
             params PowerPointChartSeriesDefinition<T>[] seriesDefinitions) {
             var data = PowerPointChartData.From(items, categorySelector, seriesDefinitions);
-            return AddChartInternal(PowerPointChartKind.Doughnut, data, left, top, width, height);
+            return AddChartInternal(OfficeChartType.Doughnut, data, left, top, width, height);
         }
 
-        private PowerPointChart AddChartInternal(PowerPointChartKind chartKind, PowerPointChartData? data, long left, long top, long width, long height) {
+        private PowerPointChart AddChartInternal(OfficeChartType chartKind, PowerPointChartData? data, long left, long top, long width, long height) {
             PowerPointChartData chartData = data ?? PowerPointChartData.CreateDefault();
-            byte[] workbookBytes = PowerPointUtils.BuildChartWorkbook(chartData);
+            OfficeChartData shared = PowerPointUtils.ToSharedChartData(chartData);
+            byte[] workbookBytes = OfficeOpenXmlChartWriter.BuildWorkbook(shared, OfficeChartType.ColumnClustered);
             return AddChartInternal(workbookBytes,
-                (chartPart, embeddedRelId) => PowerPointUtils.PopulateChart(chartPart, embeddedRelId, chartData, chartKind),
+                (chartPart, embeddedRelId) => PowerPointUtils.PopulateChart(chartPart, embeddedRelId, shared, chartKind),
                 left, top, width, height);
         }
 
         private PowerPointChart AddScatterChartInternal(PowerPointScatterChartData? data, long left, long top, long width, long height) {
             PowerPointScatterChartData chartData = data ?? PowerPointScatterChartData.CreateDefault();
-            byte[] workbookBytes = PowerPointUtils.BuildChartWorkbook(chartData);
+            OfficeChartData shared = PowerPointUtils.ToSharedChartData(chartData);
+            byte[] workbookBytes = OfficeOpenXmlChartWriter.BuildWorkbook(shared, OfficeChartType.Scatter);
             return AddChartInternal(workbookBytes,
-                (chartPart, embeddedRelId) => PowerPointUtils.PopulateChart(chartPart, embeddedRelId, chartData, PowerPointChartKind.Scatter),
+                (chartPart, embeddedRelId) => PowerPointUtils.PopulateChart(chartPart, embeddedRelId, shared, OfficeChartType.Scatter),
                 left, top, width, height);
         }
 
-        private PowerPointChart AddChartInternal(byte[] workbookBytes, Action<ChartPart, string> populateChart,
+        private PowerPointChart AddChartInternal(byte[] workbookBytes, Action<IOfficeChartPart, string> populateChart,
             long left, long top, long width, long height) {
             PowerPointChartAxisIdGenerator.EnsureSeeded(PartRef.Document);
             uint shapeId = AllocateShapeId();
@@ -819,7 +821,7 @@ namespace OfficeIMO.PowerPoint {
                 chartPart,
                 contentType: null,
                 stylePartUri);
-            PowerPointUtils.PopulateChartStyle(stylePart);
+            using (var style = new MemoryStream(PowerPointUtils.DefaultChartStyle, writable: false)) stylePart.FeedData(style);
             string colorStylePartUri = PowerPointPartFactory.GetIndexedPartUri(
                 SlidePart.OpenXmlPackage,
                 "ppt/charts",
@@ -830,7 +832,7 @@ namespace OfficeIMO.PowerPoint {
                 chartPart,
                 contentType: null,
                 colorStylePartUri);
-            PowerPointUtils.PopulateChartColorStyle(colorStylePart);
+            using (var colors = new MemoryStream(PowerPointUtils.DefaultChartColorStyle, writable: false)) colorStylePart.FeedData(colors);
 
             string embeddedPartUri = PowerPointPartFactory.GetIndexedPartUri(
                 SlidePart.OpenXmlPackage,
@@ -847,8 +849,11 @@ namespace OfficeIMO.PowerPoint {
             }
 
             string embeddedRelId = chartPart.GetIdOfPart(embedded);
-            populateChart(chartPart, embeddedRelId);
-            OfficeOpenXmlChartThemeWriter.Apply(OfficeXmlNode.FromSdk(chartPart.ChartSpace), AuthoringTheme);
+            chartPart.ChartSpace = new C.ChartSpace();
+            var sharedPart = new PowerPointChartPart(PowerPointPartRef.FromSdk(chartPart), PartRef);
+            populateChart(sharedPart, embeddedRelId);
+            OfficeOpenXmlChartThemeWriter.Apply(sharedPart.ChartSpace, AuthoringTheme);
+            sharedPart.MarkEdited();
 
             string name = GenerateUniqueName("Chart");
             GraphicFrame frame = new(

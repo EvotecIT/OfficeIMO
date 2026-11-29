@@ -145,7 +145,7 @@ namespace OfficeIMO.PowerPoint {
         /// when the presentation has none. Null, having changed nothing, when the slide has notes or the presentation has a
         /// notes master the model would repair.
         /// </summary>
-        internal OfficeXmlTree? TryCreatePackageNotes(string slidePart) {
+        internal OfficeXmlTree? TryCreatePackageNotes(string slidePart, bool rootedTargets = false) {
             if (GetPackage(edit: true) is not { } package) return null;
             try {
                 // A notes relationship to a part that holds no notes is replaced, as nothing reads it as notes; any other
@@ -207,11 +207,11 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlTree notes = package.CreateXmlPart(notesPart, notesContentType, OfficeXmlNamespaces.PresentationML, "notes", 32);
                 WriteBlankNotes(notes);
                 package.AddRelationship(slidePart, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesSlide",
-                    OfficeOpcPartNames.GetRelativeTarget(slidePart, notesPart), id: notesRelationship);
+                    rootedTargets ? notesPart : OfficeOpcPartNames.GetRelativeTarget(slidePart, notesPart), id: notesRelationship);
                 package.AddRelationship(notesPart, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slide",
-                    OfficeOpcPartNames.GetRelativeTarget(notesPart, slidePart), id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                    rootedTargets ? slidePart : OfficeOpcPartNames.GetRelativeTarget(notesPart, slidePart), id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
                 package.AddRelationship(notesPart, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster",
-                    OfficeOpcPartNames.GetRelativeTarget(notesPart, master), id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                    rootedTargets ? master : OfficeOpcPartNames.GetRelativeTarget(notesPart, master), id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
                 _pendingRelationships = null;
                 _pendingEdits = true;
                 _packageNotesAdded = true;

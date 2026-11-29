@@ -27,7 +27,7 @@ public sealed class PowerPointFinalGeometryLengthTests {
             var zero = slide.AddRectangle(OfficeLength.Points(190), OfficeLength.Points(10),
                 OfficeLength.Points(80), OfficeLength.Points(40), "Zero width");
             zero.Stroke(OfficeColor.Parse("ABCDEF"), OfficeLength.Zero);
-            var connector = slide.AddConnectionShape(A.ShapeTypeValues.StraightConnector1, 1, 2, 3, 4);
+            var connector = slide.AddConnectionShape(OfficePresetShapeType.StraightConnector1, 1, 2, 3, 4);
             connector.Stroke(OfficeColor.Parse("123456"), OfficeLength.Points(1584));
             connector.Stroke(OfficeColor.Parse("654321"));
             Assert.Equal(OfficeLength.Points(1584), connector.OutlineWidth);

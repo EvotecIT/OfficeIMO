@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml;
-using A = DocumentFormat.OpenXml.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using PptCore = OfficeIMO.PowerPoint;
 
@@ -11,15 +9,14 @@ public static partial class PowerPointPdfConverterExtensions {
     private static IReadOnlyList<PdfCore.PdfTableCellParagraph> CreatePdfTableCellParagraphs(
         PptCore.PowerPointTableCell cell, string? fallbackFontFamily, double fallbackFontSize,
         double fallbackLineHeight, int slideNumber, PowerPointPdfExportOptions options,
-        IReadOnlyList<A.TextCharacterPropertiesType> tableDefaults) {
+        IReadOnlyList<OfficeXmlNode> tableDefaults) {
         var paragraphs = new List<PdfCore.PdfTableCellParagraph>();
-        if (cell.Cell.TextBody == null) return paragraphs;
         var numbering = new PptCore.PowerPointParagraphNumberingState();
         bool reportedListLayout = false;
-        foreach (A.Paragraph paragraph in cell.Cell.TextBody.Elements<A.Paragraph>()) {
+        foreach (OfficeXmlNode paragraph in cell.Element.Child(DrawingNamespace, "txBody").Children(DrawingNamespace, "p")) {
             options.CancellationToken.ThrowIfCancellationRequested();
-            var wrapped = new PptCore.PowerPointParagraph(paragraph, cell.SlidePart, cell.OwnerPart);
-            IReadOnlyList<A.TextCharacterPropertiesType> sources = ResolveTableParagraphTextPropertySources(cell, paragraph, tableDefaults);
+            var wrapped = new PptCore.PowerPointParagraph(paragraph, cell.SlidePartRef, cell.OwnerPartRef);
+            IReadOnlyList<OfficeXmlNode> sources = ResolveTableParagraphTextPropertySources(cell, paragraph, tableDefaults);
             double fontSize = ReadRunFontSize(sources) ?? fallbackFontSize;
             var runs = new List<PdfCore.PdfTextRun>();
             if (numbering.CreateMarker(wrapped) is string marker) {
@@ -43,7 +40,7 @@ public static partial class PowerPointPdfConverterExtensions {
             paragraphs.Add(new PdfCore.PdfTableCellParagraph(runs,
                 spacingBefore: global::OfficeIMO.OfficeLength.Points(Math.Max(0D, wrapped.SpaceBefore?.ToPoints() ?? 0D)),
                 spacingAfter: global::OfficeIMO.OfficeLength.Points(Math.Max(0D, wrapped.SpaceAfter?.ToPoints() ?? 0D)),
-                align: MapAlign((wrapped.Alignment ?? cell.HorizontalAlignment).ToOpenXml()),
+                align: MapAlign(wrapped.Alignment ?? cell.HorizontalAlignment),
                 leftIndent: global::OfficeIMO.OfficeLength.Points(wrapped.LeftMargin?.ToPoints() ?? 0D),
                 firstLineIndent: global::OfficeIMO.OfficeLength.Points(wrapped.Indent?.ToPoints() ?? 0D),
                 fontSize: global::OfficeIMO.OfficeLength.Points(fontSize), lineSpacing: lineSpacing));
@@ -51,17 +48,18 @@ public static partial class PowerPointPdfConverterExtensions {
         return paragraphs;
     }
 
-    private static IReadOnlyList<A.TextCharacterPropertiesType> ResolveTableParagraphTextPropertySources(
-        PptCore.PowerPointTableCell cell, A.Paragraph paragraph, IReadOnlyList<A.TextCharacterPropertiesType> tableDefaults) {
-        bool blank = !paragraph.Descendants<A.Text>().Any(text => !string.IsNullOrEmpty(text.Text));
-        A.TextCharacterPropertiesType? first = paragraph.ChildElements.Select(child => child switch {
-            A.Run run => (A.TextCharacterPropertiesType?)run.RunProperties,
-            A.Field field => field.RunProperties,
-            _ => null
-        }).FirstOrDefault(properties => properties != null);
-        A.TextCharacterPropertiesType? mark = blank ? paragraph.GetFirstChild<A.EndParagraphRunProperties>() : null;
-        var sources = ResolveTableTextPropertySources(cell, paragraph, mark ?? first, tableDefaults).ToList();
-        if (mark != null && first != null) sources.Insert(1, first);
+    private static IReadOnlyList<OfficeXmlNode> ResolveTableParagraphTextPropertySources(
+        PptCore.PowerPointTableCell cell, OfficeXmlNode paragraph, IReadOnlyList<OfficeXmlNode> tableDefaults) {
+        bool blank = !paragraph.ContentDescendants(DrawingNamespace, "t").Any(text => text.InnerText.Length != 0);
+        OfficeXmlNode first = default;
+        foreach (OfficeXmlNode child in paragraph.Children()) {
+            if (child.NamespaceId != DrawingNamespace || child.LocalName is not ("r" or "fld")) continue;
+            first = child.Child(DrawingNamespace, "rPr");
+            if (first.Exists) break;
+        }
+        OfficeXmlNode mark = blank ? paragraph.Child(DrawingNamespace, "endParaRPr") : default;
+        var sources = ResolveTableTextPropertySources(cell, paragraph, mark.Exists ? mark : first, tableDefaults).ToList();
+        if (mark.Exists && first.Exists) sources.Insert(1, first);
         return sources;
     }
 }

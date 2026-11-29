@@ -443,7 +443,7 @@ namespace OfficeIMO.PowerPoint {
                         RegisterLegacyShapeId(source, projected, projectedShapeIds);
                         return projected;
                     }
-                    projected = parent.Append(CreateLegacyTableFrameElement(ownerPart,
+                    projected = parent.Append(CreateLegacyTableFrameElement(parent, ownerPart,
                         source, shapeId, slidePartsByLegacyId, soundContext,
                         deferredInteractions));
                     break;

@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointImage {
         /// <summary>Fills the current shape bounds using the image's stored pixel size.</summary>
@@ -66,12 +68,15 @@ namespace OfficeIMO.PowerPoint {
     
         /// <summary>Shows the picture in greyscale at <paramref name="opacity" /> (logo walls).</summary>
         internal void SetMonochrome(double opacity) {
-            DocumentFormat.OpenXml.Drawing.Blip? blip = Picture.BlipFill?.Blip;
-            if (blip == null) return;
-            blip.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Grayscale>();
-            blip.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.AlphaModulationFixed>();
-            blip.PrependChild(new DocumentFormat.OpenXml.Drawing.Grayscale());
-            blip.PrependChild(new DocumentFormat.OpenXml.Drawing.AlphaModulationFixed { Amount = (int)Math.Round(opacity * 100000D) });
+            OfficeXmlNode blip = ImageBlip;
+            if (blip.IsNone) return;
+            blip.RemoveChildren(Drawing, "grayscl");
+            blip.RemoveChildren(Drawing, "alphaModFix");
+            blip.InsertBefore(blip.CreateElement(Drawing, "grayscl"), blip.FirstChild);
+            OfficeXmlNode alpha = blip.CreateElement(Drawing, "alphaModFix");
+            alpha.SetInt32Attribute("amt", (int)Math.Round(opacity * 100000D));
+            blip.InsertBefore(alpha, blip.FirstChild);
+            OwnerPartRef.MarkEdited();
         }
     }
 }

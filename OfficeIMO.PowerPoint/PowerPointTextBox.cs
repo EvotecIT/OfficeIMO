@@ -28,9 +28,35 @@ namespace OfficeIMO.PowerPoint {
 
         private OfficeXmlNode ShapeElement => XmlElement;
 
-        private OfficeXmlNode BodyElement => ShapeElement.Child(OfficeXmlNamespaces.PresentationML, "txBody");
+        internal OfficeXmlNode BodyElement => ShapeElement.Child(OfficeXmlNamespaces.PresentationML, "txBody");
 
         private OfficeXmlNode BodyPropertiesElement => BodyElement.Child(OfficeXmlNamespaces.DrawingML, "bodyPr");
+
+        internal OfficeXmlNode TextListStyleElement => BodyElement.Child(OfficeXmlNamespaces.DrawingML, "lstStyle");
+
+        internal OfficeXmlNode TextMasterStyleElement {
+            get {
+                const int presentation = OfficeXmlNamespaces.PresentationML;
+                OfficeXmlNode styles = PowerPointThemeScope.For(SlidePartRef).Master.Root.Child(presentation, "txStyles");
+                return styles.Child(presentation, ShapePlaceholderType switch {
+                    PowerPointPlaceholderType.Title or PowerPointPlaceholderType.CenteredTitle => "titleStyle",
+                    PowerPointPlaceholderType.Body or PowerPointPlaceholderType.Object or PowerPointPlaceholderType.SubTitle => "bodyStyle",
+                    _ => "otherStyle"
+                });
+            }
+        }
+
+        internal void ClearParagraphs() {
+            BodyElement.RemoveChildren(OfficeXmlNamespaces.DrawingML, "p");
+            MarkEdited();
+        }
+
+        internal void DisableTextWrapping() {
+            OfficeXmlNode bodyProperties = BodyPropertiesElement;
+            if (bodyProperties.IsNone) return;
+            bodyProperties.SetAttribute("wrap", "none");
+            MarkEdited();
+        }
 
         private OfficeXmlNode PlaceholderElement =>
             ShapeElement.Child(OfficeXmlNamespaces.PresentationML, "nvSpPr").Child(OfficeXmlNamespaces.PresentationML, "nvPr").Child(OfficeXmlNamespaces.PresentationML, "ph");

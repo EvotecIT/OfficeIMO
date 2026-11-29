@@ -111,7 +111,7 @@ namespace OfficeIMO.PowerPoint {
             slide.SetAttribute(PowerPointDocument.Append(slide, fill, OfficeXmlNamespaces.DrawingML, "blip"), OfficeXmlNamespaces.Relationships, "embed", relationshipId);
             PowerPointDocument.Append(slide, PowerPointDocument.Append(slide, fill, OfficeXmlNamespaces.DrawingML, "stretch"), OfficeXmlNamespaces.DrawingML, "fillRect");
             AppendRectangle(slide, PowerPointDocument.Append(slide, picture, OfficeXmlNamespaces.PresentationML, "spPr"), left, top, width, height);
-            slide.Append(tree, picture);
+            InsertDrawingShape(slide, tree, picture);
             document.MarkPackageEdited();
             return TrackShape(new PowerPointImage(this, slide, picture));
         }
@@ -173,7 +173,7 @@ namespace OfficeIMO.PowerPoint {
                 }
                 AppendTableExtension(slide, tableRow, "{0D108BD9-81ED-4DB2-BD59-A6C34878D82A}", a16Namespace, a16, "rowId", 10000U + (uint)row);
             }
-            slide.Append(tree, frame);
+            InsertDrawingShape(slide, tree, frame);
             OwnerDocument!.MarkPackageEdited();
             return TrackShape(new PowerPointTable(this, slide, frame));
         }
@@ -213,10 +213,14 @@ namespace OfficeIMO.PowerPoint {
             slide.SetAttribute(geometry, OfficeXmlNamespaces.None, "prst", preset);
             PowerPointDocument.Append(slide, geometry, OfficeXmlNamespaces.DrawingML, "avLst");
             if (shapeType == OfficePresetShapeType.Line) PowerPointDocument.Append(slide, properties, OfficeXmlNamespaces.DrawingML, "noFill");
-            OfficeXmlNode container = new(slide, tree);
-            slide.InsertBefore(tree, shape, FindTerminalPresentationExtension(container).Node);
+            InsertDrawingShape(slide, tree, shape);
             OwnerDocument!.MarkPackageEdited();
             return TrackShape(new PowerPointAutoShape(this, slide, shape));
+        }
+
+        private static void InsertDrawingShape(OfficeXmlTree slide, int tree, int shape) {
+            OfficeXmlNode container = new(slide, tree);
+            slide.InsertBefore(tree, shape, FindTerminalPresentationExtension(container).Node);
         }
 
         // A transform and a rectangle preset geometry, as the model writes them into new shapes.
@@ -258,7 +262,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // Wraps a drawing child while retaining the part that owns its relationships and the slide that renders it.
-        private PowerPointShape? WrapSlideShape(OfficeXmlNode element, PowerPointPartRef owner) {
+        internal PowerPointShape? WrapSlideShape(OfficeXmlNode element, PowerPointPartRef owner) {
             if (element.Tree is { } tree) {
                 if (owner.Equals(PartRef)) {
                     TryCreatePackageShape(tree, element.Node, out PowerPointShape? slideShape);
@@ -282,7 +286,7 @@ namespace OfficeIMO.PowerPoint {
                 return true;
             }
             if (slide.IsElement(element, OfficeXmlNamespaces.PresentationML, "pic")) {
-                shape = MediaKind(slide, element) is { } kind ? new PowerPointMedia(this, slide, element, kind) : new PowerPointImage(this, slide, element);
+                shape = PowerPointMedia.ReadKind(new OfficeXmlNode(slide, element)) is { } kind ? new PowerPointMedia(this, slide, element, kind) : new PowerPointImage(this, slide, element);
                 return true;
             }
             if (slide.IsElement(element, OfficeXmlNamespaces.PresentationML, "graphicFrame")) {
@@ -314,16 +318,6 @@ namespace OfficeIMO.PowerPoint {
             }
             // Anything else is not a shape the model lists.
             return true;
-        }
-
-        // The kind of media a picture plays, as PowerPointMedia.TryGetMediaKind reads it; null for a still picture.
-        private static PowerPointMediaKind? MediaKind(OfficeXmlTree slide, int picture) {
-            int properties = slide.FindChild(picture, OfficeXmlNamespaces.PresentationML, "nvPicPr");
-            int application = properties == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : slide.FindChild(properties, OfficeXmlNamespaces.PresentationML, "nvPr");
-            if (application == OfficeXmlTree.NoNode) return null;
-            if (slide.FindChild(application, OfficeXmlNamespaces.DrawingML, "audioFile") != OfficeXmlTree.NoNode) return PowerPointMediaKind.Audio;
-            if (slide.FindChild(application, OfficeXmlNamespaces.DrawingML, "videoFile") != OfficeXmlTree.NoNode) return PowerPointMediaKind.Video;
-            return null;
         }
     }
 }

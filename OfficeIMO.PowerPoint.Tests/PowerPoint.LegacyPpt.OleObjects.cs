@@ -15,6 +15,37 @@ using CfbVersion = OpenMcdf.Version;
 namespace OfficeIMO.Tests {
     public partial class PowerPointLegacyPptTests {
         [Fact]
+        public void AddingOleStorageRejectsAnInvalidContentTypeBeforeEditingThePackage() {
+            using var deck = PowerPointDocument.Create();
+            PowerPointSlide slide = deck.AddSlide();
+            using var storage = new MemoryStream(CreateOleTestStorage("OLE content type"));
+
+            Assert.Throws<ArgumentException>(() => slide.AddOleObject(storage, "Package", contentType: "not-a-mime-type"));
+
+            Assert.Empty(slide.OleObjects);
+            Assert.DoesNotContain(PowerPointUnchangedSaveTests.ReadParts(deck.ToBytes()).Keys,
+                name => name.Contains("/embeddings/embeddedObject", StringComparison.Ordinal));
+            Assert.False(deck.IsSdkLoaded);
+        }
+
+        [Fact]
+        public void LinkedOleObjectRetainsAnAuthoredAbsoluteFileUriAndItsStoredTarget() {
+            using var deck = PowerPointDocument.Create();
+            var target = new Uri(Path.Combine(Path.GetTempPath(), "Source.xlsx"), UriKind.Absolute);
+            PowerPointOleObject ole = deck.AddSlide().AddLinkedOleObject(target, "Excel.Sheet.12");
+
+            Assert.Equal(target, ole.LinkUri);
+            Assert.False(deck.IsSdkLoaded);
+
+            byte[] output = deck.ToBytes();
+            var relationships = PowerPointUnchangedSaveTests.ReadXml(output, "ppt/slides/_rels/slide1.xml.rels");
+            Assert.Contains(relationships.Root!.Elements(), element =>
+                (string?)element.Attribute("Target") == target.OriginalString && (string?)element.Attribute("TargetMode") == "External");
+            using var reopened = PowerPointDocument.Load(new MemoryStream(output));
+            Assert.Equal(new Uri(target.OriginalString, UriKind.RelativeOrAbsolute), Assert.Single(reopened.Slides[0].OleObjects).LinkUri);
+        }
+
+        [Fact]
         public void FreshEmbeddedOleObject_WritesNativeStorageAndProjectsToEditableModel() {
             byte[] storageBytes = CreateOleTestStorage("Fresh OLE payload");
             byte[] binary;
@@ -34,6 +65,7 @@ namespace OfficeIMO.Tests {
                     ole.ShapeContentType);
                 Assert.Equal("Package", ole.ProgId);
                 Assert.Equal(storageBytes, ole.GetData());
+                Assert.False(created.IsSdkLoaded);
                 Assert.Empty(created.ValidateDocument());
 
                 LegacyPptWritePreflightReport preflight = created

@@ -1,7 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
@@ -79,10 +78,9 @@ namespace OfficeIMO.PowerPoint {
         private PowerPointConnectionShape AddConnectorShape() =>
             AppendConnectionShape(OfficePresetShapeType.StraightConnector1.ToOpenXmlToken(), 0L, 0L, 0L, 0L, standardOutline: true);
 
-        // Used by the binary PowerPoint reader while it still supplies a typed geometry token.
-        internal PowerPointConnectionShape AddConnectionShape(A.ShapeTypeValues shapeType, long left,
+        internal PowerPointConnectionShape AddConnectionShape(OfficePresetShapeType shapeType, long left,
             long top, long width, long height) =>
-            AppendConnectionShape(((DocumentFormat.OpenXml.IEnumValue)shapeType).Value, left, top, width, height, standardOutline: false);
+            AppendConnectionShape(shapeType.ToOpenXmlToken(), left, top, width, height, standardOutline: false);
 
         private PowerPointConnectionShape AppendConnectionShape(string preset, long left, long top, long width, long height, bool standardOutline) {
             const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;

@@ -68,7 +68,7 @@ $builder = [System.Text.StringBuilder]::new()
 
 foreach ($model in $models) {
     if (-not $model.EmitEnum) { continue }
-    if ($SkipMappings) {
+    if ($SkipMappings -or ($model.OfficeType -in $TokenOnlyTypes)) {
         [void] $builder.AppendLine("/// <summary>Defines values used in Open XML drawing markup.</summary>")
     } else {
         [void] $builder.AppendLine("/// <summary>Defines OfficeIMO values corresponding to $($model.OpenXmlType).</summary>")

@@ -1,27 +1,18 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.PowerPoint;
 using System.Globalization;
-using A = DocumentFormat.OpenXml.Drawing;
-using P = DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint.OpenDocument;
 
 public static partial class PowerPointOpenDocumentConversionExtensions {
-    // Read authored source rectangles before the PowerPoint ratio getters clamp negative or full-image offsets.
-    private static Dictionary<uint, A.SourceRectangle> GetPowerPointImageCrops(PresentationPart? presentation, P.SlideId? slideId) {
-        var crops = new Dictionary<uint, A.SourceRectangle>();
-        if (presentation == null || slideId?.RelationshipId?.Value is not string id ||
-            presentation.GetPartById(id) is not SlidePart part || part.Slide == null) return crops;
-        foreach (P.Picture picture in part.Slide.Descendants<P.Picture>()) {
-            if (picture.NonVisualPictureProperties?.NonVisualDrawingProperties?.Id?.Value is uint pictureId &&
-                picture.BlipFill?.SourceRectangle is A.SourceRectangle crop) crops[pictureId] = crop;
-        }
-        return crops;
-    }
-
-    private static int ApplyPowerPointCrop(A.SourceRectangle source, byte[] imageBytes, string fileName, OdpImage target) {
+    // Read the authored source rectangle before the PowerPoint ratio getters clamp negative offsets.
+    private static int ApplyPowerPointCrop(PowerPointImage picture, byte[] imageBytes, string fileName, OdpImage target) {
+        OfficeXmlNode source = picture.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "blipFill")
+            .Child(OfficeXmlNamespaces.DrawingML, "srcRect");
+        if (source.IsNone || !picture.Id.HasValue) return 0;
         if (!TryReadPowerPointCropEdge(source, "l", out double left) || !TryReadPowerPointCropEdge(source, "t", out double top) ||
             !TryReadPowerPointCropEdge(source, "r", out double right) || !TryReadPowerPointCropEdge(source, "b", out double bottom)) return 1;
         if (left == 0 && top == 0 && right == 0 && bottom == 0) return 0;
@@ -34,12 +25,11 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
         }
     }
 
-    private static bool TryReadPowerPointCropEdge(A.SourceRectangle source, string edge, out double value) {
-        var attribute = source.GetAttributes().FirstOrDefault(attribute =>
-            attribute.LocalName == edge && string.IsNullOrEmpty(attribute.NamespaceUri));
+    private static bool TryReadPowerPointCropEdge(OfficeXmlNode source, string edge, out double value) {
+        string? attribute = source.Attribute(edge);
         value = 0;
-        if (attribute.LocalName != edge) return true;
-        if (!int.TryParse(attribute.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int stored)) return false;
+        if (attribute == null) return true;
+        if (!int.TryParse(attribute, NumberStyles.Integer, CultureInfo.InvariantCulture, out int stored)) return false;
         value = stored / 100000D;
         return true;
     }

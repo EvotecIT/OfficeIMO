@@ -1,12 +1,8 @@
 using System.Globalization;
-using DocumentFormat.OpenXml.CustomProperties;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.VariantTypes;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
-using Ap = DocumentFormat.OpenXml.ExtendedProperties;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
     internal static partial class LegacyPptPropertySetCodec {
@@ -303,18 +299,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 ? value
                 : null;
 
-        /// <summary>Where the binary property sets are written: the package, or an SDK document.</summary>
-        private interface IPropertyTarget {
-            void ClearMapped();
-            void SetCore(string localName, string? value);
-            void SetCoreDate(string localName, DateTime? value);
-            void EnsureApplication();
-            void SetApplication(string localName, string value);
-            void SetCustom(IReadOnlyList<CustomPropertyValue> values);
-        }
-
         /// <summary>Writes document properties into an editable package.</summary>
-        private sealed class PackagePropertyWriter : IPropertyTarget {
+        private sealed class PackagePropertyWriter {
             private const string XsiUri = "http://www.w3.org/2001/XMLSchema-instance";
             private const string ExtendedPropertiesContentType = "application/vnd.openxmlformats-officedocument.extended-properties+xml";
             private const string CustomPropertiesContentType = "application/vnd.openxmlformats-officedocument.custom-properties+xml";
@@ -493,123 +479,5 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
         }
 
-        // ---- Documents the SDK holds ----------------------------------------------------------------------------
-
-        private static void ApplyThroughSdk(PowerPointDocument presentation,
-            IReadOnlyList<OfficeOlePropertySection>? summarySections,
-            IReadOnlyList<OfficeOlePropertySection>? documentSummarySections) {
-            var properties = new SdkPropertyWriter(presentation.OpenXmlDocument);
-            properties.ClearMapped();
-            if (summarySections != null) ApplySummary(properties, summarySections);
-            if (documentSummarySections != null) ApplyDocumentSummary(properties, documentSummarySections);
-        }
-
-        /// <summary>Writes document properties into a document the SDK holds.</summary>
-        private sealed class SdkPropertyWriter : IPropertyTarget {
-            private readonly PresentationDocument _document;
-
-            internal SdkPropertyWriter(PresentationDocument document) => _document = document;
-
-            public void ClearMapped() {
-                foreach (string name in MappedCoreProperties) SetCore(name, null);
-                Ap.Properties? application = _document.ExtendedFilePropertiesPart?
-                    .Properties;
-                if (application != null) {
-                    application.Application = null;
-                    application.TotalTime = null;
-                    application.PresentationFormat = null;
-                    application.Slides = null;
-                    application.Notes = null;
-                    application.HiddenSlides = null;
-                    application.Manager = null;
-                    application.Company = null;
-                }
-                if (_document.CustomFilePropertiesPart != null) {
-                    _document.DeletePart(_document.CustomFilePropertiesPart);
-                }
-            }
-
-            public void SetCore(string localName, string? value) {
-                var properties = _document.PackageProperties;
-                switch (localName) {
-                    case "title": properties.Title = value; break;
-                    case "subject": properties.Subject = value; break;
-                    case "creator": properties.Creator = value; break;
-                    case "keywords": properties.Keywords = value; break;
-                    case "description": properties.Description = value; break;
-                    case "lastModifiedBy": properties.LastModifiedBy = value; break;
-                    case "revision": properties.Revision = value; break;
-                    case "category": properties.Category = value; break;
-                    case "contentStatus": properties.ContentStatus = value; break;
-                    case "contentType": properties.ContentType = value; break;
-                    case "identifier": properties.Identifier = value; break;
-                    case "language": properties.Language = value; break;
-                    case "version": properties.Version = value; break;
-                    default: SetCoreDate(localName, ParseCoreDate(value)); break;
-                }
-            }
-
-            public void SetCoreDate(string localName, DateTime? value) {
-                var properties = _document.PackageProperties;
-                switch (localName) {
-                    case "lastPrinted": properties.LastPrinted = value; break;
-                    case "created": properties.Created = value; break;
-                    case "modified": properties.Modified = value; break;
-                }
-            }
-
-            private Ap.Properties Application() {
-                ExtendedFilePropertiesPart part = _document
-                    .ExtendedFilePropertiesPart
-                    ?? _document.AddExtendedFilePropertiesPart();
-                return part.Properties ??= new Ap.Properties();
-            }
-
-            public void EnsureApplication() => Application();
-
-            public void SetApplication(string localName, string value) {
-                Ap.Properties application = Application();
-                switch (localName) {
-                    case "Application": application.Application = new Ap.Application(value); break;
-                    case "TotalTime": application.TotalTime = new Ap.TotalTime(value); break;
-                    case "PresentationFormat": application.PresentationFormat = new Ap.PresentationFormat(value); break;
-                    case "Slides": application.Slides = new Ap.Slides(value); break;
-                    case "Notes": application.Notes = new Ap.Notes(value); break;
-                    case "HiddenSlides": application.HiddenSlides = new Ap.HiddenSlides(value); break;
-                    case "Manager": application.Manager = new Ap.Manager(value); break;
-                    case "Company": application.Company = new Ap.Company(value); break;
-                }
-            }
-
-            public void SetCustom(IReadOnlyList<CustomPropertyValue> values) {
-                var properties = new List<CustomDocumentProperty>(values.Count);
-                foreach (CustomPropertyValue value in values) {
-                    var property = new CustomDocumentProperty {
-                        FormatId = CustomPropertiesFormatId,
-                        PropertyId = value.PropertyId,
-                        Name = value.Name
-                    };
-                    switch (value.Variant) {
-                        case "lpwstr": property.VTLPWSTR = new VTLPWSTR(value.Text); break;
-                        case "bool": property.VTBool = new VTBool(value.Text); break;
-                        case "filetime": property.VTFileTime = new VTFileTime(value.Text); break;
-                        case "r4": property.VTFloat = new VTFloat(value.Text); break;
-                        case "r8": property.VTDouble = new VTDouble(value.Text); break;
-                        case "i4": property.VTInt32 = new VTInt32(value.Text); break;
-                        case "ui1": property.VTUnsignedByte = new VTUnsignedByte(value.Text); break;
-                        case "ui2": property.VTUnsignedShort = new VTUnsignedShort(value.Text); break;
-                        case "ui4": property.VTUnsignedInt32 = new VTUnsignedInt32(value.Text); break;
-                        case "i8": property.VTInt64 = new VTInt64(value.Text); break;
-                        case "ui8": property.VTUnsignedInt64 = new VTUnsignedInt64(value.Text); break;
-                        case "blob": property.VTBlob = new VTBlob(value.Text); break;
-                    }
-                    properties.Add(property);
-                }
-                CustomFilePropertiesPart part = _document.CustomFilePropertiesPart
-                    ?? _document.AddCustomFilePropertiesPart();
-                part.Properties = new Properties(properties);
-                part.Properties.Save();
-            }
-        }
     }
 }

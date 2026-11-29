@@ -137,6 +137,7 @@ namespace OfficeIMO.Tests {
                 picture.UpdateImage(stream, type);
                 Assert.Equal(expectedContentType, picture.ContentType);
                 Assert.Equal(expectedContentType, picture.MimeType);
+                Assert.False(presentation.IsSdkLoaded);
                 presentation.Save();
             }
 
@@ -148,6 +149,27 @@ namespace OfficeIMO.Tests {
             }
 
             File.Delete(filePath);
+        }
+
+        [Fact]
+        public void ReplacingAGroupPictureUsesThePartThatOwnsThePicture() {
+            string firstImage = Path.Combine(AppContext.BaseDirectory, "Images", "BackgroundImage.png");
+            string replacement = Path.Combine(AppContext.BaseDirectory, "Images", "Kulek.jpg");
+            using var deck = PowerPointDocument.Create();
+            PowerPointSlide owner = deck.AddSlide();
+            owner.AddImage(firstImage);
+            owner.AddTextBox("Group label");
+            PowerPointGroupShape group = owner.GroupShapes(owner.Shapes);
+            PowerPointSlide other = deck.AddSlide();
+
+            Assert.Single(other.GetGroupImages(group)).UpdateImage(replacement);
+
+            Assert.False(deck.IsSdkLoaded);
+            using var reopened = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
+            PowerPointSlide first = reopened.Slides[0];
+            PowerPointGroupShape reopenedGroup = Assert.Single(first.Shapes.OfType<PowerPointGroupShape>());
+            Assert.Equal(File.ReadAllBytes(replacement), Assert.Single(first.GetGroupImages(reopenedGroup)).GetImageBytes());
+            Assert.Empty(reopened.Slides[1].Images);
         }
 
         [Fact]

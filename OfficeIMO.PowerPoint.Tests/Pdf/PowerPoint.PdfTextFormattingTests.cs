@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
@@ -9,6 +10,37 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PowerPointPdfTextFormattingTests {
+    [Fact]
+    public void TableParagraphMarkIgnoresTextInsideRunExtensions() {
+        const int drawing = OfficeXmlNamespaces.DrawingML;
+        using var source = PowerPointDocument.Create();
+        PowerPointSlide slide = source.AddSlide();
+        PowerPointTable table = slide.AddTable(1, 1, OfficeLength.Points(10), OfficeLength.Points(10),
+            OfficeLength.Points(200), OfficeLength.Points(60));
+        PowerPointTableCell cell = table.GetCell(0, 0);
+        cell.Text = string.Empty;
+        var paragraph = Assert.Single(cell.Paragraphs).Element;
+        var mark = paragraph.Child(drawing, "endParaRPr");
+        if (mark.IsNone) mark = paragraph.Append(paragraph.CreateElement(drawing, "endParaRPr"));
+        mark.SetInt32Attribute("sz", 2200);
+        var runProperties = paragraph.Child(drawing, "r").GetOrPrependChild(drawing, "rPr");
+        runProperties.SetInt32Attribute("sz", 1300);
+        var extensions = runProperties.Append(runProperties.CreateElement(drawing, "extLst"));
+        var extension = extensions.Append(extensions.CreateElement(drawing, "ext"));
+        extension.SetAttribute("uri", "urn:officeimo:test:table-text-decoy");
+        extension.Append(extension.CreateElement(drawing, "t")).SetInnerText("Extension text");
+        slide.PartRef.MarkEdited();
+
+        using var saved = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
+        using PdfCore.PdfDocument pdf = saved.ConvertToPdfWithEvidence().Value;
+        var canvas = Assert.IsType<PdfCore.PdfCanvasBlock>(Assert.Single(pdf.Blocks));
+        var item = Assert.Single(canvas.Items.OfType<PdfCore.PdfCanvasTableItem>());
+        PdfCore.PdfTextRun run = Assert.Single(Assert.Single(item.Block.Cells).Single().Runs);
+
+        Assert.Empty(run.Text);
+        Assert.Equal(22D, run.FontSize?.ToPoints());
+    }
+
     [Fact]
     public void ShapeAndRunSlideLinksResolveToTheExportedPdfPage() {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
@@ -92,8 +124,9 @@ public sealed class PowerPointPdfTextFormattingTests {
         if (owner == "paragraph") box.Paragraphs[0].Paragraph.ParagraphProperties = new A.ParagraphProperties(defaults);
         else if (owner == "list") box.TextBody!.ListStyle!.PrependChild(new A.Level1ParagraphProperties(defaults));
         else {
-            A.Level1ParagraphProperties level = box.MasterTextStyle!.GetFirstChild<A.Level1ParagraphProperties>()
-                ?? box.MasterTextStyle.AppendChild(new A.Level1ParagraphProperties());
+            P.OtherStyle style = box.SlidePart!.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle!;
+            A.Level1ParagraphProperties level = style.GetFirstChild<A.Level1ParagraphProperties>()
+                ?? style.AppendChild(new A.Level1ParagraphProperties());
             A.DefaultRunProperties master = level.GetFirstChild<A.DefaultRunProperties>() ?? level.AppendChild(new A.DefaultRunProperties());
             master.Spacing = 125;
         }
@@ -335,7 +368,7 @@ public sealed class PowerPointPdfTextFormattingTests {
                 Strike = A.TextStrikeValues.DoubleStrike,
                 Baseline = 30000
             }));
-        P.OtherStyle otherStyle = Assert.IsType<P.OtherStyle>(textBox.MasterTextStyle);
+        P.OtherStyle otherStyle = Assert.IsType<P.OtherStyle>(textBox.SlidePart!.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle);
         A.Level1ParagraphProperties masterLevel = otherStyle.GetFirstChild<A.Level1ParagraphProperties>()
             ?? otherStyle.AppendChild(new A.Level1ParagraphProperties());
         A.DefaultRunProperties masterDefaults = masterLevel.GetFirstChild<A.DefaultRunProperties>()

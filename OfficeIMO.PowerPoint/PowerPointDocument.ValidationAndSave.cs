@@ -150,10 +150,10 @@ namespace OfficeIMO.PowerPoint {
             if (IsLegacyBinaryFormat(format)) {
                 return CreateLegacyPptBytesForSave(options);
             }
-            PresentationDocumentType destinationType = format
+            PowerPointPackageType destinationType = format
                 == PowerPointFileFormat.Pptm
-                    ? PresentationDocumentType.MacroEnabledPresentation
-                    : PresentationDocumentType.Presentation;
+                    ? PowerPointPackageType.MacroEnabledPresentation
+                    : PowerPointPackageType.Presentation;
             return CreatePackageBytesForSave(
                 options,
                 preserveVbaProject: IsMacroEnabledDocumentType(
@@ -223,7 +223,7 @@ namespace OfficeIMO.PowerPoint {
         private byte[] CreatePackageBytesForSave(
             PowerPointSaveOptions? options,
             bool preserveVbaProject = false,
-            PresentationDocumentType? destinationType = null) {
+            PowerPointPackageType? destinationType = null) {
             EnsureWritableForSave();
             ApplySignatureMutationPolicy(options);
             bool keepsSubtype = destinationType is { } type
@@ -232,7 +232,7 @@ namespace OfficeIMO.PowerPoint {
             // With no requested type a projection can infer a macro subtype from a VBA project.
             bool keepsVbaProject = preserveVbaProject && destinationType.HasValue;
             string? destinationContentType = destinationType.HasValue || !preserveVbaProject
-                ? PresentationContentTypeForSave(destinationType ?? PresentationDocumentType.Presentation) : null;
+                ? PresentationContentTypeForSave(destinationType ?? PowerPointPackageType.Presentation) : null;
             if (TryCreateOwnedPackageBytes(keepsSubtype, destinationContentType, keepsVbaProject, out byte[] unchangedPackageBytes)) {
                 return unchangedPackageBytes;
             }
@@ -246,11 +246,11 @@ namespace OfficeIMO.PowerPoint {
             SdkDocument!.Save();
 
 #if NET8_0_OR_GREATER
-            PresentationDocumentType currentType = SdkDocument.DocumentType;
+            PowerPointPackageType currentType = FromSdkDocumentType(SdkDocument.DocumentType);
             bool canSnapshotCurrentPackage = currentType
-                == PresentationDocumentType.Presentation
+                == PowerPointPackageType.Presentation
                 && (destinationType == null
-                    || destinationType == PresentationDocumentType.Presentation)
+                    || destinationType == PowerPointPackageType.Presentation)
                 && SdkPresentationPart.VbaProjectPart == null;
             if (canSnapshotCurrentPackage
                 && OfficePackageLoadSource.TryGetPackageBytes(_packageStream, out byte[] currentPackageBytes)) {
@@ -261,13 +261,13 @@ namespace OfficeIMO.PowerPoint {
             using var packageStream = new MemoryStream();
             using (PresentationDocument clone = SdkDocument.Clone(
                        packageStream)) {
-                PresentationDocumentType resolvedDestinationType =
+                PowerPointPackageType resolvedDestinationType =
                     destinationType
                     ?? (preserveVbaProject
                         && clone.PresentationPart?.VbaProjectPart != null
-                            ? PresentationDocumentType
+                            ? PowerPointPackageType
                                 .MacroEnabledPresentation
-                            : PresentationDocumentType.Presentation);
+                            : PowerPointPackageType.Presentation);
                 if (!preserveVbaProject) {
                     PresentationPart? presentationPart = clone
                         .PresentationPart;
@@ -276,8 +276,8 @@ namespace OfficeIMO.PowerPoint {
                             presentationPart.VbaProjectPart);
                     }
                 }
-                if (clone.DocumentType != resolvedDestinationType) {
-                    clone.ChangeDocumentType(resolvedDestinationType);
+                if (FromSdkDocumentType(clone.DocumentType) != resolvedDestinationType) {
+                    clone.ChangeDocumentType(ToSdkDocumentType(resolvedDestinationType));
                 }
                 // A clone can omit pending properties when the source had no core properties part.
                 if (clone.CoreFilePropertiesPart == null) {
@@ -298,7 +298,7 @@ namespace OfficeIMO.PowerPoint {
                 }
                 return CreateLegacyPptBytesForSave(options);
             }
-            PresentationDocumentType destinationType =
+            PowerPointPackageType destinationType =
                 GetPresentationDocumentType(filePath);
             return CreatePackageBytesForSave(
                 options,
@@ -307,46 +307,66 @@ namespace OfficeIMO.PowerPoint {
                 destinationType: destinationType);
         }
 
-        private static PresentationDocumentType
+        private static PowerPointPackageType FromSdkDocumentType(PresentationDocumentType type) => type switch {
+            PresentationDocumentType.Template => PowerPointPackageType.Template,
+            PresentationDocumentType.Slideshow => PowerPointPackageType.Slideshow,
+            PresentationDocumentType.MacroEnabledPresentation => PowerPointPackageType.MacroEnabledPresentation,
+            PresentationDocumentType.MacroEnabledTemplate => PowerPointPackageType.MacroEnabledTemplate,
+            PresentationDocumentType.MacroEnabledSlideshow => PowerPointPackageType.MacroEnabledSlideshow,
+            PresentationDocumentType.AddIn => PowerPointPackageType.AddIn,
+            _ => PowerPointPackageType.Presentation
+        };
+
+        private static PresentationDocumentType ToSdkDocumentType(PowerPointPackageType type) => type switch {
+            PowerPointPackageType.Template => PresentationDocumentType.Template,
+            PowerPointPackageType.Slideshow => PresentationDocumentType.Slideshow,
+            PowerPointPackageType.MacroEnabledPresentation => PresentationDocumentType.MacroEnabledPresentation,
+            PowerPointPackageType.MacroEnabledTemplate => PresentationDocumentType.MacroEnabledTemplate,
+            PowerPointPackageType.MacroEnabledSlideshow => PresentationDocumentType.MacroEnabledSlideshow,
+            PowerPointPackageType.AddIn => PresentationDocumentType.AddIn,
+            _ => PresentationDocumentType.Presentation
+        };
+
+        private static PowerPointPackageType
             GetPresentationDocumentType(string filePath) {
             string extension = Path.GetExtension(filePath);
             if (string.Equals(extension, ".potx",
                     StringComparison.OrdinalIgnoreCase)) {
-                return PresentationDocumentType.Template;
+                return PowerPointPackageType.Template;
             }
             if (string.Equals(extension, ".ppsx",
                     StringComparison.OrdinalIgnoreCase)) {
-                return PresentationDocumentType.Slideshow;
+                return PowerPointPackageType.Slideshow;
             }
             if (string.Equals(extension, ".pptm",
                     StringComparison.OrdinalIgnoreCase)) {
-                return PresentationDocumentType
+                return PowerPointPackageType
                     .MacroEnabledPresentation;
             }
             if (string.Equals(extension, ".potm",
                     StringComparison.OrdinalIgnoreCase)) {
-                return PresentationDocumentType.MacroEnabledTemplate;
+                return PowerPointPackageType.MacroEnabledTemplate;
             }
             if (string.Equals(extension, ".ppsm",
                     StringComparison.OrdinalIgnoreCase)) {
-                return PresentationDocumentType.MacroEnabledSlideshow;
+                return PowerPointPackageType.MacroEnabledSlideshow;
             }
             if (string.Equals(extension, ".ppam",
                     StringComparison.OrdinalIgnoreCase)) {
-                return PresentationDocumentType.AddIn;
+                return PowerPointPackageType.AddIn;
             }
-            return PresentationDocumentType.Presentation;
+            return PowerPointPackageType.Presentation;
         }
 
-        private static string PresentationContentTypeForSave(PresentationDocumentType type) {
-            if (type == PresentationDocumentType.Presentation) return PresentationMainContentType;
+        private static string PresentationContentTypeForSave(PowerPointPackageType type) {
+            if (type == PowerPointPackageType.Presentation) return PresentationMainContentType;
             string extension = type switch {
-                PresentationDocumentType.Template => ".potx",
-                PresentationDocumentType.Slideshow => ".ppsx",
-                PresentationDocumentType.MacroEnabledPresentation => ".pptm",
-                PresentationDocumentType.MacroEnabledTemplate => ".potm",
-                PresentationDocumentType.MacroEnabledSlideshow => ".ppsm",
-                PresentationDocumentType.AddIn => ".ppam",
+                PowerPointPackageType.Template => ".potx",
+                PowerPointPackageType.Slideshow => ".ppsx",
+                PowerPointPackageType.MacroEnabledPresentation => ".pptm",
+                PowerPointPackageType.MacroEnabledTemplate => ".potm",
+                PowerPointPackageType.MacroEnabledSlideshow => ".ppsm",
+                PowerPointPackageType.AddIn => ".ppam",
                 _ => ".pptx"
             };
             foreach ((string contentType, string candidate) in PresentationSubtypes.ContentTypes) {
@@ -356,14 +376,14 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static bool IsMacroEnabledDocumentType(
-            PresentationDocumentType documentType) =>
-            documentType == PresentationDocumentType
+            PowerPointPackageType documentType) =>
+            documentType == PowerPointPackageType
                 .MacroEnabledPresentation
-            || documentType == PresentationDocumentType
+            || documentType == PowerPointPackageType
                 .MacroEnabledTemplate
-            || documentType == PresentationDocumentType
+            || documentType == PowerPointPackageType
                 .MacroEnabledSlideshow
-            || documentType == PresentationDocumentType.AddIn;
+            || documentType == PowerPointPackageType.AddIn;
 
         private byte[] CreateLegacyPptBytesForSave(
             PowerPointSaveOptions? options) {

@@ -7,6 +7,11 @@ using C = DocumentFormat.OpenXml.Drawing.Charts;
 namespace OfficeIMO.Tests;
 
 public sealed class PowerPointLayoutChartRecoveryTests {
+    internal static C.ChartSpace ReadChartSpace(PowerPointChart chart) =>
+        new(System.Text.Encoding.UTF8.GetString(chart.ChartSpaceNode.OuterXml()));
+
+    private static C.Chart ReadChart(PowerPointChart chart) => ReadChartSpace(chart).GetFirstChild<C.Chart>()!;
+
     private static OfficeChartData Combo() => new(new[] { "Q1", "Q2" }, new[] {
         new OfficeSeries("Adoption", new[] { 28d, 43d }, null, null, null,
             showMarkers: false, renderKind: OfficeChartType.ColumnClustered),
@@ -22,8 +27,8 @@ public sealed class PowerPointLayoutChartRecoveryTests {
         chart.SetSeriesLineColor(1, OfficeColor.Parse("654321"), OfficeLength.Points(2));
         chart.SetSeriesMarker(1, OfficeChartMarkerShape.Diamond, OfficeLength.Points(9));
         Assert.Throws<InvalidOperationException>(() => chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle));
-        C.BarChartSeries bar = chart.GetChart().Descendants<C.BarChartSeries>().Single();
-        C.LineChartSeries line = chart.GetChart().Descendants<C.LineChartSeries>().Single();
+        C.BarChartSeries bar = ReadChart(chart).Descendants<C.BarChartSeries>().Single();
+        C.LineChartSeries line = ReadChart(chart).Descendants<C.LineChartSeries>().Single();
         Assert.Equal("123456", bar.ChartShapeProperties!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
         Assert.Equal("654321", line.ChartShapeProperties!.GetFirstChild<A.Outline>()!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
         Assert.Equal(C.MarkerStyleValues.Diamond, line.Marker!.Symbol!.Val!.Value);
@@ -37,8 +42,8 @@ public sealed class PowerPointLayoutChartRecoveryTests {
         content.Blocks.Add(new PowerPointLayoutChart(OfficeChartType.ColumnClustered, Combo()));
         PowerPointSlide slide = Assert.Single(PowerPointLayoutEngine.AddSlides(document, content));
         var chart = Assert.Single(slide.Charts);
-        var bar = chart.GetChart().Descendants<C.BarChartSeries>().Single();
-        var line = chart.GetChart().Descendants<C.LineChartSeries>().Single();
+        var bar = ReadChart(chart).Descendants<C.BarChartSeries>().Single();
+        var line = ReadChart(chart).Descendants<C.LineChartSeries>().Single();
         Assert.Equal(OfficeTheme.Default.Palette.Accent1.ToRgbHex(), bar.ChartShapeProperties!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
         Assert.Equal(OfficeTheme.Default.Palette.Accent2.ToRgbHex(), line.ChartShapeProperties!.GetFirstChild<A.Outline>()!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
         using var saved = new MemoryStream();
@@ -61,7 +66,7 @@ public sealed class PowerPointLayoutChartRecoveryTests {
             ? new[] { new OfficeSeries("Columns", new[] { 3d, 6d }), points } : new[] { points });
         content.Blocks.Add(new PowerPointLayoutChart(combo ? OfficeChartType.ColumnClustered : OfficeChartType.Line, data));
         var slide = Assert.Single(PowerPointLayoutEngine.AddSlides(document, content));
-        var line = Assert.Single(slide.Charts).GetChart().Descendants<C.LineChartSeries>().Single();
+        var line = ReadChart(Assert.Single(slide.Charts)).Descendants<C.LineChartSeries>().Single();
         Assert.NotNull(line.ChartShapeProperties!.GetFirstChild<A.Outline>()!.GetFirstChild<A.NoFill>());
         Assert.Empty(document.ValidateDocument());
     }
@@ -77,7 +82,7 @@ public sealed class PowerPointLayoutChartRecoveryTests {
         });
         content.Blocks.Add(new PowerPointLayoutChart(OfficeChartType.Line, data));
         var slide = Assert.Single(PowerPointLayoutEngine.AddSlides(document, content, theme));
-        var line = Assert.Single(slide.Charts).GetChart().Descendants<C.LineChartSeries>().Single();
+        var line = ReadChart(Assert.Single(slide.Charts)).Descendants<C.LineChartSeries>().Single();
         var outline = line.ChartShapeProperties!.GetFirstChild<A.Outline>()!;
         Assert.Equal(25400, outline.Width!.Value);
         Assert.Equal(theme.Accent1, outline.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
@@ -94,7 +99,7 @@ public sealed class PowerPointLayoutChartRecoveryTests {
             line ? new OfficeChartPointStyle(showOutline: false) : new OfficeChartPointStyle(noFill: true));
         content.Blocks.Add(new PowerPointLayoutChart(line ? OfficeChartType.Line : OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A", "B" }, new[] { series })));
-        var chart = Assert.Single(Assert.Single(PowerPointLayoutEngine.AddSlides(document, content)).Charts).GetChart();
+        var chart = ReadChart(Assert.Single(Assert.Single(PowerPointLayoutEngine.AddSlides(document, content)).Charts));
         var properties = line ? chart.Descendants<C.LineChartSeries>().Single().ChartShapeProperties!
             : chart.Descendants<C.BarChartSeries>().Single().ChartShapeProperties!;
         Assert.NotNull(line ? properties.GetFirstChild<A.Outline>()!.GetFirstChild<A.NoFill>() : properties.GetFirstChild<A.NoFill>());

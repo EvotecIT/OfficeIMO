@@ -361,15 +361,14 @@ namespace OfficeIMO.Tests {
             slide.Blocks.Add(new PowerPointLayoutChart(OfficeChartType.Doughnut, data));
             PowerPointSlide added = PowerPointLayoutEngine.AddSlides(presentation, slide).Single();
             PowerPointChart chart = added.Charts.Single();
-            DocumentFormat.OpenXml.Drawing.Charts.ChartSpace space = chart.GetChart().Parent as DocumentFormat.OpenXml.Drawing.Charts.ChartSpace
-                ?? throw new InvalidOperationException("Chart space missing.");
+            DocumentFormat.OpenXml.Drawing.Charts.ChartSpace space = PowerPointLayoutChartRecoveryTests.ReadChartSpace(chart);
             Assert.NotNull(space.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.ShapeProperties>()?.GetFirstChild<A.NoFill>());
 
             // Every slice carries its share. One label colour serves all slices (per-slice label formatting does
             // not survive every renderer), so it must reach large-text contrast (3:1 at 14 pt bold) on each slice.
-            var dataLabels = chart.GetChart().Descendants<DocumentFormat.OpenXml.Drawing.Charts.DataLabels>().ToList();
+            var dataLabels = space.Descendants<DocumentFormat.OpenXml.Drawing.Charts.DataLabels>().ToList();
             Assert.Contains(dataLabels, l => l.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.ShowPercent>()?.Val?.Value == true);
-            Assert.Empty(chart.GetChart().Descendants<DocumentFormat.OpenXml.Drawing.Charts.DataLabel>());
+            Assert.Empty(space.Descendants<DocumentFormat.OpenXml.Drawing.Charts.DataLabel>());
             var run = dataLabels.SelectMany(l => l.Descendants<A.DefaultRunProperties>()).First();
             Assert.Equal(1400, run.FontSize!.Value);
             string color = run.Descendants<A.RgbColorModelHex>().Last().Val!.Value!;

@@ -19,7 +19,7 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
         PowerPointTextBox box = first.AddTextBox("Inherited shape",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
         box.PlaceholderType = null;
         OpenXmlPart owner = Owner(first, master);
-        owner.AddHyperlinkRelationship(PowerPointHyperlinkResolver.CreatePartRelativeUri(owner, second.SlidePart), false, "inherited-link");
+        owner.AddHyperlinkRelationship(PowerPointHyperlinkResolver.CreatePartRelativeUri(owner.Uri.OriginalString, second.SlidePart.Uri.OriginalString), false, "inherited-link");
         first.SlidePart.AddHyperlinkRelationship(new Uri("https://example.com/wrong-owner"), true, "inherited-link");
         ((P.Shape)box.Element).NonVisualShapeProperties!.NonVisualDrawingProperties!.Append(
             new A.HyperlinkOnClick { Id = "inherited-link", Action = "ppaction://hlinksldjump" });
@@ -51,7 +51,7 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
         PowerPointTextRun run = table.GetCell(0, 0).AddText("Inherited link");
         OpenXmlPart owner = Owner(first, master);
         if (kind == "external") owner.AddHyperlinkRelationship(new Uri("https://example.com/correct-owner"), true, "inherited-link");
-        else if (kind == "slide") owner.AddHyperlinkRelationship(PowerPointHyperlinkResolver.CreatePartRelativeUri(owner, second.SlidePart), false, "inherited-link");
+        else if (kind == "slide") owner.AddHyperlinkRelationship(PowerPointHyperlinkResolver.CreatePartRelativeUri(owner.Uri.OriginalString, second.SlidePart.Uri.OriginalString), false, "inherited-link");
         first.SlidePart.AddHyperlinkRelationship(new Uri("https://example.com/wrong-owner"), true, "inherited-link");
         (run.Run.RunProperties ??= new A.RunProperties()).Append(new A.HyperlinkOnClick {
             Id = kind == "next" ? string.Empty : "inherited-link",

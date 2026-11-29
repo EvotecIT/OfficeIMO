@@ -171,41 +171,15 @@ namespace OfficeIMO.PowerPoint {
             OfficeTheme? theme = applyTheme ? options.Theme ?? OfficeTheme.Default : null;
             bool themeApplied = ReferenceEquals(theme, OfficeTheme.Default);
             byte[] packageBytes = themeApplied ? DefaultThemedPackage.Value : DefaultPackage.Value;
-            // A presentation with the default scaffold and theme starts without the SDK, as a loaded one does.
-            if ((themeApplied || theme == null) && TryCreateWithoutSdk(packageBytes, filePath, sourceStream, options, themeApplied ? theme : null) is { } created) {
-                return created;
-            }
-            var packageStream = new MemoryStream(packageBytes.Length + StreamBufferSize);
-            PresentationDocument? document = null;
+            PowerPointDocument presentation = TryCreateWithoutSdk(packageBytes, filePath, sourceStream, options,
+                themeApplied ? theme : null) ?? throw new InvalidDataException("The stock presentation package is incomplete.");
+            if (theme == null || themeApplied) return presentation;
             try {
-                packageStream.Write(packageBytes, 0, packageBytes.Length);
-                packageStream.Position = 0;
-                document = PresentationDocument.Open(
-                    packageStream, true, new OpenSettings { AutoSave = false });
-                var presentation = new PowerPointDocument(document, filePath ?? string.Empty, isNewDocument: false) {
-                    _packageStream = packageStream,
-                    _sourceStream = sourceStream,
-                    _persistenceMode = options.PersistenceMode
-                };
-                // Package structure is reusable; creation dates and authoring state belong to this instance.
-                DateTime timestamp = DateTime.UtcNow;
-                document.PackageProperties.Created = timestamp;
-                document.PackageProperties.Modified = timestamp;
-                if (themeApplied) {
-                    presentation._baseTheme = theme;
-                    presentation._layoutTheme = PowerPointLayoutTheme.From(theme);
-                } else if (theme != null) {
-                    presentation.ApplyLayoutTheme(theme);
-                }
-                presentation.PresentationRoot.Save();
-                document.Save();
+                presentation.ApplyLayoutTheme(theme);
                 return presentation;
             } catch {
-                try {
-                    document?.Dispose();
-                } finally {
-                    packageStream.Dispose();
-                }
+                presentation._discardChangesOnDispose = true;
+                presentation.Dispose();
                 throw;
             }
         }
@@ -572,21 +546,26 @@ namespace OfficeIMO.PowerPoint {
             PresentationDocument document = options.AccessMode == DocumentAccessMode.ReadWrite
                 ? PresentationDocument.Open(packageStream, true, CreateOpenSettings(options.OpenSettings))
                 : OfficeIMO.OpenXml.Internal.OfficeOpenXmlReadOnlyPackage.OpenPresentation(packageStream, CreateOpenSettings(options.OpenSettings));
-            bool hasSignature = PowerPointPackageFingerprint
-                .HasSignatureAndEnsurePackageXmlWithinLimit(document);
-            var presentation = new PowerPointDocument(document, filePath ?? string.Empty, isNewDocument: false) {
-                _packageStream = packageStream,
-                _sourceStream = associatedStream,
-                _persistenceMode = options.PersistenceMode,
-                _maximumSlideXmlCharacters = options.OpenSettings?.MaxCharactersInPart > 0
-                    ? Math.Min(PowerPointXmlReader.MaximumPackageXmlCharacters, options.OpenSettings.MaxCharactersInPart)
-                    : PowerPointXmlReader.MaximumPackageXmlCharacters
-            };
-            if (hasSignature) {
-                presentation._signedPackageOpenFingerprint = CreatePackageFingerprint(document);
+            try {
+                bool hasSignature = PowerPointPackageFingerprint
+                    .HasSignatureAndEnsurePackageXmlWithinLimit(document);
+                var presentation = new PowerPointDocument(document, filePath ?? string.Empty) {
+                    _packageStream = packageStream,
+                    _sourceStream = associatedStream,
+                    _persistenceMode = options.PersistenceMode,
+                    _maximumSlideXmlCharacters = options.OpenSettings?.MaxCharactersInPart > 0
+                        ? Math.Min(PowerPointXmlReader.MaximumPackageXmlCharacters, options.OpenSettings.MaxCharactersInPart)
+                        : PowerPointXmlReader.MaximumPackageXmlCharacters
+                };
+                if (hasSignature) {
+                    presentation._signedPackageOpenFingerprint = CreatePackageFingerprint(document);
+                }
+                presentation.RecordSdkAtLoad();
+                return presentation;
+            } catch {
+                document.Dispose();
+                throw;
             }
-            presentation.RecordSdkAtLoad();
-            return presentation;
         }
 
         private static PowerPointDocument? TryOpenDeferredPackage(Stream packageStream, string? filePath,

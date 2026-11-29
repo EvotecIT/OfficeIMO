@@ -323,9 +323,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             WriteUInt16(payload, checked((ushort)levelCount));
             for (int level = 0; level < levelCount; level++) {
                 levels.TryGetValue(level, out OfficeXmlNode properties);
-                if (!TryWriteMasterParagraphException(payload, source, properties, fonts,
-                        out reason)
-                    || !TryWriteMasterCharacterException(payload, source,
+                if (!TryWriteParagraphException(payload, properties, fonts,
+                        out reason, allowAutoNumbering: true)
+                    || !TryWriteCharacterException(payload,
                         properties.Child(Dml, "defRPr"),
                         fonts, out reason)) {
                     return false;
@@ -358,7 +358,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             for (int level = 0; level < levelCount; level++) {
                 levels.TryGetValue(level, out OfficeXmlNode properties);
                 OfficeXmlNode numbering = properties.Child(Dml, "buAutoNum");
-                if (!TryWriteMasterAutomaticNumberingException9(payload, source,
+                if (!TryWriteAutomaticNumberingException9(payload,
                         numbering, numbering.Int("startAt") ?? 1,
                         properties.Child(Dml, "buBlip"),
                         pictureBullets,

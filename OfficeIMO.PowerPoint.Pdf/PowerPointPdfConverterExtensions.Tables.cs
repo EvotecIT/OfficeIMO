@@ -1,6 +1,4 @@
-using DocumentFormat.OpenXml;
 using OfficeIMO.Drawing;
-using A = DocumentFormat.OpenXml.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using PptCore = OfficeIMO.PowerPoint;
 
@@ -29,8 +27,8 @@ public static partial class PowerPointPdfConverterExtensions {
             int rowIndex = anchor.Row;
             double fallbackFontSize = rowIndex < style.HeaderRowCount ? style.HeaderFontSize?.ToPoints() ?? bodyFontSize
                 : rowIndex >= table.RowCount - style.FooterRowCount ? style.FooterFontSize?.ToPoints() ?? bodyFontSize : bodyFontSize;
-            IReadOnlyList<A.TextCharacterPropertiesType> tableDefaults = options.PdfOptions?.HasExplicitDefaultTableStyle == true
-                ? Array.Empty<A.TextCharacterPropertiesType>()
+            IReadOnlyList<OfficeXmlNode> tableDefaults = options.PdfOptions?.HasExplicitDefaultTableStyle == true
+                ? Array.Empty<OfficeXmlNode>()
                 : CreateTableTextDefaults(table, rowIndex, anchor.Column);
             rowCells[rowIndex].Add(CreatePdfTableCell(anchor.Cell, fallbackFontFamily, fallbackFontSize,
                 style.LineHeight ?? 1.2D, slideNumber, options, tableDefaults));
@@ -97,7 +95,7 @@ public static partial class PowerPointPdfConverterExtensions {
         double fallbackLineHeight,
         int slideNumber,
         PowerPointPdfExportOptions options,
-        IReadOnlyList<A.TextCharacterPropertiesType> tableDefaults) {
+        IReadOnlyList<OfficeXmlNode> tableDefaults) {
         (int rowSpan, int columnSpan) = cell.Merge;
         IReadOnlyList<PdfCore.PdfTableCellParagraph> paragraphs = CreatePdfTableCellParagraphs(cell,
             fallbackFontFamily, fallbackFontSize, fallbackLineHeight, slideNumber, options, tableDefaults);
@@ -114,34 +112,33 @@ public static partial class PowerPointPdfConverterExtensions {
 
     private static void AppendPdfTableCellParagraphRuns(
         List<PdfCore.PdfTextRun> runs,
-        A.Paragraph paragraph,
+        OfficeXmlNode paragraph,
         PptCore.PowerPointTableCell cell,
         string? fallbackFontFamily,
         double fallbackFontSize,
         int slideNumber,
         PowerPointPdfExportOptions options,
-        IReadOnlyList<A.TextCharacterPropertiesType> tableDefaults) {
-        foreach (OpenXmlElement child in paragraph.ChildElements) {
-            switch (child) {
-                case A.Run run:
-                    foreach (A.Text text in run.Elements<A.Text>()) {
-                        runs.Add(CreatePdfTableCellTextRun(
-                            cell, paragraph, run.RunProperties, text.Text ?? string.Empty, fallbackFontFamily, slideNumber, options, tableDefaults, fallbackFontSize));
+        IReadOnlyList<OfficeXmlNode> tableDefaults) {
+        foreach (OfficeXmlNode child in paragraph.Children()) {
+            if (child.NamespaceId != DrawingNamespace) continue;
+            OfficeXmlNode properties = child.Child(DrawingNamespace, "rPr");
+            switch (child.LocalName) {
+                case "r":
+                    foreach (OfficeXmlNode text in child.Children(DrawingNamespace, "t")) {
+                        runs.Add(CreatePdfTableCellTextRun(cell, paragraph, properties, text.InnerText,
+                            fallbackFontFamily, slideNumber, options, tableDefaults, fallbackFontSize));
                     }
-
                     break;
-                case A.Break lineBreak:
-                    // The break takes part in the line's size, so it has to carry the authored one.
-                    runs.Add(CreatePdfTableCellTextRun(
-                        cell, paragraph, lineBreak.RunProperties, "\n", fallbackFontFamily, slideNumber, options, tableDefaults, fallbackFontSize));
+                case "br":
+                    runs.Add(CreatePdfTableCellTextRun(cell, paragraph, properties, "\n",
+                        fallbackFontFamily, slideNumber, options, tableDefaults, fallbackFontSize));
                     break;
-                case A.Field field:
-                    string fieldText = field.Text?.Text ?? field.InnerText ?? string.Empty;
-                    if (!string.IsNullOrEmpty(fieldText)) {
-                        runs.Add(CreatePdfTableCellTextRun(
-                            cell, paragraph, field.RunProperties, fieldText, fallbackFontFamily, slideNumber, options, tableDefaults, fallbackFontSize));
+                case "fld":
+                    string textValue = child.ChildText(DrawingNamespace, "t") ?? child.InnerText;
+                    if (textValue.Length != 0) {
+                        runs.Add(CreatePdfTableCellTextRun(cell, paragraph, properties, textValue,
+                            fallbackFontFamily, slideNumber, options, tableDefaults, fallbackFontSize));
                     }
-
                     break;
             }
         }
@@ -153,7 +150,7 @@ public static partial class PowerPointPdfConverterExtensions {
             text,
             bold: cell.Bold,
             italic: cell.Italic,
-            color: ReadRunColor(cell, cell.Runs.Select(run => run.RunProperties).OfType<A.TextCharacterPropertiesType>()),
+            color: ReadRunColor(cell, cell.Runs.Select(run => run.PropertiesElement)),
             fontSize: ((double?)(cell.FontSize?.ToPoints()) is double physicalLength9 ? global::OfficeIMO.OfficeLength.Points(physicalLength9) : (global::OfficeIMO.OfficeLength?)null),
             standardFont: MapFont(fontFamily),
             fontFamily: fontFamily);
@@ -269,7 +266,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 return;
             }
 
-            if (cell.Cell.TableCellProperties?.GetFirstChild<A.SolidFill>() != null) {
+            if (cell.Element.Child(DrawingNamespace, "tcPr").Child(DrawingNamespace, "solidFill").Exists) {
                 OfficeColor fill = PptCore.PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, row, column);
                 if (fill.A > 0) fills[(row, column)] = fill;
             }
@@ -297,7 +294,7 @@ public static partial class PowerPointPdfConverterExtensions {
     private static Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>? CreateTableCellAlignments(PptCore.PowerPointTable table) {
         var alignments = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>();
         ForEachTableAnchorCell(table, (row, column, cell) => {
-            global::OfficeIMO.OfficeAlignment? align = MapColumnAlign(cell.HorizontalAlignment.ToOpenXml());
+            global::OfficeIMO.OfficeAlignment? align = MapColumnAlign(cell.HorizontalAlignment);
             if (align.HasValue) {
                 alignments[(row, column)] = align.Value;
             }
@@ -309,7 +306,7 @@ public static partial class PowerPointPdfConverterExtensions {
     private static Dictionary<(int Row, int Column), PdfCore.PdfCellVerticalAlign>? CreateTableCellVerticalAlignments(PptCore.PowerPointTable table) {
         var alignments = new Dictionary<(int Row, int Column), PdfCore.PdfCellVerticalAlign>();
         ForEachTableAnchorCell(table, (row, column, cell) => {
-            PdfCore.PdfCellVerticalAlign? align = MapVerticalAlign(cell.VerticalAlignment.ToOpenXml());
+            PdfCore.PdfCellVerticalAlign? align = MapVerticalAlign(cell.VerticalAlignment);
             if (align.HasValue) {
                 alignments[(row, column)] = align.Value;
             }
@@ -327,7 +324,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 return;
             }
 
-            OfficeColor? directBorder = cell.Cell.TableCellProperties?.LeftBorderLineProperties?.GetFirstChild<A.SolidFill>() != null
+            OfficeColor? directBorder = cell.Element.Child(DrawingNamespace, "tcPr").Child(DrawingNamespace, "lnL").Child(DrawingNamespace, "solidFill").Exists
                 ? PptCore.PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, row, column).Left?.Color
                 : null;
             if (directBorder.HasValue && directBorder.Value.A > 0) {

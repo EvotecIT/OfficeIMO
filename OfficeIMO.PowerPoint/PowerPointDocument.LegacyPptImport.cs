@@ -1,3 +1,4 @@
+using OfficeIMO.PowerPoint.LegacyPpt.Write;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -270,9 +271,9 @@ namespace OfficeIMO.PowerPoint {
                 return id;
             }
 
-            /// <summary>Writes the parts added after the SDK opened the scratch presentation into its saved bytes.</summary>
-            internal byte[] ApplyPending(byte[] packageBytes) {
-                if (!HasPending) return packageBytes;
+            /// <summary>Finishes the binary projection by writing its deferred parts and document properties.</summary>
+            internal byte[] ApplyPending(byte[] packageBytes, LegacyPptPackage? properties) {
+                if (!HasPending && properties == null) return packageBytes;
                 using var input = new MemoryStream(packageBytes, writable: false);
                 using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
                 var names = new string[_pendingParts.Count];
@@ -290,6 +291,7 @@ namespace OfficeIMO.PowerPoint {
                     package.AddRelationship(relationship.Owner, relationship.Type,
                         OfficeOpcPartNames.GetRelativeTarget(relationship.Owner, target), id: relationship.Id);
                 }
+                if (properties != null) LegacyPptPropertySetCodec.Apply(package, properties);
                 using var output = new MemoryStream();
                 package.Save(output);
                 return output.ToArray();

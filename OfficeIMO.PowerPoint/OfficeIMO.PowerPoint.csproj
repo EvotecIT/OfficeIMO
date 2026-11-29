@@ -125,6 +125,8 @@
     <EmbeddedResource Include="Resources\chart-colors-10.xml" />
     <EmbeddedResource Include="Resources\theme1.xml" />
     <EmbeddedResource Include="Resources\tableStyles.xml" />
+    <EmbeddedResource Include="Resources\powerpoint-default.pptx" />
+    <EmbeddedResource Include="Resources\powerpoint-import.pptx" />
     <!-- Blank PowerPoint 97-2003 stream scaffold; live document/slide/persist records are rebuilt by LegacyPptWriter. -->
     <EmbeddedResource Include="Resources\legacy-ppt-base-document.bin" />
     <!-- Chart styles are embedded; chart data is generated without templates. -->

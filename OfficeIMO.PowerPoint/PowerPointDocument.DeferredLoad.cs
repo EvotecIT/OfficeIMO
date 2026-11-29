@@ -92,7 +92,7 @@ namespace OfficeIMO.PowerPoint {
             && settings.MarkupCompatibilityTargetVersion == new OfficeOpenXmlLoadSettings().MarkupCompatibilityTargetVersion;
 
         /// <summary>
-        /// Checks for an unsigned Transitional package and resolves every slide entry to a slide part.
+        /// Checks for an unsigned presentation and resolves every slide entry to a slide part.
         /// Other packages use the existing SDK load.
         /// </summary>
         private static bool CanDeferSdk(Stream packageStream, PowerPointLoadOptions options, out int slideCount,
@@ -106,7 +106,8 @@ namespace OfficeIMO.PowerPoint {
             try {
                 packageStream.Position = 0;
                 package = OfficeOpcPackage.Open(packageStream, leaveOpen: true);
-                sourceExtension = GetUnsignedPresentationExtension(package, options.OpenSettings?.MaxCharactersInPart ?? 0, out slideCount);
+                sourceExtension = GetUnsignedPresentationExtension(package, options.OpenSettings?.MaxCharactersInPart ?? 0,
+                    allowStrictPresentation: options.AccessMode == DocumentAccessMode.ReadOnly, out slideCount);
                 if (sourceExtension == null) {
                     package.Dispose();
                     return false;
@@ -123,7 +124,8 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static string? GetUnsignedPresentationExtension(OfficeOpcPackage package, long maximumCharactersInPart, out int slideCount) {
+        private static string? GetUnsignedPresentationExtension(OfficeOpcPackage package, long maximumCharactersInPart,
+            bool allowStrictPresentation, out int slideCount) {
             slideCount = 0;
             // A signature part, even one nothing refers to, is reported by the signature check; such a package opens
             // the SDK at load, so a deferred package has none.
@@ -157,7 +159,7 @@ namespace OfficeIMO.PowerPoint {
                 if (length > MaximumApplicationPropertiesBytes || maximumCharactersInPart > 0 && length > maximumCharactersInPart) return null;
                 if (HasDigitalSignatureFlag(package, application, validateApplicationRoot)) return null;
             }
-            return SlideListResolves(package, main, out slideCount) ? extension : null;
+            return SlideListResolves(package, main, allowStrictPresentation, out slideCount) ? extension : null;
         }
 
         // These subtypes previously validated their typed root parts during the SDK load.
@@ -210,7 +212,7 @@ namespace OfficeIMO.PowerPoint {
 
         // The SDK reads the slide list at load and fails on an entry it cannot resolve or whose part is not a slide; such
         // a package keeps doing so.
-        private static bool SlideListResolves(OfficeOpcPackage package, string main, out int slideCount) {
+        private static bool SlideListResolves(OfficeOpcPackage package, string main, bool allowStrictPresentation, out int slideCount) {
             slideCount = 0;
             OfficeXmlPullReader reader = package.OpenXml(main, out OfficePooledBytes content, processMarkupCompatibility: false);
             using (content) {
@@ -224,9 +226,8 @@ namespace OfficeIMO.PowerPoint {
                         slideListSeen |= inSlideList;
                     }
                     if (reader.Depth == 1) {
-                        // Strict markup goes through the SDK, which maps it.
-                        if (!reader.IsElement(OfficeXmlNamespaces.PresentationML, "presentation")
-                            || reader.ElementUriId != OfficeXmlNamespaces.TransitionalUriId(OfficeXmlNamespaces.PresentationML)) {
+                        if (!reader.IsElement(OfficeXmlNamespaces.PresentationML, "presentation") ||
+                            (!allowStrictPresentation && OfficeXmlNamespaces.IsStrictUriId(reader.ElementUriId))) {
                             return false;
                         }
                         root = true;

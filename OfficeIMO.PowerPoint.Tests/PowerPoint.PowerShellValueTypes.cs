@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -7,15 +6,17 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void SlideLayoutTypeIsAClrEnumAndMapsToOpenXml() {
             Assert.True(typeof(PowerPointSlideLayoutType).IsEnum);
-            Assert.Equal(SlideLayoutValues.Text, PowerPointSlideLayoutType.Text.ToOpenXml());
-            Assert.Equal(SlideLayoutValues.MidiaAndText, PowerPointSlideLayoutType.MediaAndText.ToOpenXml());
-            Assert.Equal(PowerPointSlideLayoutType.MediaAndText, SlideLayoutValues.MidiaAndText.ToOfficeIMO());
+            Assert.Equal("tx", PowerPointSlideLayoutType.Text.ToOpenXmlToken());
+            Assert.Equal("mediaAndTx", PowerPointSlideLayoutType.MediaAndText.ToOpenXmlToken());
 
             PowerPointSlideLayoutType[] values = Enum.GetValues(typeof(PowerPointSlideLayoutType))
                 .Cast<PowerPointSlideLayoutType>()
                 .ToArray();
-            Assert.Equal(values.Length, values.Select(value => value.ToOpenXml()).Distinct().Count());
-            Assert.All(values, value => Assert.Equal(value, value.ToOpenXml().ToOfficeIMO()));
+            Assert.Equal(values.Length, values.Select(value => value.ToOpenXmlToken()).Distinct().Count());
+            Assert.All(values, value => {
+                Assert.True(PowerPointSlideLayoutTypeTokens.TryParse(value.ToOpenXmlToken(), out var parsed));
+                Assert.Equal(value, parsed);
+            });
         }
 
         [Fact]

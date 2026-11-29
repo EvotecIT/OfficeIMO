@@ -1,6 +1,5 @@
 using OfficeIMO.Html;
 using OfficeIMO.OpenXml.Internal;
-using A = DocumentFormat.OpenXml.Drawing;
 using PptCore = OfficeIMO.PowerPoint;
 
 namespace OfficeIMO.PowerPoint.Html;
@@ -21,7 +20,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 body.Append("<p");
                 AppendSemanticShapeAttributes(body, textBox, "text");
                 body.Append('>');
-                AppendSemanticParagraphContent(body, paragraphs, textBox.TextBody?.ListStyle, textBox.MasterTextStyle);
+                AppendSemanticParagraphContent(body, paragraphs, textBox.TextListStyleElement, textBox.TextMasterStyleElement);
                 body.Append("</p>");
             } else if (shape is PptCore.PowerPointTable table && options.IncludeTables) {
                 AppendTable(body, table, includeShapeMetadata: true, diagnostics);
@@ -32,17 +31,16 @@ public static partial class PowerPointHtmlConverterExtensions {
     private static void AppendSemanticParagraphContent(
         StringBuilder body,
         IReadOnlyList<PptCore.PowerPointParagraph> paragraphs,
-        A.ListStyle? listStyle,
-        DocumentFormat.OpenXml.OpenXmlCompositeElement? masterTextStyle,
-        IReadOnlyList<A.TableCellTextStyle>? tableTextStyles = null) {
-        OfficeXmlNode[]? styleNodes = tableTextStyles?.Select(OfficeXmlNode.FromSdk).ToArray();
+        OfficeXmlNode listStyle,
+        OfficeXmlNode masterTextStyle,
+        IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) {
         for (int paragraphIndex = 0; paragraphIndex < paragraphs.Count; paragraphIndex++) {
             PptCore.PowerPointParagraph paragraph = paragraphs[paragraphIndex];
             if (paragraphIndex > 0) body.Append("<br data-officeimo-powerpoint-paragraph-break=\"true\">");
             foreach (PptCore.PowerPointParagraphInline node in paragraph.InlineNodes) {
                 if (node.Kind == PptCore.PowerPointParagraphInlineKind.Run && node.Run != null) {
                     foreach (PptCore.PowerPointEffectiveTextSegment segment in PptCore.PowerPointEffectiveRunStyleResolver.ResolveSegments(
-                                 node.Run, paragraph, OfficeXmlNode.FromSdk(listStyle), OfficeXmlNode.FromSdk(masterTextStyle), styleNodes)) {
+                                 node.Run, paragraph, listStyle, masterTextStyle, tableTextStyles)) {
                         AppendSemanticTextRun(body, node.Run, segment.Style, segment.Text);
                     }
                 } else if (node.Kind == PptCore.PowerPointParagraphInlineKind.LineBreak) {
@@ -62,7 +60,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                     PptCore.PowerPointEffectiveRunStyle effective = default;
                     if (node.Run != null) {
                         effective = PptCore.PowerPointEffectiveRunStyleResolver.Resolve(
-                            node.Run, paragraph, OfficeXmlNode.FromSdk(listStyle), OfficeXmlNode.FromSdk(masterTextStyle), styleNodes);
+                            node.Run, paragraph, listStyle, masterTextStyle, tableTextStyles);
                         AppendSemanticTextStyleAttributes(body, node.Run, effective);
                     }
                     body.Append('>');
@@ -76,7 +74,7 @@ public static partial class PowerPointHtmlConverterExtensions {
 
     private static bool RequiresSemanticTableCellContent(
         PptCore.PowerPointTableCell cell,
-        IReadOnlyList<A.TableCellTextStyle> tableTextStyles) {
+        IReadOnlyList<OfficeXmlNode> tableTextStyles) {
         IReadOnlyList<PptCore.PowerPointParagraph> paragraphs = cell.Paragraphs;
         if (paragraphs.Count != 1) return true;
         IReadOnlyList<PptCore.PowerPointParagraphInline> nodes = paragraphs[0].InlineNodes;
@@ -85,12 +83,8 @@ public static partial class PowerPointHtmlConverterExtensions {
         }
 
         PptCore.PowerPointTextRun run = nodes[0].Run!;
-        DocumentFormat.OpenXml.Drawing.TextBody? textBody = cell.Cell.TextBody;
-        DocumentFormat.OpenXml.OpenXmlCompositeElement? masterTextStyle = cell.SlidePart?.SlideLayoutPart?.SlideMasterPart?
-            .SlideMaster?.TextStyles?.OtherStyle;
         PptCore.PowerPointEffectiveRunStyle effective = PptCore.PowerPointEffectiveRunStyleResolver.Resolve(
-            run, paragraphs[0], OfficeXmlNode.FromSdk(textBody?.ListStyle), OfficeXmlNode.FromSdk(masterTextStyle),
-            tableTextStyles.Select(OfficeXmlNode.FromSdk).ToArray());
+            run, paragraphs[0], cell.TextListStyleElement, cell.TextMasterStyleElement, tableTextStyles);
         return effective.Bold == true || effective.Italic == true
             || effective.UnderlineStyle is { } underline && underline != PptCore.PowerPointUnderlineStyle.None
             || effective.StrikeStyle is { } strike && strike != PptCore.PowerPointStrikeStyle.None

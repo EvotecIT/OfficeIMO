@@ -1,154 +1,158 @@
-using OfficeIMO.Drawing;
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using S = DocumentFormat.OpenXml.Spreadsheet;
+using System.Xml;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartWriter {
-        internal static byte[] BuildCategoryWorkbook(OfficeChartData data) {
-            using MemoryStream ms = new();
-            using (SpreadsheetDocument doc = SpreadsheetDocument.Create(ms, SpreadsheetDocumentType.Workbook)) {
-                WorkbookPart wbPart = doc.AddWorkbookPart();
-                wbPart.Workbook = new S.Workbook();
+        private const string WorkbookNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        private const string WorkbookPartName = "/xl/workbook.xml";
+        private const string WorksheetPartName = "/xl/worksheets/sheet1.xml";
+        private const string SharedStringsPartName = "/xl/sharedStrings.xml";
+        private const string WorkbookContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml";
+        private const string SpreadsheetContentTypePrefix = "application/vnd.openxmlformats-officedocument.spreadsheetml.";
+        private static readonly XmlWriterSettings WorkbookXmlSettings = new() { Encoding = new System.Text.UTF8Encoding(false) };
 
-                WorksheetPart wsPart = wbPart.AddNewPart<WorksheetPart>();
-                var sheetData = new S.SheetData();
+        internal static byte[] BuildCategoryWorkbook(OfficeChartData data) => WriteWorkbook(data, columnsPerSeries: 1);
 
-                int seriesCount = data.Series.Count;
-                int categoryCount = data.Categories.Count;
-                int totalColumns = seriesCount + 1;
-                int totalRows = categoryCount + 1;
-                string lastColumn = ColumnLetter(totalColumns);
-                string dimensionRef = $"A1:{lastColumn}{totalRows}";
+        internal static byte[] BuildScatterWorkbook(OfficeChartData data) => WriteWorkbook(data, columnsPerSeries: 2);
 
-                wsPart.Worksheet = new S.Worksheet(
-                    new S.SheetDimension { Reference = dimensionRef },
-                    sheetData);
+        internal static byte[] BuildBubbleChartWorkbook(OfficeChartData data) => WriteWorkbook(data, columnsPerSeries: 3);
 
-                var sharedStringsPart = wbPart.AddNewPart<SharedStringTablePart>();
-                sharedStringsPart.SharedStringTable = new S.SharedStringTable();
-
-                var stringIndex = new Dictionary<string, int>(StringComparer.Ordinal);
-                int GetStringIndex(string value) {
-                    if (!stringIndex.TryGetValue(value, out int idx)) {
-                        idx = stringIndex.Count;
-                        stringIndex[value] = idx;
-                        sharedStringsPart.SharedStringTable.AppendChild(new S.SharedStringItem(new S.Text(value)));
-                    }
-                    return idx;
+        private static byte[] WriteWorkbook(OfficeChartData data, int columnsPerSeries) {
+            bool numeric = columnsPerSeries > 1;
+            int totalColumns = data.Series.Count * columnsPerSeries + (numeric ? 0 : 1);
+            int pointCount = numeric ? data.Series.Max(series => series.Values.Count) : data.Categories.Count;
+            IReadOnlyList<double>? sharedX = numeric && data.Series.Any(series => series.XValues == null)
+                ? ParseScatterCategories(data.Categories) : null;
+            string[] columns = Enumerable.Range(1, totalColumns).Select(ColumnLetter).ToArray();
+            var sharedStrings = new List<string>();
+            var stringIndexes = new Dictionary<string, int>(StringComparer.Ordinal);
+            int IndexOf(string value) {
+                if (!stringIndexes.TryGetValue(value, out int index)) {
+                    index = sharedStrings.Count;
+                    stringIndexes.Add(value, index);
+                    sharedStrings.Add(value);
                 }
-
-                var headerRow = new S.Row { RowIndex = 1U, Spans = new ListValue<StringValue> { InnerText = $"1:{totalColumns}" } };
-                headerRow.Append(CreateSharedStringCell("A1", GetStringIndex(" ")));
-                for (int i = 0; i < seriesCount; i++) {
-                    string cellRef = $"{ColumnLetter(i + 2)}1";
-                    headerRow.Append(CreateSharedStringCell(cellRef, GetStringIndex(data.Series[i].Name)));
-                }
-                sheetData.Append(headerRow);
-
-                for (int rowIndex = 0; rowIndex < categoryCount; rowIndex++) {
-                    uint excelRow = (uint)(rowIndex + 2);
-                    var row = new S.Row { RowIndex = excelRow, Spans = new ListValue<StringValue> { InnerText = $"1:{totalColumns}" } };
-                    string category = data.Categories[rowIndex] ?? string.Empty;
-                    row.Append(CreateSharedStringCell($"A{excelRow}", GetStringIndex(category)));
-
-                    for (int seriesIndex = 0; seriesIndex < seriesCount; seriesIndex++) {
-                        string cellRef = $"{ColumnLetter(seriesIndex + 2)}{excelRow}";
-                        double value = data.Series[seriesIndex].Values[rowIndex];
-                        row.Append(CreateNumberCell(cellRef, value));
-                    }
-                    sheetData.Append(row);
-                }
-
-                var sheets = wbPart.Workbook.AppendChild(new S.Sheets());
-                sheets.Append(new S.Sheet {
-                    Id = wbPart.GetIdOfPart(wsPart),
-                    SheetId = 1U,
-                    Name = "Sheet1"
-                });
-
-                sharedStringsPart.SharedStringTable.Save();
-                wsPart.Worksheet.Save();
-                wbPart.Workbook.Save();
+                return index;
             }
 
-            return ms.ToArray();
+            int[] headers = new int[totalColumns];
+            int column = 0;
+            if (!numeric) headers[column++] = IndexOf(" ");
+            foreach (OfficeSeries series in data.Series) {
+                if (numeric) headers[column++] = IndexOf(series.Name + " X");
+                headers[column++] = IndexOf(series.Name);
+                if (columnsPerSeries == 3) headers[column++] = IndexOf(series.Name + " Size");
+            }
+            int[] categories = numeric ? Array.Empty<int>() : data.Categories.Select(value => IndexOf(value ?? string.Empty)).ToArray();
+
+            using var package = OfficeOpcEditablePackage.Create();
+            OfficeXmlTree types = package.ContentTypes;
+            int xmlDefault = types.FindNextSibling(types.FindChild(types.Root, OfficeXmlNamespaces.ContentTypes, "Default"),
+                OfficeXmlNamespaces.ContentTypes, "Default");
+            types.SetAttribute(xmlDefault, OfficeXmlNamespaces.None, "ContentType", WorkbookContentType);
+            types.Remove(xmlDefault);
+            types.InsertBefore(types.Root, xmlDefault, types.FirstChildOf(types.Root));
+
+            string sheetId = NewWorkbookRelationshipId();
+            package.CreateStreamedPart(WorkbookPartName, null, stream => WriteWorkbookXml(stream, "workbook", writer => {
+                writer.WriteStartElement("x", "sheets", WorkbookNamespace);
+                writer.WriteStartElement("x", "sheet", WorkbookNamespace);
+                writer.WriteAttributeString("name", "Sheet1");
+                writer.WriteAttributeString("sheetId", "1");
+                writer.WriteAttributeString("r", "id", RelationshipNamespace, sheetId);
+                writer.WriteEndElement();
+                writer.WriteEndElement();
+            }));
+            package.CreateStreamedPart(WorksheetPartName, SpreadsheetContentTypePrefix + "worksheet+xml",
+                stream => WriteWorkbookXml(stream, "worksheet", writer =>
+                    WriteChartWorksheet(writer, data, columnsPerSeries, pointCount, sharedX, columns, headers, categories)));
+            package.CreateStreamedPart(SharedStringsPartName, SpreadsheetContentTypePrefix + "sharedStrings+xml",
+                stream => WriteWorkbookXml(stream, "sst", writer => {
+                    foreach (string value in sharedStrings) {
+                        writer.WriteStartElement("x", "si", WorkbookNamespace);
+                        writer.WriteElementString("x", "t", WorkbookNamespace, value);
+                        writer.WriteEndElement();
+                    }
+                }));
+            package.AddRelationship(null, RelationshipNamespace + "/officeDocument", WorkbookPartName, id: NewWorkbookRelationshipId());
+            package.AddRelationship(WorkbookPartName, RelationshipNamespace + "/worksheet", WorksheetPartName, id: sheetId);
+            package.AddRelationship(WorkbookPartName, RelationshipNamespace + "/sharedStrings", SharedStringsPartName, id: NewWorkbookRelationshipId());
+
+            using var output = new MemoryStream();
+            package.Save(output);
+            return output.ToArray();
         }
 
-        internal static byte[] BuildScatterWorkbook(OfficeChartData data) {
-            using MemoryStream ms = new();
-            using (SpreadsheetDocument doc = SpreadsheetDocument.Create(ms, SpreadsheetDocumentType.Workbook)) {
-                WorkbookPart wbPart = doc.AddWorkbookPart();
-                wbPart.Workbook = new S.Workbook();
+        private static void WriteChartWorksheet(XmlWriter writer, OfficeChartData data, int columnsPerSeries,
+            int pointCount, IReadOnlyList<double>? sharedX, string[] columns, int[] headers, int[] categories) {
+            bool numeric = columnsPerSeries > 1;
+            string span = "1:" + columns.Length.ToString(CultureInfo.InvariantCulture);
+            writer.WriteStartElement("x", "dimension", WorkbookNamespace);
+            writer.WriteAttributeString("ref", "A1:" + columns[columns.Length - 1] + (pointCount + 1).ToString(CultureInfo.InvariantCulture));
+            writer.WriteEndElement();
+            writer.WriteStartElement("x", "sheetData", WorkbookNamespace);
+            StartWorkbookRow(writer, "1", span);
+            for (int header = 0; header < headers.Length; header++) {
+                WriteWorkbookCell(writer, columns[header] + "1", headers[header].ToString(CultureInfo.InvariantCulture), sharedString: true);
+            }
+            writer.WriteEndElement();
 
-                WorksheetPart wsPart = wbPart.AddNewPart<WorksheetPart>();
-                var sheetData = new S.SheetData();
-
-                int seriesCount = data.Series.Count;
-                int totalColumns = seriesCount * 2;
-                int maxPoints = data.Series.Max(series => series.XValues!.Count);
-                int totalRows = maxPoints + 1;
-                string lastColumn = ColumnLetter(totalColumns);
-                string dimensionRef = $"A1:{lastColumn}{totalRows}";
-
-                wsPart.Worksheet = new S.Worksheet(
-                    new S.SheetDimension { Reference = dimensionRef },
-                    sheetData);
-
-                var sharedStringsPart = wbPart.AddNewPart<SharedStringTablePart>();
-                sharedStringsPart.SharedStringTable = new S.SharedStringTable();
-
-                var stringIndex = new Dictionary<string, int>(StringComparer.Ordinal);
-                int GetStringIndex(string value) {
-                    if (!stringIndex.TryGetValue(value, out int idx)) {
-                        idx = stringIndex.Count;
-                        stringIndex[value] = idx;
-                        sharedStringsPart.SharedStringTable.AppendChild(new S.SharedStringItem(new S.Text(value)));
-                    }
-                    return idx;
-                }
-
-                var headerRow = new S.Row { RowIndex = 1U, Spans = new ListValue<StringValue> { InnerText = $"1:{totalColumns}" } };
-                for (int i = 0; i < seriesCount; i++) {
-                    int xColumnIndex = (i * 2) + 1;
-                    int yColumnIndex = xColumnIndex + 1;
-                    string xHeaderRef = $"{ColumnLetter(xColumnIndex)}1";
-                    string yHeaderRef = $"{ColumnLetter(yColumnIndex)}1";
-
-                    headerRow.Append(CreateSharedStringCell(xHeaderRef, GetStringIndex($"{data.Series[i].Name} X")));
-                    headerRow.Append(CreateSharedStringCell(yHeaderRef, GetStringIndex(data.Series[i].Name)));
-                }
-                sheetData.Append(headerRow);
-
-                var rows = new S.Row[maxPoints];
-                for (int seriesIndex = 0; seriesIndex < seriesCount; seriesIndex++) {
+            // Compact finished numeric series as rows advance. Short series do not cost work in the remaining rows.
+            int[] active = Enumerable.Range(0, data.Series.Count).ToArray();
+            int activeCount = active.Length;
+            for (int point = 0; point < pointCount; point++) {
+                string row = (point + 2).ToString(CultureInfo.InvariantCulture);
+                StartWorkbookRow(writer, row, span);
+                if (!numeric) WriteWorkbookCell(writer, "A" + row, categories[point].ToString(CultureInfo.InvariantCulture), sharedString: true);
+                int remaining = 0;
+                for (int index = 0; index < activeCount; index++) {
+                    int seriesIndex = active[index];
                     OfficeSeries series = data.Series[seriesIndex];
-                    string xColumn = ColumnLetter(seriesIndex * 2 + 1);
-                    string yColumn = ColumnLetter(seriesIndex * 2 + 2);
-                    for (int pointIndex = 0; pointIndex < series.Values.Count; pointIndex++) {
-                        uint excelRow = (uint)(pointIndex + 2);
-                        S.Row row = rows[pointIndex] ??= new S.Row { RowIndex = excelRow, Spans = new ListValue<StringValue> { InnerText = $"1:{totalColumns}" } };
-                        row.Append(CreateNumberCell($"{xColumn}{excelRow}", series.XValues![pointIndex]));
-                        row.Append(CreateNumberCell($"{yColumn}{excelRow}", series.Values[pointIndex]));
+                    if (point >= series.Values.Count) continue;
+                    active[remaining++] = seriesIndex;
+                    int column = numeric ? seriesIndex * columnsPerSeries : seriesIndex + 1;
+                    if (numeric) {
+                        double x = (series.XValues ?? sharedX!)[point];
+                        WriteWorkbookNumber(writer, columns[column++] + row, x);
                     }
+                    WriteWorkbookNumber(writer, columns[column++] + row, series.Values[point]);
+                    if (columnsPerSeries == 3) WriteWorkbookNumber(writer, columns[column] + row, series.BubbleSizes![point]);
                 }
-                foreach (S.Row row in rows) sheetData.Append(row);
-
-                var sheets = wbPart.Workbook.AppendChild(new S.Sheets());
-                sheets.Append(new S.Sheet {
-                    Id = wbPart.GetIdOfPart(wsPart),
-                    SheetId = 1U,
-                    Name = "Sheet1"
-                });
-
-                sharedStringsPart.SharedStringTable.Save();
-                wsPart.Worksheet.Save();
-                wbPart.Workbook.Save();
+                activeCount = remaining;
+                writer.WriteEndElement();
             }
-
-            return ms.ToArray();
+            writer.WriteEndElement();
         }
+
+        private static void StartWorkbookRow(XmlWriter writer, string row, string span) {
+            writer.WriteStartElement("x", "row", WorkbookNamespace);
+            writer.WriteAttributeString("r", row);
+            writer.WriteAttributeString("spans", span);
+        }
+
+        private static void WriteWorkbookNumber(XmlWriter writer, string reference, double value) =>
+            WriteWorkbookCell(writer, reference, OfficeRoundTripText.Format(value, CultureInfo.InvariantCulture), sharedString: false);
+
+        private static void WriteWorkbookCell(XmlWriter writer, string reference, string value, bool sharedString) {
+            writer.WriteStartElement("x", "c", WorkbookNamespace);
+            writer.WriteAttributeString("r", reference);
+            if (sharedString) writer.WriteAttributeString("t", "s");
+            writer.WriteElementString("x", "v", WorkbookNamespace, value);
+            writer.WriteEndElement();
+        }
+
+        private static void WriteWorkbookXml(Stream stream, string root, Action<XmlWriter> body) {
+            using XmlWriter writer = XmlWriter.Create(stream, WorkbookXmlSettings);
+            writer.WriteStartDocument();
+            writer.WriteStartElement("x", root, WorkbookNamespace);
+            body(writer);
+            writer.WriteEndElement();
+        }
+
+        private static string NewWorkbookRelationshipId() => "R" + Guid.NewGuid().ToString("N").Substring(0, 16);
 
         internal static string ColumnLetter(int column) {
             int dividend = column;
@@ -159,21 +163,6 @@ namespace OfficeIMO.OpenXml.Internal {
                 dividend = (dividend - modulo) / 26;
             }
             return columnName;
-        }
-
-        private static S.Cell CreateSharedStringCell(string cellReference, int sharedStringIndex) {
-            return new S.Cell {
-                CellReference = cellReference,
-                DataType = S.CellValues.SharedString,
-                CellValue = new S.CellValue(sharedStringIndex.ToString(CultureInfo.InvariantCulture))
-            };
-        }
-
-        private static S.Cell CreateNumberCell(string cellReference, double value) {
-            return new S.Cell {
-                CellReference = cellReference,
-                CellValue = new S.CellValue(OfficeIMO.Core.Internal.OfficeRoundTripText.Format(value, CultureInfo.InvariantCulture))
-            };
         }
     }
 }

@@ -3,9 +3,6 @@ using OfficeIMO.Drawing;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint.GoogleSlides {
     internal static class GoogleSlidesBatchCompiler {
@@ -149,19 +146,19 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         }
 
         private static string BuildTextContent(PowerPointTextBox textBox) =>
-            BuildTextContent(textBox.Paragraphs, textBox.TextBody?.ListStyle, textBox.MasterTextStyle);
+            BuildTextContent(textBox.Paragraphs, textBox.TextListStyleElement, textBox.TextMasterStyleElement);
 
         private static string BuildTextContent(
             IReadOnlyList<PowerPointParagraph> paragraphs,
-            A.ListStyle? listStyle,
-            OpenXmlCompositeElement? masterTextStyle,
-            IReadOnlyList<A.TableCellTextStyle>? tableTextStyles = null) => string.Join(
+            OfficeXmlNode listStyle,
+            OfficeXmlNode masterTextStyle,
+            IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) => string.Join(
                 "\n",
                 paragraphs.Select(paragraph => string.Concat(paragraph.InlineNodes.Select(node =>
                     GetGoogleInlineText(node, paragraph, listStyle, masterTextStyle, tableTextStyles)))));
 
         private static void PopulateTextRuns(GoogleSlidesTextBox target, PowerPointTextBox source) {
-            PopulateTextRuns(target.TextRuns, source.Paragraphs, source.TextBody?.ListStyle, source.MasterTextStyle);
+            PopulateTextRuns(target.TextRuns, source.Paragraphs, source.TextListStyleElement, source.TextMasterStyleElement);
         }
 
         private static GoogleSlidesTableCell BuildTableCell(
@@ -170,22 +167,19 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             int row,
             int column) {
             var textRuns = new List<GoogleSlidesTextStyleRun>();
-            A.TextBody? textBody = cell.Cell.TextBody;
-            OpenXmlCompositeElement? masterTextStyle = cell.SlidePart?.SlideLayoutPart?.SlideMasterPart?
-                .SlideMaster?.TextStyles?.OtherStyle;
-            IReadOnlyList<A.TableCellTextStyle> tableTextStyles =
-                PowerPointSlideImageRenderer.ResolveTableCellTextStylesForExport(table, row, column);
-            PopulateTextRuns(textRuns, cell.Paragraphs, textBody?.ListStyle, masterTextStyle, tableTextStyles);
-            return new GoogleSlidesTableCell(BuildTextContent(cell.Paragraphs, textBody?.ListStyle, masterTextStyle, tableTextStyles), textRuns);
+            IReadOnlyList<OfficeXmlNode> tableTextStyles =
+                PowerPointSlideImageRenderer.ResolveTableCellTextStyleElements(table, row, column);
+            PopulateTextRuns(textRuns, cell.Paragraphs, cell.TextListStyleElement, cell.TextMasterStyleElement, tableTextStyles);
+            return new GoogleSlidesTableCell(
+                BuildTextContent(cell.Paragraphs, cell.TextListStyleElement, cell.TextMasterStyleElement, tableTextStyles), textRuns);
         }
 
         private static void PopulateTextRuns(
             ICollection<GoogleSlidesTextStyleRun> target,
             IReadOnlyList<PowerPointParagraph> paragraphs,
-            A.ListStyle? listStyle,
-            OpenXmlCompositeElement? masterTextStyle,
-            IReadOnlyList<A.TableCellTextStyle>? tableTextStyles = null) {
-            OfficeXmlNode[]? styleNodes = tableTextStyles?.Select(OfficeXmlNode.FromSdk).ToArray();
+            OfficeXmlNode listStyle,
+            OfficeXmlNode masterTextStyle,
+            IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) {
             int offset = 0;
             for (int paragraphIndex = 0; paragraphIndex < paragraphs.Count; paragraphIndex++) {
                 PowerPointParagraph paragraph = paragraphs[paragraphIndex];
@@ -197,7 +191,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                     PowerPointTextRun? run = node.Run;
                     if (run == null) continue;
                     foreach (PowerPointEffectiveTextSegment segment in PowerPointEffectiveRunStyleResolver.ResolveSegments(
-                                 run, paragraph, OfficeXmlNode.FromSdk(listStyle), OfficeXmlNode.FromSdk(masterTextStyle), styleNodes)) {
+                                 run, paragraph, listStyle, masterTextStyle, tableTextStyles)) {
                         EffectiveGoogleRunStyle effective = ToGoogleRunStyle(segment.Style);
                         string text = GetGoogleText(segment.Text, effective);
                         int endIndex = offset + text.Length;
@@ -228,9 +222,9 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         internal static string GetGoogleInlineText(
             PowerPointParagraphInline node,
             PowerPointParagraph paragraph,
-            A.ListStyle? listStyle,
-            OpenXmlCompositeElement? masterTextStyle,
-            IReadOnlyList<A.TableCellTextStyle>? tableTextStyles = null) {
+            OfficeXmlNode listStyle,
+            OfficeXmlNode masterTextStyle,
+            IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) {
             if (node.Kind == PowerPointParagraphInlineKind.LineBreak) return "\n";
             if (node.Run == null) return node.Text;
             return GetGoogleText(node.Run, ResolveEffectiveRunStyle(node.Run, paragraph, listStyle, masterTextStyle, tableTextStyles));
@@ -260,22 +254,22 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         internal static string GetGoogleText(
             PowerPointTextRun run,
             PowerPointParagraph paragraph,
-            A.ListStyle? listStyle,
-            OpenXmlCompositeElement? masterTextStyle) =>
+            OfficeXmlNode listStyle,
+            OfficeXmlNode masterTextStyle) =>
             GetGoogleText(run, ResolveEffectiveRunStyle(run, paragraph, listStyle, masterTextStyle));
 
         internal static bool IsGoogleSmallCaps(
             PowerPointTextRun run,
             PowerPointParagraph paragraph,
-            A.ListStyle? listStyle,
-            OpenXmlCompositeElement? masterTextStyle) =>
+            OfficeXmlNode listStyle,
+            OfficeXmlNode masterTextStyle) =>
             ResolveEffectiveRunStyle(run, paragraph, listStyle, masterTextStyle).Capitalization == PowerPointCapitalization.SmallCaps;
 
         internal static string? GetGoogleBaselineOffset(
             PowerPointTextRun run,
             PowerPointParagraph paragraph,
-            A.ListStyle? listStyle,
-            OpenXmlCompositeElement? masterTextStyle) =>
+            OfficeXmlNode listStyle,
+            OfficeXmlNode masterTextStyle) =>
             ToGoogleBaselineOffset(ResolveEffectiveRunStyle(run, paragraph, listStyle, masterTextStyle).BaselinePercent);
 
         private static string GetGoogleText(PowerPointTextRun run, EffectiveGoogleRunStyle effective) =>
@@ -289,12 +283,12 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         internal static EffectiveGoogleRunStyle ResolveEffectiveRunStyle(
             PowerPointTextRun run,
             PowerPointParagraph paragraph,
-            A.ListStyle? listStyle,
-            OpenXmlCompositeElement? masterTextStyle,
-            IReadOnlyList<A.TableCellTextStyle>? tableTextStyles = null) {
+            OfficeXmlNode listStyle,
+            OfficeXmlNode masterTextStyle,
+            IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) {
             PowerPointEffectiveRunStyle effective = PowerPointEffectiveRunStyleResolver.Resolve(
-                run, paragraph, OfficeXmlNode.FromSdk(listStyle), OfficeXmlNode.FromSdk(masterTextStyle),
-                tableTextStyles?.Select(OfficeXmlNode.FromSdk).ToArray());
+                run, paragraph, listStyle, masterTextStyle,
+                tableTextStyles);
             return ToGoogleRunStyle(effective);
         }
 

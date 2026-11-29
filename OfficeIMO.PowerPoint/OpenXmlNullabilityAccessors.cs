@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Drawing.Charts;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 
 namespace OfficeIMO.PowerPoint {
@@ -17,13 +15,4 @@ namespace OfficeIMO.PowerPoint {
         }
     }
 
-    public partial class PowerPointImage {
-        private Slide SlideRoot =>
-            SlidePart.Slide ?? throw new InvalidOperationException("Slide is null.");
-    }
-
-    public partial class PowerPointSlide {
-        private static ChartSpace GetChartSpaceRoot(ChartPart chartPart) =>
-            chartPart.ChartSpace ?? throw new InvalidOperationException("ChartSpace is null.");
-    }
 }

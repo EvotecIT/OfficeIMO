@@ -198,7 +198,7 @@ public sealed class PowerPointParagraphFlowContractTests {
         if (source == "paragraph") paragraph.ParagraphProperties = new A.ParagraphProperties(defaults);
         else if (source == "list") box.TextBody!.ListStyle!.Append(new A.Level1ParagraphProperties(defaults));
         else {
-            var style = Assert.IsType<P.OtherStyle>(box.MasterTextStyle);
+            var style = Assert.IsType<P.OtherStyle>(box.SlidePart!.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle);
             var level = style.GetFirstChild<A.Level1ParagraphProperties>() ?? style.AppendChild(new A.Level1ParagraphProperties());
             level.RemoveAllChildren<A.DefaultRunProperties>(); level.Append(defaults);
         }
@@ -243,7 +243,7 @@ public sealed class PowerPointParagraphFlowContractTests {
         if (source == "paragraph") paragraph.ParagraphProperties = new A.ParagraphProperties(defaults);
         else if (source == "list") box.TextBody.ListStyle!.Append(new A.Level1ParagraphProperties(defaults));
         else {
-            var style = Assert.IsType<P.OtherStyle>(box.MasterTextStyle);
+            var style = Assert.IsType<P.OtherStyle>(box.SlidePart!.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle);
             var level = style.GetFirstChild<A.Level1ParagraphProperties>() ?? style.AppendChild(new A.Level1ParagraphProperties());
             level.RemoveAllChildren<A.DefaultRunProperties>();
             level.Append(defaults);

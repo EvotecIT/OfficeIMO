@@ -1,4 +1,3 @@
-using A = DocumentFormat.OpenXml.Drawing;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using PptCore = OfficeIMO.PowerPoint;

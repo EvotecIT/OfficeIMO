@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
@@ -217,9 +218,8 @@ namespace OfficeIMO.Tests {
                     OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(1000), OfficeIMO.OfficeLength.Emus(2000), OfficeIMO.OfficeLength.Emus(1000));
                 PowerPointGroupShape group = slide.GroupShapes(
                     new PowerPointShape[] { first, second });
-                group.GroupShape.Descendants<
-                        P.NonVisualDrawingProperties>().Last().Id =
-                    uint.MaxValue - 1U;
+                group.XmlElement.ContentDescendants(OfficeXmlNamespaces.PresentationML, "cNvPr").Last()
+                    .SetUInt32Attribute("id", uint.MaxValue - 1U);
                 bytes = presentation.ToBytes();
             }
 

@@ -13,8 +13,8 @@ namespace OfficeIMO.Tests;
 /// change that removes files from the list. The engine is off the SDK when it reaches zero.
 /// </summary>
 public class PowerPointSdkReferenceRatchetTests {
-    private const int Baseline = 84;
-    private const int PackagingBaseline = 1;
+    private const int Baseline = 53;
+    private const int PackagingBaseline = 0;
     private readonly ITestOutputHelper _output;
 
     public PowerPointSdkReferenceRatchetTests(ITestOutputHelper output) => _output = output;

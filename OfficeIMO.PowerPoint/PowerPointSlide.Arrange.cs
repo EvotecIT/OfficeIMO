@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 using Dgm = DocumentFormat.OpenXml.Drawing.Diagrams;
@@ -122,9 +123,12 @@ namespace OfficeIMO.PowerPoint {
             ShapeList.Add(shape);
         }
 
-        private static OfficeXmlNode FindTerminalPresentationExtension(OfficeXmlNode tree) {
+        private static OfficeXmlNode FindTerminalPresentationExtension(OfficeXmlNode tree) =>
+            FindTerminalExtension(tree, OfficeXmlNamespaces.PresentationML);
+
+        internal static OfficeXmlNode FindTerminalExtension(OfficeXmlNode tree, int extensionNamespace) {
             OfficeXmlNode last = tree.LastChild;
-            if (last.Is(OfficeXmlNamespaces.PresentationML, "extLst")) return last;
+            if (last.Is(extensionNamespace, "extLst")) return last;
             if (!last.Is(MarkupCompatibilityNamespace, "AlternateContent")) return OfficeXmlNode.None;
 
             // Keep a terminal wrapper in place if any compatibility view supplies the extension list.
@@ -134,7 +138,7 @@ namespace OfficeIMO.PowerPoint {
                 foreach (OfficeXmlNode branch in pending.Pop().Children()) {
                     if (!branch.Is(MarkupCompatibilityNamespace, "Choice") &&
                         !branch.Is(MarkupCompatibilityNamespace, "Fallback")) continue;
-                    if (branch.Child(OfficeXmlNamespaces.PresentationML, "extLst").Exists) return last;
+                    if (branch.Child(extensionNamespace, "extLst").Exists) return last;
                     foreach (OfficeXmlNode nested in branch.Children(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
                         pending.Push(nested);
                     }
@@ -309,10 +313,15 @@ namespace OfficeIMO.PowerPoint {
             return CreateShapeFromElement(element, SlidePart);
         }
 
-        private PowerPointShape? WrapSdkSlideShape(OfficeIMO.OpenXml.Internal.OfficeXmlNode element, OpenXml.PowerPointPartRef owner) =>
-            element.SdkElement is OpenXmlElement sdk && owner.Current.SdkPart is OpenXmlPartContainer part
-                ? CreateShapeFromElement(sdk, part)?.AttachTo(this, part)
+        private PowerPointShape? WrapSdkSlideShape(OfficeXmlNode element, PowerPointPartRef owner) =>
+            WrapPartShape(element, owner)?.AttachTo(this, owner.Current.SdkPart as OpenXmlPartContainer);
+
+        internal static PowerPointShape? WrapPartShape(OfficeXmlNode element, PowerPointPartRef owner) {
+            if (element.Tree != null) return PowerPointMasterSurface.CreatePackageShape(owner, element);
+            return element.SdkElement is OpenXmlElement sdk && owner.Current.SdkPart is OpenXmlPartContainer part
+                ? CreateShapeFromElement(sdk, part)
                 : null;
+        }
 
         internal static PowerPointShape? CreateShapeFromElement(OpenXmlElement element, OpenXmlPartContainer ownerPart) {
             switch (element) {

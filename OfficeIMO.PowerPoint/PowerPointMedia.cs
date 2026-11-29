@@ -362,22 +362,17 @@ namespace OfficeIMO.PowerPoint {
             return relationshipId;
         }
 
+        internal static PowerPointMediaKind? ReadKind(OfficeXmlNode picture) {
+            OfficeXmlNode properties = picture.Child(OfficeXmlNamespaces.PresentationML, "nvPicPr")
+                .Child(OfficeXmlNamespaces.PresentationML, "nvPr");
+            if (properties.Child(OfficeXmlNamespaces.DrawingML, "audioFile").Exists) return PowerPointMediaKind.Audio;
+            return properties.Child(OfficeXmlNamespaces.DrawingML, "videoFile").Exists ? PowerPointMediaKind.Video : null;
+        }
+
         internal static bool TryGetMediaKind(Picture picture, out PowerPointMediaKind kind) {
-            ApplicationNonVisualDrawingProperties? properties =
-                picture.NonVisualPictureProperties?.ApplicationNonVisualDrawingProperties;
-
-            if (properties?.GetFirstChild<A.AudioFromFile>() != null) {
-                kind = PowerPointMediaKind.Audio;
-                return true;
-            }
-
-            if (properties?.GetFirstChild<A.VideoFromFile>() != null) {
-                kind = PowerPointMediaKind.Video;
-                return true;
-            }
-
-            kind = default;
-            return false;
+            PowerPointMediaKind? value = ReadKind(OfficeXmlNode.FromSdk(picture));
+            kind = value.GetValueOrDefault();
+            return value.HasValue;
         }
 
         private MediaDataPart? GetMediaDataPart() {

@@ -4,7 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         /// <summary>
-        /// The transition branches of a slide element, as <see cref="GetTransitionBranches()"/> reads them: its
+        /// The transition branches of a slide element: its
         /// <c>p:transition</c>, or the transition of each choice and of the fallback of the first alternate-content block
         /// that carries one, with none where a branch has no transition.
         /// </summary>

@@ -35,9 +35,9 @@ namespace OfficeIMO.PowerPoint {
         private const int StreamBufferSize = 4096;
         private const string DefaultSectionName = "Section 1";
         private const string TableStylesResourceName = "OfficeIMO.PowerPoint.Resources.tableStyles.xml";
-        private PowerPointDocument(PresentationDocument document, string filePath, bool isNewDocument) {
+        private PowerPointDocument(PresentationDocument document, string filePath) {
             _filePath = filePath;
-            InitializeFromSdk(document, isNewDocument);
+            InitializeFromSdk(document);
         }
 
         /// <summary>Whether the Open XML SDK package has been opened for this presentation.</summary>
@@ -46,17 +46,18 @@ namespace OfficeIMO.PowerPoint {
         internal PresentationDocument SdkDocument => EnsureSdk();
 
         // The package's document type: from the SDK once it is open, otherwise from the main part's content type.
-        private PresentationDocumentType? _loadedDocumentType;
+        private PowerPointPackageType? _loadedDocumentType;
 
-        private PresentationDocumentType? OpenXmlDocumentType => _sdkDocument?.DocumentType ?? _loadedDocumentType;
-        private bool IsLoadedStandardPresentation => _loadedDocumentType == PresentationDocumentType.Presentation;
+        private PowerPointPackageType? OpenXmlDocumentType =>
+            _sdkDocument is { } document ? FromSdkDocumentType(document.DocumentType) : _loadedDocumentType;
+        private bool IsLoadedStandardPresentation => _loadedDocumentType == PowerPointPackageType.Presentation;
 
         /// <summary>The format of an Open XML source as its document type gives it, or null when it is not known.</summary>
         private OfficeFormatDescriptor? OpenXmlFormatDescriptor =>
             OpenXmlDocumentType is { } documentType ? PowerPointFormatCatalog.GetDescriptor(documentType) : null;
 
         /// <summary>Whether an Open XML source is a macro-enabled presentation.</summary>
-        private bool IsMacroEnabledOpenXmlSource => OpenXmlDocumentType == PresentationDocumentType.MacroEnabledPresentation;
+        private bool IsMacroEnabledOpenXmlSource => OpenXmlDocumentType == PowerPointPackageType.MacroEnabledPresentation;
 
         private PresentationPart SdkPresentationPart {
             get {
@@ -83,33 +84,14 @@ namespace OfficeIMO.PowerPoint {
             throw new InvalidOperationException("The presentation has no Open XML package to open.");
         }
 
-        private void InitializeFromSdk(PresentationDocument document, bool isNewDocument) {
+        private void InitializeFromSdk(PresentationDocument document) {
+            PresentationPart part = document.PresentationPart
+                ?? throw new InvalidDataException("The package has no presentation part.");
+            if (part.Presentation == null) throw new InvalidDataException("The presentation part has no presentation root.");
             _sdkDocument = document;
             _accessMode = document.FileOpenAccess == FileAccess.Read ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite;
-            _sdkPresentationPart = document.PresentationPart ?? document.AddPresentationPart();
-            if (isNewDocument || SdkPresentationPart.Presentation == null) {
-                // New presentation - create with required initial structure
-                PresentationRoot = new Presentation();
-                InitializeDefaultParts();
-
-                // InitializeDefaultParts creates the native master/layout scaffolding and one temporary slide.
-                if (PresentationRoot.SlideIdList != null) {
-                    foreach (SlideId slideId in PresentationRoot.SlideIdList.Elements<SlideId>()) {
-                        string? relId = PowerPointUtils.GetRelationshipIdValue(slideId);
-                        if (!string.IsNullOrEmpty(relId)) {
-                            SlidePart slidePart = (SlidePart)SdkPresentationPart.GetPartById(relId!);
-                            LoadedSlides.Add(new PowerPointSlide(slidePart, this));
-                        }
-                    }
-                }
-                if (isNewDocument) {
-                    ClearSlides();
-                }
-            } else {
-                // Loading existing presentation
-                LoadExistingSlides();
-            }
-
+            _sdkPresentationPart = part;
+            LoadExistingSlides();
             document.Features.Set<PowerPointDocument>(this);
         }
 

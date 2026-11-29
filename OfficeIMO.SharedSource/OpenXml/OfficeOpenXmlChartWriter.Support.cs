@@ -11,7 +11,7 @@ namespace OfficeIMO.OpenXml.Internal {
             ValidateSharedChartData(data, kind);
             return kind switch {
                 OfficeChartType.Bubble => BuildBubbleChartWorkbook(data),
-                OfficeChartType.Scatter => BuildScatterWorkbook(NormalizeScatterData(data)),
+                OfficeChartType.Scatter => BuildScatterWorkbook(data),
                 _ => BuildCategoryWorkbook(data)
             };
         }

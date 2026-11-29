@@ -7,7 +7,7 @@ namespace OfficeIMO.PowerPoint.Pdf;
 public static partial class PowerPointPdfConverterExtensions {
     private static void RenderConnection(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointConnectionShape source,
         double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
-        string? preset = source.ShapeType.HasValue ? GetShapePresetName(source.ShapeType.ToOpenXml()) : null;
+        string? preset = GetShapePresetName(source.ShapeType);
         OfficeShape? shape;
         if (preset is "line" or "straightConnector1") shape = OfficeShape.Line(0D, 0D, width, height);
         else if (TryCreateBentConnectorPath(preset, width, height, out var commands) ||

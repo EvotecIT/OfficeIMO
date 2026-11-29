@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 
@@ -21,17 +20,5 @@ namespace OfficeIMO.PowerPoint {
 
         internal TextBody? TextBody => Shape.TextBody;
 
-        internal OpenXmlCompositeElement? MasterTextStyle {
-            get {
-                TextStyles? styles = SlidePart?.SlideLayoutPart?.SlideMasterPart?.SlideMaster?.TextStyles;
-                PlaceholderValues? placeholder = Shape.NonVisualShapeProperties?
-                    .ApplicationNonVisualDrawingProperties?
-                    .GetFirstChild<PlaceholderShape>()?
-                    .Type?.Value;
-                if (placeholder == PlaceholderValues.Title || placeholder == PlaceholderValues.CenteredTitle) return styles?.TitleStyle;
-                if (placeholder == PlaceholderValues.Body || placeholder == PlaceholderValues.Object || placeholder == PlaceholderValues.SubTitle) return styles?.BodyStyle;
-                return styles?.OtherStyle;
-            }
-        }
     }
 }

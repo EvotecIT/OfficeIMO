@@ -10,7 +10,7 @@ namespace OfficeIMO.PowerPoint {
     internal static class PowerPointLayoutTemplateNodes {
         /// <summary>The layout part at <paramref name="layoutIndex"/> of the master at <paramref name="masterIndex"/>.</summary>
         internal static PowerPointPartRef LayoutPart(PowerPointDocument document, int masterIndex, int layoutIndex) {
-            PowerPointPartRef[] masters = document.LayoutPresentationPartRef.RelatedParts(PowerPointPartRef.SlideMasterRelationshipType).ToArray();
+            PowerPointPartRef[] masters = document.PresentationPartRef.RelatedParts(PowerPointPartRef.SlideMasterRelationshipType).ToArray();
             ArgumentOutOfRangeException.ThrowIfNegative(masterIndex);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(masterIndex, masters.Length);
             PowerPointPartRef[] layouts = masters[masterIndex].RelatedParts(PowerPointPartRef.SlideLayoutRelationshipType).ToArray();

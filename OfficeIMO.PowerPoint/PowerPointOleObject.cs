@@ -2,6 +2,8 @@ using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using P = DocumentFormat.OpenXml.Presentation;
 
 namespace OfficeIMO.PowerPoint {
@@ -46,34 +48,67 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Gets or sets the OLE programmatic class identifier.</summary>
         public string? ProgId {
-            get => OleObject.ProgId?.Value;
-            set => OleObject.ProgId = string.IsNullOrWhiteSpace(value)
-                ? null
-                : new DocumentFormat.OpenXml.StringValue(value);
+            get => OleElement.Attribute("progId");
+            set {
+                OleElement.SetAttribute("progId", string.IsNullOrWhiteSpace(value) ? null : value);
+                OwnerPartRef.MarkEdited();
+            }
         }
 
         /// <summary>Gets or sets whether the object is displayed as an icon.</summary>
         public bool ShowAsIcon {
-            get => OleObject.ShowAsIcon?.Value == true;
-            set => OleObject.ShowAsIcon = value ? true : null;
+            get => OleElement.BooleanAttribute("showAsIcon") == true;
+            set {
+                OleElement.SetBooleanAttribute("showAsIcon", value ? true : null);
+                OwnerPartRef.MarkEdited();
+            }
         }
 
         /// <summary>Gets or sets how the object follows the presentation color scheme.</summary>
         public PowerPointOleFollowColorScheme FollowColorScheme {
-            get => OleObject.GetFirstChild<P.OleObjectEmbed>()?
-                .FollowColorScheme?.Value.ToOfficeEnum()
-                ?? PowerPointOleFollowColorScheme.None;
+            get {
+                string? token = OleEmbedElement.Attribute("followColorScheme");
+                if (token == null) return PowerPointOleFollowColorScheme.None;
+                if (PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out PowerPointOleFollowColorScheme value)) {
+                    return value;
+                }
+                throw new ArgumentOutOfRangeException(nameof(token), token, "Unsupported PowerPointOleFollowColorScheme token.");
+            }
             set {
-                P.OleObjectEmbed embed = OleObject
-                    .GetFirstChild<P.OleObjectEmbed>()
-                    ?? throw new InvalidOperationException(
-                        "The OLE object is linked rather than embedded.");
-                embed.FollowColorScheme = value.ToOpenXml();
+                OfficeXmlNode embed = OleEmbedElement;
+                if (embed.IsNone) {
+                    throw new InvalidOperationException("The OLE object is linked rather than embedded.");
+                }
+                embed.SetAttribute("followColorScheme", value.ToOpenXmlToken());
+                OwnerPartRef.MarkEdited();
+            }
+        }
+
+        private OfficeXmlNode OleElement {
+            get {
+                const int drawing = OfficeXmlNamespaces.DrawingML;
+                OfficeXmlNode ole = XmlElement.Child(drawing, "graphic").Child(drawing, "graphicData")
+                    .Child(OfficeXmlNamespaces.PresentationML, "oleObj");
+                return ole.Exists ? ole : throw new InvalidOperationException("The graphic frame has no OLE object definition.");
+            }
+        }
+
+        private OfficeXmlNode OleEmbedElement => OleElement.Child(OfficeXmlNamespaces.PresentationML, "embed");
+
+        internal PowerPointPartRef EmbeddedPartRef {
+            get {
+                string id = OleElement.Attribute(OfficeXmlNamespaces.Relationships, "id") ??
+                    throw new InvalidOperationException("The OLE object has no embedded-part relationship.");
+                const string oleObject = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "oleObject";
+                if (OwnerPartRef.TryGetRelationship(id, out PowerPointRelationship edge) && !edge.TargetPart.IsNone &&
+                    OfficeXmlNamespaces.NormalizeRelationshipType(edge.Type) == oleObject) return edge.TargetPart;
+                throw new InvalidOperationException("The OLE relationship does not target an embedded-object part.");
             }
         }
 
         /// <summary>Gets the MIME content type of the embedded object part.</summary>
-        public string ContentType => EmbeddedPart.ContentType;
+        public string ContentType => EmbeddedPartRef.ContentType
+            ?? throw new InvalidOperationException("The OLE part has no content type.");
 
         /// <summary>Copies the complete embedded OLE compound storage to a stream.</summary>
         public void CopyDataTo(Stream destination) {
@@ -82,17 +117,12 @@ namespace OfficeIMO.PowerPoint {
                 throw new ArgumentException(
                     "Destination stream must be writable.", nameof(destination));
             }
-            using Stream source = EmbeddedPart.GetStream(
-                FileMode.Open, FileAccess.Read);
+            using Stream source = EmbeddedPartRef.OpenContentStream(CancellationToken.None);
             source.CopyTo(destination);
         }
 
         /// <summary>Returns the complete embedded OLE compound storage.</summary>
-        public byte[] GetData() {
-            using var output = new MemoryStream();
-            CopyDataTo(output);
-            return output.ToArray();
-        }
+        public byte[] GetData() => EmbeddedPartRef.ReadBytes();
 
         /// <summary>
         ///     Replaces the embedded storage while retaining its relationship and content type.

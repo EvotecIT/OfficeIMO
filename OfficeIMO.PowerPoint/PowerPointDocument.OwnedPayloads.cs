@@ -29,8 +29,12 @@ public sealed partial class PowerPointDocument {
     private List<OfficeEmbeddedPayloadInfo>? CollectPackagePayloads(CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (ReadablePackage is not { } package) return null;
+        return CollectPackagePayloads(visit => TryVisitPackageGraph(package, cancellationToken, visit));
+    }
+
+    private static List<OfficeEmbeddedPayloadInfo>? CollectPackagePayloads(Func<Action<PackageGraphRelationship>, bool> visitGraph) {
         var found = new List<OfficeEmbeddedPayloadInfo>();
-        if (!TryVisitPackageGraph(package, cancellationToken, relationship => {
+        if (!visitGraph(relationship => {
                 OfficeEmbeddedPayloadKind? kind = ClassifyPayload(relationship.Type, relationship.Part, relationship.ContentType);
                 if (kind == null) return;
                 string owner = relationship.Owner ?? "/";
@@ -231,8 +235,12 @@ public sealed partial class PowerPointDocument {
         }
 
         using Stream stream = OpenPackagePayloadStream(info.PartUri, default);
+        return ReadPayloadContent(info, stream, includeSha256);
+    }
+
+    private static OfficeEmbeddedPayloadInfo ReadPayloadContent(OfficeEmbeddedPayloadInfo info, Stream stream, bool includeSha256) {
         using IncrementalHash? sha = includeSha256 ? IncrementalHash.CreateHash(HashAlgorithmName.SHA256) : null;
-        length = 0;
+        long length = 0;
         byte[] buffer = ArrayPool<byte>.Shared.Rent(81920);
         try {
             int read;
@@ -243,7 +251,7 @@ public sealed partial class PowerPointDocument {
         } finally {
             ArrayPool<byte>.Shared.Return(buffer);
         }
-        if (sha != null) hash = BitConverter.ToString(sha.GetHashAndReset()).Replace("-", string.Empty).ToLowerInvariant();
+        string? hash = sha == null ? null : BitConverter.ToString(sha.GetHashAndReset()).Replace("-", string.Empty).ToLowerInvariant();
         return new OfficeEmbeddedPayloadInfo(info.Id, info.Kind, info.OwnerPartUri, info.RelationshipId, info.PartUri,
             info.ContentType, info.SuggestedFileName, length, hash);
     }

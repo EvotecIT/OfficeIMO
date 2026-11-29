@@ -204,10 +204,18 @@ namespace OfficeIMO.PowerPoint.OpenXml {
         /// in relationship order.
         /// </summary>
         internal IEnumerable<KeyValuePair<string, PowerPointPartRef>> RelatedPartsById(string relationshipType) {
+            foreach (PowerPointRelationship relationship in InternalRelationships(relationshipType)) {
+                yield return new KeyValuePair<string, PowerPointPartRef>(relationship.Id, relationship.TargetPart);
+            }
+        }
+
+        /// <summary>The internal relationships whose target parts exist, in their stored order.</summary>
+        internal IEnumerable<PowerPointRelationship> InternalRelationships(string? relationshipType = null) {
             PowerPointPartRef current = Current;
             if (current._sdk != null) {
-                foreach (KeyValuePair<string, object> pair in PowerPointSdkParts.RelatedParts(current._sdk, relationshipType)) {
-                    yield return new KeyValuePair<string, PowerPointPartRef>(pair.Key, FromSdk(pair.Value));
+                foreach (var (id, type, part) in PowerPointSdkParts.RelatedParts(current._sdk, relationshipType)) {
+                    PowerPointPartRef target = FromSdk(part);
+                    yield return new PowerPointRelationship(id, type, target.Name, false, target);
                 }
                 yield break;
             }
@@ -218,11 +226,14 @@ namespace OfficeIMO.PowerPoint.OpenXml {
             for (int node = tree.FindChild(tree.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;
                 node = tree.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
                 string? type = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type");
-                if (type == null || !string.Equals(OfficeXmlNamespaces.NormalizeRelationshipType(type), relationshipType, StringComparison.Ordinal)) continue;
+                if (type == null || relationshipType != null
+                    && !string.Equals(OfficeXmlNamespaces.NormalizeRelationshipType(type), relationshipType, StringComparison.Ordinal)) continue;
                 if (string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase)) continue;
-                string? partName = OfficeOpcPartNames.ResolveRelationshipTarget(relationshipsPart, tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target") ?? string.Empty);
+                string target = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target") ?? string.Empty;
+                string? partName = OfficeOpcPartNames.ResolveRelationshipTarget(relationshipsPart, target);
                 if (partName != null && package.PartExists(partName)) {
-                    yield return new KeyValuePair<string, PowerPointPartRef>(tree.GetAttribute(node, OfficeXmlNamespaces.None, "Id") ?? string.Empty, Package(current._document, partName));
+                    string id = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Id") ?? string.Empty;
+                    yield return new PowerPointRelationship(id, type, target, false, Package(current._document, partName));
                 }
             }
         }
@@ -319,6 +330,16 @@ namespace OfficeIMO.PowerPoint.OpenXml {
             return new MemoryStream(package.ReadPartBytes(current._name!), writable: false);
         }
 
+        /// <summary>Opens the part for an incremental read whose caller enforces a decoded byte budget.</summary>
+        internal Stream OpenContentStream(CancellationToken cancellationToken) {
+            cancellationToken.ThrowIfCancellationRequested();
+            PowerPointPartRef current = Current;
+            if (current._sdk != null) return current.OpenRead();
+            OfficeOpcEditablePackage package = current._document?.ReadablePackage
+                ?? throw new InvalidOperationException("The presentation can't be read.");
+            return package.OpenPartContentStream(current._name!, cancellationToken);
+        }
+
         /// <summary>Replaces the part's bytes.</summary>
         internal void ReplaceBytes(byte[] data) {
             ArgumentNullException.ThrowIfNull(data);
@@ -408,7 +429,7 @@ namespace OfficeIMO.PowerPoint.OpenXml {
         /// Removes a relationship nothing in the part refers to any more: an external one, or an internal one together
         /// with the media part only it used. A notes slide keeps its relationship to <paramref name="owningSlide"/>.
         /// </summary>
-        internal void RemoveRelationshipIfUnused(string id, PowerPointPartRef owningSlide) {
+        internal void RemoveRelationshipIfUnused(string id, PowerPointPartRef owningSlide, bool deleteDetachedGraph = false) {
             if (string.IsNullOrEmpty(id)) return;
             PowerPointPartRef current = Current;
             if (ReferencesRelationship(current.Root, id)) return;
@@ -425,8 +446,13 @@ namespace OfficeIMO.PowerPoint.OpenXml {
             int node = FindRelationship(tree, id);
             if (node != OfficeXmlTree.NoNode) tree.Remove(node);
             current.MarkRelationshipsEdited();
-            // Media used only through this relationship leaves with it; slides and other parts stay.
-            if (relationship.TargetPart._name is { } target && IsMedia(package, target) && !IsTargeted(package, target)) package.DeletePart(target);
+            if (relationship.TargetPart._name is not { } target) return;
+            bool media = IsMedia(package, target);
+            if (deleteDetachedGraph && (!media || package.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(target)))) {
+                current._document!.PruneDetachedPartGraph(package, target);
+            } else if (media && !IsTargeted(package, target)) {
+                package.DeletePart(target);
+            }
         }
 
         /// <summary>Whether this subtree references an ID outside any owned nodes scheduled for deletion.</summary>

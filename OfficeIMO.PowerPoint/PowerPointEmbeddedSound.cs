@@ -1,9 +1,40 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint {
     internal static class PowerPointEmbeddedSound {
+        private const string RelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio";
+
+        internal static string? TryAddToPackage(PowerPointPartRef owner, Stream audio, string contentType, string extension) =>
+            !owner.IsSdk && owner.Document is { } document &&
+            document.TryAddPackageTransitionSound(owner.Name, audio, contentType, extension, out string id) ? id : null;
+
+        internal static byte[]? ReadFromPart(PowerPointPartRef owner, string? id) {
+            if (id == null || !owner.TryGetRelationship(id, out PowerPointRelationship edge) || edge.IsExternal ||
+                OfficeXmlNamespaces.NormalizeRelationshipType(edge.Type) != RelationshipType) return null;
+            if (edge.TargetPart.IsNone) return owner.Current.SdkPart is OpenXmlPart sdk ? Read(sdk, id) : null;
+            using Stream source = edge.TargetPart.OpenContentStream(CancellationToken.None);
+            return OfficeStreamReader.ReadAllBytes(source);
+        }
+
+        internal static void WriteInteractionSound(OfficeXmlNode hyperlink, string? relationshipId, string? name) {
+            const int drawing = OfficeXmlNamespaces.DrawingML;
+            foreach (OfficeXmlNode sound in hyperlink.Children(drawing, "snd").ToList()) {
+                if (sound.Tree is { } tree) tree.RemoveKeepingAdjacentMarkup(sound.Node);
+                else sound.Remove();
+            }
+            if (relationshipId == null) return;
+            OfficeXmlNode replacement = hyperlink.CreateElement(drawing, "snd");
+            replacement.SetAttribute(OfficeXmlNamespaces.Relationships, "embed", relationshipId);
+            replacement.SetAttribute("name", name);
+            hyperlink.InsertBefore(replacement, hyperlink.Child(drawing, "extLst"));
+        }
+
         internal static string Add(OpenXmlPart ownerPart, Stream audio,
             string contentType, string extension) {
             ArgumentNullException.ThrowIfNull(ownerPart);

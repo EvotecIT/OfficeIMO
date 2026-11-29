@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint;
 
@@ -26,32 +25,32 @@ internal static class PowerPointNumberingFormatter {
     /// Formats a one-based numbering value with the punctuation and casing defined by a PowerPoint numbering scheme.
     /// </summary>
     public static string FormatMarker(int number, PowerPointNumberingScheme? scheme) {
-        A.TextAutoNumberSchemeValues? openXmlScheme = scheme?.ToOpenXml();
-        string value = FormatNumberValue(number, openXmlScheme);
-        if (IsParenthesizedOnBothSides(openXmlScheme)) {
+        if (scheme is { } numbering) _ = numbering.ToOpenXmlToken();
+        string value = FormatNumberValue(number, scheme);
+        if (IsParenthesizedOnBothSides(scheme)) {
             return "(" + value + ")";
         }
 
-        if (IsParenthesizedOnRight(openXmlScheme)) {
+        if (IsParenthesizedOnRight(scheme)) {
             return value + ")";
         }
 
-        if (IsPlainNumbering(openXmlScheme)) {
+        if (IsPlainNumbering(scheme)) {
             return value;
         }
 
-        if (IsMinusNumbering(openXmlScheme)) {
+        if (IsMinusNumbering(scheme)) {
             return value + "-";
         }
 
-        if (IsDoubleBytePeriodNumbering(openXmlScheme)) {
+        if (IsDoubleBytePeriodNumbering(scheme)) {
             return value + "．";
         }
 
         return value + ".";
     }
 
-    private static string FormatNumberValue(int number, A.TextAutoNumberSchemeValues? scheme) {
+    private static string FormatNumberValue(int number, PowerPointNumberingScheme? scheme) {
         if (IsLowerAlphaNumbering(scheme)) {
             return FormatAlphabeticNumber(number);
         }
@@ -69,79 +68,79 @@ internal static class PowerPointNumberingFormatter {
         }
 
         if (IsScheme(scheme,
-                A.TextAutoNumberSchemeValues.ArabicDoubleBytePlain)
+                PowerPointNumberingScheme.ArabicDoubleBytePlain)
             || IsScheme(scheme,
-                A.TextAutoNumberSchemeValues.ArabicDoubleBytePeriod)
+                PowerPointNumberingScheme.ArabicDoubleBytePeriod)
             || IsScheme(scheme,
-                A.TextAutoNumberSchemeValues
+                PowerPointNumberingScheme
                     .EastAsianJapaneseDoubleBytePeriod)) {
             return FormatDigits(number, FullWidthDigits);
         }
 
         if (IsScheme(scheme,
-                A.TextAutoNumberSchemeValues.ThaiNumberPeriod)
+                PowerPointNumberingScheme.ThaiNumberPeriod)
             || IsScheme(scheme,
-                A.TextAutoNumberSchemeValues
+                PowerPointNumberingScheme
                     .ThaiNumberParenthesisRight)
             || IsScheme(scheme,
-                A.TextAutoNumberSchemeValues.ThaiNumberParenthesisBoth)) {
+                PowerPointNumberingScheme.ThaiNumberParenthesisBoth)) {
             return FormatDigits(number, ThaiDigits);
         }
 
         if (IsScheme(scheme,
-                A.TextAutoNumberSchemeValues.HindiNumPeriod)
+                PowerPointNumberingScheme.HindiNumPeriod)
             || IsScheme(scheme,
-                A.TextAutoNumberSchemeValues
+                PowerPointNumberingScheme
                     .HindiNumberParenthesisRight)) {
             return FormatDigits(number, HindiDigits);
         }
 
         if (IsScheme(scheme,
-                A.TextAutoNumberSchemeValues.ThaiAlphaPeriod)
+                PowerPointNumberingScheme.ThaiAlphaPeriod)
             || IsScheme(scheme,
-                A.TextAutoNumberSchemeValues
+                PowerPointNumberingScheme
                     .ThaiAlphaParenthesisRight)
             || IsScheme(scheme,
-                A.TextAutoNumberSchemeValues
+                PowerPointNumberingScheme
                     .ThaiAlphaParenthesisBoth)) {
             return FormatAlphabeticNumber(number, ThaiAlphabet);
         }
 
         if (IsScheme(scheme,
-                A.TextAutoNumberSchemeValues.HindiAlphaPeriod)) {
+                PowerPointNumberingScheme.HindiAlphaPeriod)) {
             return FormatAlphabeticNumber(number, HindiVowels);
         }
 
         if (IsScheme(scheme,
-                A.TextAutoNumberSchemeValues.HindiAlpha1Period)) {
+                PowerPointNumberingScheme.HindiAlpha1Period)) {
             return FormatAlphabeticNumber(number, HindiConsonants);
         }
 
         if (IsScheme(scheme,
-                A.TextAutoNumberSchemeValues.Arabic1Minus)) {
+                PowerPointNumberingScheme.Arabic1Minus)) {
             return FormatAlphabeticNumber(number, ArabicAlphabet);
         }
 
         if (IsScheme(scheme,
-                A.TextAutoNumberSchemeValues.Arabic2Minus)) {
+                PowerPointNumberingScheme.Arabic2Minus)) {
             return FormatAlphabeticNumber(number, ArabicAbjadAlphabet);
         }
 
         if (IsScheme(scheme,
-                A.TextAutoNumberSchemeValues.Hebrew2Minus)) {
+                PowerPointNumberingScheme.Hebrew2Minus)) {
             return FormatAlphabeticNumber(number, HebrewAlphabet);
         }
 
         if (IsScheme(scheme,
-                A.TextAutoNumberSchemeValues
+                PowerPointNumberingScheme
                     .CircleNumberWingdingsBlackPlain)) {
             return FormatCircledNumber(number, black: true);
         }
 
         if (IsScheme(scheme,
-                A.TextAutoNumberSchemeValues.CircleNumberDoubleBytePlain)
+                PowerPointNumberingScheme.CircleNumberDoubleBytePlain)
             || IsScheme(scheme,
-                A.TextAutoNumberSchemeValues
+                PowerPointNumberingScheme
                     .CircleNumberWingdingsWhitePlain)) {
             return FormatCircledNumber(number, black: false);
         }
@@ -157,93 +156,93 @@ internal static class PowerPointNumberingFormatter {
         return number.ToString(CultureInfo.InvariantCulture);
     }
 
-    private static bool IsLowerAlphaNumbering(A.TextAutoNumberSchemeValues? scheme) =>
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.AlphaLowerCharacterParenBoth) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.AlphaLowerCharacterParenR) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.AlphaLowerCharacterPeriod);
+    private static bool IsLowerAlphaNumbering(PowerPointNumberingScheme? scheme) =>
+        IsScheme(scheme, PowerPointNumberingScheme.AlphaLowerCharacterParenBoth) ||
+        IsScheme(scheme, PowerPointNumberingScheme.AlphaLowerCharacterParenR) ||
+        IsScheme(scheme, PowerPointNumberingScheme.AlphaLowerCharacterPeriod);
 
-    private static bool IsUpperAlphaNumbering(A.TextAutoNumberSchemeValues? scheme) =>
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.AlphaUpperCharacterParenBoth) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.AlphaUpperCharacterParenR) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.AlphaUpperCharacterPeriod);
+    private static bool IsUpperAlphaNumbering(PowerPointNumberingScheme? scheme) =>
+        IsScheme(scheme, PowerPointNumberingScheme.AlphaUpperCharacterParenBoth) ||
+        IsScheme(scheme, PowerPointNumberingScheme.AlphaUpperCharacterParenR) ||
+        IsScheme(scheme, PowerPointNumberingScheme.AlphaUpperCharacterPeriod);
 
-    private static bool IsLowerRomanNumbering(A.TextAutoNumberSchemeValues? scheme) =>
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.RomanLowerCharacterParenBoth) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.RomanLowerCharacterParenR) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.RomanLowerCharacterPeriod);
+    private static bool IsLowerRomanNumbering(PowerPointNumberingScheme? scheme) =>
+        IsScheme(scheme, PowerPointNumberingScheme.RomanLowerCharacterParenBoth) ||
+        IsScheme(scheme, PowerPointNumberingScheme.RomanLowerCharacterParenR) ||
+        IsScheme(scheme, PowerPointNumberingScheme.RomanLowerCharacterPeriod);
 
-    private static bool IsUpperRomanNumbering(A.TextAutoNumberSchemeValues? scheme) =>
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.RomanUpperCharacterParenBoth) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.RomanUpperCharacterParenR) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.RomanUpperCharacterPeriod);
+    private static bool IsUpperRomanNumbering(PowerPointNumberingScheme? scheme) =>
+        IsScheme(scheme, PowerPointNumberingScheme.RomanUpperCharacterParenBoth) ||
+        IsScheme(scheme, PowerPointNumberingScheme.RomanUpperCharacterParenR) ||
+        IsScheme(scheme, PowerPointNumberingScheme.RomanUpperCharacterPeriod);
 
-    private static bool IsParenthesizedOnBothSides(A.TextAutoNumberSchemeValues? scheme) =>
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.AlphaLowerCharacterParenBoth) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.AlphaUpperCharacterParenBoth) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.ArabicParenBoth) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.RomanLowerCharacterParenBoth) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.RomanUpperCharacterParenBoth) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.ThaiAlphaParenthesisBoth) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.ThaiNumberParenthesisBoth);
+    private static bool IsParenthesizedOnBothSides(PowerPointNumberingScheme? scheme) =>
+        IsScheme(scheme, PowerPointNumberingScheme.AlphaLowerCharacterParenBoth) ||
+        IsScheme(scheme, PowerPointNumberingScheme.AlphaUpperCharacterParenBoth) ||
+        IsScheme(scheme, PowerPointNumberingScheme.ArabicParenBoth) ||
+        IsScheme(scheme, PowerPointNumberingScheme.RomanLowerCharacterParenBoth) ||
+        IsScheme(scheme, PowerPointNumberingScheme.RomanUpperCharacterParenBoth) ||
+        IsScheme(scheme, PowerPointNumberingScheme.ThaiAlphaParenthesisBoth) ||
+        IsScheme(scheme, PowerPointNumberingScheme.ThaiNumberParenthesisBoth);
 
-    private static bool IsParenthesizedOnRight(A.TextAutoNumberSchemeValues? scheme) =>
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.AlphaLowerCharacterParenR) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.AlphaUpperCharacterParenR) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.ArabicParenR) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.RomanLowerCharacterParenR) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.RomanUpperCharacterParenR) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.ThaiAlphaParenthesisRight) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.ThaiNumberParenthesisRight) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.HindiNumberParenthesisRight);
+    private static bool IsParenthesizedOnRight(PowerPointNumberingScheme? scheme) =>
+        IsScheme(scheme, PowerPointNumberingScheme.AlphaLowerCharacterParenR) ||
+        IsScheme(scheme, PowerPointNumberingScheme.AlphaUpperCharacterParenR) ||
+        IsScheme(scheme, PowerPointNumberingScheme.ArabicParenR) ||
+        IsScheme(scheme, PowerPointNumberingScheme.RomanLowerCharacterParenR) ||
+        IsScheme(scheme, PowerPointNumberingScheme.RomanUpperCharacterParenR) ||
+        IsScheme(scheme, PowerPointNumberingScheme.ThaiAlphaParenthesisRight) ||
+        IsScheme(scheme, PowerPointNumberingScheme.ThaiNumberParenthesisRight) ||
+        IsScheme(scheme, PowerPointNumberingScheme.HindiNumberParenthesisRight);
 
-    private static bool IsPlainNumbering(A.TextAutoNumberSchemeValues? scheme) =>
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.ArabicPlain) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.ArabicDoubleBytePlain) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.CircleNumberDoubleBytePlain) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.CircleNumberWingdingsBlackPlain) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.CircleNumberWingdingsWhitePlain) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.EastAsianSimplifiedChinesePlain) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.EastAsianTraditionalChinesePlain) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.EastAsianJapaneseKoreanPlain);
+    private static bool IsPlainNumbering(PowerPointNumberingScheme? scheme) =>
+        IsScheme(scheme, PowerPointNumberingScheme.ArabicPlain) ||
+        IsScheme(scheme, PowerPointNumberingScheme.ArabicDoubleBytePlain) ||
+        IsScheme(scheme, PowerPointNumberingScheme.CircleNumberDoubleBytePlain) ||
+        IsScheme(scheme, PowerPointNumberingScheme.CircleNumberWingdingsBlackPlain) ||
+        IsScheme(scheme, PowerPointNumberingScheme.CircleNumberWingdingsWhitePlain) ||
+        IsScheme(scheme, PowerPointNumberingScheme.EastAsianSimplifiedChinesePlain) ||
+        IsScheme(scheme, PowerPointNumberingScheme.EastAsianTraditionalChinesePlain) ||
+        IsScheme(scheme, PowerPointNumberingScheme.EastAsianJapaneseKoreanPlain);
 
-    private static bool IsMinusNumbering(A.TextAutoNumberSchemeValues? scheme) =>
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.Arabic1Minus) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.Arabic2Minus) ||
-        IsScheme(scheme, A.TextAutoNumberSchemeValues.Hebrew2Minus);
+    private static bool IsMinusNumbering(PowerPointNumberingScheme? scheme) =>
+        IsScheme(scheme, PowerPointNumberingScheme.Arabic1Minus) ||
+        IsScheme(scheme, PowerPointNumberingScheme.Arabic2Minus) ||
+        IsScheme(scheme, PowerPointNumberingScheme.Hebrew2Minus);
 
     private static bool IsDoubleBytePeriodNumbering(
-        A.TextAutoNumberSchemeValues? scheme) =>
+        PowerPointNumberingScheme? scheme) =>
         IsScheme(scheme,
-            A.TextAutoNumberSchemeValues.ArabicDoubleBytePeriod) ||
+            PowerPointNumberingScheme.ArabicDoubleBytePeriod) ||
         IsScheme(scheme,
-            A.TextAutoNumberSchemeValues
+            PowerPointNumberingScheme
                 .EastAsianJapaneseDoubleBytePeriod);
 
     private static bool IsTraditionalChineseNumbering(
-        A.TextAutoNumberSchemeValues? scheme) =>
+        PowerPointNumberingScheme? scheme) =>
         IsScheme(scheme,
-            A.TextAutoNumberSchemeValues
+            PowerPointNumberingScheme
                 .EastAsianTraditionalChinesePlain) ||
         IsScheme(scheme,
-            A.TextAutoNumberSchemeValues
+            PowerPointNumberingScheme
                 .EastAsianTraditionalChinesePeriod);
 
     private static bool IsSimplifiedOrJapaneseKoreanNumbering(
-        A.TextAutoNumberSchemeValues? scheme) =>
+        PowerPointNumberingScheme? scheme) =>
         IsScheme(scheme,
-            A.TextAutoNumberSchemeValues
+            PowerPointNumberingScheme
                 .EastAsianSimplifiedChinesePlain) ||
         IsScheme(scheme,
-            A.TextAutoNumberSchemeValues
+            PowerPointNumberingScheme
                 .EastAsianSimplifiedChinesePeriod) ||
         IsScheme(scheme,
-            A.TextAutoNumberSchemeValues
+            PowerPointNumberingScheme
                 .EastAsianJapaneseKoreanPlain) ||
         IsScheme(scheme,
-            A.TextAutoNumberSchemeValues
+            PowerPointNumberingScheme
                 .EastAsianJapaneseKoreanPeriod);
 
-    private static bool IsScheme(A.TextAutoNumberSchemeValues? scheme, A.TextAutoNumberSchemeValues value) =>
+    private static bool IsScheme(PowerPointNumberingScheme? scheme, PowerPointNumberingScheme value) =>
         scheme.HasValue && scheme.Value.Equals(value);
 
     private static string FormatAlphabeticNumber(int number) {

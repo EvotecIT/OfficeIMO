@@ -13,7 +13,7 @@ namespace OfficeIMO.PowerPoint {
         private PowerPointDocument(string filePath, DocumentAccessMode accessMode) {
             _filePath = filePath;
             _accessMode = accessMode;
-            _loadedDocumentType = PresentationDocumentType.Presentation;
+            _loadedDocumentType = PowerPointPackageType.Presentation;
             _sdkDeferred = true;
         }
 
@@ -29,7 +29,7 @@ namespace OfficeIMO.PowerPoint {
                 ? PresentationDocument.Open(packageStream, true, settings)
                 : OfficeIMO.OpenXml.Internal.OfficeOpenXmlReadOnlyPackage.OpenPresentation(packageStream, settings);
             try {
-                InitializeFromSdk(document, isNewDocument: false);
+                InitializeFromSdk(document);
             } catch {
                 _sdkDocument = null;
                 _sdkPresentationPart = null;

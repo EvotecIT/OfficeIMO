@@ -143,19 +143,6 @@ namespace OfficeIMO.PowerPoint {
 
         internal bool HasPlaceholderShape => !ShapePlaceholderElement.IsNone;
 
-        // A picture that plays audio or video from a file.
-        private static bool IsMediaPicture(OfficeXmlNode picture) {
-            OfficeXmlNode application = picture.Child(OfficeXmlNamespaces.PresentationML, "nvPicPr").Child(OfficeXmlNamespaces.PresentationML, "nvPr");
-            return ContainsMedia(application);
-        }
-
-        private static bool ContainsMedia(OfficeXmlNode element) {
-            foreach (OfficeXmlNode child in element.Children()) {
-                if (child.Is(OfficeXmlNamespaces.DrawingML, "audioFile") || child.Is(OfficeXmlNamespaces.DrawingML, "videoFile") || ContainsMedia(child)) return true;
-            }
-            return false;
-        }
-
         /// <summary>Records that the shape's package tree changed, so the next save or SDK open writes it.</summary>
         internal void MarkPackageEdited() => (OwnerSlide?.OwnerDocument ?? PackagePart.Document)?.MarkPackageEdited();
     }

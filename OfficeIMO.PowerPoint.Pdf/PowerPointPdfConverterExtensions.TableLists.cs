@@ -1,4 +1,3 @@
-using A = DocumentFormat.OpenXml.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using PptCore = OfficeIMO.PowerPoint;
 
@@ -8,9 +7,9 @@ public static partial class PowerPointPdfConverterExtensions {
     private static PdfCore.PdfTextRun CreatePdfTableCellListMarker(
         PptCore.PowerPointTableCell cell, PptCore.PowerPointParagraph paragraph, string marker,
         string? fallbackFontFamily, double fallbackFontSize, int slideNumber, PowerPointPdfExportOptions options,
-        System.Collections.Generic.IReadOnlyList<A.TextCharacterPropertiesType> tableDefaults) {
-        A.RunProperties? properties = paragraph.Paragraph.Elements<A.Run>().FirstOrDefault()?.RunProperties;
-        PdfCore.PdfTextRun inherited = CreatePdfTableCellTextRun(cell, paragraph.Paragraph,
+        IReadOnlyList<OfficeXmlNode> tableDefaults) {
+        OfficeXmlNode properties = paragraph.Element.Child(DrawingNamespace, "r").Child(DrawingNamespace, "rPr");
+        PdfCore.PdfTextRun inherited = CreatePdfTableCellTextRun(cell, paragraph.Element,
             properties, marker, fallbackFontFamily, slideNumber, options, tableDefaults, fallbackFontSize);
         string? family = paragraph.BulletFontFamily ?? inherited.FontFamily;
         double? size = paragraph.BulletSize?.ToPoints();

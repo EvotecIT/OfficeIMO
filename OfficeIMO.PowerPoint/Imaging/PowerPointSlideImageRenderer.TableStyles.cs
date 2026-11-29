@@ -76,6 +76,9 @@ namespace OfficeIMO.PowerPoint {
             return null;
         }
 
+        internal static IReadOnlyList<OfficeXmlNode> ResolveTableCellTextStyleElements(PowerPointTable table, int row, int column) =>
+            ResolveTableCellTextStyleElements(table, row, column, ResolveTableStyleElement(table));
+
         /// <summary>The <c>a:tcTxStyle</c> of each style region that applies to the cell, nearest first.</summary>
         internal static List<OfficeXmlNode> ResolveTableCellTextStyleElements(
             PowerPointTable table,

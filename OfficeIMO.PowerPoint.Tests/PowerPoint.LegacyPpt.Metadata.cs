@@ -262,7 +262,7 @@ namespace OfficeIMO.Tests {
                 picture.Name = "Chart preview";
                 picture.AltText = "Blue chart preview";
                 PowerPointConnectionShape connector = slide
-                    .AddConnectionShape(A.ShapeTypeValues.StraightConnector1,
+                    .AddConnectionShape(OfficePresetShapeType.StraightConnector1,
                         global::OfficeIMO.OfficeLength.Points(25).ToEmus(),
                         global::OfficeIMO.OfficeLength.Points(145).ToEmus(),
                         global::OfficeIMO.OfficeLength.Points(170).ToEmus(),

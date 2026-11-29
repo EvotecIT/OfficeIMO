@@ -24,6 +24,7 @@ namespace OfficeIMO.PowerPoint {
         private List<PowerPointSlide>? TryAddPackageSlides(int count, int masterIndex, int layoutIndex,
             bool useBatchRelationshipIds, CancellationToken cancellationToken) {
             if (GetPackage(edit: true) is not { } package) return null;
+            bool rootedTargets = useBatchRelationshipIds || _baseTheme != null && !ReferenceEquals(_baseTheme, OfficeTheme.Default);
 
             PackageSlideList? slides;
             string layout;
@@ -77,8 +78,8 @@ namespace OfficeIMO.PowerPoint {
                     }
 
                     string relationship = ReserveSlideRelationshipId(used, ref relationshipCursor);
-                    string layoutTarget = useBatchRelationshipIds ? layout : OfficeOpcPartNames.GetRelativeTarget(partName, layout);
-                    string slideTarget = useBatchRelationshipIds ? partName : OfficeOpcPartNames.GetRelativeTarget(slides.Main, partName);
+                    string layoutTarget = rootedTargets ? layout : OfficeOpcPartNames.GetRelativeTarget(partName, layout);
+                    string slideTarget = rootedTargets ? partName : OfficeOpcPartNames.GetRelativeTarget(slides.Main, partName);
                     bool createdSlide = false;
                     bool linkedSlide = false;
                     int entry = OfficeXmlTree.NoNode;

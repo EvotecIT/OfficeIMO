@@ -21,6 +21,35 @@ public class PowerPointUnchangedSaveTests {
 
     public static IEnumerable<object[]> CorpusPresentations() => OpenXmlSlideTextReaderTests.CorpusPresentations();
 
+    [Fact]
+    public void ReadsStrictSlidesThroughThePackage() {
+        byte[] source = CreateDeckWithStaleProperties();
+        using var strict = new MemoryStream();
+        using (var archive = new ZipArchive(strict, ZipArchiveMode.Create, leaveOpen: true)) {
+            foreach ((string name, byte[] input) in ReadParts(source)) {
+                byte[] content = input;
+                if (name.EndsWith(".xml", StringComparison.Ordinal) || name.EndsWith(".rels", StringComparison.Ordinal)) {
+                    string xml = System.Text.Encoding.UTF8.GetString(input)
+                        .Replace("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "http://purl.oclc.org/ooxml/officeDocument/relationships")
+                        .Replace("http://schemas.openxmlformats.org/presentationml/2006/main", "http://purl.oclc.org/ooxml/presentationml/main")
+                        .Replace("http://schemas.openxmlformats.org/drawingml/2006/main", "http://purl.oclc.org/ooxml/drawingml/main");
+                    content = System.Text.Encoding.UTF8.GetBytes(xml);
+                }
+                using Stream output = archive.CreateEntry(name).Open();
+                output.Write(content, 0, content.Length);
+            }
+        }
+
+        strict.Position = 0;
+        using var actual = PowerPointDocument.Load(strict, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var expected = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+
+        Assert.Equal(expected.Slides.Count, actual.Slides.Count);
+        Assert.Equal(expected.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text).ToArray(),
+            actual.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text).ToArray());
+        Assert.False(actual.IsSdkLoaded);
+    }
+
     [Theory]
     [MemberData(nameof(CorpusPresentations))]
     public void SavesAnUnchangedCorpusPresentationAsTheSdkPathDoes(string relativePath) {

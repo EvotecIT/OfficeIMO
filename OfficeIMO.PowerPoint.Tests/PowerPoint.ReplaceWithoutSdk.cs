@@ -94,7 +94,7 @@ public class PowerPointReplaceWithoutSdkTests {
     [InlineData("split text")]
     [InlineData("cdata between runs")]
     public void ReplacesWhatTheFastPathLeavesAsTheModelDoes(string variant) {
-        byte[] source = CreateDeck();
+        byte[] source = CreateDeck(withNotes: variant == "notes");
         string replacement = "Opening";
         PowerPointTextSearchOptions? options = null;
         if (variant == "line") replacement = "Opening\nline";
@@ -106,9 +106,9 @@ public class PowerPointReplaceWithoutSdkTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         int count = presentation.ReplaceAll("First", replacement, options);
 
-        // Runs and paragraphs edit the package themselves; notes still go through the SDK.
-        Assert.Equal(variant == "notes", presentation.IsSdkLoaded);
-        Assert.Equal(1, count);
+        Assert.False(presentation.IsSdkLoaded);
+        Assert.Equal(variant == "notes" ? 2 : 1, count);
+        if (variant == "notes") Assert.Equal("Opening notes", presentation.Slides[0].Notes.Text);
         if (variant == "split text") {
             // The SDK reads only the text before the CDATA section; the package keeps all of it.
             using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
@@ -164,9 +164,11 @@ public class PowerPointReplaceWithoutSdkTests {
         return differences;
     }
 
-    private static byte[] CreateDeck() {
+    private static byte[] CreateDeck(bool withNotes = false) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.AddSlide().AddTextBox("First slide");
+        PowerPointSlide firstSlide = presentation.AddSlide();
+        firstSlide.AddTextBox("First slide");
+        if (withNotes) firstSlide.Notes.Text = "First notes";
         presentation.AddSlide().AddTextBox("Second slide");
         presentation.AddSlide().AddTextBox("Third slide");
         return presentation.ToBytes();

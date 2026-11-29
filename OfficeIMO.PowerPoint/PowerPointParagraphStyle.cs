@@ -1,5 +1,3 @@
-using A = DocumentFormat.OpenXml.Drawing;
-
 namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// Defines paragraph formatting that can be applied to text boxes.

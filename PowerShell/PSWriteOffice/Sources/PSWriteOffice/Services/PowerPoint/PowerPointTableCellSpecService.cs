@@ -2,7 +2,6 @@ using OfficeIMO.PowerPoint;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Table;
 using PSWriteOffice.Services.Text;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace PSWriteOffice.Services.PowerPoint;
 

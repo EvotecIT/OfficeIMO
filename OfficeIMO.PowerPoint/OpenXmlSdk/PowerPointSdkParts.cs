@@ -72,9 +72,9 @@ namespace OfficeIMO.PowerPoint.OpenXmlSdk {
             return owner.OpenXmlPackage.GetAllParts().FirstOrDefault(candidate => string.Equals(candidate.Uri.OriginalString, name, StringComparison.OrdinalIgnoreCase));
         }
 
-        internal static IEnumerable<KeyValuePair<string, object>> RelatedParts(object part, string relationshipType) {
+        internal static IEnumerable<(string Id, string Type, object Part)> RelatedParts(object part, string? relationshipType) {
             foreach (IdPartPair pair in P(part).Parts) {
-                if (string.Equals(pair.OpenXmlPart.RelationshipType, relationshipType, StringComparison.Ordinal)) yield return new(pair.RelationshipId, pair.OpenXmlPart);
+                if (relationshipType == null || string.Equals(pair.OpenXmlPart.RelationshipType, relationshipType, StringComparison.Ordinal)) yield return (pair.RelationshipId, pair.OpenXmlPart.RelationshipType, pair.OpenXmlPart);
             }
         }
 
@@ -137,9 +137,10 @@ namespace OfficeIMO.PowerPoint.OpenXmlSdk {
             if (owner.RootElement != null && ReferencesRelationship(owner.RootElement, id)) return;
             if (owner is NotesSlidePart && owningSlide != null
                 && owner.Parts.Any(pair => string.Equals(pair.RelationshipId, id, StringComparison.Ordinal) && ReferenceEquals(pair.OpenXmlPart, owningSlide))) return;
-            HyperlinkRelationship? hyperlink = owner.HyperlinkRelationships.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal));
-            if (hyperlink != null) {
-                owner.DeleteReferenceRelationship(hyperlink);
+            ReferenceRelationship? reference = owner.HyperlinkRelationships.Cast<ReferenceRelationship>().Concat(owner.ExternalRelationships)
+                .FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal));
+            if (reference != null) {
+                owner.DeleteReferenceRelationship(reference);
                 return;
             }
             DataPartReferenceRelationship? media = owner.DataPartReferenceRelationships.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal));

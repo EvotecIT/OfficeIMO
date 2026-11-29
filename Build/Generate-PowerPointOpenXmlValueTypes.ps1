@@ -43,4 +43,5 @@ $sharedTypeNames = [ordered]@{
     -AssemblyDirectory $AssemblyDirectory `
     -OutputPath $OutputPath `
     -GeneratorName 'Build/Generate-PowerPointOpenXmlValueTypes.ps1' `
-    -EmitTokenParsers
+    -EmitTokenParsers `
+    -TokenOnlyTypes (@($typeNames.Values) + @($sharedTypeNames.Values))

@@ -20,6 +20,43 @@ internal sealed partial class OfficeXmlTree {
         return fragment.WriteElement(fragment.Root);
     }
 
+    /// <summary>Removes a node while retaining the markup outside it at the same position within its parent.</summary>
+    internal void RemoveKeepingAdjacentMarkup(int element) {
+        int parent = ParentOf(element);
+        if (parent == NoNode) throw new InvalidOperationException("The root cannot be removed.");
+        int next = NextSiblingOf(element);
+        byte[]? leading = FragmentGap(element, leading: true);
+        if (leading != null) {
+            int anchor = next == NoNode ? parent : next;
+            byte[]? remaining = FragmentGap(anchor, leading: next != NoNode);
+            if (remaining != null) {
+                var combined = new byte[checked(leading.Length + remaining.Length)];
+                Buffer.BlockCopy(leading, 0, combined, 0, leading.Length);
+                Buffer.BlockCopy(remaining, 0, combined, leading.Length, remaining.Length);
+                leading = combined;
+            }
+            if (next == NoNode) {
+                if (anchor < _sourceNodeCount) _spans[anchor].TrailingGapStart = _spans[anchor].EndTagStart;
+                (_fragmentTrailingMarkup ??= new Dictionary<int, byte[]>())[anchor] = leading;
+            } else {
+                if (anchor < _sourceNodeCount) _spans[anchor].GapStart = -1;
+                (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>())[anchor] = leading;
+            }
+        }
+        Remove(element);
+    }
+
+    /// <summary>Whether comments or instructions remain after the last child of this element.</summary>
+    internal bool HasTrailingMarkup(int element) {
+        if (_fragmentTrailingMarkup?.TryGetValue(element, out byte[]? fragment) == true) {
+            return Array.IndexOf(fragment, (byte)'<') >= 0;
+        }
+        if (_source == null || element >= _sourceNodeCount) return false;
+        ref Span span = ref _spans[element];
+        int start = span.TrailingGapStart;
+        return start >= 0 && span.EndTagStart > start && Array.IndexOf(_source, (byte)'<', start, span.EndTagStart - start) >= 0;
+    }
+
     private void PreserveFragmentBindings(OfficeXmlTree source, int element, int copy) {
         HashSet<string>? prefixes = null;
         source.CollectCompatibilityPrefixes(element, ref prefixes);

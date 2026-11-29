@@ -17,7 +17,7 @@ namespace OfficeIMO.PowerPoint {
         /// before; false, having changed nothing, when the model has to add it.
         /// </summary>
         internal bool TryAddPackageImagePart(string slidePart, byte[] data, string contentType, string extension,
-            out string relationshipId, out int width, out int height, bool reuse = true) {
+            out string relationshipId, out int width, out int height, bool reuse = true, bool rootedTarget = false) {
             relationshipId = string.Empty;
             width = height = 0;
             if (GetPackage(edit: true) is not { } package) return false;
@@ -54,7 +54,8 @@ namespace OfficeIMO.PowerPoint {
                     }
                 }
             }
-            relationshipId = package.AddRelationship(slidePart, ImageRelationshipType, OfficeOpcPartNames.GetRelativeTarget(slidePart, partName),
+            relationshipId = package.AddRelationship(slidePart, ImageRelationshipType,
+                rootedTarget ? partName : OfficeOpcPartNames.GetRelativeTarget(slidePart, partName),
                 id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
             _pendingRelationships = null;
             return true;

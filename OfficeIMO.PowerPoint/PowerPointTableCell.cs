@@ -38,6 +38,12 @@ namespace OfficeIMO.PowerPoint {
 
         private OfficeXmlNode BodyElement => Element.Child(D, "txBody");
 
+        internal OfficeXmlNode TextListStyleElement => BodyElement.Child(D, "lstStyle");
+
+        internal OfficeXmlNode TextMasterStyleElement =>
+            PowerPointThemeScope.For(SlidePartRef).Master.Root
+                .Child(OfficeXmlNamespaces.PresentationML, "txStyles").Child(OfficeXmlNamespaces.PresentationML, "otherStyle");
+
         private OfficeXmlNode PropertiesElement => Element.Child(D, "tcPr");
 
         /// <summary>

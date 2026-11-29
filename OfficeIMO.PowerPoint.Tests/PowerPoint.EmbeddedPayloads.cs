@@ -68,16 +68,17 @@ public sealed class PowerPointEmbeddedPayloadTests {
         Assert.Equal(29, detached.ReadByte());
     }
 
-#if !NET8_0
-    // These packages open through the Open XML SDK, whose System.IO.Packaging 8.0 cannot read interleaved parts.
     [Fact]
     public void InterleavedRelationshipsStillExposeTheOriginalEmbeddedPayload() {
         using var presentation = PowerPointDocument.Load(new MemoryStream(CreateInterleavedFixture(), writable: false));
         OfficeEmbeddedPayloadInfo info = Assert.Single(presentation.GetEmbeddedPayloads());
         Assert.Equal(PayloadIdentity, info.Id);
         Assert.Equal(256, info.Length);
+        Assert.False(presentation.IsSdkLoaded);
     }
 
+#if !NET8_0
+    // Clearing slides still uses the SDK for interleaved parts, which System.IO.Packaging 8.0 cannot read.
     [Fact]
     public void ClearingSlidesRemovesAssetsOwnedByAnInterleavedRelationshipPart() {
         using var presentation = PowerPointDocument.Load(new MemoryStream(CreateInterleavedFixture(), writable: false));
@@ -91,6 +92,7 @@ public sealed class PowerPointEmbeddedPayloadTests {
         Assert.False(package.PartExists(PackagePart));
         Assert.False(package.HasInterleavedParts);
     }
+#endif
 
     private static byte[] CreateInterleavedFixture() {
         byte[] fixture = CreateFixture(256);
@@ -113,8 +115,6 @@ public sealed class PowerPointEmbeddedPayloadTests {
 
         return bytes.ToArray();
     }
-#endif
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

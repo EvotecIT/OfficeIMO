@@ -675,6 +675,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(wave, shape.GetClickSoundBytes());
                 Assert.Equal("Shared Sound", run.MouseOverSoundName);
                 Assert.Equal(wave, run.GetMouseOverSoundBytes());
+                Assert.False(source.IsSdkLoaded);
                 LegacyPptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,

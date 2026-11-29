@@ -1,16 +1,18 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.PowerPoint.OpenXml;
 using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
-        private string AddSdkBackgroundImagePart(Stream image, OfficeIMO.Drawing.OfficeImageFormat imageType, string extension) {
-            string uri = PowerPointPartFactory.GetIndexedPartUri(SlidePart.OpenXmlPackage, "ppt/media", "image",
+        private static string AddSdkImagePart(PowerPointPartRef ownerPart, Stream image, OfficeIMO.Drawing.OfficeImageFormat imageType, string extension) {
+            SlidePart owner = (SlidePart)ownerPart.SdkPart!;
+            string uri = PowerPointPartFactory.GetIndexedPartUri(owner.OpenXmlPackage, "ppt/media", "image",
                 extension, allowBaseWithoutIndex: false);
-            ImagePart part = PowerPointPartFactory.CreatePart<ImagePart>(SlidePart, imageType.ToPartTypeInfo().ContentType, uri);
+            ImagePart part = PowerPointPartFactory.CreatePart<ImagePart>(owner, PowerPointImageContentTypes.For(imageType), uri);
             if (image.CanSeek) image.Position = 0;
             part.FeedData(image);
-            return SlidePart.GetIdOfPart(part);
+            return owner.GetIdOfPart(part);
         }
 
 
@@ -41,7 +43,7 @@ namespace OfficeIMO.PowerPoint {
             if (imageType == OfficeIMO.Drawing.OfficeImageFormat.Svg) return AddImage(source, imageType, left, top, width, height);
             string imageExtension = PowerPointPartFactory.GetImageExtension(imageType, imagePath);
             byte[] imageBytes = OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(source);
-            if (TryAddPackageImage(imageBytes, imageType, imageType.ToPartTypeInfo().ContentType, imageExtension, nativeLeft, nativeTop, nativeWidth, nativeHeight) is { } added) return added;
+            if (TryAddPackageImage(imageBytes, imageType, PowerPointImageContentTypes.For(imageType), imageExtension, nativeLeft, nativeTop, nativeWidth, nativeHeight) is { } added) return added;
             uint shapeId = AllocateShapeId();
             (string relationshipId, int pixelWidth, int pixelHeight) = AddSlideImagePart(imageBytes, imageType, imageExtension);
 
@@ -103,7 +105,7 @@ namespace OfficeIMO.PowerPoint {
             }
             // An SVG picture stores its PNG fallback in the ordinary blip and the SVG in the Office 2016 blip extension.
             byte[] imageBytes = OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(image);
-            if (TryAddPackageImage(imageBytes, imageType, imageType.ToPartTypeInfo().ContentType, PowerPointPartFactory.GetImageExtension(imageType), nativeLeft, nativeTop, nativeWidth, nativeHeight) is { } added) {
+            if (TryAddPackageImage(imageBytes, imageType, PowerPointImageContentTypes.For(imageType), PowerPointPartFactory.GetImageExtension(imageType), nativeLeft, nativeTop, nativeWidth, nativeHeight) is { } added) {
                 return added;
             }
             uint shapeId = AllocateShapeId();
@@ -194,10 +196,10 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         private (string RelationshipId, int PixelWidth, int PixelHeight) AddSlideImagePart(byte[] data,
             OfficeIMO.Drawing.OfficeImageFormat imageType, string? imageExtension = null, string? contentKey = null) {
-            PartTypeInfo partTypeInfo = imageType.ToPartTypeInfo();
+            string contentType = PowerPointImageContentTypes.For(imageType);
             PowerPointDocument? document = OwnerDocument;
             OpenXmlPackage package = SlidePart.OpenXmlPackage;
-            string key = contentKey ?? PowerPointDocument.CreateImageContentKey(partTypeInfo.ContentType, data);
+            string key = contentKey ?? PowerPointDocument.CreateImageContentKey(contentType, data);
             if (document != null && document.TryGetReusableImagePart(key, package, out ReusableImagePart reusable)) {
                 return (LinkImagePart(reusable.Part), reusable.Width, reusable.Height);
             }
@@ -210,7 +212,7 @@ namespace OfficeIMO.PowerPoint {
                 allowBaseWithoutIndex: false);
             ImagePart imagePart = PowerPointPartFactory.CreatePart<ImagePart>(
                 SlidePart,
-                partTypeInfo.ContentType,
+                contentType,
                 imagePartUri);
             using (var source = new MemoryStream(data, writable: false)) {
                 imagePart.FeedData(source);

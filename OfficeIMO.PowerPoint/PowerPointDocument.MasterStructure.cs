@@ -81,7 +81,7 @@ namespace OfficeIMO.PowerPoint {
                         new ApplicationNonVisualDrawingProperties()),
                     PowerPointUtils.CreateDefaultGroupShapeProperties())) { Name = name },
                 new ColorMapOverride(new A.MasterColorMapping())) {
-                Type = layoutType.ToOpenXml(),
+                Type = new SlideLayoutValues(layoutType.ToOpenXmlToken()),
                 Preserve = true,
                 UserDrawn = true
             };
@@ -167,7 +167,7 @@ namespace OfficeIMO.PowerPoint {
             OpenXmlPart part = SdkPartOf(surface);
             string partUri = PowerPointPartFactory.GetIndexedPartUri(part.OpenXmlPackage, "ppt/media", "image",
                 PowerPointPartFactory.GetImageExtension(format), allowBaseWithoutIndex: false);
-            ImagePart imagePart = PowerPointPartFactory.CreatePart<ImagePart>(part, format.ToPartTypeInfo().ContentType, partUri);
+            ImagePart imagePart = PowerPointPartFactory.CreatePart<ImagePart>(part, PowerPointImageContentTypes.For(format), partUri);
             using (var stream = new MemoryStream(data, writable: false)) imagePart.FeedData(stream);
             return part.GetIdOfPart(imagePart);
         }

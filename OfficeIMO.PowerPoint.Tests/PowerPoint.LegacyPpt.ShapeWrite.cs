@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = source.AddSlide(
                     PowerPointSlideLayoutType.Blank);
                 PowerPointConnectionShape connector = slide
-                    .AddConnectionShape(A.ShapeTypeValues.BentConnector3,
+                    .AddConnectionShape(OfficePresetShapeType.BentConnector3,
                         global::OfficeIMO.OfficeLength.Points(24).ToEmus(),
                         global::OfficeIMO.OfficeLength.Points(32).ToEmus(),
                         global::OfficeIMO.OfficeLength.Points(180).ToEmus(),
@@ -202,7 +202,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = source.AddSlide(
                 PowerPointSlideLayoutType.Blank);
             PowerPointConnectionShape connector = slide
-                .AddConnectionShape(A.ShapeTypeValues.StraightConnector1,
+                .AddConnectionShape(OfficePresetShapeType.StraightConnector1,
                     100, 200, 300, 400);
             P.ConnectionShape element = Assert.IsType<P.ConnectionShape>(
                 connector.Element);

@@ -257,6 +257,34 @@ namespace OfficeIMO.PowerPoint {
             return reached;
         }
 
+        // Collects the targets an edit detached and retains those still reached from another part.
+        internal void PruneDetachedPartGraph(OfficeOpcEditablePackage package, string target) {
+            HashSet<string> detached = Reachable(package, PartIdentity(target), null, null);
+            var keep = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
+            InspectOutsideReferences(string.Empty);
+            foreach (string name in package.PartNames) {
+                if (name.EndsWith(".rels", StringComparison.OrdinalIgnoreCase)) continue;
+                string owner = PartIdentity(name);
+                if (!detached.Contains(owner)) InspectOutsideReferences(owner);
+            }
+
+            foreach (string part in detached) {
+                if (keep.Contains(part)) continue;
+                _pendingRelationships?.Remove(part);
+                string relationships = OfficeOpcPartNames.GetRelationshipsPartName(part);
+                if (package.PartExists(relationships)) package.DeletePart(relationships);
+                package.DeletePart(part);
+            }
+
+            void InspectOutsideReferences(string owner) {
+                foreach ((_, string reached) in RelationshipsOf(package, owner)) {
+                    if (detached.Contains(reached) && !keep.Contains(reached)) {
+                        keep.UnionWith(Reachable(package, reached, null, null));
+                    }
+                }
+            }
+        }
+
         // Part names without percent-encoding are already their identity, which spares a copy per lookup.
         private static string PartIdentity(string partName) => partName.IndexOf('%') < 0 ? partName : OfficeOpcPackage.GetPartIdentity(partName);
     }

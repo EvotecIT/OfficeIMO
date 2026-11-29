@@ -6,6 +6,8 @@ using P = DocumentFormat.OpenXml.Presentation;
 
 namespace OfficeIMO.PowerPoint {
     internal static partial class PowerPointUtils {
+        private const string DrawingNamespace = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        private const string RelationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
         /// <summary>
         /// The notes slide part of a slide the SDK holds, created as the notes model first uses it: an empty body

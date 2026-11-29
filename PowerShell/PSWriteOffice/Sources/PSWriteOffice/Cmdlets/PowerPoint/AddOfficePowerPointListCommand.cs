@@ -52,7 +52,7 @@ public sealed class AddOfficePowerPointListCommand : PowerPointTextPlacementCmdl
                 var placed = CreatePlacedTextBox(string.Empty);
                 box = placed.Box;
                 fixedScope = placed.Scope;
-                box.TextBody!.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Paragraph>();
+                box.ClearParagraphs();
             } else {
                 body = scope!.CreateTextBody();
                 box = body.Box;

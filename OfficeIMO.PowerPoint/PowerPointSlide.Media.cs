@@ -204,7 +204,7 @@ namespace OfficeIMO.PowerPoint {
             using MemoryStream? normalized = PowerPointImageNormalization.NormalizeHeicForEmbedding(image, imageType);
             if (normalized != null) return AddImagePartFromStream(normalized, OfficeImageFormat.Png);
 
-            PartTypeInfo partTypeInfo = imageType.ToPartTypeInfo();
+            string contentType = PowerPointImageContentTypes.For(imageType);
             string imageExtension = PowerPointPartFactory.GetImageExtension(imageType);
             string imagePartUri = PowerPointPartFactory.GetIndexedPartUri(
                 SlidePart.OpenXmlPackage,
@@ -214,7 +214,7 @@ namespace OfficeIMO.PowerPoint {
                 allowBaseWithoutIndex: false);
             ImagePart imagePart = PowerPointPartFactory.CreatePart<ImagePart>(
                 SlidePart,
-                partTypeInfo.ContentType,
+                contentType,
                 imagePartUri);
             try {
                 if (image.CanSeek) image.Position = 0;

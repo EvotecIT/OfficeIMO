@@ -11,6 +11,17 @@ using P14 = DocumentFormat.OpenXml.Office2010.PowerPoint;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
+        /// <summary>Finds the internal target of a package-level relationship.</summary>
+        internal OpenXml.PowerPointPartRef RootRelatedPart(string relationshipType) {
+            if (_sdkDocument is { } document) {
+                return OpenXml.PowerPointPartRef.FromSdk(document.Parts.FirstOrDefault(pair =>
+                    pair.OpenXmlPart.RelationshipType == relationshipType).OpenXmlPart);
+            }
+            return ReadablePackage is { } package && FirstRelated(package, null, relationshipType, out _) is { } name
+                ? OpenXml.PowerPointPartRef.Package(this, name)
+                : default;
+        }
+
         private OpenXml.PowerPointPartRef EnsureSdkViewPart() {
             ViewPropertiesPart part = SdkPresentationPart.ViewPropertiesPart ?? SdkPresentationPart.AddNewPart<ViewPropertiesPart>();
             part.ViewProperties ??= new ViewProperties();
@@ -18,14 +29,6 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private const int MaxPartCloneDepth = 128;
-
-        private void InitializeDefaultParts() {
-            // IMPORTANT: PowerPoint requires a very specific initialization pattern to avoid the repair dialog.
-            // We must create an initial blank slide with relationship ID "rId2" and then create
-            // the slide layout, slide master, and theme in a specific order.
-            // DO NOT modify this initialization pattern or PowerPoint will show a repair dialog!
-            PowerPointUtils.CreatePresentationParts(SdkDocument!, SdkPresentationPart);
-        }
 
         private void LoadExistingSlides() {
             if (PresentationRoot.SlideIdList != null) {

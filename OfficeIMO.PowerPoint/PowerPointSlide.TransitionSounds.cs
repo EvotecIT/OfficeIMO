@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
@@ -6,18 +5,6 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         private const string TransitionAudioRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio";
-
-        // The legacy binary writer reads each saved branch and rejects incompatible branch settings.
-        internal IReadOnlyList<Transition?> GetTransitionBranches() {
-            OfficeXmlNode root = OfficeXmlNode.FromSdk(SlideRoot);
-            OfficeXmlNode primary = root.Child(TransitionPresentationNamespace, "transition");
-            if (primary.SdkElement is Transition transition) return new Transition?[] { transition };
-            return GetAlternateTransitionNodes(GetTransitionAlternate(root))
-                .Select(branch => branch.SdkElement as Transition).ToArray();
-        }
-
-        internal static PowerPointSlideTransition GetTransitionValue(Transition transition) =>
-            GetOwnedTransitionValue(OfficeXmlNode.FromSdk(transition));
 
         /// <summary>Gets whether this slide starts an embedded transition sound.</summary>
         public bool HasTransitionSound => TransitionSound(GetTransitionNode()).Exists;
@@ -124,19 +111,7 @@ namespace OfficeIMO.PowerPoint {
         public byte[]? GetTransitionSoundBytes() =>
             ReadSlideSound(GetTransitionSoundRelationshipId(GetTransitionNode()));
 
-        private byte[]? ReadSlideSound(string? id) {
-            PowerPointPartRef part = PartRef;
-            if (!TryGetSlideAudioRelationship(part, id, out PowerPointRelationship relationship)) return null;
-            PowerPointPartRef target = relationship.TargetPart;
-            if (!target.IsNone) {
-                if (target.Document?.ReadablePackage is { } package && package.TryGetStoredLength(target.Name, out long length)
-                    && length > PowerPointMedia.MaximumOwnedPayloadBytes) {
-                    return PowerPointEmbeddedSound.Read(SlidePart, id);
-                }
-                return target.ReadBytes();
-            }
-            return part.IsSdk ? PowerPointEmbeddedSound.Read(SlidePart, id) : null;
-        }
+        private byte[]? ReadSlideSound(string? id) => PowerPointEmbeddedSound.ReadFromPart(PartRef, id);
 
         private static OfficeXmlNode TransitionStartSound(OfficeXmlNode transition) =>
             transition.Child(TransitionPresentationNamespace, "sndAc").Child(TransitionPresentationNamespace, "stSnd");
@@ -152,9 +127,8 @@ namespace OfficeIMO.PowerPoint {
                 .Where(id => !string.IsNullOrEmpty(id)).Cast<string>().Distinct(StringComparer.Ordinal).ToArray();
 
         private string AddSlideSound(PowerPointPartRef part, Stream audio, string contentType, string extension) =>
-            !part.IsSdk && part.Document is { } document
-                && document.TryAddPackageTransitionSound(part.Name, audio, contentType, extension, out string packageId)
-                    ? packageId : PowerPointEmbeddedSound.Add(SlidePart, audio, contentType, extension);
+            PowerPointEmbeddedSound.TryAddToPackage(part, audio, contentType, extension)
+                ?? PowerPointEmbeddedSound.Add(SlidePart, audio, contentType, extension);
 
         private void RemoveUnusedSlideSounds(IEnumerable<string> relationshipIds) {
             PowerPointPartRef part = PartRef;

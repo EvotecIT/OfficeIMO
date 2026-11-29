@@ -1,7 +1,16 @@
 using OfficeIMO.Drawing;
-using DocumentFormat.OpenXml;
 
 namespace OfficeIMO.PowerPoint;
+
+internal enum PowerPointPackageType {
+    Presentation,
+    Template,
+    Slideshow,
+    MacroEnabledPresentation,
+    MacroEnabledTemplate,
+    MacroEnabledSlideshow,
+    AddIn
+}
 
 /// <summary>Machine-readable catalog of PowerPoint formats supported or classified by OfficeIMO.</summary>
 internal static class PowerPointFormatCatalog {
@@ -66,13 +75,13 @@ internal static class PowerPointFormatCatalog {
         };
     }
 
-    internal static OfficeFormatDescriptor GetDescriptor(PresentationDocumentType documentType) => documentType switch {
-        PresentationDocumentType.MacroEnabledPresentation => Formats[5],
-        PresentationDocumentType.Template => Formats[6],
-        PresentationDocumentType.MacroEnabledTemplate => Formats[7],
-        PresentationDocumentType.Slideshow => Formats[8],
-        PresentationDocumentType.MacroEnabledSlideshow => Formats[9],
-        PresentationDocumentType.AddIn => Formats[10],
+    internal static OfficeFormatDescriptor GetDescriptor(PowerPointPackageType documentType) => documentType switch {
+        PowerPointPackageType.MacroEnabledPresentation => Formats[5],
+        PowerPointPackageType.Template => Formats[6],
+        PowerPointPackageType.MacroEnabledTemplate => Formats[7],
+        PowerPointPackageType.Slideshow => Formats[8],
+        PowerPointPackageType.MacroEnabledSlideshow => Formats[9],
+        PowerPointPackageType.AddIn => Formats[10],
         _ => Formats[4]
     };
 

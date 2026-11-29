@@ -64,6 +64,7 @@ public sealed class PowerPointNotesInteractionTests {
                     run.SetMouseOverSound(mouseOver, "Mouse-over note sound");
                 }
 
+                Assert.False(presentation.IsSdkLoaded);
                 NotesSlidePart notesPart = slide.SlidePart.NotesSlidePart!;
                 Assert.Equal(clickBytes, run.GetClickSoundBytes());
                 Assert.Equal(mouseOverBytes, run.GetMouseOverSoundBytes());
