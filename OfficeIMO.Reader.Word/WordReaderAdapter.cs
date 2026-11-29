@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.Reader.FormatInternals;
 using OfficeIMO.Reader.Internal.IO;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Reader.Word;
 
@@ -68,9 +68,8 @@ internal static class WordReaderAdapter {
             cancellationToken.ThrowIfCancellationRequested();
             using WordDocument document = Load(stream, options, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            return document.OpenXmlDocument.GetAllParts().Any(static part =>
-                string.Equals(part.Uri.OriginalString, "/word/document.xml",
-                    StringComparison.OrdinalIgnoreCase));
+            return string.Equals(WordPackageView.For(document).Main?.PartName, "/word/document.xml",
+                StringComparison.OrdinalIgnoreCase);
         } catch (OperationCanceledException) {
             throw;
         } catch (ReaderResourceLimitException) {
@@ -140,8 +139,8 @@ internal static class WordReaderAdapter {
         }
         IReadOnlyList<string>? legacyWarnings = Combine(sourceWarnings, BuildSourceWarnings(document));
         var chunks = new List<ReaderChunk>();
-        IReadOnlyList<OfficeDocumentAsset> assets = lean ? Array.Empty<OfficeDocumentAsset>() : OpenXmlImageAssetCollector.CollectWord(
-            document.OpenXmlDocument, sourceName, readerOptions, options.IncludeFootnotes, cancellationToken);
+        IReadOnlyList<OfficeDocumentAsset> assets = lean ? Array.Empty<OfficeDocumentAsset>() : WordImageAssets.Collect(
+            document, sourceName, readerOptions, options.IncludeFootnotes, cancellationToken);
         string chunkIdPrefix = "word:" + Path.GetFileName(sourceName) + ":";
         int blockIndex = 0;
         int tableIndex = 0;

@@ -1,5 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsIgnoredErrorWriter {
@@ -9,8 +9,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal static bool SupportsWorksheetIgnoredErrors(ExcelSheet sheet, out string? reason) {
             reason = null;
-            IgnoredErrors? ignoredErrors = GetWorksheetIgnoredErrorsCollection(sheet);
-            if (ignoredErrors == null) {
+            OfficeXmlNode ignoredErrors = GetWorksheetIgnoredErrorsCollection(sheet);
+            if (ignoredErrors.IsNone) {
                 return true;
             }
 
@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            foreach (IgnoredError ignoredError in ignoredErrors.Elements<IgnoredError>()) {
+            foreach (OfficeXmlNode ignoredError in ignoredErrors.Children(OfficeXmlNamespaces.SpreadsheetML, "ignoredError")) {
                 if (!TryCreateIgnoredError(ignoredError, out _, out reason)) {
                     return false;
                 }
@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal static bool TryCreateHeaderPayload(ExcelSheet sheet, out byte[]? payload) {
             payload = null;
-            if (!GetWorksheetIgnoredErrors(sheet).Any()) {
+            if (GetWorksheetIgnoredErrors(sheet).Count == 0) {
                 return false;
             }
 
@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal static IReadOnlyList<byte[]> CreateIgnoredErrorPayloads(ExcelSheet sheet) {
             var payloads = new List<byte[]>();
-            foreach (IgnoredError ignoredError in GetWorksheetIgnoredErrors(sheet)) {
+            foreach (OfficeXmlNode ignoredError in GetWorksheetIgnoredErrors(sheet)) {
                 if (TryCreateIgnoredError(ignoredError, out IgnoredErrorFeature? feature, out _)) {
                     payloads.Add(BuildPayload(feature!));
                 }
@@ -49,22 +49,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return payloads;
         }
 
-        private static IReadOnlyList<IgnoredError> GetWorksheetIgnoredErrors(ExcelSheet sheet) {
-            IgnoredErrors? ignoredErrors = GetWorksheetIgnoredErrorsCollection(sheet);
-            return ignoredErrors == null
-                ? Array.Empty<IgnoredError>()
-                : ignoredErrors.Elements<IgnoredError>().ToArray();
+        private static OfficeXmlNode.ChildList GetWorksheetIgnoredErrors(ExcelSheet sheet) {
+            OfficeXmlNode ignoredErrors = GetWorksheetIgnoredErrorsCollection(sheet);
+            return ignoredErrors.Children(OfficeXmlNamespaces.SpreadsheetML, "ignoredError");
         }
 
-        private static IgnoredErrors? GetWorksheetIgnoredErrorsCollection(ExcelSheet sheet) {
-            return sheet.WorksheetPart.Worksheet?.Elements<IgnoredErrors>().FirstOrDefault();
+        private static OfficeXmlNode GetWorksheetIgnoredErrorsCollection(ExcelSheet sheet) {
+            return ExcelPartRef.Worksheet(sheet).Root.Child(OfficeXmlNamespaces.SpreadsheetML, "ignoredErrors");
         }
 
-        private static bool TryCreateIgnoredError(IgnoredError ignoredError, out IgnoredErrorFeature? feature, out string? reason) {
+        private static bool TryCreateIgnoredError(OfficeXmlNode ignoredError, out IgnoredErrorFeature? feature, out string? reason) {
             feature = null;
             reason = null;
 
-            if (ignoredError.HasChildren) {
+            if (ignoredError.FirstChild.Exists) {
                 reason = "ignored errors with extension metadata";
                 return false;
             }
@@ -74,12 +72,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (ignoredError.CalculatedColumn?.Value == true) {
+            if (ReadFlag(ignoredError, "calculatedColumn")) {
                 reason = "ignored calculated-column errors";
                 return false;
             }
 
-            if (!TryParseRanges(ignoredError.SequenceOfReferences?.InnerText, out IReadOnlyList<CellRange> ranges, out reason)) {
+            if (!TryParseRanges(ignoredError.Attribute("sqref"), out IReadOnlyList<CellRange> ranges, out reason)) {
                 return false;
             }
 
@@ -93,12 +91,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsIgnoredErrorsCollection(IgnoredErrors ignoredErrors) {
-            if (ignoredErrors.ChildElements.Any(child => child is not IgnoredError)) {
+        private static bool SupportsIgnoredErrorsCollection(OfficeXmlNode ignoredErrors) {
+            if (ignoredErrors.Children().Count != ignoredErrors.Children(OfficeXmlNamespaces.SpreadsheetML, "ignoredError").Count
+                || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(ignoredErrors)) {
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in ignoredErrors.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in ignoredErrors.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -111,8 +110,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsKnownAttributes(OpenXmlElement element) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
+        private static bool SupportsKnownAttributes(OfficeXmlNode element) {
+            foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -191,16 +190,19 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static uint BuildFlags(IgnoredError ignoredError) {
+        private static bool ReadFlag(OfficeXmlNode entry, string name) =>
+            entry.Attribute(name) is string value && System.Xml.XmlConvert.ToBoolean(value);
+
+        private static uint BuildFlags(OfficeXmlNode ignoredError) {
             uint flags = 0;
-            SetBit(ref flags, 0, ignoredError.EvalError?.Value == true);
-            SetBit(ref flags, 1, ignoredError.EmptyCellReference?.Value == true);
-            SetBit(ref flags, 2, ignoredError.NumberStoredAsText?.Value == true);
-            SetBit(ref flags, 3, ignoredError.FormulaRange?.Value == true);
-            SetBit(ref flags, 4, ignoredError.Formula?.Value == true);
-            SetBit(ref flags, 5, ignoredError.TwoDigitTextYear?.Value == true);
-            SetBit(ref flags, 6, ignoredError.UnlockedFormula?.Value == true);
-            SetBit(ref flags, 7, ignoredError.ListDataValidation?.Value == true);
+            SetBit(ref flags, 0, ReadFlag(ignoredError, "evalError"));
+            SetBit(ref flags, 1, ReadFlag(ignoredError, "emptyCellReference"));
+            SetBit(ref flags, 2, ReadFlag(ignoredError, "numberStoredAsText"));
+            SetBit(ref flags, 3, ReadFlag(ignoredError, "formulaRange"));
+            SetBit(ref flags, 4, ReadFlag(ignoredError, "formula"));
+            SetBit(ref flags, 5, ReadFlag(ignoredError, "twoDigitTextYear"));
+            SetBit(ref flags, 6, ReadFlag(ignoredError, "unlockedFormula"));
+            SetBit(ref flags, 7, ReadFlag(ignoredError, "listDataValidation"));
             return flags;
         }
 

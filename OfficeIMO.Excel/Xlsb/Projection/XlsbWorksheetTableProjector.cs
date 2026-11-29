@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
 
 namespace OfficeIMO.Excel.Xlsb.Projection {
@@ -10,10 +11,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         internal static void Apply(ExcelSheet sheet, XlsbSheet source) {
             ArgumentNullException.ThrowIfNull(sheet);
             ArgumentNullException.ThrowIfNull(source);
-            TableParts? listed = source.FeatureElements.OfType<TableParts>().SingleOrDefault();
-            if (listed == null) return;
-            foreach (TablePart reference in listed.Elements<TablePart>()) {
-                XlsbTable table = source.Tables[reference.Id!.Value!];
+            foreach (OfficeXmlNode reference in TableReferences(source)) {
+                XlsbTable table = source.Tables[reference.Attribute(OfficeXmlNamespaces.Relationships, "id")!];
                 TableDefinitionPart part = sheet.WorksheetPart.AddNewPart<TableDefinitionPart>(table.RelationshipId);
                 part.Table = (Table)table.Definition.CloneNode(true);
             }
@@ -25,12 +24,11 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         /// </summary>
         internal static bool TryPair(ExcelSheet sheet, XlsbSheet source, out IReadOnlyList<(TableDefinitionPart Part, XlsbTable Source)> pairs) {
             pairs = Array.Empty<(TableDefinitionPart, XlsbTable)>();
-            if (!XlsbWorksheetFeatureProjector.Matches<TableParts>(sheet, source)) return false;
-            TableParts? listed = source.FeatureElements.OfType<TableParts>().SingleOrDefault();
+            if (!XlsbWorksheetFeatureProjector.Matches(XlsbWorksheetMarkup.Root(sheet), source, "tableParts")) return false;
             var result = new List<(TableDefinitionPart, XlsbTable)>();
             var seen = new HashSet<TableDefinitionPart>();
-            foreach (TablePart reference in listed?.Elements<TablePart>() ?? Enumerable.Empty<TablePart>()) {
-                string id = reference.Id!.Value!;
+            foreach (OfficeXmlNode reference in TableReferences(source)) {
+                string id = reference.Attribute(OfficeXmlNamespaces.Relationships, "id")!;
                 if (!sheet.WorksheetPart.TryGetPartById(id, out OpenXmlPart? part) || part is not TableDefinitionPart definition) return false;
                 seen.Add(definition);
                 result.Add((definition, source.Tables[id]));
@@ -39,5 +37,9 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             pairs = result;
             return true;
         }
+
+        private static OfficeXmlNode.ChildList TableReferences(XlsbSheet source) =>
+            source.FeatureElements.SingleOrDefault(element => element.Is(OfficeXmlNamespaces.SpreadsheetML, "tableParts"))
+                .Children(OfficeXmlNamespaces.SpreadsheetML, "tablePart");
     }
 }

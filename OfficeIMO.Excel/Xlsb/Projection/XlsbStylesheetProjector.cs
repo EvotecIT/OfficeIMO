@@ -49,9 +49,9 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                     BuiltinId = 0U
                 }) { Count = 1U }
                 : new CellStyles(source.CellStyles.Select(CreateCellStyle)) { Count = (uint)source.CellStyles.Count };
-            stylesheet.DifferentialFormats = new DifferentialFormats(source.DifferentialFormats.Select(format => (DifferentialFormat)format.CloneNode(true))) {
-                Count = (uint)source.DifferentialFormats.Count
-            };
+            stylesheet.DifferentialFormats = new DifferentialFormats { Count = (uint)source.DifferentialFormats.Count };
+            OfficeXmlNode differentialFormats = OfficeXmlNode.FromSdk(stylesheet.DifferentialFormats);
+            foreach (OfficeXmlNode format in source.DifferentialFormats) differentialFormats.Append(format);
             stylesheet.TableStyles = new TableStyles {
                 Count = 0U,
                 DefaultTableStyle = "TableStyleMedium2",
