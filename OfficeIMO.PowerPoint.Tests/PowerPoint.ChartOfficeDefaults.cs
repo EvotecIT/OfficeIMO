@@ -1,4 +1,7 @@
 using System.Text;
+using System.Xml.Linq;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
@@ -268,6 +271,35 @@ public sealed class PowerPointChartOfficeDefaultsTests {
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("0%", snapshot.Layout.HorizontalAxisNumberFormat);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ChartSourceVisibilityIgnoresWorksheetRowsInsideExtensions(bool hideDataRow) {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
+            new OfficeChartData(new[] { "First", "Second" }, new[] { new OfficeSeries("Values", new[] { 2D, 4D }) }));
+        IOfficeChartEmbeddedPackage workbook = OfficeOpenXmlChartWriter.GetSharedEmbeddedWorkbook(chart.SharedChartPart)!;
+        using Stream input = workbook.OpenRead();
+        using OfficeOpcEditablePackage edited = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
+        const string worksheetName = "/xl/worksheets/sheet1.xml";
+        XNamespace x = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        XElement worksheet = XElement.Parse(Encoding.UTF8.GetString(edited.ReadPartBytes(worksheetName)));
+        worksheet.Add(new XElement(x + "extLst", new XElement(x + "ext",
+            new XAttribute("uri", "{AAC0C1A8-CA2B-44C5-8AE8-3EA77D6FF202}"),
+            new XElement(x + "row", new XAttribute("r", "3"), new XAttribute("hidden", "1")))));
+        if (hideDataRow) worksheet.Element(x + "sheetData")!.Elements(x + "row").Last().SetAttributeValue("hidden", "1");
+        byte[] xml = Encoding.UTF8.GetBytes(worksheet.ToString(System.Xml.Linq.SaveOptions.DisableFormatting));
+        edited.ReplacePart(worksheetName, xml, xml.Length);
+        using var output = new MemoryStream();
+        edited.Save(output);
+        workbook.Replace(output.ToArray());
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        Assert.Equal(hideDataRow ? new[] { "First" } : new[] { "First", "Second" }, snapshot.Data.Categories);
+        Assert.Equal(hideDataRow ? new[] { 2D } : new[] { 2D, 4D }, Assert.Single(snapshot.Data.Series).Values);
+        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]

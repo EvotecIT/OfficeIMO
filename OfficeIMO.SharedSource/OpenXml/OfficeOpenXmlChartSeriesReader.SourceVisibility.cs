@@ -3,7 +3,7 @@ using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
-using S = DocumentFormat.OpenXml.Spreadsheet;
+using static OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWorkbookSecurity;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartSeriesReader {
@@ -50,22 +50,34 @@ namespace OfficeIMO.OpenXml.Internal {
                 // as written. An unresolved or external workbook link fails closed.
                 var embedded = OfficeOpenXmlChartWriter.GetSharedEmbeddedWorkbook(part);
                 if (embedded == null) return true;
-                using var stream = embedded.OpenRead();
-                byte[] bytes = OfficeOpenXmlChartWorkbookSecurity.ReadAndValidate(stream);
-                using var workbookStream = new MemoryStream(bytes, writable: false);
-                using var workbook = SpreadsheetDocument.Open(workbookStream, false, OfficeOpenXmlChartWorkbookSecurity.CreateOpenSettings());
-                if (workbook.WorkbookPart == null) return Fail("The embedded chart workbook has no workbook part.", out reason);
-                var sheets = new Dictionary<string, WorksheetPart>(StringComparer.OrdinalIgnoreCase);
-                foreach (S.Sheet sheet in workbook.WorkbookPart.Workbook?.Sheets?.Elements<S.Sheet>() ?? Enumerable.Empty<S.Sheet>()) {
-                    if (sheet.Name?.Value == null || sheet.Id?.Value == null ||
-                        workbook.WorkbookPart.GetPartById(sheet.Id.Value) is not WorksheetPart worksheetPart ||
-                        worksheetPart.Worksheet == null || sheets.ContainsKey(sheet.Name.Value))
-                        return Fail("The embedded chart workbook has an unresolved or duplicate sheet.", out reason);
-                    sheets.Add(sheet.Name.Value, worksheetPart);
+                using OfficeOpcPackage workbook = OpenWorkbook(embedded);
+                string? workbookPart = GetWorkbookPart(workbook);
+                if (workbookPart == null) return Fail("The embedded chart workbook has no workbook part.", out reason);
+                const int s = SpreadsheetNamespace;
+                var sheets = new Dictionary<string, OfficeOpenXmlChartHiddenCells>(StringComparer.OrdinalIgnoreCase);
+                var hiddenBySheet = new Dictionary<string, OfficeOpenXmlChartHiddenCells>(StringComparer.OrdinalIgnoreCase);
+                OfficeXmlNode root = ReadRoot(workbook, workbookPart, out OfficePooledBytes workbookBytes);
+                using (workbookBytes) {
+                    if (!root.Is(s, "workbook")) return Fail("The embedded chart workbook has no workbook part.", out reason);
+                    foreach (OfficeXmlNode sheet in root.Child(s, "sheets").Children(s, "sheet")) {
+                        string? name = sheet.Attribute("name");
+                        string? id = sheet.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                        if (name == null || id == null || sheets.ContainsKey(name) ||
+                            workbook.FindRelationship(workbookPart, id) is not { Type: WorksheetRelationship, TargetPartName: { } partName } ||
+                            !workbook.PartExists(partName) || !string.Equals(workbook.GetContentType(partName), WorksheetContentType, StringComparison.OrdinalIgnoreCase))
+                            return Fail("The embedded chart workbook has an unresolved or duplicate sheet.", out reason);
+                        if (!hiddenBySheet.TryGetValue(partName, out OfficeOpenXmlChartHiddenCells? hidden)) {
+                            OfficeXmlNode worksheet = ReadRoot(workbook, partName, out OfficePooledBytes sheetBytes);
+                            using (sheetBytes) {
+                                if (!worksheet.Is(s, "worksheet"))
+                                    return Fail("The embedded chart workbook has an unresolved or duplicate sheet.", out reason);
+                                hidden = new OfficeOpenXmlChartHiddenCells(worksheet);
+                            }
+                            hiddenBySheet.Add(partName, hidden);
+                        }
+                        sheets.Add(name, hidden);
+                    }
                 }
-                var hiddenBySheet = new Dictionary<WorksheetPart, OfficeOpenXmlChartHiddenCells>();
-                foreach (WorksheetPart worksheetPart in sheets.Values.Distinct())
-                    hiddenBySheet.Add(worksheetPart, new OfficeOpenXmlChartHiddenCells(worksheetPart.Worksheet!));
                 if (!hiddenBySheet.Values.Any(hidden => hidden.HasHiddenCells)) return true;
 
                 List<OfficeXmlNode> formulas = plot.DescendantsWhere(element => element.Is(NsC, "f"), limit: 10001);
@@ -78,9 +90,8 @@ namespace OfficeIMO.OpenXml.Internal {
                     if (!OfficeOpenXmlChartSourceVisibility.TryParseRange(formulaText, out string sheetName,
                         out uint firstRow, out uint lastRow, out uint firstColumn, out uint lastColumn))
                         return Fail("A chart source reference is not a single worksheet range.", out reason);
-                    if (!sheets.TryGetValue(sheetName, out WorksheetPart? worksheetPart))
+                    if (!sheets.TryGetValue(sheetName, out OfficeOpenXmlChartHiddenCells? hidden))
                         return Fail("A chart source reference names a sheet the embedded workbook does not have.", out reason);
-                    OfficeOpenXmlChartHiddenCells hidden = hiddenBySheet[worksheetPart];
                     if (!hidden.Intersects(firstRow, lastRow, firstColumn, lastColumn)) continue;
                     OfficeXmlNode reference = formula.Parent;
                     OfficeXmlNode source = reference.Parent;
