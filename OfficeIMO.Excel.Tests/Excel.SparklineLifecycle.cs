@@ -46,6 +46,33 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Sparklines_DeferredSplitAndViewEditBothSurviveReopen() {
+            using var source = new MemoryStream();
+            using (var document = ExcelDocument.Create()) {
+                document.AddSheet("Data").AddSparklines("A1:C2", "D1:D2");
+                document.Save(source);
+            }
+
+            source.Position = 0;
+            using var edited = ExcelDocument.Load(source);
+            Assert.True(edited.IsSdkDeferred);
+            ExcelSheet sheet = edited["Data"];
+            Assert.Equal(1, sheet.SetSparklineType("D1", ExcelSparklineType.Column));
+            sheet.View.ShowGridlines = false;
+            using var saved = new MemoryStream();
+            edited.Save(saved);
+            Assert.Empty(edited.OpenXmlSdkFallbacks);
+
+            saved.Position = 0;
+            using var reopened = ExcelDocument.Load(saved);
+            ExcelSheet savedSheet = reopened["Data"];
+            Assert.False(savedSheet.View.ShowGridlines);
+            Assert.Collection(savedSheet.GetSparklines().OrderBy(item => item.LocationRange, StringComparer.Ordinal),
+                item => Assert.Equal(("D1", ExcelSparklineType.Column), (item.LocationRange, item.Type)),
+                item => Assert.Equal(("D2", ExcelSparklineType.Line), (item.LocationRange, item.Type)));
+        }
+
+        [Fact]
         public void Test_Sparklines_SupportReadUpdateDeleteLifecycle() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");

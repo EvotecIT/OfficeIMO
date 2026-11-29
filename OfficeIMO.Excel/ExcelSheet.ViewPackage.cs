@@ -49,6 +49,10 @@ namespace OfficeIMO.Excel {
 
         internal bool TryEditDeferredWorksheetView(ExcelDeferredSheet sheet, Func<OfficeXmlNode, bool> edit) =>
             TryEditWorksheetPackage(sheet, (package, entry) => {
+                if (package.GetParsedXml(entry.PartName) is { } tree) {
+                    return EditAndBindWorkbookView(new OfficeXmlNode(tree, tree.Root));
+                }
+
                 bool editedFragment;
                 byte[]? replacement;
                 using (OfficePooledBytes part = package.ReadPart(entry.PartName)) {
