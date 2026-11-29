@@ -53,7 +53,7 @@ internal sealed class LzmaFolderDecoder {
     internal const int StreamingSetupWork = 64 * 1024 + 4096;
 
     /// <summary>Creates a decoder that streams through a sliding dictionary. History is allocated as output grows, up
-    /// to the dictionary size plus one maximum LZMA2 chunk.</summary>
+    /// to about twice the dictionary size (see <see cref="GrowthTarget"/>).</summary>
     internal static LzmaFolderDecoder CreateStreaming(uint dictionarySize, LzmaOutputSink sink, ArchiveBlockBudget budget) {
         budget.Charge(0, StreamingSetupWork);
         return new(new byte[64 * 1024], Math.Max(4096u, dictionarySize), sink, budget);
@@ -376,12 +376,15 @@ internal sealed class LzmaFolderDecoder {
     /// <summary>Largest history buffer a single array can hold.</summary>
     internal const long MaxHistoryBytes = int.MaxValue - 64;
 
-    /// <summary>Next history capacity: doubled, up to the dictionary plus two maximum chunks, at least what is needed
-    /// and at most what one array holds. Needing more than that is a decoder capacity limit, not corrupt input.</summary>
+    /// <summary>Next history capacity: doubled, up to the dictionary plus spare room of one more dictionary (at least two
+    /// maximum chunks), at least what is needed and at most what one array holds. Each slide then frees about as much as
+    /// it copies, so copying stays near one pass over the output. Needing more than that is a decoder capacity limit,
+    /// not corrupt input.</summary>
     internal static long GrowthTarget(int length, long needed, uint dictionarySize) {
         if (needed > MaxHistoryBytes)
             throw new NotSupportedException("The LZMA history needs more than the 2 GiB a single buffer can hold.");
-        long grown = Math.Max(needed, Math.Min(2L * length, (long)dictionarySize + 2 * (2 * 1024 * 1024 + MaxMatchLength + StreamingSlice)));
+        long spare = Math.Max(dictionarySize, 2L * (2 * 1024 * 1024 + MaxMatchLength + StreamingSlice));
+        long grown = Math.Max(needed, Math.Min(2L * length, dictionarySize + spare));
         return Math.Min(grown, MaxHistoryBytes);
     }
 

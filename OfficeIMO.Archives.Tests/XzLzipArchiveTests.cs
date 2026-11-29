@@ -381,6 +381,61 @@ public sealed class XzLzipArchiveTests {
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentXzLzip", "inputs", name));
 
     /// <summary>An xz stream (no check) whose blocks each hold only the LZMA2 end marker.</summary>
+    [Fact]
+    public void SlidingHistoryCopiesAboutOnceThroughOutputLargerThanTheDictionary() {
+        // 64 MiB through an 8 MiB dictionary. Uncompressed chunks charge twice their size; sliding and growing the
+        // history must stay within about one more output and two dictionaries, as a valid xz -6 file of any size needs.
+        const int dictionary = 8 * 1024 * 1024;
+        const int output = 64 * 1024 * 1024;
+        var options = new ArchiveReadOptions {
+            MaxEntryBytes = output,
+            MaxExpandedBytes = output,
+            MaxInputBytes = 2L * output,
+            MaxDecompressionWorkBytes = 3L * output + 2L * dictionary
+        };
+        XzReadResult result = XzArchive.Decompress(new MemoryStream(UncompressedChunksStream(0x16, output), writable: false), Stream.Null, options);
+        Assert.Equal(output, result.Length);
+    }
+
+    /// <summary>One xz stream with no check and one LZMA2 block of zero-filled uncompressed chunks.</summary>
+    private static byte[] UncompressedChunksStream(byte dictionaryProperty, int length) {
+        const int chunk = 64 * 1024;
+        var data = new List<byte>();
+        byte[] flags = { 0x00, 0x00 };
+        data.AddRange(new byte[] { 0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00 });
+        data.AddRange(flags);
+        data.AddRange(LittleEndian(Crc32(flags)));
+        byte[] header = { 0x02, 0x00, 0x21, 0x01, dictionaryProperty, 0x00, 0x00, 0x00 };
+        data.AddRange(header);
+        data.AddRange(LittleEndian(Crc32(header)));
+        int blockStart = data.Count;
+        var zeros = new byte[chunk];
+        for (int written = 0; written < length; written += chunk) {
+            int size = Math.Min(chunk, length - written);
+            data.Add(written == 0 ? (byte)0x01 : (byte)0x02);
+            data.Add((byte)((size - 1) >> 8));
+            data.Add((byte)(size - 1));
+            data.AddRange(new ArraySegment<byte>(zeros, 0, size));
+        }
+        data.Add(0x00);
+        long unpadded = 12 + data.Count - blockStart;
+        while ((data.Count - blockStart) % 4 != 0) data.Add(0x00);
+        var index = new List<byte> { 0x00 };
+        index.AddRange(Varint(1));
+        index.AddRange(Varint(unpadded));
+        index.AddRange(Varint(length));
+        while (index.Count % 4 != 0) index.Add(0x00);
+        index.AddRange(LittleEndian(Crc32(index.ToArray())));
+        data.AddRange(index);
+        var footer = new List<byte>();
+        footer.AddRange(LittleEndian((uint)(index.Count / 4 - 1)));
+        footer.AddRange(flags);
+        data.AddRange(LittleEndian(Crc32(footer.ToArray())));
+        data.AddRange(footer);
+        data.AddRange(new[] { (byte)'Y', (byte)'Z' });
+        return data.ToArray();
+    }
+
     private static byte[] EmptyBlocksStream(int blocks) {
         var data = new List<byte>();
         byte[] flags = { 0x00, 0x00 };

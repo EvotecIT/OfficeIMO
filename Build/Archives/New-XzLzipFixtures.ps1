@@ -62,6 +62,8 @@ function Invoke-Tool([string] $Tool, [string[]] $Arguments, [string] $InputName,
         $process.StartInfo.RedirectStandardInput = $true
         $process.StartInfo.RedirectStandardOutput = $true
         $process.StartInfo.UseShellExecute = $false
+        # XZ Utils reads options from these before the command line, so an inherited value could change a fixture.
+        foreach ($name in 'XZ_OPT', 'XZ_DEFAULTS') { [void]$process.StartInfo.Environment.Remove($name) }
         $file = $null
         $started = $false
         try {
