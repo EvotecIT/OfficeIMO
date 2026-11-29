@@ -288,12 +288,12 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTable table = document.AddTable(1, 2);
                 ReplaceTableCellPreflightContent(
-                    table.Rows[0].Cells[0]._tableCell,
+                    table.Rows[0].Cells[0].SdkCell(),
                     new Paragraph(new Run(new Text("{{#ShowLine}}"))),
                     new Paragraph(new Run(new Text("Line ")), CreatePreflightMergeField("LineName")),
                     new Paragraph(new Run(new Text("{{/ShowLine}}"))));
                 ReplaceTableCellPreflightContent(
-                    table.Rows[0].Cells[1]._tableCell,
+                    table.Rows[0].Cells[1].SdkCell(),
                     new Paragraph(new Run(new Text("{{#each Tasks}}"))),
                     new Paragraph(new Run(new Text("Task ")), CreatePreflightMergeField("TaskName")),
                     new Paragraph(new Run(new Text("{{/each Tasks}}"))));

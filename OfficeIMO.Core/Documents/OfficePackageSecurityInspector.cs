@@ -237,7 +237,7 @@ namespace OfficeIMO {
                         && partBytes <= options.MaxPartUncompressedBytes
                         && ratio <= options.MaxCompressionRatio;
                     if (safeToInspect) {
-                        if (string.Equals(partName, "/[Content_Types].xml", StringComparison.OrdinalIgnoreCase)) {
+                        if (OfficeAsciiIgnoreCaseComparer.Instance.Equals(OfficeOpcPackage.GetPartIdentity(partName), "/[Content_Types].xml")) {
                             contentTypesPart = new ZipXmlPart(entry, partName);
                         } else if (entry.FullName.EndsWith(RelationshipSuffix, StringComparison.OrdinalIgnoreCase)) {
                             relationshipParts.Add(new ZipXmlPart(entry, partName));

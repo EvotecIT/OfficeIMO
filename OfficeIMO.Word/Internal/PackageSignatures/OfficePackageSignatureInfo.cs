@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -215,21 +215,17 @@ namespace OfficeIMO.Word {
     /// </summary>
     internal static partial class OfficePackageSignatureInspector {
         internal static OfficePackageSignatureInfo Inspect(
-            OpenXmlPackage package,
-            DigitalSignatureOriginPart? originPart,
-            bool hasApplicationSignatureMetadata,
-            byte[]? packageBytes = null,
-            int maxPackageParts = 10000,
-            long maxPartBytes = 256L * 1024 * 1024,
-            int maxSignedReferences = 4096,
-            long maxTotalDigestBytes = 512L * 1024 * 1024,
-            long maxSignatureBytes = 16L * 1024 * 1024,
-            int maxCertificates = 64,
-            long maxCertificateBytes = 4L * 1024 * 1024,
-            long maxTotalCertificateBytes = 64L * 1024 * 1024,
+            WordSignatureParts source,
+            WordSignatureValidationOptions options,
             bool verifyDigests = true,
-            IOfficeSecurityProvider? securityProvider = null) {
-            ArgumentNullException.ThrowIfNull(package);
+            Func<bool>? readCurrentApplicationMetadata = null) {
+            WordSignatureParts.Part? originPart = source.Origin;
+            bool hasApplicationSignatureMetadata = readCurrentApplicationMetadata?.Invoke() ?? source.HasApplicationMetadata;
+            int maxSignedReferences = options.MaxSignedReferences;
+            long maxTotalDigestBytes = options.MaxTotalDigestBytes;
+            int maxCertificates = options.MaxCertificates;
+            long maxCertificateBytes = options.MaxCertificateBytes;
+            long maxTotalCertificateBytes = options.MaxTotalCertificateBytes;
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxCertificates);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxCertificateBytes);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxTotalCertificateBytes);
@@ -243,111 +239,84 @@ namespace OfficeIMO.Word {
             string? originRelationshipId = null;
 
             OfficePackageSignatureArchive? signatureArchive = null;
-            string? digestInspectionUnavailableDetail = null;
-            if (packageBytes != null) {
+            if (verifyDigests) {
                 try {
-                    signatureArchive = new OfficePackageSignatureArchive(
-                        packageBytes,
-                        maxPackageParts,
-                        maxPartBytes,
-                        securityProvider);
-                } catch (OfficePackageSignatureResourceLimitException ex) {
-                    digestInspectionUnavailableDetail = "Digest inspection was not performed because the bounded OPC archive could not be opened: " + ex.Message;
-                    unsupportedDetails.Add(digestInspectionUnavailableDetail);
-                    details.Add("Digital-signature inspection stopped before Open XML package-part traversal because the bounded OPC archive could not be opened.");
+                    signatureArchive = source.Archive;
+                } catch (Exception exception) when (exception is OfficePackageSignatureResourceLimitException || exception is InvalidDataException) {
+                    string failure = "Digest inspection was not performed because the bounded OPC archive could not be opened: " + exception.Message;
                     return new OfficePackageSignatureInfo(
-                        originPart != null,
-                        originPart?.Uri.ToString(),
-                        originRelationshipId: null,
-                        hasApplicationSignatureMetadata,
-                        Array.Empty<OfficePackageSignaturePartInfo>(),
-                        unsupportedDetails,
-                        details,
+                        originPart != null, originPart?.Uri, originRelationshipId: null, hasApplicationSignatureMetadata,
+                        Array.Empty<OfficePackageSignaturePartInfo>(), new[] { failure },
+                        new[] { "Digital-signature inspection stopped before Open XML package-part traversal because the bounded OPC archive could not be opened." },
                         inspectionResourceLimitExceeded: true);
-                } catch (Exception ex) when (ex is IOException || ex is InvalidDataException) {
-                    digestInspectionUnavailableDetail = "Digest inspection was not performed because the bounded OPC archive could not be opened: " + ex.Message;
-                    unsupportedDetails.Add(digestInspectionUnavailableDetail);
                 }
             }
 
             bool digestWorkLimitExceeded = false;
             long digestInspectionWorkBytes = 0L;
-            try {
-                if (originPart != null) {
-                    originRelationshipId = FindRelationshipId(package.Parts, originPart);
-                    string originDetail = "Digital signature origin part: " + originPart.Uri;
-                    if (!string.IsNullOrWhiteSpace(originRelationshipId)) {
-                        originDetail += " (" + originRelationshipId + ")";
+            if (originPart != null) {
+                originRelationshipId = originPart.RelationshipId;
+                string originDetail = "Digital signature origin part: " + originPart.Uri;
+                if (!string.IsNullOrWhiteSpace(originRelationshipId)) {
+                    originDetail += " (" + originRelationshipId + ")";
+                }
+
+                details.Add(originDetail + ".");
+
+                var digestWorkBudget = new OfficePackageDigestWorkBudget(maxTotalDigestBytes);
+                foreach (WordSignatureParts.Part signaturePart in originPart.XmlSignatureParts) {
+                    OfficePackageSignaturePartInfo partInfo = InspectSignaturePart(
+                        signaturePart,
+                        source,
+                        signatureArchive,
+                        options.MaxPartBytes,
+                        maxSignedReferences,
+                        digestWorkBudget,
+                        options.MaxSignatureBytes,
+                        maxCertificates,
+                        maxCertificateBytes,
+                        certificateByteBudget,
+                        verifyDigests);
+                    signatureParts.Add(partInfo);
+                    details.Add(DescribeSignaturePart(partInfo));
+                    AddParseDetails(details, "Signature method", partInfo.SignatureMethodAlgorithm);
+                    AddParseDetails(details, "Digest methods", partInfo.DigestMethodAlgorithms);
+                    AddReferenceDetails(details, partInfo.SignedReferences);
+                    AddTimestampDetails(details, partInfo.Timestamps);
+                    AddParseDetails(details, "X509 subjects", partInfo.X509SubjectNames);
+                    unsupportedDetails.AddRange(partInfo.UnsupportedDetails);
+                    if (digestWorkBudget.IsExceeded) {
+                        digestWorkLimitExceeded = true;
+                        break;
                     }
-
-                    details.Add(originDetail + ".");
-
-                    Dictionary<string, OpenXmlPart> packageParts = GetPackageParts(package);
-                    HashSet<string> packagePartUris = GetPackagePartUris(packageParts);
-                    if (signatureArchive != null) packagePartUris.UnionWith(signatureArchive.PartUris);
-                    var digestWorkBudget = new OfficePackageDigestWorkBudget(maxTotalDigestBytes);
-                    foreach (XmlSignaturePart signaturePart in originPart.XmlSignatureParts) {
-                        OfficePackageSignaturePartInfo partInfo = InspectSignaturePart(
-                            originPart,
-                            signaturePart,
-                            packagePartUris,
-                            packageParts,
-                            signatureArchive,
-                            digestInspectionUnavailableDetail,
-                            maxPartBytes,
-                            maxSignedReferences,
-                            digestWorkBudget,
-                            maxSignatureBytes,
-                            maxCertificates,
-                            maxCertificateBytes,
-                            certificateByteBudget,
-                            verifyDigests);
-                        signatureParts.Add(partInfo);
-                        details.Add(DescribeSignaturePart(partInfo));
-                        AddParseDetails(details, "Signature method", partInfo.SignatureMethodAlgorithm);
-                        AddParseDetails(details, "Digest methods", partInfo.DigestMethodAlgorithms);
-                        AddReferenceDetails(details, partInfo.SignedReferences);
-                        AddTimestampDetails(details, partInfo.Timestamps);
-                        AddParseDetails(details, "X509 subjects", partInfo.X509SubjectNames);
-                        unsupportedDetails.AddRange(partInfo.UnsupportedDetails);
-                        if (digestWorkBudget.IsExceeded) {
-                            digestWorkLimitExceeded = true;
-                            break;
-                        }
-                    }
-                    digestInspectionWorkBytes = digestWorkBudget.ConsumedBytes;
                 }
-
-                if (hasApplicationSignatureMetadata) {
-                    details.Add("Extended application properties contain digital signature metadata.");
-                }
-
-                if (originPart != null || hasApplicationSignatureMetadata || signatureParts.Count > 0) {
-                    details.Add("Signature metadata was inspected independently of caller trust policy.");
-                }
-
-                return new OfficePackageSignatureInfo(
-                    originPart != null,
-                    originPart?.Uri.ToString(),
-                    originRelationshipId,
-                    hasApplicationSignatureMetadata,
-                    signatureParts,
-                    unsupportedDetails.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
-                    details.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
-                    inspectionResourceLimitExceeded: digestWorkLimitExceeded,
-                    inspectionDigestWorkBytes: digestInspectionWorkBytes);
-            } finally {
-                signatureArchive?.Dispose();
+                digestInspectionWorkBytes = digestWorkBudget.ConsumedBytes;
             }
+
+            if (hasApplicationSignatureMetadata) {
+                details.Add("Extended application properties contain digital signature metadata.");
+            }
+
+            if (originPart != null || hasApplicationSignatureMetadata || signatureParts.Count > 0) {
+                details.Add("Signature metadata was inspected independently of caller trust policy.");
+            }
+
+            return new OfficePackageSignatureInfo(
+                originPart != null,
+                originPart?.Uri,
+                originRelationshipId,
+                hasApplicationSignatureMetadata,
+                signatureParts,
+                unsupportedDetails.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+                details.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+                inspectionResourceLimitExceeded: digestWorkLimitExceeded,
+                inspectionDigestWorkBytes: digestInspectionWorkBytes);
         }
 
         private static OfficePackageSignaturePartInfo InspectSignaturePart(
-            DigitalSignatureOriginPart originPart,
-            XmlSignaturePart signaturePart,
-            HashSet<string> packagePartUris,
-            IReadOnlyDictionary<string, OpenXmlPart> packageParts,
+            WordSignatureParts.Part signaturePart,
+            WordSignatureParts source,
             OfficePackageSignatureArchive? signatureArchive,
-            string? digestInspectionUnavailableDetail,
             long maxPartBytes,
             int maxSignedReferences,
             OfficePackageDigestWorkBudget digestWorkBudget,
@@ -357,23 +326,21 @@ namespace OfficeIMO.Word {
             OfficePackageCertificateByteBudget certificateByteBudget,
             bool verifyDigests) {
             var unsupportedDetails = new List<string>();
-            string? relationshipId = FindRelationshipId(originPart.Parts, signaturePart);
-            long? length = null;
+            string relationshipId = signaturePart.RelationshipId;
             string? signatureMethod = null;
             string? parseError = null;
+            long? length = null;
             var digestMethods = new List<string>();
             var signedReferences = new List<OfficePackageSignatureReferenceInfo>();
             var timestamps = new List<OfficePackageSignatureTimestampInfo>();
             var subjectNames = new List<string>();
 
             try {
-                using Stream stream = signaturePart.GetStream(FileMode.Open, FileAccess.Read);
-                if (stream.CanSeek) {
-                    length = stream.Length;
-                    if (length.Value > maxSignatureBytes) {
-                        throw new InvalidDataException("The XML signature part exceeds the " + maxSignatureBytes + " byte inspection limit.");
-                    }
-                }
+                length = signaturePart.Length;
+                if (length.Value > maxSignatureBytes)
+                    throw new InvalidDataException("The XML signature part exceeds the " + maxSignatureBytes + " byte inspection limit.");
+                using OfficePooledBytes content = signaturePart.ReadPooled(maxSignatureBytes);
+                using var stream = new MemoryStream(content.Array, 0, content.Length, writable: false);
 
                 using var reader = System.Xml.XmlReader.Create(stream, new System.Xml.XmlReaderSettings {
                     DtdProcessing = System.Xml.DtdProcessing.Prohibit,
@@ -404,7 +371,7 @@ namespace OfficeIMO.Word {
                     maxSignedReferences,
                     digestWorkBudget);
                 signedReferences.AddRange(referencesToInspect
-                    .Select(reference => InspectSignedReference(reference, ds, packagePartUris, packageParts, signatureArchive, digestInspectionUnavailableDetail, maxPartBytes, verifyDigests)));
+                    .Select(reference => InspectSignedReference(reference, ds, source, signatureArchive, maxPartBytes, verifyDigests)));
                 timestamps.AddRange(ReadSignatureTimestamps(xml));
                 unsupportedDetails.AddRange(signedReferences
                     .Where(reference => reference.DigestVerificationStatus == OfficePackageSignatureDigestVerificationStatus.Unsupported)
@@ -421,11 +388,11 @@ namespace OfficeIMO.Word {
                     .SelectMany(element => element.Elements(ds + "X509Certificate"))
                     .ToArray();
                 int embeddedCertificateCount = embeddedCertificates.Count;
-                int relatedCertificateCount = signaturePart.Parts.Count(relationship => IsSignatureCertificatePart(relationship.OpenXmlPart));
+                int relatedCertificateCount = signaturePart.Parts.Count(IsSignatureCertificatePart);
                 if (embeddedCertificateCount + relatedCertificateCount > maxCertificates) {
                     throw new InvalidDataException("The XML signature exceeds the " + maxCertificates + " certificate limit.");
                 }
-                subjectNames.AddRange(ReadEmbeddedCertificateSubjects(embeddedCertificates, signaturePart.Uri.ToString(), maxCertificateBytes, certificateByteBudget, unsupportedDetails));
+                subjectNames.AddRange(ReadEmbeddedCertificateSubjects(embeddedCertificates, signaturePart.Uri, maxCertificateBytes, certificateByteBudget, unsupportedDetails));
                 subjectNames.AddRange(ReadRelatedCertificateSubjects(signaturePart, maxCertificateBytes, certificateByteBudget, unsupportedDetails));
                 timestamps = timestamps
                     .OrderBy(timestamp => timestamp.Kind, StringComparer.OrdinalIgnoreCase)
@@ -441,7 +408,7 @@ namespace OfficeIMO.Word {
             }
 
             return new OfficePackageSignaturePartInfo(
-                signaturePart.Uri.ToString(),
+                signaturePart.Uri,
                 signaturePart.ContentType,
                 relationshipId,
                 length,
@@ -596,17 +563,15 @@ namespace OfficeIMO.Word {
         private static OfficePackageSignatureReferenceInfo InspectSignedReference(
             XElement reference,
             XNamespace ds,
-            HashSet<string> packagePartUris,
-            IReadOnlyDictionary<string, OpenXmlPart> packageParts,
+            WordSignatureParts source,
             OfficePackageSignatureArchive? signatureArchive,
-            string? digestInspectionUnavailableDetail,
             long maxPartBytes,
             bool verifyDigest) {
             string? uri = ((string?)reference.Attribute("URI"))?.Trim();
             string? digestMethod = reference.Element(ds + "DigestMethod")?.Attribute("Algorithm")?.Value;
             string? digestValue = reference.Element(ds + "DigestValue")?.Value.Trim();
             string? targetPartUri = NormalizePackagePartReference(uri);
-            bool? targetPartExists = targetPartUri == null ? null : packagePartUris.Contains(targetPartUri);
+            bool? targetPartExists = targetPartUri == null ? null : source.ContainsPart(targetPartUri);
             string[] transformAlgorithms = reference
                 .Descendants(ds + "Transform")
                 .Select(element => (string?)element.Attribute("Algorithm"))
@@ -618,11 +583,8 @@ namespace OfficeIMO.Word {
                 targetPartExists,
                 digestMethod,
                 digestValue,
-                transformAlgorithms,
-                packageParts,
                 reference,
                 signatureArchive,
-                digestInspectionUnavailableDetail,
                 maxPartBytes,
                 verifyDigest);
 
@@ -643,11 +605,8 @@ namespace OfficeIMO.Word {
             bool? targetPartExists,
             string? digestMethod,
             string? digestValue,
-            IReadOnlyList<string> transformAlgorithms,
-            IReadOnlyDictionary<string, OpenXmlPart> packageParts,
             XElement reference,
             OfficePackageSignatureArchive? signatureArchive,
-            string? digestInspectionUnavailableDetail,
             long maxPartBytes,
             bool verifyDigest) {
             if (string.IsNullOrWhiteSpace(targetPartUri) || targetPartExists != true) {
@@ -663,82 +622,15 @@ namespace OfficeIMO.Word {
                     "Digest verification was deferred because this call inspects signature metadata only.");
             }
 
-            string normalizedTargetPartUri = targetPartUri!;
-            string normalizedDigestMethod = digestMethod!;
-            string normalizedDigestValue = digestValue!;
-
-            if (!string.IsNullOrWhiteSpace(digestInspectionUnavailableDetail)) {
-                return DigestVerificationResult.Unsupported(digestInspectionUnavailableDetail!);
-            }
-
-            if (signatureArchive != null) {
-                OfficePackageDigestResult transformed = signatureArchive.VerifyReference(reference, maxPartBytes);
-                switch (transformed.Status) {
-                    case OfficePackageSignatureValidationState.Passed:
-                        return DigestVerificationResult.Passed(transformed.Detail);
-                    case OfficePackageSignatureValidationState.Failed:
-                        return DigestVerificationResult.Failed(transformed.Detail);
-                    case OfficePackageSignatureValidationState.Unsupported:
-                        return DigestVerificationResult.Unsupported(transformed.Detail);
-                    default:
-                        return DigestVerificationResult.NotChecked(transformed.Detail);
-                }
-            }
-
-            if (transformAlgorithms.Count > 0) {
-                return DigestVerificationResult.Unsupported("Digest verification for " + normalizedTargetPartUri + " was not checked because the reference declares XML DSig transforms.");
-            }
-
-            if (!packageParts.TryGetValue(normalizedTargetPartUri, out OpenXmlPart? part)) {
-                return DigestVerificationResult.Unsupported("Digest verification for " + normalizedTargetPartUri + " was not checked because the target is not a directly readable package part.");
-            }
-
-            Func<HashAlgorithm>? hashFactory = CreateHashAlgorithm(normalizedDigestMethod);
-            if (hashFactory == null) {
-                return DigestVerificationResult.Unsupported("Digest verification for " + normalizedTargetPartUri + " was not checked because digest method " + normalizedDigestMethod + " is not supported.");
-            }
-
-            byte[] expectedDigest;
-            try {
-                expectedDigest = Convert.FromBase64String(normalizedDigestValue);
-            } catch (FormatException ex) {
-                return DigestVerificationResult.Failed("Digest verification for " + normalizedTargetPartUri + " failed because DigestValue is not valid base64: " + ex.Message);
-            }
-
-            byte[] actualDigest;
-            try {
-                using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
-                if (stream.CanSeek && stream.Length > maxPartBytes) {
-                    return DigestVerificationResult.Unsupported("Digest verification for " + normalizedTargetPartUri + " was not checked because the package part exceeds the " + maxPartBytes + " byte limit.");
-                }
-                using HashAlgorithm hashAlgorithm = hashFactory();
-                actualDigest = hashAlgorithm.ComputeHash(stream);
-            } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is CryptographicException) {
-                return DigestVerificationResult.Unsupported("Digest verification for " + normalizedTargetPartUri + " was not checked because the package part could not be read: " + ex.Message);
-            }
-
-            if (actualDigest.SequenceEqual(expectedDigest)) {
-                return DigestVerificationResult.Passed("Digest verification passed for " + normalizedTargetPartUri + ".");
-            }
-
-            return DigestVerificationResult.Failed("Digest verification failed for " + normalizedTargetPartUri + ".");
-        }
-
-        private static Func<HashAlgorithm>? CreateHashAlgorithm(string digestMethod) {
-            switch (digestMethod.Trim()) {
-                case "http://www.w3.org/2000/09/xmldsig#sha1":
-                    return SHA1.Create;
-                case "http://www.w3.org/2001/04/xmlenc#sha256":
-                case "http://www.w3.org/2001/04/xmldsig-more#sha256":
-                    return SHA256.Create;
-                case "http://www.w3.org/2001/04/xmldsig-more#sha384":
-                    return SHA384.Create;
-                case "http://www.w3.org/2001/04/xmlenc#sha512":
-                case "http://www.w3.org/2001/04/xmldsig-more#sha512":
-                    return SHA512.Create;
-                default:
-                    return null;
-            }
+            if (signatureArchive == null)
+                return DigestVerificationResult.NotChecked("Digest verification could not open the bounded OPC archive.");
+            OfficePackageDigestResult transformed = signatureArchive.VerifyReference(reference, maxPartBytes);
+            return transformed.Status switch {
+                OfficePackageSignatureValidationState.Passed => DigestVerificationResult.Passed(transformed.Detail),
+                OfficePackageSignatureValidationState.Failed => DigestVerificationResult.Failed(transformed.Detail),
+                OfficePackageSignatureValidationState.Unsupported => DigestVerificationResult.Unsupported(transformed.Detail),
+                _ => DigestVerificationResult.NotChecked(transformed.Detail)
+            };
         }
 
         private static string? NormalizePackagePartReference(string? uri) {
@@ -833,83 +725,6 @@ namespace OfficeIMO.Word {
 
                 details.Add(detail + ".");
             }
-        }
-
-        private static Dictionary<string, OpenXmlPart> GetPackageParts(OpenXmlPackage package) {
-            var parts = new Dictionary<string, OpenXmlPart>(StringComparer.OrdinalIgnoreCase);
-            foreach (IdPartPair pair in package.Parts) {
-                AddPackageParts(pair.OpenXmlPart, parts);
-            }
-
-            return parts;
-        }
-
-        private static void AddPackageParts(OpenXmlPart part, Dictionary<string, OpenXmlPart> parts) {
-            string partUri = part.Uri.ToString();
-            if (parts.ContainsKey(partUri)) {
-                return;
-            }
-
-            parts.Add(partUri, part);
-            foreach (IdPartPair child in part.Parts) {
-                AddPackageParts(child.OpenXmlPart, parts);
-            }
-        }
-
-        private static HashSet<string> GetPackagePartUris(IReadOnlyDictionary<string, OpenXmlPart> packageParts) {
-            var uris = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            if (packageParts.Count > 0) {
-                uris.Add("/_rels/.rels");
-            }
-
-            foreach (OpenXmlPart part in packageParts.Values) {
-                AddPackagePartUris(part, uris);
-            }
-
-            return uris;
-        }
-
-        private static void AddPackagePartUris(OpenXmlPart part, HashSet<string> uris) {
-            if (!uris.Add(part.Uri.ToString())) {
-                return;
-            }
-
-            if (HasRelationships(part)) {
-                uris.Add(GetRelationshipPartUri(part.Uri));
-            }
-
-            foreach (IdPartPair child in part.Parts) {
-                AddPackagePartUris(child.OpenXmlPart, uris);
-            }
-        }
-
-        private static bool HasRelationships(OpenXmlPart part) {
-            return part.Parts.Any() ||
-                   part.ExternalRelationships.Any() ||
-                   part.HyperlinkRelationships.Any() ||
-                   part.DataPartReferenceRelationships.Any();
-        }
-
-        private static string GetRelationshipPartUri(Uri partUri) {
-            string partPath = partUri.ToString();
-            int slashIndex = partPath.LastIndexOf('/');
-            if (slashIndex < 0) {
-                return "/_rels/" + partPath + ".rels";
-            }
-
-            string folder = partPath.Substring(0, slashIndex + 1);
-            string fileName = partPath.Substring(slashIndex + 1);
-            return folder + "_rels/" + fileName + ".rels";
-        }
-
-        private static string? FindRelationshipId(IEnumerable<IdPartPair> pairs, OpenXmlPart part) {
-            foreach (IdPartPair pair in pairs) {
-                if (ReferenceEquals(pair.OpenXmlPart, part)) {
-                    return pair.RelationshipId;
-                }
-            }
-
-            return null;
         }
 
         private sealed class DigestVerificationResult {

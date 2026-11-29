@@ -28,7 +28,7 @@ public sealed class WordPdfThemeFontPrecedenceTests {
             else style.StyleRunProperties = new StyleRunProperties(fonts);
             styles.Append(style);
             WordTable table = document.AddTable(1, 1);
-            table._tableProperties!.TableStyle = new TableStyle { Val = "ThemedTable" };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = "ThemedTable" };
             table.ConditionalFormattingFirstRow = true;
             paragraph = table.Rows[0].Cells[0].Paragraphs[0]; paragraph.Text = "Theme font";
         } else {

@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO;
 using OfficeIMO.Word;
@@ -147,7 +148,7 @@ public partial class Word {
         Assert.True(restored.ConditionalFormattingFirstRow);
         Assert.False(restored.RepeatHeaderRowAtTheTopOfEachPage);
         Assert.False(restored.RepeatAsHeaderRowAtTheTopOfEachPage);
-        Assert.Equal(OnOffOnlyValues.Off, restored.Rows[0]._tableRow.TableRowProperties!.GetFirstChild<TableHeader>()!.Val!.Value);
+        Assert.Equal("off", restored.Rows[0].RowNode.WChild("trPr").WChild("tblHeader").WVal());
     }
 
     [Fact]

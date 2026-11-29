@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -48,6 +49,7 @@ public partial class WordDocument {
                 MaxInputBytes = Math.Max(WordLoadOptions.DefaultMaxInputBytes, bytes.LongLength),
                 OpenSettings = _sdkDeferredLoad?.OpenSettings
             }, captureSourcePackageSecurity: false, detectXml: false);
+            WordTable.CopyPackageGridNormalizationState(WordPackageView.For(this), WordPackageView.For(copy));
             copy._generatedTableOfContent = _generatedTableOfContent?.CopyToOwnedSnapshot(copy);
             return copy;
         }
@@ -56,7 +58,7 @@ public partial class WordDocument {
         using (var packageClone = WordPackageSnapshot.Clone(_wordprocessingDocument, cloneStream)) { }
         cloneStream.Position = 0;
         WordDocument clone = LoadPackageSnapshot(cloneStream, _wordprocessingDocument);
-        WordTable.CopyGridNormalizationState(_wordprocessingDocument, clone._wordprocessingDocument);
+        WordTable.CopyPackageGridNormalizationState(WordPackageView.For(this), WordPackageView.For(clone));
         if (_generatedTableOfContent != null) {
             var sourceBlocks = _wordprocessingDocument.MainDocumentPart!.Document!.Body!.Descendants<SdtBlock>().ToList();
             int index = sourceBlocks.IndexOf(_generatedTableOfContent.SdtBlock);

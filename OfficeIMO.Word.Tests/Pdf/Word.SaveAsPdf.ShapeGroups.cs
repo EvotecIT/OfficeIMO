@@ -396,7 +396,7 @@ public sealed class PdfShapeGroupTests {
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(6400) * 635)));
         table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(45D);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Floating";
-        table._tableProperties!.TablePositionProperties = new W.TablePositionProperties {
+        table._table.TableProperties!.TablePositionProperties = new W.TablePositionProperties {
             HorizontalAnchor = W.HorizontalAnchorValues.Margin, VerticalAnchor = W.VerticalAnchorValues.Text,
             TablePositionY = tableOffset, BottomFromText = 180
         };

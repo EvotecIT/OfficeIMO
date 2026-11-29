@@ -22,9 +22,9 @@ public partial class Word {
             styles.Append(new Style(new StyleName { Val = "Conditional Grid Child" }, new BasedOn { Val = "TableGrid" }) {
                 Type = StyleValues.Table, StyleId = "ConditionalGridChild", CustomStyle = true
             });
-            table._tableProperties!.TableStyle = new TableStyle { Val = "ConditionalGridChild" };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = "ConditionalGridChild" };
         }
-        table._tableProperties!.TableLook = new TableLook { FirstRow = true, NoHorizontalBand = true, NoVerticalBand = true };
+        table._table.TableProperties!.TableLook = new TableLook { FirstRow = true, NoHorizontalBand = true, NoVerticalBand = true };
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Header";
         table.Rows[1].Cells[0].Paragraphs[0].Text = "Body";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -45,7 +45,7 @@ public partial class Word {
             styles.Append(new Style(new StyleName { Val = "Missing Grid Child" }, new BasedOn { Val = "TableGrid" }) {
                 Type = StyleValues.Table, StyleId = "MissingGridChild", CustomStyle = true
             });
-            table._tableProperties!.TableStyle = new TableStyle { Val = "MissingGridChild" };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = "MissingGridChild" };
         }
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Fallback";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -74,7 +74,7 @@ public partial class Word {
             styles.Append(new Style(new StyleName { Val = "Modified Grid Child" }, new BasedOn { Val = "TableGrid" }) {
                 Type = StyleValues.Table, StyleId = "ModifiedGridChild", CustomStyle = true
             });
-            table._tableProperties!.TableStyle = new TableStyle { Val = "ModifiedGridChild" };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = "ModifiedGridChild" };
         }
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Source grid";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));

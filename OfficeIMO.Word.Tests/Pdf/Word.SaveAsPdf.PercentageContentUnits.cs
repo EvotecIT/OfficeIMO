@@ -17,12 +17,12 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         WordTable table = CreateAutomaticWidthControl(source, 1440, 1440);
         table.LayoutMode = WordTableLayoutMode.AutoFit;
-        table._tableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
+        table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Paragraphs[0].Text = column == 0 ? "SA" : phrase ? "SB SB" : "SB";
             ConfigurePartialColumnParagraph(cell.Paragraphs[0]);
-            cell._tableCellProperties!.TableCellWidth = new W.TableCellWidth {
+            cell.SdkCell().TableCellProperties!.TableCellWidth = new W.TableCellWidth {
                 Type = W.TableWidthUnitValues.Pct, Width = column == 0 ? "3750" : "1250"
             };
         }

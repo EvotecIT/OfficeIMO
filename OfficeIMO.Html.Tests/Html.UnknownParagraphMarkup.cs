@@ -56,7 +56,7 @@ public sealed class HtmlUnknownParagraphMarkupTests {
             "run" => body._paragraph.Elements<DocumentFormat.OpenXml.Wordprocessing.Run>().First(),
             "heading" => heading._paragraph,
             "code" => code._paragraph,
-            "table cell" => table.Rows[0].Cells[0]._tableCell,
+            "table cell" => table.Rows[0].Cells[0].SdkCell(),
             "header" => header._paragraph,
             "footnote" => note.Paragraphs!.Last()._paragraph,
             "text box" => box.Paragraphs.Last()._paragraph,

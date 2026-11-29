@@ -334,12 +334,9 @@ namespace OfficeIMO.Tests {
 
             AddDigitalSignatureMetadata(filePath, signatureBytes);
 
-            using (WordprocessingDocument package = WordprocessingDocument.Open(filePath, false)) {
-                OfficePackageSignatureInfo signatures = OfficePackageSignatureInspector.Inspect(
-                    package,
-                    package.DigitalSignatureOriginPart,
-                    package.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null,
-                    File.ReadAllBytes(filePath));
+            var options = new WordSignatureValidationOptions();
+            using (var package = new WordSignatureParts(File.ReadAllBytes(filePath), options.MaxPackageParts, options.MaxPartBytes)) {
+                OfficePackageSignatureInfo signatures = OfficePackageSignatureInspector.Inspect(package, options);
 
                 Assert.True(signatures.HasSignatures);
                 Assert.True(signatures.HasDigitalSignatureOriginPart);

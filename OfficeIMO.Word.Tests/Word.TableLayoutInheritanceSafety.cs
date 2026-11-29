@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
                 styles.Append(style);
             }
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-            table._tableProperties!.TableStyle = new TableStyle { Val = "Layout" + (styleCount - 1) };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = "Layout" + (styleCount - 1) };
 
             if (exceedsLimit) Assert.Throws<InvalidDataException>(() => table.LayoutMode);
             else Assert.Equal(WordTableLayoutMode.Fixed, table.LayoutMode);

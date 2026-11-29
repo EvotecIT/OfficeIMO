@@ -175,18 +175,14 @@ internal static partial class WordRunFormatting {
 
         OfficeColor foreground = TryResolveShadingForeground(shading, colorScheme, out OfficeColor resolvedForeground)
             ? resolvedForeground : OfficeColor.Black;
-        if (pattern.Equals("solid", StringComparison.OrdinalIgnoreCase)) {
-            fillColor = foreground;
-            return true;
-        }
-
-        background = hasBackground ? background : OfficeColor.White;
-        fillColor = BlendShadingPattern(
-            foreground,
-            background,
-            ResolveShadingPatternForegroundRatio(pattern));
+        fillColor = ResolvePatternedShadingColor(pattern, foreground, hasBackground ? background : OfficeColor.White);
         return true;
     }
+
+    internal static OfficeColor ResolvePatternedShadingColor(string pattern, OfficeColor foreground, OfficeColor background) =>
+        pattern.Equals("solid", StringComparison.OrdinalIgnoreCase)
+            ? foreground
+            : BlendShadingPattern(foreground, background, ResolveShadingPatternForegroundRatio(pattern));
 
     private static bool TryResolveShadingForeground(Shading shading, A.ColorScheme? colorScheme, out OfficeColor foreground) {
         string? resolvedThemeForeground = ResolveThemeColor(

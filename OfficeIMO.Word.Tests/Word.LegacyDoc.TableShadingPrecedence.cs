@@ -27,7 +27,7 @@ public partial class Word {
                 styles.Append(new W.Style(new W.StyleName { Val = "Shading grandchild" }, new W.BasedOn { Val = "ShadingChild" }) {
                     Type = W.StyleValues.Table, StyleId = "ShadingGrandchild", CustomStyle = true
                 });
-                table._tableProperties!.TableStyle = new W.TableStyle { Val = "ShadingGrandchild" };
+                table._table.TableProperties!.TableStyle = new W.TableStyle { Val = "ShadingGrandchild" };
             }
         } else if (kind == "direct") {
             WordTableCell cell = table.Rows[0].Cells[0];
@@ -108,7 +108,7 @@ public partial class Word {
             styles.Append(new W.Style(new W.StyleName { Val = "Shading child" }, new W.BasedOn { Val = "TableGrid" }) {
                 Type = W.StyleValues.Table, StyleId = "ShadingChild", CustomStyle = true
             });
-            table._tableProperties!.TableStyle = new W.TableStyle { Val = "ShadingChild" };
+            table._table.TableProperties!.TableStyle = new W.TableStyle { Val = "ShadingChild" };
         }
         return table;
     }

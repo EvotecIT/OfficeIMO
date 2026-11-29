@@ -220,7 +220,7 @@ namespace OfficeIMO.Tests {
             inner.Rows[0].Cells[0].Paragraphs[0].Text = "TOKEN inner";
             inner.Rows[0].Cells[0].AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "TOKEN deepest";
             // A nested table can also sit inside a block content control in the cell.
-            outer.Rows[0].Cells[0]._tableCell.Append(new SdtBlock(new SdtContentBlock(
+            outer.Rows[0].Cells[0].SdkCell().Append(new SdtBlock(new SdtContentBlock(
                 new Table(new TableGrid(new GridColumn()),
                     new TableRow(new TableCell(new Paragraph(
                         new Run(new Text("TOKEN wrapped")))))))));

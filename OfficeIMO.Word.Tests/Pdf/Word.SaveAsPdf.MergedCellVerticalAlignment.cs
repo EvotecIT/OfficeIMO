@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -26,7 +27,7 @@ public partial class Word {
             WordTable table = document.AddTable(3, 2);
             foreach (WordTableRow row in table.Rows) {
                 row.Height = global::OfficeIMO.OfficeLength.Points(28D);
-                row._tableRow.TableRowProperties!.GetFirstChild<TableRowHeight>()!.HeightType = HeightRuleValues.Exact;
+                row.AddTableRowProperties().WChild("trHeight").SetAttribute(WordXml.W, "hRule", "exact");
             }
 
             table.Rows[0].Cells[0].Paragraphs[0].Text = "MergedAnchor";

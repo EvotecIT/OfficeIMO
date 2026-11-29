@@ -22,7 +22,7 @@ public partial class Word {
         }
 
         nested._table.Remove();
-        cell._tableCell.Append(new SdtBlock(
+        cell.SdkCell().Append(new SdtBlock(
             new SdtProperties(new SdtAlias { Val = "Nested table host" }),
             new SdtContentBlock(nested._table)));
 
@@ -96,7 +96,7 @@ public partial class Word {
 
             styledTable.Rows[0].Cells[0].Paragraphs[0].Text = "StyleCenter";
             styledTable.Rows[0].Cells[1].Paragraphs[0].Text = "Value";
-            styledTable._tableProperties!.TableStyle = new TableStyle { Val = "GenericCenteredTable" };
+            styledTable._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericCenteredTable" };
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -279,7 +279,7 @@ public partial class Word {
 
             WordTable styledTable = document.AddTable(1, 1);
             ConfigureMarginTable(styledTable, "StyledIndent");
-            styledTable._tableProperties!.TableStyle = new TableStyle { Val = "GenericRenderedIndentedTable" };
+            styledTable._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericRenderedIndentedTable" };
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -321,7 +321,7 @@ public partial class Word {
 
             WordTable styledTable = document.AddTable(1, 2);
             ConfigureCellSpacingTable(styledTable, "SA", "SB");
-            styledTable._tableProperties!.TableStyle = new TableStyle { Val = "GenericRenderedWidthTable" };
+            styledTable._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericRenderedWidthTable" };
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -369,8 +369,8 @@ public partial class Word {
             document.AddParagraph("between style layout tables");
 
             WordTable styledTable = document.AddTable(1, 2);
-            styledTable._tableProperties!.TableStyle = new TableStyle { Val = "GenericRenderedAutofitTable" };
-            styledTable._tableProperties.TableLayout?.Remove();
+            styledTable._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericRenderedAutofitTable" };
+            styledTable._table.TableProperties.TableLayout?.Remove();
             styledTable.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
             styledTable.Rows[0].Cells[1].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
             styledTable.Rows[0].Cells[0].Paragraphs[0].Text = "SA";

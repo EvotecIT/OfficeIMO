@@ -133,11 +133,11 @@ public sealed class WordBorderTabPhysicalLengthTests {
         WordParagraph paragraph = document.AddParagraph("No borders");
         WordTableCell cell = document.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0];
         // Start without tcPr so rejected values must not create any formatting container.
-        cell._tableCell.TableCellProperties?.Remove();
-        string beforeRead = cell._tableCell.OuterXml;
+        cell.SdkCell().TableCellProperties?.Remove();
+        string beforeRead = cell.SdkCell().OuterXml;
         WordTableCellBorder cellBorders = cell.Borders;
         Assert.All(CellLengths(cellBorders), value => Assert.Null(value));
-        Assert.Equal(beforeRead, cell._tableCell.OuterXml);
+        Assert.Equal(beforeRead, cell.SdkCell().OuterXml);
         WordBorders page = section.Borders;
         WordParagraphBorders borders = paragraph.Borders;
         Action<OfficeLength?>[] setters = {
@@ -164,11 +164,11 @@ public sealed class WordBorderTabPhysicalLengthTests {
         for (int pass = 0; pass < 2; pass++) {
             string sectionBefore = section._sectionProperties.OuterXml;
             string paragraphBefore = paragraph._paragraph.OuterXml;
-            string cellBefore = cell._tableCell.OuterXml;
+            string cellBefore = cell.SdkCell().OuterXml;
             foreach (Action<OfficeLength?> set in setters) {
                 Assert.Throws<ArgumentOutOfRangeException>(() => set(OfficeLength.Emus(-1)));
                 Assert.Throws<OverflowException>(() => set(OfficeLength.Emus(long.MaxValue)));
-                Assert.Equal(cellBefore, cell._tableCell.OuterXml);
+                Assert.Equal(cellBefore, cell.SdkCell().OuterXml);
                 Assert.Equal(sectionBefore, section._sectionProperties.OuterXml);
                 Assert.Equal(paragraphBefore, paragraph._paragraph.OuterXml);
             }

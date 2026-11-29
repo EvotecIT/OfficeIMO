@@ -1,7 +1,7 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.CustomXmlDataProperties;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
@@ -9,11 +9,15 @@ using System.Xml.XPath;
 
 namespace OfficeIMO.Word {
     public static partial class WordMailMerge {
+        private const string CustomXmlRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "customXml";
+        private const string CustomXmlPropertiesRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "customXmlProps";
+        private const string CustomXmlPropertiesNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/customXml";
+
         private static WordContentControlDataBindingResult ExecuteContentControlDataBindingsCore(WordDocument document, IDictionary<string, string>? values, bool updateCustomXml) {
-            MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart
+            WordPartView mainPart = WordPackageView.For(document).Main
                 ?? throw new InvalidOperationException("MainDocumentPart is missing.");
-            var customXmlCache = new Dictionary<CustomXmlPart, XDocument>();
-            var dirtyCustomXmlParts = new HashSet<CustomXmlPart>();
+            var customXmlCache = new Dictionary<WordPartView, XDocument>();
+            var dirtyCustomXmlParts = new HashSet<WordPartView>();
             var missingKeys = new List<string>();
             int bindingCount = 0;
             int updatedContentControls = 0;
@@ -29,12 +33,12 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                if (UpdateContentControlText(boundControl.ContentControl, value!)) {
-                    updatedContentControls++;
-                }
+                UpdateContentControlText(boundControl.ContentControl, boundControl.Kind, value!);
+                document._ownedModel?.MarkChanged();
+                updatedContentControls++;
 
                 if (updateCustomXml && hasSuppliedValue
-                    && TrySelectCustomXmlBindingNode(mainPart, boundControl.Binding, customXmlCache, out CustomXmlPart? customXmlPart, out BoundXmlNode node)) {
+                    && TrySelectCustomXmlBindingNode(mainPart, boundControl.Binding, customXmlCache, out WordPartView customXmlPart, out BoundXmlNode node)) {
                     if (!string.Equals(node.Value, value, StringComparison.Ordinal)) {
                         node.Value = value!;
                         updatedCustomXmlNodes++;
@@ -43,7 +47,7 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            foreach (CustomXmlPart part in dirtyCustomXmlParts) {
+            foreach (WordPartView part in dirtyCustomXmlParts) {
                 SaveCustomXmlPart(part, customXmlCache[part]);
             }
 
@@ -54,71 +58,65 @@ namespace OfficeIMO.Word {
                 missingKeys.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(key => key, StringComparer.OrdinalIgnoreCase).ToList());
         }
 
-        private static IEnumerable<BoundContentControl> EnumerateBoundContentControls(MainDocumentPart mainPart) {
-            foreach (OpenXmlPart part in EnumerateParts(mainPart)) {
-                OpenXmlPartRootElement? root = GetPartRootElement(part);
-                if (root == null) {
+        private static IEnumerable<BoundContentControl> EnumerateBoundContentControls(WordPartView main) {
+            const string contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
+            foreach (WordPartView part in EnumerateParts(main)) {
+                if (part != main && part.ContentType is not (
+                    contentType + "header+xml" or contentType + "footer+xml" or
+                    contentType + "footnotes+xml" or contentType + "endnotes+xml" or
+                    contentType + "comments+xml" or contentType + "document.glossary+xml")) {
                     continue;
                 }
+                OfficeXmlNode root = part.Root;
+                if (root.NamespaceId != W || root.LocalName is not ("document" or "hdr" or "ftr" or "footnotes" or "endnotes" or "comments" or "glossaryDocument"))
+                    continue;
 
-                foreach (SdtRun control in root.Descendants<SdtRun>()) {
-                    DataBinding? binding = control.SdtProperties?.GetFirstChild<DataBinding>();
-                    if (binding != null) {
-                        yield return new BoundContentControl(part, control, control.SdtProperties!, binding);
-                    }
+                var controls = new List<BoundContentControl>();
+                foreach (OfficeXmlNode control in WordFieldInventory.EnumerateFieldContent(root)) {
+                    if (!control.Is(W, "sdt")) continue;
+                    OfficeXmlNode properties = control.WChild("sdtPr");
+                    OfficeXmlNode binding = properties.WChild("dataBinding");
+                    if (binding.Exists) controls.Add(new BoundContentControl(part, control, properties, binding, GetControlKind(control)));
                 }
-
-                foreach (SdtBlock control in root.Descendants<SdtBlock>()) {
-                    DataBinding? binding = control.SdtProperties?.GetFirstChild<DataBinding>();
-                    if (binding != null) {
-                        yield return new BoundContentControl(part, control, control.SdtProperties!, binding);
-                    }
-                }
-
-                foreach (SdtCell control in root.Descendants<SdtCell>()) {
-                    DataBinding? binding = control.SdtProperties?.GetFirstChild<DataBinding>();
-                    if (binding != null) {
-                        yield return new BoundContentControl(part, control, control.SdtProperties!, binding);
-                    }
-                }
-
-                foreach (SdtRow control in root.Descendants<SdtRow>()) {
-                    DataBinding? binding = control.SdtProperties?.GetFirstChild<DataBinding>();
-                    if (binding != null) {
-                        yield return new BoundContentControl(part, control, control.SdtProperties!, binding);
-                    }
-                }
+                foreach (BoundContentControl control in controls.OrderBy(control => control.Kind)) yield return control;
             }
         }
 
-        private static OpenXmlPartRootElement? GetPartRootElement(OpenXmlPart part) {
-            switch (part) {
-                case MainDocumentPart mainPart:
-                    return mainPart.Document;
-                case HeaderPart headerPart:
-                    return headerPart.Header;
-                case FooterPart footerPart:
-                    return footerPart.Footer;
-                case FootnotesPart footnotesPart:
-                    return footnotesPart.Footnotes;
-                case EndnotesPart endnotesPart:
-                    return endnotesPart.Endnotes;
-                case WordprocessingCommentsPart commentsPart:
-                    return commentsPart.Comments;
-                default:
-                    return part.RootElement;
+        private static IEnumerable<WordPartView> EnumerateParts(WordPartView main) {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var remaining = new Stack<WordPartView>();
+            remaining.Push(main);
+            while (remaining.Count > 0) {
+                WordPartView part = remaining.Pop();
+                if (!seen.Add(part.PartName)) continue;
+                yield return part;
+                foreach (WordPartView child in part.ChildParts().Reverse()) remaining.Push(child);
             }
         }
 
-        private static IEnumerable<OpenXmlPart> EnumerateParts(OpenXmlPart root) {
-            yield return root;
-
-            foreach (IdPartPair pair in root.Parts) {
-                OpenXmlPart part = pair.OpenXmlPart;
-                foreach (OpenXmlPart child in EnumerateParts(part)) {
-                    yield return child;
+        private static ControlKind GetControlKind(OfficeXmlNode control) {
+            for (OfficeXmlNode node = control.Parent; node.Exists; node = node.Parent) {
+                if (node.NamespaceId != W) continue;
+                switch (node.LocalName) {
+                    case "p":
+                        return ControlKind.Run;
+                    case "tr":
+                        return ControlKind.Cell;
+                    case "tbl":
+                        return ControlKind.Row;
+                    case "body":
+                    case "hdr":
+                    case "ftr":
+                    case "tc":
+                    case "footnote":
+                    case "endnote":
+                    case "comment":
+                    case "docPartBody":
+                    case "txbxContent":
+                        return ControlKind.Block;
                 }
             }
+            return ControlKind.Block;
         }
 
         private static bool TryGetSuppliedBindingValue(IDictionary<string, string> values, BoundContentControl boundControl, out string? value) {
@@ -150,21 +148,21 @@ namespace OfficeIMO.Word {
         }
 
         private static IEnumerable<string> GetBindingKeys(BoundContentControl boundControl) {
-            string? alias = boundControl.Properties.Descendants<SdtAlias>().FirstOrDefault()?.Val?.ToString();
+            string? alias = boundControl.Properties.WChild("alias").WVal();
             if (!string.IsNullOrWhiteSpace(alias)) {
                 yield return alias!;
             }
 
-            string? tag = boundControl.Properties.Descendants<Tag>().FirstOrDefault()?.Val?.ToString();
+            string? tag = boundControl.Properties.WChild("tag").WVal();
             if (!string.IsNullOrWhiteSpace(tag)) {
                 yield return tag!;
             }
 
-            string? xpath = boundControl.Binding.XPath?.Value;
+            string? xpath = boundControl.Binding.WAttr("xpath");
             if (!string.IsNullOrWhiteSpace(xpath)) {
                 yield return xpath!;
 
-                string? storeItemId = boundControl.Binding.StoreItemId?.Value;
+                string? storeItemId = boundControl.Binding.WAttr("storeItemID");
                 if (!string.IsNullOrWhiteSpace(storeItemId)) {
                     yield return storeItemId + "|" + xpath;
                 }
@@ -173,12 +171,12 @@ namespace OfficeIMO.Word {
 
         private static string GetBindingDisplayKey(BoundContentControl boundControl) {
             return GetBindingKeys(boundControl).FirstOrDefault()
-                ?? boundControl.Binding.XPath?.Value
-                ?? boundControl.Binding.StoreItemId?.Value
-                ?? boundControl.Part.Uri.OriginalString;
+                ?? boundControl.Binding.WAttr("xpath")
+                ?? boundControl.Binding.WAttr("storeItemID")
+                ?? boundControl.Part.PartName;
         }
 
-        private static bool TryGetCustomXmlBindingValue(MainDocumentPart mainPart, DataBinding binding, Dictionary<CustomXmlPart, XDocument> cache, out string? value) {
+        private static bool TryGetCustomXmlBindingValue(WordPartView mainPart, OfficeXmlNode binding, Dictionary<WordPartView, XDocument> cache, out string? value) {
             if (TrySelectCustomXmlBindingNode(mainPart, binding, cache, out _, out BoundXmlNode node)) {
                 value = node.Value;
                 return true;
@@ -188,9 +186,9 @@ namespace OfficeIMO.Word {
             return false;
         }
 
-        private static bool TrySelectCustomXmlBindingNode(MainDocumentPart mainPart, DataBinding binding, Dictionary<CustomXmlPart, XDocument> cache, out CustomXmlPart customXmlPart, out BoundXmlNode node) {
-            string? storeItemId = binding.StoreItemId?.Value;
-            IEnumerable<CustomXmlPart> parts = mainPart.CustomXmlParts;
+        private static bool TrySelectCustomXmlBindingNode(WordPartView mainPart, OfficeXmlNode binding, Dictionary<WordPartView, XDocument> cache, out WordPartView customXmlPart, out BoundXmlNode node) {
+            string? storeItemId = binding.WAttr("storeItemID");
+            IEnumerable<WordPartView> parts = mainPart.Parts(CustomXmlRelationship);
             if (!string.IsNullOrWhiteSpace(storeItemId)) {
                 var matchingParts = parts
                     .Where(part => string.Equals(GetCustomXmlStoreItemId(part), storeItemId, StringComparison.OrdinalIgnoreCase))
@@ -198,7 +196,7 @@ namespace OfficeIMO.Word {
                 parts = matchingParts;
             }
 
-            foreach (CustomXmlPart part in parts) {
+            foreach (WordPartView part in parts) {
                 XDocument document = GetCustomXmlDocument(part, cache);
                 if (TrySelectBoundNode(document, binding, out node)) {
                     customXmlPart = part;
@@ -211,16 +209,17 @@ namespace OfficeIMO.Word {
             return false;
         }
 
-        private static string? GetCustomXmlStoreItemId(CustomXmlPart part) {
-            return part.CustomXmlPropertiesPart?.DataStoreItem?.ItemId?.Value;
+        private static string? GetCustomXmlStoreItemId(WordPartView part) {
+            OfficeXmlNode store = part.FirstPart(CustomXmlPropertiesRelationship)?.Root ?? default;
+            return WordXmlNodes.Attribute(store, CustomXmlPropertiesNamespace, "itemID");
         }
 
-        private static XDocument GetCustomXmlDocument(CustomXmlPart part, Dictionary<CustomXmlPart, XDocument> cache) {
+        private static XDocument GetCustomXmlDocument(WordPartView part, Dictionary<WordPartView, XDocument> cache) {
             if (cache.TryGetValue(part, out XDocument? document)) {
                 return document;
             }
 
-            using (Stream stream = part.GetStream(FileMode.Open, FileAccess.Read)) {
+            using (Stream stream = part.OpenRead()) {
                 document = XDocument.Load(stream, LoadOptions.PreserveWhitespace);
             }
 
@@ -228,14 +227,14 @@ namespace OfficeIMO.Word {
             return document;
         }
 
-        private static bool TrySelectBoundNode(XDocument document, DataBinding binding, out BoundXmlNode node) {
-            string? xpath = binding.XPath?.Value;
+        private static bool TrySelectBoundNode(XDocument document, OfficeXmlNode binding, out BoundXmlNode node) {
+            string? xpath = binding.WAttr("xpath");
             if (string.IsNullOrWhiteSpace(xpath)) {
                 node = default;
                 return false;
             }
 
-            XmlNamespaceManager namespaceManager = CreateNamespaceManager(binding.PrefixMappings?.Value);
+            XmlNamespaceManager namespaceManager = CreateNamespaceManager(binding.WAttr("prefixMappings"));
             object result = document.XPathEvaluate(xpath!, namespaceManager);
             if (result is IEnumerable<object> nodes) {
                 foreach (object candidate in nodes) {
@@ -272,74 +271,49 @@ namespace OfficeIMO.Word {
             return manager;
         }
 
-        private static void SaveCustomXmlPart(CustomXmlPart part, XDocument document) {
-            using (Stream stream = part.GetStream(FileMode.Create, FileAccess.Write)) {
-                document.Save(stream);
+        private static void SaveCustomXmlPart(WordPartView part, XDocument document) {
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            part.ReplaceContent(stream.ToArray());
+        }
+
+        private static void UpdateContentControlText(OfficeXmlNode control, ControlKind kind, string value) {
+            OfficeXmlNode content = control.WChild("sdtContent");
+            if (content.IsNone) content = WordTableXml.AppendContent(control, "sdtContent");
+            if (kind == ControlKind.Row) {
+                WordTemplateStories.ClearSelectedChildren(content);
+                SetFieldResultTextElements(new[] { CreateTextContainer(content, kind) }, value);
+                return;
             }
+
+            var text = WordFieldInventory.EnumerateFieldContent(content).Where(node => node.Is(W, "t")).ToList();
+            if (text.Count == 0) text.Add(CreateTextContainer(content, kind));
+            SetFieldResultTextElements(text, value);
         }
 
-        private static bool UpdateContentControlText(OpenXmlElement contentControl, string value) {
-            switch (contentControl) {
-                case SdtRun run:
-                    run.SdtContentRun ??= new SdtContentRun();
-                    SetTextInComposite(run.SdtContentRun, value, () => {
-                        var newRun = new Run(new Text { Space = SpaceProcessingModeValues.Preserve });
-                        run.SdtContentRun.Append(newRun);
-                        return newRun.GetFirstChild<Text>()!;
-                    });
-                    return true;
-                case SdtBlock block:
-                    block.SdtContentBlock ??= new SdtContentBlock();
-                    SetTextInComposite(block.SdtContentBlock, value, () => {
-                        var paragraph = new Paragraph(new Run(new Text { Space = SpaceProcessingModeValues.Preserve }));
-                        block.SdtContentBlock.Append(paragraph);
-                        return paragraph.Descendants<Text>().First();
-                    });
-                    return true;
-                case SdtCell cell:
-                    cell.SdtContentCell ??= new SdtContentCell();
-                    SetTextInComposite(cell.SdtContentCell, value, () => {
-                        var tableCell = new TableCell(new Paragraph(new Run(new Text { Space = SpaceProcessingModeValues.Preserve })));
-                        cell.SdtContentCell.Append(tableCell);
-                        return tableCell.Descendants<Text>().First();
-                    });
-                    return true;
-                case SdtRow row:
-                    row.SdtContentRow ??= new SdtContentRow();
-                    SetTextInRowContent(row.SdtContentRow, value);
-                    return true;
-                default:
-                    return false;
-            }
+        private static OfficeXmlNode CreateTextContainer(OfficeXmlNode content, ControlKind kind) {
+            if (kind == ControlKind.Row) content = WordTableXml.AppendContent(content, "tr");
+            if (kind is ControlKind.Row or ControlKind.Cell) content = WordTableXml.AppendContent(content, "tc");
+            if (kind != ControlKind.Run) content = WordTableXml.AppendContent(content, "p");
+            return WordTableXml.AppendContent(WordTableXml.AppendContent(content, "r"), "t");
         }
 
-        private static void SetTextInRowContent(SdtContentRow rowContent, string value) {
-            rowContent.RemoveAllChildren();
-            rowContent.Append(new TableRow(new TableCell(new Paragraph(new Run(new Text(value) { Space = SpaceProcessingModeValues.Preserve })))));
-        }
+        private enum ControlKind { Run, Block, Cell, Row }
 
-        private static void SetTextInComposite(OpenXmlCompositeElement container, string value, Func<Text> createText) {
-            var textElements = container.Descendants<Text>().ToList();
-            Text firstText = textElements.FirstOrDefault() ?? createText();
-            firstText.Text = value;
-            firstText.Space = SpaceProcessingModeValues.Preserve;
-
-            foreach (Text extraText in textElements.Skip(1)) {
-                extraText.Text = string.Empty;
-            }
-        }
         private sealed class BoundContentControl {
-            internal BoundContentControl(OpenXmlPart part, OpenXmlElement contentControl, SdtProperties properties, DataBinding binding) {
+            internal BoundContentControl(WordPartView part, OfficeXmlNode control, OfficeXmlNode properties, OfficeXmlNode binding, ControlKind kind) {
                 Part = part;
-                ContentControl = contentControl;
+                ContentControl = control;
                 Properties = properties;
                 Binding = binding;
+                Kind = kind;
             }
 
-            internal OpenXmlPart Part { get; }
-            internal OpenXmlElement ContentControl { get; }
-            internal SdtProperties Properties { get; }
-            internal DataBinding Binding { get; }
+            internal WordPartView Part { get; }
+            internal OfficeXmlNode ContentControl { get; }
+            internal OfficeXmlNode Properties { get; }
+            internal OfficeXmlNode Binding { get; }
+            internal ControlKind Kind { get; }
         }
 
         private readonly struct BoundXmlNode {

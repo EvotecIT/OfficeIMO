@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Word.OpenXml.WordXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -7,6 +9,30 @@ using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
+        [Fact]
+        public void WordTemplateAndMailMergeLeaveMatchingMarkupInsideExtensionListsUntouched() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph("{{Customer}}");
+            OfficeXmlNode node = paragraph.ParagraphNode;
+            OfficeXmlNode extension = node.Append(node.CreateElement("urn:officeimo:test", "extLst", "x"));
+            OfficeXmlNode field = extension.Append(extension.CreateElement(W, "fldSimple"));
+            field.SetAttribute(W, "instr", "MERGEFIELD Customer");
+            OfficeXmlNode run = field.Append(field.CreateElement(W, "r"));
+            run.Append(run.CreateElement(W, "t")).SetInnerText("{{Hidden}}");
+            byte[] before = extension.OuterXml();
+
+            WordTemplateResult template = WordTemplate.Apply(document, new Dictionary<string, object?> { ["Customer"] = "Ada" });
+            WordMailMergeExecutionReport merge = WordMailMerge.ExecuteWithReport(document,
+                new Dictionary<string, string> { ["Customer"] = "Alice" });
+
+            Assert.Equal(1, template.PlaceholderCount);
+            Assert.Equal(1, template.ReplacedPlaceholderCount);
+            Assert.Empty(merge.Fields);
+            Assert.Equal("Ada", paragraph.Text);
+            Assert.Equal(before, extension.OuterXml());
+            Assert.Same(extension.Tree, document._ownedModel?.Document);
+        }
+
         [Fact]
         public void WordTemplate_DictionaryBindingHandlesSplitRunsNestedPathsAndDocumentStories() {
             string filePath = Path.Combine(_directoryWithFiles, "WordTemplateDictionary.docx");

@@ -70,7 +70,7 @@ namespace OfficeIMO.Word {
                     // when a parent was last numbered through a different instance.
                     state.Formats.Clear();
                     if (definition != null) foreach (var pair in definition.Levels)
-                        state.Formats[pair.Key] = pair.Value.NumberFormat.ToOfficeEnum();
+                        state.Formats[pair.Key] = pair.Value.NumberFormat;
                     for (int parent = 0; parent < level; parent++) {
                         if (!state.Indices.ContainsKey(parent)) {
                             int start = definition != null && definition.Levels.TryGetValue(parent, out ListLevelDefinition parentDefinition)

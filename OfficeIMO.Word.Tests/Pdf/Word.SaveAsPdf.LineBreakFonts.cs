@@ -75,7 +75,7 @@ public partial class Word {
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(108D));
             table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(120D);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "FLOATCELL";
-            table._tableProperties!.TablePositionProperties = new TablePositionProperties {
+            table._table.TableProperties!.TablePositionProperties = new TablePositionProperties {
                 HorizontalAnchor = HorizontalAnchorValues.Margin, VerticalAnchor = VerticalAnchorValues.Text,
                 TablePositionXAlignment = HorizontalAlignmentValues.Left, TablePositionY = 1, RightFromText = 180
             };
