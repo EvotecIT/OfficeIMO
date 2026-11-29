@@ -29,12 +29,7 @@ internal sealed partial class OfficeXmlTree {
         if (leading != null) {
             int anchor = next == NoNode ? parent : next;
             byte[]? remaining = FragmentGap(anchor, leading: next != NoNode);
-            if (remaining != null) {
-                var combined = new byte[checked(leading.Length + remaining.Length)];
-                Buffer.BlockCopy(leading, 0, combined, 0, leading.Length);
-                Buffer.BlockCopy(remaining, 0, combined, leading.Length, remaining.Length);
-                leading = combined;
-            }
+            leading = JoinMarkup(leading, remaining)!;
             if (next == NoNode) {
                 if (anchor < _sourceNodeCount) _spans[anchor].TrailingGapStart = _spans[anchor].EndTagStart;
                 (_fragmentTrailingMarkup ??= new Dictionary<int, byte[]>())[anchor] = leading;
@@ -62,6 +57,47 @@ internal sealed partial class OfficeXmlTree {
             _fragmentTrailingMarkup?.Remove(anchor);
         }
         (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>())[child] = markup;
+    }
+
+    /// <summary>Promotes selected children and the raw markup between children, replacing their wrapper.</summary>
+    internal List<int> PromoteChildren(int element, Func<int, bool> promote) {
+        int parent = ParentOf(element);
+        if (parent == NoNode) throw new InvalidOperationException("The root cannot be removed.");
+        var moved = new List<int>();
+        using var betweenChildren = new MemoryStream();
+        for (int child = FirstChildOf(element); child != NoNode;) {
+            int next = NextSiblingOf(child);
+            byte[]? leading = FragmentGap(child, leading: true);
+            if (leading != null) betweenChildren.Write(leading, 0, leading.Length);
+            if (promote(child)) {
+                Remove(child);
+                InsertAfterAdjacentMarkup(parent, child, element);
+                if (betweenChildren.Length > 0) {
+                    byte[]? before = FragmentGap(child, leading: true);
+                    (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>())[child] = JoinMarkup(before, betweenChildren.ToArray())!;
+                    betweenChildren.SetLength(0);
+                }
+                moved.Add(child);
+            }
+            child = next;
+        }
+
+        byte[]? tail = JoinMarkup(betweenChildren.Length > 0 ? betweenChildren.ToArray() : null, FragmentGap(element, leading: false));
+        if (tail != null) {
+            byte[]? before = FragmentGap(element, leading: true);
+            (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>())[element] = JoinMarkup(before, tail)!;
+        }
+        RemoveKeepingAdjacentMarkup(element);
+        return moved;
+    }
+
+    private static byte[]? JoinMarkup(byte[]? first, byte[]? second) {
+        if (first == null) return second;
+        if (second == null) return first;
+        var joined = new byte[checked(first.Length + second.Length)];
+        Buffer.BlockCopy(first, 0, joined, 0, first.Length);
+        Buffer.BlockCopy(second, 0, joined, first.Length, second.Length);
+        return joined;
     }
 
     /// <summary>Whether comments or instructions remain after the last child of this element.</summary>

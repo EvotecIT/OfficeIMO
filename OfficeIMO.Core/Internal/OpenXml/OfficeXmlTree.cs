@@ -808,7 +808,7 @@ internal sealed partial class OfficeXmlTree {
         record.Parent = record.Next = record.Previous = NoNode;
         // Comments and instructions written before the node leave with it rather than reappear where it is inserted.
         if (node < _sourceNodeCount) _spans[node].GapStart = -1;
-        else _fragmentLeadingMarkup?.Remove(node);
+        _fragmentLeadingMarkup?.Remove(node);
         MarkChanged(parent, ContentChanged);
     }
 

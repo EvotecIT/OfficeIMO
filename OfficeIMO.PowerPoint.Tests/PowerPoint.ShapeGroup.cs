@@ -157,6 +157,7 @@ namespace OfficeIMO.Tests {
                     .Slide.CommonSlideData!.ShapeTree!.Elements<GroupShape>().Single();
                 group.InsertAfter(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--drawing marker-->"),
                     group.Elements<Shape>().First());
+                group.AppendChild(new OpenXmlMiscNode(XmlNodeType.ProcessingInstruction, "<?groupTail retained?>"));
                 authored = presentation.ToBytes();
             }
 
@@ -170,8 +171,10 @@ namespace OfficeIMO.Tests {
             using Stream markup = saved.GetEntry("ppt/slides/slide1.xml")!.Open();
             XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
             XElement tree = XDocument.Load(markup).Descendants(p + "spTree").Single();
+            Assert.False(loaded.IsSdkLoaded);
             XComment marker = Assert.Single(tree.Nodes().OfType<XComment>());
             Assert.Equal("drawing marker", marker.Value);
+            Assert.Equal("groupTail", Assert.IsType<XProcessingInstruction>(tree.LastNode).Target);
         }
 
         [Fact]

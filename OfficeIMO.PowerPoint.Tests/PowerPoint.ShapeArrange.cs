@@ -74,6 +74,7 @@ namespace OfficeIMO.Tests {
         [InlineData("backward", "#A,B,A,#B,#C,C,tail")]
         [InlineData("back", "#A,C,A,#B,B,#C,tail")]
         [InlineData("front", "#A,#B,B,#C,C,tail,A")]
+        [InlineData("sequence", "#A,#B,A,B,#C,C,tail")]
         public void DrawingReorderPreservesAdjacentCommentsAndInstructions(string operation, string expected) {
             byte[] authored;
             using (var presentation = PowerPointDocument.Create()) {
@@ -100,6 +101,10 @@ namespace OfficeIMO.Tests {
                 case "backward": reopened.SendBackward(reopened.Shapes[1]); break;
                 case "back": reopened.SendToBack(reopened.Shapes[2]); break;
                 case "front": reopened.BringToFront(reopened.Shapes[0]); break;
+                case "sequence":
+                    reopened.BringForward(reopened.Shapes[0]);
+                    reopened.BringForward(reopened.Shapes[0]);
+                    break;
             }
             byte[] output = loaded.ToBytes();
             Assert.False(loaded.IsSdkLoaded);
