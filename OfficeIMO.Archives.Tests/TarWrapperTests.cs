@@ -168,6 +168,34 @@ public sealed class TarWrapperTests {
     }
 
     [Theory]
+    [InlineData(8193, false)]
+    [InlineData(8192, true)]
+    public void ZerosThatMayStillBeAnEmptyTarAreNotStagedBeyondTheSingleFileLimit(int zeros, bool nonzeroAfter) {
+        // An unaligned zero-filled file, or a long zero prefix, stops at the single-file limit with nothing staged.
+        var limits = new ArchiveReadOptions { MaxEntryBytes = 1024, MaxExpandedBytes = 1024 }.Limits();
+        using var staged = new MemoryStream();
+        var classifier = new TarSource.ClassifyingStream(staged, limits);
+        var chunk = new byte[4096];
+        for (int written = 0; written < zeros; written += chunk.Length) classifier.Write(chunk, 0, Math.Min(chunk.Length, zeros - written));
+        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
+            if (nonzeroAfter) classifier.Write(new byte[] { 1 }, 0, 1);
+            classifier.Complete();
+        });
+        Assert.Equal(nameof(ArchiveReadOptions.MaxEntryBytes), error.LimitName);
+        Assert.Equal(0, staged.Length);
+    }
+
+    [Fact]
+    public void ZeroPaddingOfAnEmptyTarIsStagedAsItsEndMarker() {
+        var limits = new ArchiveReadOptions { MaxEntryBytes = 1024, MaxExpandedBytes = 1024 }.Limits();
+        using var staged = new MemoryStream();
+        var classifier = new TarSource.ClassifyingStream(staged, limits);
+        classifier.Write(new byte[10240], 0, 10240);
+        Assert.True(classifier.Complete());
+        Assert.Equal(new byte[1024], staged.ToArray());
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void ACallbackThatCancelsASingleCompressedFileReadIsReportedAsCancellation(bool cancelInSelection) {

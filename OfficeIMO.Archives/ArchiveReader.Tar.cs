@@ -175,25 +175,30 @@ internal sealed class TarSource : IDisposable {
         try {
             // The content is classified as it is decoded, so a single file is held to its own limit before it can use the
             // TAR allowance.
-            using (var classifier = new ClassifyingStream(staged, limits))
-                StreamCodecs.Decompress(codec, source, classifier, cap, limits, nameof(ArchiveExtractionOptions.MaxExpandedBytes), selected: false, token);
-            return new TarSource(staged, staged, HoldsTar(staged, token));
+            var classifier = new ClassifyingStream(staged, limits);
+            StreamCodecs.Decompress(codec, source, classifier, cap, limits, nameof(ArchiveExtractionOptions.MaxExpandedBytes), selected: false, token);
+            bool tar = classifier.Complete();
+            staged.Position = 0;
+            return new TarSource(staged, staged, tar);
         } catch { staged.Dispose(); throw; }
     }
 
-    /// <summary>Passes decoded content to staging and stops a single file at the smaller of MaxEntryBytes and
-    /// MaxExpandedBytes. Content is a single file once its first block is not a TAR header and it holds a nonzero byte;
-    /// until then it may still be a TAR or an empty one.</summary>
-    private sealed class ClassifyingStream : Stream {
+    /// <summary>Classifies decoded content as it arrives and stages it. A checksum-valid first header makes a TAR; any other
+    /// first block makes a single file, held to the smaller of MaxEntryBytes and MaxExpandedBytes. A zero first block is
+    /// either an empty TAR or a single file, never a TAR with members, so its zeros are counted rather than staged until a
+    /// nonzero byte makes it a file or the end shows an empty TAR: at least two whole zero blocks and nothing else.</summary>
+    internal sealed class ClassifyingStream : Stream {
+        private static readonly byte[] Zeros = new byte[81920];
         private readonly Stream _inner;
         private readonly long _limit;
         private readonly string _limitName;
         private readonly byte[] _head = new byte[512];
         private int _headLength;
-        private bool _tar;
-        private bool _single;
-        private bool _nonzero;
+        private long _zeros;
+        private State _state;
         private long _written;
+
+        private enum State { Head, Zeros, Tar, Single }
 
         internal ClassifyingStream(Stream inner, ArchiveLimits limits) {
             _inner = inner;
@@ -203,20 +208,74 @@ internal sealed class TarSource : IDisposable {
         }
 
         public override void Write(byte[] buffer, int offset, int count) {
-            if (!_tar && !_single) Classify(buffer, offset, count);
-            if (_single && count > _limit - _written) throw ArchiveLimits.Exceeded(_limitName, _limit);
+            if (_state == State.Head) {
+                int head = Math.Min(count, _head.Length - _headLength);
+                Buffer.BlockCopy(buffer, offset, _head, _headLength, head);
+                _headLength += head;
+                offset += head;
+                count -= head;
+                if (_headLength < _head.Length) return;
+                if (TarArchiveContent.IsHeader(_head, _headLength)) {
+                    _state = State.Tar;
+                    Stage(_head, 0, _headLength);
+                } else if (TarArchiveContent.IsZeroBlock(_head)) {
+                    _state = State.Zeros;
+                    _zeros = _headLength;
+                } else {
+                    _state = State.Single;
+                    Stage(_head, 0, _headLength);
+                }
+            }
+            if (count == 0) return;
+            if (_state == State.Zeros) {
+                int zeros = 0;
+                while (zeros < count && buffer[offset + zeros] == 0) zeros++;
+                _zeros += zeros;
+                if (zeros == count) return;
+                _state = State.Single;
+                StageZeros(_zeros);
+                offset += zeros;
+                count -= zeros;
+            }
+            Stage(buffer, offset, count);
+        }
+
+        /// <summary>Finishes classification after the last decoded byte and returns whether the content is a TAR.</summary>
+        internal bool Complete() {
+            if (_state == State.Head) {
+                _state = State.Single;
+                Stage(_head, 0, _headLength);
+            } else if (_state == State.Zeros) {
+                if (_zeros >= 1024 && _zeros % 512 == 0) {
+                    // An empty TAR: the two end-of-archive blocks stand for the whole zero padding.
+                    _state = State.Tar;
+                    _inner.Write(Zeros, 0, 1024);
+                } else {
+                    _state = State.Single;
+                    StageZeros(_zeros);
+                }
+            }
+            return _state == State.Tar;
+        }
+
+        private void StageZeros(long count) {
+            Admit(count);
+            while (count > 0) {
+                int chunk = (int)Math.Min(count, Zeros.Length);
+                _inner.Write(Zeros, 0, chunk);
+                _written += chunk;
+                count -= chunk;
+            }
+        }
+
+        private void Stage(byte[] buffer, int offset, int count) {
+            Admit(count);
             _inner.Write(buffer, offset, count);
             _written += count;
         }
 
-        private void Classify(byte[] buffer, int offset, int count) {
-            int head = Math.Min(count, _head.Length - _headLength);
-            Buffer.BlockCopy(buffer, offset, _head, _headLength, head);
-            _headLength += head;
-            if (!_nonzero) for (int index = offset; index < offset + count; index++) if (buffer[index] != 0) { _nonzero = true; break; }
-            if (_headLength < _head.Length) return;
-            if (TarArchiveContent.IsHeader(_head, _headLength)) _tar = true;
-            else if (_nonzero) _single = true;
+        private void Admit(long count) {
+            if (_state == State.Single && count > _limit - _written) throw ArchiveLimits.Exceeded(_limitName, _limit);
         }
 
         public override bool CanRead => false;
@@ -228,26 +287,6 @@ internal sealed class TarSource : IDisposable {
         public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
-    }
-
-    /// <summary>Whether decompressed content is a TAR: a checksum-valid first header, or an empty archive made only of whole
-    /// zero blocks. A file that merely starts with two zero blocks, or is zero-filled to a length that is not a multiple of
-    /// 512 bytes, is not one.</summary>
-    private static bool HoldsTar(Stream content, CancellationToken token) {
-        content.Position = 0;
-        var buffer = new byte[81920];
-        int length = Fill(content, buffer, 1024);
-        bool tar = TarArchiveContent.IsHeader(buffer, length);
-        if (!tar && length == 1024 && content.Length % 512 == 0 && TarArchiveContent.IsZeroBlock(buffer) && TarArchiveContent.IsZeroBlock(buffer, 512)) {
-            tar = true;
-            int read;
-            while (tar && (read = content.Read(buffer, 0, buffer.Length)) > 0) {
-                token.ThrowIfCancellationRequested();
-                for (int index = 0; index < read; index++) if (buffer[index] != 0) { tar = false; break; }
-            }
-        }
-        content.Position = 0;
-        return tar;
     }
 
     /// <summary>Validates every member path, then returns the selected regular files. Selected links and special files
