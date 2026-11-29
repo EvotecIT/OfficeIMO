@@ -32,14 +32,10 @@ public class ImageAndTextBoxTests {
         var paragraph = document.AddParagraph("Wrapped image");
         var image = paragraph.AddImage(GetSampleImagePath(), OfficeIMO.OfficeLength.Pixels(90), OfficeIMO.OfficeLength.Pixels(45), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Square, AltText = "Wrapped sample image" });
         image.Title = "Wrapped title";
-        image.horizontalPosition = new DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalPosition() {
-            RelativeFrom = DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalRelativePositionValues.Page,
-            PositionOffset = new DocumentFormat.OpenXml.Drawing.Wordprocessing.PositionOffset() { Text = "457200" }
-        };
-        image.verticalPosition = new DocumentFormat.OpenXml.Drawing.Wordprocessing.VerticalPosition() {
-            RelativeFrom = DocumentFormat.OpenXml.Drawing.Wordprocessing.VerticalRelativePositionValues.Paragraph,
-            PositionOffset = new DocumentFormat.OpenXml.Drawing.Wordprocessing.PositionOffset() { Text = "228600" }
-        };
+        image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
+        image.HorizontalPositionOffset = OfficeLength.Emus(457200);
+        image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
+        image.VerticalPositionOffset = OfficeLength.Emus(228600);
 
         await Verifier.Verify(document);
     }
