@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -275,7 +276,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return false;
                 }
 
-                if (!fontTable.TryGetFontIndex(run.RunProperties, out ushort fontIndex, out reason)) {
+                if (!fontTable.TryGetFontIndex(OfficeXmlNode.FromSdk(run.RunProperties), out ushort fontIndex, out reason)) {
                     return false;
                 }
 

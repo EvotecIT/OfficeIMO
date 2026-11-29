@@ -1,5 +1,5 @@
 using OfficeIMO.Excel.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.OpenXml.Internal;
 using System.Text;
@@ -103,14 +103,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     }
                 }
 
-                SheetData? sheetData = sheet.WorksheetPart.Worksheet?.GetFirstChild<SheetData>();
-                if (sheetData == null) {
-                    continue;
-                }
-
-                foreach (Row row in sheetData.Elements<Row>()) {
-                    foreach (Cell cell in row.Elements<Cell>()) {
-                        if (cell.StyleIndex?.Value is uint styleIndex) {
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode sheetData = sheet.WorksheetGridRoot.Child(spreadsheet, "sheetData");
+                foreach (OfficeXmlNode row in sheetData.Children(spreadsheet, "row")) {
+                    foreach (OfficeXmlNode cell in row.Children(spreadsheet, "c")) {
+                        if (cell.UInt32Attribute("s") is uint styleIndex) {
                             indexes.Add(styleIndex);
                         }
                     }
