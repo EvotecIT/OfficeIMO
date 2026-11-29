@@ -236,7 +236,7 @@ namespace OfficeIMO.Excel {
 
         private static OfficeXmlNode GetOrInsertRegionChild(OfficeXmlNode parent, string name) {
             OfficeXmlNode child = parent.Child(RegionNamespace, name);
-            return child.Exists ? child : AddRegionChild(parent, name);
+            return child.Exists ? child : InsertWorksheetElement(parent, name);
         }
 
         private static OfficeXmlNode AddRegionChild(OfficeXmlNode parent, string name) =>

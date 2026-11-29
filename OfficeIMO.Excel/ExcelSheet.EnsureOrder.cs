@@ -70,6 +70,18 @@ namespace OfficeIMO.Excel {
             segment.Clear();
         }
 
+        private static OfficeXmlNode InsertWorksheetElement(OfficeXmlNode worksheet, string name) {
+            int rank = WorksheetElementRanks[name];
+            OfficeXmlNode following = default;
+            foreach (OfficeXmlNode child in worksheet.Children()) {
+                if (IsWorksheetExtensionList(child) || GetWorksheetElementRank(child) > rank) {
+                    following = child;
+                    break;
+                }
+            }
+            return worksheet.InsertBefore(worksheet.CreateElement(OfficeXmlNamespaces.SpreadsheetML, name), following);
+        }
+
         private static bool IsWorksheetExtensionList(OfficeXmlNode node) =>
             node.Is(OfficeXmlNamespaces.SpreadsheetML, "extLst");
 

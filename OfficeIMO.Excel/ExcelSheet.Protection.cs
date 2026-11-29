@@ -19,8 +19,7 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode worksheet = WorksheetGridRoot;
                 OfficeXmlNode protection = worksheet.Child(spreadsheet, "sheetProtection");
                 if (protection.IsNone) {
-                    protection = worksheet.InsertBefore(worksheet.CreateElement(spreadsheet, "sheetProtection"),
-                        worksheet.Child(spreadsheet, "extLst"));
+                    protection = InsertWorksheetElement(worksheet, "sheetProtection");
                 }
 
                 protection.SetBooleanAttribute("sheet", true);
