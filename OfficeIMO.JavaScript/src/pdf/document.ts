@@ -29,14 +29,14 @@ export function pdfTable<T extends object>(rows: Iterable<T> | AsyncIterable<T>,
   return Object.freeze({ kind: "table", rows, options: Object.freeze({ ...captured, columns: Object.freeze(copyColumns(captured.columns)) }) }) as PdfTableBlock;
 }
 /** Write sequential report blocks to a PDF Blob, retaining finished output proportional to file size. */
-export async function writePdfDocument(blocks: Iterable<PdfDocumentBlock> | AsyncIterable<PdfDocumentBlock>, options: PdfDocumentOptions = {}): Promise<Blob> {
+export async function writePdfDocument(blocks: Iterable<PdfDocumentBlock<1 | 2>> | AsyncIterable<PdfDocumentBlock<1 | 2>>, options: PdfDocumentOptions = {}): Promise<Blob> {
   const sink = new BlobByteSink();
   try { await writePdfDocumentTo(blocks, sink, options); return sink.toBlob("application/pdf"); }
   catch (error) { sink.discard(); throw error; }
 }
 /** Stream composed pages with backpressure. Rows sum table source rows; columns reports the widest table.
  * Analytical subtotals/grand totals also consume the cumulative maxRows output budget. */
-export async function writePdfDocumentTo(blocks: Iterable<PdfDocumentBlock> | AsyncIterable<PdfDocumentBlock>, destination: OutputDestination,
+export async function writePdfDocumentTo(blocks: Iterable<PdfDocumentBlock<1 | 2>> | AsyncIterable<PdfDocumentBlock<1 | 2>>, destination: OutputDestination,
   configuration: PdfDocumentOptions = {}): Promise<ExportResult> {
   const captured = settings(configuration as PdfOptions, true), controller = new AbortController();
   const parentSignal = captured.options.signal, abort = () => controller.abort(parentSignal?.reason);
@@ -181,7 +181,8 @@ export async function writePdfDocumentTo(blocks: Iterable<PdfDocumentBlock> | As
           checkDrawingBlock(block);
           const inputDrawing = block.drawing, capturedCaption = snapshotCaption(block.caption), alternative = graphicAlternative(block, pages.settings), alignment = graphicAlignment(block.alignment);
           if (capturedCaption && alternative === undefined) throw new TypeError("A captioned PDF graphic requires alternativeText and cannot be decorative.");
-          const drawing = await prepareDrawing(inputDrawing, pages.settings, fonts, { commands, elements: drawingElements }), caption = await prepareCaption(capturedCaption);
+          const drawing = await prepareDrawing(inputDrawing, pages.settings, fonts, { commands, elements: drawingElements }, {
+            images, registerImage: (name, id) => pages.registerXObject(name, id), opacity: alpha => pages.opacityState(alpha) }), caption = await prepareCaption(capturedCaption);
           commands += drawing.commands; drawingElements += drawing.elements;
           await flushParagraphs((caption?.height ?? 0) + pages.graphicHeight(drawing.width, drawing.height));
           await pages.graphic(drawing.width, drawing.height, alignment, (x, y, w, h) => "q " + [w / drawing.width, 0, 0, -h / drawing.height, x, y + h].map(n).join(" ") +

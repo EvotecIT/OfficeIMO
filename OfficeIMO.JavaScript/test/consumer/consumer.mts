@@ -9,6 +9,8 @@ import { writePdf, writePdfTo, writePdfDocument, writePdfDocumentTo, pdfTable, P
 import type { PdfTextPreflightOptions, PdfTextPreflightResult, PdfTextIssueCode, PdfTaggedOptions } from "@evotecit/officeimo/pdf";
 import type { PdfTableBands } from "@evotecit/officeimo/pdf";
 import type { PdfTableBands as RootPdfTableBands } from "@evotecit/officeimo";
+import type { PdfDrawingImage } from "@evotecit/officeimo";
+import { chartForgeXDrawing } from "@evotecit/officeimo/integrations/chartforgex";
 import type { PdfDrawing, PdfDrawingBlock, PdfDrawingElement, PdfDrawingFont } from "@evotecit/officeimo/pdf";
 import type { PdfPngImage } from "@evotecit/officeimo/pdf";
 import type { PdfPngImage as RootPdfPngImage } from "@evotecit/officeimo";
@@ -145,9 +147,25 @@ async function exportPdfDocument() {
   const drawing: PdfDrawing = { version: 1, width: 100, height: 50, elements: drawingElements };
   const drawingBlock: PdfDrawingBlock = { kind: "drawing", drawing, alternativeText: "Diagram" };
   await writePdfDocument([drawingBlock], { fonts: { regular: new PdfFont(new Uint8Array()) }, limits: { maxDrawingElements: 100 } });
-  // @ts-expect-error portable drawings have one supported wire version
-  const unsupportedDrawing: PdfDrawing = { version: 2, width: 100, height: 50, elements: [] };
-  void unsupportedDrawing;
+  function elementKind(element: PdfDrawingElement): string {
+    switch (element.kind) {
+      case "path": case "text": case "group": return element.kind;
+      default: { const unreachable: never = element; return unreachable; }
+    }
+  }
+  const svg = '<svg width="100" height="50"/>';
+  const vector: PdfDrawing = chartForgeXDrawing(svg);
+  vector.elements.map(elementKind);
+  const chart: PdfDrawing<2> = chartForgeXDrawing(svg, 2);
+  const image: PdfDrawingImage = { kind: "image", x: 0, y: 0, width: 1, height: 1,
+    image: { format: "rgb", width: 1, height: 1, data: Uint8Array.of(10, 20, 30) } };
+  const imageDrawing: PdfDrawingBlock<2> = { kind: "drawing", drawing: { ...chart, elements: [image] } };
+  function asDocument(drawing: PdfDrawing<1 | 2>) {
+    return writePdfDocument([{ kind: "drawing", drawing }]);
+  }
+  await asDocument(drawingBlock.drawing);
+  await asDocument(imageDrawing.drawing);
+  await writePdfDocument([drawingBlock, imageDrawing]);
   // @ts-expect-error portable text requires an explicit font slot
   const incompleteDrawingText: PdfDrawingElement = { kind: "text", text: "Label", x: 0, y: 0, fontSize: 12, color: "000000" };
   void incompleteDrawingText;
