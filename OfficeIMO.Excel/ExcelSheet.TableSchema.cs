@@ -402,7 +402,10 @@ namespace OfficeIMO.Excel {
             int targetDataFirstRow = targetBounds.r1 + headerRows;
             int targetDataLastRow = targetBounds.r2 - totalsRows;
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            List<OfficeXmlNode> states = table.ContentDescendants(spreadsheet, "sortState");
+            OfficeXmlNode[] states = ReadCompatibleTableChildren(table)
+                .SelectMany(child => child.Is(spreadsheet, "autoFilter") ? ReadCompatibleTableChildren(child) : new[] { child })
+                .Where(child => child.Is(spreadsheet, "sortState") || child.Is(Spreadsheet2010Namespace, "sortState"))
+                .ToArray();
             List<OfficeXmlNode>? emptiedAlternates = null;
             foreach (OfficeXmlNode element in states.Concat(states.SelectMany(TableSortConditions)).ToArray()) {
                 if (!ExcelReference.TryParse(element.Attribute("ref"), out ExcelReference? reference)) continue;

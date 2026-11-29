@@ -604,10 +604,11 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode worksheet = OfficeXmlNode.FromSdk(part.Worksheet);
                 foreach (DynamicSpillCacheSnapshot snapshot in ownership.Cells.Values) {
                     ExcelFormulaCell cell = snapshot.SourceCell;
-                    if (cell.Record == null || !ExcelA1.TryParseCellReferenceFast(cell.Reference, out int row, out int column)) continue;
+                    if (cell.Record is not SdkFormulaCellRecord record
+                        || !ExcelA1.TryParseCellReferenceFast(cell.Reference, out int row, out int column)) continue;
                     // The transaction owns the existing worksheet elements. Compare their identity after a move
                     // instead of trusting a new cell that happens to carry the same value or position.
-                    OfficeXmlNode element = OfficeXmlNode.FromSdk(cell.Record.Identity);
+                    OfficeXmlNode element = OfficeXmlNode.FromSdk(record.Cell);
                     if (element.Parent.Parent.Parent == worksheet && MatchesDynamicSpillSnapshot(cell, snapshot)) {
                         moved[DynamicCellKey(row, column)] = snapshot;
                     }

@@ -43,13 +43,26 @@ namespace OfficeIMO.Word {
             return child;
         }
 
-        /// <summary>The chart's <c>c:plotArea</c>, or none.</summary>
-        private static OfficeXmlNode PlotAreaOf(OfficeXmlNode chart) => chart.IsNone ? default : chart.Child(NsC, "plotArea");
+        /// <summary>The chart's <c>c:plotArea</c>, looking through <c>mc:AlternateContent</c>; or none.</summary>
+        private static OfficeXmlNode PlotAreaOf(OfficeXmlNode chart) => SelectedChild(chart, NsC, "plotArea");
 
-        /// <summary>The first child of the chart's plot area with this name, or none.</summary>
-        private OfficeXmlNode PlotChild(string localName) {
-            OfficeXmlNode plot = PlotAreaOf(_chart);
-            return plot.IsNone ? default : plot.Child(NsC, localName);
+        /// <summary>The first child of the chart's plot area with this name, looking through <c>mc:AlternateContent</c>; or none.</summary>
+        private OfficeXmlNode PlotChild(string localName) => SelectedChild(PlotAreaOf(_chart), NsC, localName);
+
+        /// <summary>
+        /// The chart for reading as a whole: the chart itself, or, when its markup holds <c>mc:AlternateContent</c>, a
+        /// copy of its chart space with each block resolved to the branch Word selects. The copy stays attached to
+        /// <paramref name="part"/>, so readers resolve the part's color map and chart styles for it. The chart part
+        /// is not changed.
+        /// </summary>
+        private static OfficeXmlNode ResolvedForReading(OfficeXmlNode chart, IOfficeChartPart? part) {
+            if (chart.IsNone || chart.Parent.IsNone || !WordAlternateContentResolver.HasAlternateContent(chart)) return chart;
+            byte[] markup = chart.Parent.OuterXml();
+            OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
+            if (part != null) OfficeOpenXmlChartTextReader.AttachChartPart(tree, part);
+            OfficeXmlNode copy = new OfficeXmlNode(tree, tree.Root).Child(NsC, "chart");
+            WordAlternateContentResolver.FlattenSelectedBranches(copy);
+            return copy;
         }
 
         /// <summary>
@@ -65,34 +78,18 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>The drawing's wp:inline or wp:anchor frame, looking through <c>mc:AlternateContent</c>; or none.</summary>
-        private static OfficeXmlNode DrawingFrame(OfficeXmlNode drawing) {
-            foreach (OfficeXmlNode child in SelectedChildren(drawing)) {
-                if (child.Is(NsWp, "inline") || child.Is(NsWp, "anchor")) return child;
-            }
-            return default;
-        }
+        private static OfficeXmlNode DrawingFrame(OfficeXmlNode drawing) => WordDrawingLayoutReader.Frame(drawing);
 
         /// <summary>The first child with this name, looking through <c>mc:AlternateContent</c>; or none.</summary>
-        private static OfficeXmlNode SelectedChild(OfficeXmlNode parent, int namespaceId, string localName) {
-            foreach (OfficeXmlNode child in SelectedChildren(parent)) {
-                if (child.Is(namespaceId, localName)) return child;
-            }
-            return default;
-        }
+        private static OfficeXmlNode SelectedChild(OfficeXmlNode parent, int namespaceId, string localName) =>
+            WordAlternateContentResolver.EffectiveChild(parent, namespaceId, localName);
 
         /// <summary>
         /// The element's children in document order, each <c>mc:AlternateContent</c> replaced by the children of the
         /// branch Word selects.
         /// </summary>
-        private static IEnumerable<OfficeXmlNode> SelectedChildren(OfficeXmlNode parent) {
-            for (OfficeXmlNode child = parent.IsNone ? default : parent.FirstChild; !child.IsNone; child = child.NextSibling) {
-                if (!child.Is(NsMc, "AlternateContent")) {
-                    yield return child;
-                    continue;
-                }
-                foreach (OfficeXmlNode selected in SelectedChildren(WordAlternateContentResolver.SelectBranch(child))) yield return selected;
-            }
-        }
+        private static IEnumerable<OfficeXmlNode> SelectedChildren(OfficeXmlNode parent) =>
+            WordAlternateContentResolver.EnumerateEffectiveChildren(parent);
 
         /// <summary>The plot area's chart groups, such as <c>c:barChart</c>, including those in a selected compatibility branch.</summary>
         private static IEnumerable<OfficeXmlNode> ChartGroups(OfficeXmlNode plot) {

@@ -1,19 +1,30 @@
 import { NotSupportedError, OfficeIMOError } from "../core/errors.js";
 import { checkAbort, pause, taskYieldDue } from "../core/iteration.js";
-import type { PdfDrawing, PdfDrawingElement, PdfDrawingPath, PdfDrawingText, PdfDrawingClip, PdfDrawingFont } from "./drawing-types.js";
+import type { PdfDrawing, PdfDrawingElement, PdfDrawingPath, PdfDrawingText, PdfDrawingClip, PdfDrawingFont, PdfDrawingImage } from "./drawing-types.js";
+import type { PdfDocumentImages } from "./document-images.js";
 import type { PdfFontResource, PdfFontResources } from "./font-resources.js";
-import { color, positive } from "./settings.js";
+import { color, pdfDrawingMaxDepth, positive } from "./settings.js";
 import type { PdfSettings } from "./settings.js";
 import { pdfNumber as n } from "./objects.js";
-import type { PdfPathCommand } from "./document-types.js";
+import type { PdfImageBlock, PdfPathCommand } from "./document-types.js";
 
 type PathPlan = { readonly kind: "path"; readonly commands: readonly PdfPathCommand[]; readonly style: string; readonly paint: string };
-type TextPlan = { readonly kind: "text"; readonly text: string; readonly x: number; readonly y: number; readonly size: number; readonly color: string; readonly font: PdfDrawingFont };
+type TextPlan = { readonly kind: "text"; readonly text: string; readonly x: number; readonly y: number; readonly size: number; readonly color: string; readonly font: PdfDrawingFont;
+  readonly anchor: number; readonly cos: number; readonly sin: number };
+type ImagePlan = { readonly kind: "image"; readonly image: PdfImageBlock["image"]; readonly x: number; readonly y: number; readonly width: number; readonly height: number;
+  readonly opacity: number };
+/** @internal Document-wide resources a drawing's images register with. */
+export interface PdfDrawingResources {
+  readonly images: PdfDocumentImages;
+  registerImage(name: string, id: number): void;
+  /** The shared graphics state name for a constant fill and stroke opacity. */
+  opacity(alpha: number): string;
+}
 type GroupPlan = { readonly kind: "group"; readonly clip?: PdfDrawingClip; readonly children: readonly Plan[] };
-type Plan = PathPlan | TextPlan | GroupPlan;
+type Plan = PathPlan | TextPlan | ImagePlan | GroupPlan;
 export interface PdfDrawingUsage { readonly commands: number; readonly elements: number; }
 export interface PreparedPdfDrawing extends PdfDrawingUsage { readonly width: number; readonly height: number; readonly content: string; }
-interface CapturedDrawing extends PdfDrawingUsage { readonly width: number; readonly height: number; readonly plan: readonly Plan[]; }
+interface CapturedDrawing extends PdfDrawingUsage { readonly width: number; readonly height: number; readonly plan: readonly Plan[]; readonly standardFonts: boolean; }
 
 /** Portable drawings are an exact schema: unsupported data must never be silently discarded. */
 function record(value: unknown, keys: readonly string[], name: string): Record<string, unknown> {
@@ -33,21 +44,43 @@ function clipRectangle(value: unknown): PdfDrawingClip {
   const clip = record(value, ["x", "y", "width", "height"], "drawing clip");
   return { x: coordinate(clip.x), y: coordinate(clip.y), width: positive(clip.width as number, "Drawing clip width", 1000000), height: positive(clip.height as number, "Drawing clip height", 1000000) };
 }
+/** A PDF dash array: 1 through 16 nonnegative lengths, not all zero, and a finite phase. */
+function dashPattern(value: unknown, offset: unknown): string {
+  if (value === undefined) { if (offset !== undefined) throw new TypeError("Drawing dashOffset requires dash."); return ""; }
+  if (!Array.isArray(value) || !value.length || value.length > 16)
+    throw new TypeError("Drawing dash must list 1 through 16 nonnegative lengths with at least one positive length.");
+  const lengths = Array.from(value, item => {
+    if (typeof item !== "number" || !Number.isFinite(item) || item < 0 || item > 14400)
+      throw new TypeError("Drawing dash lengths must be from 0 through 14,400 points.");
+    return n(item);
+  });
+  if (lengths.every(length => length === "0")) throw new TypeError("Drawing dash needs a positive length after PDF rounding.");
+  let phase = coordinate(offset ?? 0);
+  if (phase < 0) {
+    // Work in serialized thousandths of a point. Odd arrays repeat twice before the paint state repeats.
+    const period = lengths.reduce((sum, length) => sum + Math.round(Number(length) * 1000), 0) * (lengths.length % 2 ? 2 : 1);
+    phase = ((Math.round(phase * 1000) % period + period) % period) / 1000;
+  }
+  return "[" + lengths.join(" ") + "] " + n(phase) + " d\n";
+}
 async function cooperate(settings: PdfSettings): Promise<void> {
   if (taskYieldDue()) await pause();
   checkAbort(settings.options.signal);
 }
 
 /** Take ownership of one bounded schema before any cooperative or font work can run caller code. */
-function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDrawingUsage): CapturedDrawing {
+function captureDrawing(drawing: PdfDrawing<1> | PdfDrawing<2>, settings: PdfSettings, used: PdfDrawingUsage, images: PdfDocumentImages): CapturedDrawing {
   checkAbort(settings.options.signal);
-  const root = record(drawing, ["version", "width", "height", "elements"], "drawing");
-  if (root.version !== 1) throw new NotSupportedError("Only portable drawing version 1 is supported.");
+  const root = record(drawing, ["version", "width", "height", "elements", "standardFonts"], "drawing");
+  const standardFonts = root.standardFonts;
+  if (standardFonts !== undefined && typeof standardFonts !== "boolean") throw new TypeError("Drawing standardFonts must be boolean.");
+  const version = root.version;
+  if (version !== 1 && version !== 2) throw new NotSupportedError("Only portable drawing versions 1 and 2 are supported.");
   const width = positive(root.width as number, "Drawing width"), height = positive(root.height as number, "Drawing height");
   let commands = used.commands, elements = used.elements;
   const ancestors = new Set<object>();
   function path(value: PdfDrawingPath): PathPlan {
-    record(value, ["kind", "commands", "fill", "stroke", "strokeWidth", "fillRule", "lineCap", "lineJoin"], "drawing path");
+    record(value, ["kind", "commands", "fill", "stroke", "strokeWidth", "fillRule", "lineCap", "lineJoin", "miterLimit", "dash", "dashOffset"], "drawing path");
     const source = value.commands;
     if (!Array.isArray(source)) throw new TypeError("Drawing path commands must be an array.");
     if (commands + source.length > settings.limits.maxVectorCommands) throw new OfficeIMOError("RESOURCE_LIMIT", "maxVectorCommands exceeded.");
@@ -62,6 +95,9 @@ function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDra
     if (fillRule !== undefined && !["nonzero", "evenodd"].includes(fillRule)) throw new TypeError("Invalid drawing fillRule.");
     if (lineCap !== undefined && !["butt", "round", "square"].includes(lineCap)) throw new TypeError("Invalid drawing lineCap.");
     if (lineJoin !== undefined && !["miter", "round", "bevel"].includes(lineJoin)) throw new TypeError("Invalid drawing lineJoin.");
+    const miterLimit = positive(value.miterLimit ?? 10, "Drawing miter limit", 1000000);
+    if (miterLimit < 1) throw new RangeError("Drawing miter limit must be at least 1.");
+    const dash = dashPattern(value.dash, value.dashOffset);
     for (let i = 0; i < snapshot.length; i++) {
       const c = snapshot[i]!;
       if (!c || typeof c !== "object") throw new TypeError("Invalid drawing path command.");
@@ -82,23 +118,40 @@ function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDra
     }
     if (!started) throw new TypeError("A drawing path needs at least one command.");
     return { kind: "path", commands: copied, style: (fill === undefined ? "" : fill + " rg\n") + (stroke === undefined ? "" : stroke + " RG\n" + n(strokeWidth) + " w\n") +
-      String(["butt", "round", "square"].indexOf(lineCap ?? "butt")) + " J\n" + String(["miter", "round", "bevel"].indexOf(lineJoin ?? "miter")) + " j\n10 M\n",
+      String(["butt", "round", "square"].indexOf(lineCap ?? "butt")) + " J\n" + String(["miter", "round", "bevel"].indexOf(lineJoin ?? "miter")) +
+      " j\n" + n(miterLimit) + " M\n" + dash,
       paint: (fill !== undefined && stroke !== undefined ? "B" : fill !== undefined ? "f" : "S") + (fill !== undefined && fillRule === "evenodd" ? "*" : "") + "\n" };
   }
   function text(value: PdfDrawingText): TextPlan {
-    record(value, ["kind", "text", "x", "y", "font", "fontSize", "color"], "drawing text");
+    record(value, ["kind", "text", "x", "y", "font", "fontSize", "color", "anchor", "rotation"], "drawing text");
     const snapshot = value.text, slot = value.font;
     if (typeof snapshot !== "string") throw new TypeError("Drawing text must be a string.");
     if (snapshot.length > settings.limits.maxCellCharacters) throw new OfficeIMOError("RESOURCE_LIMIT", "maxCellCharacters exceeded.");
     if (/[\r\n\u2028\u2029]/.test(snapshot)) throw new NotSupportedError("Drawing text must be a single baseline without line breaks.");
     if (!["regular", "bold", "italic", "boldItalic"].includes(slot)) throw new TypeError("Invalid drawing font slot.");
     const x = coordinate(value.x), y = coordinate(value.y), size = positive(value.fontSize, "Drawing font size"), foreground = color(value.color);
+    const anchor = value.anchor, rotation = value.rotation ?? 0;
+    if (anchor !== undefined && !["start", "middle", "end"].includes(anchor)) throw new TypeError("Invalid drawing text anchor.");
+    if (typeof rotation !== "number" || !Number.isFinite(rotation) || Math.abs(rotation) > 360) throw new RangeError("Drawing text rotation must be finite degrees within -360 through 360.");
     settings.budget.cell(snapshot);
-    return { kind: "text", text: snapshot, x, y, size, color: foreground, font: slot };
+    // Quarter turns stay exact so upright and vertical axis labels keep integral matrices.
+    const turn = rotation % 90 === 0 ? (((rotation / 90) % 4) + 4) % 4 : -1, radians = rotation * Math.PI / 180;
+    const cos = turn < 0 ? Math.cos(radians) : [1, 0, -1, 0][turn]!, sin = turn < 0 ? Math.sin(radians) : [0, 1, 0, -1][turn]!;
+    return { kind: "text", text: snapshot, x, y, size, color: foreground, font: slot, anchor: anchor === "middle" ? .5 : anchor === "end" ? 1 : 0, cos, sin };
   }
-  function children(input: readonly PdfDrawingElement[], depth: number): readonly Plan[] {
+  function image(value: PdfDrawingImage): ImagePlan {
+    record(value, ["kind", "image", "x", "y", "width", "height", "opacity"], "drawing image");
+    const x = coordinate(value.x), y = coordinate(value.y), suppliedOpacity = value.opacity;
+    const opacity = suppliedOpacity === undefined ? 1 : suppliedOpacity;
+    const width = positive(value.width, "Drawing image width", 1000000), height = positive(value.height, "Drawing image height", 1000000);
+    if (typeof opacity !== "number" || !(opacity >= 0 && opacity <= 1)) throw new RangeError("Drawing image opacity must be from 0 through 1.");
+    const source = value.image;
+    images.snapshot(source);
+    return { kind: "image", image: source, x, y, width, height, opacity };
+  }
+  function children(input: readonly PdfDrawingElement<1 | 2>[], depth: number): readonly Plan[] {
     if (!Array.isArray(input)) throw new TypeError("Drawing elements must be an array.");
-    if (depth > 32 && input.length) throw new RangeError("Drawing groups support at most 32 element levels.");
+    if (depth > pdfDrawingMaxDepth && input.length) throw new RangeError("Drawing groups support at most " + pdfDrawingMaxDepth + " element levels.");
     if (elements + input.length > settings.limits.maxDrawingElements) throw new OfficeIMOError("RESOURCE_LIMIT", "maxDrawingElements exceeded.");
     checkAbort(settings.options.signal);
     const snapshot = input.slice(), output: Plan[] = [];
@@ -110,6 +163,7 @@ function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDra
       const kind = value.kind;
       if (kind === "path") output.push(path(value));
       else if (kind === "text") output.push(text(value));
+      else if (kind === "image" && version === 2) output.push(image(value));
       else if (kind === "group") {
         record(value, ["kind", "clip", "elements"], "drawing group");
         const clipValue = value.clip, clip = clipValue === undefined ? undefined : clipRectangle(clipValue);
@@ -121,29 +175,35 @@ function captureDrawing(drawing: PdfDrawing, settings: PdfSettings, used: PdfDra
     }
     return output;
   }
-  const plan = children(root.elements as readonly PdfDrawingElement[], 1);
+  const plan = children(root.elements as readonly PdfDrawingElement<1 | 2>[], 1);
   checkAbort(settings.options.signal);
-  return { width, height, plan, commands: commands - used.commands, elements: elements - used.elements };
+  return { width, height, plan, commands: commands - used.commands, elements: elements - used.elements, standardFonts: standardFonts === true };
 }
 
 /** Preflight and paint owned records. The existing font owner retains glyph maps and subsets. */
-export async function prepareDrawing(drawing: PdfDrawing, settings: PdfSettings, fonts: PdfFontResources,
-  used: PdfDrawingUsage): Promise<PreparedPdfDrawing> {
+export async function prepareDrawing(drawing: PdfDrawing<1> | PdfDrawing<2>, settings: PdfSettings, fonts: PdfFontResources,
+  used: PdfDrawingUsage, resources: PdfDrawingResources): Promise<PreparedPdfDrawing> {
   // A drawing's bounded capture is synchronous; yielding here would leave later caller records borrowed.
-  const captured = captureDrawing(drawing, settings, used), drawingFonts = new Map<PdfDrawingFont, PdfFontResource>();
+  const { images } = resources, captured = captureDrawing(drawing, settings, used, images), drawingFonts = new Map<PdfDrawingFont, PdfFontResource>();
   function fontFor(slot: PdfDrawingFont): PdfFontResource {
     const existing = drawingFonts.get(slot);
     if (existing) return existing;
-    const font = fonts.select(slot === "bold" || slot === "boldItalic", slot === "italic" || slot === "boldItalic");
-    if (!font.program || font.syntheticBold || font.syntheticItalic) throw new NotSupportedError("Drawing text without an exact embedded font face at fonts." + slot);
+    const font = fonts.select(slot === "bold" || slot === "boldItalic", slot === "italic" || slot === "boldItalic", undefined, captured.standardFonts);
+    if (font.syntheticBold || font.syntheticItalic || !font.program && !captured.standardFonts)
+      throw new NotSupportedError("Drawing text without an exact embedded font face at fonts." + slot);
     drawingFonts.set(slot, font); return font;
   }
   // The work budget belongs to the drawing, including short runs in separate sibling groups.
   let preflightCharacters = 0, preflightElements = 0;
+  const imageNames = new Map<PdfImageBlock["image"], string>();
   async function preflight(nodes: readonly Plan[]): Promise<void> {
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i]!;
       if (node.kind === "group") await preflight(node.children);
+      else if (node.kind === "image" && !imageNames.has(node.image)) {
+        const resource = await images.prepare(node.image);
+        resources.registerImage(resource.name, resource.id); imageNames.set(node.image, resource.name);
+      }
       else if (node.kind === "text") {
         const font = fontFor(node.font);
         for (const character of node.text) {
@@ -177,9 +237,17 @@ export async function prepareDrawing(drawing: PdfDrawing, settings: PdfSettings,
           if ((++paintedCommands & 1023) === 0) await cooperate(settings);
         }
         add(node.paint);
+      } else if (node.kind === "image") {
+        // Image space is a unit square with a bottom-left origin; the drawing's y axis points down.
+        if (node.opacity < 1) add("/" + resources.opacity(node.opacity) + " gs\n");
+        add([node.width, 0, 0, -node.height, node.x, node.y + node.height].map(n).join(" ") + " cm /" + imageNames.get(node.image)! + " Do\n");
       } else {
         const font = fontFor(node.font);
-        add(node.color + " rg\nBT /" + font.name + " " + n(node.size) + " Tf 0 Tr 1 0 0 -1 " + n(node.x) + " " + n(node.y) + " Tm <");
+        let shift = 0;
+        if (node.anchor) { for (const character of node.text) shift += font.width(character.codePointAt(0)!); shift *= node.size / 1000 * node.anchor; }
+        // Text space is upright in the drawing's downward y axis; rotation turns the baseline clockwise about its anchor.
+        add(node.color + " rg\nBT /" + font.name + " " + n(node.size) + " Tf 0 Tr " +
+          [node.cos, node.sin, node.sin, -node.cos, node.x - shift * node.cos, node.y - shift * node.sin].map(n).join(" ") + " Tm <");
         let chunk = "";
         for (const character of node.text) {
           chunk += character;

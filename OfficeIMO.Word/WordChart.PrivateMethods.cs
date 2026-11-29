@@ -206,9 +206,14 @@ namespace OfficeIMO.Word {
             lastAxis.InsertAfterSelf(categoryAxis);
         }
 
+        /// <summary>
+        /// The plot area child that holds its first axis: the axis itself, or the <c>mc:AlternateContent</c> whose
+        /// selected branch holds it. New chart groups go before it.
+        /// </summary>
         private static OfficeXmlNode FirstAxis(OfficeXmlNode plotArea) {
             foreach (OfficeXmlNode child in plotArea.Children()) {
                 if (IsAxis(child)) return child;
+                if (child.Is(NsMc, "AlternateContent") && SelectedChildren(WordAlternateContentResolver.SelectBranch(child)).Any(IsAxis)) return child;
             }
             return default;
         }
@@ -289,10 +294,10 @@ namespace OfficeIMO.Word {
         private void AttachCategoryGroup(string groupName, Func<OfficeXmlNode, uint, uint, OfficeXmlNode> create, Action<OfficeXmlNode> generate) {
             OfficeXmlNode plot = PlotAreaOf(_chart);
             if (plot.IsNone) plot = OfficeChartXml.SetOrdered(_chart, NewC(_chart, "plotArea"), CChartView.Order);
-            if (!plot.Child(NsC, groupName).IsNone) return;
-            OfficeXmlNode shared = plot.Child(NsC, "barChart");
-            if (shared.IsNone) shared = plot.Child(NsC, "lineChart");
-            if (shared.IsNone) shared = plot.Child(NsC, "areaChart");
+            if (!SelectedChild(plot, NsC, groupName).IsNone) return;
+            OfficeXmlNode shared = SelectedChild(plot, NsC, "barChart");
+            if (shared.IsNone) shared = SelectedChild(plot, NsC, "lineChart");
+            if (shared.IsNone) shared = SelectedChild(plot, NsC, "areaChart");
             List<OfficeXmlNode>? ids = shared.IsNone ? null : shared.Children(NsC, "axId").ToList();
             if (ids is { Count: >= 2 } && ids[0].Val() != null && ids[1].Val() != null) {
                 OfficeXmlNode group = create(plot, ids[0].UIntVal()!.Value, ids[1].UIntVal()!.Value);
@@ -306,14 +311,8 @@ namespace OfficeIMO.Word {
         /// <summary>Rejects a series kind that cannot share the plot area with the chart's existing group.</summary>
         private void RejectOtherChartGroup(string groupName, string kind) {
             OfficeXmlNode plot = PlotAreaOf(_chart);
-            if (plot.IsNone || !plot.Child(NsC, groupName).IsNone) return;
-            OfficeXmlNode existing = default;
-            foreach (OfficeXmlNode child in plot.Children()) {
-                if (IsChartGroup(child)) {
-                    existing = child;
-                    break;
-                }
-            }
+            if (plot.IsNone || !SelectedChild(plot, NsC, groupName).IsNone) return;
+            OfficeXmlNode existing = ChartGroups(plot).FirstOrDefault();
             if (existing.IsNone) return;
             throw new NotSupportedException("A " + kind + " series cannot be added to a chart that already has a " +
                 existing.LocalName.Replace("Chart", string.Empty) + " chart group. Bar, line and area series can be combined on shared axes.");

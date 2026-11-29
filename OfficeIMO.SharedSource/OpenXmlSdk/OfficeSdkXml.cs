@@ -31,26 +31,13 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal static object? Parent(object element) => E(element).Parent;
 
-        /// <summary>Adds the descendant elements with this name, in document order, as the element handle walks them.</summary>
-        internal static void CollectDescendants(object element, int namespaceId, string localName, List<OfficeXmlNode> found) {
-            foreach (OpenXmlElement descendant in E(element).Descendants()) {
-                if (descendant is OpenXmlMiscNode) continue;
-                if (string.Equals(descendant.LocalName, localName, StringComparison.Ordinal) && Is(descendant, namespaceId, localName)) {
-                    found.Add(OfficeXmlNode.FromSdk(descendant));
-                }
-            }
-        }
-
-        /// <summary>
-        /// Adds the descendant elements with this name, in document order, leaving out <c>extLst</c> and
-        /// <c>mc:AlternateContent</c> elements and what they hold.
-        /// </summary>
-        internal static void CollectContentDescendants(object element, int namespaceId, string localName, List<OfficeXmlNode> found) {
+        /// <summary>Collects named descendants in document order, optionally skipping opaque extension and compatibility markup.</summary>
+        internal static void CollectDescendants(object element, int namespaceId, string localName, List<OfficeXmlNode> found, bool contentOnly = false) {
             OpenXmlElement root = E(element);
             OpenXmlElement? current = root.FirstChild;
             while (current != null) {
-                bool skip = current is OpenXmlMiscNode || current.LocalName == "extLst" ||
-                    current.LocalName == "AlternateContent" && Is(current, OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent");
+                bool skip = current is OpenXmlMiscNode || (contentOnly &&
+                    (current.LocalName == "extLst" || Is(current, OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")));
                 if (!skip && string.Equals(current.LocalName, localName, StringComparison.Ordinal) && Is(current, namespaceId, localName))
                     found.Add(OfficeXmlNode.FromSdk(current));
                 OpenXmlElement? next = skip ? null : current.FirstChild;

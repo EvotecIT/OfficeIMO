@@ -186,7 +186,7 @@ namespace OfficeIMO.OpenXml.Internal {
         internal List<OfficeXmlNode> ContentDescendants(int namespaceId, string localName) {
             var found = new List<OfficeXmlNode>();
             if (_sdk != null) {
-                OfficeSdkXml.CollectContentDescendants(_sdk, namespaceId, localName, found);
+                OfficeSdkXml.CollectDescendants(_sdk, namespaceId, localName, found, contentOnly: true);
                 return found;
             }
             OfficeXmlNode current = FirstChild;

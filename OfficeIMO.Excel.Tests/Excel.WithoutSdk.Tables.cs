@@ -163,37 +163,52 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void AddingATableFilterCriterionKeepsSortStateAndExtensionsLast(bool compatibleSort) {
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void UpdatingATableFilterPreservesItsSortState(bool compatibleSort, bool resize) {
             XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
             XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
             using var seed = ExcelDocument.Create();
             ExcelSheet sheet = seed.AddSheet("Data");
             sheet.Cell(1, 1).SetValue("Amount");
             sheet.Cell(2, 1).SetValue(5);
-            sheet.AddTable("A1:A2", name: "Orders");
+            sheet.Cell(3, 1).SetValue(7);
+            sheet.AddTable("A1:A3", name: "Orders");
             byte[] source = RewriteTables(seed.ToBytes(), xml => {
                 XElement table = XElement.Parse(xml);
-                var sort = new XElement(ns + "sortState", new XAttribute("ref", "A2"),
-                    new XElement(ns + "sortCondition", new XAttribute("ref", "A2")));
+                var sort = new XElement(ns + "sortState", new XAttribute("ref", "A2:A3"),
+                    new XElement(ns + "sortCondition", new XAttribute("ref", "A2:A3")));
                 table.Element(ns + "autoFilter")!.Add(compatibleSort
                     ? new XElement(mc + "AlternateContent",
                         new XAttribute(XNamespace.Xmlns + "unknown", "urn:unsupported-autofilter-sort"),
                         new XElement(mc + "Choice", new XAttribute("Requires", "unknown"), new XElement(sort)),
                         new XElement(mc + "Fallback", sort))
-                    : sort, new XElement(ns + "extLst"));
+                    : sort, new XElement(ns + "extLst", new XElement(ns + "ext", new XAttribute("uri", "urn:test:sort"), new XElement(sort))));
                 return table.ToString(SaveOptions.DisableFormatting);
             });
 
             using var workbook = ExcelDocument.Load(new MemoryStream(source));
-            workbook.Sheets[0].ApplyAutoFilterValueCriteria("A1:A2", 0, new[] { "5" });
+            ExcelSheet edited = workbook.Sheets[0];
+            edited.ApplyAutoFilterValueCriteria("A1:A3", 0, new[] { "5" });
+            if (resize) edited.ResizeTable("Orders", "A1:A2");
 
             using var archive = new ZipArchive(new MemoryStream(workbook.ToBytes()), ZipArchiveMode.Read);
             ZipArchiveEntry tableEntry = Assert.Single(archive.Entries, entry => entry.FullName.StartsWith("xl/tables/", StringComparison.Ordinal));
             using Stream stream = tableEntry.Open();
             XElement filter = XElement.Load(stream).Element(ns + "autoFilter")!;
             Assert.Equal(new[] { "filterColumn", compatibleSort ? "AlternateContent" : "sortState", "extLst" }, filter.Elements().Select(child => child.Name.LocalName));
+            XElement sortState = compatibleSort
+                ? filter.Element(mc + "AlternateContent")!.Element(mc + "Fallback")!.Element(ns + "sortState")!
+                : filter.Element(ns + "sortState")!;
+            string expected = resize ? "A2:A2" : "A2:A3";
+            Assert.Equal(expected, (string?)sortState.Attribute("ref"));
+            Assert.Equal(expected, (string?)sortState.Element(ns + "sortCondition")!.Attribute("ref"));
+            Assert.Equal("A2:A3", (string?)filter.Element(ns + "extLst")!.Descendants(ns + "sortState").Single().Attribute("ref"));
+            if (compatibleSort) {
+                XElement choice = filter.Element(mc + "AlternateContent")!.Element(mc + "Choice")!;
+                Assert.Equal("A2:A3", (string?)choice.Element(ns + "sortState")!.Attribute("ref"));
+            }
         }
 
         [Fact]
