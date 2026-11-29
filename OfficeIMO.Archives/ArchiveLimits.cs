@@ -7,11 +7,12 @@ internal sealed partial class ArchiveLimits {
         if (options.AllowedFormats != null) {
             AllowedFormats = new HashSet<ArchiveFormat>(options.AllowedFormats);
             foreach (ArchiveFormat format in AllowedFormats)
-                if (format < ArchiveFormat.Cab || format > ArchiveFormat.Rar5)
+                if (format < ArchiveFormat.Cab || format > ArchiveFormat.Lzip)
                     throw new ArgumentOutOfRangeException(nameof(options.AllowedFormats));
         }
         if (options.ZipLegacyCodePage <= 0) throw new ArgumentOutOfRangeException(nameof(options.ZipLegacyCodePage));
         ZipLegacyCodePage = options.ZipLegacyCodePage;
+        Window = Positive(options.MaxWindowBytes, nameof(options.MaxWindowBytes));
         ZipPassword = options.ZipPassword;
         Operation = options.OperationBudget ?? new ArchiveOperationBudget(new ArchiveOperationLimits {
             MaxInputBytes = long.MaxValue, MaxEntryCount = long.MaxValue, MaxExpandedBytes = long.MaxValue,
@@ -33,6 +34,7 @@ internal sealed partial class ArchiveLimits {
     }
     internal ArchiveOperationBudget Operation { get; }
     internal int? ZipLegacyCodePage { get; }
+    internal long Window { get; }
     internal string? ZipPassword { get; }
     internal long Input { get; }
     internal HashSet<ArchiveFormat>? AllowedFormats { get; }
