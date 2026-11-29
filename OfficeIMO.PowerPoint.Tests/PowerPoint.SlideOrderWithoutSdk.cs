@@ -118,14 +118,19 @@ public class PowerPointSlideOrderWithoutSdkTests {
     }
 
     [Theory]
-    [InlineData("custom show", false)]
-    [InlineData("comment", true)]
-    [InlineData("link", false)]
-    public void SlideRemovalMatchesTheModelForRelatedContent(string variant, bool opensSdk) {
+    [InlineData("custom show")]
+    [InlineData("comment")]
+    [InlineData("shared comment author")]
+    [InlineData("link")]
+    public void SlideRemovalMatchesTheModelForRelatedContent(string variant) {
         byte[] source;
         using (var created = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
             if (variant == "custom show") created.AddCustomShow("Short", new[] { created.Slides[0], created.Slides[2] });
-            if (variant == "comment") created.AddClassicComment(created.Slides[0], new PowerPointCommentAuthor("Reviewer", "RV"), "Check this");
+            if (variant is "comment" or "shared comment author") {
+                var author = new PowerPointCommentAuthor("Reviewer", "RV");
+                if (variant == "shared comment author") created.AddClassicComment(created.Slides[2], author, "Keep this");
+                created.AddClassicComment(created.Slides[0], author, "Check this");
+            }
             if (variant == "link") created.Slides[1].TextBoxes.Single().SetHyperlink(created.Slides[0]);
             source = created.ToBytes();
         }
@@ -133,7 +138,7 @@ public class PowerPointSlideOrderWithoutSdkTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         presentation.RemoveSlide(0);
 
-        Assert.Equal(opensSdk, presentation.IsSdkLoaded);
+        Assert.False(presentation.IsSdkLoaded);
         AssertNoDifferences(Differences(source, Edits[0]));
     }
 

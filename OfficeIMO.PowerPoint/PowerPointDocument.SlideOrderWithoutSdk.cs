@@ -135,7 +135,7 @@ namespace OfficeIMO.PowerPoint {
                 foreach (string part in Reachable(package, slidePart, null, null)) {
                     if (!kept.Contains(part)) removed.Add(part);
                 }
-                if (HasClassicSlideComments(package, slidePart)) return false;
+                if (!TryPlanSlideClassicCommentRemoval(package, slides, slide, out SlideClassicCommentRemoval? classicComments)) return false;
                 if (!PowerPointTreeSections.TryPlan(presentation, package.Namespaces.GetId(PowerPointTreeSections.P14Namespace), ids, out PowerPointTreeSections.Plan? sections)) return false;
 
                 if (!TryPlanPackageSlideCustomShows(package, slides, relationship, out SlideCustomShowPruning? customShows)) return false;
@@ -155,6 +155,7 @@ namespace OfficeIMO.PowerPoint {
                     if (package.PartExists(partRelationships)) package.DeletePart(partRelationships);
                     package.DeletePart(part);
                 }
+                if (classicComments != null) ApplySlideClassicCommentRemoval(package, classicComments);
                 if (sections != null) PowerPointTreeSections.Apply(sections);
                 _deferredSlideCount = ids.Count;
                 // The model searches for new slide relationship ids from the start again after a removal.
@@ -165,20 +166,6 @@ namespace OfficeIMO.PowerPoint {
             } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
                 return false;
             }
-        }
-
-        // Removing a slide with classic comments also reconciles the presentation's comment authors.
-        private static bool HasClassicSlideComments(OfficeOpcEditablePackage package, string slide) {
-            string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(slide);
-            if (!package.PartExists(relationshipsPart)) return false;
-            OfficeXmlTree relationships = package.GetXml(relationshipsPart);
-            for (int node = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship");
-                 node != OfficeXmlTree.NoNode;
-                 node = relationships.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
-                if (relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Type")?.EndsWith("/comments", StringComparison.OrdinalIgnoreCase) == true)
-                    return true;
-            }
-            return false;
         }
 
         private static int FindRelationship(OfficeXmlTree relationships, string id) {
