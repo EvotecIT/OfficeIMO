@@ -2,6 +2,7 @@ using System.Globalization;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using P = DocumentFormat.OpenXml.Presentation;
 using P188 = DocumentFormat.OpenXml.Office2021.PowerPoint.Comment;
 
@@ -21,6 +22,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private OfficeHiddenDataReport CollectHiddenData(OfficeHiddenDataOptions? removal) {
+            if (removal == null && TryInspectPackageHiddenData() is { } inspection) return inspection;
             PresentationDocument package = SdkDocument ?? throw new ObjectDisposedException(nameof(PowerPointDocument));
             PresentationPart presentationPart = package.PresentationPart ?? throw new InvalidOperationException("PresentationPart is missing.");
             var collector = new OfficeHiddenDataCollector("PowerPoint", removal);
@@ -39,7 +41,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private void CollectPowerPointComments(OfficeHiddenDataCollector collector) {
-            foreach (PowerPointSlide slide in LoadedSlides.ToList()) {
+            foreach (PowerPointSlide slide in Slides.ToList()) {
                 string location = SlideLocation(slide);
                 foreach (PowerPointClassicComment comment in GetClassicComments(slide)) {
                     collector.Add(OfficeHiddenDataKind.Comments, location, "Comment by " + comment.Author.Name, comment.Text, comment.Remove);
@@ -53,10 +55,10 @@ namespace OfficeIMO.PowerPoint {
         private void CollectPowerPointHiddenContent(OfficeHiddenDataCollector collector) {
             double slideWidth = SlideSize.Width.ToPoints();
             double slideHeight = SlideSize.Height.ToPoints();
-            foreach (PowerPointSlide slide in LoadedSlides.ToList()) {
+            foreach (PowerPointSlide slide in Slides.ToList()) {
                 string location = SlideLocation(slide);
                 if (slide.Hidden) {
-                    collector.Add(OfficeHiddenDataKind.HiddenContent, location, "Hidden slide", null, () => RemoveSlide(LoadedSlides.IndexOf(slide)));
+                    collector.Add(OfficeHiddenDataKind.HiddenContent, location, "Hidden slide", null, () => RemoveSlide(SlideIndexOf(slide)));
                     if (collector.Removes(OfficeHiddenDataKind.HiddenContent)) continue;
                 }
 
@@ -78,19 +80,20 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private void CollectPowerPointSpeakerNotes(OfficeHiddenDataCollector collector) {
-            foreach (PowerPointSlide slide in LoadedSlides) {
-                SlidePart slidePart = slide.SlidePart;
-                NotesSlidePart? notes = slidePart.NotesSlidePart;
-                if (notes == null) continue;
+            foreach (PowerPointSlide slide in Slides) {
+                PowerPointPartRef owner = slide.PartRef;
+                PowerPointPartRef notes = owner.RelatedPart(NotesSlideRelationshipType);
+                if (notes.IsNone) continue;
                 slide.Notes.TryGetExistingText(out string text);
+                string? id = owner.RelationshipIdOf(notes, NotesSlideRelationshipType);
                 collector.Add(OfficeHiddenDataKind.SpeakerNotes, SlideLocation(slide), "Speaker notes", text,
-                    () => slidePart.DeletePart(notes));
+                    () => { if (id != null) owner.RemoveRelationshipIfUnused(id, owner, deleteDetachedGraph: true); });
             }
         }
 
         private void CollectPowerPointIdentities(OfficeHiddenDataCollector collector) {
             var authored = new List<(string Name, string Location, Action<PowerPointCommentAuthor> SetAuthor)>();
-            foreach (PowerPointSlide slide in LoadedSlides) {
+            foreach (PowerPointSlide slide in Slides) {
                 string location = SlideLocation(slide);
                 foreach (PowerPointClassicComment comment in GetClassicComments(slide)) authored.Add((comment.Author.Name, location, comment.SetAuthor));
                 foreach (PowerPointModernComment comment in GetModernComments(slide)) {
@@ -109,7 +112,8 @@ namespace OfficeIMO.PowerPoint {
                     }, removedOutcome: OfficeHiddenDataOutcome.Anonymized);
             }
 
-            CollectUnreferencedCommentAuthors(collector);
+            if (collector.Removal == null && !IsSdkLoaded) CollectOwnedUnreferencedCommentAuthors(collector);
+            else CollectUnreferencedCommentAuthors(collector);
         }
 
         // Author lists can name people no comment refers to, for example after comments were deleted by another tool.
@@ -143,6 +147,14 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private string SlideLocation(PowerPointSlide slide) =>
-            "Slide " + (LoadedSlides.IndexOf(slide) + 1).ToString(CultureInfo.InvariantCulture);
+            "Slide " + (SlideIndexOf(slide) + 1).ToString(CultureInfo.InvariantCulture);
+
+        private int SlideIndexOf(PowerPointSlide slide) {
+            IReadOnlyList<PowerPointSlide> slides = Slides;
+            for (int index = 0; index < slides.Count; index++) {
+                if (ReferenceEquals(slides[index], slide)) return index;
+            }
+            return -1;
+        }
     }
 }

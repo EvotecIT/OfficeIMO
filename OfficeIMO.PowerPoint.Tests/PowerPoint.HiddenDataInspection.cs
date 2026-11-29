@@ -27,6 +27,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     slidesBefore = presentation.Slides.Count;
                     OfficeHiddenDataReport found = presentation.InspectHiddenData();
+                    Assert.False(presentation.IsSdkLoaded);
                     Assert.Equal(2, found.GetFindings(OfficeHiddenDataKind.Comments).Count);
                     Assert.Contains(found.GetFindings(OfficeHiddenDataKind.SpeakerNotes), finding => finding.Value == "Mention the confidential discount.");
                     Assert.Contains(found.GetFindings(OfficeHiddenDataKind.HiddenContent), finding => finding.Description == "Hidden slide");
