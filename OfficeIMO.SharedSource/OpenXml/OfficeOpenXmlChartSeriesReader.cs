@@ -1,10 +1,7 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using A = DocumentFormat.OpenXml.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal {
     /// <summary>Reads cached series into the shared model without format-specific chart types.</summary>
@@ -336,21 +333,5 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         private static OfficeStrokeDashStyle? ReadDash(OfficeXmlNode outline) => OfficeOpenXmlChartTrendlines.ReadDash(outline);
-
-        // SDK callers
-        internal static Result? ReadCategories(IEnumerable<OpenXmlCompositeElement> source,
-            OfficeChartType kind, A.ColorScheme? scheme, OfficeChartAxisGroup axisGroup, int maximumPoints,
-            bool validatePlot = true, ProjectionBudget? projectionBudget = null, int maximumPointOverrides = 1_000_000,
-            bool forDataUpdate = false, bool keepMissingValues = false, SourceVisibility? visibility = null) =>
-            ReadCategories(source.Select(element => OfficeXmlNode.FromSdk(element)), kind, OfficeXmlNode.FromSdk(scheme), axisGroup, maximumPoints,
-                validatePlot, projectionBudget, maximumPointOverrides, forDataUpdate, keepMissingValues, visibility);
-
-        internal static Result? ReadScatter(IEnumerable<C.ScatterChartSeries> source, A.ColorScheme? scheme, int maximumPoints,
-            bool validatePlot = true, ProjectionBudget? projectionBudget = null, int maximumPointOverrides = 1_000_000,
-            bool forDataUpdate = false, bool keepMissingValues = false, SourceVisibility? visibility = null) =>
-            ReadScatter(source.Select(element => OfficeXmlNode.FromSdk(element)), OfficeXmlNode.FromSdk(scheme), maximumPoints,
-                validatePlot, projectionBudget, maximumPointOverrides, forDataUpdate, keepMissingValues, visibility);
-
-        internal static void ValidatePlotBudget(C.PlotArea plot, int maximumPoints) => ValidatePlotBudget(OfficeXmlNode.FromSdk(plot), maximumPoints);
     }
 }

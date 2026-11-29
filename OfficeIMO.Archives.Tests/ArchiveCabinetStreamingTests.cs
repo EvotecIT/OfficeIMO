@@ -20,7 +20,7 @@ namespace OfficeIMO.Archives.Tests {
             Assert.Equal(1, plan.CabinetFolderCount); Assert.Equal(3, plan.CabinetFrameCount);
             Assert.Equal(0, inspection.ReadBytes); Assert.Equal(0, inspection.ResourceUsage.SelectedBytes);
             using var batch = inspection.ReadMembers(ordinals, plan.SelectedBytes);
-            Assert.Equal(plan.DecodedBytes, batch.DecodedFolderBytes);
+            Assert.Equal(plan.DecodedBytes, batch.DecodedBytes);
             Assert.Equal(plan.DecompressionWorkBytes, batch.DecompressionWorkBytes);
             Assert.Equal(ordinals, batch.Members.Select(m => m.Entry.Ordinal));
             Assert.Equal(expected.Skip(32760).Take(33), Bytes(batch.Members[0].Content));

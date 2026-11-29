@@ -63,8 +63,8 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
 
         var timer = System.Diagnostics.Stopwatch.StartNew();
         OfficeOpenXmlChartSeriesReader.Result? result = OfficeOpenXmlChartSeriesReader.ReadCategories(
-            bars.Elements<C.BarChartSeries>().Cast<OpenXmlCompositeElement>(),
-            OfficeChartType.ColumnClustered, scheme: null, OfficeChartAxisGroup.Primary,
+            bars.Elements<C.BarChartSeries>().Select(series => OfficeXmlNode.FromSdk(series)),
+            OfficeChartType.ColumnClustered, scheme: OfficeXmlNode.None, OfficeChartAxisGroup.Primary,
             maximumPoints: count);
         timer.Stop();
 

@@ -1,5 +1,4 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 
@@ -163,13 +162,5 @@ namespace OfficeIMO.OpenXml.Internal {
             uint length = Math.Max(pointCount ?? 0U, indexedLength);
             return (int)length;
         }
-
-        // SDK callers
-        internal static IReadOnlyList<string> ReadCachedStrings(OpenXmlElement? container, int maximumPoints) => ReadCachedStrings(OfficeXmlNode.FromSdk(container), maximumPoints);
-        internal static IReadOnlyList<double> ReadCachedNumbers(OpenXmlElement? container, int maximumPoints, double missingValue = 0D) => ReadCachedNumbers(OfficeXmlNode.FromSdk(container), maximumPoints, missingValue);
-        internal static IReadOnlyList<TValue> CreateIndexedCache<TPoint, TValue>(OpenXmlElement container, IReadOnlyList<TPoint> points, Func<TPoint, uint?> getIndex, Func<TPoint, TValue> getValue, TValue defaultValue, int maximumPoints) =>
-            CreateIndexedCache(OfficeXmlNode.FromSdk(container), points, getIndex, getValue, defaultValue, maximumPoints);
-        internal static int GetCachedPointLength<TPoint>(OpenXmlElement container, IReadOnlyList<TPoint> points, Func<TPoint, uint?> getIndex, int maximumPoints) =>
-            GetCachedPointLength(OfficeXmlNode.FromSdk(container), points, getIndex, maximumPoints);
     }
 }

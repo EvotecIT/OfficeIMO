@@ -1,4 +1,5 @@
 using OfficeIMO.Reader;
+using OfficeIMO.Reader.Archives;
 using OfficeIMO.Reader.OneNote;
 using OfficeIMO.OneNote;
 using System.Globalization;
@@ -655,7 +656,39 @@ public sealed class ReaderOneNoteModularTests {
 
     [Fact]
     public void OneNoteAdapter_ContentDetectionDoesNotTreatGenericCabinetAsOneNote() {
-        byte[] cabinet = CreateOneNotePackage();
+        byte[] cabinet = WithoutNotebookTableName(CreateOneNotePackage());
+        ReaderDetectionResult detection = OfficeIMO.Reader.Tests.ReaderTestReaders.All.Detect(cabinet, "archive.bin");
+
+        Assert.Equal(ReaderInputKind.Unknown, detection.Kind);
+        Assert.Equal(ReaderInputKind.Unknown, detection.ContentKind);
+        Assert.True(detection.ContainerInspected);
+        Assert.Contains("container:cabinet-generic", detection.Evidence);
+    }
+
+    [Fact]
+    public void NotebookCabinetUsesOneNoteHandlerInsideAnArchiveWhenNestedArchivesAreDisabled() {
+        byte[] notebook = CreateOneNotePackage();
+        byte[] genericCabinet = WithoutNotebookTableName((byte[])notebook.Clone());
+        using var outer = new MemoryStream();
+        OfficeIMO.Archives.ZipArchiveWriter.Create(outer, new[] {
+            OfficeIMO.Archives.ArchiveWriteEntry.File("notebook.cab", notebook),
+            OfficeIMO.Archives.ArchiveWriteEntry.File("ordinary.cab", genericCabinet)
+        });
+        outer.Position = 0;
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
+            .AddOneNoteHandler()
+            .AddArchiveHandler(readerArchiveOptions: new ReaderArchiveOptions { ReadNestedArchives = false })
+            .Build();
+
+        ReaderChunk[] chunks = reader.Enumerate(outer, "outer.zip").ToArray();
+
+        Assert.Contains(chunks, chunk => chunk.Text.Contains("Offline package content", StringComparison.Ordinal)
+            && chunk.Location.Path!.StartsWith("outer.zip::notebook.cab", StringComparison.Ordinal));
+        Assert.Contains(chunks, chunk => chunk.Text.Contains("ReadNestedArchives is disabled", StringComparison.Ordinal)
+            && chunk.Location.Path == "outer.zip::ordinary.cab");
+    }
+
+    private static byte[] WithoutNotebookTableName(byte[] cabinet) {
         byte[] tocExtension = Encoding.ASCII.GetBytes(".onetoc2");
         bool replaced = false;
         for (int index = 0; index <= cabinet.Length - tocExtension.Length; index++) {
@@ -671,13 +704,7 @@ public sealed class ReaderOneNoteModularTests {
             replaced = true;
         }
         Assert.True(replaced);
-
-        ReaderDetectionResult detection = OfficeIMO.Reader.Tests.ReaderTestReaders.All.Detect(cabinet, "archive.bin");
-
-        Assert.Equal(ReaderInputKind.Unknown, detection.Kind);
-        Assert.Equal(ReaderInputKind.Unknown, detection.ContentKind);
-        Assert.True(detection.ContainerInspected);
-        Assert.Contains("container:cabinet-generic", detection.Evidence);
+        return cabinet;
     }
 
     private static byte[] CreateOneNotePackage() {

@@ -12,43 +12,43 @@ public static class OfficeDocumentReaderBuilderArchiveExtensions {
     public const string HandlerId = "officeimo.reader.archives";
 
     /// <summary>
-    /// Adds archive ingestion to an isolated reader builder: ZIP, 7z, Microsoft Cabinet, TAR plain or compressed with gzip,
+    /// Adds archive ingestion to an isolated reader builder: ZIP, 7z, stored RAR5, Microsoft Cabinet, TAR plain or compressed with gzip,
     /// Zstandard, xz or lzip, single compressed files and, when <see cref="ReaderArchiveOptions.ReadInstallerPackages"/> is
     /// set, Windows Installer packages. Nested archives of these kinds are read through the same limits.
     /// </summary>
     public static OfficeDocumentReaderBuilder AddArchiveHandler(
         this OfficeDocumentReaderBuilder builder,
-        ArchiveTraversalOptions? zipOptions = null,
+        ArchiveTraversalOptions? traversalOptions = null,
         ReaderArchiveOptions? readerArchiveOptions = null,
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderHandlerRegistration registration = CreateRegistration(zipOptions, readerArchiveOptions);
+        ReaderHandlerRegistration registration = CreateRegistration(traversalOptions, readerArchiveOptions);
         return builder.AddHandler(registration, replaceExisting);
     }
 
     private static ReaderHandlerRegistration CreateRegistration(
-        ArchiveTraversalOptions? zipOptions,
+        ArchiveTraversalOptions? traversalOptions,
         ReaderArchiveOptions? readerArchiveOptions) {
-        ArchiveTraversalOptions? registeredZipOptions = Clone(zipOptions);
+        ArchiveTraversalOptions? registeredTraversalOptions = Clone(traversalOptions);
         ReaderArchiveOptions? registeredReaderArchiveOptions = Clone(readerArchiveOptions);
         return new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,
             DisplayName = "Archive Reader Adapter",
-            Description = "Modular archive adapter that reads ZIP, 7z, CAB, plain and compressed TAR, single compressed files and optionally MSI packages, including nested archives, and emits Reader chunks.",
+            Description = "Modular archive adapter that reads ZIP, 7z, stored RAR5, CAB, plain and compressed TAR, single compressed files and optionally MSI packages, including nested archives, and emits Reader chunks.",
             Kind = ReaderInputKind.Zip,
             Extensions = Extensions(registeredReaderArchiveOptions),
             ReadPath = (path, readerOptions, ct) => ArchiveReaderAdapter.Read(
                 zipPath: path,
                 readerOptions: readerOptions,
-                zipOptions: Clone(registeredZipOptions),
+                zipOptions: Clone(registeredTraversalOptions),
                 readerArchiveOptions: Clone(registeredReaderArchiveOptions),
                 cancellationToken: ct),
             ReadStream = (stream, sourceName, readerOptions, ct) => ArchiveReaderAdapter.Read(
                 zipStream: stream,
                 sourceName: sourceName,
                 readerOptions: readerOptions,
-                zipOptions: Clone(registeredZipOptions),
+                zipOptions: Clone(registeredTraversalOptions),
                 readerArchiveOptions: Clone(registeredReaderArchiveOptions),
                 cancellationToken: ct)
         };
@@ -82,7 +82,7 @@ public static class OfficeDocumentReaderBuilderArchiveExtensions {
     }
 
     private static string[] Extensions(ReaderArchiveOptions? options) {
-        var extensions = new List<string> { ".zip", ".7z", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz" };
+        var extensions = new List<string> { ".zip", ".7z", ".rar", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz" };
         if (options?.ReadInstallerPackages == true) extensions.Add(".msi");
         return extensions.ToArray();
     }
