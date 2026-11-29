@@ -572,6 +572,9 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        // Reader reports malformed presentation packages without having to reference the SDK exception type.
+        internal static bool IsMalformedPresentationPackage(Exception exception) => exception is OpenXmlPackageException;
+
         private static PowerPointDocument? TryOpenDeferredPackage(Stream packageStream, string? filePath,
             Stream? associatedStream, PowerPointLoadOptions options) {
             if (!CanDeferSdk(packageStream, options, out int slideCount, out OfficeOpcPackage? loadedPackage,

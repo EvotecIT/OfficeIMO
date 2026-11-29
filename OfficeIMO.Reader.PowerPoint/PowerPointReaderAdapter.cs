@@ -84,6 +84,10 @@ internal static class PowerPointReaderAdapter {
         }
     }
 
+    internal static string? ClassifyReadError(Exception exception) =>
+        PowerPointDocument.IsMalformedPresentationPackage(exception)
+            ? ReaderErrorCodes.InvalidContent : OpenXmlReaderAdmission.ClassifyMalformedPackage(exception);
+
     internal static PowerPointDocument Load(string path, ReaderOptions options, CancellationToken cancellationToken) {
         var loadOptions = CreateLoadOptions(options, path);
         loadOptions.Password = null;
