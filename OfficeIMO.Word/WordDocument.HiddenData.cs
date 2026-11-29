@@ -74,14 +74,14 @@ public partial class WordDocument {
         }
     }
 
-    private static void CollectWordHiddenText(MainDocumentPart main, OfficeHiddenDataCollector collector) {
-        var resolver = new WordStyleResolver(main);
+    private void CollectWordHiddenText(MainDocumentPart main, OfficeHiddenDataCollector collector) {
+        var resolver = new WordStyleResolver(GetStyleDefinitionsRoot());
         foreach ((string story, OpenXmlPartRootElement root) in GetHiddenDataStories(main, includeComments: false)) {
             int paragraphIndex = 0;
             foreach (W.Paragraph paragraph in root.Descendants<W.Paragraph>().ToList()) {
                 paragraphIndex++;
                 List<W.Run> hidden = paragraph.Elements<W.Run>()
-                    .Where(run => !run.Descendants<W.FieldChar>().Any() && !run.Descendants<W.FieldCode>().Any() && resolver.Resolve(run).Vanish)
+                    .Where(run => !run.Descendants<W.FieldChar>().Any() && !run.Descendants<W.FieldCode>().Any() && resolver.Resolve(OfficeXmlNode.FromSdk(run)).Vanish)
                     .ToList();
                 if (hidden.Count == 0) continue;
                 string text = string.Concat(hidden.SelectMany(run => run.Elements<W.Text>()).Select(item => item.Text));

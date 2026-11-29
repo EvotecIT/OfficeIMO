@@ -451,8 +451,11 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            // One liner fixes
-            WordHelpers.RemoveHeadersAndFooters(filePath);
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                WordHeader.RemoveHeaders(document);
+                WordFooter.RemoveFooters(document);
+                document.Save();
+            }
 
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithHeadersAndRemoveThem.docx"))) {
 

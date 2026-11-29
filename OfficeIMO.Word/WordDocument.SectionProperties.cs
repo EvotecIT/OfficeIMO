@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Wordprocessing;
 using System.Diagnostics;
 
 namespace OfficeIMO.Word {
@@ -25,54 +24,6 @@ namespace OfficeIMO.Word {
                 }
 
                 this.Sections[0].Borders = value;
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the footnote properties for the first section.
-        /// </summary>
-        /// <remarks>
-        /// Use <c>Sections[wantedSection].FootnoteProperties</c> to modify
-        /// other sections.
-        /// </remarks>
-        internal FootnoteProperties FootnoteProperties {
-            get {
-                if (this.Sections.Count > 1) {
-                    Debug.WriteLine("This document contains more than 1 section. Consider using Sections[wantedSection].FootnoteProperties.");
-                }
-
-                return this.Sections[0].FootnoteProperties;
-            }
-            set {
-                if (this.Sections.Count > 1) {
-                    Debug.WriteLine("This document contains more than 1 section. Consider using Sections[wantedSection].FootnoteProperties.");
-                }
-
-                this.Sections[0].FootnoteProperties = value;
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the endnote properties for the first section.
-        /// </summary>
-        /// <remarks>
-        /// Use <c>Sections[wantedSection].EndnoteProperties</c> when working
-        /// with multiple sections.
-        /// </remarks>
-        internal EndnoteProperties EndnoteProperties {
-            get {
-                if (this.Sections.Count > 1) {
-                    Debug.WriteLine("This document contains more than 1 section. Consider using Sections[wantedSection].EndnoteProperties.");
-                }
-
-                return this.Sections[0].EndnoteProperties;
-            }
-            set {
-                if (this.Sections.Count > 1) {
-                    Debug.WriteLine("This document contains more than 1 section. Consider using Sections[wantedSection].EndnoteProperties.");
-                }
-
-                this.Sections[0].EndnoteProperties = value;
             }
         }
 
@@ -126,30 +77,6 @@ namespace OfficeIMO.Word {
             WordNoteNumberRestart? restartNumbering = null,
             int? startNumber = null) {
             return this.Sections[0].AddEndnoteProperties(numberingFormat, position, restartNumbering, startNumber);
-        }
-
-        /// <summary>
-        /// Gets or sets the page numbering configuration for the first section.
-        /// </summary>
-        /// <remarks>
-        /// When a document has multiple sections, access
-        /// <c>Sections[wantedSection].PageNumberType</c> instead.
-        /// </remarks>
-        internal PageNumberType PageNumberType {
-            get {
-                if (this.Sections.Count > 1) {
-                    Debug.WriteLine("This document contains more than 1 section. Consider using Sections[wantedSection].PageNumberType.");
-                }
-
-                return this.Sections[0].PageNumberType;
-            }
-            set {
-                if (this.Sections.Count > 1) {
-                    Debug.WriteLine("This document contains more than 1 section. Consider using Sections[wantedSection].PageNumberType.");
-                }
-
-                this.Sections[0].PageNumberType = value;
-            }
         }
 
         /// <summary>

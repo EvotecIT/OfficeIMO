@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
@@ -12,13 +12,13 @@ namespace OfficeIMO.Word {
         public WordIndexConcordanceReport MarkIndexEntries(IEnumerable<WordIndexConcordanceEntry> entries, bool matchCase = false, bool matchWholeWord = true) {
             ArgumentNullException.ThrowIfNull(entries);
 
-            Body body = _wordprocessingDocument.MainDocumentPart?.Document?.Body
-                ?? throw new InvalidOperationException("Document body is missing.");
-
             WordIndexConcordanceEntry[] concordanceEntries = entries.ToArray();
+            OfficeXmlNode body = GetConcordanceBody(this);
+            if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
+
             int skippedEntryCount = 0;
             int markedEntryCount = 0;
-            var matchedParagraphs = new HashSet<Paragraph>();
+            var matchedParagraphs = new HashSet<OfficeXmlNode>();
 
             foreach (WordIndexConcordanceEntry entry in concordanceEntries) {
                 if (entry == null || !CanUseIndexConcordanceText(entry.IndexText)) {
@@ -27,8 +27,8 @@ namespace OfficeIMO.Word {
                 }
 
                 string instruction = CreateIndexConcordanceInstruction(entry.IndexText);
-                foreach (Paragraph paragraph in EnumerateConcordanceTargetParagraphs(body)) {
-                    string paragraphText = GetParagraphText(paragraph);
+                foreach (OfficeXmlNode paragraph in EnumerateConcordanceTargetParagraphs(body)) {
+                    string paragraphText = ReadPlainStoryText(paragraph);
                     if (!ContainsConcordanceMatch(paragraphText, entry.SearchText, matchCase, matchWholeWord)) {
                         continue;
                     }
@@ -38,8 +38,8 @@ namespace OfficeIMO.Word {
                         continue;
                     }
 
-                    paragraph.Append(CreateHiddenIndexConcordanceField(instruction));
-                    markedEntryCount++;
+                    AddHiddenIndexConcordanceField(paragraph, instruction);
+                    if (markedEntryCount++ == 0) _ownedModel?.MarkChanged();
                     matchedParagraphs.Add(paragraph);
                 }
             }
@@ -96,20 +96,21 @@ namespace OfficeIMO.Word {
             skippedEntryCount = 0;
             var entries = new List<WordIndexConcordanceEntry>();
 
-            Body? body = concordanceDocument._wordprocessingDocument.MainDocumentPart?.Document?.Body;
-            if (body == null) {
+            OfficeXmlNode body = GetConcordanceBody(concordanceDocument);
+            if (body.IsNone) {
                 return entries;
             }
 
-            foreach (TableRow row in body.Descendants<TableRow>()) {
-                TableCell[] cells = row.Elements<TableCell>().Take(2).ToArray();
+            foreach (OfficeXmlNode row in WordStoryContent.Descendants(body)) {
+                if (!row.Is(WordXml.W, "tr")) continue;
+                OfficeXmlNode[] cells = row.WElements("tc").Take(2).ToArray();
                 if (cells.Length == 0) {
                     skippedEntryCount++;
                     continue;
                 }
 
-                string searchText = GetElementText(cells[0]).Trim();
-                string indexText = cells.Length > 1 ? GetElementText(cells[1]).Trim() : searchText;
+                string searchText = ReadPlainStoryText(cells[0]).Trim();
+                string indexText = cells.Length > 1 ? ReadPlainStoryText(cells[1]).Trim() : searchText;
                 if (indexText.Length == 0) {
                     indexText = searchText;
                 }
@@ -125,33 +126,28 @@ namespace OfficeIMO.Word {
             return entries;
         }
 
-        private static IEnumerable<Paragraph> EnumerateConcordanceTargetParagraphs(Body body) {
-            foreach (OpenXmlElement child in body.ChildElements) {
-                if (child is Paragraph paragraph) {
-                    yield return paragraph;
+        private static OfficeXmlNode GetConcordanceBody(WordDocument document) =>
+            WordPackageView.For(document).Main?.RootNamed(WordXml.W, "document").WChild("body") ?? default;
+
+        private static IEnumerable<OfficeXmlNode> EnumerateConcordanceTargetParagraphs(OfficeXmlNode body) {
+            foreach (OfficeXmlNode child in body.Elements()) {
+                if (child.Is(WordXml.W, "p")) {
+                    yield return child;
                     continue;
                 }
 
-                if (child is Table table) {
-                    foreach (Paragraph nestedParagraph in table.Descendants<Paragraph>()) {
-                        yield return nestedParagraph;
-                    }
+                if (!child.Is(WordXml.W, "tbl") &&
+                    (!child.Is(WordXml.W, "sdt") || IsConcordanceTableOfContents(child))) continue;
 
-                    continue;
-                }
-
-                if (child is SdtBlock sdtBlock && !IsTableOfContentsBlock(sdtBlock)) {
-                    foreach (Paragraph nestedParagraph in sdtBlock.Descendants<Paragraph>()) {
-                        yield return nestedParagraph;
-                    }
+                foreach (OfficeXmlNode paragraph in WordStoryContent.Descendants(child)) {
+                    if (paragraph.Is(WordXml.W, "p")) yield return paragraph;
                 }
             }
         }
 
-        private static bool IsTableOfContentsBlock(SdtBlock sdtBlock) {
-            return sdtBlock.Descendants<DocPartGallery>()
-                .Any(gallery => string.Equals(gallery.Val?.Value, "Table of Contents", StringComparison.OrdinalIgnoreCase));
-        }
+        private static bool IsConcordanceTableOfContents(OfficeXmlNode block) =>
+            WordStoryContent.Descendants(block).Any(node => node.Is(WordXml.W, "docPartGallery") &&
+                string.Equals(node.WVal(), "Table of Contents", StringComparison.OrdinalIgnoreCase));
 
         private static bool ContainsConcordanceMatch(string text, string searchText, bool matchCase, bool matchWholeWord) {
             StringComparison comparison = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
@@ -190,28 +186,22 @@ namespace OfficeIMO.Word {
             return " XE \"" + indexText + "\" ";
         }
 
-        private static SimpleField CreateHiddenIndexConcordanceField(string instruction) {
-            return new SimpleField(
-                new Run(
-                    new RunProperties(
-                        new Vanish()),
-                    new Text(string.Empty))) {
-                Instruction = instruction
-            };
+        private static void AddHiddenIndexConcordanceField(OfficeXmlNode paragraph, string instruction) {
+            OfficeXmlNode field = paragraph.CreateElement(WordXml.W, "fldSimple");
+            field.SetAttribute(WordXml.W, "instr", instruction);
+            OfficeXmlNode run = field.Append(field.CreateElement(WordXml.W, "r"));
+            OfficeXmlNode properties = run.Append(run.CreateElement(WordXml.W, "rPr"));
+            properties.Append(properties.CreateElement(WordXml.W, "vanish"));
+            run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText(string.Empty);
+            paragraph.InsertBefore(field, paragraph.Elements().FirstOrDefault(child => child.LocalName == "extLst"));
         }
 
-        private static bool HasIndexConcordanceInstruction(Paragraph paragraph, string instruction) {
+        private static bool HasIndexConcordanceInstruction(OfficeXmlNode paragraph, string instruction) {
             string normalized = NormalizeIndexConcordanceInstruction(instruction);
-            foreach (SimpleField field in paragraph.Descendants<SimpleField>()) {
-                if (NormalizeIndexConcordanceInstruction(field.Instruction?.Value ?? string.Empty) == normalized) {
-                    return true;
-                }
-            }
-
-            foreach (FieldCode fieldCode in paragraph.Descendants<FieldCode>()) {
-                if (NormalizeIndexConcordanceInstruction(fieldCode.Text ?? string.Empty) == normalized) {
-                    return true;
-                }
+            foreach (OfficeXmlNode node in WordStoryContent.Descendants(paragraph)) {
+                var value = node.Is(WordXml.W, "fldSimple") ? node.WAttr("instr")
+                    : node.Is(WordXml.W, "instrText") ? node.InnerText : null;
+                if (value != null && NormalizeIndexConcordanceInstruction(value) == normalized) return true;
             }
 
             return false;
@@ -221,12 +211,8 @@ namespace OfficeIMO.Word {
             return string.Join(" ", instruction.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
         }
 
-        private static string GetParagraphText(Paragraph paragraph) {
-            return GetElementText(paragraph);
-        }
-
-        private static string GetElementText(OpenXmlElement element) {
-            return string.Concat(element.Descendants<Text>().Select(text => text.Text));
-        }
+        private static string ReadPlainStoryText(OfficeXmlNode element) =>
+            string.Concat(WordStoryContent.Descendants(element)
+                .Where(node => node.Is(WordXml.W, "t")).Select(node => node.InnerText));
     }
 }

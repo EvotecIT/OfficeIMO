@@ -23,7 +23,11 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordHelpers.RemoveHeadersAndFooters(filePath, WordHeaderFooterType.Default);
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                WordHeader.RemoveHeaders(document, WordHeaderFooterType.Default);
+                WordFooter.RemoveFooters(document, WordHeaderFooterType.Default);
+                document.Save();
+            }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Null(document.PageSetup.GetHeader(WordHeaderFooterType.Default));
@@ -51,7 +55,11 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordHelpers.RemoveHeadersAndFooters(filePath, WordHeaderFooterType.Even);
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                WordHeader.RemoveHeaders(document, WordHeaderFooterType.Even);
+                WordFooter.RemoveFooters(document, WordHeaderFooterType.Even);
+                document.Save();
+            }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Null(document.PageSetup.GetHeader(WordHeaderFooterType.Even));
@@ -79,7 +87,11 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            WordHelpers.RemoveHeadersAndFooters(filePath, WordHeaderFooterType.First);
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                WordHeader.RemoveHeaders(document, WordHeaderFooterType.First);
+                WordFooter.RemoveFooters(document, WordHeaderFooterType.First);
+                document.Save();
+            }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Null(document.PageSetup.GetHeader(WordHeaderFooterType.First));
