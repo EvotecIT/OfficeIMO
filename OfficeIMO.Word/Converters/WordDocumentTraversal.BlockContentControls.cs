@@ -14,9 +14,7 @@ internal static partial class WordDocumentTraversal {
             if (child.NamespaceId != WordXml.W) continue;
             switch (child.LocalName) {
                 case "p" when includeParagraph == null || includeParagraph(child):
-                    elements.AddRange(child.Tree == null
-                        ? document.ConvertParagraphNodeToWordParagraphs(child)
-                        : WordOwnedParagraphs.ProjectParagraph(document, child));
+                    elements.AddRange(document.ConvertParagraphNodeToWordParagraphs(child, cancellationToken));
                     break;
                 case "sdt":
                     elements.Add(child.SdkElement is DocumentFormat.OpenXml.Wordprocessing.SdtBlock block

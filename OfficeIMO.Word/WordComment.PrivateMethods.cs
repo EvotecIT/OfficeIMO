@@ -38,7 +38,7 @@ namespace OfficeIMO.Word {
             return paragraphs;
         }
 
-        private static OfficeXmlNode GetCommentRoot(WordDocument document, bool extended, bool create) {
+        internal static OfficeXmlNode GetCommentRoot(WordDocument document, bool extended, bool create) {
             string type = extended ? ExtendedRelationship : WordPackageView.CommentsRelationshipType;
             WordPartView? part = WordPackageView.For(document).Main?.FirstPart(type);
             if (part != null) {
