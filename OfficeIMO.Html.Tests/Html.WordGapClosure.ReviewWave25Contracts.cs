@@ -62,7 +62,7 @@ public partial class HtmlWordGapClosure {
         using WordDocument document = WordDocument.Create();
         WordTableCell cell = document.AddTable(1, 2).Rows[0].Cells[0];
         int expectedContentWidth = Assert.IsType<int>(
-            WordTable.EstimateCellContentWidthInDxa(document, cell._tableCell));
+            WordTable.EstimateCellContentWidthInDxa(document, cell.CellNode));
         WordSection laterSection = document.AddSection();
         laterSection.PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points(1000D);
         laterSection.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(25D);

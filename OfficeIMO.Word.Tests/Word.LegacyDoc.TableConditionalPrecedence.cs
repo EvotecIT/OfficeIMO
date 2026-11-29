@@ -32,14 +32,14 @@ public partial class Word {
             styles.Append(new Style(new StyleName { Val = "Intersecting Regions" }, new BasedOn { Val = "TableGrid" }, weakCondition) {
                 Type = StyleValues.Table, StyleId = "IntersectingRegions", CustomStyle = true
             });
-            table._tableProperties!.TableStyle = new TableStyle { Val = "IntersectingRegions" };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = "IntersectingRegions" };
         } else {
             grid.Append(weakCondition);
         }
         grid.Append(new TableStyleProperties(
             new StyleParagraphProperties(new SpacingBetweenLines { After = "240" }),
             new StyleRunProperties(new Color { Val = "FF0000" })) { Type = stronger });
-        table._tableProperties!.TableLook = new TableLook {
+        table._table.TableProperties!.TableLook = new TableLook {
             FirstRow = regionPair == 0, FirstColumn = regionPair == 0,
             LastRow = false, LastColumn = false,
             NoHorizontalBand = regionPair == 0, NoVerticalBand = regionPair == 0

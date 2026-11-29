@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using OfficeIMO.Word;
 using Xunit;
@@ -14,7 +15,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
         WordTableCell cell = table.Rows[0].Cells[0];
-        W.TableCellProperties properties = cell._tableCell.GetFirstChild<W.TableCellProperties>()!;
+        W.TableCellProperties properties = cell.SdkCell().GetFirstChild<W.TableCellProperties>()!;
         properties.AddChild(WithValue(new W.NoWrap(), value), true);
         properties.AddChild(WithValue(new W.TableCellFitText(), value), true);
         properties.AddChild(WithValue(new W.HideMark(), value), true);
@@ -41,15 +42,15 @@ public partial class Word {
         WordTableRow row = table.Rows[0];
         WordTableCell cell = row.Cells[0];
         if (setting == "wrap") {
-            cell._tableCell.GetFirstChild<W.TableCellProperties>()!.AddChild(WithValue(new W.NoWrap(), "off"), true);
+            cell.SdkCell().GetFirstChild<W.TableCellProperties>()!.AddChild(WithValue(new W.NoWrap(), "off"), true);
             cell.WrapText = false;
         } else {
-            row._tableRow.TableRowProperties ??= new W.TableRowProperties();
+            var rowProperties = row.AddTableRowProperties();
             if (setting == "header") {
-                row._tableRow.TableRowProperties.AddChild(WithValue(new W.TableHeader(), "off"), true);
+                rowProperties.Append(OfficeXmlNode.FromSdk(WithValue(new W.TableHeader(), "off")));
                 row.RepeatHeaderRowAtTheTopOfEachPage = true;
             } else {
-                row._tableRow.TableRowProperties.AddChild(WithValue(new W.CantSplit(), "off"), true);
+                rowProperties.Append(OfficeXmlNode.FromSdk(WithValue(new W.CantSplit(), "off")));
                 row.AllowRowToBreakAcrossPages = false;
             }
         }

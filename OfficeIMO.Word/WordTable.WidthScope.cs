@@ -1,5 +1,8 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using System.Runtime.CompilerServices;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     public partial class WordTable {
@@ -8,58 +11,75 @@ namespace OfficeIMO.Word {
             internal WordSection Section { get; }
         }
 
+        private static readonly ConditionalWeakTable<OfficeXmlTree, Dictionary<int, WordSection>> LayoutSectionsByTree = new();
+        private static readonly ConditionalWeakTable<object, LayoutSectionScope> LayoutSectionsByElement = new();
+
         /// <summary>
-        /// Retains a known layout section when a header/footer part is shared by
-        /// sections with different page geometry. The annotation is model state,
-        /// not a serialized document attribute.
+        /// Retains a known layout section when a header or footer is shared by sections with different geometry.
         /// </summary>
         internal void SetLayoutSection(WordSection section) {
-            _table.RemoveAnnotations<LayoutSectionScope>();
-            // Body ownership is determined from the current tree, including after a move.
-            if (_table.Ancestors<Header>().Any() || _table.Ancestors<Footer>().Any())
-                _table.AddAnnotation(new LayoutSectionScope(section));
+            bool running = FindRunningStory().Exists;
+            if (TableNode.Tree is { } tree) {
+                if (running) LayoutSectionsByTree.GetOrCreateValue(tree)[TableNode.Node] = section;
+                else if (LayoutSectionsByTree.TryGetValue(tree, out Dictionary<int, WordSection>? sections)) sections.Remove(TableNode.Node);
+            } else if (TableNode.SdkElement is { } element) {
+                LayoutSectionsByElement.Remove(element);
+                if (running) LayoutSectionsByElement.Add(element, new LayoutSectionScope(section));
+            }
         }
 
-        // SDT/list wrappers do not change the table's containing cell.
-        private TableCell? GetWidthHostCell() => _table.Ancestors<TableCell>().FirstOrDefault();
+        private WordSection? GetLayoutSection() {
+            if (TableNode.Tree is { } tree) {
+                return LayoutSectionsByTree.TryGetValue(tree, out Dictionary<int, WordSection>? sections) &&
+                    sections.TryGetValue(TableNode.Node, out WordSection? section) ? section : null;
+            }
+            return TableNode.SdkElement is { } element && LayoutSectionsByElement.TryGetValue(element, out LayoutSectionScope? scope)
+                ? scope.Section : null;
+        }
+
+        private OfficeXmlNode FindRunningStory() {
+            for (OfficeXmlNode ancestor = TableNode.Parent; ancestor.Exists; ancestor = ancestor.Parent) {
+                if (ancestor.Is(W, "hdr") || ancestor.Is(W, "ftr")) return ancestor;
+            }
+            return default;
+        }
+
+        private OfficeXmlNode GetWidthHostCell() => TableNode.Parent.AncestorOrSelf(W, "tc");
 
         private int EstimateContainingCellContentWidthInDxa() {
-            TableCell? cell = GetWidthHostCell();
-            if (cell != null) {
-                int? width = EstimateCellContentWidthInDxa(_document, cell);
-                if (width.HasValue) return width.Value;
-            }
+            OfficeXmlNode cell = GetWidthHostCell();
+            if (cell.Exists && EstimateCellContentWidthInDxa(_document, cell) is int width && width > 0) return width;
             return EstimateContentAreaWidthInDxa();
         }
 
-        /// <summary>Resolves the section that supplies the table's page geometry.</summary>
+        /// <summary>Resolves the section whose content area determines the table's page geometry.</summary>
         private WordSection? ResolveOwningSection() {
-            var sections = _document.Sections;
+            List<WordSection> sections = _document.Sections;
             if (sections.Count == 0) return null;
-            var main = _document._wordprocessingDocument.MainDocumentPart;
-            var header = _table.Ancestors<Header>().FirstOrDefault()?.HeaderPart;
-            var footer = _table.Ancestors<Footer>().FirstOrDefault()?.FooterPart;
-            if (main != null && (header != null || footer != null)) {
-                string id = header != null ? main.GetIdOfPart(header) : main.GetIdOfPart(footer!);
-                var owners = WordStoryLayoutResolver.GetOwners(_document, id, header != null);
-                var scope = _table.Annotation<LayoutSectionScope>();
-                if (scope != null && owners.Contains(scope.Section)) return scope.Section;
-                if (owners.Count == 0) return null;
-                // A shared story has no unique page geometry after loading. Preserve its
-                // existing definite grid rather than choosing one of several layout widths.
-                int width = GetSectionTextWidth(owners[0]);
-                return owners.All(section => GetSectionTextWidth(section) == width) ? owners[0] : null;
+            OfficeXmlNode story = FindRunningStory();
+            if (story.IsNone && sections.Count == 1) return sections[0];
+            WordPartView? main = WordPackageView.For(_document).Main;
+            if (story.Exists && main != null) {
+                bool header = story.Is(W, "hdr");
+                string type = header ? WordPackageView.HeaderRelationshipType : WordPackageView.FooterRelationshipType;
+                foreach (WordPartRelationship relationship in main.Relationships) {
+                    if (relationship.Type != type || main.GetPartById(relationship.Id)?.Root != story) continue;
+                    List<WordSection> owners = WordStoryLayoutResolver.GetOwners(_document, relationship.Id, header);
+                    WordSection? scope = GetLayoutSection();
+                    if (scope != null && owners.Contains(scope)) return scope;
+                    if (owners.Count == 0) return null;
+                    int width = GetSectionTextWidth(owners[0]);
+                    return owners.All(section => GetSectionTextWidth(section) == width) ? owners[0] : null;
+                }
             }
-            Body? body = main?.Document?.Body;
-            // Every body path below returns the only section; skip the per-table body scan.
-            if (body == null || sections.Count == 1) return sections[0];
-            OpenXmlElement owner = _table;
-            while (owner.Parent != null && !ReferenceEquals(owner.Parent, body)) owner = owner.Parent;
+            OfficeXmlNode body = main?.Root.WChild("body") ?? default;
+            if (body.IsNone || sections.Count == 1) return sections[0];
+            OfficeXmlNode owner = TableNode;
+            while (owner.Parent.Exists && owner.Parent != body) owner = owner.Parent;
             int index = 0;
-            foreach (OpenXmlElement element in body.ChildElements) {
-                if (ReferenceEquals(element, owner)) return sections[Math.Min(index, sections.Count - 1)];
-                if (element is Paragraph paragraph && paragraph.ParagraphProperties?.SectionProperties != null && index < sections.Count - 1)
-                    index++;
+            foreach (OfficeXmlNode element in body.Children()) {
+                if (element == owner) return sections[Math.Min(index, sections.Count - 1)];
+                if (element.Is(W, "p") && element.WChild("pPr").WChild("sectPr").Exists && index < sections.Count - 1) index++;
             }
             return sections[0];
         }
@@ -69,12 +89,10 @@ namespace OfficeIMO.Word {
                 - (int)checked((uint)(section.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())) - (int)checked((uint)(section.PageSetup.Margins.Right.GetValueOrDefault().ToTwips())));
 
         private int? GetUnscopedStoryGridWidth() {
-            if (!_table.Ancestors<Header>().Any() && !_table.Ancestors<Footer>().Any()) return null;
-            if (ResolveOwningSection() != null) return null;
+            if (FindRunningStory().IsNone || ResolveOwningSection() != null) return null;
             long width = 0;
-            foreach (GridColumn column in _table.GetFirstChild<TableGrid>()?.Elements<GridColumn>()
-                         ?? Enumerable.Empty<GridColumn>()) {
-                if (!int.TryParse(column.Width?.Value, out int value) || value <= 0) return null;
+            foreach (OfficeXmlNode column in TableNode.WChild("tblGrid").WElements("gridCol")) {
+                if (!int.TryParse(column.WAttr("w"), out int value) || value <= 0) return null;
                 width += value;
             }
             return width > 0 && width <= int.MaxValue ? (int)width : null;

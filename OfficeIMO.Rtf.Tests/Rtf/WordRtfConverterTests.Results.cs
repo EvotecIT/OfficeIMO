@@ -244,7 +244,7 @@ public partial class WordRtfConverterTests {
     public void Word_ToRtf_Result_Reports_Unsupported_Content_Inside_Table_Cells() {
         using WordDocument word = WordDocument.Create();
         WordTable table = word.AddTable(1, 1);
-        table.Rows[0].Cells[0]._tableCell.Append(new SdtBlock(
+        table.Rows[0].Cells[0].SdkCell().Append(new SdtBlock(
             new SdtContentBlock(new Paragraph(new Run(new Text("Controlled"))))));
 
         RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();

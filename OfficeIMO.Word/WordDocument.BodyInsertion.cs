@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Word.OpenXml.WordXml;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
@@ -19,9 +20,9 @@ namespace OfficeIMO.Word {
                 element.Remove();
             }
 
-            var finalSectionProperties = GetFinalSectionPropertiesInsertionBoundary(body);
-            if (finalSectionProperties != null) {
-                InsertBodyBlockBefore(body, element, finalSectionProperties);
+            OpenXmlElement? boundary = GetBodyInsertionBoundary(body);
+            if (boundary != null) {
+                InsertBodyBlockBefore(body, element, boundary);
             } else {
                 body.AppendChild(element);
                 _lastAppendedBodyBlock = element;
@@ -58,7 +59,7 @@ namespace OfficeIMO.Word {
             }
             if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
 
-            OfficeXmlNode boundary = GetParagraphMarkupBoundary(body);
+            OfficeXmlNode boundary = GetBodyInsertionBoundary(body);
             OfficeXmlNode inserted = body.InsertFragment(fragment, boundary, OfficeXmlNode.FromSdk(_lastAppendedBodyBlock));
             _lastAppendedBodyBlock = inserted.SdkElement as OpenXmlElement;
             model?.MarkChanged();
@@ -68,34 +69,27 @@ namespace OfficeIMO.Word {
             return paragraph;
         }
 
-        private static OfficeXmlNode GetParagraphMarkupBoundary(OfficeXmlNode body) {
-            OfficeXmlNode last = body.LastChild;
-            OfficeXmlNode suffix = last.LocalName == "extLst" ? last : default;
-            OfficeXmlNode section = body.LastChild(WordXml.W, "sectPr");
-            if (section.IsNone) return suffix;
+        internal OpenXmlElement? GetBodyInsertionBoundary() => GetBodyInsertionBoundary(BodyRoot);
 
-            if (!section.NextSibling.Equals(suffix)) {
-                section.Remove();
-                section = body.InsertBefore(section, suffix);
-            }
-            return section;
+        private static OpenXmlElement? GetBodyInsertionBoundary(Body body) =>
+            body.LastChild is SectionProperties final ? final : GetBodyInsertionBoundary(OfficeXmlNode.FromSdk(body)).SdkElement as OpenXmlElement;
+
+        internal static OfficeXmlNode GetBodyInsertionBoundary(OfficeXmlNode body) {
+            OfficeXmlNode last = body.LastChild;
+            if (last.Is(W, "sectPr") && last.IsModelElement()) return last;
+            OfficeXmlNode extensions = WordTableXml.TerminalExtension(body);
+            OfficeXmlNode beforeExtensions = extensions.PreviousSibling;
+            if (beforeExtensions.Is(W, "sectPr") && beforeExtensions.IsModelElement()) return beforeExtensions;
+            OfficeXmlNode closing = body.ModelChildren("sectPr").LastOrDefault();
+            if (closing.IsNone) return extensions;
+            PlaceClosingSection(body, closing, extensions);
+            return closing;
         }
 
-        internal SectionProperties? GetFinalSectionPropertiesInsertionBoundary() => GetFinalSectionPropertiesInsertionBoundary(BodyRoot);
-
-        private static SectionProperties? GetFinalSectionPropertiesInsertionBoundary(Body body) {
-            var finalSectionProperties = body.LastChild as SectionProperties;
-            if (finalSectionProperties != null) {
-                return finalSectionProperties;
-            }
-
-            finalSectionProperties = body.Elements<SectionProperties>().LastOrDefault();
-            if (finalSectionProperties != null && !ReferenceEquals(body.ChildElements.LastOrDefault(), finalSectionProperties)) {
-                finalSectionProperties.Remove();
-                body.AppendChild(finalSectionProperties);
-            }
-
-            return finalSectionProperties;
+        internal static void PlaceClosingSection(OfficeXmlNode body, OfficeXmlNode closing, OfficeXmlNode extensions) {
+            if (closing.Parent == body && closing.NextSibling == extensions) return;
+            closing.Remove();
+            body.InsertBefore(closing, extensions);
         }
     }
 }

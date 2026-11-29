@@ -79,7 +79,7 @@ public sealed class WordPdfTextFormattingTests {
             createRuns.Invoke(null, new object?[] { characterRun, null })));
 
         WordTable table = document.AddTable(1, 1);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "DecoratedTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "DecoratedTable" };
         Type converterType = typeof(WordPdfConverterExtensions);
         Type documentDefaultsType = converterType.GetNestedType("NativeDocumentDefaults", BindingFlags.NonPublic)!;
         object wordDefault = documentDefaultsType.GetProperty("WordDefault", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;

@@ -98,7 +98,7 @@ public partial class Word {
             });
 
             WordTable table = document.AddTable(2, 2);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Style border A1";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "Style border B2";
 
@@ -145,7 +145,7 @@ public partial class Word {
             });
 
             WordTable table = document.AddTable(2, 2);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Style nonuniform A1";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Style nonuniform B1";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Style nonuniform A2";

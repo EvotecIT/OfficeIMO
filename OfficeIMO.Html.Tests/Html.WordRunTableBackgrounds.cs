@@ -122,12 +122,12 @@ public sealed class HtmlWordRunTableBackgroundTests {
             styleId = "DerivedTableBackground";
         }
         WordTable table = document.AddTable(1, 1);
-        table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-        table._tableProperties.TableLook = new TableLook { Val = "0600", FirstRow = conditional };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+        table._table.TableProperties.TableLook = new TableLook { Val = "0600", FirstRow = conditional };
         if (source == "default") {
             foreach (Style other in styles.Elements<Style>().Where(candidate => candidate.Type?.Value == StyleValues.Table)) other.Default = false;
             style.Default = true;
-            table._tableProperties.TableStyle = null;
+            table._table.TableProperties.TableStyle = null;
         }
         table.Rows[0].Cells[0].Paragraphs[0].Text = "BACKGROUND";
         return document;

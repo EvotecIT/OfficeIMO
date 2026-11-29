@@ -1,107 +1,92 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
-namespace OfficeIMO.Word {
-    public partial class WordDocument {
-        /// <summary>
-        /// Word refuses a table without rows, a row without cells and a cell that does not end in a paragraph.
-        /// Row, cell, paragraph and nested-table removal can each leave one behind, and an empty table may still be
-        /// filled before saving, so these are settled when the document is written. A part whose XML was never
-        /// parsed has not been edited and is written unchanged, so only loaded parts are repaired.
-        /// </summary>
-        /// <returns>The remaining tables of each repaired part root, in document order.</returns>
-        private Dictionary<OpenXmlElement, List<Table>> RepairEmptyTableStructure() {
-            var tablesByRoot = new Dictionary<OpenXmlElement, List<Table>>();
-            MainDocumentPart? main = _wordprocessingDocument.MainDocumentPart;
-            if (main == null) return tablesByRoot;
-            RepairEmptyTableStructure(main, tablesByRoot);
-            RepairEmptyTableStructure(main.FootnotesPart, tablesByRoot);
-            RepairEmptyTableStructure(main.EndnotesPart, tablesByRoot);
-            foreach (HeaderPart part in main.HeaderParts) RepairEmptyTableStructure(part, tablesByRoot);
-            foreach (FooterPart part in main.FooterParts) RepairEmptyTableStructure(part, tablesByRoot);
-            return tablesByRoot;
+namespace OfficeIMO.Word;
+
+public partial class WordDocument {
+    /// <summary>Repairs empty tables and rows and supplies the required content of empty cells.</summary>
+    private Dictionary<OfficeXmlNode, List<OfficeXmlNode>> RepairEmptyTableStructure() {
+        var tablesByRoot = new Dictionary<OfficeXmlNode, List<OfficeXmlNode>>();
+        if (WordPackageView.For(this).Main is not { } main) return tablesByRoot;
+
+        Repair(main);
+        foreach (string relationship in new[] {
+            WordPackageView.HeaderRelationshipType, WordPackageView.FooterRelationshipType,
+            WordPackageView.FootnotesRelationshipType, WordPackageView.EndnotesRelationshipType
+        }) {
+            foreach (WordPartView part in main.Parts(relationship)) Repair(part);
+        }
+        return tablesByRoot;
+
+        void Repair(WordPartView part) {
+            OfficeXmlNode root = part.RootIfLoaded;
+            if (root.IsNone) return;
+            int version = root.Tree?.Version ?? 0;
+            tablesByRoot[root] = RepairEmptyTableStructure(root);
+            if (root.Tree != null && version != root.Tree.Version) _ownedModel?.MarkChanged();
+        }
+    }
+
+    private static List<OfficeXmlNode> RepairEmptyTableStructure(OfficeXmlNode root) {
+        var tables = new List<OfficeXmlNode>();
+        var cells = new List<OfficeXmlNode>();
+        CollectTableStructure(root, tables, cells);
+        if (tables.Count == 0 && cells.Count == 0) return tables;
+
+        bool removed = false;
+        for (int index = tables.Count - 1; index >= 0; index--) {
+            OfficeXmlNode table = tables[index];
+            if (HasOnlyRowsWithCells(table)) continue;
+            foreach (OfficeXmlNode row in WordTableXml.Rows(table).ToArray()) {
+                if (WordTableXml.Cells(row).Any()) continue;
+                row.Remove();
+                removed = true;
+            }
+            if (!WordTableXml.Rows(table).Any()) {
+                table.Remove();
+                removed = true;
+            }
         }
 
-        private static void RepairEmptyTableStructure(OpenXmlPart? part, Dictionary<OpenXmlElement, List<Table>> tablesByRoot) {
-            if (part is { IsRootElementLoaded: true, RootElement: { } root }) tablesByRoot[root] = RepairEmptyTableStructure(root);
-        }
-
-        private static List<Table> RepairEmptyTableStructure(OpenXmlElement root) {
-            var tables = new List<Table>();
-            var cells = new List<TableCell>();
+        if (removed) {
+            cells.Clear();
+            tables.Clear();
             CollectTableStructure(root, tables, cells);
-            if (tables.Count == 0 && cells.Count == 0) return tables;
-
-            bool removed = false;
-            for (int index = tables.Count - 1; index >= 0; index--) {
-                Table table = tables[index];
-                if (HasOnlyRowsWithCells(table)) continue;
-                foreach (TableRow row in WordTableContent.Rows(table).ToList()) {
-                    if (!WordTableContent.Cells(row).Any()) {
-                        row.Remove();
-                        removed = true;
-                    }
-                }
-                if (!WordTableContent.Rows(table).Any()) {
-                    table.Remove();
-                    removed = true;
-                }
-            }
-
-            if (removed) {
-                cells.Clear();
-                tables.Clear();
-                CollectTableStructure(root, tables, cells);
-            }
-
-            foreach (TableCell cell in cells) {
-                if (!HasCellContent(cell)) cell.Append(new Paragraph());
-            }
-            return tables;
         }
 
-        /// <summary>
-        /// Whether the table's children are only its properties, grid and at least one row, each row holding a cell
-        /// directly: the common shape, which needs no repair, recognized without the content-control-aware row and
-        /// cell enumeration.
-        /// </summary>
-        private static bool HasOnlyRowsWithCells(Table table) {
-            bool hasRow = false;
-            for (OpenXmlElement? child = table.FirstChild; child != null; child = child.NextSibling()) {
-                Type type = child.GetType();
-                if (type == typeof(TableRow)) {
-                    if (!HasDirectCell(child)) return false;
-                    hasRow = true;
-                } else if (type != typeof(TableProperties) && type != typeof(TableGrid)) {
-                    return false;
-                }
-            }
-            return hasRow;
+        foreach (OfficeXmlNode cell in cells) {
+            if (!HasCellContent(cell)) WordTableXml.AppendContent(cell, "p");
         }
+        return tables;
+    }
 
-        private static bool HasDirectCell(OpenXmlElement row) {
-            for (OpenXmlElement? child = row.FirstChild; child != null; child = child.NextSibling()) {
-                if (child.GetType() == typeof(TableCell)) return true;
+    private static bool HasOnlyRowsWithCells(OfficeXmlNode table) {
+        bool hasRow = false;
+        foreach (OfficeXmlNode child in table.Children()) {
+            if (child.Is(W, "tr")) {
+                if (child.WChild("tc").IsNone) return false;
+                hasRow = true;
+            } else if (child.NamespaceId != W || child.LocalName is not ("tblPr" or "tblGrid")) {
+                return false;
             }
-            return false;
         }
+        return hasRow;
+    }
 
-        private static bool HasCellContent(TableCell cell) {
-            for (OpenXmlElement? child = cell.FirstChild; child != null; child = child.NextSibling()) {
-                if (child is not (TableCellProperties or BookmarkStart or BookmarkEnd or CommentRangeStart or CommentRangeEnd)) return true;
-            }
-            return false;
+    private static bool HasCellContent(OfficeXmlNode cell) {
+        foreach (OfficeXmlNode child in cell.Children()) {
+            if (child.LocalName == "extLst") continue;
+            if (child.NamespaceId != W || child.LocalName is not ("tcPr" or "bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd"))
+                return true;
         }
+        return false;
+    }
 
-        /// <summary>Collects tables and cells in document order in one walk, skipping run and paragraph formatting.</summary>
-        private static void CollectTableStructure(OpenXmlElement root, List<Table> tables, List<TableCell> cells) {
-            for (OpenXmlElement? element = root.FirstChild; element != null;
-                 element = WordElementWalk.Next(element, root, descend: !WordElementWalk.IsFormattingOrText(element))) {
-                if (WordElementWalk.IsCommonContent(element)) continue;
-                if (element is Table table) tables.Add(table);
-                else if (element is TableCell cell) cells.Add(cell);
-            }
+    private static void CollectTableStructure(OfficeXmlNode root, List<OfficeXmlNode> tables, List<OfficeXmlNode>? cells = null) {
+        foreach (OfficeXmlNode element in WordTableXml.WalkStructure(root)) {
+            if (element.Is(W, "tbl")) tables.Add(element);
+            else if (cells != null && element.Is(W, "tc")) cells.Add(element);
         }
     }
 }

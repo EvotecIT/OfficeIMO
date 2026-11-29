@@ -12,22 +12,7 @@ namespace OfficeIMO.Word {
         /// <summary>Whether this document has released its package and owned resources.</summary>
         public bool IsDisposed => _disposed;
 
-        /// <summary>
-        /// This moves section within body from top to bottom to allow footers/headers to move
-        /// Needs more work, but this is what Word does all the time
-        /// </summary>
-        private void MoveSectionProperties() {
-            var body = BodyRoot;
-            if (body.LastChild is SectionProperties) {
-                return;
-            }
-
-            var sectionProperties = body.Elements<SectionProperties>().LastOrDefault();
-            if (sectionProperties != null) {
-                body.RemoveChild(sectionProperties);
-                body.Append(sectionProperties);
-            }
-        }
+        private void MoveSectionProperties() => GetBodyInsertionBoundary();
 
         /// <summary>
         /// Releases resources associated with this <see cref="WordDocument"/> instance.

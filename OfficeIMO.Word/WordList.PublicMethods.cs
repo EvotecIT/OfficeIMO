@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -58,7 +59,7 @@ namespace OfficeIMO.Word {
                     ListItems.Count == 0 &&
                     ReferenceEquals(insertionReference, _wordParagraph?._paragraph) &&
                     insertionReference is Paragraph insertionParagraph &&
-                    !WordTableCell.HasMeaningfulParagraphContent(insertionParagraph)) {
+                    !WordTableCell.HasMeaningfulParagraphContent(OfficeXmlNode.FromSdk(insertionParagraph))) {
                     insertionReference.Remove();
                 }
             } else if (_headerFooter != null) {

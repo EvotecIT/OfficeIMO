@@ -4,8 +4,56 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
 
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Word.OpenXml.WordXml;
+
 namespace OfficeIMO.Tests {
     public partial class Word {
+        [Theory]
+#if !NETFRAMEWORK
+        [InlineData(false)]
+#endif
+        [InlineData(true)]
+        public void Test_MailMerge_ClearsSelectedWrappedFieldResultOnly(bool sdkBacking) {
+            using WordDocument document = OpenWordTestDocument(sdkBacking, () => WordDocument.Create());
+            Assert.Equal(sdkBacking, document._ownedModel == null);
+            OfficeXmlNode paragraph = document.AddParagraph().ParagraphNode;
+            OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(W, "r"));
+            run.Append(run.CreateElement(W, "fldChar")).SetAttribute(W, "fldCharType", "begin");
+            run.Append(run.CreateElement(W, "instrText")).SetInnerText(" MERGEFIELD Customer ");
+            run.Append(run.CreateElement(W, "fldChar")).SetAttribute(W, "fldCharType", "separate");
+            OfficeXmlNode alternate = run.Append(run.CreateElement(Mc, "AlternateContent"));
+            OfficeXmlNode choice = alternate.Append(alternate.CreateElement(Mc, "Choice"));
+            choice.DeclareNamespace("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
+            choice.SetAttribute("Requires", "w14");
+            AppendFixtureText(choice, "Stale");
+            OfficeXmlNode fallback = alternate.Append(alternate.CreateElement(Mc, "Fallback"));
+            AppendFixtureText(fallback, "Inactive");
+            OfficeXmlNode extension = run.Append(run.CreateElement("urn:officeimo:test", "extLst", "x"));
+            AppendFixtureText(extension, "Opaque");
+            run.Append(run.CreateElement(W, "fldChar")).SetAttribute(W, "fldCharType", "end");
+
+            Assert.Equal(choice, WordAlternateContentResolver.SelectBranch(alternate));
+            Assert.Equal("Stale", choice.InnerText);
+            Assert.Equal("Inactive", fallback.InnerText);
+
+            WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document,
+                new Dictionary<string, string> { ["Customer"] = "Alice" });
+
+            Assert.Equal(WordMailMergeFieldStatus.Merged, Assert.Single(report.Fields).Status);
+            Assert.Equal("Alice", Assert.Single(run.WElements("t")).InnerText);
+            Assert.Empty(choice.WElements("t"));
+            Assert.Equal("Inactive", fallback.InnerText);
+            Assert.Equal("Opaque", extension.InnerText);
+            Assert.Equal(extension, run.LastChild);
+
+            static void AppendFixtureText(OfficeXmlNode parent, string value) {
+                // A generic SDK child under opaque markup might lack a typed text element.
+                if (parent.SdkElement is OpenXmlElement sdkParent) sdkParent.AppendChild(new Text(value));
+                else parent.Append(parent.CreateElement(W, "t")).SetInnerText(value);
+            }
+        }
+
         [Fact]
         public void Test_MailMerge_BatchReportKeepsPerRecordMissingValueDiagnostics() {
             string templatePath = Path.Combine(_directoryWithFiles, "MailMergeBatchReportTemplate.docx");
@@ -137,12 +185,12 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("{{#each Projects}}");
                 WordTable table = document.AddTable(1, 2);
                 ReplaceCellContentForFormattingTest(
-                    table.Rows[0].Cells[0]._tableCell,
+                    table.Rows[0].Cells[0].SdkCell(),
                     new Paragraph(
                         new Run(new Text("Project: ")),
                         CreateSimpleMergeFieldForFormattingTest("ProjectName", new RunProperties(new Bold(), new Color { Val = "1F4E79" }))));
                 ReplaceCellContentForFormattingTest(
-                    table.Rows[0].Cells[1]._tableCell,
+                    table.Rows[0].Cells[1].SdkCell(),
                     new Paragraph(new Run(new Text("{{#each Tasks}}"))),
                     new Paragraph(
                         new Run(new Text("Task: ")),

@@ -1,8 +1,8 @@
-using System.IO.Packaging;
 using System.Security.Cryptography;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Security;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     internal static class WordMacroProjectSignatureInspector {
@@ -25,6 +25,8 @@ namespace OfficeIMO.Word {
         internal const string AgileRelationshipCompatibility = "http://schemas.microsoft.com/office/2006/relationships/vbaProjectSignatureAgile";
         internal const string V3Relationship = "http://schemas.microsoft.com/office/2020/07/relationships/vbaProjectSignatureV3";
 
+        private const string ProjectRelationshipType = "http://schemas.microsoft.com/office/2006/relationships/vbaProject";
+        private const string ProjectContentType = "application/vnd.ms-office.vbaProject";
         private const string LegacyContentType = "application/vnd.ms-office.vbaProjectSignature";
         private const string AgileContentType = "application/vnd.ms-office.vbaProjectSignatureAgile";
         private const string V3ContentType = "application/vnd.ms-office.vbaProjectSignatureV3";
@@ -78,20 +80,26 @@ namespace OfficeIMO.Word {
                 return Empty(fullPath, macroEnabled, findings);
             }
 
-            Uri? discoveredVbaUri = null;
+            string? discoveredVbaUri = null;
             long? discoveredVbaLength = null;
             string? discoveredVbaHash = null;
             try {
                 byte[] packageBytes;
-                using (FileStream packageStream = File.OpenRead(fullPath)) {
+                using (FileStream fileStream = File.OpenRead(fullPath)) {
                     packageBytes = OfficePackageSecurityInspector.ReadAndValidate(
-                        packageStream,
+                        fileStream,
                         options.PackageSecurity);
                 }
                 afterSnapshotCaptured?.Invoke();
-                using (var documentStream = new MemoryStream(packageBytes, writable: false))
-                using (WordprocessingDocument document = WordprocessingDocument.Open(documentStream, false)) {
-                    discoveredVbaUri = document.MainDocumentPart?.VbaProjectPart?.Uri;
+                using var packageStream = new MemoryStream(packageBytes, 0, packageBytes.Length, writable: false, publiclyVisible: true);
+                using OfficeOpcPackage package = OfficeOpcPackage.Open(packageStream, leaveOpen: true);
+                if (package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType) is { } mainPart) {
+                    package.RequireContentType(mainPart,
+                        WordPackageModel.DocumentMainContentType,
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml",
+                        "application/vnd.ms-word.document.macroEnabled.main+xml",
+                        "application/vnd.ms-word.template.macroEnabledTemplate.main+xml");
+                    discoveredVbaUri = package.GetRelatedPartName(mainPart, ProjectRelationshipType);
                 }
                 if (discoveredVbaUri == null) {
                     findings.Add(Finding("macro-project-not-present", WordSignatureValidationState.NotPresent,
@@ -99,24 +107,25 @@ namespace OfficeIMO.Word {
                     return Empty(fullPath, macroEnabled, findings);
                 }
 
-                using (var packageStream = new MemoryStream(packageBytes, writable: false))
-                using (Package package = Package.Open(packageStream, FileMode.Open, FileAccess.Read)) {
-                    if (!package.PartExists(discoveredVbaUri)) {
-                        findings.Add(Finding("macro-project-part-missing", WordSignatureValidationState.Failed,
-                            "The VBA project relationship target is missing from the package."));
-                        return new WordMacroProjectSignatureInfo(fullPath, macroEnabled, true,
-                            discoveredVbaUri.ToString(), null, null,
-                            Array.Empty<WordMacroProjectSignaturePartInfo>(), findings);
-                    }
-
-                    PackagePart vbaPart = package.GetPart(discoveredVbaUri);
-                    discoveredVbaHash = HashPart(vbaPart, options.MaxMacroProjectBytes, out long vbaLength);
-                    discoveredVbaLength = vbaLength;
-                    IReadOnlyList<WordMacroProjectSignaturePartInfo> signatures = InspectSignatureRelationships(
-                        package, vbaPart, options, operationBudget, profileFilter, validateCmsOverride, findings);
-                    return new WordMacroProjectSignatureInfo(fullPath, macroEnabled, true,
-                        discoveredVbaUri.ToString(), discoveredVbaLength, discoveredVbaHash, signatures, findings);
+                if (!package.PartExists(discoveredVbaUri)) {
+                    findings.Add(Finding("macro-project-part-missing", WordSignatureValidationState.Failed,
+                        "The VBA project relationship target is missing from the package."));
+                    return PartialOrEmpty(fullPath, macroEnabled, discoveredVbaUri, null, null, findings);
                 }
+
+                package.RequireContentType(discoveredVbaUri, ProjectContentType);
+                long projectLength = GetBoundedPartLength(package, discoveredVbaUri, options.MaxMacroProjectBytes);
+                using (SHA256 hash = SHA256.Create())
+                using (var hashingStream = new CryptoStream(Stream.Null, hash, CryptoStreamMode.Write)) {
+                    package.CopyPartTo(discoveredVbaUri, hashingStream);
+                    hashingStream.FlushFinalBlock();
+                    discoveredVbaHash = BitConverter.ToString(hash.Hash!).Replace("-", string.Empty);
+                }
+                discoveredVbaLength = projectLength;
+                IReadOnlyList<WordMacroProjectSignaturePartInfo> signatures = InspectSignatureRelationships(
+                    package, discoveredVbaUri, options, operationBudget, profileFilter, validateCmsOverride, findings);
+                return new WordMacroProjectSignatureInfo(fullPath, macroEnabled, true,
+                    discoveredVbaUri, discoveredVbaLength, discoveredVbaHash, signatures, findings);
             } catch (OfficePackageSecurityException exception) {
                 findings.Add(Finding("PackageSecurity" + exception.Rule, WordSignatureValidationState.Failed,
                     "The Word package failed the shared security policy before Open XML parsing. " + exception.Message));
@@ -151,8 +160,8 @@ namespace OfficeIMO.Word {
         }
 
         private static IReadOnlyList<WordMacroProjectSignaturePartInfo> InspectSignatureRelationships(
-            Package package,
-            PackagePart vbaPart,
+            OfficeOpcPackage package,
+            string vbaPart,
             WordMacroProjectSignatureInspectionOptions options,
             InspectionBudget operationBudget,
             WordMacroProjectSignatureProfile? profileFilter,
@@ -162,23 +171,23 @@ namespace OfficeIMO.Word {
             var profiles = new HashSet<WordMacroProjectSignatureProfile>();
             long aggregateBytes = 0;
             int relationshipCount = 0;
-            foreach (PackageRelationship relationship in vbaPart.GetRelationships()) {
+            foreach (OfficeOpcRelationship relationship in package.GetRelationships(vbaPart)) {
                 relationshipCount++;
                 if (relationshipCount > options.MaxRelationships) {
                     throw new InvalidDataException("The VBA project has more than " + options.MaxRelationships + " relationships.");
                 }
-                if (!TryGetProfile(relationship.RelationshipType, out WordMacroProjectSignatureProfile profile)) {
+                if (!TryGetProfile(relationship.Type, out WordMacroProjectSignatureProfile profile)) {
                     continue;
                 }
                 if (profileFilter.HasValue && profile != profileFilter.Value) continue;
-                if (relationship.TargetMode != TargetMode.Internal) {
+                if (relationship.IsExternal) {
                     findings.Add(Finding("macro-signature-external-target", WordSignatureValidationState.Failed,
                         "A VBA signature relationship targets an external resource.", profile));
                     continue;
                 }
 
-                Uri partUri = PackUriHelper.ResolvePartUri(vbaPart.Uri, relationship.TargetUri);
-                if (!package.PartExists(partUri)) {
+                string? partUri = relationship.TargetPartName;
+                if (partUri == null || !package.PartExists(partUri)) {
                     findings.Add(Finding("macro-signature-part-missing", WordSignatureValidationState.Failed,
                         "The " + profile + " VBA signature relationship target is missing.", profile));
                     continue;
@@ -189,16 +198,16 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                PackagePart signaturePart = package.GetPart(partUri);
-                byte[] encodedPart = ReadPart(signaturePart, options.MaxSignatureBytes);
-                long length = encodedPart.LongLength;
+                long length = GetBoundedPartLength(package, partUri, options.MaxSignatureBytes);
                 aggregateBytes = checked(aggregateBytes + length);
                 if (aggregateBytes > options.MaxTotalSignatureBytes) {
                     throw new InvalidDataException("The aggregate VBA signature bytes exceed the configured " +
                         options.MaxTotalSignatureBytes + " byte limit.");
                 }
 
-                signatures.Add(InspectSignaturePart(signaturePart, relationship.RelationshipType,
+                string contentType = package.GetContentType(partUri) ?? throw new InvalidDataException("The package part '" + partUri + "' has no content type.");
+                using OfficePooledBytes encodedPart = package.ReadPart(partUri);
+                signatures.Add(InspectSignaturePart(partUri, contentType, relationship.Type,
                     profile, encodedPart, options, operationBudget, validateCmsOverride));
             }
 
@@ -207,23 +216,24 @@ namespace OfficeIMO.Word {
         }
 
         private static WordMacroProjectSignaturePartInfo InspectSignaturePart(
-            PackagePart part,
+            string partUri,
+            string contentType,
             string relationshipType,
             WordMacroProjectSignatureProfile profile,
-            byte[] encodedPart,
+            OfficePooledBytes encodedPart,
             WordMacroProjectSignatureInspectionOptions options,
             InspectionBudget operationBudget,
             bool? validateCmsOverride) {
-            long length = encodedPart.LongLength;
+            long length = encodedPart.Length;
             var findings = new List<WordMacroProjectSignatureFinding>();
             string expectedContentType = GetExpectedContentType(profile);
-            if (!string.Equals(part.ContentType, expectedContentType, StringComparison.OrdinalIgnoreCase)) {
+            if (!string.Equals(contentType, expectedContentType, StringComparison.OrdinalIgnoreCase)) {
                 findings.Add(Finding("macro-signature-content-type-unexpected", WordSignatureValidationState.Failed,
-                    "The " + profile + " signature part content type is '" + part.ContentType +
+                    "The " + profile + " signature part content type is '" + contentType +
                     "' instead of '" + expectedContentType + "'.", profile));
             }
             if (!(validateCmsOverride ?? options.ValidateCms)) {
-                return CreatePartInfo(profile, part, relationshipType, length, false,
+                return CreatePartInfo(profile, partUri, contentType, relationshipType, length, false,
                     WordSignatureValidationState.NotChecked, WordSignatureValidationState.NotChecked,
                     WordSignatureValidationState.NotChecked, WordSignatureValidationState.NotChecked,
                     null, null, findings);
@@ -233,7 +243,7 @@ namespace OfficeIMO.Word {
                 findings.Add(Finding("security-provider-required", WordSignatureValidationState.NotChecked,
                     "CMS signature, certificate, revocation, and timestamp validation requires an explicit OfficeIMO.Security provider.",
                     profile));
-                return CreatePartInfo(profile, part, relationshipType, length, false,
+                return CreatePartInfo(profile, partUri, contentType, relationshipType, length, false,
                     WordSignatureValidationState.NotChecked, WordSignatureValidationState.NotChecked,
                     WordSignatureValidationState.NotChecked, WordSignatureValidationState.NotChecked,
                     null, null, findings);
@@ -243,7 +253,7 @@ namespace OfficeIMO.Word {
                     out byte[] cmsBytes, out string parseDetail)) {
                 findings.Add(Finding("macro-signature-container-malformed", WordSignatureValidationState.Failed,
                     parseDetail, profile));
-                return CreatePartInfo(profile, part, relationshipType, length, false,
+                return CreatePartInfo(profile, partUri, contentType, relationshipType, length, false,
                     WordSignatureValidationState.Failed, WordSignatureValidationState.NotChecked,
                     WordSignatureValidationState.NotChecked, WordSignatureValidationState.NotChecked,
                     null, null, findings);
@@ -277,13 +287,14 @@ namespace OfficeIMO.Word {
             WordSignatureValidationState timestamp = signer == null
                 ? WordSignatureValidationState.NotPresent
                 : Map(signer.TimestampStatus);
-            return CreatePartInfo(profile, part, relationshipType, length, cms.Parsed,
+            return CreatePartInfo(profile, partUri, contentType, relationshipType, length, cms.Parsed,
                 crypto, chain, revocation, timestamp, signer, cms.AuthenticodeIndirectData, findings);
         }
 
         private static WordMacroProjectSignaturePartInfo CreatePartInfo(
             WordMacroProjectSignatureProfile profile,
-            PackagePart part,
+            string partUri,
+            string contentType,
             string relationshipType,
             long length,
             bool cmsParsed,
@@ -294,15 +305,15 @@ namespace OfficeIMO.Word {
             CmsSignerVerificationResult? signer,
             AuthenticodeIndirectDataInfo? authenticode,
             IReadOnlyList<WordMacroProjectSignatureFinding> findings) {
-            return new WordMacroProjectSignaturePartInfo(profile, part.Uri.ToString(), relationshipType,
-                part.ContentType, length, cmsParsed, cryptographicStatus, chainStatus, revocationStatus,
+            return new WordMacroProjectSignaturePartInfo(profile, partUri, relationshipType,
+                contentType, length, cmsParsed, cryptographicStatus, chainStatus, revocationStatus,
                 timestampStatus, signer?.Subject, signer?.Thumbprint, signer?.DigestAlgorithmOid,
                 signer?.SignatureAlgorithmOid, authenticode?.DigestAlgorithmOid,
                 authenticode?.Digest == null ? null : (byte[])authenticode.Digest.Clone(),
                 signer?.SigningTime, signer?.TimestampTime, findings);
         }
 
-        private static bool TryExtractCms(byte[] encodedPart, long maxCmsBytes, out byte[] cms, out string detail) {
+        private static bool TryExtractCms(OfficePooledBytes encodedPart, long maxCmsBytes, out byte[] cms, out string detail) {
             const int digSigBlobHeaderLength = 8;
             const int digSigInfoSerializedHeaderLength = 36;
             cms = Array.Empty<byte>();
@@ -311,8 +322,8 @@ namespace OfficeIMO.Word {
                 detail = "The VBA signature part is shorter than DigSigInfoSerialized.";
                 return false;
             }
-            uint signatureLength = ReadUInt32(encodedPart, 0);
-            uint serializedSignatureOffset = ReadUInt32(encodedPart, 4);
+            uint signatureLength = ReadUInt32(encodedPart.Array, 0);
+            uint serializedSignatureOffset = ReadUInt32(encodedPart.Array, 4);
             if (serializedSignatureOffset < digSigBlobHeaderLength + digSigInfoSerializedHeaderLength) {
                 detail = "The VBA signature CMS offset or length is outside the bounded signature part.";
                 return false;
@@ -325,7 +336,7 @@ namespace OfficeIMO.Word {
                 return false;
             }
             cms = new byte[signatureLength];
-            Buffer.BlockCopy(encodedPart, checked((int)partSignatureOffset), cms, 0, checked((int)signatureLength));
+            Buffer.BlockCopy(encodedPart.Array, checked((int)partSignatureOffset), cms, 0, checked((int)signatureLength));
             return true;
         }
 
@@ -343,32 +354,10 @@ namespace OfficeIMO.Word {
         private static uint ReadUInt32(byte[] bytes, int offset) =>
             (uint)(bytes[offset] | bytes[offset + 1] << 8 | bytes[offset + 2] << 16 | bytes[offset + 3] << 24);
 
-        private static byte[] ReadPart(PackagePart part, long maximum) {
-            using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
-            if (stream.CanSeek && stream.Length > maximum) throw new InvalidDataException("The package part exceeds its byte limit.");
-            using var output = new MemoryStream();
-            CopyBounded(stream, output, maximum);
-            return output.ToArray();
-        }
-
-        private static string HashPart(PackagePart part, long maximum, out long length) {
-            using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
-            using var bounded = new BoundedHashStream(maximum);
-            CopyBounded(stream, bounded, maximum);
-            length = bounded.Length;
-            return bounded.GetHash();
-        }
-
-        private static void CopyBounded(Stream input, Stream output, long maximum) {
-            byte[] buffer = new byte[81920];
-            long total = 0;
-            while (true) {
-                int read = input.Read(buffer, 0, buffer.Length);
-                if (read == 0) break;
-                total = checked(total + read);
-                if (total > maximum) throw new InvalidDataException("The package part exceeds its configured byte limit.");
-                output.Write(buffer, 0, read);
-            }
+        private static long GetBoundedPartLength(OfficeOpcPackage package, string partName, long maximum) {
+            long length = package.GetPartLength(partName);
+            if (length > maximum) throw new InvalidDataException("The package part exceeds its configured byte limit.");
+            return length;
         }
 
         private static bool TryGetProfile(string relationshipType, out WordMacroProjectSignatureProfile profile) {
@@ -429,13 +418,13 @@ namespace OfficeIMO.Word {
         private static WordMacroProjectSignatureInfo PartialOrEmpty(
             string filePath,
             bool macroEnabled,
-            Uri? vbaUri,
+            string? vbaUri,
             long? vbaLength,
             string? vbaHash,
             IReadOnlyList<WordMacroProjectSignatureFinding> findings) =>
             vbaUri == null
                 ? Empty(filePath, macroEnabled, findings)
-                : new WordMacroProjectSignatureInfo(filePath, macroEnabled, true, vbaUri.ToString(),
+                : new WordMacroProjectSignatureInfo(filePath, macroEnabled, true, vbaUri,
                     vbaLength, vbaHash, Array.Empty<WordMacroProjectSignaturePartInfo>(), findings);
 
         private static string NormalizePath(string filePath) {
@@ -448,43 +437,5 @@ namespace OfficeIMO.Word {
             exception is NotSupportedException || exception is ArgumentException || exception is OverflowException ||
             exception is System.Xml.XmlException || exception is System.Security.Cryptography.CryptographicException;
 
-        private sealed class BoundedHashStream : Stream {
-            private readonly long _maximum;
-            private readonly HashAlgorithm _hash = SHA256.Create();
-            private long _length;
-            private bool _finished;
-
-            internal BoundedHashStream(long maximum) => _maximum = maximum;
-
-            public override void Write(byte[] buffer, int offset, int count) {
-                if (_finished) throw new InvalidOperationException("The hash is already finalized.");
-                _length = checked(_length + count);
-                if (_length > _maximum) throw new InvalidDataException("The VBA project exceeds its configured byte limit.");
-                _hash.TransformBlock(buffer, offset, count, null, 0);
-            }
-
-            internal string GetHash() {
-                if (!_finished) {
-                    _hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-                    _finished = true;
-                }
-                return BitConverter.ToString(_hash.Hash ?? Array.Empty<byte>()).Replace("-", string.Empty);
-            }
-
-            protected override void Dispose(bool disposing) {
-                if (disposing) _hash.Dispose();
-                base.Dispose(disposing);
-            }
-
-            public override bool CanRead => false;
-            public override bool CanSeek => false;
-            public override bool CanWrite => true;
-            public override long Length => _length;
-            public override long Position { get => _length; set => throw new NotSupportedException(); }
-            public override void Flush() { }
-            public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-            public override void SetLength(long value) => throw new NotSupportedException();
-        }
     }
 }

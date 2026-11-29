@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
@@ -35,7 +36,7 @@ namespace OfficeIMO.Word {
             Body? destinationBody = destinationMain?.Document?.Body;
             if (sourceMain == null || destinationMain == null || sourceBody == null || destinationBody == null) return;
 
-            new WordDocumentMerge(this, sourceMain, destinationMain, options ?? new WordDocumentMergeOptions())
+            new WordDocumentMerge(this, WordPackageView.For(source).Main!, sourceMain, destinationMain, options ?? new WordDocumentMergeOptions())
                 .Append(sourceBody, destinationBody);
 
             InvalidateBuiltInStyleIndex();

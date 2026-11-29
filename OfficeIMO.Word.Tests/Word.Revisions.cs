@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Word;
@@ -928,8 +929,8 @@ namespace OfficeIMO.Tests {
             WordTable table = document.AddTable(1, 1);
             table.Rows[0].Cells[0].Paragraphs[0].SetText(label + " table formatting target");
             table.CheckTableProperties();
-            table._tableProperties!.TableWidth = new TableWidth { Width = "5000", Type = TableWidthUnitValues.Pct };
-            table._tableProperties.TablePropertiesChange = new TablePropertiesChange(
+            table._table.TableProperties!.TableWidth = new TableWidth { Width = "5000", Type = TableWidthUnitValues.Pct };
+            table._table.TableProperties.TablePropertiesChange = new TablePropertiesChange(
                 new PreviousTableProperties(new TableWidth { Width = "2500", Type = TableWidthUnitValues.Pct })) {
                 Id = "8203",
                 Author = author,
@@ -937,20 +938,20 @@ namespace OfficeIMO.Tests {
             };
 
             WordTableRow row = table.Rows[0];
-            row.AddTableRowProperties();
-            row._tableRow.TableRowProperties!.Append(new TableRowHeight { Val = 720U, HeightType = HeightRuleValues.Exact });
-            row._tableRow.TableRowProperties.Append(new TableRowPropertiesChange(
+            var rowProperties = row.AddTableRowProperties();
+            rowProperties.Append(OfficeXmlNode.FromSdk(new TableRowHeight { Val = 720U, HeightType = HeightRuleValues.Exact }));
+            rowProperties.Append(OfficeXmlNode.FromSdk(new TableRowPropertiesChange(
                 new PreviousTableRowProperties(new TableRowHeight { Val = 240U, HeightType = HeightRuleValues.AtLeast })) {
                 Id = "8204",
                 Author = author,
                 Date = revisionDate
-            });
+            }));
 
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.AddTableCellProperties();
-            cell._tableCellProperties!.RemoveAllChildren<TableCellWidth>();
-            cell._tableCellProperties!.Append(new TableCellWidth { Width = "1800", Type = TableWidthUnitValues.Dxa });
-            cell._tableCellProperties.Append(new TableCellPropertiesChange(
+            cell.SdkCell().TableCellProperties!.RemoveAllChildren<TableCellWidth>();
+            cell.SdkCell().TableCellProperties!.Append(new TableCellWidth { Width = "1800", Type = TableWidthUnitValues.Dxa });
+            cell.SdkCell().TableCellProperties.Append(new TableCellPropertiesChange(
                 new PreviousTableCellProperties(new TableCellWidth { Width = "1200", Type = TableWidthUnitValues.Dxa })) {
                 Id = "8205",
                 Author = author,

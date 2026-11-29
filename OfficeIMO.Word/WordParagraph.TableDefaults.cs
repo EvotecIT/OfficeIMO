@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word;
@@ -26,22 +27,24 @@ public partial class WordParagraph {
     /// <summary>Infers plain numeric columns while retaining authored header alignment, styles and rich content.</summary>
     private void ApplyDefaultNumericHeaderAlignment(Table table, TableCell sourceCell, bool numeric,
         WordParagraphAlignment alignment) {
-        TableRow? firstRow = WordTableContent.Rows(table).FirstOrDefault();
+        OfficeXmlNode tableNode = OfficeXmlNode.FromSdk(table);
+        TableRow? firstRow = WordTableXml.Rows(tableNode).FirstOrDefault(static node => node.SdkElement is TableRow).SdkElement as TableRow;
         if (firstRow == null || !numeric && !ReferenceEquals(sourceCell.Parent, firstRow)) return;
         TableHeader? repeat = firstRow.GetFirstChild<TableRowProperties>()?.GetFirstChild<TableHeader>();
-        if (!WordTable.HasFirstRowFormatting(table) && (repeat == null || !WordTableRow.ReadOnOff(repeat))) return;
-        if (!WordTableCellSpanResolver.TryGetLogicalColumn(sourceCell, out int column)) return;
+        if (!WordTable.HasFirstRowFormatting(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(table)) && (repeat == null || !WordTableRow.ReadOnOff(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(repeat)))) return;
+        if (!WordTableCellSpanResolver.TryGetLogicalColumn(OfficeXmlNode.FromSdk(sourceCell), out int column)) return;
         TableCell? header = FindCell(firstRow, column);
-        if (header == null || WordTableCellSpanResolver.GetColumnSpan(header) != 1 || header.Elements<Table>().Any()) return;
+        if (header == null || WordTableCellSpanResolver.GetColumnSpan(OfficeXmlNode.FromSdk(header)) != 1 || header.Elements<Table>().Any()) return;
         Paragraph[] headerParagraphs = header.Elements<Paragraph>().ToArray();
         if (headerParagraphs.Length != 1) return;
         Paragraph paragraph = headerParagraphs[0];
         if (paragraph.ParagraphProperties?.Justification != null || paragraph.ParagraphProperties?.ParagraphStyleId != null ||
             paragraph.Elements<Run>().Count() != 1 || paragraph.ChildElements.Any(element => element is not Run && element is not ParagraphProperties)) return;
         bool sawNumber = false;
-        foreach (TableRow row in WordTableContent.Rows(table).Skip(1)) {
-            TableCell? value = FindCell(row, column);
-            if (value == null || WordTableCellSpanResolver.GetColumnSpan(value) != 1 || value.Elements<Table>().Any() ||
+        foreach (OfficeXmlNode row in WordTableXml.Rows(tableNode).SkipWhile(row => !ReferenceEquals(row.SdkElement, firstRow)).Skip(1)) {
+            if (row.SdkElement is not TableRow typedRow) continue;
+            TableCell? value = FindCell(typedRow, column);
+            if (value == null || WordTableCellSpanResolver.GetColumnSpan(OfficeXmlNode.FromSdk(value)) != 1 || value.Elements<Table>().Any() ||
                 value.Elements<Paragraph>().Count() != 1) return;
             string text = value.InnerText;
             if (string.IsNullOrWhiteSpace(text)) continue;
@@ -50,7 +53,8 @@ public partial class WordParagraph {
         }
         if (sawNumber) new WordParagraph(_document, paragraph).ParagraphAlignment = alignment;
 
-        static TableCell? FindCell(TableRow row, int column) => WordTableContent.Cells(row)
-            .FirstOrDefault(candidate => WordTableCellSpanResolver.TryGetLogicalColumn(candidate, out int start) && start == column);
+        static TableCell? FindCell(TableRow row, int column) => WordTableXml.Cells(OfficeXmlNode.FromSdk(row))
+            .FirstOrDefault(candidate => candidate.SdkElement is TableCell &&
+                WordTableCellSpanResolver.TryGetLogicalColumn(candidate, out int start) && start == column).SdkElement as TableCell;
     }
 }

@@ -1,10 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
-using OfficeIMO.Word;
-using OpenXmlStyle = DocumentFormat.OpenXml.Wordprocessing.Style;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word.Legacy;
 
@@ -123,15 +122,12 @@ public static partial class LegacyWordImporter {
     private static WordDocument Project(LegacyWordModel model, CancellationToken cancellationToken) {
         WordDocument document = WordDocument.Create();
         try {
-            document.EnsureStyleDefinitionsInitialized();
             var styleIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var usedStyleIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            Styles? existingStyles = document.OpenXmlDocument.MainDocumentPart?.StyleDefinitionsPart?.Styles;
-            if (existingStyles != null) {
-                foreach (OpenXmlStyle style in existingStyles.Elements<OpenXmlStyle>()) {
-                    string? styleId = style.StyleId?.Value;
-                    if (!string.IsNullOrWhiteSpace(styleId)) usedStyleIds.Add(styleId!);
-                }
+            OfficeXmlNode existingStyles = StylesRoot(document);
+            foreach (OfficeXmlNode style in existingStyles.Children(W, "style")) {
+                string? styleId = style.WAttr("styleId");
+                if (!string.IsNullOrWhiteSpace(styleId)) usedStyleIds.Add(styleId!);
             }
             var recoveredStyles = new Dictionary<string, LegacyWordStyle>(StringComparer.OrdinalIgnoreCase);
             foreach (LegacyWordStyle sourceStyle in model.Styles) {
@@ -230,42 +226,43 @@ public static partial class LegacyWordImporter {
         bool resetColor = recoveredStyle.ColorHex != null && sourceRun.ColorHex == null;
         if (!resetBold && !resetItalic && !resetUnderline && !resetFontFamily && !resetFontSize && !resetColor) return;
 
-        RunProperties properties = run._runProperties ??= new RunProperties();
+        OfficeXmlNode properties = run.EditRunProperties();
         if (resetBold) {
-            properties.Bold = new Bold { Val = false };
-            properties.BoldComplexScript = new BoldComplexScript { Val = false };
+            WordXmlEdits.ReplaceChild(properties, "b", WRPrView.Order, "false");
+            WordXmlEdits.ReplaceChild(properties, "bCs", WRPrView.Order, "false");
         }
         if (resetItalic) {
-            properties.Italic = new Italic { Val = false };
-            properties.ItalicComplexScript = new ItalicComplexScript { Val = false };
+            WordXmlEdits.ReplaceChild(properties, "i", WRPrView.Order, "false");
+            WordXmlEdits.ReplaceChild(properties, "iCs", WRPrView.Order, "false");
         }
-        if (resetUnderline) {
-            properties.Underline = new Underline { Val = UnderlineValues.None };
-        }
+        if (resetUnderline) WordXmlEdits.ReplaceChild(properties, "u", WRPrView.Order, "none");
 
-        RunPropertiesBaseStyle? defaults = document.OpenXmlDocument.MainDocumentPart?
-            .StyleDefinitionsPart?.Styles?.DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle;
-        if (resetFontFamily) {
-            properties.RunFonts = defaults?.RunFonts != null
-                ? (RunFonts)defaults.RunFonts.CloneNode(true)
-                : new RunFonts {
-                    AsciiTheme = ThemeFontValues.MinorHighAnsi,
-                    HighAnsiTheme = ThemeFontValues.MinorHighAnsi,
-                    EastAsiaTheme = ThemeFontValues.MinorHighAnsi,
-                    ComplexScriptTheme = ThemeFontValues.MinorBidi
-                };
+        if (resetFontFamily || resetFontSize) {
+            OfficeXmlNode defaults = StylesRoot(document).WChild("docDefaults").WChild("rPrDefault").WChild("rPr");
+            if (resetFontFamily) {
+                if (!CopyDefault("rFonts")) {
+                    OfficeXmlNode fonts = WordXmlEdits.ReplaceChild(properties, "rFonts", WRPrView.Order);
+                    fonts.SetAttribute(W, "asciiTheme", "minorHAnsi");
+                    fonts.SetAttribute(W, "hAnsiTheme", "minorHAnsi");
+                    fonts.SetAttribute(W, "eastAsiaTheme", "minorHAnsi");
+                    fonts.SetAttribute(W, "cstheme", "minorBidi");
+                }
+            }
+            if (resetFontSize) {
+                if (!CopyDefault("sz")) WordXmlEdits.ReplaceChild(properties, "sz", WRPrView.Order, "22");
+                if (!CopyDefault("szCs")) WordXmlEdits.ReplaceChild(properties, "szCs", WRPrView.Order, "22");
+            }
+
+            bool CopyDefault(string name) {
+                OfficeXmlNode source = defaults.WChild(name);
+                if (source.IsNone) return false;
+                OfficeXmlNode placeholder = WordXmlEdits.ReplaceChild(properties, name, WRPrView.Order);
+                properties.InsertBefore(source.Clone(), placeholder);
+                placeholder.Remove();
+                return true;
+            }
         }
-        if (resetFontSize) {
-            properties.FontSize = defaults?.FontSize != null
-                ? (FontSize)defaults.FontSize.CloneNode(true)
-                : new FontSize { Val = "22" };
-            properties.FontSizeComplexScript = defaults?.FontSizeComplexScript != null
-                ? (FontSizeComplexScript)defaults.FontSizeComplexScript.CloneNode(true)
-                : new FontSizeComplexScript { Val = "22" };
-        }
-        if (resetColor) {
-            properties.Color = new Color { Val = "auto" };
-        }
+        if (resetColor) WordXmlEdits.ReplaceChild(properties, "color", WRPrView.Order, "auto");
     }
 
     private static string GetOrCreateLegacyStyleId(string styleName, IDictionary<string, string> styleIds, ISet<string> usedStyleIds) {
@@ -283,76 +280,79 @@ public static partial class LegacyWordImporter {
         return candidate;
     }
 
-    private static void EnsureLegacyParagraphStyle(WordDocument document, string styleId, string styleName, LegacyWordStyle? recoveredStyle) {
-        MainDocumentPart mainPart = document.OpenXmlDocument.MainDocumentPart
-            ?? throw new InvalidDataException("The projected Word document has no main document part.");
-        StyleDefinitionsPart stylePart = mainPart.StyleDefinitionsPart
-            ?? throw new InvalidDataException("The projected Word document has no style definitions part.");
-        Styles styles = stylePart.Styles ??= new Styles();
-        if (styles.Elements<OpenXmlStyle>().Any(style => string.Equals(style.StyleId?.Value, styleId, StringComparison.OrdinalIgnoreCase))) return;
-        var projected = new OpenXmlStyle(
-            new StyleName { Val = styleName },
-            new BasedOn { Val = "Normal" },
-            new NextParagraphStyle { Val = "Normal" }) {
-            Type = StyleValues.Paragraph,
-            StyleId = styleId,
-            CustomStyle = true
-        };
-        if (recoveredStyle != null) {
-            var paragraphProperties = new StyleParagraphProperties();
-            if (recoveredStyle.Alignment.HasValue) paragraphProperties.Justification = new Justification { Val = ToOpenXmlAlignment(recoveredStyle.Alignment.Value) };
-            if (recoveredStyle.LineSpacingPoints.HasValue || recoveredStyle.SpacingBeforePoints.HasValue || recoveredStyle.SpacingAfterPoints.HasValue) {
-                paragraphProperties.SpacingBetweenLines = new SpacingBetweenLines {
-                    Line = ToTwips(recoveredStyle.LineSpacingPoints),
-                    Before = ToTwips(recoveredStyle.SpacingBeforePoints),
-                    After = ToTwips(recoveredStyle.SpacingAfterPoints)
-                };
-            }
-            if (recoveredStyle.PageBreakBefore) paragraphProperties.PageBreakBefore = new PageBreakBefore();
-            if (recoveredStyle.KeepWithNext) paragraphProperties.KeepNext = new KeepNext();
-            if (recoveredStyle.KeepLinesTogether) paragraphProperties.KeepLines = new KeepLines();
-            if (paragraphProperties.HasChildren) projected.Append(paragraphProperties);
+    private static OfficeXmlNode StylesRoot(WordDocument document) =>
+        WordPackageView.For(document).Main?.FirstPart(WordPackageView.StylesRelationshipType)?.Root ?? default;
 
-            var runProperties = new StyleRunProperties {
-                Bold = new Bold { Val = recoveredStyle.Bold },
-                Italic = new Italic { Val = recoveredStyle.Italic }
-            };
-            if (!string.IsNullOrWhiteSpace(recoveredStyle.FontFamily)) {
-                runProperties.RunFonts = new RunFonts {
-                    Ascii = recoveredStyle.FontFamily,
-                    HighAnsi = recoveredStyle.FontFamily,
-                    EastAsia = recoveredStyle.FontFamily,
-                    ComplexScript = recoveredStyle.FontFamily
-                };
+    private static void EnsureLegacyParagraphStyle(WordDocument document, string styleId, string styleName, LegacyWordStyle? recoveredStyle) {
+        OfficeXmlNode styles = StylesRoot(document);
+        if (styles.IsNone) throw new InvalidDataException("The projected Word document has no style definitions part.");
+        if (styles.WElements("style").Any(style => string.Equals(style.WAttr("styleId"), styleId, StringComparison.OrdinalIgnoreCase))) return;
+
+        OfficeXmlNode projected = styles.CreateElement(W, "style");
+        projected.SetAttribute(W, "type", "paragraph");
+        projected.SetAttribute(W, "styleId", styleId);
+        projected.SetAttribute(W, "customStyle", "true");
+        AppendValue(projected, "name", styleName);
+        AppendValue(projected, "basedOn", "Normal");
+        AppendValue(projected, "next", "Normal");
+        if (recoveredStyle != null) {
+            OfficeXmlNode paragraphProperties = projected.CreateElement(W, "pPr");
+            if (recoveredStyle.KeepWithNext) paragraphProperties.Append(paragraphProperties.CreateElement(W, "keepNext"));
+            if (recoveredStyle.KeepLinesTogether) paragraphProperties.Append(paragraphProperties.CreateElement(W, "keepLines"));
+            if (recoveredStyle.PageBreakBefore) paragraphProperties.Append(paragraphProperties.CreateElement(W, "pageBreakBefore"));
+            if (recoveredStyle.LineSpacingPoints.HasValue || recoveredStyle.SpacingBeforePoints.HasValue || recoveredStyle.SpacingAfterPoints.HasValue) {
+                OfficeXmlNode spacing = paragraphProperties.Append(paragraphProperties.CreateElement(W, "spacing"));
+                spacing.SetAttribute(W, "line", ToTwips(recoveredStyle.LineSpacingPoints));
+                spacing.SetAttribute(W, "before", ToTwips(recoveredStyle.SpacingBeforePoints));
+                spacing.SetAttribute(W, "after", ToTwips(recoveredStyle.SpacingAfterPoints));
             }
+            if (recoveredStyle.Alignment.HasValue) AppendValue(paragraphProperties, "jc", AlignmentToken(recoveredStyle.Alignment.Value));
+            if (!paragraphProperties.FirstChild.IsNone) projected.Append(paragraphProperties);
+
+            OfficeXmlNode runProperties = projected.Append(projected.CreateElement(W, "rPr"));
+            if (!string.IsNullOrWhiteSpace(recoveredStyle.FontFamily)) {
+                OfficeXmlNode fonts = runProperties.Append(runProperties.CreateElement(W, "rFonts"));
+                fonts.SetAttribute(W, "ascii", recoveredStyle.FontFamily);
+                fonts.SetAttribute(W, "hAnsi", recoveredStyle.FontFamily);
+                fonts.SetAttribute(W, "eastAsia", recoveredStyle.FontFamily);
+                fonts.SetAttribute(W, "cs", recoveredStyle.FontFamily);
+            }
+            AppendValue(runProperties, "b", recoveredStyle.Bold ? "true" : "false");
+            AppendValue(runProperties, "i", recoveredStyle.Italic ? "true" : "false");
+            if (!string.IsNullOrWhiteSpace(recoveredStyle.ColorHex)) AppendValue(runProperties, "color", recoveredStyle.ColorHex!);
             if (recoveredStyle.FontSizePoints.HasValue) {
                 string halfPoints = Math.Round(recoveredStyle.FontSizePoints.Value * 2d, MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture);
-                runProperties.FontSize = new FontSize { Val = halfPoints };
-                runProperties.FontSizeComplexScript = new FontSizeComplexScript { Val = halfPoints };
+                AppendValue(runProperties, "sz", halfPoints);
+                AppendValue(runProperties, "szCs", halfPoints);
             }
-            if (!string.IsNullOrWhiteSpace(recoveredStyle.ColorHex)) runProperties.Color = new Color { Val = recoveredStyle.ColorHex };
-            if (recoveredStyle.Underline.HasValue) runProperties.Underline = new Underline { Val = ToOpenXmlUnderline(recoveredStyle.Underline.Value) };
-            projected.Append(runProperties);
+            if (recoveredStyle.Underline.HasValue) AppendValue(runProperties, "u", UnderlineToken(recoveredStyle.Underline.Value));
         }
-        styles.Append(projected);
+        OfficeXmlNode last = styles.LastChild;
+        styles.InsertBefore(projected, last.LocalName == "extLst" ? last : default);
+        document._ownedModel?.MarkChanged();
+
+        static void AppendValue(OfficeXmlNode parent, string name, string value) {
+            OfficeXmlNode node = parent.Append(parent.CreateElement(W, name));
+            node.SetAttribute(W, "val", value);
+        }
     }
 
     private static string? ToTwips(double? points) => points.HasValue
         ? Math.Round(points.Value * 20d, MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture)
         : null;
 
-    private static UnderlineValues ToOpenXmlUnderline(WordUnderlineStyle value) => value switch {
-        WordUnderlineStyle.Double => UnderlineValues.Double,
-        WordUnderlineStyle.Words => UnderlineValues.Words,
-        WordUnderlineStyle.Single => UnderlineValues.Single,
+    private static string UnderlineToken(WordUnderlineStyle value) => value switch {
+        WordUnderlineStyle.Double => "double",
+        WordUnderlineStyle.Words => "words",
+        WordUnderlineStyle.Single => "single",
         _ => throw new InvalidDataException($"Recovered underline style {value} is outside the DOCX projection profile.")
     };
 
-    private static JustificationValues ToOpenXmlAlignment(WordParagraphAlignment value) => value switch {
-        WordParagraphAlignment.Center => JustificationValues.Center,
-        WordParagraphAlignment.Right => JustificationValues.Right,
-        WordParagraphAlignment.Both => JustificationValues.Both,
-        WordParagraphAlignment.Left => JustificationValues.Left,
+    private static string AlignmentToken(WordParagraphAlignment value) => value switch {
+        WordParagraphAlignment.Center => "center",
+        WordParagraphAlignment.Right => "right",
+        WordParagraphAlignment.Both => "both",
+        WordParagraphAlignment.Left => "left",
         _ => throw new InvalidDataException($"Recovered paragraph alignment {value} is outside the DOCX projection profile.")
     };
 

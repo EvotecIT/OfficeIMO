@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     internal sealed partial class WordDocumentMerge {
@@ -13,7 +13,7 @@ namespace OfficeIMO.Word {
         /// Gives imported bookmarks new ids and renames bookmarks whose names already exist in the destination,
         /// updating hyperlinks and field instructions that target them.
         /// </summary>
-        private static void RemapBookmarks(IReadOnlyList<OpenXmlElement> roots, DestinationIdentifiers identifiers) {
+        private static void RemapBookmarks(IReadOnlyList<OfficeXmlNode> roots, DestinationIdentifiers identifiers) {
             var idMap = new Dictionary<string, string>(StringComparer.Ordinal);
             var nameMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -26,27 +26,27 @@ namespace OfficeIMO.Word {
                 return newId;
             }
 
-            foreach (OpenXmlElement root in roots) {
-                foreach (BookmarkStart start in root.Descendants<BookmarkStart>()) {
-                    if (start.Id?.Value is string oldId) {
-                        start.Id = MapId(oldId);
+            foreach (OfficeXmlNode root in roots) {
+                foreach (OfficeXmlNode start in EnumerateImportedReferences(root).Where(element => element.Is(W, "bookmarkStart"))) {
+                    if (start.WAttr("id") is string oldId) {
+                        start.SetAttribute(W, "id", MapId(oldId));
                     }
 
-                    string? name = start.Name?.Value;
+                    string? name = start.WAttr("name");
                     if (string.IsNullOrEmpty(name) || identifiers.BookmarkNames.Add(name!)) {
                         continue;
                     }
 
                     string renamed = identifiers.CreateBookmarkName(name!);
                     nameMap[name!] = renamed;
-                    start.Name = renamed;
+                    start.SetAttribute(W, "name", renamed);
                 }
             }
 
-            foreach (OpenXmlElement root in roots) {
-                foreach (BookmarkEnd end in root.Descendants<BookmarkEnd>()) {
-                    if (end.Id?.Value is string oldId) {
-                        end.Id = MapId(oldId);
+            foreach (OfficeXmlNode root in roots) {
+                foreach (OfficeXmlNode end in EnumerateImportedReferences(root).Where(element => element.Is(W, "bookmarkEnd"))) {
+                    if (end.WAttr("id") is string oldId) {
+                        end.SetAttribute(W, "id", MapId(oldId));
                     }
                 }
             }
@@ -55,16 +55,16 @@ namespace OfficeIMO.Word {
                 return;
             }
 
-            foreach (OpenXmlElement root in roots) {
-                foreach (Hyperlink hyperlink in root.Descendants<Hyperlink>()) {
-                    if (hyperlink.Anchor?.Value is string anchor && nameMap.TryGetValue(anchor, out string? renamed)) {
-                        hyperlink.Anchor = renamed;
+            foreach (OfficeXmlNode root in roots) {
+                foreach (OfficeXmlNode hyperlink in EnumerateImportedReferences(root).Where(element => element.Is(W, "hyperlink"))) {
+                    if (hyperlink.WAttr("anchor") is string anchor && nameMap.TryGetValue(anchor, out string? renamed)) {
+                        hyperlink.SetAttribute(W, "anchor", renamed);
                     }
                 }
 
-                foreach (SimpleField field in root.Descendants<SimpleField>()) {
-                    if (field.Instruction?.Value is string instruction) {
-                        field.Instruction = RenameBookmarkTokens(instruction, nameMap);
+                foreach (OfficeXmlNode field in EnumerateImportedReferences(root).Where(element => element.Is(W, "fldSimple"))) {
+                    if (field.WAttr("instr") is string instruction) {
+                        field.SetAttribute(W, "instr", RenameBookmarkTokens(instruction, nameMap));
                     }
                 }
 
@@ -73,26 +73,26 @@ namespace OfficeIMO.Word {
         }
 
         private sealed class FieldInstructionGroup {
-            internal List<FieldCode?> Codes { get; } = new();
+            internal List<OfficeXmlNode> Codes { get; } = new();
             internal bool InInstruction { get; set; } = true;
         }
 
-        private static void RewriteComplexBookmarkInstructions(OpenXmlElement root, Dictionary<string, string> nameMap) {
+        private static void RewriteComplexBookmarkInstructions(OfficeXmlNode root, Dictionary<string, string> nameMap) {
             var fields = new Stack<FieldInstructionGroup>();
-            foreach (OpenXmlElement element in root.Descendants()) {
-                if (element is FieldChar marker) {
-                    if (marker.FieldCharType?.Value == FieldCharValues.Begin) {
-                        if (fields.Count > 0 && fields.Peek().InInstruction) fields.Peek().Codes.Add(null);
+            foreach (OfficeXmlNode element in EnumerateImportedReferences(root)) {
+                if (element.Is(W, "fldChar")) {
+                    if (element.WAttr("fldCharType") == "begin") {
+                        if (fields.Count > 0 && fields.Peek().InInstruction) fields.Peek().Codes.Add(default);
                         fields.Push(new FieldInstructionGroup());
-                    } else if (marker.FieldCharType?.Value == FieldCharValues.Separate && fields.Count > 0) {
+                    } else if (element.WAttr("fldCharType") == "separate" && fields.Count > 0) {
                         RewriteFieldCodeRuns(fields.Peek(), nameMap);
                         fields.Peek().InInstruction = false;
-                    } else if (marker.FieldCharType?.Value == FieldCharValues.End && fields.Count > 0) {
+                    } else if (element.WAttr("fldCharType") == "end" && fields.Count > 0) {
                         RewriteFieldCodeRuns(fields.Pop(), nameMap);
                     }
-                } else if (element is FieldCode code) {
-                    if (fields.Count > 0 && fields.Peek().InInstruction) fields.Peek().Codes.Add(code);
-                    else if (fields.Count == 0) code.Text = RenameBookmarkTokens(code.Text, nameMap);
+                } else if (element.Is(W, "instrText")) {
+                    if (fields.Count > 0 && fields.Peek().InInstruction) fields.Peek().Codes.Add(element);
+                    else if (fields.Count == 0) element.SetInnerText(RenameBookmarkTokens(element.InnerText, nameMap));
                 }
             }
         }
@@ -100,7 +100,7 @@ namespace OfficeIMO.Word {
         private static void RewriteFieldCodeRuns(FieldInstructionGroup field, Dictionary<string, string> nameMap) {
             if (!field.InInstruction || field.Codes.Count == 0) return;
             const string nested = " \u0001 ";
-            string original = string.Concat(field.Codes.Select(x => x?.Text ?? nested));
+            string original = string.Concat(field.Codes.Select(x => x.Exists ? x.InnerText : nested));
             string rewritten = RenameBookmarkTokens(original, nameMap);
             if (string.Equals(original, rewritten, StringComparison.Ordinal)) return;
             int start = 0;
@@ -112,14 +112,14 @@ namespace OfficeIMO.Word {
             string replacement = rewritten.Substring(start, rewritten.Length - start - suffix);
             int offset = 0;
             bool inserted = false;
-            foreach (FieldCode? code in field.Codes) {
-                string text = code?.Text ?? nested;
+            foreach (OfficeXmlNode code in field.Codes) {
+                string text = code.Exists ? code.InnerText : nested;
                 int next = offset + text.Length;
-                if (code != null && ((end == start && !inserted && offset <= start && start <= next)
+                if (code.Exists && ((end == start && !inserted && offset <= start && start <= next)
                     || (next > start && offset < end))) {
                     int localStart = Math.Max(start - offset, 0);
                     int localEnd = Math.Min(end - offset, text.Length);
-                    code.Text = text.Substring(0, localStart) + (inserted ? string.Empty : replacement) + text.Substring(localEnd);
+                    code.SetInnerText(text.Substring(0, localStart) + (inserted ? string.Empty : replacement) + text.Substring(localEnd));
                     inserted = true;
                 }
                 offset = next;
@@ -154,25 +154,15 @@ namespace OfficeIMO.Word {
         /// Gives imported paragraphs and table rows new <c>w14:paraId</c> values where the destination already uses them.
         /// </summary>
         /// <returns>The replaced paragraph ids, keyed by their source value.</returns>
-        private static Dictionary<string, string> RemapParagraphIds(IReadOnlyList<OpenXmlElement> roots, DestinationIdentifiers identifiers) {
+        private static Dictionary<string, string> RemapParagraphIds(IReadOnlyList<OfficeXmlNode> roots, DestinationIdentifiers identifiers) {
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (OpenXmlElement root in roots) {
-                foreach (OpenXmlElement element in root.Descendants()) {
-                    string? value = element switch {
-                        Paragraph paragraph => paragraph.ParagraphId?.Value,
-                        TableRow row => row.ParagraphId?.Value,
-                        _ => null
-                    };
-                    if (string.IsNullOrEmpty(value) || identifiers.ParagraphIds.Add(value!)) {
-                        continue;
-                    }
-
+            foreach (OfficeXmlNode root in roots) {
+                foreach (OfficeXmlNode element in EnumerateImportedReferences(root)) {
+                    if (!element.Is(W, "p") && !element.Is(W, "tr")) continue;
+                    string? value = WordXmlNodes.Attribute(element, W14, "paraId");
+                    if (string.IsNullOrEmpty(value) || identifiers.ParagraphIds.Add(value!)) continue;
                     string replacement = identifiers.CreateParagraphId();
-                    if (element is Paragraph paragraphElement) {
-                        paragraphElement.ParagraphId = replacement;
-                    } else if (element is TableRow rowElement) {
-                        rowElement.ParagraphId = replacement;
-                    }
+                    WordXmlNodes.SetAttribute(element, "w14", W14, "paraId", replacement);
 
                     map[value!] = replacement;
                 }
@@ -188,41 +178,33 @@ namespace OfficeIMO.Word {
             private int _nextBookmarkId;
             private uint _nextParagraphId;
 
-            internal DestinationIdentifiers(MainDocumentPart main) {
-                var roots = new List<OpenXmlElement?> {
-                    main.Document,
-                    main.FootnotesPart?.Footnotes,
-                    main.EndnotesPart?.Endnotes,
-                    main.WordprocessingCommentsPart?.Comments
-                };
-                roots.AddRange(main.HeaderParts.Select(_ => (OpenXmlElement?)_.Header));
-                roots.AddRange(main.FooterParts.Select(_ => (OpenXmlElement?)_.Footer));
-
+            internal DestinationIdentifiers(WordPartView main) {
                 int maxBookmarkId = -1;
-                foreach (OpenXmlElement root in roots.OfType<OpenXmlElement>()) {
-                    foreach (OpenXmlElement element in root.Descendants()) {
-                        switch (element) {
-                            case BookmarkStart start:
-                                if (start.Name?.Value is string name) {
-                                    BookmarkNames.Add(name);
-                                }
+                Scan(main.Root);
+                foreach (string type in new[] { WordPackageView.FootnotesRelationshipType, WordPackageView.EndnotesRelationshipType,
+                    WordPackageView.CommentsRelationshipType, WordPackageView.HeaderRelationshipType, WordPackageView.FooterRelationshipType }) {
+                    foreach (WordPartView part in main.Parts(type)) Scan(part.Root);
+                }
+                _nextBookmarkId = checked(maxBookmarkId + 1);
 
-                                maxBookmarkId = Math.Max(maxBookmarkId, ParseId(start.Id?.Value));
+                void Scan(OfficeXmlNode root) {
+                    foreach (OfficeXmlNode element in EnumerateImportedReferences(root)) {
+                        if (element.NamespaceId != W) continue;
+                        switch (element.LocalName) {
+                            case "bookmarkStart":
+                                if (element.WAttr("name") is string name) BookmarkNames.Add(name);
+                                maxBookmarkId = Math.Max(maxBookmarkId, ParseId(element.WAttr("id")));
                                 break;
-                            case BookmarkEnd end:
-                                maxBookmarkId = Math.Max(maxBookmarkId, ParseId(end.Id?.Value));
+                            case "bookmarkEnd":
+                                maxBookmarkId = Math.Max(maxBookmarkId, ParseId(element.WAttr("id")));
                                 break;
-                            case Paragraph paragraph when paragraph.ParagraphId?.Value is string paragraphId:
-                                ParagraphIds.Add(paragraphId);
-                                break;
-                            case TableRow row when row.ParagraphId?.Value is string rowId:
-                                ParagraphIds.Add(rowId);
+                            case "p":
+                            case "tr":
+                                if (WordXmlNodes.Attribute(element, W14, "paraId") is string id) ParagraphIds.Add(id);
                                 break;
                         }
                     }
                 }
-
-                _nextBookmarkId = maxBookmarkId + 1;
             }
 
             internal HashSet<string> BookmarkNames { get; } = new(StringComparer.OrdinalIgnoreCase);

@@ -33,7 +33,7 @@ public sealed class WordNativeCompressionAdmissionTests {
             WordTable table = document.AddTable(1, 1);
             table.LayoutMode = WordTableLayoutMode.Fixed;
             string twips = Math.Round(width * 20D).ToString(CultureInfo.InvariantCulture);
-            table._tableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa, Width = twips };
+            table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa, Width = twips };
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(int.Parse(twips, CultureInfo.InvariantCulture)) * 635)));
             cell.MarginLeft = global::OfficeIMO.OfficeLength.Zero;

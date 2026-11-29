@@ -72,7 +72,7 @@ public partial class Word {
                     table.ConditionalFormattingLastRow = true;
                 }
                 styles.Append(tableStyle);
-                table._tableProperties!.TableStyle = new TableStyle { Val = tableStyle.StyleId };
+                table._table.TableProperties!.TableStyle = new TableStyle { Val = tableStyle.StyleId };
                 if (sourceLevel is "paragraph" or "direct") {
                     styles.Append(new Style(new StyleName { Val = "Cell paragraph" }, new StyleParagraphProperties(new WidowControl())) {
                         Type = StyleValues.Paragraph, StyleId = "CellPaginationParagraph"
@@ -139,8 +139,8 @@ public partial class Word {
         table.AddRow(2);
         table.AddRow(2);
         WordTableRow breaking = table.Rows[0];
-        breaking._tableRow.Remove();
-        table._table.Append(breaking._tableRow);
+        breaking.RowNode.Remove();
+        table.TableNode.Append(breaking.RowNode);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "M1";
         table.Rows[0].Cells[1].Paragraphs[0].Text = "R1";
         table.Rows[1].Cells[1].Paragraphs[0].Text = "R2";

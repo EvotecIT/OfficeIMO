@@ -19,8 +19,8 @@ public sealed class WordAllSeverityBatch15SecurityTests {
 
         cell.AddTable(1, 1);
 
-        Assert.Single(cell._tableCell.Descendants<BookmarkStart>());
-        Assert.Single(cell._tableCell.Descendants<BookmarkEnd>());
+        Assert.Single(cell.SdkCell().Descendants<BookmarkStart>());
+        Assert.Single(cell.SdkCell().Descendants<BookmarkEnd>());
     }
 
     [Fact]

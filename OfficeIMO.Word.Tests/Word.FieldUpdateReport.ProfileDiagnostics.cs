@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 2);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "10";
-            table.Rows[0].Cells[0]._tableCell.Append(
+            table.Rows[0].Cells[0].SdkCell().Append(
                 new Table(
                     new TableRow(
                         new TableCell(
@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 2);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "10";
-            table.Rows[0].Cells[0]._tableCell.Append(
+            table.Rows[0].Cells[0].SdkCell().Append(
                 new SdtBlock(
                     new SdtProperties(new SdtAlias { Val = "Nested table wrapper" }),
                     new SdtContentBlock(

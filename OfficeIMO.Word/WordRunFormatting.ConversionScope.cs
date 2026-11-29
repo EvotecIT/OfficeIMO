@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
@@ -123,24 +125,24 @@ internal static partial class WordRunFormatting {
             if (!HasConditionalFormatting && !hasTableBorders) return;
 
             TableLook? look = table.GetFirstChild<TableProperties>()?.TableLook;
-            Mask = WordTable.GetTableLookMask(look);
-            TableRow[] rows = WordTableContent.Rows(table).ToArray();
+            Mask = WordTable.GetTableLookMask(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(look));
+            OfficeXmlNode[] rows = WordTableXml.Rows(OfficeXmlNode.FromSdk(table)).Where(static node => node.SdkElement is TableRow).ToArray();
             RowCount = rows.Length;
             bool inHeader = true;
             int maximumColumns = 0;
             for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
                 token.ThrowIfCancellationRequested();
-                TableRow row = rows[rowIndex];
-                TableHeader? header = row.TableRowProperties?.GetFirstChild<TableHeader>();
-                if (inHeader && header != null && WordTableRow.ReadOnOff(header)) HeaderRows++;
+                OfficeXmlNode row = rows[rowIndex];
+                if (inHeader && WordTableRow.ReadOnOff(row.WChild("trPr").WChild("tblHeader"))) HeaderRows++;
                 else inHeader = false;
-                int column = Math.Max(0, row.TableRowProperties?.GetFirstChild<GridBefore>()?.Val?.Value ?? 0);
-                foreach (TableCell cell in WordTableContent.Cells(row)) {
+                int column = Math.Max(0, WordTableXml.GridBefore(row));
+                foreach (OfficeXmlNode cellNode in WordTableXml.Cells(row)) {
+                    if (cellNode.SdkElement is not TableCell cell) continue;
                     if ((Cells.Count & 255) == 0) token.ThrowIfCancellationRequested();
-                    Cells.Add(cell, (rowIndex, column, WordTableCellSpanResolver.GetColumnSpan(cell)));
-                    column = checked(column + Math.Max(1, cell.TableCellProperties?.GridSpan?.Val?.Value ?? 1));
+                    Cells.Add(cell, (rowIndex, column, WordTableCellSpanResolver.GetColumnSpan(cellNode)));
+                    column = checked(column + WordTableXml.GridSpan(cellNode));
                 }
-                column = checked(column + Math.Max(0, row.TableRowProperties?.GetFirstChild<GridAfter>()?.Val?.Value ?? 0));
+                column = checked(column + Math.Max(0, row.WChild("trPr").WChild("gridAfter").WInt32("val") ?? 0));
                 maximumColumns = Math.Max(maximumColumns, column);
             }
             if ((Mask & 0x0020) != 0) HeaderRows = Math.Max(HeaderRows, 1);

@@ -1,113 +1,73 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     internal sealed partial class WordDocumentMerge {
-        private readonly Dictionary<int, int> _numberingMap = new();
+            private readonly Dictionary<int, int> _numberingMap = new();
 
-        /// <summary>
-        /// Copies the source list definitions. Abstract definitions are inserted before the destination's
-        /// numbering instances to keep the schema order (abstractNum*, num*, numIdMacAtCleanup?).
-        /// </summary>
-        private void ImportNumbering() {
-            Numbering? sourceNumbering = _sourceMain.NumberingDefinitionsPart?.Numbering;
-            if (sourceNumbering == null || !sourceNumbering.Elements<AbstractNum>().Any() && !sourceNumbering.Elements<NumberingInstance>().Any()) {
-                return;
-            }
+        private void ImportNumbering(OfficeXmlNode source) {
+            if (!source.WChild("abstractNum").Exists && !source.WChild("num").Exists) return;
 
-            Numbering destinationNumbering = EnsureDestinationNumbering();
+            OfficeXmlNode destination = _destination.GetNumberingNode(create: true);
             var abstractMap = new Dictionary<int, int>();
             var usedNsids = new HashSet<string>(
-                destinationNumbering.Elements<AbstractNum>().Select(_ => _.Nsid?.Val?.Value).OfType<string>(),
+                destination.WElements("abstractNum").Select(node => node.WChild("nsid").WVal()).OfType<string>(),
                 StringComparer.OrdinalIgnoreCase);
 
-            int nextAbstractId = destinationNumbering.Elements<AbstractNum>()
-                .Select(_ => _.AbstractNumberId?.Value ?? -1)
-                .DefaultIfEmpty(-1)
-                .Max() + 1;
-            OpenXmlElement? abstractAnchor = destinationNumbering.Elements<NumberingInstance>().FirstOrDefault() ??
-                (OpenXmlElement?)destinationNumbering.Elements<NumberingIdMacAtCleanup>().FirstOrDefault();
+            int nextAbstractId = checked(destination.WElements("abstractNum")
+                .Select(node => node.WInt32("abstractNumId") ?? -1).DefaultIfEmpty(-1).Max() + 1);
+            OfficeXmlNode cleanup = destination.WChild("numIdMacAtCleanup");
+            OfficeXmlNode abstractAnchor = destination.WChild("num");
+            if (abstractAnchor.IsNone) abstractAnchor = cleanup;
+            if (abstractAnchor.IsNone) abstractAnchor = WordTableXml.TerminalExtension(destination);
 
-            foreach (AbstractNum abstractNum in sourceNumbering.Elements<AbstractNum>()) {
-                int? oldId = abstractNum.AbstractNumberId?.Value;
-                if (oldId == null) {
-                    continue;
-                }
+            foreach (OfficeXmlNode definition in source.Children(W, "abstractNum")) {
+                if (definition.WInt32("abstractNumId") is not int sourceId) continue;
+                OfficeXmlNode clone = definition.Clone();
+                clone.SetAttribute(W, "abstractNumId", nextAbstractId.ToString(CultureInfo.InvariantCulture));
+                abstractMap[sourceId] = nextAbstractId++;
 
-                var clone = (AbstractNum)abstractNum.CloneNode(true);
-                clone.AbstractNumberId = nextAbstractId;
-                abstractMap[oldId.Value] = nextAbstractId++;
+                OfficeXmlNode nsid = clone.WChild("nsid");
+                if (nsid.WVal() is string existing && !usedNsids.Add(existing)) nsid.SetAttribute(W, "val", CreateUniqueNsid(usedNsids));
 
-                string? nsid = clone.Nsid?.Val?.Value;
-                if (nsid != null && !usedNsids.Add(nsid)) {
-                    clone.Nsid!.Val = CreateUniqueNsid(usedNsids);
-                }
-
-                // Picture bullets live in the source numbering part and are not imported; fall back to the text bullet.
-                foreach (LevelPictureBulletId pictureBullet in clone.Descendants<LevelPictureBulletId>().ToList()) {
-                    pictureBullet.Remove();
-                }
+                foreach (OfficeXmlNode bullet in EnumerateImportedReferences(clone)
+                    .Where(node => node.Is(W, "lvlPicBulletId")).ToArray()) bullet.Remove();
 
                 RemapStyleReferences(clone);
-                if (abstractAnchor != null) {
-                    destinationNumbering.InsertBefore(clone, abstractAnchor);
-                } else {
-                    destinationNumbering.Append(clone);
-                }
+                destination.InsertBefore(clone, abstractAnchor);
             }
 
-            int nextNumberId = destinationNumbering.Elements<NumberingInstance>()
-                .Select(_ => _.NumberID?.Value ?? 0)
-                .DefaultIfEmpty(0)
-                .Max() + 1;
-            OpenXmlElement? numberAnchor = destinationNumbering.Elements<NumberingIdMacAtCleanup>().FirstOrDefault();
+            int nextNumberId = checked(destination.WElements("num")
+                .Select(node => node.WInt32("numId") ?? 0).DefaultIfEmpty(0).Max() + 1);
+            OfficeXmlNode numberAnchor = cleanup.Exists ? cleanup : WordTableXml.TerminalExtension(destination);
+            foreach (OfficeXmlNode instance in source.Children(W, "num")) {
+                if (instance.WInt32("numId") is not int sourceId) continue;
+                OfficeXmlNode clone = instance.Clone();
+                clone.SetAttribute(W, "numId", nextNumberId.ToString(CultureInfo.InvariantCulture));
+                _numberingMap[sourceId] = nextNumberId++;
 
-            foreach (NumberingInstance instance in sourceNumbering.Elements<NumberingInstance>()) {
-                int? oldId = instance.NumberID?.Value;
-                if (oldId == null) {
-                    continue;
+                OfficeXmlNode abstractId = clone.WChild("abstractNumId");
+                if (abstractId.WInt32("val") is int original && abstractMap.TryGetValue(original, out int mapped)) {
+                    abstractId.SetAttribute(W, "val", mapped.ToString(CultureInfo.InvariantCulture));
                 }
-
-                var clone = (NumberingInstance)instance.CloneNode(true);
-                clone.NumberID = nextNumberId;
-                _numberingMap[oldId.Value] = nextNumberId++;
-
-                AbstractNumId? abstractNumId = clone.GetFirstChild<AbstractNumId>();
-                if (abstractNumId?.Val?.Value is int abstractId && abstractMap.TryGetValue(abstractId, out int mappedAbstract)) {
-                    abstractNumId.Val = mappedAbstract;
-                }
-
-                if (numberAnchor != null) {
-                    destinationNumbering.InsertBefore(clone, numberAnchor);
-                } else {
-                    destinationNumbering.Append(clone);
-                }
+                destination.InsertBefore(clone, numberAnchor);
             }
         }
 
-        private void RemapNumberingReferences(OpenXmlElement root) {
-            if (_numberingMap.Count == 0) {
-                return;
-            }
-
-            foreach (NumberingId numberingId in root.Descendants<NumberingId>()) {
-                if (numberingId.Val?.Value is int oldId && _numberingMap.TryGetValue(oldId, out int mapped)) {
-                    numberingId.Val = mapped;
+        private void RemapNumberingReferences(OfficeXmlNode root) {
+            if (_numberingMap.Count == 0) return;
+            foreach (OfficeXmlNode node in EnumerateImportedReferences(root)) {
+                if (node.Is(W, "numId") && node.WInt32("val") is int id && _numberingMap.TryGetValue(id, out int mapped)) {
+                    node.SetAttribute(W, "val", mapped.ToString(CultureInfo.InvariantCulture));
                 }
             }
-        }
-
-        private Numbering EnsureDestinationNumbering() {
-            NumberingDefinitionsPart part = _destinationMain.NumberingDefinitionsPart ?? _destinationMain.AddNewPart<NumberingDefinitionsPart>();
-            part.Numbering ??= new Numbering();
-            return part.Numbering;
         }
 
         private static string CreateUniqueNsid(HashSet<string> usedNsids) {
             uint next = usedNsids
-                .Select(_ => uint.TryParse(_, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint parsed) ? parsed : 0U)
+                .Select(value => uint.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint parsed) ? parsed : 0U)
                 .DefaultIfEmpty(0U)
                 .Max();
             string candidate;
