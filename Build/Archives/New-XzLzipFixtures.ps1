@@ -62,14 +62,27 @@ function Invoke-Tool([string] $Tool, [string[]] $Arguments, [string] $InputName,
         $process.StartInfo.RedirectStandardInput = $true
         $process.StartInfo.RedirectStandardOutput = $true
         $process.StartInfo.UseShellExecute = $false
-        [void]$process.Start()
-        $copy = $process.StandardOutput.BaseStream.CopyToAsync(($file = [System.IO.File]::Create((Join-Path $Destination $Output))))
-        $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
-        $process.StandardInput.Close()
-        $copy.Wait()
-        $file.Dispose()
-        $process.WaitForExit()
-        if ($process.ExitCode -ne 0) { throw "$Tool failed for $Output." }
+        # XZ Utils reads options from these before the command line, so an inherited value could change a fixture.
+        foreach ($name in 'XZ_OPT', 'XZ_DEFAULTS') { [void]$process.StartInfo.Environment.Remove($name) }
+        $file = $null
+        $started = $false
+        try {
+            $file = [System.IO.File]::Create((Join-Path $Destination $Output))
+            $started = $process.Start()
+            $copy = $process.StandardOutput.BaseStream.CopyToAsync($file)
+            $process.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+            $process.StandardInput.Close()
+            $copy.Wait()
+            $process.WaitForExit()
+            if ($process.ExitCode -ne 0) { throw "$Tool failed for $Output." }
+        } finally {
+            if ($started -and -not $process.HasExited) {
+                $process.Kill()
+                $process.WaitForExit()
+            }
+            if ($null -ne $file) { $file.Dispose() }
+            $process.Dispose()
+        }
     } finally {
         Pop-Location
     }
@@ -79,6 +92,7 @@ function Invoke-Tool([string] $Tool, [string[]] $Arguments, [string] $InputName,
 $fixtures = @(
     @{ File = 'text-preset0.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('-0') }
     @{ File = 'text-preset6-crc64.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('-6') }
+    @{ File = 'text-single-thread.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('-6', '-T1') }
     @{ File = 'text-crc32.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('-6', '--check=crc32') }
     @{ File = 'text-sha256.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('-6', '--check=sha256') }
     @{ File = 'text-nocheck.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('-6', '--check=none') }
@@ -86,6 +100,7 @@ $fixtures = @(
     @{ File = 'mixed-blocks.xz'; Tool = $Xz; Input = 'mixed.bin'; Arguments = @('-6', '--block-size=16KiB') }
     @{ File = 'mixed-threads.xz'; Tool = $Xz; Input = 'mixed.bin'; Arguments = @('-6', '-T2', '--block-size=32KiB') }
     @{ File = 'samples-delta.xz'; Tool = $Xz; Input = 'samples.bin'; Arguments = @('--delta=dist=2', '--lzma2=preset=6') }
+    @{ File = 'samples-delta2.xz'; Tool = $Xz; Input = 'samples.bin'; Arguments = @('--delta=dist=1', '--delta=dist=2', '--lzma2=preset=6') }
     @{ File = 'text-x86.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('--x86', '--lzma2=preset=6') }
     @{ File = 'text-dict128m.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('--lzma2=preset=6,dict=128MiB') }
     @{ File = 'text-dict4k.xz'; Tool = $Xz; Input = 'text.txt'; Arguments = @('--lzma2=preset=6,dict=4KiB') }

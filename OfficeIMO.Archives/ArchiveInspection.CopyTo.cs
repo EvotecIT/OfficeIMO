@@ -16,7 +16,9 @@ namespace OfficeIMO.Archives {
                 ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
                 ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
                 var entry = Entries[ordinal];
-                if (entry.Diagnostic != null) throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
+                // A missing password is reported by the ZIP read itself as ArchivePasswordException, as OpenRead does.
+                if (entry.Diagnostic != null && entry.Diagnostic.Code != ZipArchiveContent.PasswordRequired)
+                    throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                 ArchiveLimits.Check(entry.Length, _limits.TemporaryBytes, nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
                 using var spool = ArchiveTemporaryFile.Create();
                 if (Format == ArchiveFormat.Zip) VerifyZipMember(ordinal, spool, cancellationToken);

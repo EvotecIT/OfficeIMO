@@ -41,6 +41,8 @@ internal sealed class LzipDecoder {
             DecodeMember(members == 0);
             members++;
         }
+        // The last trailer read can take long enough for cancellation to arrive; report it rather than success.
+        _settings.CancellationToken.ThrowIfCancellationRequested();
         return (members, _total);
     }
 
@@ -60,10 +62,12 @@ internal sealed class LzipDecoder {
 
         long dataOffset = Offset;
         var sink = new LzipSink(_destination, _settings, _total);
-        var decoder = LzmaFolderDecoder.CreateStreaming((uint)dictionary, sink);
+        var decoder = LzmaFolderDecoder.CreateStreaming((uint)dictionary, sink, _settings.Budget);
         try {
             decoder.DecodeLzmaUntilEndMarker(_source, LzmaProperties, _settings.Budget, _settings.CancellationToken);
-        } catch (InvalidDataException error) {
+        } catch (InvalidDataException error) when (!sink.DestinationFailed) {
+            // Compressed data that ends early because cancellation arrived is cancellation, not corruption.
+            _settings.CancellationToken.ThrowIfCancellationRequested();
             throw new ArchiveCorruptionException(FormatName, dataOffset, "valid LZMA data ending with an end marker: " + error.Message, error);
         }
 
@@ -89,6 +93,9 @@ internal sealed class LzipDecoder {
         int total = 0;
         while (total < count) {
             int read = _source.Read(_buffer, total, count - total);
+            // A read that ends because cancellation arrived is reported as cancellation, not as truncated input, and
+            // nothing is validated or charged after it.
+            _settings.CancellationToken.ThrowIfCancellationRequested();
             if (read <= 0) throw Corrupt(offset, $"{count} bytes of {structure}, found {total}");
             total += read;
         }
@@ -108,15 +115,19 @@ internal sealed class LzipDecoder {
 
         internal uint Crc => OfficePngCrc32.Complete(_crc);
 
+        internal override long MaximumTotal => _settings.MaximumOutput - _before;
+
         internal override void Admit(long total) {
             if (total > _settings.MaximumOutput - _before) throw ArchiveLimits.Exceeded(_settings.OutputLimitName, _settings.MaximumOutput);
         }
 
         protected override void Consume(byte[] buffer, int offset, int count) {
-            _settings.Budget.Charge(count, count);
+            // Nothing is published or charged once cancellation has arrived, including the final flush after the end marker.
+            _settings.CancellationToken.ThrowIfCancellationRequested();
+            // Decode work and expansion were charged as the bytes were decoded; publishing selects them.
             _settings.Select?.Invoke(count);
             _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
-            _destination.Write(buffer, offset, count);
+            WriteDestination(_destination, buffer, offset, count, _settings.CancellationToken);
         }
     }
 }
