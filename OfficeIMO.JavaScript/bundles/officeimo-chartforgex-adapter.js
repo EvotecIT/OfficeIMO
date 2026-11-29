@@ -880,7 +880,7 @@ _modules.set("121725bdf2bbb700556fc2c27134a47be8f7f0314a1bcffdab5bbc886f1ef089",
 return _exports;
 })();
 
-const _m12 = _modules.get("53481a60b590b9487824bb724ff8c17db035de4d44c15ff5a33bf71e624411c3") ?? (() => {
+const _m12 = _modules.get("10c44de7d6408542d50a38fab1c891c7915fe3c9d9d63780603dffa9a8bbd83a") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _c8;
 
 const { checkAbort } = _c9;
@@ -1049,13 +1049,14 @@ function svgToPdfDrawing(svg, options, version, signal) {
         const clipOverflowByDefault = node.local === "image" || ((node.local === "svg" || node.local === "symbol") && node !== root);
         const overflowVisible = overflow === "inherit" ? parent.overflowVisible :
             overflow === undefined || overflow === "revert" ? !clipOverflowByDefault : /^(?:visible(?:\s+visible)?|initial|unset)$/.test(overflow);
-        const opacity = alpha(values.get("opacity")) ?? 1;
-        const groupOpacity = version === 2 && containers.has(node.local) && opacity > 0 && opacity < 1;
-        if (!groupOpacity && opacity < 1 && opacity > 0 && node.local !== "image")
+        const opacityValue = values.get("opacity");
+        const localOpacity = version === 2 && opacityValue?.trim() === "inherit" ? parent.localOpacity : alpha(opacityValue) ?? 1;
+        const groupOpacity = version === 2 && containers.has(node.local) && localOpacity > 0 && localOpacity < 1;
+        if (!groupOpacity && localOpacity < 1 && localOpacity > 0 && node.local !== "image")
             diagnose("OPACITY_FLATTENED", node.local);
         const xmlSpace = attribute(node, "xml:space");
         const context = { ...parent, matrix: multiply(parent.matrix, transform ?? identity),
-            imageTransformValid: parent.imageTransformValid && transform !== undefined, style, fontSize, opacity: parent.opacity * opacity,
+            imageTransformValid: parent.imageTransformValid && transform !== undefined, style, fontSize, localOpacity, opacity: parent.opacity * localOpacity,
             overflowVisible, ...(xmlSpace === undefined ? {} : { xmlSpace }) };
         return { context, own: values, declared, groupOpacity };
     }
@@ -1658,12 +1659,12 @@ function svgToPdfDrawing(svg, options, version, signal) {
     }
     render(root, { matrix: [unit * outer.matrix[0], 0, 0, unit * outer.matrix[3], unit * outer.matrix[4], unit * outer.matrix[5]],
         userWidth: outer.userWidth, userHeight: outer.userHeight, viewportOriginZero: outer.originZero, clipDepth: 0,
-        overflowVisible: true, imageTransformValid: true, style: initial, fontSize: 16, opacity: 1 }, elements, 0);
+        overflowVisible: true, imageTransformValid: true, style: initial, fontSize: 16, opacity: 1, localOpacity: 1 }, elements, 0);
     // Image elements can only be added when rendering version 2.
     return { version, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
 }
 const _exports = Object.freeze({ svgToPdfDrawing: svgToPdfDrawing });
-_modules.set("53481a60b590b9487824bb724ff8c17db035de4d44c15ff5a33bf71e624411c3", _exports);
+_modules.set("10c44de7d6408542d50a38fab1c891c7915fe3c9d9d63780603dffa9a8bbd83a", _exports);
 return _exports;
 })();
 
@@ -1813,7 +1814,7 @@ _modules.set("7f95b63decec4e2ba1f42fe3a3a9681568d33fb28d1017e9dd158b93eba26d36",
 return _exports;
 })();
 
-const _m0 = _modules.get("84d1a9f43b56db0af080b50a02b140decfe33913021760b0f2716d5695ce72a1") ?? (() => {
+const _m0 = _modules.get("492cc5bc1f0e0d52f309e88ed4d8a2318d8878b9121a2f4ca1c350456804f327") ?? (() => {
 const { BlobByteSink, checkAbort } = _c0;
 
 const { captureFields } = _c1;
@@ -1906,7 +1907,7 @@ async function exportChartForgeX(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ PdfFont: _c16.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
-_modules.set("84d1a9f43b56db0af080b50a02b140decfe33913021760b0f2716d5695ce72a1", _exports);
+_modules.set("492cc5bc1f0e0d52f309e88ed4d8a2318d8878b9121a2f4ca1c350456804f327", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

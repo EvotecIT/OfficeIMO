@@ -36,6 +36,7 @@ interface Context {
   readonly style: ReadonlyMap<string, string>;
   readonly fontSize: number;
   readonly opacity: number;
+  readonly localOpacity: number;
 }
 type ViewportSize = { readonly width: number | undefined; readonly height: number | undefined };
 const nonUniform = (m: Matrix): boolean => {
@@ -158,12 +159,13 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions, ver
     const clipOverflowByDefault = node.local === "image" || ((node.local === "svg" || node.local === "symbol") && node !== root);
     const overflowVisible = overflow === "inherit" ? parent.overflowVisible :
       overflow === undefined || overflow === "revert" ? !clipOverflowByDefault : /^(?:visible(?:\s+visible)?|initial|unset)$/.test(overflow);
-    const opacity = alpha(values.get("opacity")) ?? 1;
-    const groupOpacity = version === 2 && containers.has(node.local) && opacity > 0 && opacity < 1;
-    if (!groupOpacity && opacity < 1 && opacity > 0 && node.local !== "image") diagnose("OPACITY_FLATTENED", node.local);
+    const opacityValue = values.get("opacity");
+    const localOpacity = version === 2 && opacityValue?.trim() === "inherit" ? parent.localOpacity : alpha(opacityValue) ?? 1;
+    const groupOpacity = version === 2 && containers.has(node.local) && localOpacity > 0 && localOpacity < 1;
+    if (!groupOpacity && localOpacity < 1 && localOpacity > 0 && node.local !== "image") diagnose("OPACITY_FLATTENED", node.local);
     const xmlSpace = attribute(node, "xml:space");
     const context: Context = { ...parent, matrix: multiply(parent.matrix, transform ?? identity),
-      imageTransformValid: parent.imageTransformValid && transform !== undefined, style, fontSize, opacity: parent.opacity * opacity,
+      imageTransformValid: parent.imageTransformValid && transform !== undefined, style, fontSize, localOpacity, opacity: parent.opacity * localOpacity,
       overflowVisible, ...(xmlSpace === undefined ? {} : { xmlSpace }) };
     return { context, own: values, declared, groupOpacity };
   }
@@ -601,7 +603,7 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions, ver
   }
   render(root, { matrix: [unit * outer.matrix[0], 0, 0, unit * outer.matrix[3], unit * outer.matrix[4], unit * outer.matrix[5]],
     userWidth: outer.userWidth, userHeight: outer.userHeight, viewportOriginZero: outer.originZero, clipDepth: 0,
-    overflowVisible: true, imageTransformValid: true, style: initial, fontSize: 16, opacity: 1 }, elements, 0);
+    overflowVisible: true, imageTransformValid: true, style: initial, fontSize: 16, opacity: 1, localOpacity: 1 }, elements, 0);
   // Image elements can only be added when rendering version 2.
   return { version, width: drawingWidth, height: drawingHeight, elements, standardFonts: true } as PdfDrawing<1> | PdfDrawing<2>;
 }

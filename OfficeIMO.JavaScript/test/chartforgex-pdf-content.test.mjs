@@ -140,10 +140,13 @@ test("an image whose transform was dropped is omitted from the chart PDF", async
 
 test("strict chart export preserves group opacity for one image and rejects multiple painted children", async () => {
   const image = `<image x="10" y="20" width="40" height="20" href="${pngDataUrl()}"/>`;
-  const grouped = content => chart(["Chart"], `<g opacity=".5"><g>${content}</g></g>`);
-  const pdf = await inspectPdf(await exportChartForgeX(grouped(image), "pdf", { unsupported: "reject" }));
-  assert.match(pdf.pages[0].content, /\/GA1 gs\n30 0 0 -15 7\.5 30 cm \/Image1 Do/);
-  assert.match(bodies(pdf), /\/ExtGState << \/GA1 << \/ca 0\.5 \/CA 0\.5 >> >>/);
+  const inheriting = image.replace("<image", '<image style="opacity: inherit"');
+  const grouped = content => chart(["Chart"], `<g opacity=".5">${content}</g>`);
+  for (const [content, opacity] of [[image, .5], [inheriting, .25], [`<g>${inheriting}</g>`, .5]]) {
+    const pdf = await inspectPdf(await exportChartForgeX(grouped(content), "pdf", { unsupported: "reject" }));
+    assert.match(pdf.pages[0].content, /\/GA1 gs\n30 0 0 -15 7\.5 30 cm \/Image1 Do/);
+    assert.ok(bodies(pdf).includes(`/ExtGState << /GA1 << /ca ${opacity} /CA ${opacity} >> >>`), `Image opacity is ${opacity}`);
+  }
   await assert.rejects(exportChartForgeX(grouped(image + image), "pdf", { unsupported: "reject" }), /OPACITY_FLATTENED/);
 });
 
