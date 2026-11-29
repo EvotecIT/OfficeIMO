@@ -155,7 +155,10 @@ namespace OfficeIMO.Excel {
             headerCellCount = 0;
 
             try {
-                using var rdr = _excelDocument.CreateTabularReader(this, opt);
+                // A loaded root can have edits made through another worksheet wrapper.
+                using var rdr = _excelDocument.IsSdkDeferred
+                    ? _excelDocument.CreateTabularReader(this, opt)
+                    : _excelDocument.CreateReader(opt);
                 var sh = rdr.GetSheet(this.Name);
                 usedRange = sh.GetUsedRangeA1();
                 var (r1, c1, _, c2) = ExcelA1.ParseRange(usedRange);
