@@ -32,7 +32,7 @@ public sealed partial class EmailDocumentReader {
         if (data.LongLength > _options.MaxInputBytes) {
             throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), data.LongLength, _options.MaxInputBytes);
         }
-        return Parse(data, cancellationToken);
+        return Parse(data, cancellationToken, ownsData: false);
     }
 
     /// <summary>
@@ -47,7 +47,7 @@ public sealed partial class EmailDocumentReader {
             throw new EmailLimitExceededException(nameof(EmailReaderOptions.MaxInputBytes), data.LongLength,
                 _options.MaxInputBytes);
         }
-        return Parse(data, cancellationToken, sourceName);
+        return Parse(data, cancellationToken, ownsData: false, sourceName: sourceName);
     }
 
     /// <summary>
@@ -55,7 +55,8 @@ public sealed partial class EmailDocumentReader {
     /// restored to their original position; non-seekable streams are read forward from their current position.
     /// </summary>
     public EmailReadResult ReadDocument(Stream stream, CancellationToken cancellationToken = default) {
-        return Parse(EmailByteReader.ReadAll(stream, _options.MaxInputBytes, cancellationToken), cancellationToken);
+        return Parse(EmailByteReader.ReadAll(stream, _options.MaxInputBytes, cancellationToken), cancellationToken,
+            ownsData: true);
     }
 
     /// <summary>
@@ -65,7 +66,7 @@ public sealed partial class EmailDocumentReader {
     public EmailReadResult ReadDocument(Stream stream, string? sourceName,
         CancellationToken cancellationToken = default) {
         return Parse(EmailByteReader.ReadAll(stream, _options.MaxInputBytes, cancellationToken), cancellationToken,
-            sourceName);
+            ownsData: true, sourceName: sourceName);
     }
 
     /// <summary>
@@ -124,7 +125,7 @@ public sealed partial class EmailDocumentReader {
     /// </summary>
     public async Task<EmailReadResult> ReadDocumentAsync(Stream stream, CancellationToken cancellationToken = default) {
         byte[] data = await EmailByteReader.ReadAllAsync(stream, _options.MaxInputBytes, cancellationToken).ConfigureAwait(false);
-        return Parse(data, cancellationToken);
+        return Parse(data, cancellationToken, ownsData: true);
     }
 
     /// <summary>
@@ -134,7 +135,7 @@ public sealed partial class EmailDocumentReader {
         CancellationToken cancellationToken = default) {
         byte[] data = await EmailByteReader.ReadAllAsync(stream, _options.MaxInputBytes, cancellationToken)
             .ConfigureAwait(false);
-        return Parse(data, cancellationToken, sourceName);
+        return Parse(data, cancellationToken, ownsData: true, sourceName: sourceName);
     }
 
     /// <summary>
@@ -222,8 +223,8 @@ public sealed partial class EmailDocumentReader {
         }
     }
 
-    private EmailReadResult Parse(byte[] data, CancellationToken cancellationToken, string? sourceName = null,
-        EmailProcessingBudget? sharedBudget = null, bool countInput = true) {
+    private EmailReadResult Parse(byte[] data, CancellationToken cancellationToken, bool ownsData,
+        string? sourceName = null, EmailProcessingBudget? sharedBudget = null, bool countInput = true) {
         cancellationToken.ThrowIfCancellationRequested();
         EmailProcessingBudget budget = sharedBudget ?? new EmailProcessingBudget(_options);
         if (countInput) budget.CountInput(data.LongLength);
@@ -236,7 +237,7 @@ public sealed partial class EmailDocumentReader {
             }
             cancellationToken.ThrowIfCancellationRequested();
             ApplySourceFormat(document, sourceName);
-            if (_options.PreserveRawSource || document.Protection.IsProtected) PreserveRawSource(document, data);
+            if (_options.PreserveRawSource || document.Protection.IsProtected) PreserveRawSource(document, data, ownsData);
             return new EmailReadResult(document, diagnostics.AsReadOnly(), data.LongLength,
                 processingBudget: budget.Snapshot());
         }
@@ -268,7 +269,7 @@ public sealed partial class EmailDocumentReader {
                 break;
         }
         cancellationToken.ThrowIfCancellationRequested();
-        if (_options.PreserveRawSource || document.Protection.IsProtected) PreserveRawSource(document, data);
+        if (_options.PreserveRawSource || document.Protection.IsProtected) PreserveRawSource(document, data, ownsData);
         return new EmailReadResult(document, diagnostics.AsReadOnly(), data.LongLength,
             processingBudget: budget.Snapshot());
     }
@@ -362,7 +363,8 @@ public sealed partial class EmailDocumentReader {
 
         // Retain the rich bounded parser for unrecognized and aggregate formats so diagnostics remain compatible.
         byte[] data = EmailByteReader.ReadAll(stream, _options.MaxInputBytes, cancellationToken);
-        EmailReadResult fallback = Parse(data, cancellationToken, sourceName, budget, countInput: false);
+        EmailReadResult fallback = Parse(data, cancellationToken, ownsData: true, sourceName: sourceName,
+            sharedBudget: budget, countInput: false);
         return new EmailReadResult(fallback.Document, fallback.Diagnostics, fallback.BytesRead, workspace,
             fallback.ProcessingBudget);
     }
@@ -434,8 +436,8 @@ public sealed partial class EmailDocumentReader {
         }
     }
 
-    private static void PreserveRawSource(EmailDocument document, byte[] data) {
-        document.RawSource = (byte[])data.Clone();
+    private static void PreserveRawSource(EmailDocument document, byte[] data, bool ownsData) {
+        document.RawSource = ownsData ? data : (byte[])data.Clone();
         document.RawSourceModelFingerprint = EmailDocumentStateFingerprint.TryCompute(document);
     }
 
