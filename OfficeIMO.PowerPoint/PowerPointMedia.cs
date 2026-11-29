@@ -14,8 +14,7 @@ namespace OfficeIMO.PowerPoint {
         private const string PlaybackMediaNamespace = "http://schemas.microsoft.com/office/powerpoint/2010/main";
         internal const string PlaybackMediaRelationshipType = "http://schemas.microsoft.com/office/2007/relationships/media";
         internal const string MediaExtensionUri = "{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}";
-        // Match the decoded ZIP member limit of the owned package reader.
-        internal const long MaximumOwnedPayloadBytes = 1L << 30;
+        internal const long MaximumBufferedPayloadBytes = 8L * 1024 * 1024;
 
         internal PowerPointMedia(PowerPointSlide slide, OfficeXmlTree tree, int node, PowerPointMediaKind kind) : base(slide, tree, node) {
             Kind = kind;
@@ -107,13 +106,15 @@ namespace OfficeIMO.PowerPoint {
             if (TryGetPackageElement(out _, out _)) {
                 PowerPointPartRef part = GetPackageMediaPart();
                 if (part.IsNone) throw new InvalidOperationException("The media shape has no embedded data relationship.");
-                if (part.Document?.ReadablePackage is not { } package || !package.TryGetBinaryLength(part.Name, out long length)) return part.ReadBytes();
-                if (length <= MaximumOwnedPayloadBytes) {
+                if (part.Document?.ReadablePackage is { } package && package.TryGetBinaryLength(part.Name, out long length) &&
+                    length <= MaximumBufferedPayloadBytes) {
                     using OfficePooledBytes content = package.ReadPart(part.Name);
                     byte[] payload = new byte[content.Length];
                     Buffer.BlockCopy(content.Array, 0, payload, 0, payload.Length);
                     return payload;
                 }
+                using Stream contentStream = part.OpenContentStream(CancellationToken.None);
+                return OfficeStreamReader.ReadAllBytes(contentStream);
             }
             MediaDataPart mediaPart = GetMediaDataPart()
                 ?? throw new InvalidOperationException(

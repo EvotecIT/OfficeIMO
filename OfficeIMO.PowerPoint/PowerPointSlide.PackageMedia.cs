@@ -7,12 +7,9 @@ namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         private PowerPointMedia? TryAddPackageMedia(Stream? media, string? contentType, string? extension, Uri? source,
             PowerPointMediaKind kind, long left, long top, long width, long height, Stream? poster, OfficeImageFormat posterFormat) {
-            // Keep the SDK's in-memory URI for absolute file paths without an explicit scheme.
-            if (source is { IsFile: true } && !source.OriginalString.StartsWith("file:", StringComparison.OrdinalIgnoreCase)) return null;
             string? suffix = extension?.Trim().TrimStart('.');
             if (source == null && (suffix is not { Length: > 0 } || suffix.Any(character => !IsMediaSuffixCharacter(character))
-                || !HasSimpleMediaContentType(contentType)
-                || media is not { CanSeek: true } || media.Length > PowerPointMedia.MaximumOwnedPayloadBytes)) return null;
+                || !HasSimpleMediaContentType(contentType))) return null;
             if (OwnerDocument is not { } document || !TryGetEditablePackageShapeTree(out _, out _) || !TryGetPackageMaxShapeId(out _)) return null;
             string baseName = kind == PowerPointMediaKind.Audio ? "Audio" : "Video";
             string name = GenerateUniqueName(source == null ? baseName : "Linked " + baseName);
@@ -20,11 +17,8 @@ namespace OfficeIMO.PowerPoint {
             if (part.IsSdk) return null;
             uint timingId = GetNewMediaTimingId(part.Root);
 
-            byte[]? mediaBytes = null;
-            if (media != null) {
-                if (media.CanSeek) media.Position = 0;
-                mediaBytes = OfficeStreamReader.ReadRemainingBytes(media);
-            }
+            bool rootedPoster = source != null && PowerPointDocument.IsImplicitMediaFileUri(source)
+                || media != null && (!media.CanSeek || media.Length > (1L << 30));
             byte[] posterBytes;
             if (poster == null) {
                 posterFormat = OfficeImageFormat.Png;
@@ -37,8 +31,8 @@ namespace OfficeIMO.PowerPoint {
             string posterExtension = PowerPointPartFactory.GetImageExtension(posterFormat);
             uint shapeId = AllocateShapeId();
             string referenceType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + (kind == PowerPointMediaKind.Audio ? "audio" : "video");
-            var (fileId, playbackId, posterId) = document.AddPackageMediaParts(part, referenceType, source, mediaBytes, contentType,
-                suffix, posterBytes, posterContentType, posterExtension);
+            var (fileId, playbackId, posterId) = document.AddPackageMediaParts(part, referenceType, source, media, contentType,
+                suffix, posterBytes, posterContentType, posterExtension, rootedPoster);
             return AppendMediaFrame(part, kind, shapeId, name, fileId, playbackId, posterId, source != null, left, top, width, height, timingId);
         }
 

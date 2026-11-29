@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
+using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
 using Xunit;
@@ -123,6 +124,32 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(source, video.LinkUri);
             Assert.Equal(PowerPointMediaSourceKind.Linked, video.SourceKind);
+            Assert.False(presentation.IsSdkLoaded);
+        }
+
+        [Fact]
+        public void EmbeddedMediaCanBeSavedAfterTheNonSeekableSourceIsDisposed() {
+            byte[] expected = Enumerable.Range(0, 25_000).Select(index => (byte)(index % 127)).ToArray();
+            using var compressed = new MemoryStream();
+            using (var encoder = new GZipStream(compressed, CompressionMode.Compress, leaveOpen: true)) encoder.Write(expected);
+            compressed.Position = 0;
+            using var document = PowerPointDocument.Create();
+            PowerPointSlide slide = document.AddSlide();
+            PowerPointMedia recorded;
+            using (var input = new GZipStream(compressed, CompressionMode.Decompress))
+                recorded = slide.AddAudio(input, "audio/mpeg", ".mp3");
+
+            Assert.Equal(expected, recorded.GetData());
+            byte[] saved = document.ToBytes();
+            Assert.False(document.IsSdkLoaded);
+            using var package = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+            var part = package.PresentationPart!.SlideParts.Single();
+            Assert.Equal(2, part.DataPartReferenceRelationships.Count());
+            using var stream = part.DataPartReferenceRelationships.OfType<AudioReferenceRelationship>().Single()
+                .DataPart.GetStream(FileMode.Open, FileAccess.Read);
+            using var output = new MemoryStream();
+            stream.CopyTo(output);
+            Assert.Equal(expected, output.ToArray());
         }
 
         [Fact]
@@ -259,6 +286,7 @@ namespace OfficeIMO.Tests {
 
             video.UpdateLink(fileUri);
             Assert.Equal(fileUri, video.LinkUri);
+            Assert.False(presentation.IsSdkLoaded);
             using var stream = new MemoryStream(presentation.ToBytes());
             using var reloaded = PowerPointDocument.Load(stream);
             PowerPointMedia restored = Assert.Single(reloaded.Slides.Single().Media);

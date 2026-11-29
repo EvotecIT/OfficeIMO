@@ -120,10 +120,12 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             part.Tree = Parse(part.Content, part.ContentLength);
             return part.Tree;
         }
-        if (part.Writer != null) {
+        if (part.Writer != null || part.StagedContent != null) {
             byte[] bytes = ReadPartBytes(partName);
             part.Tree = Parse(bytes, bytes.Length);
             part.Writer = null;
+            part.StagedContent?.Dispose();
+            part.StagedContent = null;
             return part.Tree;
         }
         if (!_zip!.TryRead(part.Member, out OfficePooledBytes content)) throw new InvalidDataException("The package has no part '" + partName + "'.");
@@ -157,6 +159,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
         if (part.Tree is { IsChanged: true }) return new MemoryStream(ReadPartBytes(partName), writable: false);
         if (part.Content != null) return new MemoryStream(part.Content, 0, part.ContentLength, writable: false);
+        if (part.StagedContent is { } staged) return new SeekableReadWindowStream(staged, 0, staged.Length, preserveSourcePosition: true, cancellationToken);
         if (part.FromSource) return _zip!.OpenMemberStream(part.Member, cancellationToken);
         return new MemoryStream(ReadPartBytes(partName), writable: false);
     }
@@ -169,6 +172,29 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         Part part = AddPart(partName, contentType);
         part.Content = content;
         part.ContentLength = content.Length;
+    }
+
+    /// <summary>Copies a binary part to package-owned temporary storage without retaining the caller's stream.</summary>
+    internal void CreateStagedBinaryPart(string partName, string? contentType, Stream source) {
+        FileStream staged = CaptureBinary(source);
+        try {
+            AddPart(partName, contentType).StagedContent = staged;
+        } catch {
+            staged.Dispose();
+            throw;
+        }
+    }
+
+    private static FileStream CaptureBinary(Stream source) {
+        FileStream staged = OfficeTemporaryFile.Create("officeimo-package-", ".part", FileOptions.SequentialScan, out _);
+        try {
+            source.CopyTo(staged);
+            staged.Position = 0;
+            return staged;
+        } catch {
+            staged.Dispose();
+            throw;
+        }
     }
 
     /// <summary>Adds a part whose content is written directly into the package on save.</summary>
@@ -192,6 +218,22 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             return serialized;
         }
         if (part.Writer != null) throw new InvalidOperationException("The part '" + partName + "' is streamed. Use ReadPartBytes to materialize it.");
+        if (part.StagedContent is { } staged) {
+            OfficePooledBytes copy = OfficePooledBytes.Rent(checked((int)staged.Length));
+            try {
+                using var reader = new SeekableReadWindowStream(staged, 0, staged.Length, preserveSourcePosition: true);
+                int read = 0;
+                while (read < copy.Length) {
+                    int count = reader.Read(copy.Array, read, copy.Length - read);
+                    if (count == 0) throw new EndOfStreamException();
+                    read += count;
+                }
+                return copy;
+            } catch {
+                copy.Dispose();
+                throw;
+            }
+        }
         if (part.Content != null) {
             OfficePooledBytes copy = OfficePooledBytes.Rent(part.ContentLength);
             Buffer.BlockCopy(part.Content, 0, copy.Array, 0, part.ContentLength);
@@ -231,6 +273,8 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         part.Writer = null;
         part.Source?.Dispose();
         part.Source = null;
+        part.StagedContent?.Dispose();
+        part.StagedContent = null;
         ReturnContent(part);
     }
 
@@ -249,8 +293,12 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         CaptureForEdit(part, partName);
         part.DeletedContentType = GetContentType(part.Name);
         part.Deleted = true;
-        // Parsed XML may still have handles. Binary callers receive copies, so release the deleted payload immediately.
-        if (part.Tree == null) ReturnContent(part);
+        // Parsed XML may still have handles. A deleted binary part no longer needs its stored content.
+        if (part.Tree == null) {
+            ReturnContent(part);
+            part.StagedContent?.Dispose();
+            part.StagedContent = null;
+        }
         RemoveOverride(part.Name);
     }
 
@@ -268,6 +316,10 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         if (part == null || part.Tree != null) return false;
         if (part.Content != null) {
             length = part.ContentLength;
+            return true;
+        }
+        if (part.StagedContent is { } staged) {
+            length = staged.Length;
             return true;
         }
         return part.FromSource && _zip!.TryGetLength(part.Member, out length);
@@ -558,6 +610,9 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             xml.Target = null;
         } else if (part.Content != null) {
             output.Write(part.Content, 0, part.ContentLength);
+        } else if (part.StagedContent is { } staged) {
+            using var reader = new SeekableReadWindowStream(staged, 0, staged.Length, preserveSourcePosition: true);
+            reader.CopyTo(output);
         } else if (part.Writer != null) {
             part.Writer(output);
         } else {
@@ -610,6 +665,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         internal OfficePooledBytes? Source { get; set; }
         internal byte[]? Content { get; set; }
         internal Action<Stream>? Writer { get; set; }
+        internal FileStream? StagedContent { get; set; }
         internal int ContentLength { get; set; }
         internal bool Deleted { get; set; }
         internal string? DeletedContentType { get; set; }

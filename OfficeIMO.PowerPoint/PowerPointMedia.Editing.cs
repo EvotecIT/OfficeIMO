@@ -55,10 +55,11 @@ namespace OfficeIMO.PowerPoint {
         public Uri? LinkUri {
             get {
                 string? id = MediaReferenceId;
-                if (TryGetPackageElement(out _, out _))
-                    return id != null && TryGetPackageMediaLink(id, out PowerPointRelationship link)
-                        && Uri.TryCreate(link.Target, UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : null;
-                return GetSdkLinkedMediaUri(id);
+                if (id == null || !TryGetPackageMediaLink(id, out PowerPointRelationship link)) return null;
+                PowerPointPartRef part = SlidePartRef;
+                return part.Document?.GetAuthoredMediaFileUri(part.Name, id, link.Target)
+                    ?? link.Uri
+                    ?? (Uri.TryCreate(link.Target, UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : null);
             }
         }
 
@@ -73,15 +74,14 @@ namespace OfficeIMO.PowerPoint {
                 "A linked media URI must be absolute.", nameof(uri));
             string id = MediaReferenceId ?? throw new InvalidOperationException("The media frame has no file relationship.");
             PowerPointPartRef part = SlidePartRef;
-            // The SDK retains the supplied absolute Uri in memory when a file path omits the file: scheme.
-            bool implicitFileUri = uri.IsFile && !uri.OriginalString.StartsWith("file:", StringComparison.OrdinalIgnoreCase);
-            if (!implicitFileUri && !part.IsSdk && part.Document is { EditablePackage: { } package } document) {
+            if (!part.IsSdk && part.Document is { EditablePackage: { } package } document) {
                 if (!TryGetPackageMediaLink(id, out _)) throw new InvalidOperationException("The media frame is embedded rather than linked.");
                 OfficeXmlTree relationships = package.GetRelationships(part.Name);
                 OfficeXmlNode root = new(relationships, relationships.Root);
                 foreach (OfficeXmlNode relationshipNode in root.Children(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
                     if (relationshipNode.Attribute("Id") != id) continue;
                     relationshipNode.SetAttribute("Target", PowerPointHyperlinkResolver.TargetText(uri));
+                    document.RecordAuthoredMediaUri(part.Name, id, uri);
                     part.MarkEdited();
                     document.InvalidatePackageRelationships();
                     return this;
