@@ -1,6 +1,9 @@
 using System.Data;
 using System.IO.Compression;
 using System.Xml.Linq;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Tests.TestStreams;
@@ -8,6 +11,53 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
+        [Theory]
+        [InlineData("freeze")]
+        [InlineData("gridlines")]
+        [InlineData("headings")]
+        [InlineData("zeros")]
+        [InlineData("rightToLeft")]
+        [InlineData("zoom")]
+        [InlineData("options")]
+        [InlineData("selection")]
+        public void DeferredWorksheetViewEditsSaveAValidWorkbookViewReference(string edit) {
+            using var source = new MemoryStream();
+            using (var package = SpreadsheetDocument.Create(source, DocumentFormat.OpenXml.SpreadsheetDocumentType.Workbook)) {
+                WorkbookPart workbook = package.AddWorkbookPart();
+                WorksheetPart worksheet = workbook.AddNewPart<WorksheetPart>();
+                worksheet.Worksheet = new Worksheet(new SheetData());
+                workbook.Workbook = new Workbook(new Sheets(new Sheet { Name = "Data", SheetId = 1U, Id = workbook.GetIdOfPart(worksheet) }));
+            }
+
+            source.Position = 0;
+            using var document = ExcelDocument.Load(source);
+            Assert.True(document.IsSdkDeferred);
+            ExcelSheet sheet = document["Data"];
+            switch (edit) {
+                case "freeze": sheet.View.Freeze(1, 1); break;
+                case "gridlines": sheet.View.ShowGridlines = false; break;
+                case "headings": sheet.View.ShowRowColumnHeadings = false; break;
+                case "zeros": sheet.View.ShowZeros = false; break;
+                case "rightToLeft": sheet.View.RightToLeft = true; break;
+                case "zoom": sheet.View.ZoomScale = 120; break;
+                case "options": sheet.ApplyViewOptions(new ExcelWorksheetViewOptions { ZoomScaleNormal = 90 }); break;
+                case "selection": sheet.SetWorksheetSelection("B2", new[] { "B2:C3" }); break;
+                default: throw new ArgumentOutOfRangeException(nameof(edit));
+            }
+
+            using var saved = new MemoryStream();
+            document.Save(saved);
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+            saved.Position = 0;
+            using var reopened = SpreadsheetDocument.Open(saved, false);
+            Assert.Empty(new OpenXmlValidator().Validate(reopened));
+            WorkbookPart reopenedWorkbook = reopened.WorkbookPart!;
+            BookViews workbookViews = Assert.IsType<BookViews>(reopenedWorkbook.Workbook.GetFirstChild<BookViews>());
+            Assert.Single(workbookViews.Elements<WorkbookView>());
+            SheetView savedView = Assert.Single(reopenedWorkbook.WorksheetParts.Single().Worksheet.GetFirstChild<SheetViews>()!.Elements<SheetView>());
+            Assert.Equal(0U, savedView.WorkbookViewId!.Value);
+        }
+
         [Fact]
         public void WorksheetViewIgnoresShadowViewsInExtensionsAndUnsupportedAlternatives() {
             string path = Path.Combine(_directoryWithFiles, "WorksheetViewExtensions.xlsx");

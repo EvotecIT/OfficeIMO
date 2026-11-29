@@ -173,7 +173,7 @@ namespace OfficeIMO.Excel {
                     if (matches.Length == all.Length) {
                         group.SetAttribute("type", typeName);
                     } else {
-                        OfficeXmlNode changedGroup = group.Clone();
+                        OfficeXmlNode changedGroup = group.Clone(preserveMarkup: true);
                         foreach (OfficeXmlNode sparkline in FindSparklines(changedGroup).ToList()) {
                             if (!SparklineLocationIntersects(sparkline, target)) sparkline.Remove();
                         }

@@ -1,9 +1,50 @@
+using System.IO.Compression;
+using System.Xml.Linq;
 using DocumentFormat.OpenXml.Office2010.Excel;
 using OfficeIMO.Excel;
 using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
+        [Fact]
+        public void Sparklines_SplittingGroupPreservesMarkupInsideMovedSparkline() {
+            const string worksheetPart = "xl/worksheets/sheet1.xml";
+            XNamespace x14 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
+            XNamespace xm = "http://schemas.microsoft.com/office/excel/2006/main";
+            using var source = new MemoryStream();
+            using (var document = ExcelDocument.Create()) {
+                document.AddSheet("Data").AddSparklines("A1:C2", "D1:D2");
+                document.Save(source);
+            }
+            using (var zip = new ZipArchive(source, ZipArchiveMode.Update, leaveOpen: true)) {
+                using Stream entry = zip.GetEntry(worksheetPart)!.Open();
+                XDocument xml = XDocument.Load(entry);
+                XElement moved = Assert.Single(xml.Descendants(x14 + "sparkline"), element => (string?)element.Element(xm + "sqref") == "D1");
+                moved.Element(xm + "f")!.AddAfterSelf(new XComment("keep data-range annotation"));
+                moved.Add(new XProcessingInstruction("sparkline", "keep-after-location"));
+                entry.Position = 0;
+                entry.SetLength(0);
+                xml.Save(entry);
+            }
+
+            source.Position = 0;
+            using var edited = ExcelDocument.Load(source);
+            Assert.Equal(1, edited["Data"].SetSparklineType("D1", ExcelSparklineType.Column));
+            using var saved = new MemoryStream();
+            edited.Save(saved);
+            Assert.Empty(edited.OpenXmlSdkFallbacks);
+            saved.Position = 0;
+            using var output = new ZipArchive(saved, ZipArchiveMode.Read, leaveOpen: true);
+            using Stream worksheet = output.GetEntry(worksheetPart)!.Open();
+            XDocument reopened = XDocument.Load(worksheet);
+            XElement changed = Assert.Single(reopened.Descendants(x14 + "sparklineGroup"), element => (string?)element.Attribute("type") == "column");
+            XElement sparkline = Assert.Single(changed.Descendants(x14 + "sparkline"));
+            Assert.Equal("D1", (string?)sparkline.Element(xm + "sqref"));
+            Assert.Equal("keep data-range annotation", Assert.Single(sparkline.Nodes().OfType<XComment>()).Value);
+            Assert.Equal("keep-after-location", Assert.Single(sparkline.Nodes().OfType<XProcessingInstruction>(), item => item.Target == "sparkline").Data);
+            Assert.Equal(2, reopened.Descendants(x14 + "sparklineGroup").Count());
+        }
+
         [Fact]
         public void Test_Sparklines_SupportReadUpdateDeleteLifecycle() {
             using var document = ExcelDocument.Create();

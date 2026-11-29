@@ -47,38 +47,27 @@ namespace OfficeIMO.Excel {
                 return info;
             });
 
-        internal bool TryEditDeferredWorksheetView(ExcelDeferredSheet sheet, Func<OfficeXmlNode, bool> edit) {
-            return WithDeferredOpenGate(() => {
-                ThrowIfDisposed();
-                if (_deferredPackageBytes is not { } bytes || _deferredWorkbook == null
-                    || _directDataSetSaveCandidate != null || HasPendingDirectCellValues) return false;
-
-                using var source = new MemoryStream(bytes, writable: false);
-                using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: true);
-                bool editedMarkup;
+        internal bool TryEditDeferredWorksheetView(ExcelDeferredSheet sheet, Func<OfficeXmlNode, bool> edit) =>
+            TryEditWorksheetPackage(sheet, (package, entry) => {
+                bool editedFragment;
                 byte[]? replacement;
-                using (OfficePooledBytes part = package.ReadPart(sheet.PartName)) {
-                    editedMarkup = ExcelSheet.TryEditWorksheetViewMarkup(part, edit, out replacement);
+                using (OfficePooledBytes part = package.ReadPart(entry.PartName)) {
+                    editedFragment = ExcelSheet.TryEditWorksheetViewMarkup(part, EditAndBindWorkbookView, out replacement);
                 }
-                if (editedMarkup) {
-                    if (replacement == null) return true;
-                    package.ReplacePart(sheet.PartName, replacement, replacement.Length);
-                } else {
-                    OfficeXmlTree tree = package.GetXml(sheet.PartName);
-                    var worksheet = new OfficeXmlNode(tree, tree.Root);
-                    if (!edit(worksheet)) return true;
-                }
-
-                using var output = new MemoryStream(bytes.Length + 512);
-                package.Save(output);
-                _deferredPackageBytes = output.ToArray();
-                _deferredPackageWrittenHere = true;
-                // A new sheet with view metadata needs the worksheet writer that keeps its existing XML.
-                sheet.IsNewSheet = false;
-                ForgetDeferredTables();
-                MarkPackageDirty();
+                if (!editedFragment) return EditAndBindWorkbookView(ReadPartRoot(package, entry.PartName));
+                if (replacement == null) return false;
+                package.ReplacePart(entry.PartName, replacement, replacement.Length);
                 return true;
+
+                bool EditAndBindWorkbookView(OfficeXmlNode worksheet) {
+                    if (!edit(worksheet)) return false;
+                    const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                    if (worksheet.Child(spreadsheet, "sheetViews").Child(spreadsheet, "sheetView").Exists) {
+                        OfficeXmlNode workbook = ReadPartRoot(package, _deferredWorkbook!.WorkbookPartName);
+                        CleanupWorkbookViews(workbook, new[] { worksheet }, saveWorksheet: null);
+                    }
+                    return true;
+                }
             });
-        }
     }
 }

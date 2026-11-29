@@ -525,9 +525,9 @@ namespace OfficeIMO.OpenXml.Internal {
             }
         }
 
-        /// <summary>A detached deep copy of the element in the same part.</summary>
-        internal OfficeXmlNode Clone() {
-            if (_tree != null) return new OfficeXmlNode(_tree, _tree.CloneElementKeepingPrefixes(_node));
+        /// <summary>A detached deep copy of the element in the same part, optionally keeping comments and processing instructions.</summary>
+        internal OfficeXmlNode Clone(bool preserveMarkup = false) {
+            if (_tree != null) return new OfficeXmlNode(_tree, _tree.CloneElementKeepingPrefixes(_node, preserveMarkup));
             return _sdk != null ? FromSdk(OfficeSdkXml.Clone(_sdk)) : default;
         }
 
