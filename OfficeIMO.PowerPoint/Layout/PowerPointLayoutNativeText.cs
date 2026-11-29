@@ -99,7 +99,7 @@ namespace OfficeIMO.PowerPoint {
             }
             OfficeXmlNode textBody = result.XmlElement.Child(P, "txBody");
             textBody.RemoveChildren(D, "p");
-            foreach (var node in nodes) textBody.Append(node);
+            foreach (var node in nodes) slide.MoveLayoutNode(node, textBody);
             root._used = true;
             return result;
         }

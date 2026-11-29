@@ -9,8 +9,37 @@ namespace OfficeIMO.PowerPoint {
     /// can't answer exactly as the SDK element would, and the member then binds the shape and reads it through the SDK.
     /// </summary>
     public abstract partial class PowerPointShape : IPackageSdkBinding {
+        internal PowerPointSlide? OwnerSlide { get; private set; }
+
+        /// <summary>The slide tree that holds the shape and its address in that tree.</summary>
+        internal OfficeXmlTree? PackageTree { get; private set; }
+        internal int PackageNode { get; private set; }
+
+        // A shape of a slide whose SDK part is not open: it reads and edits its element in the slide's package tree, and
+        // anything it does not do there opens the SDK and binds the shape to the same element there.
+        internal PowerPointShape(PowerPointSlide slide, OfficeXmlTree tree, int node) {
+            OwnerSlide = slide;
+            PackageTree = tree;
+            PackageNode = node;
+        }
+
+        // A shape of a layout's or master's package tree; it binds to the same element when the SDK opens.
+        internal PowerPointShape(OpenXml.PowerPointPartRef part, OfficeXmlTree tree, int node) {
+            PackagePart = part;
+            PackageTree = tree;
+            PackageNode = node;
+            part.Document?.RegisterPackageBinding(this);
+        }
+
+        internal void MovePackageShape(PowerPointSlide slide, OfficeXmlNode element) {
+            OwnerSlide = slide;
+            PackageTree = element.Tree;
+            PackageNode = element.Node;
+            PackagePart = default;
+        }
+
         /// <summary>The layout or master part whose package tree holds the shape, or none for a slide's shape.</summary>
-        internal PowerPointPartRef PackagePart { get; }
+        internal PowerPointPartRef PackagePart { get; private set; }
 
         void IPackageSdkBinding.BindSdk() => BindSdk();
 

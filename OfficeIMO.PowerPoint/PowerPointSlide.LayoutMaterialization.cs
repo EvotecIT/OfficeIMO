@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -18,7 +19,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Moves a materialized shape together with its interaction relationships.</summary>
         internal void AdoptLayoutShape(PowerPointShape box) {
-            if (ReferenceEquals(box.OwnerSlide, this)) return;
+            if (ReferenceEquals(box.OwnerSlide, this) || TryAdoptPackageLayoutShape(box)) return;
             var drawing = box.Element.Descendants<NonVisualDrawingProperties>().First();
             foreach (var child in box.Element.ChildElements) {
                 // Paragraphs and table rows bind individually: detached later slices still own source IDs.
@@ -41,6 +42,12 @@ namespace OfficeIMO.PowerPoint {
         internal void RehomeLayoutRelationships(OfficeXmlNode element, PowerPointPartRef source) {
             if (source.IsNone || source.Equals(PartRef)) return;
             PowerPointPartRef current = source.Current;
+            PowerPointPartRef targetPart = PartRef;
+            if (element.Tree != null && !current.IsSdk && !targetPart.IsSdk && OwnerDocument is { } owner &&
+                ReferenceEquals(current.Document, owner)) {
+                RehomePackageLayoutRelationships(owner, element, current, targetPart);
+                return;
+            }
             if (current.SdkPart == null && current.Document is { } document) {
                 _ = document.OpenXmlDocument;
                 current = source.Current;

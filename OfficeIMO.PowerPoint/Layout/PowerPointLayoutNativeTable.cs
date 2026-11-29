@@ -46,8 +46,15 @@ namespace OfficeIMO.PowerPoint {
             var rows = new List<OfficeXmlNode>();
             var sources = new List<PowerPointPartRef>();
             if (_header.Exists) {
-                sources.Add(SourceOf(_header));
-                rows.Add(root._used ? _header.Clone() : _header);
+                OfficeXmlNode header = _header;
+                if (_sourcePart.Document is { } document &&
+                    document.TryResolveLayoutNodeMove(header, out OfficeXmlNode current, out PowerPointSlide? owner)) {
+                    sources.Add(owner!.PartRef);
+                    header = current;
+                } else {
+                    sources.Add(SourceOf(header));
+                }
+                rows.Add(root._used ? header.Clone() : header);
             }
             rows.AddRange(_rows);
             sources.AddRange(_rows.Select(SourceOf));
@@ -78,7 +85,7 @@ namespace OfficeIMO.PowerPoint {
             target.RemoveChildren(D, "tr");
             PowerPointLayoutNativeText.Replace(target, D, "tblPr", properties, ATableView.Order);
             PowerPointLayoutNativeText.Replace(target, D, "tblGrid", grid, ATableView.Order);
-            foreach (var row in rows) target.Append(row);
+            foreach (var row in rows) slide.MoveLayoutNode(row, target);
             PowerPointLayoutNativeText.Replace(result.XmlElement, P, "xfrm", transform, PGraphicalObjectFrameView.Order);
             if (!ReferenceEquals(result, generated)) {
                 slide.RemoveShape(generated);

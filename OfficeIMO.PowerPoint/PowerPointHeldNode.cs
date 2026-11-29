@@ -9,8 +9,8 @@ namespace OfficeIMO.PowerPoint {
     /// </summary>
     internal sealed class PowerPointHeldNode : IPackageSdkBinding {
         private OfficeXmlNode _element;
-        private readonly PowerPointPartRef _packagePart;
-        private readonly PowerPointSlide? _packageSlide;
+        private PowerPointPartRef _packagePart;
+        private PowerPointSlide? _packageSlide;
         private readonly bool _preserveDetached;
         // Whether the element was removed before the package that held it went.
         private bool _removed;
@@ -31,6 +31,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>The element as it is held now: once the SDK opened, a package node is its SDK element.</summary>
         internal OfficeXmlNode Element {
             get {
+                ResolveLayoutMove();
                 ThrowIfRemoved();
                 // A removed slide's part name can be reused by a new slide, so its content never binds; an element removed
                 // from its table has no place in the SDK and stays as it is.
@@ -38,6 +39,13 @@ namespace OfficeIMO.PowerPoint {
                     _element = OfficeXmlNode.FromSdk(PowerPointSlide.BindPackageNode(_packagePart, _element.Tree, _element.Node));
                 }
                 return _element;
+            }
+        }
+
+        internal PowerPointPartRef OwnerPart {
+            get {
+                ResolveLayoutMove();
+                return _packagePart.Current;
             }
         }
 
@@ -53,7 +61,16 @@ namespace OfficeIMO.PowerPoint {
             throw new InvalidOperationException("The element is not held in an SDK part.");
         }
 
+        private void ResolveLayoutMove() {
+            if (_element.Tree == null || _packagePart.Document is not { } document ||
+                !document.TryResolveLayoutNodeMove(_element, out OfficeXmlNode element, out PowerPointSlide? slide) || slide == null) return;
+            _element = element;
+            _packageSlide = slide;
+            _packagePart = slide.PartRef;
+        }
+
         void IPackageSdkBinding.InvalidateRemoved(bool sdkOpening) {
+            ResolveLayoutMove();
             if (!_removed && _element.Tree != null && (OwnerSlideRemoved || sdkOpening && !_preserveDetached && !_element.IsAttached
                 && _packageSlide?.IsInDetachedPackageShape(_element) != true)) _removed = true;
         }

@@ -26,10 +26,10 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointTable Table => _table;
 
         /// <summary>The part that holds the cell.</summary>
-        internal PowerPointPartRef OwnerPartRef => _table.OwnerPartRef;
+        internal PowerPointPartRef OwnerPartRef => _cell.OwnerPart is { IsNone: false } owner ? owner : _table.OwnerPartRef;
 
         /// <summary>The slide the cell is on, or none for a table of a layout or master.</summary>
-        internal PowerPointPartRef SlidePartRef => _table.SlidePartRef;
+        internal PowerPointPartRef SlidePartRef => OwnerPartRef.Kind == PowerPointPartKind.Slide ? OwnerPartRef : _table.SlidePartRef;
 
         private void MarkEdited() => OwnerPartRef.MarkEdited();
 

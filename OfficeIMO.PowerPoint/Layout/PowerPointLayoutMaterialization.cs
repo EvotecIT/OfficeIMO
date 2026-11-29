@@ -20,7 +20,8 @@ namespace OfficeIMO.PowerPoint {
             _start = document.Slides.Count;
             _rollback = document.LayoutDeck.CaptureRollback();
             Slide = document.AddSlide();
-            _rollbackNotes = CaptureNotesRollback(Slide);
+            document.KeepRootedLayoutTargets();
+            _rollbackNotes = document.NewLayoutSlideCanDiscardNotes(Slide) ? static () => { } : CaptureNotesRollback(Slide);
         }
 
         internal PowerPointSlide Slide { get; }

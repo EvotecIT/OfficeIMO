@@ -10,12 +10,12 @@ namespace OfficeIMO.PowerPoint {
         private OfficeXmlNode _element;
         private readonly PowerPointPartRef _initialSlidePart;
         private readonly PowerPointPartRef _initialOwnerPart;
-        private readonly PowerPointSlide? _packageSlide;
+        private PowerPointSlide? _packageSlide;
         // The slide whose part (its own or its notes) holds the paragraph, when known: once removed, nothing binds.
         private readonly PowerPointSlide? _owningSlide;
         // Whether the element was removed before the package that held it went.
         private bool _removed;
-        private readonly PowerPointPartRef _packagePart;
+        private PowerPointPartRef _packagePart;
 
         /// <summary>
         /// A paragraph (<c>a:p</c>) of a part, wherever the part is held. <paramref name="slidePart"/> is the slide the
@@ -43,10 +43,10 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>The paragraph's element as it is held now: once the SDK opened, a package paragraph is its SDK element.</summary>
         internal OfficeXmlNode Element {
             get {
+                ResolveLayoutMove();
                 ThrowIfRemoved();
                 // A removed slide's part name can be reused by a new slide, so its content never binds.
-                if (_element.Tree != null && _element.IsAttached && !_packagePart.IsNone && _packagePart.Document is { IsSdkLoaded: true } && _packageSlide is not { RemovedFromPackage: true }
-                    && _owningSlide is not { RemovedFromPackage: true }) {
+                if (_element.Tree != null && _element.IsAttached && !_packagePart.IsNone && _packagePart.Document is { IsSdkLoaded: true } && !OwnerSlideRemoved) {
                     _element = OfficeXmlNode.FromSdk(PowerPointSlide.BindPackageNode(_packagePart, _element.Tree, _element.Node));
                 }
                 return _element;
@@ -59,7 +59,16 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>The paragraph's node in <see cref="PackageTree"/>.</summary>
         internal int PackageNode => Element.Node;
 
+        private void ResolveLayoutMove() {
+            if (_element.Tree == null || _packagePart.Document is not { } document ||
+                !document.TryResolveLayoutNodeMove(_element, out OfficeXmlNode element, out PowerPointSlide? slide) || slide == null) return;
+            _element = element;
+            _packageSlide = slide;
+            _packagePart = slide.PartRef;
+        }
+
         void IPackageSdkBinding.InvalidateRemoved(bool sdkOpening) {
+            ResolveLayoutMove();
             if (!_removed && _element.Tree != null && (OwnerSlideRemoved || sdkOpening && !_element.IsAttached
                 && (_packageSlide ?? _owningSlide)?.IsInDetachedPackageShape(_element) != true)) _removed = true;
         }
@@ -69,7 +78,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // Whether the slide whose part holds the paragraph was removed; its part name can be reused by another slide.
-        private bool OwnerSlideRemoved => _packageSlide is { RemovedFromPackage: true } || _owningSlide is { RemovedFromPackage: true };
+        private bool OwnerSlideRemoved => (_packageSlide ?? _owningSlide) is { RemovedFromPackage: true };
 
         void IPackageSdkBinding.BindSdk() {
             try {
@@ -84,7 +93,7 @@ namespace OfficeIMO.PowerPoint {
             get {
                 ThrowIfRemoved();
                 PowerPointPartRef current = ContainingPart(Element);
-                return current.Kind == PowerPointPartKind.Slide ? current : _initialSlidePart;
+                return current.Kind == PowerPointPartKind.Slide ? current : _packageSlide?.PartRef ?? _initialSlidePart;
             }
         }
 
@@ -93,7 +102,8 @@ namespace OfficeIMO.PowerPoint {
             get {
                 ThrowIfRemoved();
                 PowerPointPartRef current = ContainingPart(Element);
-                return current.Kind == PowerPointPartKind.Slide ? current : !_initialOwnerPart.IsNone ? _initialOwnerPart : _initialSlidePart;
+                return current.Kind == PowerPointPartKind.Slide ? current : !_packagePart.IsNone ? _packagePart.Current :
+                    !_initialOwnerPart.IsNone ? _initialOwnerPart : _initialSlidePart;
             }
         }
 

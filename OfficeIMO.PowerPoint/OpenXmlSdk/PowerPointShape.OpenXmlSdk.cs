@@ -1,6 +1,5 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
-using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml.Presentation;
 using A = DocumentFormat.OpenXml.Drawing;
 
@@ -18,22 +17,6 @@ namespace OfficeIMO.PowerPoint {
             RelationshipOwnerPart = ownerPart as OpenXmlPart;
         }
 
-        // A shape of a slide whose SDK part is not open: it reads and edits its element in the slide's package tree, and
-        // anything it does not do there opens the SDK and binds the shape to the same element there.
-        internal PowerPointShape(PowerPointSlide slide, OfficeXmlTree tree, int node) {
-            OwnerSlide = slide;
-            PackageTree = tree;
-            PackageNode = node;
-        }
-
-        // A shape of a layout's or master's package tree; it binds to the same element when the SDK opens.
-        internal PowerPointShape(OpenXml.PowerPointPartRef part, OfficeXmlTree tree, int node) {
-            PackagePart = part;
-            PackageTree = tree;
-            PackageNode = node;
-            part.Document?.RegisterPackageBinding(this);
-        }
-
         internal OpenXmlElement Element => _element ?? BindSdkElement();
 
         /// <summary>Binds a package-backed shape to its SDK element now, while the slide the SDK opened is unchanged.</summary>
@@ -45,16 +28,10 @@ namespace OfficeIMO.PowerPoint {
                 // A shape the opened slide doesn't have where expected reports it when it is used, not while the SDK opens.
             }
         }
-        internal PowerPointSlide? OwnerSlide { get; private set; }
-
         internal OpenXmlPart? RelationshipOwnerPart {
             get => _relationshipOwnerPart ?? (PackageTree == null ? null : !PackagePart.IsNone ? PackagePartForSdk() : OwnerSlide?.SlidePart);
             private set => _relationshipOwnerPart = value;
         }
-
-        /// <summary>The slide tree that holds the shape while it works without the SDK, and its element there.</summary>
-        internal OfficeXmlTree? PackageTree { get; }
-        internal int PackageNode { get; }
 
         /// <summary>Whether the shape works on its slide's package tree rather than an SDK element.</summary>
         internal bool IsPackageBacked => _element == null;

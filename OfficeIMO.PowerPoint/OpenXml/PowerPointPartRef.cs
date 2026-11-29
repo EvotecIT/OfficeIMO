@@ -250,8 +250,10 @@ namespace OfficeIMO.PowerPoint.OpenXml {
             }
             OfficeOpcEditablePackage package = current.EditablePackage();
             // The new relationship goes in first, so a failure there keeps the old one.
-            string added = package.AddRelationship(current._name, relationshipType, OfficeOpcPartNames.GetRelativeTarget(current._name!, related._name!),
-                id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+            string relationshipTarget = current._document?.UsesRootedAuthoringTargets == true
+                ? related.Name : OfficeOpcPartNames.GetRelativeTarget(current._name!, related.Name);
+            string added = package.AddRelationship(current._name, relationshipType, relationshipTarget,
+                id: PowerPointDocument.NewRelationshipId());
             OfficeXmlTree tree = package.GetXml(OfficeOpcPartNames.GetRelationshipsPartName(current._name));
             for (int node = tree.FindChild(tree.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;) {
                 int next = tree.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship");

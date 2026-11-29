@@ -49,6 +49,15 @@ namespace OfficeIMO.PowerPoint {
         ///     the layout system to fill with copies of its paragraphs.
         /// </summary>
         internal static PowerPointTextBox CopyLayoutTextBox(PowerPointTextBox box) {
+            OfficeXmlNode source = box.XmlElement;
+            if (source.Tree != null) {
+                OfficeXmlNode clone = source.Clone();
+                if (box.OwnerSlide is { } slide) {
+                    slide.RetainDetachedPackageShape(clone.Tree!, clone.Node);
+                    return new PowerPointTextBox(slide, clone.Tree!, clone.Node);
+                }
+                return new PowerPointTextBox(box.OwnerPartRef, clone.Tree!, clone.Node);
+            }
             var shape = (Shape)box.Element.CloneNode(true);
             var copy = box.RelationshipOwnerPart != null
                 ? new PowerPointTextBox(shape, box.RelationshipOwnerPart)
