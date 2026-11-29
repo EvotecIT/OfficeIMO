@@ -124,7 +124,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (!_stringIndexes.TryGetValue(value, out int index)) {
                     index = _stringIndexes.Count;
                     _stringIndexes.Add(value, index);
-                    _sharedStrings.AppendNew(Spreadsheet, "si").AppendNew(Spreadsheet, "t").SetInnerText(value);
+                    string text = value.Replace("\r\n", "\n").Replace('\r', '\n');
+                    _sharedStrings.AppendNew(Spreadsheet, "si").AppendNew(Spreadsheet, "t").SetInnerText(text);
                 }
                 OfficeXmlNode cell = row.AppendNew(Spreadsheet, "c");
                 cell.SetAttribute("r", address);

@@ -1,14 +1,14 @@
-using OfficeIMO;
-using OfficeIMO.Excel;
-using OfficeIMO.Word;
-using OfficeIMO.PowerPoint;
-using System.Xml.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.IWork;
 using OfficeIMO.Excel.IWork;
 using OfficeIMO.Word.IWork;
 using OfficeIMO.PowerPoint.IWork;
+using A = DocumentFormat.OpenXml.Drawing;
+using S = DocumentFormat.OpenXml.Spreadsheet;
+using W = DocumentFormat.OpenXml.Wordprocessing;
 
 internal static class NativeNumericFormatWriterSmoke {
     internal static void Run() {
@@ -77,41 +77,34 @@ internal static class NativeNumericFormatWriterSmoke {
         if (kind == "Numbers") {
             using var result = source.ToExcelResult(new() { Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
             result.Value.Save(output); output.Position = 0;
-            using var saved = ExcelDocument.Load(output);
-            Require(!saved.ValidateDocument(OfficeOpenXmlFileFormatVersion.Office2007).Any(), "Saved numeric XLSX is invalid.");
-            using var package = new SmokeOpenXmlPackage(new MemoryStream(output.ToArray()));
-            XNamespace s = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-            var cells = package.ReadRoot("xl/worksheets/sheet1.xml").Descendants(s + "c").ToArray();
-            XElement styles = package.ReadRoot("xl/styles.xml");
-            var formats = styles.Element(s + "cellXfs")!.Elements(s + "xf").ToArray();
-            var codes = styles.Element(s + "numFmts")!.Elements(s + "numFmt").ToDictionary(item => (uint)item.Attribute("numFmtId")!,
-                item => (string)item.Attribute("formatCode")!);
+            using var saved = SpreadsheetDocument.Open(output, false);
+            Require(!new OpenXmlValidator().Validate(saved).Any(), "Saved numeric XLSX is invalid.");
+            var cells = saved.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<S.Cell>().ToArray();
+            var styles = saved.WorkbookPart.WorkbookStylesPart!.Stylesheet!;
+            var codes = styles.NumberingFormats!.Elements<S.NumberingFormat>().ToDictionary(item => item.NumberFormatId!.Value,
+                item => item.FormatCode!.Value);
             foreach (JsonElement row in root.GetProperty("expectedRows").EnumerateArray()) {
-                XElement cell = cells.Single(item => (string?)item.Attribute("r") == "B" + row.GetProperty("row").GetInt32());
-                uint id = (uint)formats[(int)cell.Attribute("s")!].Attribute("numFmtId")!;
-                Require((string?)cell.Attribute("t") is null or "n"
-                    && double.Parse(cell.Element(s + "v")!.Value, System.Globalization.CultureInfo.InvariantCulture)
+                var cell = cells.Single(item => item.CellReference!.Value == "B" + row.GetProperty("row").GetInt32());
+                uint id = styles.CellFormats!.Elements<S.CellFormat>().ElementAt((int)cell.StyleIndex!.Value).NumberFormatId!.Value;
+                Require((cell.DataType == null || cell.DataType.Value == S.CellValues.Number)
+                    && double.Parse(cell.CellValue!.Text, System.Globalization.CultureInfo.InvariantCulture)
                         == row.GetProperty(edited ? "editedValue" : "value").GetDouble()
                     && codes[id] == row.GetProperty("excelFormatCode").GetString(), "Saved numeric XLSX value or format changed.");
             }
         } else if (kind == "Pages") {
             using var result = source.ToWordResult(new() { Mode = IWorkConversionMode.EditableOnly });
             result.RequireCompleteEditableReconstruction(); result.Value.Save(output); output.Position = 0;
-            using var saved = WordDocument.Load(output);
-            Require(!saved.ValidateDocument(OfficeOpenXmlFileFormatVersion.Office2007).Any(), "Saved numeric DOCX is invalid.");
-            using var package = new SmokeOpenXmlPackage(new MemoryStream(output.ToArray()));
-            var w = SmokeOpenXmlPackage.Word;
-            VerifyText(root, edited, package.Body.Elements(w + "tbl").Single().Elements(w + "tr")
-                .Select(row => SmokeOpenXmlPackage.Text(row.Elements(w + "tc").Last())).ToArray());
+            using var saved = WordprocessingDocument.Open(output, false);
+            Require(!new OpenXmlValidator().Validate(saved).Any(), "Saved numeric DOCX is invalid.");
+            VerifyText(root, edited, saved.MainDocumentPart!.Document!.Body!.Elements<W.Table>().Single()
+                .Elements<W.TableRow>().Select(row => row.Elements<W.TableCell>().Last().InnerText).ToArray());
         } else {
             using var result = source.ToPowerPointResult(new() { Mode = IWorkConversionMode.EditableOnly });
             result.RequireCompleteEditableReconstruction(); result.Value.Save(output); output.Position = 0;
-            using var saved = PowerPointDocument.Load(output);
-            Require(!saved.ValidateDocument(OfficeOpenXmlFileFormatVersion.Office2007).Any(), "Saved numeric PPTX is invalid.");
-            using var package = new SmokeOpenXmlPackage(new MemoryStream(output.ToArray()));
-            XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
-            VerifyText(root, edited, package.ReadRoot("ppt/slides/slide1.xml").Descendants(a + "tbl").Single().Elements(a + "tr")
-                .Select(row => string.Concat(row.Elements(a + "tc").Last().Descendants(a + "t").Select(text => text.Value))).ToArray());
+            using var saved = PresentationDocument.Open(output, false);
+            Require(!new OpenXmlValidator().Validate(saved).Any(), "Saved numeric PPTX is invalid.");
+            VerifyText(root, edited, saved.PresentationPart!.SlideParts.Single().Slide!.Descendants<A.Table>().Single()
+                .Elements<A.TableRow>().Select(row => row.Elements<A.TableCell>().Last().InnerText).ToArray());
         }
     }
 

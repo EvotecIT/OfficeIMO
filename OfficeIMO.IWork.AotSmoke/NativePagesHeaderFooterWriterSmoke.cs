@@ -1,10 +1,10 @@
-using OfficeIMO;
-using OfficeIMO.Word;
-using System.Xml.Linq;
 using System.Globalization;
 using System.Security.Cryptography;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.IWork;
 using OfficeIMO.Word.IWork;
+using W = DocumentFormat.OpenXml.Wordprocessing;
 
 internal static class NativePagesHeaderFooterWriterSmoke {
     internal static void Run() {
@@ -53,20 +53,14 @@ internal static class NativePagesHeaderFooterWriterSmoke {
         using var result = IWorkSourceDocument.Load(new MemoryStream(bytes), IWorkDocumentKind.Pages).ToWordResult(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); result.Value.Save(output); output.Position = 0;
-        using var saved = WordDocument.Load(output);
-        Require(!saved.ValidateDocument(OfficeOpenXmlFileFormatVersion.Office2007).Any(), "Saved page-text DOCX is invalid.");
-        using var package = new SmokeOpenXmlPackage(new MemoryStream(output.ToArray()));
-        var w = SmokeOpenXmlPackage.Word;
-        XElement h = package.ReadRoot("word/header1.xml").Elements(w + "p").Single();
-        XElement f = package.ReadRoot("word/footer1.xml").Elements(w + "p").Single();
-        Require(SmokeOpenXmlPackage.Text(h) == header && SmokeOpenXmlPackage.Text(f) == footer, "Saved page text changed.");
-        XElement hr = h.Elements(w + "r").Single(run => SmokeOpenXmlPackage.Text(run).Length > 0);
-        XElement fr = f.Elements(w + "r").Single(run => SmokeOpenXmlPackage.Text(run).Length > 0);
-        Require(IsEnabled(hr.Element(w + "rPr")?.Element(w + "b")) && IsEnabled(fr.Element(w + "rPr")?.Element(w + "i")),
-            "Saved page-text decorations changed.");
-
-        bool IsEnabled(XElement? property) => property != null
-            && (string?)property.Attribute(w + "val") is null or "1" or "true" or "on";
+        using var saved = WordprocessingDocument.Open(output, false);
+        Require(!new OpenXmlValidator().Validate(saved).Any(), "Saved page-text DOCX is invalid.");
+        W.Paragraph h = saved.MainDocumentPart!.HeaderParts.Single().Header!.Elements<W.Paragraph>().Single();
+        W.Paragraph f = saved.MainDocumentPart.FooterParts.Single().Footer!.Elements<W.Paragraph>().Single();
+        Require(h.InnerText == header && f.InnerText == footer, "Saved page text changed.");
+        W.Run hr = h.Elements<W.Run>().Single(run => run.InnerText.Length > 0), fr = f.Elements<W.Run>().Single(run => run.InnerText.Length > 0);
+        Require(hr.RunProperties!.Bold != null && (hr.RunProperties.Bold.Val?.Value ?? true)
+            && fr.RunProperties!.Italic != null && (fr.RunProperties.Italic.Val?.Value ?? true), "Saved page-text decorations changed.");
     }
 
     private static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }

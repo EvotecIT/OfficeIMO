@@ -37,7 +37,7 @@ internal static class NativePagesParagraphEditingSmoke {
         converted.RequireCompleteEditableReconstruction();
         using var bytes = new MemoryStream(); converted.Value.Save(bytes); bytes.Position = 0;
         using var saved = WordDocument.Load(bytes);
-        using var package = new SmokeOpenXmlPackage(new MemoryStream(bytes.ToArray()));
+        using var package = new SmokeOpenXmlPackage(bytes);
         var w = SmokeOpenXmlPackage.Word;
         var paragraphs = package.Body.Elements(w + "p")
             .Select(paragraph => string.Concat(paragraph.Descendants(w + "r").SelectMany(run => run.Elements())
