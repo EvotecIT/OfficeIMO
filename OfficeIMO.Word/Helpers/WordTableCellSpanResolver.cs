@@ -1,30 +1,32 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     /// <summary>Resolves logical table-cell spans from physical Open XML rows and cells.</summary>
     internal static class WordTableCellSpanResolver {
-        internal static int GetColumnSpan(WordTableCell cell) => GetColumnSpan(cell._tableCell);
+        internal static int GetColumnSpan(WordTableCell cell) => GetColumnSpan(cell.CellNode);
 
-        internal static int GetColumnSpan(TableCell cell) {
+        internal static int GetColumnSpan(OfficeXmlNode cell) {
             int gridSpan = GetGridWidth(cell);
             if (gridSpan > 1) {
                 return gridSpan;
             }
 
-            if (cell.TableCellProperties?.HorizontalMerge?.Val?.Value != MergedCellValues.Restart) {
+            if (cell.WChild("tcPr").WChild("hMerge").WVal() != "restart") {
                 return 1;
             }
             int span = 1;
-            TableRow? parentRow = cell.Ancestors<TableRow>().FirstOrDefault();
-            if (parentRow == null) return span;
+            OfficeXmlNode parentRow = cell.Parent.AncestorOrSelf(W, "tr");
+            if (parentRow.IsNone) return span;
             bool foundAnchor = false;
-            foreach (TableCell continuation in WordTableContent.Cells(parentRow)) {
+            foreach (OfficeXmlNode continuation in WordTableXml.Cells(parentRow)) {
                 if (!foundAnchor) {
-                    foundAnchor = ReferenceEquals(continuation, cell);
+                    foundAnchor = continuation == cell;
                     continue;
                 }
-                HorizontalMerge? merge = continuation.TableCellProperties?.HorizontalMerge;
-                if (merge == null || merge.Val?.Value == MergedCellValues.Restart) {
+                OfficeXmlNode merge = continuation.WChild("tcPr").WChild("hMerge");
+                if (merge.IsNone || merge.WVal() == "restart") {
                     break;
                 }
                 span += GetGridWidth(continuation);
@@ -39,8 +41,8 @@ namespace OfficeIMO.Word {
             }
 
             List<WordTableRow> rows = cell.ParentTable.Rows;
-            int rowIndex = rows.FindIndex(row => ReferenceEquals(row._tableRow, cell.Parent._tableRow));
-            if (rowIndex < 0 || !TryGetLogicalColumn(cell._tableCell, out int logicalColumn)) {
+            int rowIndex = rows.FindIndex(row => row.RowNode == cell.Parent.RowNode);
+            if (rowIndex < 0 || !TryGetLogicalColumn(cell.CellNode, out int logicalColumn)) {
                 return 1;
             }
 
@@ -59,12 +61,12 @@ namespace OfficeIMO.Word {
             return span;
         }
 
-        internal static bool TryGetLogicalColumn(TableCell target, out int logicalColumn) {
-            TableRow? row = target.Ancestors<TableRow>().FirstOrDefault();
-            logicalColumn = Math.Max(0, row?.TableRowProperties?.GetFirstChild<GridBefore>()?.Val?.Value ?? 0);
-            if (row == null) return false;
-            foreach (TableCell cell in WordTableContent.Cells(row)) {
-                if (ReferenceEquals(cell, target)) {
+        internal static bool TryGetLogicalColumn(OfficeXmlNode target, out int logicalColumn) {
+            OfficeXmlNode row = target.Parent.AncestorOrSelf(W, "tr");
+            logicalColumn = Math.Max(0, WordTableXml.GridBefore(row));
+            if (row.IsNone) return false;
+            foreach (OfficeXmlNode cell in WordTableXml.Cells(row)) {
+                if (cell == target) {
                     return true;
                 }
 
@@ -91,16 +93,10 @@ namespace OfficeIMO.Word {
             return null;
         }
 
-        private static int GetGridBefore(WordTableRow row) {
-            int gridBefore = row._tableRow.TableRowProperties?.GetFirstChild<GridBefore>()?.Val?.Value ?? 0;
-            return gridBefore > 0 ? gridBefore : 0;
-        }
+        private static int GetGridBefore(WordTableRow row) => Math.Max(0, WordTableXml.GridBefore(row.RowNode));
 
-        private static int GetGridWidth(WordTableCell cell) => GetGridWidth(cell._tableCell);
+        private static int GetGridWidth(WordTableCell cell) => GetGridWidth(cell.CellNode);
 
-        private static int GetGridWidth(TableCell cell) {
-            int gridSpan = cell.TableCellProperties?.GetFirstChild<GridSpan>()?.Val?.Value ?? 1;
-            return gridSpan > 0 ? gridSpan : 1;
-        }
+        private static int GetGridWidth(OfficeXmlNode cell) => WordTableXml.GridSpan(cell);
     }
 }

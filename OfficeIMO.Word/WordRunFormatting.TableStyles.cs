@@ -17,7 +17,7 @@ internal static partial class WordRunFormatting {
 
     /// <summary>Resolves cell shading in source override order, retaining explicit nil and clear declarations.</summary>
     internal static Shading? ResolveTableCellShading(WordTableCell cell) =>
-        ResolveTableCellShading(cell._tableCell, WordStyleCatalog.For(cell.Document));
+        ResolveTableCellShading((TableCell)cell.CellNode.SdkElement!, WordStyleCatalog.For(cell.Document));
 
     /// <summary>Resolves the shading of the nearest table cell containing a paragraph, or <see langword="null"/> outside tables.</summary>
     internal static Shading? ResolveContainingTableCellShading(WordParagraph paragraph) {

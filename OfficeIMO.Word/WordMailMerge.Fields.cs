@@ -1,12 +1,8 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.CustomXmlDataProperties;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Xml;
-using System.Xml.Linq;
-using System.Xml.XPath;
 using System.Globalization;
 
 namespace OfficeIMO.Word {
@@ -20,17 +16,17 @@ namespace OfficeIMO.Word {
             RegexOptions.IgnoreCase | RegexOptions.Compiled,
             TimeSpan.FromMilliseconds(100));
 
-        private static void ReplaceMergeFields(OpenXmlElement root, IDictionary<string, string> values, bool removeFields) {
+        private static void ReplaceMergeFields(OfficeXmlNode root, IDictionary<string, string> values, bool removeFields) {
             ReplaceMergeFields(root, values, removeFields, null);
         }
-        private static void ReplaceMergeFields(OpenXmlElement root, IDictionary<string, string> values, bool removeFields, List<WordMailMergeFieldResult>? results) {
+        private static void ReplaceMergeFields(OfficeXmlNode root, IDictionary<string, string> values, bool removeFields, List<WordMailMergeFieldResult>? results) {
             foreach (MergeFieldOccurrence occurrence in DiscoverMergeFieldOccurrences(root).OrderBy(item => item.Order)) {
-                if (occurrence.SimpleField != null && occurrence.MalformedMessage != null) {
+                if (occurrence.SimpleField.Exists && occurrence.MalformedMessage != null) {
                     ReportMalformedMergeField(
                         results,
-                        occurrence.SimpleField.Instruction?.Value ?? string.Empty,
+                        occurrence.SimpleField.WAttr("instr") ?? string.Empty,
                         occurrence.MalformedMessage);
-                } else if (occurrence.SimpleField != null) {
+                } else if (occurrence.SimpleField.Exists) {
                     ReplaceSimpleMergeField(occurrence.SimpleField, values, removeFields, results);
                 } else if (occurrence.MalformedMessage != null) {
                     ReportMalformedMergeField(results, occurrence.ComplexField!.Instruction.ToString(), occurrence.MalformedMessage);
@@ -40,8 +36,8 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void ReplaceSimpleMergeField(SimpleField simpleField, IDictionary<string, string> values, bool removeFields, List<WordMailMergeFieldResult>? results) {
-            string instruction = simpleField.Instruction?.Value ?? string.Empty;
+        private static void ReplaceSimpleMergeField(OfficeXmlNode simpleField, IDictionary<string, string> values, bool removeFields, List<WordMailMergeFieldResult>? results) {
+            string instruction = simpleField.WAttr("instr") ?? string.Empty;
             string? name = TryGetMergeFieldName(instruction);
             if (name == null) {
                 ReportMalformedMergeField(results, instruction, "A simple MERGEFIELD instruction could not be parsed as a named field.");
@@ -57,37 +53,37 @@ namespace OfficeIMO.Word {
             }
 
             if (removeFields) {
-                var replacement = CreateReplacementRun(formattedValue, EnumerateSimpleFieldOwnedRuns(simpleField).FirstOrDefault());
-                simpleField.InsertBeforeSelf(replacement);
+                var replacement = CreateReplacementRun(simpleField, formattedValue, EnumerateSimpleFieldOwnedRuns(simpleField).FirstOrDefault());
+                simpleField.Parent.InsertBefore(replacement, simpleField);
                 simpleField.Remove();
             } else {
-                List<Run> resultRuns = EnumerateSimpleFieldOwnedRuns(simpleField).ToList();
+                List<OfficeXmlNode> resultRuns = EnumerateSimpleFieldOwnedRuns(simpleField).ToList();
                 if (!SetFieldResultText(resultRuns, formattedValue)) {
-                    simpleField.Append(CreateReplacementRun(formattedValue, sourceRun: null));
+                    simpleField.InsertBefore(CreateReplacementRun(simpleField, formattedValue), TerminalExtension(simpleField));
                 }
             }
             AddMergeResult(results, name, instruction, WordMailMergeFieldStatus.Merged, formattedValue, "Merge field '" + name + "' was updated.");
         }
 
-        private static IEnumerable<MergeFieldOccurrence> DiscoverMergeFieldOccurrences(OpenXmlElement root) {
+        private static IEnumerable<MergeFieldOccurrence> DiscoverMergeFieldOccurrences(OfficeXmlNode root) {
             var occurrences = new List<MergeFieldOccurrence>();
-            var beginRunOrders = new Dictionary<Run, int>();
+            var beginRunOrders = new Dictionary<OfficeXmlNode, int>();
             int order = 0;
-            foreach (OpenXmlElement element in root.Descendants()) {
-                if (element is SimpleField simpleField) {
-                    string instruction = simpleField.Instruction?.Value ?? string.Empty;
+            foreach (OfficeXmlNode element in WordFieldInventory.EnumerateFieldContent(root)) {
+                if (element.Is(W, "fldSimple")) {
+                    string instruction = element.WAttr("instr") ?? string.Empty;
                     if (!MergeFieldTypePattern.IsMatch(instruction)) {
                         order++;
                         continue;
                     }
                     occurrences.Add(MergeFieldOccurrence.ForSimple(
                         order,
-                        simpleField,
-                        ContainsNestedField(simpleField)
+                        element,
+                        ContainsNestedField(element)
                             ? "A simple MERGEFIELD contains a nested field and cannot be processed deterministically."
                             : GetMalformedMergeFieldInstructionMessage(instruction)));
-                } else if (element is Run run && ContainsFieldMarker(run, FieldCharValues.Begin)) {
-                    beginRunOrders[run] = order;
+                } else if (element.Is(W, "r") && ContainsFieldMarker(element, "begin")) {
+                    beginRunOrders[element] = order;
                 }
                 order++;
             }
@@ -96,34 +92,33 @@ namespace OfficeIMO.Word {
                 var activeFields = new List<ComplexFieldFrame>();
 
                 foreach (var run in EnumerateParagraphOwnedRuns(paragraph)) {
-                    if (activeFields.Count > 0 && run.Ancestors<SimpleField>().Any()) {
+                    if (activeFields.Count > 0 && WordXmlNodes.Ancestor(run, W, "fldSimple").Exists) {
                         foreach (ComplexFieldFrame activeField in activeFields) activeField.HasNestedField = true;
                     }
 
-                    FieldChar? firstFieldChar = run.GetFirstChild<FieldChar>();
-                    if (activeFields.Count == 0 && firstFieldChar == null) continue;
+                    OfficeXmlNode firstFieldChar = run.WChild("fldChar");
+                    if (activeFields.Count == 0 && firstFieldChar.IsNone) continue;
                     if (activeFields.Count > 0) AddRunToActiveFields(activeFields, run);
-                    for (int childIndex = 0; childIndex < run.ChildElements.Count; childIndex++) {
-                        OpenXmlElement child = run.ChildElements[childIndex];
-                        if (child is FieldCode code) {
-                            if (activeFields.Count > 0) activeFields[activeFields.Count - 1].Instruction.Append(code.Text);
+                    foreach (OfficeXmlNode child in run.Children()) {
+                        if (child.Is(W, "instrText")) {
+                            if (activeFields.Count > 0) activeFields[activeFields.Count - 1].Instruction.Append(child.InnerText);
                             continue;
                         }
-                        if (child is not FieldChar fieldChar) continue;
-                        if (fieldChar.FieldCharType?.Value == FieldCharValues.Begin) {
+                        if (!child.Is(W, "fldChar")) continue;
+                        if (child.WAttr("fldCharType") == "begin") {
                             foreach (ComplexFieldFrame activeField in activeFields) {
                                 activeField.HasNestedField = true;
                             }
-                            activeFields.Add(new ComplexFieldFrame(run, fieldChar, beginRunOrders[run]));
+                            activeFields.Add(new ComplexFieldFrame(run, child, beginRunOrders[run]));
                             continue;
                         }
-                        if (fieldChar.FieldCharType?.Value != FieldCharValues.End || activeFields.Count == 0) {
+                        if (child.WAttr("fldCharType") != "end" || activeFields.Count == 0) {
                             continue;
                         }
 
                         ComplexFieldFrame completedField = activeFields[activeFields.Count - 1];
                         activeFields.RemoveAt(activeFields.Count - 1);
-                        completedField.EndMarker = fieldChar;
+                        completedField.EndMarker = child;
                         string instruction = completedField.Instruction.ToString();
                         if (!MergeFieldTypePattern.IsMatch(instruction)) {
                             continue;
@@ -153,32 +148,18 @@ namespace OfficeIMO.Word {
             return occurrences;
         }
 
-        private static bool ContainsFieldMarker(Run run, FieldCharValues marker) {
-            FieldChar? firstFieldChar = run.GetFirstChild<FieldChar>();
-            if (firstFieldChar == null) return false;
-            if (firstFieldChar.FieldCharType?.Value == marker) return true;
-            for (int index = 0; index < run.ChildElements.Count; index++) {
-                if (run.ChildElements[index] is FieldChar fieldChar &&
-                    !ReferenceEquals(fieldChar, firstFieldChar) &&
-                    fieldChar.FieldCharType?.Value == marker) {
-                    return true;
-                }
-            }
-            return false;
-        }
+        private static bool ContainsFieldMarker(OfficeXmlNode run, string marker) =>
+            run.WElements("fldChar").Any(child => child.WAttr("fldCharType") == marker);
 
-        private static void AddRunToActiveFields(IEnumerable<ComplexFieldFrame> activeFields, Run run) {
+        private static void AddRunToActiveFields(IEnumerable<ComplexFieldFrame> activeFields, OfficeXmlNode run) {
             foreach (ComplexFieldFrame activeField in activeFields) {
-                if (activeField.Runs.Count == 0 ||
-                    !ReferenceEquals(activeField.Runs[activeField.Runs.Count - 1], run)) {
-                    activeField.Runs.Add(run);
-                }
+                if (activeField.Runs.Count == 0 || activeField.Runs[activeField.Runs.Count - 1] != run) activeField.Runs.Add(run);
             }
         }
 
-        private static bool ContainsNestedField(SimpleField simpleField) =>
-            simpleField.Descendants().Any(element =>
-                element is SimpleField or FieldChar or FieldCode);
+        private static bool ContainsNestedField(OfficeXmlNode simpleField) =>
+            WordFieldInventory.EnumerateFieldContent(simpleField).Any(child =>
+                child.NamespaceId == W && child.LocalName is "fldSimple" or "fldChar" or "instrText");
 
         private static string? GetMalformedMergeFieldInstructionMessage(string instruction) {
             WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(instruction);
@@ -188,94 +169,43 @@ namespace OfficeIMO.Word {
             return null;
         }
 
-        private static IEnumerable<Paragraph> EnumerateParagraphs(OpenXmlElement root) {
-            if (root is Paragraph paragraph) {
-                yield return paragraph;
-            }
-
-            foreach (var child in root.Descendants<Paragraph>()) {
-                yield return child;
+        private static IEnumerable<OfficeXmlNode> EnumerateParagraphs(OfficeXmlNode root) {
+            if (root.Is(W, "p")) yield return root;
+            foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(root)) {
+                if (node.Is(W, "p")) yield return node;
             }
         }
 
-        private static IEnumerable<Run> EnumerateParagraphOwnedRuns(Paragraph paragraph) {
-            foreach (OpenXmlElement child in paragraph.ChildElements) {
-                foreach (Run run in EnumerateRunsUntilNestedParagraph(child)) {
-                    yield return run;
+        private static IEnumerable<OfficeXmlNode> EnumerateParagraphOwnedRuns(OfficeXmlNode paragraph) =>
+            EnumerateOwnedRuns(paragraph, "p");
+
+        private static IEnumerable<OfficeXmlNode> EnumerateSimpleFieldOwnedRuns(OfficeXmlNode simpleField) =>
+            EnumerateOwnedRuns(simpleField, "fldSimple");
+
+        private static IEnumerable<OfficeXmlNode> EnumerateOwnedRuns(OfficeXmlNode root, string boundary) {
+            OfficeXmlNode node = root.FirstChild;
+            while (node.Exists) {
+                OfficeXmlNode next = default;
+                if (node.Is(Mc, "AlternateContent")) {
+                    next = WordAlternateContentResolver.SelectBranch(node).FirstChild;
+                } else if (node.Is(W, "r")) {
+                    yield return node;
+                } else if (node.LocalName != "extLst" && !node.Is(W, boundary)) {
+                    next = node.FirstChild;
                 }
-            }
-        }
-
-        private static IEnumerable<Run> EnumerateRunsUntilNestedParagraph(OpenXmlElement element) {
-            if (element is Paragraph) yield break;
-            if (element is Run run) {
-                yield return run;
-                yield break;
-            }
-
-            foreach (OpenXmlElement child in element.ChildElements) {
-                foreach (Run descendantRun in EnumerateRunsUntilNestedParagraph(child)) {
-                    yield return descendantRun;
+                if (next.IsNone) {
+                    for (OfficeXmlNode ancestor = node; ancestor.Exists && ancestor != root; ancestor = ancestor.Parent) {
+                        if (ancestor.Is(Mc, "Choice") || ancestor.Is(Mc, "Fallback")) continue;
+                        next = ancestor.NextSibling;
+                        if (next.Exists) break;
+                    }
                 }
-            }
-        }
-
-        private static IEnumerable<Run> EnumerateSimpleFieldOwnedRuns(SimpleField simpleField) {
-            foreach (OpenXmlElement child in simpleField.ChildElements) {
-                foreach (Run run in EnumerateRunsUntilNestedSimpleField(child)) {
-                    yield return run;
-                }
-            }
-        }
-
-        private static IEnumerable<Run> EnumerateRunsUntilNestedSimpleField(OpenXmlElement element) {
-            if (element is SimpleField) yield break;
-            if (element is Run run) {
-                yield return run;
-                yield break;
-            }
-
-            foreach (OpenXmlElement child in element.ChildElements) {
-                foreach (Run descendantRun in EnumerateRunsUntilNestedSimpleField(child)) {
-                    yield return descendantRun;
-                }
-            }
-        }
-
-        internal static IEnumerable<OpenXmlCompositeElement> EnumerateTemplateRoots(WordDocument document) {
-            MainDocumentPart? mainPart = document._wordprocessingDocument.MainDocumentPart;
-            Body? body = mainPart?.Document?.Body;
-            if (body != null) {
-                yield return body;
-            }
-
-            if (mainPart == null) {
-                yield break;
-            }
-
-            foreach (HeaderPart headerPart in mainPart.HeaderParts) {
-                if (headerPart.Header != null) {
-                    yield return headerPart.Header;
-                }
-            }
-
-            foreach (FooterPart footerPart in mainPart.FooterParts) {
-                if (footerPart.Footer != null) {
-                    yield return footerPart.Footer;
-                }
-            }
-
-            if (mainPart.FootnotesPart?.Footnotes != null) {
-                yield return mainPart.FootnotesPart.Footnotes;
-            }
-
-            if (mainPart.EndnotesPart?.Endnotes != null) {
-                yield return mainPart.EndnotesPart.Endnotes;
+                node = next;
             }
         }
 
         private static void ReplaceComplexFieldRuns(ComplexFieldFrame field, IDictionary<string, string> values, bool removeFields, List<WordMailMergeFieldResult>? results) {
-            IReadOnlyList<Run> fieldRuns = field.Runs;
+            IReadOnlyList<OfficeXmlNode> fieldRuns = field.Runs;
             string instruction = field.Instruction.ToString();
             string? name = TryGetMergeFieldName(instruction);
             if (name == null) {
@@ -292,19 +222,16 @@ namespace OfficeIMO.Word {
             }
 
             if (removeFields) {
-                Run? sourceRun = GetComplexFieldResultTextElements(field)
-                    .Select(text => text.Parent as Run)
-                    .OfType<Run>()
-                    .FirstOrDefault()
-                    ?? GetComplexFieldResultRuns(field).FirstOrDefault()
-                    ?? fieldRuns.FirstOrDefault(run => run.GetFirstChild<RunProperties>() != null)
-                    ?? fieldRuns.FirstOrDefault();
+                OfficeXmlNode sourceRun = GetComplexFieldResultTextElements(field)
+                    .Select(text => text.Parent)
+                    .FirstOrDefault(run => run.Is(W, "r"));
+                if (sourceRun.IsNone) sourceRun = GetComplexFieldResultRuns(field).FirstOrDefault();
+                if (sourceRun.IsNone) sourceRun = fieldRuns.FirstOrDefault(run => run.WChild("rPr").Exists);
+                if (sourceRun.IsNone) sourceRun = fieldRuns[0];
                 if (!ReplaceComplexFieldRangeWithText(field, formattedValue, sourceRun)) {
-                    var replacement = CreateReplacementRun(formattedValue, sourceRun);
-                    fieldRuns[0].InsertBeforeSelf(replacement);
-                    foreach (var run in fieldRuns) {
-                        run.Remove();
-                    }
+                    OfficeXmlNode first = fieldRuns[0];
+                    first.Parent.InsertBefore(CreateReplacementRun(first, formattedValue, sourceRun), first);
+                    foreach (OfficeXmlNode run in fieldRuns) run.Remove();
                 }
 
                 AddMergeResult(results, name, instruction, WordMailMergeFieldStatus.Merged, formattedValue, "Merge field '" + name + "' was updated.");
@@ -313,12 +240,15 @@ namespace OfficeIMO.Word {
 
             if (!SetComplexFieldResultText(field, formattedValue)) {
                 if (!InsertComplexFieldResultBeforeEnd(field, formattedValue)) {
-                    Run endRun = field.EndMarker?.Parent as Run ?? fieldRuns[fieldRuns.Count - 1];
-                    Run? sourceRun = fieldRuns.FirstOrDefault(run => run.GetFirstChild<RunProperties>() != null);
-                    if (!HasComplexFieldMarker(field, FieldCharValues.Separate)) {
-                        endRun.InsertBeforeSelf(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }));
+                    OfficeXmlNode endRun = field.EndMarker.Parent;
+                    if (!endRun.Is(W, "r")) endRun = fieldRuns[fieldRuns.Count - 1];
+                    OfficeXmlNode sourceRun = fieldRuns.FirstOrDefault(run => run.WChild("rPr").Exists);
+                    if (!HasComplexFieldMarker(field, "separate")) {
+                        OfficeXmlNode separatorRun = endRun.CreateElement(W, "r");
+                        separatorRun.Append(CreateSeparator(separatorRun));
+                        endRun.Parent.InsertBefore(separatorRun, endRun);
                     }
-                    endRun.InsertBeforeSelf(CreateReplacementRun(formattedValue, sourceRun));
+                    endRun.Parent.InsertBefore(CreateReplacementRun(endRun, formattedValue, sourceRun), endRun);
                 }
             }
             AddMergeResult(results, name, instruction, WordMailMergeFieldStatus.Merged, formattedValue, "Merge field '" + name + "' was updated.");
@@ -415,22 +345,22 @@ namespace OfficeIMO.Word {
         }
 
         private sealed class ComplexFieldFrame {
-            internal ComplexFieldFrame(Run beginRun, FieldChar beginMarker, int order) {
-                Runs = new List<Run> { beginRun };
+            internal ComplexFieldFrame(OfficeXmlNode beginRun, OfficeXmlNode beginMarker, int order) {
+                Runs = new List<OfficeXmlNode> { beginRun };
                 BeginMarker = beginMarker;
                 Order = order;
             }
 
-            internal List<Run> Runs { get; }
-            internal FieldChar BeginMarker { get; }
-            internal FieldChar? EndMarker { get; set; }
+            internal List<OfficeXmlNode> Runs { get; }
+            internal OfficeXmlNode BeginMarker { get; }
+            internal OfficeXmlNode EndMarker { get; set; }
             internal StringBuilder Instruction { get; } = new StringBuilder();
             internal int Order { get; }
             internal bool HasNestedField { get; set; }
         }
 
         private sealed class MergeFieldOccurrence {
-            private MergeFieldOccurrence(int order, SimpleField? simpleField, ComplexFieldFrame? complexField, string? malformedMessage) {
+            private MergeFieldOccurrence(int order, OfficeXmlNode simpleField, ComplexFieldFrame? complexField, string? malformedMessage) {
                 Order = order;
                 SimpleField = simpleField;
                 ComplexField = complexField;
@@ -438,33 +368,33 @@ namespace OfficeIMO.Word {
             }
 
             internal int Order { get; }
-            internal SimpleField? SimpleField { get; }
+            internal OfficeXmlNode SimpleField { get; }
             internal ComplexFieldFrame? ComplexField { get; }
             internal string? MalformedMessage { get; }
 
-            internal static MergeFieldOccurrence ForSimple(int order, SimpleField simpleField, string? malformedMessage = null) =>
+            internal static MergeFieldOccurrence ForSimple(int order, OfficeXmlNode simpleField, string? malformedMessage = null) =>
                 new MergeFieldOccurrence(order, simpleField, null, malformedMessage);
 
             internal static MergeFieldOccurrence ForComplex(int order, ComplexFieldFrame field, string? malformedMessage = null) =>
-                new MergeFieldOccurrence(order, null, field, malformedMessage);
+                new MergeFieldOccurrence(order, default, field, malformedMessage);
         }
 
-        private static IEnumerable<Run> GetComplexFieldResultRuns(ComplexFieldFrame field) {
+        private static IEnumerable<OfficeXmlNode> GetComplexFieldResultRuns(ComplexFieldFrame field) {
             bool insideField = false;
             bool afterSeparator = false;
-            foreach (Run run in field.Runs) {
+            foreach (OfficeXmlNode run in field.Runs) {
                 bool containsResultContent = false;
-                foreach (OpenXmlElement child in run.ChildElements) {
+                foreach (OfficeXmlNode child in run.Children()) {
                     if (!insideField) {
-                        if (ReferenceEquals(child, field.BeginMarker)) insideField = true;
+                        if (child == field.BeginMarker) insideField = true;
                         continue;
                     }
-                    if (ReferenceEquals(child, field.EndMarker)) {
+                    if (child == field.EndMarker) {
                         if (containsResultContent) yield return run;
                         yield break;
                     }
-                    if (child is FieldChar fieldChar &&
-                        fieldChar.FieldCharType?.Value == FieldCharValues.Separate) {
+                    if (child.Is(W, "fldChar") &&
+                        child.WAttr("fldCharType") == "separate") {
                         afterSeparator = true;
                         continue;
                     }
@@ -474,25 +404,25 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static IEnumerable<Text> GetComplexFieldResultTextElements(
+        private static IEnumerable<OfficeXmlNode> GetComplexFieldResultTextElements(
             ComplexFieldFrame field) {
             bool insideField = false;
             bool afterSeparator = false;
-            foreach (Run run in field.Runs) {
-                foreach (OpenXmlElement child in run.ChildElements) {
+            foreach (OfficeXmlNode run in field.Runs) {
+                foreach (OfficeXmlNode child in run.Children()) {
                     if (!insideField) {
-                        if (ReferenceEquals(child, field.BeginMarker)) insideField = true;
+                        if (child == field.BeginMarker) insideField = true;
                         continue;
                     }
-                    if (ReferenceEquals(child, field.EndMarker)) yield break;
-                    if (child is FieldChar fieldChar) {
-                        if (fieldChar.FieldCharType?.Value == FieldCharValues.Separate) {
+                    if (child == field.EndMarker) yield break;
+                    if (child.Is(W, "fldChar")) {
+                        if (child.WAttr("fldCharType") == "separate") {
                             afterSeparator = true;
                             continue;
                         }
                     }
-                    if (afterSeparator && child is Text text) {
-                        yield return text;
+                    if (afterSeparator && child.Is(W, "t")) {
+                        yield return child;
                     }
                 }
             }
@@ -501,84 +431,89 @@ namespace OfficeIMO.Word {
         private static bool SetComplexFieldResultText(
             ComplexFieldFrame field,
             string value) {
-            List<Text> markerAwareTextElements = GetComplexFieldResultTextElements(field).ToList();
+            List<OfficeXmlNode> markerAwareTextElements = GetComplexFieldResultTextElements(field).ToList();
             return markerAwareTextElements.Count > 0 &&
                 SetFieldResultTextElements(markerAwareTextElements, value);
         }
 
         private static bool InsertComplexFieldResultBeforeEnd(ComplexFieldFrame field, string value) {
-            FieldChar? endMarker = field.EndMarker;
-            Run? endRun = endMarker?.Parent as Run;
-            if (endMarker == null || endRun == null) return false;
+            OfficeXmlNode endMarker = field.EndMarker;
+            OfficeXmlNode endRun = endMarker.Parent;
+            if (!endRun.Is(W, "r")) return false;
             bool inlineBoundary = false;
-            foreach (OpenXmlElement child in endRun.ChildElements) {
-                if (ReferenceEquals(child, endMarker)) break;
-                if (ReferenceEquals(child, field.BeginMarker) || child is FieldCode ||
-                    child is FieldChar marker && marker.FieldCharType?.Value == FieldCharValues.Separate) {
+            foreach (OfficeXmlNode child in endRun.Children()) {
+                if (child == endMarker) break;
+                if (child == field.BeginMarker || child.Is(W, "instrText") ||
+                    child.Is(W, "fldChar") && child.WAttr("fldCharType") == "separate") {
                     inlineBoundary = true;
                 }
             }
             if (!inlineBoundary) return false;
-            if (!HasComplexFieldMarker(field, FieldCharValues.Separate)) {
-                endRun.InsertBefore(
-                    new FieldChar { FieldCharType = FieldCharValues.Separate },
-                    endMarker);
-            }
-            endRun.InsertBefore(
-                new Text(value) { Space = SpaceProcessingModeValues.Preserve },
-                endMarker);
+            if (!HasComplexFieldMarker(field, "separate")) endRun.InsertBefore(CreateSeparator(endRun), endMarker);
+            endRun.InsertBefore(CreateMergeText(endRun, value), endMarker);
             return true;
         }
 
-        private static bool HasComplexFieldMarker(ComplexFieldFrame field, FieldCharValues marker) {
+        private static OfficeXmlNode CreateSeparator(OfficeXmlNode parent) {
+            OfficeXmlNode marker = parent.CreateElement(W, "fldChar");
+            marker.SetAttribute(W, "fldCharType", "separate");
+            return marker;
+        }
+
+        private static bool HasComplexFieldMarker(ComplexFieldFrame field, string marker) {
             bool insideField = false;
-            foreach (Run run in field.Runs) {
-                foreach (OpenXmlElement child in run.ChildElements) {
+            foreach (OfficeXmlNode run in field.Runs) {
+                foreach (OfficeXmlNode child in run.Children()) {
                     if (!insideField) {
-                        if (ReferenceEquals(child, field.BeginMarker)) insideField = true;
+                        if (child == field.BeginMarker) insideField = true;
                         continue;
                     }
-                    if (ReferenceEquals(child, field.EndMarker)) return marker == FieldCharValues.End;
-                    if (child is FieldChar fieldChar && fieldChar.FieldCharType?.Value == marker) return true;
+                    if (child == field.EndMarker) return marker == "end";
+                    if (child.Is(W, "fldChar") && child.WAttr("fldCharType") == marker) return true;
                 }
             }
             return false;
         }
 
-        private static bool SetFieldResultText(IEnumerable<Run> runs, string value) {
-            List<Run> resultRuns = runs.ToList();
+        private static bool SetFieldResultText(IEnumerable<OfficeXmlNode> runs, string value) {
+            List<OfficeXmlNode> resultRuns = runs.ToList();
             var textElements = resultRuns
-                .SelectMany(run => run.Elements<Text>())
+                .SelectMany(run => run.WElements("t"))
                 .ToList();
 
             if (textElements.Count == 0) {
                 if (resultRuns.Count == 0) return false;
-                resultRuns[0].Append(new Text(value) { Space = SpaceProcessingModeValues.Preserve });
+                resultRuns[0].InsertBefore(CreateMergeText(resultRuns[0], value), TerminalExtension(resultRuns[0]));
                 return true;
             }
 
             return SetFieldResultTextElements(textElements, value);
         }
 
-        private static bool SetFieldResultTextElements(IReadOnlyList<Text> textElements, string value) {
-            textElements[0].Text = value;
-            textElements[0].Space = SpaceProcessingModeValues.Preserve;
-            for (int i = 1; i < textElements.Count; i++) {
-                textElements[i].Text = string.Empty;
-            }
+        private static bool SetFieldResultTextElements(IReadOnlyList<OfficeXmlNode> textElements, string value) {
+            textElements[0].SetInnerText(value);
+            textElements[0].SetAttribute(Xml, "space", "preserve");
+            for (int i = 1; i < textElements.Count; i++) textElements[i].SetInnerText(string.Empty);
             return true;
         }
 
-        private static Run CreateReplacementRun(string value, Run? sourceRun) {
-            var run = new Run();
-            var properties = sourceRun?.GetFirstChild<RunProperties>();
-            if (properties != null) {
-                run.Append((RunProperties)properties.CloneNode(true));
-            }
-
-            run.Append(new Text(value) { Space = SpaceProcessingModeValues.Preserve });
+        private static OfficeXmlNode CreateReplacementRun(OfficeXmlNode context, string value, OfficeXmlNode sourceRun = default) {
+            OfficeXmlNode run = context.Parent.CreateElement(W, "r");
+            OfficeXmlNode properties = sourceRun.WChild("rPr");
+            if (properties.Exists) run.Append(properties.Clone());
+            run.Append(CreateMergeText(run, value));
             return run;
         }
+
+        private static OfficeXmlNode CreateMergeText(OfficeXmlNode parent, string value) {
+            OfficeXmlNode text = parent.CreateElement(W, "t");
+            text.SetAttribute(Xml, "space", "preserve");
+            text.SetInnerText(value);
+            return text;
+        }
+
+        private static OfficeXmlNode TerminalExtension(OfficeXmlNode parent) =>
+            parent.LastChild.LocalName == "extLst" ? parent.LastChild : default;
 
         private static bool TryGetMergeValue(IDictionary<string, string> values, string name, out string value) {
             if (values.TryGetValue(name, out value!)) {
@@ -609,9 +544,9 @@ namespace OfficeIMO.Word {
             return parser.Instructions[0].Trim().Trim('"');
         }
 
-        private static IEnumerable<string> EnumerateMergeFieldNames(OpenXmlElement root) {
-            foreach (var simpleField in root.Descendants<SimpleField>()) {
-                string? name = TryGetMergeFieldName(simpleField.Instruction?.Value);
+        private static IEnumerable<string> EnumerateMergeFieldNames(OfficeXmlNode root) {
+            foreach (var simpleField in WordFieldInventory.EnumerateFieldContent(root).Where(child => child.Is(W, "fldSimple"))) {
+                string? name = TryGetMergeFieldName(simpleField.WAttr("instr"));
                 if (!string.IsNullOrWhiteSpace(name)) {
                     yield return name!;
                 }
@@ -633,11 +568,12 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static IEnumerable<WordMailMergeTemplateIssue> EnumerateMalformedMergeFieldIssues(OpenXmlElement root) {
+        private static IEnumerable<WordMailMergeTemplateIssue> EnumerateMalformedMergeFieldIssues(OfficeXmlNode root) {
             foreach (MergeFieldOccurrence occurrence in DiscoverMergeFieldOccurrences(root)) {
                 if (occurrence.MalformedMessage == null) continue;
-                string instruction = occurrence.SimpleField?.Instruction?.Value
-                    ?? occurrence.ComplexField!.Instruction.ToString();
+                string instruction = occurrence.SimpleField.Exists
+                    ? occurrence.SimpleField.WAttr("instr") ?? string.Empty
+                    : occurrence.ComplexField!.Instruction.ToString();
                 if (!MergeFieldTypePattern.IsMatch(instruction)) continue;
 
                 string name = TryGetMergeFieldName(instruction) ?? string.Empty;
@@ -648,11 +584,12 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static IEnumerable<WordMailMergeTemplateIssue> EnumerateUnsupportedMergeFieldFormattingIssues(OpenXmlElement root) {
+        private static IEnumerable<WordMailMergeTemplateIssue> EnumerateUnsupportedMergeFieldFormattingIssues(OfficeXmlNode root) {
             foreach (MergeFieldOccurrence occurrence in DiscoverMergeFieldOccurrences(root)) {
                 if (occurrence.MalformedMessage != null) continue;
-                string instruction = occurrence.SimpleField?.Instruction?.Value
-                    ?? occurrence.ComplexField!.Instruction.ToString();
+                string instruction = occurrence.SimpleField.Exists
+                    ? occurrence.SimpleField.WAttr("instr") ?? string.Empty
+                    : occurrence.ComplexField!.Instruction.ToString();
                 if (!MergeFieldTypePattern.IsMatch(instruction)) continue;
 
                 string? name = TryGetMergeFieldName(instruction);
@@ -668,7 +605,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static IEnumerable<WordMailMergeTemplateIssue> EnumerateUnsupportedMailMergeControlFieldIssues(OpenXmlElement root) {
+        private static IEnumerable<WordMailMergeTemplateIssue> EnumerateUnsupportedMailMergeControlFieldIssues(OfficeXmlNode root) {
             foreach (string instruction in EnumerateFieldInstructions(root)) {
                 if (!TryGetUnsupportedMailMergeControlField(instruction, out string? fieldName)) {
                     continue;
@@ -681,9 +618,9 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static IEnumerable<string> EnumerateFieldInstructions(OpenXmlElement root) {
-            foreach (var simpleField in root.Descendants<SimpleField>()) {
-                string? instruction = simpleField.Instruction?.Value;
+        private static IEnumerable<string> EnumerateFieldInstructions(OfficeXmlNode root) {
+            foreach (var simpleField in WordFieldInventory.EnumerateFieldContent(root).Where(child => child.Is(W, "fldSimple"))) {
+                string? instruction = simpleField.WAttr("instr");
                 if (!string.IsNullOrWhiteSpace(instruction)) {
                     yield return instruction!;
                 }
@@ -696,24 +633,23 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static IEnumerable<string> EnumerateComplexFieldInstructions(OpenXmlElement root) {
-            foreach (Paragraph paragraph in EnumerateParagraphs(root)) {
+        private static IEnumerable<string> EnumerateComplexFieldInstructions(OfficeXmlNode root) {
+            foreach (OfficeXmlNode paragraph in EnumerateParagraphs(root)) {
                 var activeFields = new List<StringBuilder>();
-                foreach (Run run in EnumerateParagraphOwnedRuns(paragraph)) {
-                    if (activeFields.Count == 0 && run.GetFirstChild<FieldChar>() == null) continue;
-                    for (int childIndex = 0; childIndex < run.ChildElements.Count; childIndex++) {
-                        OpenXmlElement child = run.ChildElements[childIndex];
-                        if (child is FieldChar fieldChar) {
-                            if (fieldChar.FieldCharType?.Value == FieldCharValues.Begin) {
+                foreach (OfficeXmlNode run in EnumerateParagraphOwnedRuns(paragraph)) {
+                    if (activeFields.Count == 0 && run.WChild("fldChar").IsNone) continue;
+                    foreach (OfficeXmlNode child in run.Children()) {
+                        if (child.Is(W, "fldChar")) {
+                            if (child.WAttr("fldCharType") == "begin") {
                                 activeFields.Add(new StringBuilder());
-                            } else if (fieldChar.FieldCharType?.Value == FieldCharValues.End &&
+                            } else if (child.WAttr("fldCharType") == "end" &&
                                        activeFields.Count > 0) {
                                 StringBuilder completed = activeFields[activeFields.Count - 1];
                                 activeFields.RemoveAt(activeFields.Count - 1);
                                 yield return completed.ToString();
                             }
-                        } else if (child is FieldCode code && activeFields.Count > 0) {
-                            activeFields[activeFields.Count - 1].Append(code.Text);
+                        } else if (child.Is(W, "instrText") && activeFields.Count > 0) {
+                            activeFields[activeFields.Count - 1].Append(child.InnerText);
                         }
                     }
                 }

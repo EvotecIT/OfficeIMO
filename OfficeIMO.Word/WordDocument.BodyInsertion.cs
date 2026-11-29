@@ -1,5 +1,9 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Word.OpenXml.WordXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
@@ -16,9 +20,9 @@ namespace OfficeIMO.Word {
                 element.Remove();
             }
 
-            var finalSectionProperties = GetFinalSectionPropertiesInsertionBoundary(body);
-            if (finalSectionProperties != null) {
-                InsertBodyBlockBefore(body, element, finalSectionProperties);
+            OpenXmlElement? boundary = GetBodyInsertionBoundary(body);
+            if (boundary != null) {
+                InsertBodyBlockBefore(body, element, boundary);
             } else {
                 body.AppendChild(element);
                 _lastAppendedBodyBlock = element;
@@ -36,21 +40,56 @@ namespace OfficeIMO.Word {
             _lastAppendedBodyBlock = element;
         }
 
-        internal SectionProperties? GetFinalSectionPropertiesInsertionBoundary() => GetFinalSectionPropertiesInsertionBoundary(BodyRoot);
-
-        private static SectionProperties? GetFinalSectionPropertiesInsertionBoundary(Body body) {
-            var finalSectionProperties = body.LastChild as SectionProperties;
-            if (finalSectionProperties != null) {
-                return finalSectionProperties;
+        /// <summary>Inserts raw paragraph XML before the closing body properties and preserves the original markup.</summary>
+        internal WordParagraph AppendParagraphMarkup(string xml) {
+            WordPackageModel? model = _ownedModel;
+            OfficeXmlNamespaces.Table namespaces = model?.Document.Namespaces ?? new OfficeXmlNamespaces.Table();
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes(xml);
+            OfficeXmlTree fragment = OfficeXmlTree.Parse(bytes, bytes.Length, namespaces);
+            if (!fragment.IsElement(fragment.Root, WordXml.W, "p")) {
+                throw new ArgumentException("The XML must have a WordprocessingML paragraph as its root element.", nameof(xml));
             }
 
-            finalSectionProperties = body.Elements<SectionProperties>().LastOrDefault();
-            if (finalSectionProperties != null && !ReferenceEquals(body.ChildElements.LastOrDefault(), finalSectionProperties)) {
-                finalSectionProperties.Remove();
-                body.AppendChild(finalSectionProperties);
+            OfficeXmlNode body;
+            if (model != null) {
+                WordOwnedEdits.PrepareBodyEdit(model);
+                body = new OfficeXmlNode(model.Document, model.Body);
+            } else {
+                body = OfficeXmlNode.FromSdk(TryGetBodyRoot());
             }
+            if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
 
-            return finalSectionProperties;
+            OfficeXmlNode boundary = GetBodyInsertionBoundary(body);
+            OfficeXmlNode inserted = body.InsertFragment(fragment, boundary, OfficeXmlNode.FromSdk(_lastAppendedBodyBlock));
+            _lastAppendedBodyBlock = inserted.SdkElement as OpenXmlElement;
+            model?.MarkChanged();
+            WordParagraph paragraph = inserted.Tree is { } tree ? WordParagraph.CreateOwned(this, tree, inserted.Node) : this.ParagraphView(inserted);
+            paragraph.Parent = Sections.Count > 0 ? Sections[Sections.Count - 1] : null;
+            InvalidateIdentifierState();
+            return paragraph;
+        }
+
+        internal OpenXmlElement? GetBodyInsertionBoundary() => GetBodyInsertionBoundary(BodyRoot);
+
+        private static OpenXmlElement? GetBodyInsertionBoundary(Body body) =>
+            body.LastChild is SectionProperties final ? final : GetBodyInsertionBoundary(OfficeXmlNode.FromSdk(body)).SdkElement as OpenXmlElement;
+
+        internal static OfficeXmlNode GetBodyInsertionBoundary(OfficeXmlNode body) {
+            OfficeXmlNode last = body.LastChild;
+            if (last.Is(W, "sectPr") && last.IsModelElement()) return last;
+            OfficeXmlNode extensions = WordTableXml.TerminalExtension(body);
+            OfficeXmlNode beforeExtensions = extensions.PreviousSibling;
+            if (beforeExtensions.Is(W, "sectPr") && beforeExtensions.IsModelElement()) return beforeExtensions;
+            OfficeXmlNode closing = body.ModelChildren("sectPr").LastOrDefault();
+            if (closing.IsNone) return extensions;
+            PlaceClosingSection(body, closing, extensions);
+            return closing;
+        }
+
+        internal static void PlaceClosingSection(OfficeXmlNode body, OfficeXmlNode closing, OfficeXmlNode extensions) {
+            if (closing.Parent == body && closing.NextSibling == extensions) return;
+            closing.Remove();
+            body.InsertBefore(closing, extensions);
         }
     }
 }

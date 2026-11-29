@@ -42,7 +42,7 @@ public partial class Word {
         }
         foreach (string styleId in new[] { "NativeDocTableCase", "nativeDocTableCase" }) {
             WordTable table = source.AddTable(1, 1, WordTableStyle.TableNormal);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.Rows[0].Cells[0].Paragraphs[0].Text = styleId;
         }
         Assert.Empty(source.ValidateDocument());

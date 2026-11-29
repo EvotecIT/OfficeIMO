@@ -35,17 +35,16 @@ namespace OfficeIMO.Word {
 
         // The edge is a direct child of the cell's own w:tcBorders, never one inside extension markup.
         private OfficeXmlNode Border(Edge edge) =>
-            OfficeXmlNode.FromSdk(_wordTableCell._tableCellProperties).Child(W, "tcBorders").Child(W, EdgeNames[(int)edge]);
+            _wordTableCell.PropertiesNode().Child(W, "tcBorders").Child(W, EdgeNames[(int)edge]);
 
-        private OfficeXmlNode EnsureBorder(Edge edge) {
-            if (_wordTableCell._tableCellProperties == null) {
-                _wordTableCell.AddTableCellProperties();
-            }
-            OfficeXmlNode properties = OfficeXmlNode.FromSdk(_wordTableCell._tableCellProperties);
+        private OfficeXmlNode EnsureBorder(Edge edge) => EnsureBorder(_wordTableCell.CellNode, edge);
+
+        internal static OfficeXmlNode EnsureBorder(OfficeXmlNode cell, Edge edge) {
+            OfficeXmlNode properties = cell.GetOrPrependChild(W, "tcPr");
             OfficeXmlNode borders = properties.Child(W, "tcBorders");
             if (borders.IsNone) {
                 borders = properties.AddOrdered(W, "tcBorders", WTcPrView.Order);
-                _wordTableCell.NormalizeTableCellPropertiesOrder();
+                WordTableCellPropertiesNormalizer.Normalize(properties);
             }
             return borders.GetOrAddChild(W, EdgeNames[(int)edge], BorderOrder);
         }

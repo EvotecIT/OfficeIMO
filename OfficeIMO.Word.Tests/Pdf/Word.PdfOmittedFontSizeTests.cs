@@ -47,7 +47,7 @@ public sealed class WordPdfOmittedFontSizeTests {
                 Type = TableStyleOverrideValues.FirstRow
             }) { Type = StyleValues.Table, StyleId = "DerivedSizedTable" });
         WordTable table = document.AddTable(1, 1);
-        table._tableProperties!.TableStyle = new TableStyle { Val = derivedStyle || derivedConditional ? "DerivedSizedTable" : "SizedTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = derivedStyle || derivedConditional ? "DerivedSizedTable" : "SizedTable" };
         table.ConditionalFormattingFirstRow = true;
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
@@ -167,7 +167,7 @@ public sealed class WordPdfOmittedFontSizeTests {
         } else if (layer == "character") {
             cell._run.RunProperties.RunStyle = new RunStyle { Val = "ComplexChild" };
         } else {
-            table._tableProperties!.TableStyle = new TableStyle { Val = "ComplexChild" };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = "ComplexChild" };
             table.ConditionalFormattingFirstRow = true;
         }
         if (disable) cell._run.RunProperties.Append(new ComplexScript { Val = false });
@@ -190,7 +190,7 @@ public sealed class WordPdfOmittedFontSizeTests {
             Type = StyleValues.Table, StyleId = "ConditionalFont"
         });
         WordTable table = document.AddTable(1, 1);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "ConditionalFont" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "ConditionalFont" };
         table.ConditionalFormattingFirstRow = enabled;
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
         using var stream = new System.IO.MemoryStream();

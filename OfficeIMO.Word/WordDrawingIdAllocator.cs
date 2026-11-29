@@ -20,8 +20,9 @@ namespace OfficeIMO.Word {
 
         private static readonly ConditionalWeakTable<WordPackageModel, OwnedReservation> OwnedReservations = new();
 
-        internal static void ReassignOwned(WordPackageModel model, OfficeXmlNode detachedRoot) {
-            OfficeXmlNode[] drawings = WordFieldInventory.EnumerateFieldContent(detachedRoot)
+        internal static void ReassignOwned(WordPackageModel model, OfficeXmlNode detachedRoot, bool reassignTypedCompatibilityDrawings = false) {
+            OfficeXmlNode[] drawings = WordFieldInventory.EnumerateFieldContent(detachedRoot,
+                    reserveInactiveCompatibilityIds: reassignTypedCompatibilityDrawings)
                 .Where(IsDrawingIdentifier).ToArray();
             if (drawings.Length == 0) return;
 

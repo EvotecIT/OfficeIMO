@@ -23,7 +23,7 @@ public partial class Word {
         table.Rows[0].Cells[1].AddParagraph("OTHER", removeExistingParagraphs: true);
         if (blockControl) {
             alpha._paragraph.Remove(); blank._paragraph.Remove(); beta._paragraph.Remove();
-            cell._tableCell.Append(new W.SdtBlock(new W.SdtProperties(new W.Tag { Val = "CellJoin" }),
+            cell.SdkCell().Append(new W.SdtBlock(new W.SdtProperties(new W.Tag { Val = "CellJoin" }),
                 new W.SdtContentBlock(alpha._paragraph, blank._paragraph, beta._paragraph)));
         }
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
@@ -99,7 +99,7 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_UnstyledTableUsesDocumentDefaultCellMargins(bool nativeDoc) {
         using WordDocument source = CreateJoinedParagraphDocument();
-        WordTable table = source.AddTable(1, 1, WordTableStyle.TableGrid); table._tableProperties!.TableStyle = null;
+        WordTable table = source.AddTable(1, 1, WordTableStyle.TableGrid); table._table.TableProperties!.TableStyle = null;
         table.Rows[0].Cells[0].AddParagraph("MARGIN", removeExistingParagraphs: true);
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
         using var pdf = OpenJoinedParagraphPdf(document);
@@ -138,7 +138,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_UnstyledTableRetainsExplicitPdfDefaultPadding() {
         using WordDocument document = CreateJoinedParagraphDocument();
-        WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid); table._tableProperties!.TableStyle = null;
+        WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid); table._table.TableProperties!.TableStyle = null;
         table.Rows[0].Cells[0].AddParagraph("MARGIN", removeExistingParagraphs: true);
         var options = new WordPdfExportOptions { IncludePageNumbers = false,
             PdfOptions = new PdfCreateOptions { DefaultTableStyle = new PdfTableStyle { CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(20D) } } };
@@ -157,7 +157,7 @@ public partial class Word {
         normal.StyleRunProperties = null;
         WordTable table = story == "body" ? document.AddTable(1, 1, WordTableStyle.TableGrid)
             : (story == "header" ? (WordHeaderFooter)document.PageSetup.Header : document.PageSetup.Footer).AddTable(1, 1, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = null;
+        table._table.TableProperties!.TableStyle = null;
         WordParagraph alpha = table.Rows[0].Cells[0].AddParagraph("ALPHA", removeExistingParagraphs: true); HideJoinMark(alpha, true);
         table.Rows[0].Cells[0].AddParagraph("BETA");
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false,
@@ -174,7 +174,7 @@ public partial class Word {
         using WordDocument source = CreateJoinedParagraphDocument();
         WordTable table = source.AddTable(1, 2, WordTableStyle.TableGrid);
         table.StyleDetails!.MarginDefaultTop = global::OfficeIMO.OfficeLength.Points(3);
-        table._tableProperties!.TableStyle = null;
+        table._table.TableProperties!.TableStyle = null;
         table.Rows[0].Cells[0].AddParagraph("DEFAULT", removeExistingParagraphs: true);
         WordTableCell second = table.Rows[0].Cells[1]; second.AddParagraph("ZERO", removeExistingParagraphs: true);
         second.MarginLeft = global::OfficeIMO.OfficeLength.Zero;
@@ -194,12 +194,12 @@ public partial class Word {
         using WordDocument document = CreateJoinedParagraphDocument();
         WordTable table = document.AddTable(1, 1, tableMode < 2 ? WordTableStyle.TableNormal : WordTableStyle.TableGrid);
         W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        if (tableMode == 1) table._tableProperties!.TableStyle = null;
+        if (tableMode == 1) table._table.TableProperties!.TableStyle = null;
         if (tableMode == 3) {
             styles.Append(new W.Style(new W.StyleName { Val = "Derived Grid" }, new W.BasedOn { Val = "TableGrid" }) {
                 StyleId = "DerivedGrid", Type = W.StyleValues.Table, CustomStyle = true
             });
-            table._tableProperties!.TableStyle = new W.TableStyle { Val = "DerivedGrid" };
+            table._table.TableProperties!.TableStyle = new W.TableStyle { Val = "DerivedGrid" };
         }
         table.Rows[0].Cells[0].AddParagraph("MARGIN", removeExistingParagraphs: true);
         using var baseline = OpenJoinedParagraphPdf(document);
@@ -228,7 +228,7 @@ public partial class Word {
         table.LayoutMode = WordTableLayoutMode.Fixed; table.GridColumnWidth = new List<int> { 4680, 4680 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         foreach (WordTableCell cell in table.Rows[0].Cells) { cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4680) * 635))); }
         table.StyleDetails!.MarginDefaultTop = global::OfficeIMO.OfficeLength.Points(3);
-        table._tableProperties!.TableStyle = null;
+        table._table.TableProperties!.TableStyle = null;
         table.Rows[0].Cells[0].AddParagraph("MARGIN", removeExistingParagraphs: true);
         table.Rows[0].Cells[1].AddParagraph("ZERO", removeExistingParagraphs: true);
         table.Rows[0].Cells[1].MarginLeft = global::OfficeIMO.OfficeLength.Zero;
@@ -251,7 +251,7 @@ public partial class Word {
     [InlineData(true, true)]
     public void SaveAsPdf_UnnamedTableRetainsCustomDocumentDefaultMargins(bool nativeDoc, bool configuredPdf) {
         using WordDocument source = CreateJoinedParagraphDocument();
-        WordTable table = source.AddTable(1, 1, WordTableStyle.TableGrid); table._tableProperties!.TableStyle = null;
+        WordTable table = source.AddTable(1, 1, WordTableStyle.TableGrid); table._table.TableProperties!.TableStyle = null;
         table.Rows[0].Cells[0].AddParagraph("MARGIN", removeExistingParagraphs: true);
         W.Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         foreach (W.Style style in styles.Elements<W.Style>().Where(style => style.Type?.Value == W.StyleValues.Table)) style.Default = false;

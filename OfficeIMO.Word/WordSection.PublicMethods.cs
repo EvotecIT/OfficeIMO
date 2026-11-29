@@ -107,7 +107,7 @@ namespace OfficeIMO.Word {
         }
 
         private OpenXmlElement? GetFinalSectionBoundaryElement() {
-            return _document.GetFinalSectionPropertiesInsertionBoundary()
+            return _document.GetBodyInsertionBoundary()
                 ?? (_sectionProperties.Parent is Body ? _sectionProperties : null);
         }
 
@@ -352,6 +352,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <returns>The cloned <see cref="WordSection"/>.</returns>
         public WordSection CloneSection() {
+            if (CloneOwnedSection() is { } owned) return owned;
             var body = _document._wordprocessingDocument!.MainDocumentPart!.Document!.Body!;
             OpenXmlElement sectionEnd;
             if (_sectionProperties.Parent is ParagraphProperties pPr && pPr.Parent is Paragraph para) {
@@ -377,14 +378,14 @@ namespace OfficeIMO.Word {
             OpenXmlElement reference = sectionEnd;
             for (int i = startIndex; i < endIndex; i++) {
                 var clone = bodyElements[i].CloneNode(true);
-                WordTable.CopyGridNormalizationState(bodyElements[i], clone);
+                WordTable.CopyGridNormalizationState(OfficeXmlNode.FromSdk(bodyElements[i]), OfficeXmlNode.FromSdk(clone));
                 reference = reference.InsertAfterSelf(clone);
             }
 
             WordSection newSection;
             if (sectionEnd is Paragraph paragraph) {
                 var clonedParagraph = (Paragraph)paragraph.CloneNode(true);
-                WordTable.CopyGridNormalizationState(paragraph, clonedParagraph);
+                WordTable.CopyGridNormalizationState(OfficeXmlNode.FromSdk(paragraph), OfficeXmlNode.FromSdk(clonedParagraph));
                 reference = reference.InsertAfterSelf(clonedParagraph);
                 var sectPr = clonedParagraph.ParagraphProperties?.SectionProperties;
                 newSection = new WordSection(_document, sectPr, clonedParagraph);
@@ -406,6 +407,7 @@ namespace OfficeIMO.Word {
         /// cleaning up numbering and any unreferenced header and footer parts.
         /// </summary>
         public void RemoveSection() {
+            if (TryRemovePlainOwnedSection()) return;
             HashSet<int> numberingIds = CollectReferencedNumberingIds();
 
             foreach (var element in this.ElementsByType.ToList()) {

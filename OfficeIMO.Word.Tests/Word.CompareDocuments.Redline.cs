@@ -1,3 +1,5 @@
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -2058,7 +2060,7 @@ namespace OfficeIMO.Tests {
                 WordTable table = document.AddTable(1, 3);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Name";
                 table.Rows[0].Cells[1].Paragraphs[0].Text = "Deprecated";
-                table.Rows[0].Cells[1]._tableCell.GetFirstChild<TableCellProperties>()!.GridSpan = new GridSpan { Val = 2 };
+                table.Rows[0].Cells[1].SdkCell().GetFirstChild<TableCellProperties>()!.GridSpan = new GridSpan { Val = 2 };
                 table.Rows[0].Cells[2].Paragraphs[0].Text = "Owner";
                 document.Save();
             }
@@ -2618,23 +2620,21 @@ namespace OfficeIMO.Tests {
         }
 
         private static void WrapCellInCellContentControl(WordTableCell cell, string alias) {
-            TableCell wrappedCell = (TableCell)cell._tableCell.CloneNode(true);
+            TableCell wrappedCell = (TableCell)cell.SdkCell().CloneNode(true);
             var contentControl = new SdtCell(
                 new SdtProperties(new SdtAlias { Val = alias }),
                 new SdtContentCell(wrappedCell));
 
-            cell._tableCell.InsertBeforeSelf(contentControl);
-            cell._tableCell.Remove();
+            cell.SdkCell().InsertBeforeSelf(contentControl);
+            cell.SdkCell().Remove();
         }
 
         private static void WrapRowInRowContentControl(WordTableRow row, string alias) {
-            TableRow wrappedRow = (TableRow)row._tableRow.CloneNode(true);
-            var contentControl = new SdtRow(
-                new SdtProperties(new SdtAlias { Val = alias }),
-                new SdtContentRow(wrappedRow));
-
-            row._tableRow.InsertBeforeSelf(contentControl);
-            row._tableRow.Remove();
+            OfficeXmlNode target = row.RowNode;
+            var control = new SdtRow(new SdtProperties(new SdtAlias { Val = alias }), new SdtContentRow());
+            OfficeXmlNode inserted = target.Parent.InsertBefore(OfficeXmlNode.FromSdk(control), target);
+            inserted.WChild("sdtContent").Append(target.Clone());
+            target.Remove();
         }
 
         private static void CreateDocumentWithTables(string path, params Table[] tables) {

@@ -53,7 +53,7 @@ public partial class Word {
         using WordDocument source = CreateLineUnitsDocument(true, WordLineSpacingRule.Auto, 240);
         WordParagraph[] paragraphs = source.Paragraphs.ToArray();
         WordTable table = source.AddTable(1, 1);
-        TableCell cell = table.Rows[0].Cells[0]._tableCell;
+        TableCell cell = table.Rows[0].Cells[0].SdkCell();
         cell.RemoveAllChildren<Paragraph>();
         foreach (WordParagraph paragraph in paragraphs) {
             paragraph._paragraph.ParagraphProperties!.SpacingBetweenLines!.BeforeLines = 100;
@@ -153,7 +153,7 @@ public partial class Word {
             properties.Append(new ContextualSpacing { Val = flags[i] == '1' });
         }
         if (route == "table") {
-            TableCell cell = source.AddTable(1, 1).Rows[0].Cells[0]._tableCell;
+            TableCell cell = source.AddTable(1, 1).Rows[0].Cells[0].SdkCell();
             cell.RemoveAllChildren<Paragraph>();
             foreach (WordParagraph paragraph in paragraphs) {
                 paragraph._paragraph.Remove();
@@ -202,7 +202,7 @@ public partial class Word {
             table.ConditionalFormattingFirstRow = false;
             Style grid = styles.Elements<Style>().Single(style => style.StyleId?.Value == "TableGrid");
             (grid.StyleParagraphProperties ??= new StyleParagraphProperties()).SpacingBetweenLines = spacing;
-            TableCell cell = table.Rows[0].Cells[0]._tableCell;
+            TableCell cell = table.Rows[0].Cells[0].SdkCell();
             cell.RemoveAllChildren<Paragraph>();
             foreach (WordParagraph paragraph in paragraphs) { paragraph._paragraph.Remove(); cell.Append(paragraph._paragraph); }
         }

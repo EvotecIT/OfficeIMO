@@ -71,7 +71,7 @@ namespace OfficeIMO.Excel {
 
         private void SaveSharedStringsPreservingLineEndings() {
             if (_sharedStringTablePart?.SharedStringTable is not SharedStringTable table) return;
-            ExcelXmlPartWriter.SavePreservingLineEndings(_sharedStringTablePart, table);
+            ExcelXmlPartWriter.SavePreservingLineEndings(_sharedStringTablePart.GetStream, table.WriteTo);
         }
 
         internal int GetSharedStringIndex(string text, bool validateNewString) {

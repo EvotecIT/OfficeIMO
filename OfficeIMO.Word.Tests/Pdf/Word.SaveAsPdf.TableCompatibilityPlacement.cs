@@ -22,10 +22,10 @@ public sealed class PdfTableCompatibilityPlacementTests {
         document.CompatibilitySettings.CompatibilityMode = mode;
         WordTable table = document.AddTable(1, 2);
         table.Alignment = alignment;
-        table._tableProperties!.TableIndentation = new TableIndentation { Width = indent, Type = TableWidthUnitValues.Dxa };
-        table._tableProperties.TableLayout = new DocumentFormat.OpenXml.Wordprocessing.TableLayout { Type = TableLayoutValues.Fixed };
-        table._tableProperties.TableWidth = new TableWidth { Width = "6480", Type = TableWidthUnitValues.Dxa };
-        table._tableProperties.TableBorders = new TableBorders(new TopBorder { Val = BorderValues.Nil },
+        table._table.TableProperties!.TableIndentation = new TableIndentation { Width = indent, Type = TableWidthUnitValues.Dxa };
+        table._table.TableProperties.TableLayout = new DocumentFormat.OpenXml.Wordprocessing.TableLayout { Type = TableLayoutValues.Fixed };
+        table._table.TableProperties.TableWidth = new TableWidth { Width = "6480", Type = TableWidthUnitValues.Dxa };
+        table._table.TableProperties.TableBorders = new TableBorders(new TopBorder { Val = BorderValues.Nil },
             new LeftBorder { Val = BorderValues.Nil }, new BottomBorder { Val = BorderValues.Nil },
             new RightBorder { Val = BorderValues.Nil }, new InsideHorizontalBorder { Val = BorderValues.Nil },
             new InsideVerticalBorder { Val = BorderValues.Nil });

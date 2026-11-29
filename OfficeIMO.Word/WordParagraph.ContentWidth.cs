@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
@@ -55,7 +56,7 @@ namespace OfficeIMO.Word {
 
             TableCell? cell = _paragraph.Ancestors<TableCell>().FirstOrDefault();
             if (cell != null) {
-                int? cellWidth = WordTable.EstimateCellContentWidthInDxa(_document, cell);
+                int? cellWidth = WordTable.EstimateCellContentWidthInDxa(_document, OfficeXmlNode.FromSdk(cell));
                 if (!cellWidth.HasValue || cellWidth.Value <= 0) {
                     throw new InvalidOperationException("The containing cell has no usable width estimate. Use explicit drawing dimensions.");
                 }

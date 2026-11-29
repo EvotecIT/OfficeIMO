@@ -453,12 +453,12 @@
         {
           "registry": "nuget",
           "registry_label": "NuGet",
-          "registry_package": "OfficeIMO.Reader.Zip",
-          "registry_url": "https://www.nuget.org/packages/OfficeIMO.Reader.Zip",
-          "title": "OfficeIMO.Reader.Zip",
-          "summary": "ZIP adapter for OfficeIMO.Reader modular ingestion.",
+          "registry_package": "OfficeIMO.Reader.Archives",
+          "registry_url": "https://www.nuget.org/packages/OfficeIMO.Reader.Archives",
+          "title": "OfficeIMO.Reader.Archives",
+          "summary": "Archive adapter for OfficeIMO.Reader: ZIP, 7z, CAB, TAR and compressed files, with nested archives.",
           "best_for": "archive traversal that needs safe paths and Reader-compatible output",
-          "install": "dotnet add package OfficeIMO.Reader.Zip",
+          "install": "dotnet add package OfficeIMO.Reader.Archives",
           "product_url": "/products/reader/",
           "docs_url": "/docs/reader/",
           "accent": "#f97316"

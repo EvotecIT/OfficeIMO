@@ -120,7 +120,7 @@ public partial class Word {
             if (route == "table") tableStyle.Append(tableProperties);
             else tableStyle.Append(new TableStyleProperties(tableProperties) { Type = TableStyleOverrideValues.FirstRow });
             styles.Append(tableStyle);
-            cellTable!._tableProperties!.TableStyle = new TableStyle { Val = "TableFontAlignment" };
+            cellTable!._table.TableProperties!.TableStyle = new TableStyle { Val = "TableFontAlignment" };
             cellTable.ConditionalFormattingFirstRow = true;
         }
         if (route == "direct") properties.TextAlignment = new TextAlignment { Val = value };

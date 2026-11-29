@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -31,6 +32,24 @@ namespace OfficeIMO.Tests {
             Assert.Equal("3", result.InnerText);
             Assert.True(result.RunProperties?.Bold?.Val?.Value);
             Assert.Equal("3", field.Text);
+        }
+
+        [Fact]
+        public void Test_NestedFieldCanChangeTheOuterCommandToAComputedStatistic() {
+            byte[] bytes;
+            using (WordDocument source = WordDocument.Create()) {
+                source.ApplicationProperties.Words = null;
+                source.AddParagraph("Two words");
+                AddNestedInstructionComplexField(source.AddParagraph()._paragraph, " ", " QUOTE \"NUMWORDS\" ",
+                    "TITLE", " ", "stale count");
+                bytes = source.ToBytes();
+            }
+
+            using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
+            WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
+            WordFieldUpdateResult outer = Assert.Single(report.Results, result => result.FieldType == WordFieldType.NumWords);
+            Assert.Equal(WordFieldUpdateStatus.Updated, outer.Status);
+            Assert.True(int.TryParse(outer.ResultText, out int wordCount) && wordCount >= 2);
         }
 
         [Fact]
@@ -129,6 +148,27 @@ namespace OfficeIMO.Tests {
             Assert.Equal(WordFieldUpdateStatus.ParseError, result.Status);
             Assert.Equal("FieldInstructionInvalid", result.DiagnosticCode);
             Assert.Equal(WordFieldEvaluationBasis.NotEvaluated, result.EvaluationBasis);
+        }
+
+        [Fact]
+        public void Test_FieldMetadataReadsStayOnOwnedPackage() {
+            byte[] bytes;
+            using (WordDocument document = WordDocument.Create()) {
+                document.Properties.Title = "Quarterly review";
+                document.CustomProperties["Amount"] = new WordCustomProperty(1234L);
+                document.DocumentVariables["Region"] = "North";
+                document.AddParagraph()._paragraph.Append(BuildSimpleField(" TITLE ", "stale"));
+                document.AddParagraph()._paragraph.Append(BuildSimpleField(" DOCPROPERTY Amount ", "stale"));
+                document.AddParagraph()._paragraph.Append(BuildSimpleField(" DOCVARIABLE Region ", "stale"));
+                bytes = document.ToBytes();
+            }
+
+            using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
+            WordFieldUpdateReport report = loaded.UpdateFieldsAndGetReport();
+            Assert.Equal(new[] { "Quarterly review", "1234", "North" }, report.Results.Select(result => result.ResultText));
+#if NET
+            Assert.True(loaded.IsSdkDeferred);
+#endif
         }
 
         [Fact]
@@ -2376,6 +2416,30 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_TableFormulaSkipsExtensionTextWithoutOpeningSdk() {
+            byte[] bytes;
+            using (WordDocument document = WordDocument.Create()) {
+                WordTable table = document.AddTable(2, 1);
+                WordParagraph source = table.Rows[0].Cells[0].Paragraphs[0];
+                source.Text = "2";
+                var extension = new OpenXmlUnknownElement("w", "extLst",
+                    "http://schemas.openxmlformats.org/wordprocessingml/2006/main");
+                extension.Append(new Text("999"));
+                source._paragraph.Append(extension);
+                table.Rows[1].Cells[0].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale"));
+                bytes = document.ToBytes();
+            }
+
+            using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
+            WordFieldUpdateResult result = Assert.Single(loaded.UpdateFieldsAndGetReport().Results);
+            Assert.Equal(WordFieldUpdateStatus.Updated, result.Status);
+            Assert.Equal("2", result.ResultText);
+#if NET
+            Assert.True(loaded.IsSdkDeferred);
+#endif
+        }
+
+        [Fact]
         public void Test_UpdateFieldsAndGetReport_ReadsPercentValuedTableCellsForFormulaReferences() {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.TableFormulas.PercentCells.docx");
 
@@ -2527,11 +2591,11 @@ namespace OfficeIMO.Tests {
                 WordTableCell thirdColumnCell = table.Rows[0].Cells[2];
 
                 spannedCell.Paragraphs[0].Text = "10";
-                TableCellProperties properties = spannedCell._tableCell.GetFirstChild<TableCellProperties>()
-                    ?? spannedCell._tableCell.PrependChild(new TableCellProperties());
+                TableCellProperties properties = spannedCell.SdkCell().GetFirstChild<TableCellProperties>()
+                    ?? spannedCell.SdkCell().PrependChild(new TableCellProperties());
                 properties.GridSpan = new GridSpan { Val = 2 };
                 thirdColumnCell.Paragraphs[0].Text = "5";
-                omittedCell._tableCell.Remove();
+                omittedCell.SdkCell().Remove();
 
                 table.Rows[1].Cells[0].Paragraphs[0].Text = "1";
                 table.Rows[1].Cells[1].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-second-column"));
@@ -2618,7 +2682,7 @@ namespace OfficeIMO.Tests {
                 table.Rows[0].Cells[2].Paragraphs[0].Text = "30";
                 table.Rows[1].Cells[0].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-middle"));
                 table.Rows[1].Cells[1].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-last"));
-                table.Rows[1].Cells[2]._tableCell.Remove();
+                table.Rows[1].Cells[2].SdkCell().Remove();
                 SetGridBefore(table.Rows[1], 1);
                 document.Save();
             }
@@ -2657,7 +2721,7 @@ namespace OfficeIMO.Tests {
                 table.Rows[0].Cells[2].Paragraphs[0].Text = "30";
                 table.Rows[1].Cells[0].Paragraphs[0].Text = "40";
                 table.Rows[1].Cells[1].Paragraphs[0].Text = "50";
-                table.Rows[1].Cells[2]._tableCell.Remove();
+                table.Rows[1].Cells[2].SdkCell().Remove();
                 SetGridBefore(table.Rows[1], 1);
                 table.Rows[2].Cells[0].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = A1 + B1 ", "stale-single"));
                 table.Rows[2].Cells[1].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(B1:C2) ", "stale-range"));
@@ -2800,14 +2864,13 @@ namespace OfficeIMO.Tests {
         }
 
         private static void SetVerticalMerge(WordTableCell cell, MergedCellValues? value) {
-            TableCellProperties properties = cell._tableCell.GetFirstChild<TableCellProperties>()
-                ?? cell._tableCell.PrependChild(new TableCellProperties());
+            TableCellProperties properties = cell.SdkCell().GetFirstChild<TableCellProperties>()
+                ?? cell.SdkCell().PrependChild(new TableCellProperties());
             properties.VerticalMerge = new VerticalMerge { Val = value };
         }
 
         private static void SetGridBefore(WordTableRow row, int value) {
-            row._tableRow.TableRowProperties ??= new TableRowProperties();
-            row._tableRow.TableRowProperties.Append(new GridBefore { Val = value });
+            row.AddTableRowProperties().Append(OfficeXmlNode.FromSdk(new GridBefore { Val = value }));
         }
 
         private static void AddReferenceNumberingLevel(WordList list, string levelText) {

@@ -60,7 +60,7 @@ public partial class Word {
     public void SaveAsPdf_SpacedTablePreservesDistinctOuterBordersAndCellBorders() {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateBorderFrameControl(document, 2, 2, 120);
-        table._tableProperties!.TableBorders = new W.TableBorders(
+        table._table.TableProperties!.TableBorders = new W.TableBorders(
             new W.TopBorder { Val = W.BorderValues.Single, Color = "FF0000", Size = 16U },
             new W.LeftBorder { Val = W.BorderValues.Single, Color = "0000FF", Size = 24U },
             new W.BottomBorder { Val = W.BorderValues.Single, Color = "800080", Size = 16U },
@@ -225,9 +225,9 @@ public partial class Word {
                 new W.Style(new W.BasedOn { Val = "TableGrid" }, new W.StyleTableProperties(shade)) {
                     StyleId = "FrameGapFill", Type = W.StyleValues.Table
                 });
-            table._tableProperties!.TableStyle = new W.TableStyle { Val = "FrameGapFill" };
-        } else table._tableProperties!.Append(shade);
-        if (clear) table._tableProperties!.Append(new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "auto" });
+            table._table.TableProperties!.TableStyle = new W.TableStyle { Val = "FrameGapFill" };
+        } else table._table.TableProperties!.Append(shade);
+        if (clear) table._table.TableProperties!.Append(new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "auto" });
         foreach (WordTableRow row in table.Rows)
             foreach (WordTableCell cell in row.Cells) cell.ShadingFillColor = OfficeColor.Parse("FFFFFF");
         using WordDocument imported = WordDocument.Load(new MemoryStream(source.ToBytes()));

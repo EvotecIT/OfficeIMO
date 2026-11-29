@@ -1,6 +1,8 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using System.Runtime.CompilerServices;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word;
 
@@ -17,15 +19,15 @@ internal static class WordListNumberingResolver {
     /// Resolves abstract IDs to the first definition with the same authored numbering identity.
     /// Definitions without an identity remain independent; source XML is preserved.
     /// </summary>
-    internal static Dictionary<int, AbstractNum> GetCanonicalAbstractDefinitions(Numbering numbering) {
-        var definitions = new Dictionary<int, AbstractNum>();
-        var identities = new Dictionary<string, AbstractNum>(StringComparer.OrdinalIgnoreCase);
-        foreach (AbstractNum definition in numbering.Elements<AbstractNum>()) {
-            if (definition.AbstractNumberId?.Value is not int id || definitions.ContainsKey(id)) continue;
-            AbstractNum canonical = definition;
-            string? identity = definition.Nsid?.Val?.Value;
+    internal static Dictionary<int, OfficeXmlNode> GetCanonicalAbstractDefinitions(OfficeXmlNode numbering) {
+        var definitions = new Dictionary<int, OfficeXmlNode>();
+        var identities = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);
+        foreach (OfficeXmlNode definition in numbering.Children(W, "abstractNum")) {
+            if (definition.WInt32("abstractNumId") is not int id || definitions.ContainsKey(id)) continue;
+            OfficeXmlNode canonical = definition;
+            string? identity = definition.ChildVal("nsid");
             if (!string.IsNullOrEmpty(identity)) {
-                if (identities.TryGetValue(identity!, out AbstractNum? first)) canonical = first;
+                if (identities.TryGetValue(identity!, out OfficeXmlNode first)) canonical = first;
                 else identities.Add(identity!, definition);
             }
             definitions.Add(id, canonical);
@@ -66,33 +68,32 @@ internal static class WordListNumberingResolver {
             DefaultStyleId = defaultStyleId;
             LinkedLevels = new Dictionary<(int NumberId, string StyleId), int>();
             LinkedStyles = new Dictionary<string, ResolvedNumbering>(StringComparer.Ordinal);
-            ListDefinitions = WordDocumentTraversal.BuildListNumberingDefinitions(mainPart);
-            Numbering? numbering = mainPart?.NumberingDefinitionsPart?.Numbering;
-            if (numbering == null) return;
-            Dictionary<int, AbstractNum> abstracts = GetCanonicalAbstractDefinitions(numbering);
-            foreach (NumberingInstance instance in numbering.Elements<NumberingInstance>()) {
-                if (instance.NumberID?.Value is not int numberId ||
-                    instance.AbstractNumId?.Val?.Value is not int abstractId ||
-                    !abstracts.TryGetValue(abstractId, out AbstractNum? abstractNum)) continue;
-                Dictionary<int, Level> overrides = instance.Elements<LevelOverride>()
-                    .Where(levelOverride => levelOverride.LevelIndex?.Value != null && levelOverride.GetFirstChild<Level>() != null)
-                    .GroupBy(levelOverride => levelOverride.LevelIndex!.Value)
-                    .ToDictionary(group => group.Key, group => group.First().GetFirstChild<Level>()!);
-                foreach (Level abstractLevel in abstractNum.Elements<Level>()) {
-                    if (abstractLevel.LevelIndex?.Value is not int index) continue;
-                    Level level = overrides.TryGetValue(index, out Level? replacement) ? replacement : abstractLevel;
-                    if (level.GetFirstChild<ParagraphStyleIdInLevel>()?.Val?.Value is string linkedStyle) {
-                        LinkedLevels[(numberId, linkedStyle)] = index;
-                        if (!LinkedStyles.ContainsKey(linkedStyle)) LinkedStyles.Add(linkedStyle, new ResolvedNumbering(numberId, index));
-                    }
+            OfficeXmlNode numbering = OfficeXmlNode.FromSdk(mainPart?.NumberingDefinitionsPart?.Numbering);
+            ListDefinitions = WordDocumentTraversal.BuildListNumberingDefinitions(numbering);
+            if (numbering.IsNone) return;
+            Dictionary<int, OfficeXmlNode> abstracts = GetCanonicalAbstractDefinitions(numbering);
+            foreach (OfficeXmlNode instance in numbering.Children(W, "num")) {
+                if (instance.WInt32("numId") is not int numberId ||
+                    instance.WChild("abstractNumId").WInt32("val") is not int abstractId ||
+                    !abstracts.TryGetValue(abstractId, out OfficeXmlNode abstractNum)) continue;
+                var overrides = new Dictionary<int, OfficeXmlNode>();
+                foreach (OfficeXmlNode item in instance.Children(W, "lvlOverride")) {
+                    OfficeXmlNode replacement = item.WChild("lvl");
+                    if (replacement.Exists && item.WInt32("ilvl") is int index && !overrides.ContainsKey(index))
+                        overrides.Add(index, replacement);
                 }
-                foreach (KeyValuePair<int, Level> levelOverride in overrides) {
-                    if (levelOverride.Value.GetFirstChild<ParagraphStyleIdInLevel>()?.Val?.Value is string linkedStyle) {
-                        LinkedLevels[(numberId, linkedStyle)] = levelOverride.Key;
-                        if (!LinkedStyles.ContainsKey(linkedStyle)) LinkedStyles.Add(linkedStyle, new ResolvedNumbering(numberId, levelOverride.Key));
-                    }
+                foreach (OfficeXmlNode abstractLevel in abstractNum.Children(W, "lvl")) {
+                    if (abstractLevel.WInt32("ilvl") is not int index) continue;
+                    AddLinkedLevel(numberId, index, overrides.TryGetValue(index, out OfficeXmlNode replacement) ? replacement : abstractLevel);
                 }
+                foreach (var levelOverride in overrides) AddLinkedLevel(numberId, levelOverride.Key, levelOverride.Value);
             }
+        }
+
+        private void AddLinkedLevel(int numberId, int index, OfficeXmlNode level) {
+            if (level.ChildVal("pStyle") is not string linkedStyle) return;
+            LinkedLevels[(numberId, linkedStyle)] = index;
+            if (!LinkedStyles.ContainsKey(linkedStyle)) LinkedStyles.Add(linkedStyle, new ResolvedNumbering(numberId, index));
         }
 
         private void AddParagraphStyles(StylesPart? part, WordStyleDefinitionsReader.StyleDefinitionSet? streamed,

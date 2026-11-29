@@ -1,4 +1,5 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word.Legacy;
 
@@ -112,8 +113,9 @@ public static partial class LegacyWordImporter {
         IReadOnlyDictionary<string, LegacyWordStyle> recoveredStyles, CancellationToken cancellation) {
         // Every section receives its own parts, including blanks for discontinued stories. This prevents
         // DOCX inheritance from keeping a cancelled header or sharing a changed header with an earlier section.
-        target._sectionProperties.RemoveAllChildren<HeaderReference>();
-        target._sectionProperties.RemoveAllChildren<FooterReference>();
+        OfficeXmlNode section = target.EditSectionNode();
+        section.RemoveChildren(W, "headerReference");
+        section.RemoveChildren(W, "footerReference");
         if (oddEven) target.PageSetup.DifferentOddAndEvenPages = true;
         foreach (bool footer in new[] { false, true }) {
             foreach (WordHeaderFooterType type in oddEven ? new[] { WordHeaderFooterType.Default, WordHeaderFooterType.Even } : new[] { WordHeaderFooterType.Default }) {

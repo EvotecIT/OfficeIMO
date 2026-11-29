@@ -167,7 +167,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = styleId });
 
             WordTable table = document.AddTable(2, 2);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingFirstRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "ConditionalHdr";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "HeaderValue";
@@ -210,7 +210,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = styleId });
 
             WordTable table = document.AddTable(3, 2);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingLastRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "HeaderLabel";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "HeaderValue";
@@ -262,7 +262,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = styleId });
 
             WordTable table = document.AddTable(3, 2);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingFirstRow = true;
             table.ConditionalFormattingLastRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "RichHeader";
@@ -321,7 +321,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = styleId });
 
             WordTable table = document.AddTable(3, 2);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingFirstRow = true;
             table.ConditionalFormattingLastRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "BorderHeader";
@@ -385,7 +385,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = styleId });
 
             WordTable table = document.AddTable(4, 4);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingFirstColumn = true;
             table.ConditionalFormattingLastColumn = true;
             table.ConditionalFormattingNoHorizontalBand = false;
@@ -441,7 +441,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = styleId });
 
             WordTable table = document.AddTable(2, 3);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingFirstColumn = true;
             table.ConditionalFormattingLastColumn = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "FirstColumnTop";
@@ -489,7 +489,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = styleId });
 
             WordTable table = document.AddTable(2, 3);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingFirstColumn = true;
             table.ConditionalFormattingLastColumn = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "FirstTextTop";
@@ -538,7 +538,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = styleId });
 
             WordTable table = document.AddTable(4, 3);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingNoHorizontalBand = false;
             table.ConditionalFormattingNoVerticalBand = false;
             for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
@@ -586,7 +586,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = styleId });
 
             WordTable table = document.AddTable(4, 2);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingNoHorizontalBand = false;
             for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
                 table.Rows[rowIndex].Cells[0].Paragraphs[0].Text = "BandLabel" + rowIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -628,7 +628,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = styleId });
 
             WordTable table = document.AddTable(2, 4);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingNoVerticalBand = false;
             for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
                 for (int columnIndex = 0; columnIndex < table.Rows[rowIndex].Cells.Count; columnIndex++) {

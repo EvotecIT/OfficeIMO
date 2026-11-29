@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word;
@@ -93,19 +94,17 @@ public partial class WordDocument {
     }
 
     private Style? FindLibraryStyleDefinition(string styleId) {
-        if (WordTableStyles.TryGetStyle(styleId, out var tableStyle))
-            return tableStyle == WordTableStyle.OfficeIMOModern
-                ? WordThemeDefaults.CreateTableStyle(EffectiveCreationTheme)
-                : WordTableStyles.GetStyleDefinition(tableStyle);
-
-        foreach (WordParagraphStyles paragraphStyle in global::OfficeIMO.Internal.EnumCompat.GetValues<WordParagraphStyles>()) {
-            if (paragraphStyle != WordParagraphStyles.Custom &&
-                string.Equals(paragraphStyle.ToStringStyle(), styleId, StringComparison.Ordinal))
-                return WordParagraphStyle.GetOpenXmlStyleDefinition(paragraphStyle);
+        if (WordTableStyles.TryGetStyle(styleId, out var tableStyle)) {
+            if (tableStyle != WordTableStyle.OfficeIMOModern) return WordTableStyles.GetStyleDefinition(tableStyle);
+            OfficeXmlNode context = OfficeXmlNode.FromSdk(new Styles());
+            return (Style)WordThemeDefaults.CreateTableStyle(context, EffectiveCreationTheme).SdkElement!;
         }
 
-        return (Style?)BuiltInStyleDefinitions.Value.Elements<Style>().FirstOrDefault(style =>
-            string.Equals(style.StyleId?.Value, styleId, StringComparison.Ordinal))?.CloneNode(true);
+        OfficeXmlNode template = WordDefaultPackage.FindLibraryStyle(styleId);
+        if (template.IsNone) return null;
+        OfficeXmlNode style = OfficeXmlNode.FromSdk(new Styles()).Append(template);
+        style.Remove();
+        return (Style)style.SdkElement!;
     }
 
     /// <summary>Installs styles referenced by a newly generated content block, without scanning the loaded document.</summary>

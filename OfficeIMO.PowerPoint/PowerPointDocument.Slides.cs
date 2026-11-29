@@ -112,32 +112,7 @@ namespace OfficeIMO.PowerPoint {
 
             if (!string.IsNullOrWhiteSpace(relIdValue)) {
                 string relId = relIdValue!;
-                IEnumerable<SlideListEntry> customShowEntries = PresentationRoot
-                    .CustomShowList?.Descendants<SlideListEntry>()
-                    ?? Enumerable.Empty<SlideListEntry>();
-                var emptiedCustomShowIds = new HashSet<uint>();
-                foreach (SlideListEntry customShowEntry in customShowEntries.ToArray()) {
-                    if (string.Equals(customShowEntry.Id?.Value, relId,
-                            StringComparison.Ordinal)) {
-                        CustomShow? customShow = customShowEntry
-                            .Ancestors<CustomShow>().FirstOrDefault();
-                        customShowEntry.Remove();
-                        if (customShow?.SlideList?.Elements<SlideListEntry>()
-                                .Any() == false) {
-                            if (customShow.Id?.Value is uint customShowId) {
-                                emptiedCustomShowIds.Add(customShowId);
-                            }
-                            customShow.Remove();
-                        }
-                    }
-                }
-                if (PresentationRoot.CustomShowList?
-                        .Elements<CustomShow>().Any() == false) {
-                    PresentationRoot.CustomShowList.Remove();
-                }
-                foreach (uint customShowId in emptiedCustomShowIds) {
-                    RemoveCustomShowLinks(customShowId);
-                }
+                RemoveSdkCustomShowSlideEntries(id => string.Equals(id, relId, StringComparison.Ordinal));
                 OpenXmlPart part = SdkPresentationPart.GetPartById(relId);
                 if (part is SlidePart targetSlidePart) {
                     RemoveInboundSlideLinks(targetSlidePart);
@@ -154,6 +129,22 @@ namespace OfficeIMO.PowerPoint {
 
             SyncSectionsWithSlides();
             PresentationRoot.Save();
+        }
+
+        private void RemoveSdkCustomShowSlideEntries(Func<string, bool> removesSlide) {
+            if (PresentationRoot.CustomShowList is not { } list) return;
+            var affectedShows = new HashSet<CustomShow>();
+            foreach (SlideListEntry entry in list.Descendants<SlideListEntry>().ToArray()) {
+                if (entry.Id?.Value is not { } id || !removesSlide(id)) continue;
+                if (entry.Ancestors<CustomShow>().FirstOrDefault() is { } show) affectedShows.Add(show);
+                entry.Remove();
+            }
+            foreach (CustomShow show in affectedShows) {
+                if (show.SlideList == null || show.Elements<SlideList>().Any(slides => slides.ChildElements.Count != 0)) continue;
+                if (show.Id?.Value is uint id) RemoveCustomShowLinks(id);
+                show.Remove();
+            }
+            if (list.ChildElements.Count == 0) list.Remove();
         }
 
         private void RemoveCustomShowLinks(uint customShowId) {

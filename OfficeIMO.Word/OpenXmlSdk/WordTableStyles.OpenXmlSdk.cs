@@ -7,7 +7,10 @@ namespace OfficeIMO.Word;
 internal static partial class WordTableStyles {
     /// <summary>The <see cref="Style"/> definition of a built-in table style, ready to add to a styles part.</summary>
     internal static Style GetStyleDefinition(WordTableStyle style) {
-        if (style == WordTableStyle.OfficeIMOModern) return WordThemeDefaults.CreateTableStyle(OfficeTheme.Default);
+        if (style == WordTableStyle.OfficeIMOModern) {
+            var context = OfficeXmlNode.FromSdk(new Styles());
+            return (Style)WordThemeDefaults.CreateTableStyle(context, OfficeTheme.Default).SdkElement!;
+        }
         return (Style)ParsedDefinitions.GetOrAdd(style, key => new Lazy<Style>(() => ParseDefinition(key))).Value.CloneNode(true);
     }
 

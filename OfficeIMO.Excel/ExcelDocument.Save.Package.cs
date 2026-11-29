@@ -122,7 +122,7 @@ namespace OfficeIMO.Excel {
             PrepareWorkbookForSave(options);
             var carriageReturnParts = CollectLoadedCarriageReturnParts(WorkbookPartRoot);
 
-            PackagePropertiesSnapshot propertiesSnapshot = PackagePropertiesSnapshot.Capture(_spreadSheetDocument);
+            PackagePropertiesSnapshot propertiesSnapshot = PackagePropertiesSnapshot.Capture(this);
             using FileStream snapshot = OfficeTemporaryFile.Create(
                 "OfficeIMO.Excel-Save-", ".tmp", FileOptions.SequentialScan, out _);
             using (_spreadSheetDocument.Clone(snapshot)) { }
@@ -184,7 +184,7 @@ namespace OfficeIMO.Excel {
 #endif
                     using Stream target = written.Open();
                     if (affected.TryGetValue(entry.FullName, out OpenXmlElement? root)) {
-                        ExcelXmlPartWriter.WritePreservingLineEndings(target, root);
+                        ExcelXmlPartWriter.WritePreservingLineEndings(target, root.WriteTo);
                         replaced++;
                     } else {
                         using Stream original = entry.Open();

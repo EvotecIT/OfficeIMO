@@ -1,7 +1,5 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
-using Style = DocumentFormat.OpenXml.Wordprocessing.Style;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>Adapts immutable shared theme tokens to native Word table styles.</summary>
@@ -35,208 +33,215 @@ namespace OfficeIMO.Word {
             };
         }
 
-        // One type family per role. Word themes carry the heading font as the major
-        // font; when the theme uses one family for headings and body, headings use the
-        // minor (body) font so a light display cut such as Calibri Light never stands in.
-        private static RunFonts HeadingFonts(OfficeTheme theme) {
-            bool sharedFamily = string.Equals(theme.Fonts.Heading.Family, theme.Fonts.Body.Family, StringComparison.OrdinalIgnoreCase);
-            return sharedFamily
-                ? new RunFonts {
-                    AsciiTheme = ThemeFontValues.MinorHighAnsi,
-                    HighAnsiTheme = ThemeFontValues.MinorHighAnsi,
-                    EastAsiaTheme = ThemeFontValues.MinorEastAsia,
-                    ComplexScriptTheme = ThemeFontValues.MinorBidi
-                }
-                : new RunFonts {
-                    AsciiTheme = ThemeFontValues.MajorHighAnsi,
-                    HighAnsiTheme = ThemeFontValues.MajorHighAnsi,
-                    EastAsiaTheme = ThemeFontValues.MajorEastAsia,
-                    ComplexScriptTheme = ThemeFontValues.MajorBidi
-                };
+        private const int W = WordXml.W;
+
+        internal static OfficeXmlNode Add(OfficeXmlNode parent, string name, string? value = null) {
+            OfficeXmlNode child = parent.CreateElement(W, name);
+            if (value != null) child.SetAttribute(W, "val", value);
+            return parent.Append(child);
         }
 
-        /// <summary>Creates semantic Heading 1–9; levels 7–9 use the level 6 visual scale.</summary>
-        internal static Style CreateHeading(int level, OfficeTheme theme) {
-            if (level < 1 || level > 9) throw new ArgumentOutOfRangeException(nameof(level));
+        private static OfficeXmlNode Style(OfficeXmlNode context, string kind, string id, string name) {
+            OfficeXmlNode style = context.CreateElement(W, "style");
+            style.SetAttribute(W, "type", kind);
+            style.SetAttribute(W, "styleId", id);
+            Add(style, "name", name);
+            return style;
+        }
+
+        internal static OfficeXmlNode AddThemeFonts(OfficeXmlNode run, bool major) {
+            OfficeXmlNode fonts = Add(run, "rFonts");
+            string role = major ? "major" : "minor";
+            fonts.SetAttribute(W, "asciiTheme", role + "HAnsi");
+            fonts.SetAttribute(W, "hAnsiTheme", role + "HAnsi");
+            fonts.SetAttribute(W, "eastAsiaTheme", role + "EastAsia");
+            fonts.SetAttribute(W, "cstheme", role + "Bidi");
+            return fonts;
+        }
+
+        internal static void SetLiteralFonts(OfficeXmlNode fonts, string family) {
+            fonts.SetAttribute(W, "ascii", family);
+            fonts.SetAttribute(W, "hAnsi", family);
+            fonts.SetAttribute(W, "eastAsia", family);
+            fonts.SetAttribute(W, "cs", family);
+        }
+
+        private static void AddHeadingFonts(OfficeXmlNode run, OfficeTheme theme) =>
+            AddThemeFonts(run, !string.Equals(theme.Fonts.Heading.Family, theme.Fonts.Body.Family, StringComparison.OrdinalIgnoreCase));
+
+        internal static void AddSize(OfficeXmlNode run, string size) {
+            Add(run, "sz", size);
+            Add(run, "szCs", size);
+        }
+
+        private static void AddBold(OfficeXmlNode run, string? flag) {
+            Add(run, "b", flag);
+            Add(run, "bCs", flag);
+        }
+
+        private static OfficeXmlNode AddSpacing(OfficeXmlNode paragraph, string before, string after, string? line = null) {
+            OfficeXmlNode spacing = Add(paragraph, "spacing");
+            spacing.SetAttribute(W, "before", before);
+            spacing.SetAttribute(W, "after", after);
+            if (line != null) {
+                spacing.SetAttribute(W, "line", line);
+                spacing.SetAttribute(W, "lineRule", "auto");
+            }
+            return spacing;
+        }
+
+        /// <summary>Creates semantic Heading 1–9. Levels 7–9 use the level 6 visual scale.</summary>
+        internal static OfficeXmlNode CreateHeading(OfficeXmlNode context, int level, OfficeTheme theme) {
+            if (level is < 1 or > 9) throw new ArgumentOutOfRangeException(nameof(level));
             string levelText = level.ToString(CultureInfo.InvariantCulture);
+            OfficeXmlNode style = Style(context, "paragraph", "Heading" + levelText, "heading " + levelText);
+            Add(style, "basedOn", "Normal");
+            Add(style, "next", "Normal");
+            Add(style, "link", "Heading" + levelText + "Char");
+            Add(style, "uiPriority", "9");
+            Add(style, level == 1 ? "qFormat" : "unhideWhenUsed");
+            OfficeXmlNode paragraph = Add(style, "pPr");
+            Add(paragraph, "keepNext");
+            Add(paragraph, "keepLines");
             OfficeThemeParagraphSpacing spacing = theme.TextStyle.GetHeadingSpacing(Math.Min(level, 6));
-            var paragraphProperties = new StyleParagraphProperties(
-                new KeepNext(),
-                new KeepLines(),
-                new SpacingBetweenLines { Before = Twips(spacing.Before.ToPoints()), After = Twips(spacing.After.ToPoints()) },
-                new OutlineLevel { Val = level - 1 });
-            var runProperties = new StyleRunProperties(HeadingFonts(theme));
-            if (theme.TextStyle.HeadingBold) {
-                runProperties.Append(new Bold());
-                runProperties.Append(new BoldComplexScript());
-            } else {
-                runProperties.Append(new Bold { Val = false });
-                runProperties.Append(new BoldComplexScript { Val = false });
-            }
-            runProperties.Append(new Color { Val = PageTextColor(theme.TextStyle.HeadingColor, theme).ToRgbHex() });
-            runProperties.Append(new FontSize { Val = HalfPoints(HeadingSize(level, theme)) });
-            runProperties.Append(new FontSizeComplexScript { Val = HalfPoints(HeadingSize(level, theme)) });
+            AddSpacing(paragraph, Twips(spacing.Before.ToPoints()), Twips(spacing.After.ToPoints()));
+            Add(paragraph, "outlineLvl", (level - 1).ToString(CultureInfo.InvariantCulture));
 
-            return new Style(
-                new StyleName { Val = "heading " + levelText },
-                new BasedOn { Val = "Normal" },
-                new NextParagraphStyle { Val = "Normal" },
-                new LinkedStyle { Val = "Heading" + levelText + "Char" },
-                new UIPriority { Val = 9 },
-                level == 1 ? new PrimaryStyle() : new UnhideWhenUsed(),
-                paragraphProperties,
-                runProperties) {
-                Type = StyleValues.Paragraph,
-                StyleId = "Heading" + levelText
-            };
+            OfficeXmlNode run = Add(style, "rPr");
+            AddHeadingFonts(run, theme);
+            AddBold(run, theme.TextStyle.HeadingBold ? null : "false");
+            Add(run, "color", PageTextColor(theme.TextStyle.HeadingColor, theme).ToRgbHex());
+            AddSize(run, HalfPoints(HeadingSize(level, theme)));
+            return style;
         }
 
-        /// <summary>Creates the linked character style from the same heading font, size and colour.</summary>
-        internal static Style CreateHeadingCharacter(int level, OfficeTheme theme) {
-            Style heading = CreateHeading(level, theme);
-            return new Style(
-                new StyleName { Val = "Heading " + level.ToString(CultureInfo.InvariantCulture) + " Char" },
-                new BasedOn { Val = "DefaultParagraphFont" },
-                new LinkedStyle { Val = heading.StyleId },
-                new UIPriority { Val = 9 },
-                new SemiHidden(),
-                new UnhideWhenUsed(),
-                heading.StyleRunProperties!.CloneNode(true)) {
-                Type = StyleValues.Character,
-                CustomStyle = true,
-                StyleId = heading.StyleId + "Char"
-            };
+        /// <summary>Creates the linked character style with the same heading typography.</summary>
+        internal static OfficeXmlNode CreateHeadingCharacter(OfficeXmlNode context, int level, OfficeTheme theme) {
+            OfficeXmlNode heading = CreateHeading(context, level, theme);
+            string id = heading.WAttr("styleId")!;
+            OfficeXmlNode style = Style(context, "character", id + "Char", "Heading " + level.ToString(CultureInfo.InvariantCulture) + " Char");
+            style.SetAttribute(W, "customStyle", "true");
+            Add(style, "basedOn", "DefaultParagraphFont");
+            Add(style, "link", id);
+            Add(style, "uiPriority", "9");
+            Add(style, "semiHidden");
+            Add(style, "unhideWhenUsed");
+            OfficeXmlNode run = heading.WChild("rPr");
+            run.Remove();
+            style.Append(run);
+            return style;
         }
 
-        /// <summary>Creates the Title style: title size, heading font and text colour.</summary>
-        internal static Style CreateTitle(OfficeTheme theme) {
-            var runProperties = new StyleRunProperties(HeadingFonts(theme));
-            if (theme.TextStyle.HeadingBold) {
-                runProperties.Append(new Bold());
-                runProperties.Append(new BoldComplexScript());
-            } else {
-                runProperties.Append(new Bold { Val = false });
-                runProperties.Append(new BoldComplexScript { Val = false });
-            }
-            runProperties.Append(new Color { Val = PageTextColor(theme.TextStyle.TitleColor, theme).ToRgbHex() });
-            runProperties.Append(new Kern { Val = 28U });
-            runProperties.Append(new FontSize { Val = HalfPoints(theme.TypeScale.Title) });
-            runProperties.Append(new FontSizeComplexScript { Val = HalfPoints(theme.TypeScale.Title) });
-            return new Style(
-                new StyleName { Val = "Title" },
-                new BasedOn { Val = "Normal" },
-                new NextParagraphStyle { Val = "Normal" },
-                new UIPriority { Val = 10 },
-                new PrimaryStyle(),
-                new StyleParagraphProperties(
-                    new KeepNext(),
-                    new SpacingBetweenLines { Before = Twips(theme.TextStyle.TitleSpacing.Before.ToPoints()), After = Twips(theme.TextStyle.TitleSpacing.After.ToPoints()), Line = "240", LineRule = LineSpacingRuleValues.Auto },
-                    new ContextualSpacing()),
-                runProperties) {
-                Type = StyleValues.Paragraph,
-                StyleId = "Title"
-            };
+        internal static OfficeXmlNode CreateTitle(OfficeXmlNode context, OfficeTheme theme) {
+            OfficeXmlNode style = Style(context, "paragraph", "Title", "Title");
+            Add(style, "basedOn", "Normal");
+            Add(style, "next", "Normal");
+            Add(style, "uiPriority", "10");
+            Add(style, "qFormat");
+            OfficeXmlNode paragraph = Add(style, "pPr");
+            Add(paragraph, "keepNext");
+            OfficeThemeParagraphSpacing spacing = theme.TextStyle.TitleSpacing;
+            AddSpacing(paragraph, Twips(spacing.Before.ToPoints()), Twips(spacing.After.ToPoints()), "240");
+            Add(paragraph, "contextualSpacing");
+            OfficeXmlNode run = Add(style, "rPr");
+            AddHeadingFonts(run, theme);
+            AddBold(run, theme.TextStyle.HeadingBold ? null : "false");
+            Add(run, "color", PageTextColor(theme.TextStyle.TitleColor, theme).ToRgbHex());
+            Add(run, "kern", "28");
+            AddSize(run, HalfPoints(theme.TypeScale.Title));
+            return style;
         }
 
-        /// <summary>Creates the Subtitle style: Heading 3 size in the first accent colour.</summary>
-        internal static Style CreateSubtitle(OfficeTheme theme) {
-            return new Style(
-                new StyleName { Val = "Subtitle" },
-                new BasedOn { Val = "Normal" },
-                new NextParagraphStyle { Val = "Normal" },
-                new UIPriority { Val = 11 },
-                new PrimaryStyle(),
-                new StyleParagraphProperties(
-                    new KeepNext(),
-                    new SpacingBetweenLines { Before = "0", After = Twips(theme.Spacing.ParagraphAfter.ToPoints() * 1.5D) }),
-                new StyleRunProperties(
-                    new Color { Val = PageTextColor(theme.TextStyle.SubtitleColor, theme).ToRgbHex() },
-                    new FontSize { Val = HalfPoints(theme.TypeScale.Heading3) },
-                    new FontSizeComplexScript { Val = HalfPoints(theme.TypeScale.Heading3) })) {
-                Type = StyleValues.Paragraph,
-                StyleId = "Subtitle"
-            };
+        internal static OfficeXmlNode CreateSubtitle(OfficeXmlNode context, OfficeTheme theme) {
+            OfficeXmlNode style = Style(context, "paragraph", "Subtitle", "Subtitle");
+            Add(style, "basedOn", "Normal");
+            Add(style, "next", "Normal");
+            Add(style, "uiPriority", "11");
+            Add(style, "qFormat");
+            OfficeXmlNode paragraph = Add(style, "pPr");
+            Add(paragraph, "keepNext");
+            AddSpacing(paragraph, "0", Twips(theme.Spacing.ParagraphAfter.ToPoints() * 1.5D));
+            OfficeXmlNode run = Add(style, "rPr");
+            Add(run, "color", PageTextColor(theme.TextStyle.SubtitleColor, theme).ToRgbHex());
+            AddSize(run, HalfPoints(theme.TypeScale.Heading3));
+            return style;
         }
 
-
-        /// <summary>Builds a fresh table definition for one document, without caching caller themes.</summary>
-        internal static Style CreateTableStyle(OfficeTheme theme) {
+        /// <summary>Builds a fresh table definition for one document.</summary>
+        internal static OfficeXmlNode CreateTableStyle(OfficeXmlNode context, OfficeTheme theme) {
             OfficeThemeTableStyle table = theme.TableStyle;
             string border = Hex(table.BorderColor, theme);
             uint borderSize = EighthPoints(table.BorderWidth.ToPoints());
             double padding = table.CellPadding.ToPoints();
             string vertical = Twips(padding);
-            string horizontal = Twips(padding * TableHorizontalPaddingRatio);
+            string horizontal = short.Parse(Twips(padding * TableHorizontalPaddingRatio), CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture);
             string bodySize = HalfPoints(OfficeLength.Points(Math.Max(1D, theme.TypeScale.Body.ToPoints() - 1D)));
 
-            var style = new Style(
-                new StyleName { Val = "OfficeIMO " + theme.Name },
-                new BasedOn { Val = "TableNormal" },
-                new UIPriority { Val = 40 },
-                new StyleParagraphProperties(
-                    new SpacingBetweenLines { Before = "0", After = "0", Line = "240", LineRule = LineSpacingRuleValues.Auto }),
-                new StyleRunProperties(
-                    new RunFonts { Ascii = theme.Fonts.Body.Family, HighAnsi = theme.Fonts.Body.Family, EastAsia = theme.Fonts.Body.Family, ComplexScript = theme.Fonts.Body.Family },
-                    new Color { Val = Hex(PageText(theme), theme) },
-                    new FontSize { Val = bodySize },
-                    new FontSizeComplexScript { Val = bodySize }),
-                new StyleTableProperties(
-                    new TableStyleRowBandSize { Val = 1 },
-                    new TableStyleColumnBandSize { Val = 1 },
-                    new TableBorders(
-                        new BottomBorder { Val = BorderValues.Single, Color = border, Size = borderSize, Space = 0U },
-                        new InsideHorizontalBorder { Val = BorderValues.Single, Color = border, Size = borderSize, Space = 0U }),
-                    new TableCellMarginDefault(
-                        new TopMargin { Width = vertical, Type = TableWidthUnitValues.Dxa },
-                        new TableCellLeftMargin { Width = short.Parse(horizontal, CultureInfo.InvariantCulture), Type = TableWidthValues.Dxa },
-                        new BottomMargin { Width = vertical, Type = TableWidthUnitValues.Dxa },
-                        new TableCellRightMargin { Width = short.Parse(horizontal, CultureInfo.InvariantCulture), Type = TableWidthValues.Dxa }))) {
-                Type = StyleValues.Table,
-                StyleId = TableStyleId
-            };
+            OfficeXmlNode style = Style(context, "table", TableStyleId, "OfficeIMO " + theme.Name);
+            Add(style, "basedOn", "TableNormal");
+            Add(style, "uiPriority", "40");
+            AddSpacing(Add(style, "pPr"), "0", "0", "240");
+            OfficeXmlNode run = Add(style, "rPr");
+            SetLiteralFonts(Add(run, "rFonts"), theme.Fonts.Body.Family);
+            Add(run, "color", Hex(PageText(theme), theme));
+            AddSize(run, bodySize);
 
-            var header = new TableStyleProperties(
-                new StyleParagraphProperties(new KeepNext()),
-                new RunPropertiesBaseStyle(
-                    new Bold { Val = table.HeaderBold },
-                    new BoldComplexScript { Val = table.HeaderBold },
-                    new Color { Val = Hex(table.HeaderText, theme) }),
-                new TableStyleConditionalFormattingTableRowProperties(new TableHeader()),
-                new TableStyleConditionalFormattingTableCellProperties(
-                    new TableCellBorders(
-                        new BottomBorder { Val = table.HeaderRule.IsVisible ? BorderValues.Single : BorderValues.Nil,
-                            Color = Hex(table.HeaderRule.Color, theme), Size = EighthPoints(table.HeaderRule.Width.ToPoints()), Space = 0U }),
-                    new Shading { Val = ShadingPatternValues.Clear, Color = "auto", Fill = Hex(table.HeaderFill, theme) })) {
-                Type = TableStyleOverrideValues.FirstRow
-            };
-            style.Append(header);
-            TableBorders borders = style.StyleTableProperties!.GetFirstChild<TableBorders>()!;
-            if (table.BorderMode == OfficeThemeTableBorderMode.None) {
-                borders.BottomBorder!.Val = BorderValues.Nil;
-                borders.InsideHorizontalBorder!.Val = BorderValues.Nil;
-            } else if (table.BorderMode == OfficeThemeTableBorderMode.Grid) {
-                borders.PrependChild(new TopBorder { Val = BorderValues.Single, Color = border, Size = borderSize, Space = 0U });
-                borders.Append(new LeftBorder { Val = BorderValues.Single, Color = border, Size = borderSize, Space = 0U });
-                borders.Append(new RightBorder { Val = BorderValues.Single, Color = border, Size = borderSize, Space = 0U });
-                borders.Append(new InsideVerticalBorder { Val = BorderValues.Single, Color = border, Size = borderSize, Space = 0U });
+            OfficeXmlNode tablePr = Add(style, "tblPr");
+            Add(tablePr, "tblStyleRowBandSize", "1");
+            Add(tablePr, "tblStyleColBandSize", "1");
+            OfficeXmlNode borders = Add(tablePr, "tblBorders");
+            bool grid = table.BorderMode == OfficeThemeTableBorderMode.Grid;
+            string borderKind = table.BorderMode == OfficeThemeTableBorderMode.None ? "nil" : "single";
+            if (grid) {
+                AddBorder(borders, "top", "single", border, borderSize);
+                AddBorder(borders, "left", "single", border, borderSize);
             }
+            AddBorder(borders, "bottom", borderKind, border, borderSize);
+            if (grid) AddBorder(borders, "right", "single", border, borderSize);
+            AddBorder(borders, "insideH", borderKind, border, borderSize);
+            if (grid) AddBorder(borders, "insideV", "single", border, borderSize);
+            OfficeXmlNode margins = Add(tablePr, "tblCellMar");
+            AddMargin(margins, "top", vertical);
+            AddMargin(margins, "left", horizontal);
+            AddMargin(margins, "bottom", vertical);
+            AddMargin(margins, "right", horizontal);
 
-
-            var orderedBorders = borders.ChildElements.OrderBy(element => element.LocalName switch {
-                "top" => 0, "left" => 1, "bottom" => 2, "right" => 3, "insideH" => 4, _ => 5
-            }).ToList();
-            borders.RemoveAllChildren();
-            foreach (var element in orderedBorders) borders.Append(element);
-
+            OfficeXmlNode header = Add(style, "tblStylePr");
+            header.SetAttribute(W, "type", "firstRow");
+            Add(Add(header, "pPr"), "keepNext");
+            OfficeXmlNode headerRun = Add(header, "rPr");
+            AddBold(headerRun, table.HeaderBold ? "true" : "false");
+            Add(headerRun, "color", Hex(table.HeaderText, theme));
+            Add(Add(header, "trPr"), "tblHeader");
+            OfficeXmlNode headerCell = Add(header, "tcPr");
+            AddBorder(Add(headerCell, "tcBorders"), "bottom", table.HeaderRule.IsVisible ? "single" : "nil",
+                Hex(table.HeaderRule.Color, theme), EighthPoints(table.HeaderRule.Width.ToPoints()));
+            AddShading(headerCell, Hex(table.HeaderFill, theme));
             if (table.Banding) {
-                style.Append(new TableStyleProperties(
-                    new TableStyleConditionalFormattingTableCellProperties(
-                        new Shading { Val = ShadingPatternValues.Clear, Color = "auto", Fill = Hex(theme.IsDark ? OfficeTheme.Modern.TableStyle.BandFill : table.BandFill, theme) })) {
-                    Type = TableStyleOverrideValues.Band2Horizontal
-                });
+                OfficeXmlNode band = Add(style, "tblStylePr");
+                band.SetAttribute(W, "type", "band2Horz");
+                AddShading(Add(band, "tcPr"), Hex(theme.IsDark ? OfficeTheme.Modern.TableStyle.BandFill : table.BandFill, theme));
             }
-
             return style;
+        }
+
+        private static void AddBorder(OfficeXmlNode borders, string edge, string kind, string color, uint size) {
+            OfficeXmlNode border = Add(borders, edge, kind);
+            border.SetAttribute(W, "color", color);
+            border.SetAttribute(W, "sz", size.ToString(CultureInfo.InvariantCulture));
+            border.SetAttribute(W, "space", "0");
+        }
+
+        private static void AddMargin(OfficeXmlNode margins, string edge, string width) {
+            OfficeXmlNode margin = Add(margins, edge);
+            margin.SetAttribute(W, "w", width);
+            margin.SetAttribute(W, "type", "dxa");
+        }
+
+        private static void AddShading(OfficeXmlNode cell, string fill) {
+            OfficeXmlNode shading = Add(cell, "shd", "clear");
+            shading.SetAttribute(W, "color", "auto");
+            shading.SetAttribute(W, "fill", fill);
         }
     }
 }

@@ -16,7 +16,7 @@ public partial class Word {
         WordTable table = document.AddTable(17, 1);
         for (int row = 0; row < table.Rows.Count; row++) {
             WordTableCell cell = table.Rows[row].Cells[0];
-            cell._tableCell.TableCellProperties!.GridSpan = new GridSpan { Val = 16_384 };
+            cell.SdkCell().TableCellProperties!.GridSpan = new GridSpan { Val = 16_384 };
             cell.Borders.TopStyle = WordBorderStyle.Nil;
         }
 
@@ -29,7 +29,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Positioned";
-        table._tableProperties!.TablePositionProperties = new TablePositionProperties {
+        table._table.TableProperties!.TablePositionProperties = new TablePositionProperties {
             HorizontalAnchor = HorizontalAnchorValues.Margin,
             TablePositionXAlignment = HorizontalAlignmentValues.Right
         };
@@ -56,7 +56,7 @@ public partial class Word {
             WordTable table = document.AddTable(horizontal ? 2 : 1, horizontal ? 1 : 2);
             table.Style = WordTableStyle.TableGrid;
             if (cellSpacingTwips > 0) table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points((cellSpacingTwips) / 20D);
-            table._tableProperties!.TableBorders = new TableBorders(
+            table._table.TableProperties!.TableBorders = new TableBorders(
                 new TopBorder { Val = BorderValues.Nil },
                 new BottomBorder { Val = BorderValues.Nil },
                 new LeftBorder { Val = BorderValues.Nil },
@@ -127,7 +127,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = styleId });
 
             WordTable table = document.AddTable(1, 2);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingFirstColumn = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Conditional left";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Conditional right";
@@ -165,7 +165,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = styleId });
 
             WordTable table = document.AddTable(1, 1);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingFirstRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Hidden outer edge";
             document.Save();
@@ -192,7 +192,7 @@ public partial class Word {
             string pdfPath = Path.Combine(_directoryWithFiles, $"PdfMergedSharedEdge{suffix}.pdf");
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordTable table = document.AddTable(2, 2);
-                table._tableProperties!.TableBorders = new TableBorders(
+                table._table.TableProperties!.TableBorders = new TableBorders(
                     new TopBorder { Val = BorderValues.Nil },
                     new BottomBorder { Val = BorderValues.Nil },
                     new LeftBorder { Val = BorderValues.Nil },
@@ -237,7 +237,7 @@ public partial class Word {
             string pdfPath = Path.Combine(_directoryWithFiles, $"PdfMergedHorizontalSharedEdge{suffix}.pdf");
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordTable table = document.AddTable(2, 2);
-                table._tableProperties!.TableBorders = new TableBorders(
+                table._table.TableProperties!.TableBorders = new TableBorders(
                     new TopBorder { Val = BorderValues.Nil },
                     new BottomBorder { Val = BorderValues.Nil },
                     new LeftBorder { Val = BorderValues.Nil },
@@ -270,7 +270,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfSplitMergedBorderSegments.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable table = document.AddTable(2, 2);
-            table._tableProperties!.TableBorders = new TableBorders(
+            table._table.TableProperties!.TableBorders = new TableBorders(
                 new TopBorder { Val = BorderValues.Nil },
                 new BottomBorder { Val = BorderValues.Nil },
                 new LeftBorder { Val = BorderValues.Nil },
@@ -319,12 +319,12 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable table = document.AddTable(2, 2);
             if (borderMode == 0 || borderMode == 3 || borderMode == 7) {
-                table._tableProperties!.TableStyle?.Remove();
+                table._table.TableProperties!.TableStyle?.Remove();
             } else {
                 table.Style = WordTableStyle.TableGrid;
             }
             if (borderMode == 4) {
-                table._tableProperties!.TableBorders = new TableBorders(
+                table._table.TableProperties!.TableBorders = new TableBorders(
                     new TopBorder { Val = BorderValues.Nil },
                     new BottomBorder { Val = BorderValues.Nil },
                     new LeftBorder { Val = BorderValues.Nil },
@@ -332,10 +332,10 @@ public partial class Word {
                     new InsideHorizontalBorder { Val = BorderValues.Nil },
                     new InsideVerticalBorder { Val = BorderValues.Nil });
             } else if (borderMode == 5) {
-                table._tableProperties!.TableBorders = new TableBorders(
+                table._table.TableProperties!.TableBorders = new TableBorders(
                     new TopBorder { Val = BorderValues.Nil });
             } else if (borderMode == 7 || borderMode == 8) {
-                table._tableProperties!.TableBorders = new TableBorders();
+                table._table.TableProperties!.TableBorders = new TableBorders();
             }
             for (int row = 0; row < 2; row++) {
                 for (int column = 0; column < 2; column++) {
@@ -573,7 +573,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = styleId });
 
             WordTable table = document.AddTable(1, 1);
-            table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
             table.ConditionalFormattingFirstRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Hidden conditional grid";
             document.Save();
@@ -592,7 +592,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfConfiguredCellBorder.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable table = document.AddTable(1, 1);
-            table._tableProperties!.TableStyle?.Remove();
+            table._table.TableProperties!.TableStyle?.Remove();
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Paragraphs[0].Text = "Configured blue border";
             cell.Borders.TopStyle = WordBorderStyle.Nil;

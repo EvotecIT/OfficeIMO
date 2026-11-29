@@ -77,7 +77,13 @@ namespace OfficeIMO.Excel {
                 ClearDateStyles(cache);
             }
 
-            OfficeXmlNode stylesheet = styles.Root;
+            return Build(styles.Root, cache, cancellationToken);
+        }
+
+        internal static StylesCache Build(OfficeXmlNode stylesheet, CancellationToken cancellationToken = default) =>
+            Build(stylesheet, new StylesCache(), cancellationToken);
+
+        private static StylesCache Build(OfficeXmlNode stylesheet, StylesCache cache, CancellationToken cancellationToken) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             cancellationToken.ThrowIfCancellationRequested();
             if (stylesheet.IsNone) return cache;

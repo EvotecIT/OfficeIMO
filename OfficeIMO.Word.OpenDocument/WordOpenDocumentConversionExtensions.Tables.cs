@@ -70,7 +70,7 @@ public static partial class WordOpenDocumentConversionExtensions {
                                 ordered => targetCell.AddList(ordered ? WordListStyle.Numbered : WordListStyle.Bulleted),
                                 () => targetCell.AddParagraph(removeExistingParagraphs: firstBlock), paragraph => {
                                     paragraph._paragraph.Remove();
-                                    targetCell._tableCell.Append(paragraph._paragraph);
+                                    targetCell.AddParagraph(paragraph);
                                 }, report, out bool createdList);
                             if (createdList) {
                                 report.Add("table-cell-lists", OdfConversionMappingStatus.Converted, 1);

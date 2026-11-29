@@ -37,15 +37,26 @@ internal sealed class OfficeZipPackageReader : IDisposable {
 
     /// <summary>Opens the ZIP archive that starts at the current position of a readable, seekable stream.</summary>
     /// <exception cref="InvalidDataException">The archive is malformed, ambiguous or repeats a member name.</exception>
-    internal static OfficeZipPackageReader Open(Stream source, bool leaveOpen = false, long maximumEntryLength = 1L << 30) {
+    internal static OfficeZipPackageReader Open(Stream source, bool leaveOpen = false, long maximumEntryLength = 1L << 30,
+        int? maximumEntries = null) =>
+        OpenCore(source, leaveOpen, maximumEntries ?? MaximumEntries, createEntryLimitException: null, maximumEntryLength);
+
+    /// <summary>Opens a package with a caller's lower central-directory entry limit.</summary>
+    internal static OfficeZipPackageReader Open(Stream source, bool leaveOpen, int maximumEntries,
+        Func<int, Exception>? createEntryLimitException, long maximumEntryLength = 1L << 30) =>
+        OpenCore(source, leaveOpen, Math.Min(maximumEntries, MaximumEntries), createEntryLimitException, maximumEntryLength);
+
+    private static OfficeZipPackageReader OpenCore(Stream source, bool leaveOpen, int entryLimit,
+        Func<int, Exception>? createEntryLimitException, long maximumEntryLength) {
         ArgumentNullException.ThrowIfNull(source);
         if (!source.CanRead || !source.CanSeek) throw new ArgumentException("The package stream must be readable and seekable.", nameof(source));
         long origin = source.Position;
         var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
         OfficeArchiveSafety.ZipCentralDirectoryScanResult scan = OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(
-            source, source.Length - origin, MaximumEntries, records);
+            source, source.Length - origin, entryLimit, records);
         if (!scan.IsValid) throw new InvalidDataException(scan.Error ?? "The package is not a valid ZIP archive.");
-        if (scan.LimitExceeded) throw new InvalidDataException("The package has more members than an Open XML reader accepts.");
+        if (scan.LimitExceeded) throw createEntryLimitException?.Invoke(entryLimit) ??
+            new InvalidDataException("The package has more members than an Open XML reader accepts.");
 
         var entries = new Dictionary<string, int>(records.Count, OfficeAsciiIgnoreCaseComparer.Instance);
         for (int index = 0; index < records.Count; index++) {
@@ -89,6 +100,88 @@ internal sealed class OfficeZipPackageReader : IDisposable {
         return true;
     }
 
+    /// <summary>Copies and verifies a member without materializing its expanded contents.</summary>
+    internal bool TryCopyTo(string name, Stream destination) {
+        if (!_entries.TryGetValue(name, out int index)) return false;
+        OfficeArchiveSafety.ZipCentralDirectoryRecord record = _records[index];
+        EnsureReadable(record);
+        using Stream source = OfficeArchiveSafety.OpenEntryPayload(_source, record);
+        long remaining = record.UncompressedSize;
+        using OfficePooledBytes buffer = OfficePooledBytes.Rent((int)Math.Min(81920, remaining));
+        uint checksum = OfficePngCrc32.Begin();
+        while (remaining > 0) {
+            int count = source.Read(buffer.Array, 0, (int)Math.Min(buffer.Length, remaining));
+            if (count == 0) throw new InvalidDataException("A package member ends before its declared length.");
+            checksum = OfficePngCrc32.Append(checksum, buffer.Array, 0, count);
+            destination.Write(buffer.Array, 0, count);
+            remaining -= count;
+        }
+        if (source.ReadByte() != -1) throw new InvalidDataException("A package member inflates past its declared length.");
+        if (OfficePngCrc32.Complete(checksum) != record.Crc32)
+            throw new InvalidDataException("A package member does not match its ZIP checksum.");
+        return true;
+    }
+
+    /// <summary>Opens a member for incremental reads, so callers can enforce their own decoded-byte budget.</summary>
+    internal Stream OpenMemberStream(string name, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!_entries.TryGetValue(name, out int index))
+            throw new InvalidDataException("The package has no member '" + name + "'.");
+        OfficeArchiveSafety.ZipCentralDirectoryRecord record = _records[index];
+        long payload = OfficeArchiveSafety.ValidateEntryPayload(_source, record);
+        Stream compressed = _buffer != null
+            ? new MemoryStream(_buffer, checked(_bufferOrigin + (int)payload), checked((int)record.CompressedSize), writable: false)
+            : new SeekableReadWindowStream(_source, payload, record.CompressedSize, preserveSourcePosition: true, cancellationToken);
+        return record.CompressionMethod == 0 ? compressed : new DecodedMemberStream(compressed, record.UncompressedSize);
+    }
+
+    // The packaging reader exposes at most the declared decoded size. Stop at that boundary without
+    // decompressing the rest of a member when a consumer reaches its own budget first.
+    private sealed class DecodedMemberStream(Stream compressed, long length) : Stream {
+        private readonly DeflateStream _decoder = new(compressed, CompressionMode.Decompress);
+        private long _remaining = length;
+
+        public override bool CanRead => _decoder.CanRead;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) {
+            ArgumentNullException.ThrowIfNull(buffer);
+            if (offset < 0 || count < 0 || offset > buffer.Length - count)
+                throw new ArgumentOutOfRangeException(nameof(count));
+            if (_remaining == 0) {
+#if NETFRAMEWORK
+                // The framework packaging reader rejects an inconsistent decoded size.
+                if (count != 0 && _decoder.ReadByte() >= 0)
+                    throw new InvalidDataException("Compressed part has inconsistent data length.");
+#endif
+                return 0;
+            }
+            int read = _decoder.Read(buffer, offset, (int)Math.Min(count, _remaining));
+#if NETFRAMEWORK
+            if (count != 0 && read == 0)
+                throw new InvalidDataException("Compressed part has inconsistent data length.");
+#endif
+            _remaining -= read;
+            return read;
+        }
+
+        protected override void Dispose(bool disposing) {
+            if (disposing) _decoder.Dispose();
+            base.Dispose(disposing);
+        }
+
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
     /// <summary>The name of the member at a central-directory position.</summary>
     internal string GetName(int index) => DecodeName(_records[index].NameBytes);
 
@@ -120,12 +213,7 @@ internal sealed class OfficeZipPackageReader : IDisposable {
     }
 
     private OfficePooledBytes Read(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
-        if (!OfficeArchiveSafety.HasSupportedZipFlags(record.Flags, record.CompressionMethod)) {
-            throw new InvalidDataException("A package member is encrypted or uses an unsupported compression method.");
-        }
-        if (record.UncompressedSize > _maximumEntryLength || record.UncompressedSize > int.MaxValue - 64) {
-            throw new InvalidDataException("A package member is larger than the reader accepts.");
-        }
+        EnsureReadable(record);
         long payload = OfficeArchiveSafety.ValidateEntryPayload(_source, record);
         int length = (int)record.UncompressedSize;
         OfficePooledBytes content = OfficePooledBytes.Rent(length);
@@ -143,6 +231,13 @@ internal sealed class OfficeZipPackageReader : IDisposable {
             content.Dispose();
             throw;
         }
+    }
+
+    private void EnsureReadable(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
+        if (!OfficeArchiveSafety.HasSupportedZipFlags(record.Flags, record.CompressionMethod))
+            throw new InvalidDataException("A package member is encrypted or uses an unsupported compression method.");
+        if (record.UncompressedSize > _maximumEntryLength || record.UncompressedSize > int.MaxValue - 64)
+            throw new InvalidDataException("A package member is larger than the reader accepts.");
     }
 
     private void CopyStored(long payload, byte[] target, int length) {

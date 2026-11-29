@@ -1,57 +1,58 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Office2010.Excel;
-using OfficeFormula = DocumentFormat.OpenXml.Office.Excel.Formula;
-using OfficeReferenceSequence = DocumentFormat.OpenXml.Office.Excel.ReferenceSequence;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.Utilities {
     internal static class ExcelWorksheetSparklineResolver {
-        internal static IReadOnlyList<ExcelWorksheetSparklineInfo> FindSparklines(WorksheetPart worksheetPart) {
-            ArgumentNullException.ThrowIfNull(worksheetPart);
+        private const string SparklineExtension = "{05C60535-1F16-4fd2-B633-F4F36F0B64E0}";
+        private const string SparklineNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
+        private const string FormulaNamespace = "http://schemas.microsoft.com/office/excel/2006/main";
 
-            if (worksheetPart.Worksheet == null) {
-                return Array.Empty<ExcelWorksheetSparklineInfo>();
-            }
-
+        internal static IReadOnlyList<ExcelWorksheetSparklineInfo> FindSparklines(OfficeXmlNode worksheet) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             var sparklines = new List<ExcelWorksheetSparklineInfo>();
             int groupIndex = 0;
-            foreach (SparklineGroup group in worksheetPart.Worksheet.Descendants<SparklineGroup>()) {
-                string kind = group.Type?.InnerText ?? string.Empty;
-                foreach (Sparkline sparkline in group.Descendants<Sparkline>()) {
-                    string location = sparkline.GetFirstChild<OfficeReferenceSequence>()?.Text ?? string.Empty;
-                    string formula = sparkline.GetFirstChild<OfficeFormula>()?.Text ?? string.Empty;
-                    foreach (string cellReference in ExpandLocation(location)) {
-                        sparklines.Add(new ExcelWorksheetSparklineInfo(
-                            groupIndex,
-                            cellReference,
-                            formula,
-                            kind,
-                            group.Markers?.Value == true,
-                            group.High?.Value == true,
-                            group.Low?.Value == true,
-                            group.First?.Value == true,
-                            group.Last?.Value == true,
-                            group.Negative?.Value == true,
-                            group.DisplayXAxis?.Value == true,
-                            NormalizeColor(group.SeriesColor?.Rgb?.Value),
-                            NormalizeColor(group.AxisColor?.Rgb?.Value),
-                            NormalizeColor(group.NegativeColor?.Rgb?.Value),
-                            NormalizeColor(group.MarkersColor?.Rgb?.Value),
-                            NormalizeColor(group.HighMarkerColor?.Rgb?.Value),
-                            NormalizeColor(group.LowMarkerColor?.Rgb?.Value),
-                            NormalizeColor(group.FirstMarkerColor?.Rgb?.Value),
-                            NormalizeColor(group.LastMarkerColor?.Rgb?.Value)));
+            foreach (OfficeXmlNode extension in worksheet.Child(spreadsheet, "extLst").Children(spreadsheet, "ext")) {
+                if (!string.Equals(extension.Attribute("uri"), SparklineExtension, StringComparison.OrdinalIgnoreCase)) continue;
+                foreach (OfficeXmlNode group in extension.Child(SparklineNamespace, "sparklineGroups").Children()) {
+                    if (!group.Is(SparklineNamespace, "sparklineGroup")) continue;
+                    foreach (OfficeXmlNode sparkline in group.Child(SparklineNamespace, "sparklines").Children()) {
+                        if (!sparkline.Is(SparklineNamespace, "sparkline")) continue;
+                        string location = sparkline.Child(FormulaNamespace, "sqref").InnerText;
+                        string formula = sparkline.Child(FormulaNamespace, "f").InnerText;
+                        foreach (string reference in ExpandLocation(location)) {
+                            sparklines.Add(new ExcelWorksheetSparklineInfo(
+                                groupIndex, reference, formula, group.Attribute("type") ?? string.Empty,
+                                group.BooleanAttribute("markers") == true,
+                                group.BooleanAttribute("high") == true,
+                                group.BooleanAttribute("low") == true,
+                                group.BooleanAttribute("first") == true,
+                                group.BooleanAttribute("last") == true,
+                                group.BooleanAttribute("negative") == true,
+                                group.BooleanAttribute("displayXAxis") == true,
+                                Color(group, "colorSeries"),
+                                Color(group, "colorAxis"),
+                                Color(group, "colorNegative"),
+                                Color(group, "colorMarkers"),
+                                Color(group, "colorHigh"),
+                                Color(group, "colorLow"),
+                                Color(group, "colorFirst"),
+                                Color(group, "colorLast")));
+                        }
                     }
+                    groupIndex++;
                 }
-
-                groupIndex++;
             }
-
             return sparklines;
         }
+
+        private static string? Color(OfficeXmlNode group, string name) =>
+            NormalizeColor(group.Child(SparklineNamespace, name).Attribute("rgb"));
 
         private static IEnumerable<string> ExpandLocation(string location) {
             string normalized = NormalizeReference(location);
             if (ExcelA1.TryParseRange(normalized, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
+                // A malformed reference must never expand into an entire worksheet.
+                if (((long)lastRow - firstRow + 1L) * ((long)lastColumn - firstColumn + 1L) > 10_000L) yield break;
                 for (int row = firstRow; row <= lastRow; row++) {
                     for (int column = firstColumn; column <= lastColumn; column++) {
                         yield return ExcelA1.CellReference(row, column);

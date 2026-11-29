@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
 
 namespace OfficeIMO.Excel {
@@ -72,7 +73,13 @@ namespace OfficeIMO.Excel {
             DirectWorkbookCellStyles? workbookStyles = buffer.HasCellStyles ? sheet.CreateWorkbookCellStyles() : null;
             var model = DirectDataSetWorkbookModel.CreateFromCellValueBuffers(
                 new[] { (sheet, buffer) }, EffectiveDateTimeOffsetWriteStrategy, DateSystem, workbookStyles);
-            return WriteUnsavedCellsSnapshot(model, workbookStyles != null ? StylesCache.Build(_spreadSheetDocument) : null);
+            return WriteUnsavedCellsSnapshot(model, workbookStyles != null ? ReadCurrentStyles() : null);
+        }
+
+        private StylesCache ReadCurrentStyles() {
+            if (TryReadOwnedPackage((package, workbook) => StylesCache.Build(ReadOwnedStylesheet(package, workbook.WorkbookPartName)),
+                out StylesCache styles)) return styles;
+            return StylesCache.Build(ExcelPartRef.Workbook(this));
         }
 
         private ExcelPackageReadSnapshot? WriteUnsavedCellsSnapshot(DirectDataSetWorkbookModel model, StylesCache? styles) {

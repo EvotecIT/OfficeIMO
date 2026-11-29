@@ -135,13 +135,9 @@ public partial class Html {
         Assert.Equal(3, widths.Count);
         Assert.All(widths.Values.Cast<int?>(), width => Assert.True(width > 0));
         WordTable table = Assert.Single(document.Tables);
-        var estimateMethod = typeof(WordTable).GetMethod(
-            "EstimateCellContentWidthInDxa",
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
         for (int index = 0; index < table.Rows[0].Cells.Count; index++) {
-            int expectedWidth = Assert.IsType<int>(estimateMethod!.Invoke(
-                null,
-                new object[] { document, table.Rows[0].Cells[index]._tableCell }));
+            int expectedWidth = Assert.IsType<int>(
+                WordTable.EstimateCellContentWidthInDxa(document, table.Rows[0].Cells[index].CellNode));
             Assert.Equal(expectedWidth / 15D, (document.Images[index].Width?.ToPixels())!.Value, precision: 3);
         }
     }

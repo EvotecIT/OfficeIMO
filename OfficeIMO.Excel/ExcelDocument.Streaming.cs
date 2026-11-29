@@ -81,6 +81,7 @@ public partial class ExcelDocument {
         private readonly ExcelFileFormat _format;
         private BinaryStreamingWorkbook? _binary;
         private readonly ExcelWriterOptions _options;
+        private readonly (string? Core, string? Application) _documentProperties;
         private readonly OfficeTheme _theme;
         private readonly bool _leaveOpen;
         private readonly string? _path;
@@ -106,7 +107,8 @@ public partial class ExcelDocument {
             string? path = null, string? temporaryPath = null, ExcelFileFormat format = ExcelFileFormat.Xlsx) {
             _options = options; _theme = theme; _leaveOpen = leaveOpen;
             _path = path; _temporaryPath = temporaryPath; _format = format;
-            if (path == null && NeedsStreamingFinalization(options)) {
+            _documentProperties = WriteStreamingDocumentProperties(options.DocumentProperties);
+            if (path == null && options.SaveOptions != null) {
                 _stagedDestination = output;
                 _stagedPath = Path.Combine(Path.GetTempPath(), "OfficeIMO-Excel-Package-" + Guid.NewGuid().ToString("N") + ".xlsx");
                 _output = new FileStream(_stagedPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
@@ -189,7 +191,9 @@ public partial class ExcelDocument {
                         throw new InvalidOperationException("Write at least one table before disposing the writer; a workbook needs a worksheet.");
                     if (!_failed) {
                         var model = DirectDataSetWorkbookModel.CreateStreaming(_sheets, _options, _styles);
-                        if (_format == ExcelFileFormat.Xlsx) DirectDataSetWorkbookWriter.CompleteStreamingWorkbook(_archive!, model, _theme);
+                        if (_format == ExcelFileFormat.Xlsx) {
+                            DirectDataSetWorkbookWriter.CompleteStreamingWorkbook(_archive!, model, _theme, _documentProperties);
+                        }
                         else _binary!.Complete(_output, _sheets.Select(sheet => sheet.SheetName).ToArray());
                     }
                 } finally { try { _archive?.Dispose(); } finally { _binary?.Dispose(); } }

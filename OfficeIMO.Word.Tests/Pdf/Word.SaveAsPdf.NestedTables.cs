@@ -78,11 +78,11 @@ public partial class Word {
         using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("<html><body>unsupported nested fragment</body></html>"))) {
             embeddedPart.FeedData(stream);
         }
-        nested.Rows[0].Cells[0]._tableCell.Append(new AltChunk { Id = mainPart.GetIdOfPart(embeddedPart) });
+        nested.Rows[0].Cells[0].SdkCell().Append(new AltChunk { Id = mainPart.GetIdOfPart(embeddedPart) });
 
         nested._table.Remove();
-        Paragraph trailingParagraph = outerCell._tableCell.ChildElements.OfType<Paragraph>().Last();
-        outerCell._tableCell.InsertBefore(
+        Paragraph trailingParagraph = outerCell.SdkCell().ChildElements.OfType<Paragraph>().Last();
+        outerCell.SdkCell().InsertBefore(
             new SdtBlock(
                 new SdtProperties(new SdtAlias { Val = "Nested table host" }),
                 new SdtContentBlock(nested._table)),
@@ -128,13 +128,13 @@ public partial class Word {
 
         WordTable outer = document.AddTable(1, 1, WordTableStyle.TableGrid);
         WordTable nested = outer.Rows[0].Cells[0].AddTable(1, 1);
-        nested._tableProperties!.TableStyle = new TableStyle { Val = styleId };
+        nested._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
         nested.ConditionalFormattingFirstRow = true;
         nested.Rows[0].Cells[0].Paragraphs[0].Text = "AB";
         nested._table.Remove();
         WordTableCell outerCell = outer.Rows[0].Cells[0];
-        Paragraph trailingParagraph = outerCell._tableCell.ChildElements.OfType<Paragraph>().Last();
-        outerCell._tableCell.InsertBefore(
+        Paragraph trailingParagraph = outerCell.SdkCell().ChildElements.OfType<Paragraph>().Last();
+        outerCell.SdkCell().InsertBefore(
             new SdtBlock(
                 new SdtProperties(new SdtAlias { Val = "Styled nested table host" }),
                 new SdtContentBlock(nested._table)),
@@ -232,8 +232,8 @@ public partial class Word {
         nested.Rows[0].Cells[1].HorizontalMerge = WordCellMerge.Continue;
         nested._table.Remove();
         WordTableCell outerCell = outer.Rows[0].Cells[0];
-        Paragraph trailingParagraph = outerCell._tableCell.ChildElements.OfType<Paragraph>().Last();
-        outerCell._tableCell.InsertBefore(
+        Paragraph trailingParagraph = outerCell.SdkCell().ChildElements.OfType<Paragraph>().Last();
+        outerCell.SdkCell().InsertBefore(
             new SdtBlock(
                 new SdtProperties(new SdtAlias { Val = "Header nested table host" }),
                 new SdtContentBlock(nested._table)),

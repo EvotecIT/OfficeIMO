@@ -65,7 +65,7 @@ public partial class Html {
         WordTable nested = outer.Rows[0].Cells[0].AddTable(1, 1);
         nested.Rows[0].Cells[0].Paragraphs[0].Text = "Wrapped nested";
         nested._table.Remove();
-        outer.Rows[0].Cells[0]._tableCell.Append(
+        outer.Rows[0].Cells[0].SdkCell().Append(
             new DocumentFormat.OpenXml.Wordprocessing.SdtBlock(
                 new DocumentFormat.OpenXml.Wordprocessing.SdtProperties(
                     new DocumentFormat.OpenXml.Wordprocessing.SdtAlias { Val = "Nested table wrapper" }),
@@ -126,7 +126,7 @@ public partial class Html {
         WordTable nested = outer.Rows[0].Cells[0].AddTable(1, 1);
         nested.Rows[0].Cells[0].Paragraphs[0].Text = "Custom XML nested";
         nested._table.Remove();
-        outer.Rows[0].Cells[0]._tableCell.Append(
+        outer.Rows[0].Cells[0].SdkCell().Append(
             new DocumentFormat.OpenXml.Wordprocessing.CustomXmlBlock(
                 new DocumentFormat.OpenXml.Wordprocessing.Paragraph(
                     new DocumentFormat.OpenXml.Wordprocessing.Run(

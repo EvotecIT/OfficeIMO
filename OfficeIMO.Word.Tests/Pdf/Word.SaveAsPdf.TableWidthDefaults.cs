@@ -33,8 +33,8 @@ public partial class Word {
         WordTable table = document.AddTable(1, 2);
         table.GridColumnWidth = new List<int> { 1440, 1440 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         if (layout.HasValue) table.LayoutMode = layout.Value;
-        else table._tableProperties!.TableLayout?.Remove();
-        if (omitWidth) table._tableProperties!.TableWidth?.Remove();
+        else table._table.TableProperties!.TableLayout?.Remove();
+        if (omitWidth) table._table.TableProperties!.TableWidth?.Remove();
         else {
             var width = new W.TableWidth { Width = widthValue };
             if (widthType != null) {
@@ -45,7 +45,7 @@ public partial class Word {
                     _ => W.TableWidthUnitValues.Dxa
                 };
             }
-            table._tableProperties!.TableWidth = width;
+            table._table.TableProperties!.TableWidth = width;
         }
         for (int index = 0; index < 2; index++) {
             WordTableCell cell = table.Rows[0].Cells[index];

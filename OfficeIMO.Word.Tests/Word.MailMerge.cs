@@ -1,4 +1,8 @@
 using System.Xml.Linq;
+using DocumentFormat.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 using DocumentFormat.OpenXml.CustomXmlDataProperties;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -268,12 +272,12 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordTable table = Assert.Single(document.Tables);
                 Assert.Equal(3, table.Rows.Count);
-                Assert.Equal("Consulting", table.Rows[1].Cells[0]._tableCell.InnerText);
-                Assert.Equal("2", table.Rows[1].Cells[1]._tableCell.InnerText);
-                Assert.Equal("100", table.Rows[1].Cells[2]._tableCell.InnerText);
-                Assert.Equal("Support", table.Rows[2].Cells[0]._tableCell.InnerText);
-                Assert.Equal("1", table.Rows[2].Cells[1]._tableCell.InnerText);
-                Assert.Equal("50", table.Rows[2].Cells[2]._tableCell.InnerText);
+                Assert.Equal("Consulting", table.Rows[1].Cells[0].SdkCell().InnerText);
+                Assert.Equal("2", table.Rows[1].Cells[1].SdkCell().InnerText);
+                Assert.Equal("100", table.Rows[1].Cells[2].SdkCell().InnerText);
+                Assert.Equal("Support", table.Rows[2].Cells[0].SdkCell().InnerText);
+                Assert.Equal("1", table.Rows[2].Cells[1].SdkCell().InnerText);
+                Assert.Equal("50", table.Rows[2].Cells[2].SdkCell().InnerText);
                 Assert.DoesNotContain(document.Fields, field => field.FieldType == WordFieldType.MergeField);
             }
         }
@@ -300,8 +304,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordTable table = Assert.Single(document.Tables);
                 Assert.Equal(2, table.Rows.Count);
-                Assert.EndsWith("Alice", table.Rows[0].Cells[0]._tableCell.InnerText);
-                Assert.EndsWith("Bob", table.Rows[1].Cells[0]._tableCell.InnerText);
+                Assert.EndsWith("Alice", table.Rows[0].Cells[0].SdkCell().InnerText);
+                Assert.EndsWith("Bob", table.Rows[1].Cells[0].SdkCell().InnerText);
                 Assert.Equal(new[] { "Alice", "Bob" }, document.Fields
                     .Where(field => field.FieldType == WordFieldType.MergeField)
                     .Select(field => field.Text)
@@ -317,18 +321,18 @@ namespace OfficeIMO.Tests {
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Description";
                 table.Rows[0].Cells[1].Paragraphs[0].Text = "Amount";
 
-                ReplaceCellContent(table.Rows[1].Cells[0]._tableCell,
+                ReplaceCellContent(table.Rows[1].Cells[0].SdkCell(),
                     new Paragraph(
                         new Run(
                             new RunProperties(new Bold(), new Color { Val = "1F4E79" }),
                             new Text("Category: ")),
                         CreateSimpleMergeField("Category", new RunProperties(new Bold(), new Color { Val = "1F4E79" }))));
-                ReplaceCellContent(table.Rows[1].Cells[1]._tableCell, new Paragraph(new Run(new Text(string.Empty))));
+                ReplaceCellContent(table.Rows[1].Cells[1].SdkCell(), new Paragraph(new Run(new Text(string.Empty))));
 
-                ReplaceCellContent(table.Rows[2].Cells[0]._tableCell,
+                ReplaceCellContent(table.Rows[2].Cells[0].SdkCell(),
                     new Paragraph(
                         CreateSimpleMergeField("Item", new RunProperties(new Italic(), new Color { Val = "008000" }))));
-                ReplaceCellContent(table.Rows[2].Cells[1]._tableCell,
+                ReplaceCellContent(table.Rows[2].Cells[1].SdkCell(),
                     new Paragraph(
                         CreateSimpleMergeField("Amount", new RunProperties(new Italic(), new Color { Val = "008000" }))));
 
@@ -404,11 +408,11 @@ namespace OfficeIMO.Tests {
                     CreateSimpleMergeField("Item", new RunProperties(new Bold(), new Color { Val = "7030A0" }))));
 
                 WordTable table = document.AddTable(1, 2);
-                ReplaceCellContent(table.Rows[0].Cells[0]._tableCell,
+                ReplaceCellContent(table.Rows[0].Cells[0].SdkCell(),
                     new Paragraph(
                         new Run(new Text("Qty: ")),
                         CreateSimpleMergeField("Quantity", new RunProperties(new Italic(), new Color { Val = "008000" }))));
-                ReplaceCellContent(table.Rows[0].Cells[1]._tableCell,
+                ReplaceCellContent(table.Rows[0].Cells[1].SdkCell(),
                     new Paragraph(
                         new Run(new Text("Price: ")),
                         CreateSimpleMergeField("Price", new RunProperties(new Italic(), new Color { Val = "008000" }))));
@@ -976,6 +980,46 @@ namespace OfficeIMO.Tests {
                 Assert.Single(document.StructuredDocumentTags);
                 Assert.Equal("Alice", document.StructuredDocumentTags[0].Text);
             }
+        }
+
+        [Fact]
+        public void Test_MailMerge_RefreshesSelectedBoundRowInPackageWithImage() {
+            string filePath = Path.Combine(_directoryWithFiles, "MailMergeBoundRowWithImage.docx");
+            const string storeItemId = "{11111111-2222-3333-4444-555555555555}";
+            const string schemaUri = "urn:officeimo:test:client";
+            using (WordDocument fixture = WordDocument.Create(filePath)) {
+                AddClientCustomXmlPart(fixture, storeItemId, schemaUri, "Alice");
+                byte[] png = OfficeIMO.Drawing.OfficePngWriter.Encode(
+                    new OfficeIMO.Drawing.OfficeRasterImage(1, 1, OfficeIMO.OfficeColor.White));
+                using var image = new MemoryStream(png, writable: false);
+                fixture.AddParagraph().AddImage(image, "marker.png", OfficeIMO.OfficeLength.Pixels(8), OfficeIMO.OfficeLength.Pixels(8));
+                fixture.Save();
+            }
+            using (WordprocessingDocument package = WordprocessingDocument.Open(filePath, true)) {
+                Body body = package.MainDocumentPart!.Document.Body!;
+                SdtRow control = CreateBoundClientRowContentControl(storeItemId, schemaUri, "Stale row");
+                SdtContentRow content = control.GetFirstChild<SdtContentRow>()!;
+                TableRow stale = content.GetFirstChild<TableRow>()!;
+                stale.Remove();
+                var choice = new AlternateContentChoice(stale) { Requires = "w14" };
+                choice.AddNamespaceDeclaration("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
+                var fallback = new AlternateContentFallback(new TableRow(new TableCell(new Paragraph(new Run(new Text("Inactive row"))))));
+                content.Append(new AlternateContent(choice, fallback));
+                body.InsertBefore(new Table(control), body.GetFirstChild<SectionProperties>());
+                package.MainDocumentPart.Document.Save();
+            }
+
+            using WordDocument document = WordDocument.Load(filePath);
+            WordContentControlDataBindingResult result = WordMailMerge.RefreshContentControlDataBindings(document);
+
+            Assert.Equal(1, result.UpdatedContentControls);
+            OfficeXmlNode root = WordPackageView.For(document).Main!.Root;
+            OfficeXmlNode contentNode = root.WChild("body").WChild("tbl").WChild("sdt").WChild("sdtContent");
+            OfficeXmlNode alternate = contentNode.Child(Mc, "AlternateContent");
+            Assert.Equal("Inactive row", alternate.Child(Mc, "Fallback").InnerText);
+            Assert.Equal("Alice", Assert.Single(contentNode.WElements("tr")).InnerText);
+            Assert.Empty(alternate.Child(Mc, "Choice").WElements("tr"));
+            Assert.Same(root.Tree, document._ownedModel?.Document);
         }
 
         [Fact]

@@ -27,9 +27,9 @@ public partial class Word {
                     new StyleRunProperties(new Color { Val = "0000FF" })) { Type = TableStyleOverrideValues.FirstRow }) {
                 Type = StyleValues.Table, StyleId = "DerivedConditionalGrid", CustomStyle = true
             });
-            table._tableProperties!.TableStyle = new TableStyle { Val = "DerivedConditionalGrid" };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = "DerivedConditionalGrid" };
         }
-        table._tableProperties!.TableLook = new TableLook { FirstRow = true, NoHorizontalBand = true, NoVerticalBand = true };
+        table._table.TableProperties!.TableLook = new TableLook { FirstRow = true, NoHorizontalBand = true, NoVerticalBand = true };
         WordParagraph header = table.Rows[0].Cells[0].Paragraphs[0];
         header.Text = "Header";
         if (direct) { header.Color = OfficeColor.Parse("FF00FF"); header.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(3D); }
@@ -88,12 +88,12 @@ public partial class Word {
         normal.GetFirstChild<StyleTableProperties>()!.Shading = new Shading { Val = ShadingPatternValues.Clear, Fill = "FFFF00" };
         normal.GetFirstChild<StyleTableProperties>()!.TableCellMarginDefault!.TopMargin =
             new TopMargin { Width = "144", Type = TableWidthUnitValues.Dxa };
-        if (tableMode == 3) table._tableProperties!.TableStyle = null;
+        if (tableMode == 3) table._table.TableProperties!.TableStyle = null;
         if (tableMode == 2) {
             styles.Append(new Style(new StyleName { Val = "Normal Grid Child" }, new BasedOn { Val = "TableGrid" }) {
                 Type = StyleValues.Table, StyleId = "NormalGridChild", CustomStyle = true
             });
-            table._tableProperties!.TableStyle = new TableStyle { Val = "NormalGridChild" };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = "NormalGridChild" };
         }
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Inherited defaults";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));

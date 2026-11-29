@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
@@ -28,13 +29,12 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(2, 3);
             for (int c = 0; c < 3; c++) table.Rows[0].Cells[c].Paragraphs[0].Text = "H" + c;
-            TableRow lastRow = table.Rows[1]._tableRow;
-            TableCell[] cells = lastRow.Elements<TableCell>().ToArray();
-            cells[1].Remove();
-            TableCellProperties properties = cells[0].TableCellProperties ?? cells[0].PrependChild(new TableCellProperties());
-            properties.GridSpan = new GridSpan { Val = 2 };
-            cells[0].Elements<Paragraph>().First().AppendChild(new Run(new Text("Total")));
-            cells[2].Elements<Paragraph>().First().AppendChild(new Run(new Text("46.75")));
+            WordTableCell[] cells = table.Rows[1].Cells.ToArray();
+            cells[1].CellNode.Remove();
+            var cellProperties = cells[0].CellNode.GetOrPrependChild(WordXml.W, "tcPr");
+            cellProperties.GetOrAddChild(WordXml.W, "gridSpan", WTcPrView.Order).SetAttribute(WordXml.W, "val", "2");
+            cells[0].Paragraphs[0].Text = "Total";
+            cells[2].Paragraphs[0].Text = "46.75";
 
             string html = doc.ToHtml();
 

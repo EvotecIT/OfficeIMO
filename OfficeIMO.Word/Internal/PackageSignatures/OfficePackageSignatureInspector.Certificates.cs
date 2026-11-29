@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -45,23 +44,18 @@ namespace OfficeIMO.Word {
         }
 
         private static IEnumerable<string> ReadRelatedCertificateSubjects(
-            XmlSignaturePart signaturePart,
+            WordSignatureParts.Part signaturePart,
             long maxCertificateBytes,
             OfficePackageCertificateByteBudget certificateByteBudget,
             List<string> unsupportedDetails) {
-            foreach (IdPartPair relationship in signaturePart.Parts) {
-                OpenXmlPart relatedPart = relationship.OpenXmlPart;
+            foreach (WordSignatureParts.Part relatedPart in signaturePart.Parts) {
                 if (!IsSignatureCertificatePart(relatedPart)) continue;
 
                 byte[] rawCertificate;
                 try {
-                    using Stream stream = relatedPart.GetStream(FileMode.Open, FileAccess.Read);
-                    if (stream.CanSeek && stream.Length > maxCertificateBytes) {
+                    if (relatedPart.Length > maxCertificateBytes)
                         throw new InvalidDataException("The signature certificate part exceeds the " + maxCertificateBytes + " byte limit.");
-                    }
-                    using var memoryStream = new MemoryStream();
-                    CopyBounded(stream, memoryStream, maxCertificateBytes);
-                    rawCertificate = memoryStream.ToArray();
+                    rawCertificate = relatedPart.Read(maxCertificateBytes);
                     certificateByteBudget.Reserve(rawCertificate.LongLength);
                 } catch (InvalidDataException) {
                     throw;
@@ -75,7 +69,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static bool IsSignatureCertificatePart(OpenXmlPart part) =>
+        private static bool IsSignatureCertificatePart(WordSignatureParts.Part part) =>
             part.RelationshipType.EndsWith("/digital-signature/certificate", StringComparison.OrdinalIgnoreCase) ||
             part.Uri.ToString().EndsWith(".cer", StringComparison.OrdinalIgnoreCase);
 

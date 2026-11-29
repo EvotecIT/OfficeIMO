@@ -78,8 +78,8 @@ public sealed class WordParagraphContentWidthTests {
         Assert.Equal(OfficeIMO.OfficeLength.Points(initialWidth - 10D), paragraph.GetContentWidth());
 
         if (gridSpan) {
-            cell._tableCell.TableCellProperties!.GridSpan = new DocumentFormat.OpenXml.Wordprocessing.GridSpan { Val = 2 };
-            table.Rows[0].Cells[1]._tableCell.Remove();
+            cell.SdkCell().TableCellProperties!.GridSpan = new DocumentFormat.OpenXml.Wordprocessing.GridSpan { Val = 2 };
+            table.Rows[0].Cells[1].SdkCell().Remove();
         } else {
             table.MergeCells(0, 0, 1, 2, copyParagraphs: true);
         }

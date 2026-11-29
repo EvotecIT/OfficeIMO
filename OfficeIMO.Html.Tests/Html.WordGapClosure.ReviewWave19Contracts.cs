@@ -18,7 +18,7 @@ public partial class HtmlWordGapClosure {
             </div>
             """));
 
-        var elements = cell._tableCell.ChildElements
+        var elements = cell.SdkCell().ChildElements
             .Where(element => element is Table or Paragraph)
             .ToArray();
         Assert.Equal(3, elements.Length);

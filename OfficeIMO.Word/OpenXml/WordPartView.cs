@@ -32,6 +32,7 @@ internal sealed partial class WordPackageView {
     internal const string StylesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "styles";
     internal const string StylesWithEffectsRelationshipType = "http://schemas.microsoft.com/office/2007/relationships/stylesWithEffects";
     internal const string SettingsRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings";
+    internal const string ThemeRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme";
     internal const string CommentsRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "comments";
     internal const string ImageRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image";
     internal const string HyperlinkRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "hyperlink";
@@ -56,6 +57,9 @@ internal sealed partial class WordPackageView {
 
     internal bool IsSdk => SdkDocument != null;
 
+    internal static void CopyGridNormalizationState(OfficeXmlNode source, OfficeXmlNode copy) =>
+        WordTable.CopyGridNormalizationState(source, copy);
+
     /// <summary>
     /// The package of <paramref name="document"/> as it is held now. A document that opens the SDK package later needs a
     /// new view; elements read through this one belong to the package it was made over.
@@ -75,8 +79,8 @@ internal sealed partial class WordPackageView {
                 _mainRead = true;
                 if (_owned != null) {
                     _main = Document?._ownedModel is { } model ? OwnedPart(model.MainPartName) : null;
-                } else {
-                    object? part = SdkMainPart(SdkDocument!);
+                } else if (SdkDocument != null) {
+                    object? part = SdkMainPart(SdkDocument);
                     _main = part == null ? null : SdkPart(part);
                 }
             }
@@ -154,6 +158,14 @@ internal sealed class WordPartView {
                 }
             }
             return _root;
+        }
+    }
+
+    internal OfficeXmlNode RootIfLoaded {
+        get {
+            if (SdkPart != null) return OfficeXmlNode.FromSdk(WordPackageView.SdkRootElement(SdkPart, onlyIfLoaded: true));
+            OfficeXmlTree? tree = Package.OwnedPackage.GetParsedXml(PartName);
+            return tree == null ? default : new OfficeXmlNode(tree, tree.Root);
         }
     }
 
@@ -302,6 +314,17 @@ internal sealed class WordPartView {
             : new MemoryStream(package.ReadPartBytes(PartName), writable: false);
     }
 
+    internal void ReplaceContent(byte[] content) {
+        if (SdkPart != null) {
+            WordPackageView.SdkReplaceContent(SdkPart, content);
+        } else {
+            Package.OwnedPackage.ReplacePart(PartName, content, content.Length);
+            Package.Document?._ownedModel?.MarkChanged();
+        }
+        _root = default;
+        _rootRead = false;
+    }
+
     /// <summary>A read-only stream over a part's rented bytes, which it returns when it is disposed.</summary>
     private sealed class PooledContentStream : MemoryStream {
         private OfficePooledBytes _content;
@@ -317,13 +340,32 @@ internal sealed class WordPartView {
         }
     }
 
-    // Writes go to the SDK package only: the redline output is always an SDK document.
-
-    internal string AddImagePart(string contentType, Stream content) => Added(WordPackageView.SdkAddImagePart(RequireSdkPart(), contentType, content));
+    internal string AddImagePart(string contentType, Stream content) {
+        if (SdkPart != null) return Added(WordPackageView.SdkAddImagePart(SdkPart, contentType, content));
+        OfficeOpcEditablePackage package = Package.OwnedPackage;
+        string extension = OfficeIMO.Drawing.OfficeImageInfo.GetDefaultExtension(OfficeIMO.Drawing.OfficeImageInfo.FromMimeType(contentType));
+        int index = 1;
+        string partName;
+        do {
+            partName = "/media/image" + (index == 1 ? "" : index.ToString(System.Globalization.CultureInfo.InvariantCulture)) + extension;
+            index++;
+        } while (package.PartExists(partName));
+        using var bytes = new MemoryStream();
+        content.CopyTo(bytes);
+        package.AddDefaultContentType(extension.Substring(1), contentType);
+        package.CreateBinaryPart(partName, package.GetContentType(partName) == contentType ? null : contentType, bytes.ToArray());
+        Package.Document?._ownedModel?.MarkChanged();
+        return Added(package.AddRelationship(PartName, WordPackageView.ImageRelationshipType, partName));
+    }
 
     internal string AddExternalRelationship(string type, string uri) => Added(WordPackageView.SdkAddExternalRelationship(RequireSdkPart(), type, uri));
 
-    internal string AddHyperlinkRelationship(string uri, bool isExternal) => Added(WordPackageView.SdkAddHyperlinkRelationship(RequireSdkPart(), uri, isExternal));
+    internal string AddHyperlinkRelationship(string uri, bool isExternal) {
+        if (SdkPart != null) return Added(WordPackageView.SdkAddHyperlinkRelationship(SdkPart, uri, isExternal));
+        string id = Package.OwnedPackage.AddRelationship(PartName, WordPackageView.HyperlinkRelationshipType, uri, isExternal);
+        Package.Document?._ownedModel?.MarkChanged();
+        return Added(id);
+    }
 
     // The relationships read so far no longer list everything the part holds.
     private string Added(string id) {

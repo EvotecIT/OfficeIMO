@@ -30,7 +30,7 @@ public sealed class WordPdfSmallCapsTests {
     public void OriginalSmallCapsCapitalsRetainConfiguredTableFontSize(bool hyperlink) {
         using WordDocument document = CreateDocument();
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle?.Remove();
+        table._table.TableProperties!.TableStyle?.Remove();
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         if (hyperlink) paragraph.AddHyperLink("AB", new Uri("https://example.com/caps")).Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
         else {

@@ -1,5 +1,4 @@
 using System.Text;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel;
 
@@ -7,12 +6,12 @@ internal static class SheetNameLookup
 {
     internal static ExcelSheet? FindByRequestedName(IEnumerable<ExcelSheet> sheets, string requestedName)
     {
-        return sheets.FirstOrDefault(sheet => Matches(sheet.Name, requestedName));
+        return FindByRequestedName(sheets, requestedName, static sheet => sheet.Name);
     }
 
-    internal static Sheet? FindByRequestedName(IEnumerable<Sheet> sheets, string requestedName)
+    internal static T? FindByRequestedName<T>(IEnumerable<T> sheets, string requestedName, Func<T, string?> sheetName) where T : class
     {
-        return sheets.FirstOrDefault(sheet => Matches(sheet.Name?.Value, requestedName));
+        return sheets.FirstOrDefault(sheet => Matches(sheetName(sheet), requestedName));
     }
 
     internal static string ResolveExistingOrRequested(IEnumerable<ExcelSheet> sheets, string requestedName)

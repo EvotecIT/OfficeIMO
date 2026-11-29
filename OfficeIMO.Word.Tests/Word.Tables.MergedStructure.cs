@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
@@ -72,8 +73,9 @@ public sealed class WordTableMergedStructureTests {
 
         IReadOnlyList<WordTableCell> added = table.InsertColumn(1, "wide", "B", "C");
 
-        TableRow header = table.Rows[0]._tableRow;
-        Assert.Equal(4, header.Elements<TableCell>().Single().TableCellProperties!.GridSpan!.Val!.Value);
+        var header = table.Rows[0].RowNode;
+        var cell = Assert.Single(header.WElements("tc"));
+        Assert.Equal("4", cell.WChild("tcPr").WChild("gridSpan").WVal());
         Assert.Equal("R0C0|wide", Text(added[0]));
         Assert.Equal(new[] { "R1C0", "B", "R1C1", "R1C2" }, table.Rows[1].Cells.Select(Text));
     }

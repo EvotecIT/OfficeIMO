@@ -1,6 +1,5 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Word.LegacyDoc;
 using OfficeIMO.Word.LegacyDoc.Model;
 

@@ -1,6 +1,5 @@
 using System.IO.Compression;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel.Utilities;
 
