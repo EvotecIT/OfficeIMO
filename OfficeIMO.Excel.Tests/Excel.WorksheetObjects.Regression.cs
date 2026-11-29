@@ -161,8 +161,10 @@ public partial class Excel {
         Assert.Equal(("C2", ExcelSparklineType.Stacked), (item.LocationRange, item.Type));
     }
 
-    [Fact]
-    public void Sparklines_ClearingLastGroupKeepsExtensionListComments() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Sparklines_ClearingLastGroupKeepsExtensionListComments(bool openSdk) {
         const string sheetPart = "xl/worksheets/sheet1.xml";
         XNamespace main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         using var source = new MemoryStream();
@@ -183,6 +185,7 @@ public partial class Excel {
 
         source.Position = 0;
         using var document = ExcelDocument.Load(source);
+        if (openSdk) _ = document.OpenXmlDocument;
         Assert.Equal(1, document["Data"].ClearSparklines());
         using var saved = new MemoryStream();
         document.Save(saved);
@@ -194,7 +197,7 @@ public partial class Excel {
         using Stream worksheet = output.GetEntry(sheetPart)!.Open();
         XDocument result = XDocument.Load(worksheet);
         Assert.Equal(new[] { "keep before sparkline extensions", "keep inside sparkline extensions" },
-            result.Root!.Nodes().OfType<XComment>().Select(comment => comment.Value));
+            result.Root!.DescendantNodes().OfType<XComment>().Select(comment => comment.Value));
     }
 
     [Fact]

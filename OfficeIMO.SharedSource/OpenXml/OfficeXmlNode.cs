@@ -501,11 +501,17 @@ namespace OfficeIMO.OpenXml.Internal {
             else if (_sdk != null) OfficeSdkXml.Remove(_sdk);
         }
 
-        /// <summary>Detaches the element while preserving preceding comments and processing instructions, and optionally those in an empty wrapper.</summary>
+        /// <summary>Preserves preceding comments and instructions when removing an element, and optionally keeps those inside an empty wrapper.</summary>
         internal void RemoveKeepingLeadingMarkup(bool keepEmptyElementMarkup = false) {
-            if (_tree != null) _tree.RemoveKeepingLeadingMarkup(_node, keepEmptyElementMarkup);
-            else if (keepEmptyElementMarkup && _sdk != null) OfficeSdkXml.RemoveKeepingChildMarkup(_sdk);
-            else Remove();
+            if (_tree != null) {
+                _tree.RemoveKeepingLeadingMarkup(_node, keepEmptyElementMarkup);
+                return;
+            }
+            if (keepEmptyElementMarkup && _sdk != null) {
+                byte[] markup = OfficeSdkXml.OuterXml(_sdk);
+                if (OfficeXmlTree.HasCommentsOrInstructions(markup, 0, markup.Length)) return;
+            }
+            Remove();
         }
 
         /// <summary>Removes every child element with this name.</summary>
