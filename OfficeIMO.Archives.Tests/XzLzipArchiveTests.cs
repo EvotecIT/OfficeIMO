@@ -393,12 +393,13 @@ public sealed class XzLzipArchiveTests {
             MaxInputBytes = 2L * output,
             MaxDecompressionWorkBytes = 3L * output + 2L * dictionary
         };
-        XzReadResult result = XzArchive.Decompress(new MemoryStream(UncompressedChunksStream(0x16, output), writable: false), Stream.Null, options);
+        XzReadResult result = XzArchive.Decompress(new MemoryStream(UncompressedChunksStream(0x16, new byte[output]), writable: false), Stream.Null, options);
         Assert.Equal(output, result.Length);
     }
 
-    /// <summary>One xz stream with no check and one LZMA2 block of zero-filled uncompressed chunks.</summary>
-    private static byte[] UncompressedChunksStream(byte dictionaryProperty, int length) {
+    /// <summary>One xz stream with no check and one LZMA2 block that stores <paramref name="content"/> in uncompressed chunks.</summary>
+    internal static byte[] UncompressedChunksStream(byte dictionaryProperty, byte[] content) {
+        int length = content.Length;
         const int chunk = 64 * 1024;
         var data = new List<byte>();
         byte[] flags = { 0x00, 0x00 };
@@ -409,13 +410,12 @@ public sealed class XzLzipArchiveTests {
         data.AddRange(header);
         data.AddRange(LittleEndian(Crc32(header)));
         int blockStart = data.Count;
-        var zeros = new byte[chunk];
         for (int written = 0; written < length; written += chunk) {
             int size = Math.Min(chunk, length - written);
             data.Add(written == 0 ? (byte)0x01 : (byte)0x02);
             data.Add((byte)((size - 1) >> 8));
             data.Add((byte)(size - 1));
-            data.AddRange(new ArraySegment<byte>(zeros, 0, size));
+            data.AddRange(new ArraySegment<byte>(content, written, size));
         }
         data.Add(0x00);
         long unpadded = 12 + data.Count - blockStart;
