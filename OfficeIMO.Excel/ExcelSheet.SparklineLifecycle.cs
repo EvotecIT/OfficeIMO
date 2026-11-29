@@ -82,7 +82,7 @@ namespace OfficeIMO.Excel {
         private void EditSparklineGroups(Func<OfficeXmlNode, Dictionary<OfficeXmlNode, ExcelSparklineGroup>, bool> edit) {
             Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
                 var tracked = Persistence.SparklineGroups;
-                Dictionary<int, ExcelSparklineGroup>? next = null;
+                List<(int Index, ExcelSparklineGroup Handle, ExcelSparklineType Type)>? next = null;
                 EditWorksheetObject(worksheet => {
                     var handles = new Dictionary<OfficeXmlNode, ExcelSparklineGroup>();
                     if (tracked != null) {
@@ -93,18 +93,28 @@ namespace OfficeIMO.Excel {
                     }
                     if (!edit(worksheet, handles)) return false;
 
-                    next = new Dictionary<int, ExcelSparklineGroup>();
+                    next = new List<(int, ExcelSparklineGroup, ExcelSparklineType)>();
                     int newIndex = 0;
                     foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
-                        if (handles.TryGetValue(group, out ExcelSparklineGroup? handle)) next.Add(newIndex, handle);
+                        if (handles.TryGetValue(group, out ExcelSparklineGroup? handle)) {
+                            next.Add((newIndex, handle, ReadSparklineType(group)));
+                        }
                         newIndex++;
                     }
                     return true;
-                }, save: true);
+                }, save: true, afterInMemoryEdit: PublishPositions);
+                PublishPositions();
 
-                if (next == null) return;
-                foreach (var entry in next) entry.Value.GroupIndex = entry.Key;
-                Persistence.SparklineGroups = next.Count == 0 ? null : next;
+                void PublishPositions() {
+                    if (next == null) return;
+                    var positions = new Dictionary<int, ExcelSparklineGroup>(next.Count);
+                    foreach ((int index, ExcelSparklineGroup handle, ExcelSparklineType type) in next) {
+                        handle.RememberPosition(index, type);
+                        positions.Add(index, handle);
+                    }
+                    Persistence.SparklineGroups = positions.Count == 0 ? null : positions;
+                    next = null;
+                }
             });
         }
 

@@ -231,7 +231,9 @@ namespace OfficeIMO.Excel {
             if (!package.PartExists(relationships)) yield break;
             OfficeXmlNode root = OwnedThreadedRoot(package, relationships);
             foreach (OfficeXmlNode relationship in root.Children(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
-                if (relationship.Attribute("Type") != type || relationship.Attribute("TargetMode") == "External") continue;
+                if (relationship.Attribute("Type") is not string storedType ||
+                    OfficeXmlNamespaces.NormalizeRelationshipType(storedType) != type ||
+                    relationship.Attribute("TargetMode") == "External") continue;
                 string? target = OfficeOpcPartNames.ResolveRelationshipTarget(relationships, relationship.Attribute("Target"));
                 if (target != null && package.PartExists(target)) yield return (target, relationship);
             }

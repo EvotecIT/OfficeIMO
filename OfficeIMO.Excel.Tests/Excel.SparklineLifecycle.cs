@@ -56,6 +56,37 @@ namespace OfficeIMO.Tests {
             Assert.Equal(ExcelSparklineType.Column, Assert.Single(reopened["Data"].GetSparklines()).Type);
         }
 
+#if NET
+        [Fact]
+        public void Test_Sparklines_FailedPartWriteKeepsRemainingGroupBoundToItsHandle() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            ExcelSparklineGroup removed = sheet.AddSparklines("A1:C1", "D1");
+            ExcelSparklineGroup remaining = sheet.AddSparklines("A2:C2", "D2");
+
+            var part = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single();
+            _ = part.Worksheet;
+            // The ZIP package refuses a second open of the same entry while this stream is held.
+            using (part.GetStream(FileMode.Open, FileAccess.ReadWrite)) {
+                Assert.Throws<IOException>(() => sheet.RemoveSparklines("D1"));
+            }
+
+            removed.Type = ExcelSparklineType.Column;
+            Assert.Equal(ExcelSparklineType.Line, Assert.Single(sheet.GetSparklines()).Type);
+
+            using var saved = new MemoryStream();
+            document.Save(saved);
+            saved.Position = 0;
+            using var reopened = ExcelDocument.Load(saved);
+            ExcelSparklineInfo sparkline = Assert.Single(reopened["Data"].GetSparklines());
+            Assert.Equal("D2", sparkline.LocationRange);
+            Assert.Equal(ExcelSparklineType.Line, sparkline.Type);
+
+            remaining.Type = ExcelSparklineType.Stacked;
+            Assert.Equal(ExcelSparklineType.Stacked, Assert.Single(sheet.GetSparklines()).Type);
+        }
+#endif
+
         [Fact]
         public void Test_Sparklines_RejectForeignDestinationQualifiers() {
             using var document = ExcelDocument.Create();

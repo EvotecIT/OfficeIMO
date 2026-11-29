@@ -13,13 +13,15 @@ namespace OfficeIMO.Excel {
             });
 
         private void EditWorksheetObject(Func<OfficeXmlNode, bool> edit, bool save = false,
-            Action<OfficeOpcEditablePackage, ExcelDeferredSheet, OfficeXmlNode>? afterOwnedEdit = null) {
+            Action<OfficeOpcEditablePackage, ExcelDeferredSheet, OfficeXmlNode>? afterOwnedEdit = null,
+            Action? afterInMemoryEdit = null) {
             Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
                 if (_excelDocument.HasDeferredDirectDataSetImport) _excelDocument.MaterializeDeferredDataSetImport();
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetObject(entry, edit, afterOwnedEdit)) return;
                 if (!edit(ViewWorksheetRoot)) return;
-                if (save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
+                afterInMemoryEdit?.Invoke();
                 MarkRequiresSavePreparation();
+                if (save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             });
         }
 

@@ -9,7 +9,12 @@ public sealed class ExcelSparklineGroup {
         _type = type;
     }
 
-    internal int GroupIndex { get; set; }
+    internal int GroupIndex { get; private set; }
+
+    internal void RememberPosition(int index, ExcelSparklineType type) {
+        GroupIndex = index;
+        _type = type;
+    }
 
     /// <summary>Gets the worksheet containing the sparklines.</summary>
     public ExcelSheet Sheet { get; }
