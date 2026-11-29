@@ -33,31 +33,28 @@ namespace OfficeIMO.Excel {
             }
             if (!needsReorder) return;
 
-            List<OfficeXmlNode> children = worksheet.Children().ToList();
-            int terminalExtensions = children.Count;
-            while (terminalExtensions > 0 && IsWorksheetExtensionList(children[terminalExtensions - 1])) terminalExtensions--;
-            OfficeXmlNode extensionAnchor = terminalExtensions < children.Count ? children[terminalExtensions] : default;
+            // Preserve each extension list's node and prefixes. Move later elements ahead
+            // of the first extension before sorting so its old position does not split the schema order.
+            OfficeXmlNode firstExtension = default;
+            foreach (OfficeXmlNode child in worksheet.Children().ToList()) {
+                if (IsWorksheetExtensionList(child)) {
+                    if (firstExtension.IsNone) firstExtension = child;
+                } else if (firstExtension.Exists) {
+                    child.Remove();
+                    worksheet.InsertBefore(child, firstExtension);
+                }
+            }
 
             var segment = new List<OfficeXmlNode>();
-            var extensions = new List<OfficeXmlNode>();
-            for (int index = 0; index < children.Count; index++) {
-                OfficeXmlNode child = children[index];
+            foreach (OfficeXmlNode child in worksheet.Children().ToList()) {
                 if (GetWorksheetElementRank(child) >= 0) {
                     segment.Add(child);
-                    continue;
+                } else {
+                    // Unknown elements and compatibility wrappers keep their position relative to their neighbors.
+                    SortWorksheetSegment(worksheet, segment, child);
                 }
-
-                SortWorksheetSegment(worksheet, segment, child);
-                if (index < terminalExtensions && IsWorksheetExtensionList(child)) extensions.Add(child);
             }
             SortWorksheetSegment(worksheet, segment, default);
-
-            // Unknown elements and compatibility wrappers keep their position relative to their neighbors.
-            // A worksheet extension list is the terminal element of the schema.
-            foreach (OfficeXmlNode extension in extensions) {
-                extension.Remove();
-                worksheet.InsertBefore(extension, extensionAnchor);
-            }
             if (save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
         }
 
