@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
 using OfficeIMO.Spreadsheet;
 using OfficeIMO.Drawing;

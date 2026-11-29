@@ -1,7 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Collections.ObjectModel;
 using System.Xml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     /// <summary>Excel error indicators that may be ignored for one or more cell regions.</summary>
@@ -66,6 +65,8 @@ namespace OfficeIMO.Excel {
     }
 
     public partial class ExcelSheet {
+        private const int RegionNamespace = OfficeXmlNamespaces.SpreadsheetML;
+
         private const ExcelIgnoredErrorKind AllIgnoredErrorKinds =
             ExcelIgnoredErrorKind.EvaluationError
             | ExcelIgnoredErrorKind.EmptyCellReference
@@ -81,18 +82,18 @@ namespace OfficeIMO.Excel {
         public IReadOnlyList<ExcelAllowedEditRangeInfo> GetAllowedEditRanges() {
             return Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
                 var result = new List<ExcelAllowedEditRangeInfo>();
-                ProtectedRanges? ranges = WorksheetRoot.GetFirstChild<ProtectedRanges>();
-                if (ranges == null) return (IReadOnlyList<ExcelAllowedEditRangeInfo>)result;
-                foreach (ProtectedRange range in ranges.Elements<ProtectedRange>()) {
-                    string? name = range.Name?.Value;
-                    IReadOnlyList<string> references = ParseRegionReferences(range.SequenceOfReferences?.InnerText);
+                OfficeXmlNode ranges = WorksheetGridRoot.Child(RegionNamespace, "protectedRanges");
+                if (ranges.IsNone) return (IReadOnlyList<ExcelAllowedEditRangeInfo>)result;
+                foreach (OfficeXmlNode range in ranges.Children(RegionNamespace, "protectedRange")) {
+                    string? name = range.Attribute("name");
+                    IReadOnlyList<string> references = ParseRegionReferences(range.Attribute("sqref"));
                     if (string.IsNullOrWhiteSpace(name) || references.Count == 0) continue;
                     result.Add(new ExcelAllowedEditRangeInfo(
                         name!,
                         references,
-                        !string.IsNullOrWhiteSpace(range.Password?.Value)
-                            || !string.IsNullOrWhiteSpace(range.HashValue?.Value),
-                        range.SecurityDescriptor?.Value));
+                        !string.IsNullOrWhiteSpace(range.Attribute("password"))
+                            || !string.IsNullOrWhiteSpace(range.Attribute("hashValue")),
+                        range.Attribute("securityDescriptor")));
                 }
                 return new ReadOnlyCollection<ExcelAllowedEditRangeInfo>(result);
             });
@@ -113,32 +114,30 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> normalized = NormalizeRegionReferences(ranges);
 
             WriteLock(() => {
-                Worksheet worksheet = WorksheetRoot;
-                if (!worksheet.Elements<SheetProtection>().Any()) {
+                OfficeXmlNode worksheet = WorksheetGridRoot;
+                if (worksheet.Child(RegionNamespace, "sheetProtection").IsNone) {
                     throw new InvalidOperationException("Allowed-edit ranges require worksheet protection. Call Protect first.");
                 }
-                ProtectedRanges container = worksheet.GetFirstChild<ProtectedRanges>() ?? worksheet.AppendChild(new ProtectedRanges());
-                ProtectedRange? existing = container.Elements<ProtectedRange>()
-                    .FirstOrDefault(item => string.Equals(item.Name?.Value, normalizedName, StringComparison.OrdinalIgnoreCase));
-                ProtectedRange target = existing ?? container.AppendChild(new ProtectedRange());
-                target.Name = normalizedName;
-                target.SequenceOfReferences = new ListValue<StringValue> { InnerText = string.Join(" ", normalized) };
-                string? hash = ExcelProtectionHash.ResolveLegacyHash(password, null);
-                target.Password = hash;
-                if (hash == null) target.RemoveAttribute("password", string.Empty);
-                target.AlgorithmName = null;
-                target.HashValue = null;
-                target.SaltValue = null;
-                target.SpinCount = null;
-                target.RemoveAttribute("algorithmName", string.Empty);
-                target.RemoveAttribute("hashValue", string.Empty);
-                target.RemoveAttribute("saltValue", string.Empty);
-                target.RemoveAttribute("spinCount", string.Empty);
-                target.SecurityDescriptor = string.IsNullOrWhiteSpace(securityDescriptor) ? null : securityDescriptor;
-                if (string.IsNullOrWhiteSpace(securityDescriptor)) target.RemoveAttribute("securityDescriptor", string.Empty);
-                EnsureWorksheetElementOrder();
-                worksheet.Save();
+                OfficeXmlNode container = GetOrInsertRegionChild(worksheet, "protectedRanges");
+                OfficeXmlNode target = FindAllowedEditRange(container, normalizedName);
+                if (target.IsNone) target = AddRegionChild(container, "protectedRange");
+                target.SetAttribute("name", normalizedName);
+                target.SetAttribute("sqref", string.Join(" ", normalized));
+                target.SetAttribute("password", ExcelProtectionHash.ResolveLegacyHash(password, null));
+                target.SetAttribute("algorithmName", null);
+                target.SetAttribute("hashValue", null);
+                target.SetAttribute("saltValue", null);
+                target.SetAttribute("spinCount", null);
+                target.SetAttribute("securityDescriptor", string.IsNullOrWhiteSpace(securityDescriptor) ? null : securityDescriptor);
+                EnsureWorksheetElementOrder(save: false);
             });
+        }
+
+        private static OfficeXmlNode FindAllowedEditRange(OfficeXmlNode container, string name) {
+            foreach (OfficeXmlNode range in container.Children(RegionNamespace, "protectedRange")) {
+                if (string.Equals(range.Attribute("name"), name, StringComparison.OrdinalIgnoreCase)) return range;
+            }
+            return default;
         }
 
         private static void ValidateAllowedEditRangeXmlText(string value, string parameterName) {
@@ -157,13 +156,11 @@ namespace OfficeIMO.Excel {
             if (string.IsNullOrWhiteSpace(name)) throw new ArgumentNullException(nameof(name));
             bool removed = false;
             WriteLock(() => {
-                ProtectedRanges? container = WorksheetRoot.GetFirstChild<ProtectedRanges>();
-                ProtectedRange? range = container?.Elements<ProtectedRange>()
-                    .FirstOrDefault(item => string.Equals(item.Name?.Value, name.Trim(), StringComparison.OrdinalIgnoreCase));
-                if (range == null) return;
+                OfficeXmlNode container = WorksheetGridRoot.Child(RegionNamespace, "protectedRanges");
+                OfficeXmlNode range = FindAllowedEditRange(container, name.Trim());
+                if (range.IsNone) return;
                 range.Remove();
-                if (!container!.Elements<ProtectedRange>().Any()) container.Remove();
-                WorksheetRoot.Save();
+                if (container.FirstChild.IsNone) container.Remove();
                 removed = true;
             });
             return removed;
@@ -173,10 +170,10 @@ namespace OfficeIMO.Excel {
         public IReadOnlyList<ExcelIgnoredErrorRegionInfo> GetIgnoredErrorRegions() {
             return Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
                 var result = new List<ExcelIgnoredErrorRegionInfo>();
-                IgnoredErrors? container = WorksheetRoot.GetFirstChild<IgnoredErrors>();
-                if (container == null) return (IReadOnlyList<ExcelIgnoredErrorRegionInfo>)result;
-                foreach (IgnoredError error in container.Elements<IgnoredError>()) {
-                    IReadOnlyList<string> references = ParseRegionReferences(error.SequenceOfReferences?.InnerText);
+                OfficeXmlNode container = WorksheetGridRoot.Child(RegionNamespace, "ignoredErrors");
+                if (container.IsNone) return (IReadOnlyList<ExcelIgnoredErrorRegionInfo>)result;
+                foreach (OfficeXmlNode error in container.Children(RegionNamespace, "ignoredError")) {
+                    IReadOnlyList<string> references = ParseRegionReferences(error.Attribute("sqref"));
                     if (references.Count == 0) continue;
                     result.Add(new ExcelIgnoredErrorRegionInfo(references, ReadIgnoredErrorKind(error)));
                 }
@@ -191,14 +188,11 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentOutOfRangeException(nameof(errors));
             }
             WriteLock(() => {
-                IgnoredErrors container = WorksheetRoot.GetFirstChild<IgnoredErrors>() ?? WorksheetRoot.AppendChild(new IgnoredErrors());
-                var ignored = new IgnoredError {
-                    SequenceOfReferences = new ListValue<StringValue> { InnerText = string.Join(" ", normalized) }
-                };
+                OfficeXmlNode container = GetOrInsertRegionChild(WorksheetGridRoot, "ignoredErrors");
+                OfficeXmlNode ignored = AddRegionChild(container, "ignoredError");
+                ignored.SetAttribute("sqref", string.Join(" ", normalized));
                 ApplyIgnoredErrorKind(ignored, errors);
-                container.Append(ignored);
-                EnsureWorksheetElementOrder();
-                WorksheetRoot.Save();
+                EnsureWorksheetElementOrder(save: false);
             });
             return new ExcelIgnoredErrorRegionInfo(normalized, errors);
         }
@@ -208,31 +202,35 @@ namespace OfficeIMO.Excel {
             ExcelReference target = ExcelReference.Parse(AssertLocalRegionReference(ExcelReference.Parse(range), nameof(range)));
             int removed = 0;
             WriteLock(() => {
-                IgnoredErrors? container = WorksheetRoot.GetFirstChild<IgnoredErrors>();
-                if (container == null) return;
-                foreach (IgnoredError ignored in container.Elements<IgnoredError>().ToList()) {
-                    IReadOnlyList<string> references = ParseRegionReferences(ignored.SequenceOfReferences?.InnerText);
+                OfficeXmlNode container = WorksheetGridRoot.Child(RegionNamespace, "ignoredErrors");
+                if (container.IsNone) return;
+                foreach (OfficeXmlNode ignored in container.Children(RegionNamespace, "ignoredError").ToList()) {
+                    IReadOnlyList<string> references = ParseRegionReferences(ignored.Attribute("sqref"));
                     string[] remaining = references
                         .Where(reference => !ExcelReference.Parse(reference).Intersects(target))
                         .ToArray();
                     if (remaining.Length == references.Count) continue;
                     removed++;
                     if (remaining.Length == 0) ignored.Remove();
-                    else ignored.SequenceOfReferences = new ListValue<StringValue> { InnerText = string.Join(" ", remaining) };
+                    else ignored.SetAttribute("sqref", string.Join(" ", remaining));
                 }
-                if (!container.Elements<IgnoredError>().Any()) container.Remove();
-                WorksheetRoot.Save();
+                if (container.Child(RegionNamespace, "ignoredError").IsNone) container.Remove();
             });
             return removed;
         }
 
         /// <summary>Clears all standard ignored-error regions.</summary>
         public void ClearIgnoredErrorRegions() {
-            WriteLock(() => {
-                WorksheetRoot.GetFirstChild<IgnoredErrors>()?.Remove();
-                WorksheetRoot.Save();
-            });
+            WriteLock(() => WorksheetGridRoot.Child(RegionNamespace, "ignoredErrors").Remove());
         }
+
+        private static OfficeXmlNode GetOrInsertRegionChild(OfficeXmlNode parent, string name) {
+            OfficeXmlNode child = parent.Child(RegionNamespace, name);
+            return child.Exists ? child : InsertWorksheetElement(parent, name);
+        }
+
+        private static OfficeXmlNode AddRegionChild(OfficeXmlNode parent, string name) =>
+            parent.InsertBefore(parent.CreateElement(RegionNamespace, name), parent.Child(RegionNamespace, "extLst"));
 
         private IReadOnlyList<string> NormalizeRegionReferences(IEnumerable<string> ranges) {
             ArgumentNullException.ThrowIfNull(ranges);
@@ -278,30 +276,30 @@ namespace OfficeIMO.Excel {
             return new ReadOnlyCollection<string>(result);
         }
 
-        private static ExcelIgnoredErrorKind ReadIgnoredErrorKind(IgnoredError error) {
+        private static ExcelIgnoredErrorKind ReadIgnoredErrorKind(OfficeXmlNode error) {
             ExcelIgnoredErrorKind result = ExcelIgnoredErrorKind.None;
-            if (error.EvalError?.Value == true) result |= ExcelIgnoredErrorKind.EvaluationError;
-            if (error.EmptyCellReference?.Value == true) result |= ExcelIgnoredErrorKind.EmptyCellReference;
-            if (error.NumberStoredAsText?.Value == true) result |= ExcelIgnoredErrorKind.NumberStoredAsText;
-            if (error.FormulaRange?.Value == true) result |= ExcelIgnoredErrorKind.FormulaRange;
-            if (error.Formula?.Value == true) result |= ExcelIgnoredErrorKind.Formula;
-            if (error.TwoDigitTextYear?.Value == true) result |= ExcelIgnoredErrorKind.TwoDigitTextYear;
-            if (error.UnlockedFormula?.Value == true) result |= ExcelIgnoredErrorKind.UnlockedFormula;
-            if (error.ListDataValidation?.Value == true) result |= ExcelIgnoredErrorKind.ListDataValidation;
-            if (error.CalculatedColumn?.Value == true) result |= ExcelIgnoredErrorKind.CalculatedColumn;
+            if (ReadLayoutBoolean(error, "evalError")) result |= ExcelIgnoredErrorKind.EvaluationError;
+            if (ReadLayoutBoolean(error, "emptyCellReference")) result |= ExcelIgnoredErrorKind.EmptyCellReference;
+            if (ReadLayoutBoolean(error, "numberStoredAsText")) result |= ExcelIgnoredErrorKind.NumberStoredAsText;
+            if (ReadLayoutBoolean(error, "formulaRange")) result |= ExcelIgnoredErrorKind.FormulaRange;
+            if (ReadLayoutBoolean(error, "formula")) result |= ExcelIgnoredErrorKind.Formula;
+            if (ReadLayoutBoolean(error, "twoDigitTextYear")) result |= ExcelIgnoredErrorKind.TwoDigitTextYear;
+            if (ReadLayoutBoolean(error, "unlockedFormula")) result |= ExcelIgnoredErrorKind.UnlockedFormula;
+            if (ReadLayoutBoolean(error, "listDataValidation")) result |= ExcelIgnoredErrorKind.ListDataValidation;
+            if (ReadLayoutBoolean(error, "calculatedColumn")) result |= ExcelIgnoredErrorKind.CalculatedColumn;
             return result;
         }
 
-        private static void ApplyIgnoredErrorKind(IgnoredError error, ExcelIgnoredErrorKind value) {
-            error.EvalError = value.HasFlag(ExcelIgnoredErrorKind.EvaluationError);
-            error.EmptyCellReference = value.HasFlag(ExcelIgnoredErrorKind.EmptyCellReference);
-            error.NumberStoredAsText = value.HasFlag(ExcelIgnoredErrorKind.NumberStoredAsText);
-            error.FormulaRange = value.HasFlag(ExcelIgnoredErrorKind.FormulaRange);
-            error.Formula = value.HasFlag(ExcelIgnoredErrorKind.Formula);
-            error.TwoDigitTextYear = value.HasFlag(ExcelIgnoredErrorKind.TwoDigitTextYear);
-            error.UnlockedFormula = value.HasFlag(ExcelIgnoredErrorKind.UnlockedFormula);
-            error.ListDataValidation = value.HasFlag(ExcelIgnoredErrorKind.ListDataValidation);
-            error.CalculatedColumn = value.HasFlag(ExcelIgnoredErrorKind.CalculatedColumn);
+        private static void ApplyIgnoredErrorKind(OfficeXmlNode error, ExcelIgnoredErrorKind value) {
+            error.SetBooleanAttribute("evalError", value.HasFlag(ExcelIgnoredErrorKind.EvaluationError));
+            error.SetBooleanAttribute("emptyCellReference", value.HasFlag(ExcelIgnoredErrorKind.EmptyCellReference));
+            error.SetBooleanAttribute("numberStoredAsText", value.HasFlag(ExcelIgnoredErrorKind.NumberStoredAsText));
+            error.SetBooleanAttribute("formulaRange", value.HasFlag(ExcelIgnoredErrorKind.FormulaRange));
+            error.SetBooleanAttribute("formula", value.HasFlag(ExcelIgnoredErrorKind.Formula));
+            error.SetBooleanAttribute("twoDigitTextYear", value.HasFlag(ExcelIgnoredErrorKind.TwoDigitTextYear));
+            error.SetBooleanAttribute("unlockedFormula", value.HasFlag(ExcelIgnoredErrorKind.UnlockedFormula));
+            error.SetBooleanAttribute("listDataValidation", value.HasFlag(ExcelIgnoredErrorKind.ListDataValidation));
+            error.SetBooleanAttribute("calculatedColumn", value.HasFlag(ExcelIgnoredErrorKind.CalculatedColumn));
         }
     }
 }
