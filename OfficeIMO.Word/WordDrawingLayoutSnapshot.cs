@@ -2,8 +2,6 @@ using System.Globalization;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using WP14 = DocumentFormat.OpenXml.Office2010.Word.Drawing;
-using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
 
 namespace OfficeIMO.Word {
@@ -126,8 +124,8 @@ namespace OfficeIMO.Word {
         /// malformed number throws <see cref="FormatException"/>.
         /// </summary>
         internal static bool TryRead(OfficeXmlNode drawing, out WordDrawingLayoutInfo snapshot) {
-            OfficeXmlNode inline = drawing.IsNone ? default : drawing.Child(Wp, "inline");
-            OfficeXmlNode inlineExtent = inline.IsNone ? default : inline.Child(Wp, "extent");
+            OfficeXmlNode inline = WordAlternateContentResolver.EffectiveChild(drawing, Wp, "inline");
+            OfficeXmlNode inlineExtent = WordAlternateContentResolver.EffectiveChild(inline, Wp, "extent");
             if (ReadInt64(inlineExtent, "cx") is long inlineWidth && ReadInt64(inlineExtent, "cy") is long inlineHeight) {
                 snapshot = new WordDrawingLayoutInfo(
                     WordDrawingPlacementKind.Inline,
@@ -150,8 +148,8 @@ namespace OfficeIMO.Word {
                 return true;
             }
 
-            OfficeXmlNode anchor = drawing.IsNone ? default : drawing.Child(Wp, "anchor");
-            OfficeXmlNode anchorExtent = anchor.IsNone ? default : anchor.Child(Wp, "extent");
+            OfficeXmlNode anchor = WordAlternateContentResolver.EffectiveChild(drawing, Wp, "anchor");
+            OfficeXmlNode anchorExtent = WordAlternateContentResolver.EffectiveChild(anchor, Wp, "extent");
             if (ReadInt64(anchorExtent, "cx") is long anchorWidth && ReadInt64(anchorExtent, "cy") is long anchorHeight) {
                 bool usesSimplePosition = ReadBoolean(anchor, "simplePos") == true;
                 OfficeXmlNode horizontal = anchor.Child(Wp, "positionH");
@@ -188,20 +186,42 @@ namespace OfficeIMO.Word {
             return false;
         }
 
-        internal static void SetExtent(WordDrawing drawing, long? widthEmu, long? heightEmu) {
-            if (drawing.Inline?.Extent != null) {
-                if (widthEmu.HasValue) drawing.Inline.Extent.Cx = widthEmu.Value;
-                if (heightEmu.HasValue) drawing.Inline.Extent.Cy = heightEmu.Value;
-                return;
-            }
+        internal static void SetExtent(WordDrawing drawing, long? widthEmu, long? heightEmu) =>
+            SetExtent(OfficeXmlNode.FromSdk(drawing), widthEmu, heightEmu);
 
-            if (drawing.Anchor?.Extent != null) {
-                if (widthEmu.HasValue) drawing.Anchor.Extent.Cx = widthEmu.Value;
-                if (heightEmu.HasValue) drawing.Anchor.Extent.Cy = heightEmu.Value;
-                if (widthEmu.HasValue) drawing.Anchor.GetFirstChild<WP14.RelativeWidth>()?.Remove();
-                if (heightEmu.HasValue) drawing.Anchor.GetFirstChild<WP14.RelativeHeight>()?.Remove();
+        /// <summary>
+        /// Sets the extent of the drawing's frame, the inline frame first, looking through <c>mc:AlternateContent</c>. An
+        /// anchored frame drops its relative size in each dimension that is set.
+        /// </summary>
+        internal static void SetExtent(OfficeXmlNode drawing, long? widthEmu, long? heightEmu) {
+            OfficeXmlNode extent = WordAlternateContentResolver.EffectiveChild(
+                WordAlternateContentResolver.EffectiveChild(drawing, Wp, "inline"), Wp, "extent");
+            bool anchored = false;
+            OfficeXmlNode anchor = default;
+            if (extent.IsNone) {
+                anchor = WordAlternateContentResolver.EffectiveChild(drawing, Wp, "anchor");
+                extent = WordAlternateContentResolver.EffectiveChild(anchor, Wp, "extent");
+                anchored = !extent.IsNone;
             }
+            if (extent.IsNone) return;
+            if (widthEmu.HasValue) extent.SetAttribute("cx", widthEmu.Value.ToString(CultureInfo.InvariantCulture));
+            if (heightEmu.HasValue) extent.SetAttribute("cy", heightEmu.Value.ToString(CultureInfo.InvariantCulture));
+            if (!anchored) return;
+            OfficeXmlNode relativeWidth = widthEmu.HasValue ? anchor.Child(Wp14Uri, "sizeRelH") : default;
+            if (!relativeWidth.IsNone) relativeWidth.Remove();
+            OfficeXmlNode relativeHeight = heightEmu.HasValue ? anchor.Child(Wp14Uri, "sizeRelV") : default;
+            if (!relativeHeight.IsNone) relativeHeight.Remove();
         }
+
+        /// <summary>The drawing's wp:inline or wp:anchor frame, looking through <c>mc:AlternateContent</c>; or none.</summary>
+        internal static OfficeXmlNode Frame(OfficeXmlNode drawing) {
+            foreach (OfficeXmlNode child in WordAlternateContentResolver.EnumerateEffectiveChildren(drawing)) {
+                if (child.Is(Wp, "inline") || child.Is(Wp, "anchor")) return child;
+            }
+            return default;
+        }
+
+        private const string Wp14Uri = "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing";
 
         private const int Wp = OfficeXmlNamespaces.WordprocessingDrawing;
 

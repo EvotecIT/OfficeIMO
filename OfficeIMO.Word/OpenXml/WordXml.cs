@@ -18,6 +18,14 @@ namespace OfficeIMO.Word.OpenXml;
 internal static class WordXml {
     internal const int W = OfficeXmlNamespaces.WordprocessingML;
     internal const int A = OfficeXmlNamespaces.DrawingML;
+
+    /// <summary>The ordered child names of a schema element whose children all use one namespace.</summary>
+    internal static OfficeXmlChildOrder ChildOrder(int namespaceId, params string[] names) {
+        var namespaces = new int[names.Length];
+        for (int index = 0; index < namespaces.Length; index++) namespaces[index] = namespaceId;
+        return new OfficeXmlChildOrder(namespaces, names);
+    }
+
     internal const int R = OfficeXmlNamespaces.Relationships;
     internal const int M = OfficeXmlNamespaces.Math;
     internal const int Wp = OfficeXmlNamespaces.WordprocessingDrawing;
@@ -75,12 +83,17 @@ internal static class WordXml {
     }
 
     /// <summary>Every element below this one, depth first in document order, as the SDK's <c>Descendants()</c>.</summary>
-    internal static IEnumerable<OfficeXmlNode> DescendantElements(this OfficeXmlNode element) {
+    internal static IEnumerable<OfficeXmlNode> DescendantElements(this OfficeXmlNode element) =>
+        DescendantElements(element, excludeUnknownContent: false);
+
+    /// <summary>Walks the elements in document order, optionally stopping at opaque story markup.</summary>
+    internal static IEnumerable<OfficeXmlNode> DescendantElements(this OfficeXmlNode element, bool excludeUnknownContent) {
         if (element.IsNone) yield break;
         OfficeXmlNode node = element.FirstChild;
         while (!node.IsNone) {
-            yield return node;
-            OfficeXmlNode next = node.FirstChild;
+            bool skip = excludeUnknownContent && (node.LocalName == "extLst" || !IsWordStoryMarkup(node));
+            if (!skip) yield return node;
+            OfficeXmlNode next = skip ? default : node.FirstChild;
             if (next.IsNone) {
                 while (!node.IsNone && !node.Equals(element)) {
                     next = node.NextSibling;
@@ -91,6 +104,16 @@ internal static class WordXml {
             }
             node = next;
         }
+    }
+
+    // With compatibility processing disabled, the SDK types known content in both branches. Processed packages
+    // reach this walk with only the selected content. An unknown wrapper keeps its descendants opaque in either case.
+    internal static bool IsWordStoryMarkup(OfficeXmlNode node) {
+        if (node.IsSdk && !node.IsModelElement()) return false;
+        return node.NamespaceId is W or A or Wp or OfficeXmlNamespaces.Math or OfficeXmlNamespaces.Vml
+            or OfficeXmlNamespaces.VmlOffice or OfficeXmlNamespaces.VmlWord or OfficeXmlNamespaces.DrawingCompatibility
+            || node.NamespaceId == Mc && node.LocalName is "AlternateContent" or "Choice" or "Fallback"
+            || node.NamespaceUri is Wps or Wpg or Wpc or W14 or W15 or A14;
     }
 
     /// <summary>The elements with this name below this one, depth first in document order, read lazily.</summary>
@@ -371,6 +394,37 @@ internal static class WordXml {
 
     /// <summary>The element's text and its descendants', as the SDK's <c>InnerText</c>.</summary>
     internal static string Text(this OfficeXmlNode element) => element.IsNone ? string.Empty : element.InnerText;
+
+    // ---- Schema orders the converters build in --------------------------------------------------------------------
+
+    /// <summary>The children of <c>w:style</c> in schema order.</summary>
+    internal static readonly OfficeXmlChildOrder StyleOrder = WOrder("name", "aliases", "basedOn", "next", "link",
+        "autoRedefine", "hidden", "uiPriority", "semiHidden", "unhideWhenUsed", "qFormat", "locked", "personal",
+        "personalCompose", "personalReply", "rsid", "pPr", "rPr", "tblPr", "trPr", "tcPr", "tblStylePr");
+
+    /// <summary>The children of a numbering level (<c>w:lvl</c>) in schema order.</summary>
+    internal static readonly OfficeXmlChildOrder LevelOrder = WOrder("start", "numFmt", "lvlRestart", "pStyle", "isLgl",
+        "suff", "lvlText", "lvlPicBulletId", "legacy", "lvlJc", "pPr", "rPr");
+
+    /// <summary>The children of <c>w:tblPr</c> in schema order.</summary>
+    internal static readonly OfficeXmlChildOrder TablePropertiesOrder = WOrder("tblStyle", "tblpPr", "tblOverlap",
+        "bidiVisual", "tblStyleRowBandSize", "tblStyleColBandSize", "tblW", "jc", "tblCellSpacing", "tblInd", "tblBorders",
+        "shd", "tblLayout", "tblCellMar", "tblLook", "tblCaption", "tblDescription", "tblPrChange");
+
+    /// <summary>The children of <c>w:tblCellMar</c> in schema order; <c>left</c>/<c>start</c> and <c>right</c>/<c>end</c> share a place.</summary>
+    internal static readonly OfficeXmlChildOrder TableCellMarginsOrder = new(
+        new[] { W, W, W, W, W, W }, new[] { "top", "left", "start", "bottom", "right", "end" }, new[] { 0, 1, 1, 2, 3, 3 });
+
+    /// <summary>The children of <c>w:tcPr</c> in schema order.</summary>
+    internal static readonly OfficeXmlChildOrder TableCellPropertiesOrder = WOrder("cnfStyle", "tcW", "gridSpan", "hMerge",
+        "vMerge", "tcBorders", "shd", "noWrap", "tcMar", "textDirection", "tcFitText", "vAlign", "hideMark", "headers",
+        "cellIns", "cellDel", "cellMerge", "tcPrChange");
+
+    private static OfficeXmlChildOrder WOrder(params string[] names) {
+        var namespaces = new int[names.Length];
+        for (int index = 0; index < names.Length; index++) namespaces[index] = W;
+        return new OfficeXmlChildOrder(namespaces, names);
+    }
 }
 
 /// <summary>The level of a <c>w:sdt</c> content control, as <see cref="WordXml.ContentControlLevel"/> reads it.</summary>

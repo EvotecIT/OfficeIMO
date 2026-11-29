@@ -120,6 +120,24 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void DynamicArrays_ImportedSpillRetainsItsCacheAfterAColumnMove() {
+            string source = Path.Combine(_directoryDocuments, "ExcelFormulaCorpus", "dynamic-shrink-source.xlsx");
+            using var document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(source)));
+            ExcelSheet sheet = document["Data"];
+            Assert.True(sheet.TryGetCellText(2, 8, out var before));
+            Assert.Equal("4", before);
+
+            sheet.InsertColumnsTransactional(3);
+            Assert.True(sheet.TryGetCellText(2, 9, out var moved));
+            Assert.Equal("4", moved);
+            sheet.Cell(1, 1).SetValue(1);
+            document.RecalculateSupportedFormulas();
+            Assert.True(sheet.TryGetCellText(1, 9, out var retained));
+            Assert.Equal("2", retained);
+            Assert.False(sheet.TryGetCellText(2, 9, out _));
+        }
+
+        [Fact]
         public void DynamicArrays_ColumnMutationDoesNotAdoptExternallyChangedLoadedChild() {
             using var stream = new System.IO.MemoryStream();
             using (var original = ExcelDocument.Create()) {

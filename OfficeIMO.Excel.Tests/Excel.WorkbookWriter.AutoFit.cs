@@ -9,6 +9,39 @@ namespace OfficeIMO.Tests;
 
 public class StreamingAutoFitTests {
     [Fact]
+    public void StyleCatalogIgnoresMatchingElementsInExtensionAndCompatibilityMarkup() {
+        var catalog = ExcelSheet.AutoFitStyleCatalog.Parse("""
+            <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+                xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                xmlns:unknown="urn:unknown">
+              <numFmts count="1">
+                <numFmt numFmtId="164" formatCode="0.00" />
+                <extLst><ext uri="urn:formats"><numFmt numFmtId="164" formatCode="wrong" /></ext></extLst>
+              </numFmts>
+              <fonts count="1">
+                <font><b /><name val="Aptos" /></font>
+                <extLst><ext uri="urn:fonts"><font><name val="wrong" /></font></ext></extLst>
+              </fonts>
+              <cellXfs count="1">
+                <xf numFmtId="164" fontId="0"><alignment textRotation="22" indent="1" />
+                  <extLst><ext uri="urn:alignment"><alignment textRotation="93" indent="3" /></ext></extLst>
+                </xf>
+                <mc:AlternateContent><mc:Choice Requires="unknown"><xf numFmtId="165" fontId="1" /></mc:Choice></mc:AlternateContent>
+              </cellXfs>
+              <extLst><ext uri="urn:styles"><cellXfs><xf numFmtId="166" /></cellXfs></ext></extLst>
+            </styleSheet>
+            """);
+        Assert.Equal("0.00", catalog.GetCustomNumberFormat(164U));
+        Assert.Equal("Aptos", catalog.GetFont(0U, 11F)?.FamilyName);
+        Assert.Null(catalog.GetFont(1U, 11F));
+        Assert.Equal(164U, catalog.GetNumberFormatId(0U));
+        Assert.Equal(0U, catalog.GetNumberFormatId(1U));
+        var format = catalog.GetFormat(0U);
+        Assert.Equal(22U, format.Rotation);
+        Assert.Equal(1U, format.Indent);
+    }
+
+    [Fact]
     public void Writer_AutoFitsSinglePassRowsAndWritesColumnsBeforeData() {
         using var output = new MemoryStream();
         var rows = new OnePassRows();

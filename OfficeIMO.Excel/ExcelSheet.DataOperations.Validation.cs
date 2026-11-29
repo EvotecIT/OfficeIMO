@@ -1,13 +1,14 @@
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Maximum character count supported by an Excel data-validation formula.</summary>
         public const int MaximumDataValidationFormulaLength = 255;
 
-        // -------- Validation --------
+        private const int ValidationNamespace = OfficeXmlNamespaces.SpreadsheetML;
 
         /// <summary>
         /// Applies a list validation to the specified A1 range using explicit items.
@@ -18,13 +19,7 @@ namespace OfficeIMO.Excel {
 
             string formula = BuildInlineValidationListFormula(items);
 
-            var dv = new DataValidation {
-                Type = DataValidationValues.List,
-                AllowBlank = allowBlank,
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = a1Range }
-            };
-            dv.Append(new Formula1(formula));
-            AppendDataValidation(dv);
+            AppendStandardDataValidation(a1Range, "list", null, formula, null, allowBlank, null, null);
         }
 
         /// <summary>
@@ -44,13 +39,7 @@ namespace OfficeIMO.Excel {
                     nameof(namedRange));
             }
 
-            var dv = new DataValidation {
-                Type = DataValidationValues.List,
-                AllowBlank = allowBlank,
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = a1Range }
-            };
-            dv.Append(new Formula1(normalizedNamedRange));
-            AppendDataValidation(dv);
+            AppendStandardDataValidation(a1Range, "list", null, normalizedNamedRange, null, allowBlank, null, null);
         }
 
         /// <summary>
@@ -80,13 +69,7 @@ namespace OfficeIMO.Excel {
                     nameof(sourceA1Range));
             }
 
-            var dv = new DataValidation {
-                Type = DataValidationValues.List,
-                AllowBlank = allowBlank,
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = a1Range }
-            };
-            dv.Append(new Formula1(formula));
-            AppendDataValidation(dv);
+            AppendStandardDataValidation(a1Range, "list", null, formula, null, allowBlank, null, null);
         }
 
         /// <summary>
@@ -95,7 +78,7 @@ namespace OfficeIMO.Excel {
         internal void CreateDataValidationWholeNumber(string a1Range, ExcelDataValidationOperator @operator, int formula1, int? formula2 = null, bool allowBlank = true, string? errorTitle = null, string? errorMessage = null) {
             string f1 = InvariantNumberText.Get(formula1);
             string? f2 = formula2.HasValue ? InvariantNumberText.Get(formula2.Value) : null;
-            ValidationAdd(a1Range, DataValidationValues.Whole, @operator.ToOpenXml(), f1, f2, allowBlank, errorTitle, errorMessage);
+            ValidationAdd(a1Range, "whole", @operator, f1, f2, allowBlank, errorTitle, errorMessage);
         }
 
         /// <summary>
@@ -104,7 +87,7 @@ namespace OfficeIMO.Excel {
         internal void CreateDataValidationDecimal(string a1Range, ExcelDataValidationOperator @operator, double formula1, double? formula2 = null, bool allowBlank = true, string? errorTitle = null, string? errorMessage = null) {
             string f1 = InvariantNumberText.Get(formula1);
             string? f2 = formula2.HasValue ? InvariantNumberText.Get(formula2.Value) : null;
-            ValidationAdd(a1Range, DataValidationValues.Decimal, @operator.ToOpenXml(), f1, f2, allowBlank, errorTitle, errorMessage);
+            ValidationAdd(a1Range, "decimal", @operator, f1, f2, allowBlank, errorTitle, errorMessage);
         }
 
         /// <summary>
@@ -113,7 +96,7 @@ namespace OfficeIMO.Excel {
         internal void CreateDataValidationDate(string a1Range, ExcelDataValidationOperator @operator, DateTime formula1, DateTime? formula2 = null, bool allowBlank = true, string? errorTitle = null, string? errorMessage = null) {
             string f1 = InvariantNumberText.Get(ExcelDateSystemConverter.ToSerial(formula1, _excelDocument.DateSystem));
             string? f2 = formula2.HasValue ? InvariantNumberText.Get(ExcelDateSystemConverter.ToSerial(formula2.Value, _excelDocument.DateSystem)) : null;
-            ValidationAdd(a1Range, DataValidationValues.Date, @operator.ToOpenXml(), f1, f2, allowBlank, errorTitle, errorMessage);
+            ValidationAdd(a1Range, "date", @operator, f1, f2, allowBlank, errorTitle, errorMessage);
         }
 
         /// <summary>
@@ -122,7 +105,7 @@ namespace OfficeIMO.Excel {
         internal void CreateDataValidationTime(string a1Range, ExcelDataValidationOperator @operator, TimeSpan formula1, TimeSpan? formula2 = null, bool allowBlank = true, string? errorTitle = null, string? errorMessage = null) {
             string f1 = InvariantNumberText.Get(ExcelDateSystemConverter.ToSerial(formula1));
             string? f2 = formula2.HasValue ? InvariantNumberText.Get(ExcelDateSystemConverter.ToSerial(formula2.Value)) : null;
-            ValidationAdd(a1Range, DataValidationValues.Time, @operator.ToOpenXml(), f1, f2, allowBlank, errorTitle, errorMessage);
+            ValidationAdd(a1Range, "time", @operator, f1, f2, allowBlank, errorTitle, errorMessage);
         }
 
         /// <summary>
@@ -131,7 +114,7 @@ namespace OfficeIMO.Excel {
         internal void CreateDataValidationTextLength(string a1Range, ExcelDataValidationOperator @operator, int formula1, int? formula2 = null, bool allowBlank = true, string? errorTitle = null, string? errorMessage = null) {
             string f1 = formula1.ToString(System.Globalization.CultureInfo.InvariantCulture);
             string? f2 = formula2?.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            ValidationAdd(a1Range, DataValidationValues.TextLength, @operator.ToOpenXml(), f1, f2, allowBlank, errorTitle, errorMessage);
+            ValidationAdd(a1Range, "textLength", @operator, f1, f2, allowBlank, errorTitle, errorMessage);
         }
 
         /// <summary>
@@ -139,10 +122,10 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal void CreateDataValidationCustomFormula(string a1Range, string formula, bool allowBlank = true, string? errorTitle = null, string? errorMessage = null) {
             if (string.IsNullOrWhiteSpace(formula)) throw new ArgumentNullException(nameof(formula));
-            ValidationAdd(a1Range, DataValidationValues.Custom, null, formula, null, allowBlank, errorTitle, errorMessage);
+            ValidationAdd(a1Range, "custom", null, formula, null, allowBlank, errorTitle, errorMessage);
         }
 
-        private void ValidationAdd(string a1Range, DataValidationValues type, DataValidationOperatorValues? @operator, string formula1, string? formula2, bool allowBlank, string? errorTitle, string? errorMessage) {
+        private void ValidationAdd(string a1Range, string type, ExcelDataValidationOperator? @operator, string formula1, string? formula2, bool allowBlank, string? errorTitle, string? errorMessage) {
             if (string.IsNullOrWhiteSpace(a1Range)) throw new ArgumentNullException(nameof(a1Range));
             if (string.IsNullOrWhiteSpace(formula1)) throw new ArgumentNullException(nameof(formula1));
             if (formula1.Length > MaximumDataValidationFormulaLength) {
@@ -156,47 +139,57 @@ namespace OfficeIMO.Excel {
                     nameof(formula2));
             }
 
-            bool requiresTwo = @operator == DataValidationOperatorValues.Between || @operator == DataValidationOperatorValues.NotBetween;
+            bool requiresTwo = @operator == ExcelDataValidationOperator.Between || @operator == ExcelDataValidationOperator.NotBetween;
             if (requiresTwo && formula2 == null) throw new ArgumentNullException(nameof(formula2));
 
-            DataValidation dv = new DataValidation {
-                Type = type,
-                AllowBlank = allowBlank,
-                Operator = @operator,
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = a1Range }
-            };
-
-            if (!string.IsNullOrEmpty(errorTitle) || !string.IsNullOrEmpty(errorMessage)) {
-                dv.ShowErrorMessage = true;
-                dv.ErrorTitle = errorTitle;
-                dv.Error = errorMessage;
-            }
-
-            dv.Append(new Formula1(formula1));
-            if (formula2 != null) {
-                dv.Append(new Formula2(formula2));
-            }
-
-            AppendDataValidation(dv);
+            AppendStandardDataValidation(a1Range, type, @operator, formula1, formula2, allowBlank, errorTitle, errorMessage);
         }
 
-        private void AppendDataValidation(DataValidation dataValidation) {
-            using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
-            WriteLockWorksheetPreparationOnly(() => {
-                Worksheet ws = WorksheetRoot;
-                DataValidations? dvs = ws.GetFirstChild<DataValidations>();
-                if (dvs == null) {
-                    dvs = new DataValidations();
-                    InsertDataValidations(ws, dvs);
+        private void AppendStandardDataValidation(string range, string type, ExcelDataValidationOperator? @operator,
+            string formula1, string? formula2, bool allowBlank, string? errorTitle, string? errorMessage) {
+            AppendDataValidation(validations => {
+                OfficeXmlNode validation = validations.CreateElement(ValidationNamespace, "dataValidation");
+                validation.SetAttribute("type", type);
+                validation.SetBooleanAttribute("allowBlank", allowBlank);
+                if (@operator.HasValue) validation.SetAttribute("operator", @operator.Value.ToOpenXmlToken());
+                validation.SetAttribute("sqref", range);
+                if (!string.IsNullOrEmpty(errorTitle) || !string.IsNullOrEmpty(errorMessage)) {
+                    validation.SetBooleanAttribute("showErrorMessage", true);
+                    validation.SetAttribute("errorTitle", errorTitle);
+                    validation.SetAttribute("error", errorMessage);
                 }
-                uint existingCount = dvs.Count?.Value ?? (uint)dvs.Elements<DataValidation>().Count();
-                dvs.Append(dataValidation);
-                dvs.Count = existingCount + 1U;
+
+                validation.Append(validation.CreateElement(ValidationNamespace, "formula1")).SetInnerText(formula1);
+                if (formula2 != null) validation.Append(validation.CreateElement(ValidationNamespace, "formula2")).SetInnerText(formula2);
+                return validation;
             });
         }
 
-        internal void AppendLegacyDataValidation(DataValidation dataValidation) {
-            AppendDataValidation(dataValidation);
+        private void AppendDataValidation(Func<OfficeXmlNode, OfficeXmlNode> create) {
+            using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
+            WriteLockWorksheetPreparationOnly(() => {
+                OfficeXmlNode worksheet = WorksheetGridRoot;
+                OfficeXmlNode validations = worksheet.Child(ValidationNamespace, "dataValidations");
+                if (validations.IsNone) {
+                    validations = worksheet.CreateElement(ValidationNamespace, "dataValidations");
+                    InsertDataValidations(worksheet, validations);
+                }
+
+                uint? storedCount = ReadLayoutUInt32(validations, "count");
+                uint count = storedCount ?? CountDataValidations(validations);
+                OfficeXmlNode last = validations.LastChild;
+                validations.InsertBefore(create(validations), last.Is(ValidationNamespace, "extLst") ? last : default);
+                validations.SetUInt32Attribute("count", count + 1U);
+            });
+        }
+
+        internal void AppendLegacyDataValidation(DataValidation dataValidation) =>
+            AppendDataValidation(_ => OfficeXmlNode.FromSdk(dataValidation));
+
+        private static uint CountDataValidations(OfficeXmlNode container) {
+            uint count = 0U;
+            foreach (OfficeXmlNode _ in container.Children(ValidationNamespace, "dataValidation")) count++;
+            return count;
         }
 
         private static string BuildInlineValidationListFormula(IEnumerable<string> items) {
@@ -228,35 +221,18 @@ namespace OfficeIMO.Excel {
             $"The inline validation list exceeds Excel's {MaximumDataValidationFormulaLength}-character formula limit.",
             "items");
 
-        private static void InsertDataValidations(Worksheet worksheet, DataValidations dataValidations) {
-            var tableParts = worksheet.GetFirstChild<TableParts>();
-            if (tableParts != null) {
-                worksheet.InsertBefore(dataValidations, tableParts);
-                return;
+        private static void InsertDataValidations(OfficeXmlNode worksheet, OfficeXmlNode validations) {
+            foreach (OfficeXmlNode child in worksheet.Children()) {
+                if (child.NamespaceId != ValidationNamespace) continue;
+                if (child.LocalName is "hyperlinks" or "printOptions" or "pageMargins" or "pageSetup" or "headerFooter"
+                    or "rowBreaks" or "colBreaks" or "customProperties" or "cellWatches" or "ignoredErrors" or "smartTags"
+                    or "drawing" or "legacyDrawing" or "legacyDrawingHF" or "drawingHF" or "picture" or "oleObjects"
+                    or "controls" or "webPublishItems" or "tableParts" or "pivotTableParts" or "extLst") {
+                    worksheet.InsertBefore(validations, child);
+                    return;
+                }
             }
-
-            ConditionalFormatting? conditionalFormatting = null;
-            foreach (var candidate in worksheet.Elements<ConditionalFormatting>()) {
-                conditionalFormatting = candidate;
-            }
-
-            if (conditionalFormatting != null) {
-                worksheet.InsertAfter(dataValidations, conditionalFormatting);
-                return;
-            }
-
-            var autoFilter = worksheet.GetFirstChild<AutoFilter>();
-            if (autoFilter != null) {
-                worksheet.InsertAfter(dataValidations, autoFilter);
-                return;
-            }
-
-            var sheetData = worksheet.GetFirstChild<SheetData>();
-            if (sheetData != null) {
-                worksheet.InsertAfter(dataValidations, sheetData);
-            } else {
-                worksheet.Append(dataValidations);
-            }
+            worksheet.Append(validations);
         }
     }
 }

@@ -186,7 +186,7 @@ namespace OfficeIMO.OpenXml.Internal {
         internal List<OfficeXmlNode> ContentDescendants(int namespaceId, string localName) {
             var found = new List<OfficeXmlNode>();
             if (_sdk != null) {
-                OfficeSdkXml.CollectContentDescendants(_sdk, namespaceId, localName, found);
+                OfficeSdkXml.CollectDescendants(_sdk, namespaceId, localName, found, contentOnly: true);
                 return found;
             }
             OfficeXmlNode current = FirstChild;
@@ -263,6 +263,12 @@ namespace OfficeIMO.OpenXml.Internal {
         /// </summary>
         internal List<OfficeXmlAttribute> Attributes() {
             var attributes = new List<OfficeXmlAttribute>();
+            CollectAttributes(attributes);
+            return attributes;
+        }
+
+        /// <summary>Copies the attributes into a caller-owned list that can be reused across elements.</summary>
+        internal void CollectAttributes(List<OfficeXmlAttribute> attributes) {
             if (_tree != null) {
                 int count = _tree.AttributeCountOf(_node);
                 for (int index = 0; index < count; index++) {
@@ -274,7 +280,6 @@ namespace OfficeIMO.OpenXml.Internal {
             } else if (_sdk != null) {
                 OfficeSdkXml.CollectAttributes(_sdk, attributes);
             }
-            return attributes;
         }
 
         /// <summary>Whether the element has any attribute <see cref="Attributes"/> lists.</summary>
@@ -421,6 +426,18 @@ namespace OfficeIMO.OpenXml.Internal {
                 : OfficeSdkXml.InsertMarkupBefore(_sdk, child._tree!.WriteElement(child._node), reference._sdk));
         }
 
+        /// <summary>Inserts a parsed fragment without discarding comments or processing instructions.</summary>
+        internal OfficeXmlNode InsertFragment(OfficeXmlTree fragment, OfficeXmlNode reference, OfficeXmlNode previous) {
+            if (_tree != null) {
+                int node = _tree.ImportFragment(fragment, fragment.Root);
+                _tree.InsertBefore(_node, node, reference.Node);
+                return new OfficeXmlNode(_tree, node);
+            }
+            if (_sdk == null) throw new InvalidOperationException("There is no element to insert into.");
+            return FromSdk(OfficeSdkXml.InsertMarkupBefore(_sdk, fragment.WriteFragment(fragment.Root), reference._sdk,
+                previous._sdk, preserveNamespaceDeclarations: true));
+        }
+
         /// <summary>Inserts a detached element right after this one and returns it as it is now held.</summary>
         internal OfficeXmlNode InsertAfterSelf(OfficeXmlNode sibling) => Parent.InsertBefore(sibling, NextSibling);
 
@@ -501,6 +518,10 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         /// <summary>The element's markup as UTF-8, every prefix it uses declared on it.</summary>
+        /// <summary>Returns the standalone element markup, keeping its comments and instructions.</summary>
+        internal byte[] OuterXmlPreservingMarkup() =>
+            _tree != null ? _tree.WriteFragment(_node) : OuterXml();
+
         internal byte[] OuterXml() =>
             _tree != null ? _tree.WriteElement(_node) : _sdk != null ? OfficeSdkXml.OuterXml(_sdk) : Array.Empty<byte>();
 

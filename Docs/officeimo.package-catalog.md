@@ -74,7 +74,7 @@ _Dependency footprint:_ zero third-party runtime dependencies.
 - [x] Managed single-cabinet extraction with Store, MSZIP, and LZX compression
 - [x] Passive MSI extraction maps embedded CAB members through authored Directory, Component, File, and Media tables
 - [x] Selective output, path and collision validation, finite resource limits, cancellation, and atomic destination publication
-- [x] TAR (ustar, pax, GNU, v7) and gzip reading and extraction; links and device records are listed but never created
+- [x] TAR (ustar, pax, GNU, v7) reading and extraction, plain or wrapped in gzip, Zstandard, xz or lzip, and single compressed files; links and device records are listed but never created
 - [x] Reproducible ZIP, TAR, .tar.gz and gzip creation with a managed Deflate encoder that gives identical bytes on every platform
 
 _Dependency footprint:_ only `OfficeIMO.Core`; extraction does not execute installers or custom actions. Cabinet sets, external MSI payloads, and action-dependent installation layouts are unsupported; see the [support matrix](../OfficeIMO.Archives/SUPPORT.md).
@@ -1330,13 +1330,13 @@ _Dependency footprint:_ `OfficeIMO.Reader.Core` plus platform XML APIs.
 
 _Dependency footprint:_ `OfficeIMO.Yaml` plus `OfficeIMO.Reader.Core`.
 
-#### [OfficeIMO.Reader.Zip](../OfficeIMO.Reader.Zip/README.md)
+#### [OfficeIMO.Reader.Archives](../OfficeIMO.Reader.Archives/README.md)
 
-- [x] Safe ZIP entry enumeration and best-effort extraction into Reader chunks
-- [x] Bounded nested-archive traversal and non-seekable stream support
+- [x] Documents inside ZIP, 7z, Cabinet, plain and compressed TAR, single compressed files and, on request, Windows Installer packages, chosen from content
+- [x] Bounded nested-archive traversal across all of these kinds, and non-seekable stream support
 - [x] Warning chunks for rejected, limited, or failed entries
 
-_Dependency footprint:_ only `OfficeIMO.Reader.Core` and Zip.
+_Dependency footprint:_ only `OfficeIMO.Reader.Core` and `OfficeIMO.Archives`.
 
 ### Markdown rendering and OfficeIMO Markup
 

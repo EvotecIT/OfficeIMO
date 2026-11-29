@@ -3,7 +3,8 @@
 Run from the OfficeIMO checkout. The comparison uses separate worktrees for both
 revisions. It copies tracked XLSB fixtures from the baseline and captures the
 workbooks that the baseline XLSB tests save and reopen. It applies the same
-operations to both revisions and writes a per-workbook report to
+operations to both revisions, compares fresh scalar and styled XLSB workbooks
+from both writers, and writes a per-workbook report to
 `comparison.json`. Supply `--corpus` to repeat the comparison with the same
 inputs.
 
@@ -25,9 +26,10 @@ The cells and merges themselves must match. It ignores the modification time wri
 the same exception type and message.
 
 Run the paired benchmark on the Mac mini. The lock covers both builds and all
-measurements. The runner generates one input with the baseline executable,
-checks the output values in each revision, and records raw time and allocation
-samples with alternating revision order.
+measurements. The baseline executable generates the plain and array-formula
+XLSB inputs and a styled XLSX for the native save workload. Each revision
+validates the cell values, array metadata, and styled output. The runner records raw time and allocation samples with
+alternating revision order.
 
 ```sh
 python3 Build/Verification/ExcelXlsb/benchmark.py origin/master HEAD "$benchmark_dir" \

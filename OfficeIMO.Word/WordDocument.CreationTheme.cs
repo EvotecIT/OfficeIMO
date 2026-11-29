@@ -1,11 +1,12 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
 public partial class WordDocument {
     private OfficeTheme? _creationTheme;
-    // Shared theme components are immutable. Ordinary loads never enter the creation-theme path.
+
+    /// <summary>The theme to use when a later operation creates a style.</summary>
     internal OfficeTheme EffectiveCreationTheme => _creationTheme ?? OfficeTheme.Default;
 
     private static WordDocument ApplyTemplateCreationTheme(WordDocument document, OfficeTheme? theme) {
@@ -19,60 +20,61 @@ public partial class WordDocument {
         }
     }
 
-    /// <summary>Projects an explicitly selected creation theme into existing role definitions and native defaults.</summary>
     private void ApplyCreationTheme(OfficeTheme theme) {
-        MainDocumentPart main = _wordprocessingDocument.MainDocumentPart!;
-        StyleDefinitionsPart part = main.StyleDefinitionsPart ?? main.AddNewPart<StyleDefinitionsPart>();
-        // Clone the package's catalog, never the static shared catalog's caller-specific contents.
-        Styles styles = part.Styles != null ? (Styles)part.Styles.CloneNode(true) : new Styles();
+        OfficeXmlNode styles = GetStyleDefinitionsRoot(create: true);
+        _creationTheme = theme;
         ReplaceCreationTableStyle(styles, theme);
         WordThemeDefaults.ApplyCreationTypography(styles, theme);
-        ApplyThemeDefaults(styles, theme, WordThemeDefaults.CreateBody(theme).StyleParagraphProperties!.SpacingBetweenLines);
+        ApplyCreationDefaults(styles, EnsureThemePart().Root, theme, useRoleFormatting: true);
+        ResetCreationPageBackground();
+        MarkStyleDefinitionsEdited();
+        MarkThemeEdited();
     }
 
-    private void ApplyDefaultCreationTheme() {
-        Styles styles = (Styles)_wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.CloneNode(true);
-        ReplaceCreationTableStyle(styles, OfficeTheme.Default);
-        ApplyThemeDefaults(styles, OfficeTheme.Default, paragraphSpacing: null);
+    internal static void ApplyCreationDefaults(OfficeXmlNode styles, OfficeXmlNode drawingTheme, OfficeTheme theme, bool useRoleFormatting) {
+        const int W = WordXml.W;
+        OfficeXmlNode defaults = styles.GetOrPrependChild(W, "docDefaults");
+        OfficeXmlNode run = defaults.GetOrPrependChild(W, "rPrDefault").GetOrPrependChild(W, "rPr");
+        OfficeXmlNode temporary = run.CreateElement(W, "rPr");
+        OfficeXmlNode fonts = useRoleFormatting ? WordThemeDefaults.AddBodyFonts(temporary) : WordThemeDefaults.Add(temporary, "rFonts");
+        WordThemeDefaults.SetLiteralFonts(fonts, theme.Fonts.Body.Family);
+        WordThemeDefaults.AddSize(temporary, WordThemeDefaults.HalfPoints(theme.TypeScale.Body));
+        WordThemeDefaults.Add(temporary, "color", WordThemeDefaults.PageText(theme).ToRgbHex());
+        foreach (OfficeXmlNode child in temporary.Children()) WordThemeDefaults.SetVisualChild(run, child, WRPrView.Order);
+        if (useRoleFormatting) {
+            OfficeXmlNode paragraphRoot = defaults.WChild("pPrDefault");
+            if (paragraphRoot.IsNone) paragraphRoot = WordThemeDefaults.Add(defaults, "pPrDefault");
+            OfficeXmlNode paragraph = paragraphRoot.GetOrPrependChild(W, "pPr");
+            OfficeXmlNode appearance = WordThemeDefaults.CreateBody(styles, theme);
+            WordThemeDefaults.SetVisualChild(paragraph, appearance.WChild("pPr").WChild("spacing"), WPPrView.Order);
+        }
+        ApplyCreationThemePart(drawingTheme, theme);
     }
 
-    private void ApplyThemeDefaults(Styles styles, OfficeTheme theme, SpacingBetweenLines? paragraphSpacing) {
-        _creationTheme = theme;
-        MainDocumentPart main = _wordprocessingDocument.MainDocumentPart!;
-        StyleDefinitionsPart part = main.StyleDefinitionsPart ?? main.AddNewPart<StyleDefinitionsPart>();
-        DocDefaults defaults = styles.GetFirstChild<DocDefaults>() ?? styles.PrependChild(new DocDefaults());
-        RunPropertiesDefault runDefaults = defaults.RunPropertiesDefault ??= new RunPropertiesDefault();
-        RunPropertiesBaseStyle run = runDefaults.RunPropertiesBaseStyle ??= new RunPropertiesBaseStyle();
-        // Explicit projections retain native font-role ownership, including text added before the next theme switch.
-        RunFonts fonts = paragraphSpacing != null ? WordThemeDefaults.BodyFonts() : new RunFonts();
-        // Matching literal fallbacks also serve the existing configured-default getters and consumers.
-        fonts.Ascii = theme.Fonts.Body.Family;
-        fonts.HighAnsi = theme.Fonts.Body.Family;
-        fonts.EastAsia = theme.Fonts.Body.Family;
-        fonts.ComplexScript = theme.Fonts.Body.Family;
-        run.RunFonts = fonts;
-        string size = Math.Max(2, (int)Math.Round(theme.TypeScale.Body.ToPoints() * 2D, MidpointRounding.AwayFromZero))
-            .ToString(System.Globalization.CultureInfo.InvariantCulture);
-        run.FontSize = new FontSize { Val = size };
-        run.FontSizeComplexScript = new FontSizeComplexScript { Val = size };
-        run.Color = new Color { Val = WordThemeDefaults.PageText(theme).ToRgbHex() };
-        if (paragraphSpacing != null) {
-            ParagraphPropertiesDefault paragraphDefaults = defaults.ParagraphPropertiesDefault ??= new ParagraphPropertiesDefault();
-            ParagraphPropertiesBaseStyle paragraph = paragraphDefaults.ParagraphPropertiesBaseStyle ??= new ParagraphPropertiesBaseStyle();
-            WordThemeDefaults.SetVisualChild(paragraph, paragraphSpacing);
+    private static void ReplaceCreationTableStyle(OfficeXmlNode styles, OfficeTheme theme) {
+        const int W = WordXml.W;
+        bool found = false;
+        for (OfficeXmlNode existing = styles.FirstChild; existing.Exists;) {
+            OfficeXmlNode next = existing.NextSibling;
+            if (existing.Is(W, "style") && existing.WAttr("styleId") == WordThemeDefaults.TableStyleId) {
+                found = true;
+                existing.Remove();
+            }
+            existing = next;
         }
-        part.Styles = styles;
-        ThemePart nativeTheme = main.ThemePart ?? main.AddNewPart<ThemePart>();
-        if (nativeTheme.Theme == null) GenerateThemePart1Content(nativeTheme);
-        ApplyCreationThemePart(nativeTheme, theme);
-        if (paragraphSpacing != null && main.Document?.DocumentBackground is { } background &&
-            (background.Color != null || background.ThemeColor != null || background.ThemeTint != null || background.ThemeShade != null)) {
-            // Explicit typography targets Word's light page. Retain any background image children
-            // and relationships, but remove theme selectors that would override the white RGB.
-            background.Color = "FFFFFF";
-            background.ThemeColor = null;
-            background.ThemeTint = null;
-            background.ThemeShade = null;
-        }
+        if (found) styles.InsertOrdered(WordThemeDefaults.CreateTableStyle(styles, theme), StyleDefinitionsOrder);
+    }
+
+    private static readonly OfficeXmlChildOrder StyleDefinitionsOrder =
+        WordXml.ChildOrder(WordXml.W, "docDefaults", "latentStyles", "style");
+
+    private void ResetCreationPageBackground() {
+        OfficeXmlNode background = SettingsDocumentRoot.WChild("background");
+        if (background.WAttr("color") == null && background.WAttr("themeColor") == null
+            && background.WAttr("themeTint") == null && background.WAttr("themeShade") == null) return;
+        background.SetAttribute(WordXml.W, "color", "FFFFFF");
+        background.RemoveAttribute(WordXml.W, "themeColor");
+        background.RemoveAttribute(WordXml.W, "themeTint");
+        background.RemoveAttribute(WordXml.W, "themeShade");
     }
 }

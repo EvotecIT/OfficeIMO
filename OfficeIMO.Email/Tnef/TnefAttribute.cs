@@ -13,11 +13,14 @@ public sealed class TnefAttribute {
     private readonly byte[] _data;
 
     /// <summary>Creates an attribute.</summary>
-    public TnefAttribute(TnefAttributeLevel level, uint tag, byte[] data, bool checksumIsValid = true) {
+    public TnefAttribute(TnefAttributeLevel level, uint tag, byte[] data, bool checksumIsValid = true)
+        : this(level, tag, data, checksumIsValid, ownsData: false) { }
+
+    internal TnefAttribute(TnefAttributeLevel level, uint tag, byte[] data, bool checksumIsValid, bool ownsData) {
         Level = level;
         Tag = tag;
         ArgumentNullException.ThrowIfNull(data);
-        _data = (byte[])data.Clone();
+        _data = ownsData ? data : (byte[])data.Clone();
         ChecksumIsValid = checksumIsValid;
     }
 

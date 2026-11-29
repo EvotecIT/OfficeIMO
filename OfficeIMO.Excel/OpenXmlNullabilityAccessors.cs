@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -52,6 +53,9 @@ namespace OfficeIMO.Excel {
             }
             private set => _worksheetPart.Worksheet = value;
         }
+
+        /// <summary>The worksheet element after its normal grid initialization and spill fingerprint capture.</summary>
+        internal OfficeXmlNode WorksheetGridRoot => OfficeXmlNode.FromSdk(WorksheetRoot);
 
         private void LoadWorksheetRoot() {
             // A part read from a package stream can be opened by one reader at a time, so threads load the root in turn.

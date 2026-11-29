@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -527,7 +528,7 @@ namespace OfficeIMO.Excel {
                 } else if (_lastAccessedRowIndex < row) {
                     int previousRowIndex = _lastAccessedRowIndex;
                     for (Row? next = _lastAccessedRow.NextSibling<Row>(); next != null; next = next.NextSibling<Row>()) {
-                        int nextRowIndex = ExcelWorksheetCoordinates.GetRowIndex(next, ref previousRowIndex);
+                        int nextRowIndex = ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(next), ref previousRowIndex);
                         if (nextRowIndex == row) {
                             rowElement = next;
                             break;
@@ -541,7 +542,7 @@ namespace OfficeIMO.Excel {
                 // Sibling links, unlike a typed element enumeration, allocate nothing; lookups land here on every backward step.
                 int previousRowIndex = 0;
                 for (OpenXmlElement? child = sheetData.FirstChild; child != null; child = child.NextSibling()) {
-                    if (child is Row r && ExcelWorksheetCoordinates.GetRowIndex(r, ref previousRowIndex) == row) {
+                    if (child is Row r && ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(r), ref previousRowIndex) == row) {
                         rowElement = r;
                         break;
                     }
@@ -568,7 +569,7 @@ namespace OfficeIMO.Excel {
                 if (_lastAccessedCellColumnIndex < targetColumnIndex) {
                     int nextImplicitColumn = _lastAccessedCellColumnIndex + 1;
                     for (Cell? next = _lastAccessedCell.NextSibling<Cell>(); next != null; next = next.NextSibling<Cell>()) {
-                        int nextColumnIndex = ExcelWorksheetCoordinates.GetColumnIndex(next, ref nextImplicitColumn);
+                        int nextColumnIndex = ExcelWorksheetCoordinates.GetColumnIndex(next.CellReference?.Value, ref nextImplicitColumn);
                         if (nextColumnIndex == targetColumnIndex) {
                             CacheLastAccessedCell(rowElement, row, column, next);
                             return next;
@@ -584,7 +585,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                int existingColumnIndex = ExcelWorksheetCoordinates.GetColumnIndex(cell, ref nextImplicitColumnIndex);
+                int existingColumnIndex = ExcelWorksheetCoordinates.GetColumnIndex(cell.CellReference?.Value, ref nextImplicitColumnIndex);
                 if (existingColumnIndex == targetColumnIndex) {
                     CacheLastAccessedCell(rowElement, row, column, cell);
                     return cell;
@@ -889,35 +890,6 @@ namespace OfficeIMO.Excel {
                 // ignore
             }
             return null;
-        }
-
-        private OfficeFontInfo GetCellFontInfo(Cell cell, OfficeFontInfo fallbackFontInfo) {
-            if (cell.StyleIndex == null) return fallbackFontInfo;
-
-            var workbookPart = WorkbookPartRoot;
-            var stylesPart = workbookPart?.WorkbookStylesPart;
-            var stylesheet = stylesPart?.Stylesheet;
-            var fonts = stylesheet?.Fonts;
-            var cellFormats = stylesheet?.CellFormats;
-            if (fonts == null || cellFormats == null) return fallbackFontInfo;
-
-            var cellFormat = cellFormats.Elements<CellFormat>().ElementAtOrDefault((int)cell.StyleIndex.Value);
-            if (cellFormat?.FontId == null) return fallbackFontInfo;
-
-            var fontElement = fonts.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>().ElementAtOrDefault((int)cellFormat.FontId.Value);
-            if (fontElement == null) return fallbackFontInfo;
-
-            return CreateFontInfoFromOpenXml(fontElement, (float)fallbackFontInfo.Size);
-        }
-
-        private static OfficeFontInfo CreateFontInfoFromOpenXml(DocumentFormat.OpenXml.Spreadsheet.Font fontElement, float fallbackSize) {
-            var fontName = fontElement.GetFirstChild<FontName>()?.Val?.Value;
-            var fontSize = fontElement.GetFirstChild<FontSize>()?.Val?.Value ?? fallbackSize;
-            bool bold = ExcelOpenXmlFontProperty.IsEnabled(fontElement.GetFirstChild<Bold>());
-            bool italic = ExcelOpenXmlFontProperty.IsEnabled(fontElement.GetFirstChild<Italic>());
-            bool underline = ExcelOpenXmlFontProperty.IsUnderlineEnabled(fontElement.GetFirstChild<Underline>());
-
-            return new OfficeFontInfo(fontName, fontSize, GetOfficeFontStyle(bold, italic, underline));
         }
 
         private static OfficeFontStyle GetOfficeFontStyle(bool bold, bool italic, bool underline) {

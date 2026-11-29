@@ -93,9 +93,9 @@ namespace OfficeIMO.Excel {
 
         // The text a plain number would be stored as in its cell; false when the value does not store as a number.
         private bool TryCoerceNumberCellText(object value, out string? text) {
-            var (cellValue, cellType) = CoerceValueHelper.Coerce(value, static shared => new DocumentFormat.OpenXml.Spreadsheet.CellValue(shared), dateSystem: DateSystem);
-            text = cellType == DocumentFormat.OpenXml.Spreadsheet.CellValues.Number ? cellValue.Text : null;
-            return cellType == DocumentFormat.OpenXml.Spreadsheet.CellValues.Number;
+            var (cellValue, cellType) = CoerceValueHelper.Coerce(value, static shared => shared, dateSystem: DateSystem);
+            text = cellType == ExcelCellValueType.Number ? cellValue : null;
+            return cellType == ExcelCellValueType.Number;
         }
     }
 

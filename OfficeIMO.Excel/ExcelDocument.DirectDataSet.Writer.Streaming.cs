@@ -16,7 +16,7 @@ public partial class ExcelDocument {
             int count = await WriteAsyncWorksheetRows(archive, sheet, model.DateTimeOffsetWriteStrategy,
                 model.DateSystem, columns[0], rows, writeRow, sheet.StreamingLayout?.MaximumRows ?? ExcelA1.MaxRows - (sheet.IncludeHeaders ? 1 : 0),
                 null, stylePlan.TabularStyles, cancellationToken,
-                autoFit ? new DocumentFormat.OpenXml.Spreadsheet.Stylesheet(CreateStylesXml(stylePlan, theme)) : null).ConfigureAwait(false);
+                autoFit ? ExcelSheet.AutoFitStyleCatalog.Parse(CreateStylesXml(stylePlan, theme)) : null).ConfigureAwait(false);
             if (!sheet.HasTable) return count;
             string index = InvariantNumberText.Get(sheet.Index);
             WriteTextEntry(archive, "xl/worksheets/_rels/sheet" + index + ".xml.rels",

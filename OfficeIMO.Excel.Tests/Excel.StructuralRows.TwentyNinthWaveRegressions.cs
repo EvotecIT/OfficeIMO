@@ -106,6 +106,17 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, sparklines.ItemCount);
             Assert.Equal("Data!A5", tableColumn.CalculatedColumnFormula.Text);
             Assert.Equal("Data!A5:A6", sparkline.Formula.Text);
+
+            var inactiveFormula = new CalculatedColumnFormula("Data!A5");
+            var choice = new AlternateContentChoice(inactiveFormula) { Requires = "unknown" };
+            choice.AddNamespaceDeclaration("unknown", "urn:example:unused-table-formula");
+            tableColumn.Append(new AlternateContent(choice));
+
+            Assert.Equal(plan.Impacts.Select(impact => (impact.Category, impact.ItemCount)),
+                data.PlanInsertRows(5).Impacts.Select(impact => (impact.Category, impact.ItemCount)));
+            data.InsertRows(5);
+            Assert.Equal("Data!A6", tableColumn.CalculatedColumnFormula.Text);
+            Assert.Equal("Data!A5", inactiveFormula.Text);
         }
 
         [Fact]

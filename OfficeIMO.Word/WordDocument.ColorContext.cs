@@ -1,6 +1,9 @@
 using System.Collections.Concurrent;
+using System.Text;
 using System.Xml;
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.Word;
@@ -11,6 +14,12 @@ public partial class WordDocument {
     private A.ColorScheme? _retainedColorScheme;
     // The theme part copied from the cached default package; its color scheme is known without parsing it.
     private ThemePart? _defaultPackageThemePart;
+    private bool _themeEdited;
+
+    internal void MarkThemeEdited() {
+        _themeEdited = true;
+        _ownedModel?.MarkChanged();
+    }
     private WordprocessingDocumentType _defaultPackageType;
 
     /// <summary>
@@ -24,7 +33,7 @@ public partial class WordDocument {
         ThemePart? themePart = _wordprocessingDocument.MainDocumentPart?.ThemePart;
         // Every theme edit goes through the part's DOM, so an unloaded default theme still has the cached package's
         // colors. Reuse them instead of parsing the theme of every disposed new document.
-        if (themePart != null && !themePart.IsRootElementLoaded && ReferenceEquals(themePart, _defaultPackageThemePart)) {
+        if (!_themeEdited && themePart != null && !themePart.IsRootElementLoaded && ReferenceEquals(themePart, _defaultPackageThemePart)) {
             _retainedColorScheme = DefaultPackageColorSchemes.GetOrAdd(_defaultPackageType, ReadDefaultPackageColorScheme);
             return;
         }
@@ -93,8 +102,12 @@ public partial class WordDocument {
     }
 
     private static A.ColorScheme? ReadDefaultPackageColorScheme(WordprocessingDocumentType documentType) {
-        using var stream = new MemoryStream(GetDefaultThemedPackageBytes(documentType), writable: false);
-        using WordprocessingDocument package = WordprocessingDocument.Open(stream, false);
-        return package.MainDocumentPart?.ThemePart?.Theme?.ThemeElements?.ColorScheme?.CloneNode(true) as A.ColorScheme;
+        const int drawing = OfficeXmlNamespaces.DrawingML;
+        byte[] markup = WordDefaultPackage.ReadPart(GetDefaultThemedPackageBytes(documentType), "/word/theme/theme1.xml");
+        OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
+        int elements = tree.FindChild(tree.Root, drawing, "themeElements");
+        if (elements == OfficeXmlTree.NoNode) return null;
+        int scheme = tree.FindChild(elements, drawing, "clrScheme");
+        return scheme == OfficeXmlTree.NoNode ? null : new A.ColorScheme(Encoding.UTF8.GetString(tree.WriteElement(scheme)));
     }
 }

@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using System.Xml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -126,13 +127,6 @@ namespace OfficeIMO.Excel {
                     LoadWorksheetElementsWithinBudget(worksheetPart, budget);
                 if (worksheetElements == null) {
                     continue;
-                }
-                var anchoredMetadataFormulaTexts =
-                    new Dictionary<OpenXmlElement, List<string?>>();
-                foreach (OpenXmlElement element in worksheetElements) {
-                    AddAnchoredMetadataFormulaText(
-                        anchoredMetadataFormulaTexts,
-                        element);
                 }
                 ExcelSheet inspectedSheet = ReferenceEquals(worksheetPart, _worksheetPart)
                     ? this
@@ -298,32 +292,18 @@ namespace OfficeIMO.Excel {
                     if (!rewriteUnqualified) {
                         continue;
                     }
-                    if (element is DataValidation
-                        || element is X14.DataValidation
-                        || element is ConditionalFormatting
-                        || element is X14.ConditionalFormatting) {
-                        int metadataFormulaImpacts =
-                            CountAnchoredMetadataFormulaPlanImpacts(
-                            element,
-                            anchoredMetadataFormulaTexts,
-                            kind,
-                            firstRow,
-                            lastRow,
-                            count);
+                    if (element is DataValidation or X14.DataValidation or ConditionalFormatting or X14.ConditionalFormatting) {
+                        OfficeXmlNode metadata = OfficeXmlNode.FromSdk(element);
+                        bool isValidation = element is DataValidation or X14.DataValidation;
+                        bool isExtended = element is X14.DataValidation or X14.ConditionalFormatting;
+                        string? references = ReadActiveMetadataReferences(metadata, isValidation, isExtended);
+                        if (references == null) continue;
+                        int metadataFormulaImpacts = CountAnchoredMetadataFormulaPlanImpacts(
+                            metadata, references, isValidation, isExtended, kind, firstRow, lastRow, count);
                         formulas += metadataFormulaImpacts;
-                        bool metadataRangeChanges =
-                            StructuralMetadataRangeChangesForPlan(
-                                element,
-                                kind,
-                                firstRow,
-                                lastRow,
-                                count);
-                        if (element is DataValidation || element is X14.DataValidation) {
-                            if (metadataRangeChanges || metadataFormulaImpacts > 0) {
-                                validation++;
-                            }
-                        } else if (metadataRangeChanges || metadataFormulaImpacts > 0) {
-                            conditionalFormatting++;
+                        if (ReferenceListChangesForPlan(references, kind, firstRow, lastRow, count) || metadataFormulaImpacts > 0) {
+                            if (isValidation) validation++;
+                            else conditionalFormatting++;
                         }
                     } else if (element is MergeCell merge
                         && merge.Reference?.Value is string mergeReference
@@ -732,32 +712,6 @@ namespace OfficeIMO.Excel {
                     kind == ExcelRowMutationKind.Insert ? count : -count,
                     kind == ExcelRowMutationKind.Delete ? lastRow : null,
                     out _);
-        }
-
-        private static bool StructuralMetadataRangeChangesForPlan(
-            OpenXmlElement metadata,
-            ExcelRowMutationKind kind,
-            int firstRow,
-            int lastRow,
-            int count) {
-            string? references = metadata switch {
-                DataValidation validation =>
-                    validation.SequenceOfReferences?.InnerText,
-                X14.DataValidation validation =>
-                    validation.ReferenceSequence?.Text,
-                ConditionalFormatting formatting =>
-                    formatting.SequenceOfReferences?.InnerText,
-                X14.ConditionalFormatting formatting =>
-                    formatting.GetFirstChild<
-                        DocumentFormat.OpenXml.Office.Excel.ReferenceSequence>()?.Text,
-                _ => null
-            };
-            return ReferenceListChangesForPlan(
-                references,
-                kind,
-                firstRow,
-                lastRow,
-                count);
         }
 
         private void PreflightPendingDirectCellsForRowInsertion(int firstRow, int count) {

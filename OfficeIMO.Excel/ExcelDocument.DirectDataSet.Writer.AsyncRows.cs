@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -16,7 +15,7 @@ namespace OfficeIMO.Excel {
                 DirectSharedStringTable? sharedStrings,
                 ExcelTabularStylePlan? declaredStyles,
                 CancellationToken ct,
-                Stylesheet? autoFitStyles = null) {
+                ExcelSheet.AutoFitStyleCatalog? autoFitStyles = null) {
                 ct.ThrowIfCancellationRequested();
                 if (autoFitStyles != null) {
                     return await WriteAutoFitWorksheetRows(archive, sheet, dateTimeOffsetWriteStrategy, dateSystem,

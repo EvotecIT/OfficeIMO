@@ -15,6 +15,15 @@ internal static partial class DocumentReaderEngine {
                prefix[3] == (byte)'F';
     }
 
+    /// <summary>Whether a .cab source, which the archive handler claims, can still be a OneNote package the OneNote handler
+    /// reads. OneNote packages are Cabinet files, so only the content tells them apart.</summary>
+    private static bool MayBeCabinetNotebook(ReaderDetectionResult detection) =>
+        string.Equals(detection.Extension, ".cab", StringComparison.OrdinalIgnoreCase) &&
+        TryResolveCustomHandlerByKind(ReaderInputKind.OneNote, pathInput: false, out _);
+
+    private static bool IsCabinetNotebook(ReaderDetectionResult detection) =>
+        detection.Kind == ReaderInputKind.OneNote && MayBeCabinetNotebook(detection);
+
     private static DetectionCandidate InspectCabinetContainer(Stream stream, long start, int maxEntries) {
         if (!TryGetCabinetWindow(stream, start, out long archiveLength)) return GenericCabinetCandidate();
 

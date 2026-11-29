@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -77,7 +78,7 @@ namespace OfficeIMO.Excel {
 
         private bool TrySetPendingDirectCellLocked(int row, int column, in ExcelBufferedCell cell) {
             using var preserveFastSaveState = _excelDocument.PreserveDirectDataSetFastSaveStateForExternalCellMutation(this, row, column);
-            if (TryGetTableHeader(row, column, out Table table, out int headerIndex)) {
+            if (TryGetTableHeader(row, column, out OfficeXmlNode table, out int headerIndex)) {
                 MaterializeDeferredDataSetImportIfNeeded();
                 SetTableHeaderValue(table, headerIndex, cell.ToValue());
                 return true;
@@ -247,12 +248,10 @@ namespace OfficeIMO.Excel {
 
         private void SetBufferedAutomaticStyle(ExcelCellValueBuffer buffer, int cellIndex, uint baseStyle, in ExcelBufferedCell cell) {
             object? value = cell.ToValue();
-            var dataType = new EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues>(cell.Kind == ExcelBufferedCellKind.Text
-                ? DocumentFormat.OpenXml.Spreadsheet.CellValues.String
-                : DocumentFormat.OpenXml.Spreadsheet.CellValues.Number);
-            if (RequiresAutomaticCellFormatting(value, dataType)) {
+            bool wroteNumber = cell.Kind != ExcelBufferedCellKind.Text;
+            if (RequiresAutomaticCellFormatting(value, wroteNumber)) {
                 Cell scratch = StyleScratchCell(baseStyle);
-                ApplyAutomaticCellFormatting(scratch, value, dataType);
+                ApplyAutomaticCellFormatting(scratch, value, wroteNumber);
                 buffer.SetStyle(cellIndex, scratch.StyleIndex?.Value ?? 0U);
             }
         }

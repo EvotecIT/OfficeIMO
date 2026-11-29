@@ -10,7 +10,7 @@ namespace OfficeIMO.Word {
     /// </summary>
     public partial class WordParagraph {
         /// <summary>The paragraph element.</summary>
-        private OfficeXmlNode ParagraphNode =>
+        internal OfficeXmlNode ParagraphNode =>
             OwnedModel != null ? new OfficeXmlNode(_ownedTree!, _ownedParagraphNode) : OfficeXmlNode.FromSdk(SdkParagraphElement);
 
         /// <summary>Whether the paragraph wraps a run.</summary>

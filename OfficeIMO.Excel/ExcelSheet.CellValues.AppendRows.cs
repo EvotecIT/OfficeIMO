@@ -11,7 +11,10 @@ namespace OfficeIMO.Excel {
                 try { lck = _excelDocument.EnsureLock(); } catch { lck = null; }
             }
 
-            Locking.ExecuteWrite(lck, () => applied = TryApplyPlainCellsByAppendingRowsCore(source, ct));
+            Locking.ExecuteWrite(lck, () => {
+                MaterializeConcurrentPendingDirectCellValues(ct);
+                applied = TryApplyPlainCellsByAppendingRowsCore(source, ct);
+            });
             return applied;
         }
 
@@ -236,7 +239,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private (CellValue cellValue, DocumentFormat.OpenXml.Spreadsheet.CellValues cellType) CoercePlainAppendValue(
+        private (string cellValue, ExcelCellValueType cellType) CoercePlainAppendValue(
             object? value,
             ref Dictionary<string, int>? sharedStringIndexes,
             bool useDirectStringCells) {
@@ -244,13 +247,13 @@ namespace OfficeIMO.Excel {
                 value = wideNumberText;
             }
 
-            (CellValue cellValue, DocumentFormat.OpenXml.Spreadsheet.CellValues cellType) = value switch {
+            (string cellValue, ExcelCellValueType cellType) = value switch {
                 null => CoerceValueHelper.HandleEmptyString(),
                 DBNull => CoerceValueHelper.HandleEmptyString(),
                 string text when text.Length == 0 => CoerceValueHelper.HandleEmptyString(),
                 string text => useDirectStringCells
-                    ? (CreatePrevalidatedPlainAppendStringValue(text), DocumentFormat.OpenXml.Spreadsheet.CellValues.String)
-                    : (CreatePlainAppendSharedStringValue(text, ref sharedStringIndexes), DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString),
+                    ? (CreatePrevalidatedPlainAppendStringValue(text), ExcelCellValueType.String)
+                    : (CreatePlainAppendSharedStringValue(text, ref sharedStringIndexes), ExcelCellValueType.SharedString),
                 double number => CoerceValueHelper.HandleNumber(number),
                 float number => CoerceValueHelper.HandleNumber((double)number),
                 decimal number => CoerceValueHelper.HandleDecimal(number),
@@ -264,33 +267,33 @@ namespace OfficeIMO.Excel {
                 sbyte number => CoerceValueHelper.HandleSignedInteger(number),
                 short number => CoerceValueHelper.HandleSignedInteger(number),
                 Guid guid => useDirectStringCells
-                    ? (CreatePlainAppendStringValue(guid.ToString()), DocumentFormat.OpenXml.Spreadsheet.CellValues.String)
-                    : (CreatePlainAppendSharedStringValue(guid.ToString(), ref sharedStringIndexes), DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString),
+                    ? (CreatePlainAppendStringValue(guid.ToString()), ExcelCellValueType.String)
+                    : (CreatePlainAppendSharedStringValue(guid.ToString(), ref sharedStringIndexes), ExcelCellValueType.SharedString),
                 Enum enumValue => useDirectStringCells
-                    ? (CreatePlainAppendStringValue(enumValue.ToString()), DocumentFormat.OpenXml.Spreadsheet.CellValues.String)
-                    : (CreatePlainAppendSharedStringValue(enumValue.ToString(), ref sharedStringIndexes), DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString),
+                    ? (CreatePlainAppendStringValue(enumValue.ToString()), ExcelCellValueType.String)
+                    : (CreatePlainAppendSharedStringValue(enumValue.ToString(), ref sharedStringIndexes), ExcelCellValueType.SharedString),
                 char character => useDirectStringCells
-                    ? (CreatePlainAppendStringValue(character.ToString()), DocumentFormat.OpenXml.Spreadsheet.CellValues.String)
-                    : (CreatePlainAppendSharedStringValue(character.ToString(), ref sharedStringIndexes), DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString),
+                    ? (CreatePlainAppendStringValue(character.ToString()), ExcelCellValueType.String)
+                    : (CreatePlainAppendSharedStringValue(character.ToString(), ref sharedStringIndexes), ExcelCellValueType.SharedString),
                 Uri uri => useDirectStringCells
-                    ? (CreatePlainAppendStringValue(uri.ToString()), DocumentFormat.OpenXml.Spreadsheet.CellValues.String)
-                    : (CreatePlainAppendSharedStringValue(uri.ToString(), ref sharedStringIndexes), DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString),
+                    ? (CreatePlainAppendStringValue(uri.ToString()), ExcelCellValueType.String)
+                    : (CreatePlainAppendSharedStringValue(uri.ToString(), ref sharedStringIndexes), ExcelCellValueType.SharedString),
                 _ => throw new InvalidOperationException("Unsupported direct append value.")
             };
 
             return (cellValue, cellType);
         }
 
-        private static CellValue CreatePlainAppendStringValue(string text) {
+        private static string CreatePlainAppendStringValue(string text) {
             CoerceValueHelper.ValidateSharedStringLength(text, nameof(text));
-            return new CellValue(Utilities.ExcelSanitizer.EncodeXString(Utilities.ExcelSanitizer.SanitizeString(text)));
+            return Utilities.ExcelSanitizer.EncodeXString(Utilities.ExcelSanitizer.SanitizeString(text));
         }
 
-        private static CellValue CreatePrevalidatedPlainAppendStringValue(string text) {
-            return new CellValue(Utilities.ExcelSanitizer.EncodeXString(Utilities.ExcelSanitizer.SanitizeString(text)));
+        private static string CreatePrevalidatedPlainAppendStringValue(string text) {
+            return Utilities.ExcelSanitizer.EncodeXString(Utilities.ExcelSanitizer.SanitizeString(text));
         }
 
-        private CellValue CreatePlainAppendSharedStringValue(string text, ref Dictionary<string, int>? sharedStringIndexes) {
+        private string CreatePlainAppendSharedStringValue(string text, ref Dictionary<string, int>? sharedStringIndexes) {
             string sanitized = Utilities.ExcelSanitizer.SanitizeString(text);
             sharedStringIndexes ??= new Dictionary<string, int>(StringComparer.Ordinal);
             if (!sharedStringIndexes.TryGetValue(sanitized, out int index)) {
@@ -298,7 +301,7 @@ namespace OfficeIMO.Excel {
                 sharedStringIndexes[sanitized] = index;
             }
 
-            return new CellValue(SharedStringIndexText.Get(index));
+            return SharedStringIndexText.Get(index);
         }
     }
 }

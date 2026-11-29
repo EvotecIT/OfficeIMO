@@ -1,301 +1,140 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
-using System.Collections.Concurrent;
 using System.Globalization;
 using System.Xml;
-using OfficeIMO.Drawing;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private bool CanSkipStableAutoFitColumns(IReadOnlyList<int>? requestedColumns) {
-            if (_hasWorksheetMutations || _excelDocument.IsPackageDirty) {
-                return false;
-            }
-
-            if (TryCanSkipStableAutoFitColumnsFromWorksheetXml(requestedColumns, out bool canSkip)) {
-                return canSkip;
-            }
-
-            var worksheet = WorksheetRoot;
-            var columns = worksheet.GetFirstChild<Columns>();
-            if (columns == null) {
-                return false;
-            }
-
-            IReadOnlyList<int> targetColumns;
-            if (requestedColumns != null) {
-                targetColumns = requestedColumns;
-            } else if (TryGetDimensionColumnBounds(worksheet, out int firstColumn, out int lastColumn)) {
-                targetColumns = Enumerable.Range(firstColumn, lastColumn - firstColumn + 1).ToArray();
-            } else if (TryGetSheetDataColumnBounds(worksheet, out firstColumn, out lastColumn)) {
-                targetColumns = Enumerable.Range(firstColumn, lastColumn - firstColumn + 1).ToArray();
-            } else {
-                return false;
-            }
-
-            bool[] stableColumns = new bool[ExcelA1.MaxColumns + 1];
-            foreach (var column in columns.Elements<Column>()) {
-                if (column.Width == null
-                    || column.CustomWidth?.Value != true
-                    || column.BestFit?.Value != true) {
-                    continue;
-                }
-
-                uint min = column.Min?.Value ?? 0U;
-                uint max = column.Max?.Value ?? 0U;
-                if (min == 0U || max < min || min > ExcelA1.MaxColumns) {
-                    continue;
-                }
-
-                int start = (int)Math.Max(1U, min);
-                int end = (int)Math.Min((uint)ExcelA1.MaxColumns, max);
-                for (int i = start; i <= end; i++) {
-                    stableColumns[i] = true;
-                }
-            }
-
-            foreach (int columnIndex in targetColumns) {
-                if (columnIndex <= 0
-                    || columnIndex > ExcelA1.MaxColumns
-                    || !stableColumns[columnIndex]) {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        private bool TryCanSkipStableAutoFitColumnsFromWorksheetXml(IReadOnlyList<int>? requestedColumns, out bool canSkip) {
-            canSkip = false;
+        private bool CanSkipStableAutoFitColumns(IReadOnlyList<int>? requestedColumns, CancellationToken cancellationToken) {
+            if (_hasWorksheetMutations || _excelDocument.IsPackageDirty) return false;
 
             try {
-                using var stream = _worksheetPart.GetStream(FileMode.Open, FileAccess.Read);
-                using var reader = XmlReader.Create(stream, new XmlReaderSettings {
-                    DtdProcessing = DtdProcessing.Prohibit,
-                    IgnoreComments = true,
-                    IgnoreProcessingInstructions = true,
-                    IgnoreWhitespace = true
-                });
-
-                int firstColumn = 0;
-                int lastColumn = 0;
-                bool hasDimensionBounds = false;
-                bool sawColumns = false;
-                var stableSpans = new List<(int Start, int End)>();
-
-                while (reader.Read()) {
-                    if (reader.NodeType != XmlNodeType.Element) {
-                        continue;
-                    }
-
-                    if (reader.LocalName == "dimension") {
-                        string? reference = reader.GetAttribute("ref");
-                        if (TryParseDimensionColumnBounds(reference, out firstColumn, out lastColumn)) {
-                            hasDimensionBounds = true;
-                        }
-                        continue;
-                    }
-
-                    if (reader.LocalName == "cols") {
-                        sawColumns = true;
-                        if (reader.IsEmptyElement) {
-                            continue;
-                        }
-
-                        int depth = reader.Depth;
-                        while (reader.Read()) {
-                            if (reader.NodeType == XmlNodeType.EndElement && reader.Depth == depth && reader.LocalName == "cols") {
-                                break;
-                            }
-
-                            if (reader.NodeType != XmlNodeType.Element || reader.LocalName != "col") {
-                                continue;
-                            }
-
-                            if (!TryReadStableColumnSpan(reader, out int start, out int end)) {
-                                continue;
-                            }
-
-                            stableSpans.Add((start, end));
-                        }
-
-                        continue;
-                    }
-
-                    if (reader.LocalName == "sheetData") {
-                        break;
-                    }
-                }
-
-                if (!sawColumns) {
-                    canSkip = false;
-                    return true;
-                }
-
-                if (requestedColumns != null) {
-                    canSkip = AreRequestedColumnsCovered(requestedColumns, stableSpans);
-                    return true;
-                }
-
-                if (!hasDimensionBounds) {
-                    return false;
-                }
-
-                canSkip = AreColumnRangeCovered(firstColumn, lastColumn, stableSpans);
-                return true;
-            } catch (IOException) {
-                return false;
-            } catch (XmlException) {
-                return false;
-            } catch (InvalidOperationException) {
+                return _excelDocument.ReadWorksheetGridStream(this,
+                    stream => HasStableAutoFitWidths(stream, requestedColumns, cancellationToken));
+            } catch (Exception error) when (error is IOException or XmlException or InvalidOperationException) {
+                // The ordinary measurement will read the worksheet in full if the prefix did not establish stability.
                 return false;
             }
         }
+
+        private static bool HasStableAutoFitWidths(Stream stream, IReadOnlyList<int>? requestedColumns, CancellationToken cancellationToken) {
+            using var reader = XmlReader.Create(stream, new XmlReaderSettings {
+                DtdProcessing = DtdProcessing.Prohibit, IgnoreComments = true,
+                IgnoreProcessingInstructions = true, IgnoreWhitespace = true
+            });
+            if (reader.MoveToContent() != XmlNodeType.Element || !HasWorksheetName(reader, "worksheet")) return false;
+
+            int firstColumn = 0;
+            int lastColumn = 0;
+            bool sawColumns = false;
+            var stableSpans = new List<(int Start, int End)>();
+            while (reader.Read()) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (reader.NodeType != XmlNodeType.Element || reader.Depth != 1) continue;
+
+                if (HasWorksheetName(reader, "dimension")) {
+                    TryParseDimensionColumnBounds(reader.GetAttribute("ref"), out firstColumn, out lastColumn);
+                } else if (!sawColumns && HasWorksheetName(reader, "cols")) {
+                    sawColumns = true;
+                    ReadStableColumnSpans(reader, stableSpans, cancellationToken);
+                } else if (HasWorksheetName(reader, "sheetData")) {
+                    if (sawColumns && requestedColumns == null && firstColumn == 0) {
+                        ReadSheetDataColumnBounds(reader, cancellationToken, out firstColumn, out lastColumn);
+                    }
+                    break;
+                }
+            }
+
+            if (!sawColumns) return false;
+            return requestedColumns != null
+                ? AreRequestedColumnsCovered(requestedColumns, stableSpans)
+                : AreColumnRangeCovered(firstColumn, lastColumn, stableSpans);
+        }
+
+        private static void ReadStableColumnSpans(XmlReader reader, List<(int Start, int End)> spans, CancellationToken cancellationToken) {
+            using XmlReader columns = reader.ReadSubtree();
+            while (columns.Read()) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (columns.NodeType != XmlNodeType.Element || columns.Depth != 1 || !HasWorksheetName(columns, "col")) continue;
+                if (TryReadStableColumnSpan(columns, out int start, out int end)) spans.Add((start, end));
+            }
+        }
+
+        private static void ReadSheetDataColumnBounds(XmlReader reader, CancellationToken cancellationToken, out int firstColumn, out int lastColumn) {
+            firstColumn = 0;
+            lastColumn = 0;
+            bool directRow = false;
+            using XmlReader data = reader.ReadSubtree();
+            while (data.Read()) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (data.NodeType != XmlNodeType.Element) continue;
+                if (data.Depth == 1) directRow = HasWorksheetName(data, "row");
+                if (data.Depth != 2 || !directRow || !HasWorksheetName(data, "c")) continue;
+                if (data.GetAttribute("r") is not string reference) continue;
+                int column = ExcelA1.ParseCellRef(reference).Col;
+                if (column <= 0) continue;
+                if (firstColumn == 0 || column < firstColumn) firstColumn = column;
+                if (column > lastColumn) lastColumn = column;
+            }
+        }
+
+        private static bool HasWorksheetName(XmlReader reader, string localName) =>
+            string.Equals(reader.LocalName, localName, StringComparison.Ordinal)
+            && OfficeXmlNamespaces.TryGetKnownId(reader.NamespaceURI, out int namespaceId)
+            && namespaceId == OfficeXmlNamespaces.SpreadsheetML;
 
         private static bool TryParseDimensionColumnBounds(string? reference, out int firstColumn, out int lastColumn) {
             firstColumn = 0;
             lastColumn = 0;
-
-            if (string.IsNullOrWhiteSpace(reference)) {
+            if (string.IsNullOrWhiteSpace(reference)) return false;
+            if (reference!.IndexOf(':') >= 0) {
+                if (ExcelA1.TryParseRange(reference, out _, out firstColumn, out _, out lastColumn) && firstColumn > 0 && lastColumn >= firstColumn) {
+                    return true;
+                }
+                firstColumn = 0;
+                lastColumn = 0;
                 return false;
             }
-
-            if (reference!.IndexOf(':') >= 0) {
-                return ExcelA1.TryParseRange(reference, out _, out firstColumn, out _, out lastColumn)
-                    && firstColumn > 0
-                    && lastColumn >= firstColumn;
-            }
-
-            var parsed = ExcelA1.ParseCellRef(reference);
-            firstColumn = parsed.Col;
-            lastColumn = parsed.Col;
+            firstColumn = lastColumn = ExcelA1.ParseCellRef(reference).Col;
             return firstColumn > 0;
         }
 
         private static bool TryReadStableColumnSpan(XmlReader reader, out int start, out int end) {
             start = 0;
             end = 0;
-
-            string? minText = reader.GetAttribute("min");
-            string? maxText = reader.GetAttribute("max");
-            if (!uint.TryParse(minText, NumberStyles.None, CultureInfo.InvariantCulture, out uint min)
-                || !uint.TryParse(maxText, NumberStyles.None, CultureInfo.InvariantCulture, out uint max)
-                || min == 0U
-                || max < min
-                || min > ExcelA1.MaxColumns) {
+            if (!uint.TryParse(reader.GetAttribute("min"), NumberStyles.None, CultureInfo.InvariantCulture, out uint min)
+                || !uint.TryParse(reader.GetAttribute("max"), NumberStyles.None, CultureInfo.InvariantCulture, out uint max)
+                || min == 0 || max < min || min > ExcelA1.MaxColumns
+                || reader.GetAttribute("width") == null
+                || !IsTrue(reader.GetAttribute("customWidth")) || !IsTrue(reader.GetAttribute("bestFit"))) {
                 return false;
             }
-
-            if (reader.GetAttribute("width") == null
-                || !IsOpenXmlBooleanTrue(reader.GetAttribute("customWidth"))
-                || !IsOpenXmlBooleanTrue(reader.GetAttribute("bestFit"))) {
-                return false;
-            }
-
-            start = (int)Math.Max(1U, min);
+            start = (int)min;
             end = (int)Math.Min((uint)ExcelA1.MaxColumns, max);
-            return end >= start;
-        }
-
-        private static bool IsOpenXmlBooleanTrue(string? value)
-            => string.Equals(value, "1", StringComparison.Ordinal)
-            || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
-
-        private static bool AreRequestedColumnsCovered(IReadOnlyList<int> requestedColumns, List<(int Start, int End)> stableSpans) {
-            foreach (int columnIndex in requestedColumns) {
-                if (columnIndex <= 0
-                    || columnIndex > ExcelA1.MaxColumns
-                    || !IsColumnCovered(columnIndex, stableSpans)) {
-                    return false;
-                }
-            }
-
             return true;
         }
 
-        private static bool AreColumnRangeCovered(int firstColumn, int lastColumn, List<(int Start, int End)> stableSpans) {
-            if (firstColumn <= 0 || lastColumn < firstColumn || lastColumn > ExcelA1.MaxColumns) {
-                return false;
-            }
+        private static bool IsTrue(string? text) => text == "1" || string.Equals(text, "true", StringComparison.OrdinalIgnoreCase);
 
-            for (int columnIndex = firstColumn; columnIndex <= lastColumn; columnIndex++) {
-                if (!IsColumnCovered(columnIndex, stableSpans)) {
-                    return false;
-                }
+        private static bool AreRequestedColumnsCovered(IReadOnlyList<int> columns, List<(int Start, int End)> spans) {
+            foreach (int column in columns) {
+                if (!IsColumnCovered(column, spans)) return false;
             }
-
             return true;
         }
 
-        private static bool IsColumnCovered(int columnIndex, List<(int Start, int End)> stableSpans) {
-            for (int i = 0; i < stableSpans.Count; i++) {
-                var span = stableSpans[i];
-                if (columnIndex >= span.Start && columnIndex <= span.End) {
-                    return true;
-                }
+        private static bool AreColumnRangeCovered(int firstColumn, int lastColumn, List<(int Start, int End)> spans) {
+            if (firstColumn <= 0 || lastColumn < firstColumn || lastColumn > ExcelA1.MaxColumns) return false;
+            for (int column = firstColumn; column <= lastColumn; column++) {
+                if (!IsColumnCovered(column, spans)) return false;
             }
+            return true;
+        }
 
+        private static bool IsColumnCovered(int column, List<(int Start, int End)> spans) {
+            foreach ((int start, int end) in spans) {
+                if (column >= start && column <= end) return true;
+            }
             return false;
-        }
-
-        private static bool TryGetDimensionColumnBounds(Worksheet worksheet, out int firstColumn, out int lastColumn) {
-            firstColumn = 0;
-            lastColumn = 0;
-            string? reference = worksheet.SheetDimension?.Reference?.Value;
-            if (string.IsNullOrWhiteSpace(reference)) {
-                return false;
-            }
-
-            if (reference!.IndexOf(':') >= 0) {
-                if (!ExcelA1.TryParseRange(reference, out _, out firstColumn, out _, out lastColumn)) {
-                    return false;
-                }
-            } else {
-                var parsed = ExcelA1.ParseCellRef(reference);
-                firstColumn = parsed.Col;
-                lastColumn = parsed.Col;
-            }
-
-            return firstColumn > 0 && lastColumn >= firstColumn;
-        }
-
-        private static bool TryGetSheetDataColumnBounds(Worksheet worksheet, out int firstColumn, out int lastColumn) {
-            firstColumn = int.MaxValue;
-            lastColumn = 0;
-
-            SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
-            if (sheetData == null) {
-                firstColumn = 0;
-                return false;
-            }
-
-            foreach (var row in sheetData.Elements<Row>()) {
-                foreach (var cell in row.Elements<Cell>()) {
-                    string? reference = cell.CellReference?.Value;
-                    if (string.IsNullOrEmpty(reference)) {
-                        continue;
-                    }
-
-                    var parsed = ExcelA1.ParseCellRef(reference!);
-                    if (parsed.Col <= 0) {
-                        continue;
-                    }
-
-                    if (parsed.Col < firstColumn) {
-                        firstColumn = parsed.Col;
-                    }
-
-                    if (parsed.Col > lastColumn) {
-                        lastColumn = parsed.Col;
-                    }
-                }
-            }
-
-            if (firstColumn == int.MaxValue) {
-                firstColumn = 0;
-            }
-
-            return firstColumn > 0 && lastColumn >= firstColumn;
         }
     }
 }
