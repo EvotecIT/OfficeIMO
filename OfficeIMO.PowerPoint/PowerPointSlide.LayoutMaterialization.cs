@@ -39,7 +39,7 @@ namespace OfficeIMO.PowerPoint {
         /// slide to the same targets, and points its relationship ids at them. Content already on this slide is left as it is.
         /// </summary>
         internal void RehomeLayoutRelationships(OfficeXmlNode element, PowerPointPartRef source) {
-            if (source.IsNone) return;
+            if (source.IsNone || source.Equals(PartRef)) return;
             PowerPointPartRef current = source.Current;
             if (current.SdkPart == null && current.Document is { } document) {
                 _ = document.OpenXmlDocument;
@@ -81,6 +81,8 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Release source references only after every detached continuation slice has bound.</summary>
         internal void RemoveUnusedMaterializationRelationships() {
+            PowerPointPartRef owner = PartRef;
+            if (owner.Document?.TryCollectUnusedPackageLayoutContent(owner) == true) return;
             SlidePart part = SlidePart;
             var used = new HashSet<string>(part.Slide!.Descendants().SelectMany(node => node.GetAttributes())
                 .Where(attribute => attribute.NamespaceUri == PowerPointUtils.RelationshipIdNamespace)

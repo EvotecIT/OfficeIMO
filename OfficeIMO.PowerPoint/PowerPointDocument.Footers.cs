@@ -1,5 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint {
@@ -33,6 +35,9 @@ namespace OfficeIMO.PowerPoint {
         internal void EnsureFooterDefinitions() {
             if (_footerDefinitionsLoaded) return;
             _footerDefinitionsLoaded = true;
+            const int p = OfficeXmlNamespaces.PresentationML;
+            if (!PresentationPartRef.Root.Child(p, "extLst").Children(p, "ext").ToList()
+                .Any(extension => extension.Attribute("uri") == FooterDefinitionsUri)) return;
             if (ReadFooterDefinitions(PresentationRoot, SdkPresentationPart, LayoutDeck.Footers) == null) return;
             foreach (var slide in LoadedSlides) {
                 var definitions = ReadFooterDefinitions(slide.SlidePart.Slide!, slide.SlidePart, slide.NativeFooters);
