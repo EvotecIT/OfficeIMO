@@ -11,6 +11,7 @@ namespace OfficeIMO.PowerPoint {
             var effective = new Dictionary<OfficeAlignment, PowerPointLayoutFooter>(context.Deck.Footers);
             foreach (var item in slide.NativeFooters) effective[item.Key] = item.Value;
             if (effective.Count == 0) return false;
+            context.Document.MarkFooterDefinitionsEdited();
             omitText |= context.Deck.NoFooter;
             omitNumber |= !context.Deck.ShowSlideNumber;
             // An explicit footer replaces the implicit deck-title footer and default number frame.

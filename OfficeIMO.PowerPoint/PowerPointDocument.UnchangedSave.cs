@@ -45,6 +45,12 @@ namespace OfficeIMO.PowerPoint {
                 if (loaded == null) package.Dispose();
             }
 
+            if (_authoredFooterDefinitions || values.HasFooterDefinitions) {
+                PersistFooterDefinitions();
+                RefreshFooterFields();
+                if (IsSdkLoaded) return false;
+            }
+
             // Slide edits made without the SDK are saved with the properties, in one write.
             OfficeOpcEditablePackage? pending = _pendingPackage;
             packageStream.Position = 0;
@@ -128,7 +134,7 @@ namespace OfficeIMO.PowerPoint {
 
         private readonly struct UnchangedSaveValues {
             internal UnchangedSaveValues(string mainPart, string? applicationPart, string? corePart, int slides, int notes,
-                int hiddenSlides, string presentationFormat, bool hasVbaProject) {
+                int hiddenSlides, string presentationFormat, bool hasVbaProject, bool hasFooterDefinitions) {
                 MainPart = mainPart;
                 ApplicationPart = applicationPart;
                 CorePart = corePart;
@@ -137,6 +143,7 @@ namespace OfficeIMO.PowerPoint {
                 HiddenSlides = hiddenSlides;
                 PresentationFormat = presentationFormat;
                 HasVbaProject = hasVbaProject;
+                HasFooterDefinitions = hasFooterDefinitions;
             }
 
             internal string MainPart { get; }
@@ -147,12 +154,13 @@ namespace OfficeIMO.PowerPoint {
             internal int HiddenSlides { get; }
             internal string PresentationFormat { get; }
             internal bool HasVbaProject { get; }
+            internal bool HasFooterDefinitions { get; }
         }
 
         /// <summary>
         /// Reads what a save through the SDK would write into the document properties, following
         /// <see cref="PowerPointUtils.UpdateDocumentProperties"/>. Returns false for anything that save would also change
-        /// elsewhere, including footer definitions and legacy slide visibility.
+        /// elsewhere, such as legacy slide visibility.
         /// </summary>
         private static bool TryReadUnchangedSaveValues(OfficeOpcPackage package, long maximumSlideXmlCharacters,
             OfficeOpcEditablePackage? parsed, bool notesAdded, out UnchangedSaveValues values) {
@@ -172,8 +180,9 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlTree? presentationTree = parsed?.GetParsedXml(main);
             var slideIds = new List<string>();
             string presentationFormat = "Widescreen";
+            bool hasFooterDefinitions = false;
             if (presentationTree != null) {
-                if (!TryReadPresentation(presentationTree, slideIds, ref presentationFormat)) return false;
+                if (!TryReadPresentation(presentationTree, slideIds, ref presentationFormat, out hasFooterDefinitions)) return false;
             } else {
                 OfficeXmlPullReader reader = package.OpenXml(main, out OfficePooledBytes content, processMarkupCompatibility: false);
                 using (content) {
@@ -200,8 +209,7 @@ namespace OfficeIMO.PowerPoint {
                         } else if (reader.Depth == 3 && inExtensionList && reader.IsElement(OfficeXmlNamespaces.PresentationML, "ext")
                             && reader.TryGetAttribute(OfficeXmlNamespaces.None, "uri", out string uri)
                             && string.Equals(uri, FooterDefinitionsUri, StringComparison.Ordinal)) {
-                            // Footer definitions are written again on every save.
-                            return false;
+                            hasFooterDefinitions = true;
                         }
                     }
                 }
@@ -264,7 +272,7 @@ namespace OfficeIMO.PowerPoint {
                 if (notesPart != null && (parsed?.PartExists(notesPart) ?? package.PartExists(notesPart))) notes++;
             }
 
-            values = new UnchangedSaveValues(main, application, core, slideIds.Count, notes, hidden, presentationFormat, hasVbaProject);
+            values = new UnchangedSaveValues(main, application, core, slideIds.Count, notes, hidden, presentationFormat, hasVbaProject, hasFooterDefinitions);
             return true;
         }
 
@@ -288,7 +296,9 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // The pending package's presentation, read as the pull reader reads the loaded one.
-        private static bool TryReadPresentation(OfficeXmlTree presentation, List<string> slideIds, ref string presentationFormat) {
+        private static bool TryReadPresentation(OfficeXmlTree presentation, List<string> slideIds, ref string presentationFormat,
+            out bool hasFooterDefinitions) {
+            hasFooterDefinitions = false;
             int root = presentation.Root;
             if (!presentation.IsElement(root, OfficeXmlNamespaces.PresentationML, "presentation")) return false;
             int list = presentation.FindChild(root, OfficeXmlNamespaces.PresentationML, "sldIdLst");
@@ -309,7 +319,8 @@ namespace OfficeIMO.PowerPoint {
                 } else if (presentation.IsElement(child, OfficeXmlNamespaces.PresentationML, "extLst")) {
                     for (int extension = presentation.FindChild(child, OfficeXmlNamespaces.PresentationML, "ext"); extension != OfficeXmlTree.NoNode;
                          extension = presentation.FindNextSibling(extension, OfficeXmlNamespaces.PresentationML, "ext")) {
-                        if (string.Equals(presentation.GetAttribute(extension, OfficeXmlNamespaces.None, "uri"), FooterDefinitionsUri, StringComparison.Ordinal)) return false;
+                        if (string.Equals(presentation.GetAttribute(extension, OfficeXmlNamespaces.None, "uri"), FooterDefinitionsUri, StringComparison.Ordinal))
+                            hasFooterDefinitions = true;
                     }
                 }
             }

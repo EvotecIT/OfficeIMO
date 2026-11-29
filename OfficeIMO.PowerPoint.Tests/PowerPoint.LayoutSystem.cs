@@ -7,6 +7,30 @@ using P = DocumentFormat.OpenXml.Presentation;
 
 namespace OfficeIMO.Tests {
     public class PowerPointLayoutSystem {
+        [Fact]
+        public void NativeFooterDefinitionsKeepSlideNumbersCurrentAfterReopeningAndMovingSlides() {
+            using var document = PowerPointDocument.Create();
+            document.AddSlide().AddTitle("First");
+            document.AddSlide().AddTitle("Second");
+            PowerPointLayoutNativeText body = document.CreateFooterTextBody();
+            PowerPointParagraph paragraph = Assert.Single(body.Box.Paragraphs);
+            paragraph.AddText("Evidence ");
+            PowerPointDocument.AddFooterNumber(paragraph, includeTotal: true);
+            document.SetDeckFooter(OfficeAlignment.Right, new PowerPointLayoutFooter(body));
+            byte[] initial = document.ToBytes();
+            Assert.False(document.IsSdkLoaded);
+
+            using var reordered = PowerPointDocument.Load(new MemoryStream(initial, writable: false));
+            reordered.MoveSlide(1, 0);
+            byte[] saved = reordered.ToBytes();
+            Assert.False(reordered.IsSdkLoaded);
+
+            using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+            Assert.Contains(reopened.Slides[0].TextBoxes, box => box.Text == "Second");
+            Assert.Contains(reopened.Slides[0].TextBoxes, box => box.Text == "Evidence 1 / 2");
+            Assert.Contains(reopened.Slides[1].TextBoxes, box => box.Text == "Evidence 2 / 2");
+        }
+
         private static string TempImage(int width, int height) {
             string path = Path.Combine(Path.GetTempPath(), "officeimo-layout-" + Guid.NewGuid().ToString("N") + ".png");
             var rgba = new byte[width * height * 4];

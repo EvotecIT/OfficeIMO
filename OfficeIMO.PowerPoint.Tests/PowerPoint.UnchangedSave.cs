@@ -190,7 +190,7 @@ public class PowerPointUnchangedSaveTests {
     [Theory]
     [InlineData("footer")]
     [InlineData("legacy-show")]
-    public void UsesTheSdkWhenTheSaveWouldChangeMoreThanTheProperties(string variant) {
+    public void SavePreservesFooterExtensionsAndNormalizesLegacyVisibility(string variant) {
         byte[] source = CreateDeckWithStaleProperties();
         source = variant == "footer"
             ? Rewrite(source, PresentationPart, xml => xml.Replace("</p:presentation>",
@@ -200,8 +200,8 @@ public class PowerPointUnchangedSaveTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         byte[] saved = presentation.ToBytes();
 
-        Assert.True(presentation.IsSdkLoaded);
-        AssertSamePackage(source, SaveThroughSdk(source), saved, keptAsLoaded: false);
+        Assert.Equal(variant == "legacy-show", presentation.IsSdkLoaded);
+        AssertSamePackage(source, SaveThroughSdk(source), saved, keptAsLoaded: variant == "footer");
     }
 
     [Fact]

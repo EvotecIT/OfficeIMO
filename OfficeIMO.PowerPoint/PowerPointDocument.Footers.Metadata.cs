@@ -1,6 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
@@ -10,61 +10,66 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Stores the authored definition separately from its visible, possibly suppressed physical copies.</summary>
         private void PersistFooterDefinitions() {
             EnsureFooterDefinitions();
-            if (LayoutDeck.Footers.Count == 0 && !LoadedSlides.Any(slide => slide.NativeFooters.Count != 0)) return;
-            WriteFooterDefinitions(PresentationRoot, SdkPresentationPart, LayoutDeck.Footers, persistEmpty: true);
-            foreach (var slide in LoadedSlides) WriteFooterDefinitions(slide.SlidePart.Slide!, slide.SlidePart,
-                slide.NativeFooters, slide.SuppressFooterText, slide.SuppressFooterNumber, slide.NativeFooterColor);
+            IReadOnlyList<PowerPointSlide> slides = Slides;
+            if (LayoutDeck.Footers.Count == 0 && !slides.Any(slide => slide.NativeFooters.Count != 0)) return;
+            WriteFooterDefinitions(PresentationPartRef, LayoutDeck.Footers, persistEmpty: true);
+            foreach (PowerPointSlide slide in slides) WriteFooterDefinitions(slide.PartRef, slide.NativeFooters,
+                slide.SuppressFooterText, slide.SuppressFooterNumber, slide.NativeFooterColor, slide: slide);
         }
 
-        private static void WriteFooterDefinitions(OpenXmlPartRootElement root, OpenXmlPart owner,
-            IReadOnlyDictionary<OfficeAlignment, PowerPointLayoutFooter> footers,
-            bool omitText = false, bool omitNumber = false, string? color = null, bool persistEmpty = false) {
-            var list = root.ChildElements.FirstOrDefault(element => element.LocalName == "extLst");
-            var old = list?.ChildElements.FirstOrDefault(element => FooterAttribute(element, "uri") == FooterDefinitionsUri);
-            if (!persistEmpty && footers.Count == 0 && !omitText && !omitNumber && color == null) { old?.Remove(); return; }
-            if (list == null) {
-                list = root is Presentation ? new PresentationExtensionList() : new SlideExtensionList();
-                root.Append(list);
+        private static void WriteFooterDefinitions(PowerPointPartRef owner, IReadOnlyDictionary<OfficeAlignment, PowerPointLayoutFooter> footers,
+            bool omitText = false, bool omitNumber = false, string? color = null, bool persistEmpty = false, PowerPointSlide? slide = null) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            OfficeXmlNode root = owner.Root;
+            if (root.IsNone) return;
+            OfficeXmlNode list = root.Child(p, "extLst");
+            OfficeXmlNode old = FooterExtension(list);
+            if (!persistEmpty && footers.Count == 0 && !omitText && !omitNumber && color == null) {
+                if (old.Exists) {
+                    old.Remove();
+                    owner.MarkEdited();
+                }
+                return;
             }
-            var definitions = new OpenXmlUnknownElement("imo", "footers", FooterNamespace);
-            if (omitText) definitions.SetAttribute(new OpenXmlAttribute("omitText", string.Empty, "1"));
-            if (omitNumber) definitions.SetAttribute(new OpenXmlAttribute("omitNumber", string.Empty, "1"));
-            if (color != null) definitions.SetAttribute(new OpenXmlAttribute("textColor", string.Empty, color));
+            if (list.IsNone) list = root.GetOrAddChild(p, "extLst", slide == null ? PPresentationView.Order : PSlideView.Order);
+            OfficeXmlNode extension = list.CreateElement(p, "ext");
+            extension.SetAttribute("uri", FooterDefinitionsUri);
+            OfficeXmlNode definitions = extension.Append(extension.CreateElement(FooterNamespace, "footers", "imo"));
+            if (omitText) definitions.SetAttribute("omitText", "1");
+            if (omitNumber) definitions.SetAttribute("omitNumber", "1");
+            if (color != null) definitions.SetAttribute("textColor", color);
             foreach (var item in footers.OrderBy(item => item.Key)) {
-                var entry = new OpenXmlUnknownElement("imo", "footer", FooterNamespace);
-                entry.SetAttribute(new OpenXmlAttribute("alignment", string.Empty, item.Key.ToString()));
-                var body = (TextBody)item.Value.Definition.Box.TextBody!.CloneNode(true);
-                if (owner is SlidePart slide) PowerPointSlide.RehomeLayoutRelationships(body,
-                    item.Value.Definition.Box.RelationshipOwnerPart, slide);
+                OfficeXmlNode entry = definitions.Append(definitions.CreateElement(FooterNamespace, "footer", "imo"));
+                entry.SetAttribute("alignment", item.Key.ToString());
+                PowerPointTextBox box = item.Value.Definition.Box;
+                OfficeXmlNode body = box.XmlElement.Child(p, "txBody").Clone();
+                slide?.RehomeLayoutRelationships(body, box.OwnerPartRef);
                 entry.Append(body);
-                definitions.Append(entry);
             }
-            OpenXmlCompositeElement extension = root is Presentation
-                ? new PresentationExtension { Uri = FooterDefinitionsUri }
-                : new SlideExtension { Uri = FooterDefinitionsUri };
-            extension.Append(definitions);
-            if (old == null) list.Append(extension);
-            else { list.InsertBefore(extension, old); old.Remove(); }
+            list.InsertBefore(extension, old);
+            if (old.Exists) old.Remove();
+            owner.MarkEdited();
         }
 
-        private static OpenXmlElement? ReadFooterDefinitions(OpenXmlPartRootElement root, OpenXmlPart owner,
-            IDictionary<OfficeAlignment, PowerPointLayoutFooter> target) {
-            var definitions = root.ChildElements.FirstOrDefault(element => element.LocalName == "extLst")?
-                .ChildElements.FirstOrDefault(element => FooterAttribute(element, "uri") == FooterDefinitionsUri)?.FirstChild;
-            if (definitions == null || definitions.LocalName != "footers" || definitions.NamespaceUri != FooterNamespace) return null;
-            foreach (var entry in definitions.ChildElements) {
-                if (entry.LocalName != "footer" || entry.NamespaceUri != FooterNamespace ||
-                    !Enum.TryParse(FooterAttribute(entry, "alignment"), out OfficeAlignment alignment) ||
+        private OfficeXmlNode ReadFooterDefinitions(PowerPointPartRef owner, IDictionary<OfficeAlignment, PowerPointLayoutFooter> target) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            OfficeXmlNode definitions = FooterExtension(owner.Root.Child(p, "extLst")).FirstChild;
+            if (!definitions.Is(FooterNamespace, "footers")) return default;
+            foreach (OfficeXmlNode entry in definitions.Children()) {
+                if (!entry.Is(FooterNamespace, "footer") ||
+                    !Enum.TryParse(entry.Attribute("alignment"), out OfficeAlignment alignment) ||
                     alignment is not (OfficeAlignment.Left or OfficeAlignment.Center or OfficeAlignment.Right)) continue;
-                var xml = entry.ChildElements.FirstOrDefault(element => element.LocalName == "txBody"
-                    && element.NamespaceUri == "http://schemas.openxmlformats.org/presentationml/2006/main");
-                if (xml == null) continue;
-                var shape = new Shape(new NonVisualShapeProperties(new NonVisualDrawingProperties { Id = 0U, Name = "Footer" },
-                    new NonVisualShapeDrawingProperties { TextBox = true }, new ApplicationNonVisualDrawingProperties()),
-                    new ShapeProperties(), new TextBody(xml.OuterXml));
-                target[alignment] = new PowerPointLayoutFooter(new PowerPointLayoutNativeText(new PowerPointTextBox(shape, owner)));
+                OfficeXmlNode body = entry.Child(p, "txBody");
+                if (body.Exists) target[alignment] = new PowerPointLayoutFooter(CreateFooterTextBody(owner, body));
             }
             return definitions;
+        }
+
+        private static OfficeXmlNode FooterExtension(OfficeXmlNode list) {
+            foreach (OfficeXmlNode extension in list.Children(OfficeXmlNamespaces.PresentationML, "ext")) {
+                if (extension.Attribute("uri") == FooterDefinitionsUri) return extension;
+            }
+            return default;
         }
     }
 }

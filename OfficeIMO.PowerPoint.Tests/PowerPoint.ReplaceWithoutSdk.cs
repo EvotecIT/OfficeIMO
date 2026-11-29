@@ -71,11 +71,10 @@ public class PowerPointReplaceWithoutSdkTests {
         Assert.Contains(reopened.Slides[2].TextBoxes, box => box.Text == "Last slide");
     }
 
-    // A save the fast path declines goes through the SDK, which opens the package with the edits in it.
     [Fact]
-    public void ASaveThroughTheSdkKeepsTheEdits() {
-        byte[] source = Rewrite(CreateDeck(), "ppt/presentation.xml", xml => xml.Replace("</p:presentation>",
-            "<p:extLst><p:ext uri=\"urn:officeimo:powerpoint:footer-definitions:1\"/></p:extLst></p:presentation>"));
+    public void SavesPendingReplacementsAlongsideLegacySlideVisibility() {
+        byte[] source = Rewrite(CreateDeck(), "ppt/presentation.xml", xml =>
+            xml.Replace("<p:sldId ", "<p:sldId show=\"0\" "));
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         presentation.ReplaceAll("First", "Opening");
         Assert.False(presentation.IsSdkLoaded);
