@@ -175,7 +175,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>A text box wrapper for a placeholder shape of a master or layout the SDK holds.</summary>
         internal PowerPointTextBox CreateSdkSurfaceTextBox(PowerPointMasterSurface surface, OfficeXmlNode element) =>
-            new PowerPointTextBox((Shape)element.SdkElement!, SdkPartOf(surface));
+            new PowerPointTextBox(surface.PartRef, element);
 
         /// <summary>The root of a master's or layout's empty part, added through the SDK as the model added it.</summary>
         internal OfficeXmlNode EnsureSdkSurfaceRoot(PowerPointMasterSurface surface) {

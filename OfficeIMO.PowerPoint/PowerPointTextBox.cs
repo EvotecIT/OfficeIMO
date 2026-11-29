@@ -26,6 +26,9 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointTextBox(OpenXml.PowerPointPartRef part, OfficeXmlTree tree, int node) : base(part, tree, node) {
         }
 
+        internal PowerPointTextBox(OpenXml.PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
+        }
+
         private OfficeXmlNode ShapeElement => XmlElement;
 
         internal OfficeXmlNode BodyElement => ShapeElement.Child(OfficeXmlNamespaces.PresentationML, "txBody");

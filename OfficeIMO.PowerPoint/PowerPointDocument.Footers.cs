@@ -1,5 +1,4 @@
 using System.Text;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -48,7 +47,7 @@ namespace OfficeIMO.PowerPoint {
                     new NonVisualShapeDrawingProperties { TextBox = true }, new ApplicationNonVisualDrawingProperties()),
                 new ShapeProperties(), stored.Exists ? new TextBody(Encoding.UTF8.GetString(stored.OuterXml()))
                     : new TextBody(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph()));
-            return new PowerPointLayoutNativeText(new PowerPointTextBox(sdkShape, (OpenXmlPartContainer)owner.SdkPart!));
+            return new PowerPointLayoutNativeText(new PowerPointTextBox(owner, OfficeXmlNode.FromSdk(sdkShape)));
         }
 
         /// <summary>Changes a deck slot and applies it to existing slides through the normal native footer renderer.</summary>

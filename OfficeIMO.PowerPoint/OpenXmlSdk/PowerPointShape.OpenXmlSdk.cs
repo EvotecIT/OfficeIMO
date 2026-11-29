@@ -11,10 +11,6 @@ namespace OfficeIMO.PowerPoint {
     /// helpers that shape members not yet on the element handle use.
     /// </summary>
     public abstract partial class PowerPointShape {
-        internal PowerPointShape(OpenXmlElement element, OpenXmlPartContainer? ownerPart = null)
-            : this(PowerPointPartRef.FromSdk(ownerPart as OpenXmlPart), OfficeXmlNode.FromSdk(element)) {
-        }
-
         internal OpenXmlElement Element => _boundElement.SdkElement as OpenXmlElement ?? BindSdkElement();
 
         /// <summary>Binds a package-backed shape to its SDK element now, while the slide the SDK opened is unchanged.</summary>

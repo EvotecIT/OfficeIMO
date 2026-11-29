@@ -336,7 +336,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode node = OfficeXmlNode.FromSdk(element);
             switch (element) {
                 case Shape s:
-                    return s.TextBody != null ? new PowerPointTextBox(s, ownerPart) : new PowerPointAutoShape(s, ownerPart);
+                    return s.TextBody != null ? new PowerPointTextBox(part, node) : new PowerPointAutoShape(part, node);
                 case ConnectionShape:
                     return new PowerPointConnectionShape(part, node);
                 case Picture:
@@ -346,9 +346,9 @@ namespace OfficeIMO.PowerPoint {
                 case GroupShape:
                     return new PowerPointGroupShape(part, node);
                 case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<A.Table>() != null:
-                    return new PowerPointTable(g, ownerPart);
+                    return new PowerPointTable(part, node);
                 case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<C.ChartReference>() != null:
-                    return new PowerPointChart(g, ownerPart);
+                    return new PowerPointChart(part, node);
                 case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<Dgm.RelationshipIds>() != null && ownerPart is SlidePart:
                     return new PowerPointSmartArt(part, node);
                 case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<OleObject>() != null

@@ -7,12 +7,6 @@ namespace OfficeIMO.PowerPoint {
     /// elements (layouts, masters, footers, the layout engine and image export).
     /// </summary>
     public partial class PowerPointTextBox {
-        internal PowerPointTextBox(Shape shape, SlidePart? slidePart = null) : base(shape, slidePart) {
-        }
-
-        internal PowerPointTextBox(Shape shape, OpenXmlPartContainer ownerPart) : base(shape, ownerPart) {
-        }
-
         private Shape Shape => (Shape)Element;
 
         /// <summary>The slide part the text box is on, or null for a text box of a layout or master.</summary>

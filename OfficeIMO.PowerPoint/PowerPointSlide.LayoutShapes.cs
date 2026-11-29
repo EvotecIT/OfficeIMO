@@ -1,5 +1,4 @@
 using System.Text;
-using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
@@ -33,8 +32,8 @@ namespace OfficeIMO.PowerPoint {
                 return textBox ? TrackShape(new PowerPointTextBox(this, owned, inserted.Node))
                     : TrackShape(new PowerPointAutoShape(this, owned, inserted.Node));
             }
-            return textBox ? TrackShape(new PowerPointTextBox((Shape)inserted.SdkElement!, SlidePart))
-                : TrackShape(new PowerPointAutoShape((Shape)inserted.SdkElement!));
+            return textBox ? TrackShape(new PowerPointTextBox(part, inserted))
+                : TrackShape(new PowerPointAutoShape(part, inserted));
         }
 
         private static OfficeXmlTree ReadLayoutDrawing(string markup, OfficeXmlNode target) {
@@ -49,20 +48,16 @@ namespace OfficeIMO.PowerPoint {
         ///     the layout system to fill with copies of its paragraphs.
         /// </summary>
         internal static PowerPointTextBox CopyLayoutTextBox(PowerPointTextBox box) {
-            OfficeXmlNode source = box.XmlElement;
-            if (source.Tree != null) {
-                OfficeXmlNode clone = source.Clone();
+            OfficeXmlNode clone = box.XmlElement.Clone();
+            if (clone.Tree is { } tree) {
                 if (box.OwnerSlide is { } slide) {
-                    slide.RetainDetachedPackageShape(clone.Tree!, clone.Node);
-                    return new PowerPointTextBox(slide, clone.Tree!, clone.Node);
+                    slide.RetainDetachedPackageShape(tree, clone.Node);
+                    return new PowerPointTextBox(slide, tree, clone.Node);
                 }
-                return new PowerPointTextBox(box.OwnerPartRef, clone.Tree!, clone.Node);
+                return new PowerPointTextBox(box.OwnerPartRef, tree, clone.Node);
             }
-            var shape = (Shape)box.Element.CloneNode(true);
-            var copy = box.RelationshipOwnerPart != null
-                ? new PowerPointTextBox(shape, box.RelationshipOwnerPart)
-                : new PowerPointTextBox(shape, box.SlidePart);
-            if (box.OwnerSlide != null) copy.AttachTo(box.OwnerSlide, box.RelationshipOwnerPart);
+            var copy = new PowerPointTextBox(box.OwnerPartRef, clone);
+            if (box.OwnerSlide != null) copy.AttachToPackageSlide(box.OwnerSlide);
             return copy;
         }
 

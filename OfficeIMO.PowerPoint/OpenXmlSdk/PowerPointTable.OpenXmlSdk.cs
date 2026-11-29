@@ -9,9 +9,6 @@ namespace OfficeIMO.PowerPoint {
     /// the image renderer, the layout engine and the legacy PPT writer still read.
     /// </summary>
     public partial class PowerPointTable {
-        internal PowerPointTable(GraphicFrame frame, OpenXmlPartContainer? ownerPart = null) : base(frame, ownerPart) {
-        }
-
         /// <summary>The SDK table; reaching it for a table held in a package tree opens the SDK.</summary>
         internal A.Table TableElement => ((GraphicFrame)Element).Graphic!.GraphicData!.GetFirstChild<A.Table>()!;
 

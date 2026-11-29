@@ -158,7 +158,8 @@ public sealed class PowerPointPdfTableFidelityTests {
             var frame = (DocumentFormat.OpenXml.Presentation.GraphicFrame)table.Element.CloneNode(true);
             table.Element.Remove();
             master.SlideMaster.CommonSlideData!.ShapeTree!.Append(frame);
-            table = new PowerPointTable(frame, master);
+            table = new PowerPointTable(OfficeIMO.PowerPoint.OpenXml.PowerPointPartRef.FromSdk(master),
+                OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(frame));
             Assert.Null(table.OwnerSlide);
         }
 

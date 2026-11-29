@@ -12,6 +12,9 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointChart(OpenXml.PowerPointPartRef part, OfficeXmlTree tree, int node) : base(part, tree, node) {
         }
 
+        internal PowerPointChart(OpenXml.PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
+        }
+
         private OfficeTheme ColorTheme => PowerPointDrawingColor.ThemeFor(OwnerPartRef, OwnerSlide);
 
         /// <summary>
