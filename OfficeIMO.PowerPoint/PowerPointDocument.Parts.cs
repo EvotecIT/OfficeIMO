@@ -72,29 +72,6 @@ namespace OfficeIMO.PowerPoint {
             return false;
         }
 
-        private HashSet<string> GetPresentationRelationships() {
-            var existingRelationships = new HashSet<string>(
-                SdkPresentationPart.Parts
-                    .Select(p => p.RelationshipId)
-                    .Union(SdkPresentationPart.ExternalRelationships.Select(r => r.Id))
-                    .Union(SdkPresentationPart.HyperlinkRelationships.Select(r => r.Id))
-                    .Union(SdkPresentationPart.DataPartReferenceRelationships.Select(r => r.Id))
-                    .Where(id => !string.IsNullOrEmpty(id))
-                    .Select(id => id!)
-            );
-
-            if (PresentationRoot.SlideIdList != null) {
-                foreach (SlideId existingSlideId in PresentationRoot.SlideIdList.Elements<SlideId>()) {
-                    string? relId = PowerPointUtils.GetRelationshipIdValue(existingSlideId);
-                    if (!string.IsNullOrEmpty(relId)) {
-                        existingRelationships.Add(relId!);
-                    }
-                }
-            }
-
-            return existingRelationships;
-        }
-
         private static string ReserveSlideRelationshipId(HashSet<string> existingRelationships, ref long nextId) {
             string slideRelId;
             do {

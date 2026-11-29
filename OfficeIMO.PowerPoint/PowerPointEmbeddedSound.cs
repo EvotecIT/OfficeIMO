@@ -4,7 +4,6 @@ using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint {
     internal static class PowerPointEmbeddedSound {
@@ -107,21 +106,6 @@ namespace OfficeIMO.PowerPoint {
                 && ownerPart.OpenXmlPackage is PresentationDocument document) {
                 document.DeletePart(mediaPart);
             }
-        }
-
-        internal static string[] GetRelationshipIds(
-            DocumentFormat.OpenXml.OpenXmlElement container) {
-            ArgumentNullException.ThrowIfNull(container);
-            List<string>? ids = null;
-            HashSet<string>? seen = null;
-            foreach (A.HyperlinkSound sound in container.Descendants<A.HyperlinkSound>()) {
-                string? id = sound.Embed?.Value;
-                if (string.IsNullOrEmpty(id)) continue;
-                seen ??= new HashSet<string>(StringComparer.Ordinal);
-                if (!seen.Add(id!)) continue;
-                (ids ??= new List<string>()).Add(id!);
-            }
-            return ids == null ? Array.Empty<string>() : ids.ToArray();
         }
 
         internal static void RemoveIfUnused(OpenXmlPart? ownerPart,

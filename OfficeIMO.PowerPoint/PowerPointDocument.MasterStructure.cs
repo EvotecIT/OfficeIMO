@@ -206,9 +206,6 @@ namespace OfficeIMO.PowerPoint {
             return surface.PartRef.SdkPart as OpenXmlPart ?? throw new InvalidOperationException("The slide master or layout is no longer part of the presentation.");
         }
 
-        /// <summary>The SDK part of a layout, opening the SDK when it is not open.</summary>
-        internal SlideLayoutPart SdkLayoutPart(PowerPointSlideLayout layout) => (SlideLayoutPart)SdkPartOf(layout);
-
         private SlideMasterPart SdkMasterPart(PowerPointSlideMaster master) => (SlideMasterPart)SdkPartOf(master);
 
         private SlideLayoutPart? FindMatchingLayout(SlideLayoutPart sourceLayoutPart) {
