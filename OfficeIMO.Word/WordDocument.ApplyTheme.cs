@@ -1,6 +1,8 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -42,8 +44,15 @@ public partial class WordDocument {
         }
         foreach (Table table in roots.SelectMany(root => root.Descendants<Table>())) ApplyThemeTable(table, theme);
         Styles themedStyles = sourceStyles != null ? (Styles)sourceStyles.CloneNode(true) : new Styles();
-        WordThemeDefaults.ApplyCreationTypography(themedStyles, theme);
-        ApplyThemeDefaults(themedStyles, theme, WordThemeDefaults.CreateBody(theme).StyleParagraphProperties!.SpacingBetweenLines);
+        OfficeXmlNode styleNodes = OfficeXmlNode.FromSdk(themedStyles);
+        WordThemeDefaults.ApplyCreationTypography(styleNodes, theme);
+        StyleDefinitionsPart stylesPart = main.StyleDefinitionsPart ?? main.AddNewPart<StyleDefinitionsPart>();
+        ApplyCreationDefaults(styleNodes, EnsureThemePart().Root, theme, useRoleFormatting: true);
+        stylesPart.Styles = themedStyles;
+        _creationTheme = theme;
+        ResetCreationPageBackground();
+        MarkStyleDefinitionsEdited();
+        MarkThemeEdited();
         return this;
     }
 
@@ -77,17 +86,31 @@ public partial class WordDocument {
     }
 
     private static Style CreateThemeAppearance(ThemeTextRole role, OfficeTheme theme) {
-        if (role >= ThemeTextRole.Heading1 && role <= ThemeTextRole.Heading9) return WordThemeDefaults.CreateHeading((int)role, theme);
-        if (role == ThemeTextRole.Title) return WordThemeDefaults.CreateTitle(theme);
-        if (role == ThemeTextRole.Subtitle) return WordThemeDefaults.CreateSubtitle(theme);
-        if (role == ThemeTextRole.Table || role == ThemeTextRole.TableHeader)
-            return WordThemeDefaults.CreateTableTextStyle(theme, role == ThemeTextRole.TableHeader);
-        Style body = WordThemeDefaults.CreateBody(theme);
+        OfficeXmlNode context = OfficeXmlNode.FromSdk(new Styles());
+        if (role >= ThemeTextRole.Heading1 && role <= ThemeTextRole.Heading9) {
+            return (Style)WordThemeDefaults.CreateHeading(context, (int)role, theme).SdkElement!;
+        }
+        if (role == ThemeTextRole.Title) return (Style)WordThemeDefaults.CreateTitle(context, theme).SdkElement!;
+        if (role == ThemeTextRole.Subtitle) return (Style)WordThemeDefaults.CreateSubtitle(context, theme).SdkElement!;
+        if (role == ThemeTextRole.Table || role == ThemeTextRole.TableHeader) {
+            return (Style)WordThemeDefaults.CreateTableTextStyle(context, theme, role == ThemeTextRole.TableHeader).SdkElement!;
+        }
+        var body = (Style)WordThemeDefaults.CreateBody(context, theme).SdkElement!;
         if (role == ThemeTextRole.Footer) {
             body.StyleRunProperties!.Color = new Color { Val = theme.Footer.Color.Resolve(theme).ToRgbHex() };
             body.StyleRunProperties.FontSize = new FontSize { Val = WordThemeDefaults.HalfPoints(theme.Footer.FontSize) };
             body.StyleRunProperties.FontSizeComplexScript = new FontSizeComplexScript { Val = WordThemeDefaults.HalfPoints(theme.Footer.FontSize) };
         }
         return body;
+    }
+
+    private static void SetThemeVisualChild(OpenXmlCompositeElement root, OpenXmlElement value) {
+        OfficeXmlChildOrder order = root.LocalName switch {
+            "rPr" => WRPrView.Order,
+            "pPr" => WPPrView.Order,
+            "tblPr" => WTblPrView.Order,
+            _ => throw new InvalidOperationException("The element does not hold theme formatting.")
+        };
+        WordThemeDefaults.SetVisualChild(OfficeXmlNode.FromSdk(root), OfficeXmlNode.FromSdk(value), order);
     }
 }

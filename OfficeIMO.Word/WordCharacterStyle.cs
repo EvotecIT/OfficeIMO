@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Wordprocessing;
-
 namespace OfficeIMO.Word {
     /// <summary>
     /// Predefined character styles available in Word documents.
@@ -52,28 +50,6 @@ namespace OfficeIMO.Word {
     /// </summary>
     internal static class WordCharacterStyle {
         /// <summary>
-        /// Gets the <see cref="Style"/> definition for the specified character style.
-        /// </summary>
-        /// <param name="style">Character style to retrieve.</param>
-        /// <returns>The Open XML <see cref="Style"/> definition.</returns>
-        internal static Style GetStyleDefinition(WordCharacterStyles style) {
-            switch (style) {
-                case WordCharacterStyles.DefaultParagraphFont: return DefaultParagraphFont;
-                case WordCharacterStyles.Heading1Char: return WordThemeDefaults.CreateHeadingCharacter(1, OfficeTheme.Default);
-                case WordCharacterStyles.Heading2Char: return WordThemeDefaults.CreateHeadingCharacter(2, OfficeTheme.Default);
-                case WordCharacterStyles.Heading3Char: return WordThemeDefaults.CreateHeadingCharacter(3, OfficeTheme.Default);
-                case WordCharacterStyles.Heading4Char: return WordThemeDefaults.CreateHeadingCharacter(4, OfficeTheme.Default);
-                case WordCharacterStyles.Heading5Char: return WordThemeDefaults.CreateHeadingCharacter(5, OfficeTheme.Default);
-                case WordCharacterStyles.Heading6Char: return WordThemeDefaults.CreateHeadingCharacter(6, OfficeTheme.Default);
-                case WordCharacterStyles.Heading7Char: return StyleHeading7;
-                case WordCharacterStyles.Heading8Char: return StyleHeading8;
-                case WordCharacterStyles.Heading9Char: return StyleHeading9;
-            }
-
-            throw new ArgumentOutOfRangeException(nameof(style));
-        }
-
-        /// <summary>
         /// Converts the style enumeration to its XML string representation.
         /// </summary>
         /// <param name="style">Style to convert.</param>
@@ -116,12 +92,5 @@ namespace OfficeIMO.Word {
             throw new ArgumentOutOfRangeException(nameof(style));
         }
 
-        private static Style DefaultParagraphFont => WordEmbeddedMarkup.CreateDefaultStyleElement("DefaultParagraphFont", xml => new Style(xml));
-
-        private static Style StyleHeading7 => WordEmbeddedMarkup.CreateDefaultStyleElement("Heading7Char", xml => new Style(xml));
-
-        private static Style StyleHeading8 => WordEmbeddedMarkup.CreateDefaultStyleElement("Heading8Char", xml => new Style(xml));
-
-        private static Style StyleHeading9 => WordEmbeddedMarkup.CreateDefaultStyleElement("Heading9Char", xml => new Style(xml));
     }
 }

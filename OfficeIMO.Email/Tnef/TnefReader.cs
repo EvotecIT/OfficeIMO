@@ -43,7 +43,7 @@ internal static class TnefReader {
 
         foreach (ParsedAttribute attribute in attributes) {
             state.ThrowIfCancellationRequested();
-            var rawAttribute = new TnefAttribute(attribute.Level, attribute.Tag, attribute.Data, attribute.ChecksumIsValid);
+            var rawAttribute = new TnefAttribute(attribute.Level, attribute.Tag, attribute.Data, attribute.ChecksumIsValid, ownsData: true);
             if (attribute.Level == TnefAttributeLevel.Message) {
                 document.TnefAttributes.Add(rawAttribute);
                 switch (attribute.Tag) {

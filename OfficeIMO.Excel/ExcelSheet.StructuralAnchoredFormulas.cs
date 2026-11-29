@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -52,7 +52,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool RewriteAnchoredFormulaText(
-            OpenXmlLeafTextElement? formula,
+            OfficeXmlNode formula,
             int firstAffectedRow,
             int rowDelta,
             int? lastDeletedRow,
@@ -60,7 +60,8 @@ namespace OfficeIMO.Excel {
             bool relativeReferencesFollowAnchor = false,
             int relativeFormulaSourceRowDelta = 0,
             int? relativeFormulaAnchorRow = null) {
-            if (formula?.Text is not string text || text.Length == 0) {
+            string text = formula.InnerText;
+            if (text.Length == 0) {
                 return false;
             }
 
@@ -78,7 +79,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            formula.Text = rewritten;
+            formula.SetInnerText(rewritten);
             return true;
         }
 

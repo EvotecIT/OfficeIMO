@@ -7,10 +7,18 @@ public sealed class ArchiveExtractionOptions {
     /// <summary>Explicit code page for unflagged non-ASCII ZIP names. Null retains strict ASCII/UTF-8 admission;
     /// the UTF-8 flag always takes precedence. No host-locale inference occurs.</summary>
     public int? ZipLegacyCodePage { get; set; }
+    /// <summary>Password for encrypted ZIP members (traditional ZipCrypto and WinZip AES), encoded as UTF-8. Null leaves
+    /// encrypted members unreadable: they raise <see cref="ArchivePasswordException"/> when opened.</summary>
+    public string? ZipPassword { get; set; }
 
     /// <summary>Allowed formats detected from package bytes. Null permits every supported format.
     /// A disallowed format raises NotSupportedException before staging or payload parsing.</summary>
     public IReadOnlyCollection<ArchiveFormat>? AllowedFormats { get; set; }
+    /// <summary>Maximum history window or dictionary a Zstandard, xz or lzip stream may declare. Defaults to 64 MiB, which
+    /// covers zstd levels up to 19, <c>xz -9</c> and <c>lzip -9</c>. zstd levels 20 to 22 with <c>--ultra</c>, and
+    /// <c>--long</c> or an explicit <c>windowLog</c>, can declare 128 MiB or more and need a higher limit. The window is
+    /// allocated as the stream needs it.</summary>
+    public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
     /// <summary>Maximum package size in bytes. Defaults to 512 MiB.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
     /// <summary>Maximum number of declared archive members or MSI File rows.</summary>

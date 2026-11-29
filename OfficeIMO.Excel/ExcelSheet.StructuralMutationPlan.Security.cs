@@ -1,5 +1,5 @@
 using System.Xml;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -13,32 +13,32 @@ namespace OfficeIMO.Excel {
             var budget = new MutationPlanScanBudget(
                 options.MaximumScannedElements,
                 options.MaximumScannedCharacters);
-            var visited = new HashSet<OpenXmlPart>();
-            var pending = new Stack<OpenXmlPart>();
-            foreach (IdPartPair relationship in _spreadSheetDocument.Parts) {
+            var visited = new HashSet<ExcelPartRef>();
+            var pending = new Stack<ExcelPartRef>();
+            foreach (var relationship in _spreadSheetDocument.Parts) {
                 budget.Consume();
-                pending.Push(relationship.OpenXmlPart);
+                pending.Push(ExcelPartRef.FromSdk(relationship.OpenXmlPart));
             }
 
             while (pending.Count > 0) {
-                OpenXmlPart part = pending.Pop();
+                ExcelPartRef part = pending.Pop();
                 if (!visited.Add(part)) {
                     continue;
                 }
 
                 EnsureMutationPlanPartXmlFitsWithinBudget(part, budget);
-                foreach (IdPartPair relationship in part.Parts) {
+                foreach ((_, ExcelPartRef target) in part.Parts) {
                     budget.Consume();
-                    pending.Push(relationship.OpenXmlPart);
+                    pending.Push(target);
                 }
             }
         }
 
         private static void EnsureMutationPlanPartXmlFitsWithinBudget(
-            OpenXmlPart part,
+            ExcelPartRef part,
             MutationPlanScanBudget budget) {
-            if (!part.IsRootElementLoaded && IsXmlPart(part)) {
-                using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
+            if (!part.IsRootLoaded && IsXmlPart(part)) {
+                using Stream stream = part.OpenRead();
                 if (!stream.CanSeek || stream.Length > 0L) {
                     using var boundedStream = new MutationPlanBudgetedReadStream(
                         stream,
@@ -110,8 +110,9 @@ namespace OfficeIMO.Excel {
                 throw new NotSupportedException();
         }
 
-        private static bool IsXmlPart(OpenXmlPart part) =>
-            part is VmlDrawingPart || IsXmlContentType(part.ContentType);
+        private static bool IsXmlPart(ExcelPartRef part) =>
+            part.ContentType.Equals("application/vnd.openxmlformats-officedocument.vmlDrawing", StringComparison.OrdinalIgnoreCase)
+            || IsXmlContentType(part.ContentType);
 
         private static bool IsXmlContentType(string contentType) =>
             contentType.EndsWith("+xml", StringComparison.OrdinalIgnoreCase)

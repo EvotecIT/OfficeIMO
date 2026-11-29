@@ -58,7 +58,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode space = ChartSpaceNode;
                 if (space.IsNone) return default;
                 OfficeXmlNode plot = PlotAreaOf(space.Child(NsC, "chart"));
-                return plot.IsNone ? default : plot.Child(NsC, "barChart");
+                return SelectedChild(plot, NsC, "barChart");
             }
         }
 
@@ -110,11 +110,11 @@ namespace OfficeIMO.Word {
                     OfficeXmlNode direction = barChart.Child(NsC, "barDir");
                     if (direction.IsNone) direction = OfficeChartXml.SetOrdered(barChart, NewC(barChart, "barDir"), CBarChartView.Order);
                     direction.SetAttribute("val", value.Value.ToOpenXmlToken());
-                    SetSingleBarAxisPositions(barChart.Parent, value.Value == WordChartBarDirection.Bar ? "l" : "b",
+                    SetSingleBarAxisPositions(ContentParent(barChart), value.Value == WordChartBarDirection.Bar ? "l" : "b",
                         value.Value == WordChartBarDirection.Bar ? "b" : "l");
                 } else {
                     barChart.RemoveChildren(NsC, "barDir");
-                    SetSingleBarAxisPositions(barChart.Parent, "b", "l");
+                    SetSingleBarAxisPositions(ContentParent(barChart), "b", "l");
                 }
             }
         }
@@ -124,13 +124,13 @@ namespace OfficeIMO.Word {
         /// plot area keeps its axes where they are.
         /// </summary>
         private static void SetSingleBarAxisPositions(OfficeXmlNode plot, string categoryPosition, string valuePosition) {
-            int groups = 0;
-            foreach (OfficeXmlNode child in plot.Children()) {
-                if (IsChartGroup(child)) groups++;
-            }
-            if (groups != 1 || plot.Children(NsC, "catAx").Count != 1 || plot.Children(NsC, "valAx").Count != 1) return;
-            OfficeXmlNode category = plot.Child(NsC, "catAx").Child(NsC, "axPos");
-            OfficeXmlNode numeric = plot.Child(NsC, "valAx").Child(NsC, "axPos");
+            // Groups and axes count as Word reads them, through any compatibility branch they sit in.
+            List<OfficeXmlNode> children = SelectedChildren(plot).ToList();
+            List<OfficeXmlNode> categories = children.Where(child => child.Is(NsC, "catAx")).ToList();
+            List<OfficeXmlNode> values = children.Where(child => child.Is(NsC, "valAx")).ToList();
+            if (children.Count(IsChartGroup) != 1 || categories.Count != 1 || values.Count != 1) return;
+            OfficeXmlNode category = categories[0].Child(NsC, "axPos");
+            OfficeXmlNode numeric = values[0].Child(NsC, "axPos");
             if (category.IsNone || numeric.IsNone) return;
             category.SetAttribute("val", categoryPosition);
             numeric.SetAttribute("val", valuePosition);

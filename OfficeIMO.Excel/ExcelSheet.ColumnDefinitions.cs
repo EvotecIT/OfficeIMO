@@ -1,4 +1,6 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -17,12 +19,17 @@ namespace OfficeIMO.Excel {
             _excelDocument.ExecuteReadAfterMaterializing(() => GetColumnDefinitionsCore(cancellationToken), cancellationToken);
 
         private IReadOnlyList<ExcelColumnInfo> GetColumnDefinitionsCore(CancellationToken cancellationToken) {
-            Columns? columns = WorksheetRoot.GetFirstChild<Columns>();
+            if (_excelDocument.TryReadAuthoredColumnWidths(this, cancellationToken) is { } written) return written;
+            return _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadColumnDefinitions(worksheet, cancellationToken));
+        }
+
+        private IReadOnlyList<ExcelColumnInfo> ReadColumnDefinitions(OfficeXmlNode worksheet, CancellationToken cancellationToken) {
+            OfficeXmlNode columns = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "cols");
             IReadOnlyList<double>? pendingWidths = _excelDocument.GetDirectColumnWidthsForSnapshot(this, cancellationToken);
             if (pendingWidths != null) {
                 // A nondeferred direct-save candidate can hold newer auto-fit widths
                 // than the worksheet XML. Project them without changing either state.
-                columns = (Columns?)columns?.CloneNode(true) ?? new Columns();
+                columns = CloneSnapshotColumns(worksheet, columns);
                 var indexes = new List<int>();
                 var widths = new List<double>();
                 for (int i = 0; i < pendingWidths.Count; i++) {
@@ -34,33 +41,66 @@ namespace OfficeIMO.Excel {
                 }
                 if (indexes.Count > 0) SetColumnWidthsCore(columns, indexes, widths.ToArray());
             }
-            if (columns == null) {
+            if (columns.IsNone) {
                 return Array.Empty<ExcelColumnInfo>();
             }
 
             var result = new List<ExcelColumnInfo>();
-            foreach (Column column in columns.Elements<Column>()) {
+            var attributes = new List<OfficeXmlAttribute>();
+            foreach (OfficeXmlNode column in columns.Children(OfficeXmlNamespaces.SpreadsheetML, "col")) {
                 cancellationToken.ThrowIfCancellationRequested();
-                int start = checked((int)(column.Min?.Value ?? 0U));
-                int end = checked((int)(column.Max?.Value ?? 0U));
-                if (start <= 0 || end <= 0 || end < start) {
-                    continue;
-                }
-
-                result.Add(new ExcelColumnInfo {
-                    StartIndex = start,
-                    EndIndex = end,
-                    StoredWidth = column.Width?.Value,
-                    Hidden = column.Hidden?.Value == true,
-                    CustomWidth = column.CustomWidth?.Value == true,
-                    StyleIndex = column.Style?.Value,
-                    OutlineLevel = column.OutlineLevel?.Value,
-                    Collapsed = column.Collapsed?.Value == true
-                });
+                attributes.Clear();
+                column.CollectAttributes(attributes);
+                if (ReadColumnDefinition(attributes) is { } definition) result.Add(definition);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
             return result.AsReadOnly();
+        }
+
+        private static ExcelColumnInfo? ReadColumnDefinition(List<OfficeXmlAttribute> attributes) {
+            int start = 0, end = 0;
+            string? width = null, hidden = null, customWidth = null, style = null, outline = null, collapsed = null;
+            foreach (OfficeXmlAttribute attribute in attributes) {
+                if (attribute.NamespaceUri.Length != 0) continue;
+                switch (attribute.LocalName) {
+                    case "min": start = checked((int)XmlConvert.ToUInt32(attribute.Value)); break;
+                    case "max": end = checked((int)XmlConvert.ToUInt32(attribute.Value)); break;
+                    case "width": width = attribute.Value; break;
+                    case "hidden": hidden = attribute.Value; break;
+                    case "customWidth": customWidth = attribute.Value; break;
+                    case "style": style = attribute.Value; break;
+                    case "outlineLevel": outline = attribute.Value; break;
+                    case "collapsed": collapsed = attribute.Value; break;
+                }
+            }
+
+            if (start <= 0 || end < start) return null;
+            return new ExcelColumnInfo {
+                StartIndex = start,
+                EndIndex = end,
+                StoredWidth = width == null ? null : XmlConvert.ToDouble(width),
+                Hidden = hidden != null && XmlConvert.ToBoolean(hidden),
+                CustomWidth = customWidth != null && XmlConvert.ToBoolean(customWidth),
+                StyleIndex = style == null ? null : XmlConvert.ToUInt32(style),
+                OutlineLevel = outline == null ? null : XmlConvert.ToByte(outline),
+                Collapsed = collapsed != null && XmlConvert.ToBoolean(collapsed)
+            };
+        }
+
+        private static OfficeXmlNode CloneSnapshotColumns(OfficeXmlNode worksheet, OfficeXmlNode columns) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            if (worksheet.Tree == null) return columns.Exists ? columns.Clone() : worksheet.CreateElement(spreadsheet, "cols");
+
+            // The parsed worksheet is shared by metadata reads. Width projection owns a detached tree.
+            var namespaces = new OfficeXmlNamespaces.Table();
+            if (columns.IsNone) {
+                var empty = OfficeXmlTree.Create(namespaces, spreadsheet, "cols");
+                return new OfficeXmlNode(empty, empty.Root);
+            }
+            byte[] markup = columns.OuterXml();
+            var tree = OfficeXmlTree.Parse(markup, markup.Length, namespaces);
+            return new OfficeXmlNode(tree, tree.Root);
         }
     }
 }

@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>
@@ -116,7 +118,9 @@ namespace OfficeIMO.Excel {
                 if (date && _pendingCellValueDirectSaveBuffer is { } created) {
                     int cellIndex = created.CellCount - 1;
                     created.SetStyle(cellIndex, dateStyle);
-                    if (IsMirroredBufferedCell(cellIndex)) GetCell(row, column).StyleIndex = dateStyle;
+                    if (IsMirroredBufferedCell(cellIndex)) {
+                        OfficeXmlNode.FromSdk(GetCell(row, column)).SetUInt32Attribute("s", dateStyle);
+                    }
                 }
                 return true;
             }

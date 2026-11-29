@@ -19,6 +19,8 @@ namespace OfficeIMO.PowerPoint {
         // Whether the shapes were loaded from the package tree, so new shapes can be added there.
         private bool _shapesFromPackage;
 
+        internal bool HasMaterializedPackageShapes => _shapesFromPackage && _shapes.Count != 0;
+
         /// <summary>
         /// The slide's shape tree when shapes can be added to it without the SDK: the slide works on the package, its
         /// shapes were read from there, and the document can be edited that way.
@@ -211,7 +213,8 @@ namespace OfficeIMO.PowerPoint {
             slide.SetAttribute(geometry, OfficeXmlNamespaces.None, "prst", preset);
             PowerPointDocument.Append(slide, geometry, OfficeXmlNamespaces.DrawingML, "avLst");
             if (shapeType == OfficePresetShapeType.Line) PowerPointDocument.Append(slide, properties, OfficeXmlNamespaces.DrawingML, "noFill");
-            slide.Append(tree, shape);
+            OfficeXmlNode container = new(slide, tree);
+            slide.InsertBefore(tree, shape, FindTerminalPresentationExtension(container).Node);
             OwnerDocument!.MarkPackageEdited();
             return TrackShape(new PowerPointAutoShape(this, slide, shape));
         }

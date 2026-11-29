@@ -567,6 +567,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal void MarkPackageDirty() {
+            InvalidateWorksheetMetadataSnapshots();
             _propertiesOnlySourceBytes = null;
             bool preserveMaterializedDirectModel = _preserveMaterializedDirectDataSetFastSaveModelForNextDirtyMark
                 || _materializedDirectDataSetFastSaveModelPreservationDepth > 0;

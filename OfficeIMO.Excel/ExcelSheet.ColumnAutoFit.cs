@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Xml;
 using OfficeIMO.Drawing;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -21,7 +22,7 @@ namespace OfficeIMO.Excel {
             }
 
             _excelDocument.MaterializeDeferredDataSetImport(ct);
-            if (CanSkipStableAutoFitColumns(null)) {
+            if (CanSkipStableAutoFitColumns(null, ct)) {
                 ct.ThrowIfCancellationRequested();
                 return;
             }
@@ -56,7 +57,7 @@ namespace OfficeIMO.Excel {
             }
 
             _excelDocument.MaterializeDeferredDataSetImport(ct);
-            if (CanSkipStableAutoFitColumns(list)) {
+            if (CanSkipStableAutoFitColumns(list, ct)) {
                 ct.ThrowIfCancellationRequested();
                 return;
             }
@@ -85,7 +86,7 @@ namespace OfficeIMO.Excel {
                 columns[i] = startColumn + i;
             }
 
-            if (CanSkipStableAutoFitColumns(columns)) {
+            if (CanSkipStableAutoFitColumns(columns, ct)) {
                 ct.ThrowIfCancellationRequested();
                 return;
             }
@@ -115,7 +116,7 @@ namespace OfficeIMO.Excel {
             var remaining = GetAllColumnIndices().Where(i => i > 0 && !skip.Contains(i)).OrderBy(i => i).ToList();
             ct.ThrowIfCancellationRequested();
             if (remaining.Count == 0) return;
-            if (CanSkipStableAutoFitColumns(remaining)) {
+            if (CanSkipStableAutoFitColumns(remaining, ct)) {
                 ct.ThrowIfCancellationRequested();
                 return;
             }
@@ -241,9 +242,9 @@ namespace OfficeIMO.Excel {
                 return widths;
             }
 
-            var stylesheet = WorkbookPartRoot?.WorkbookStylesPart?.Stylesheet;
+            var catalog = AutoFitStyleCatalog.Read(ExcelPartRef.Workbook(_excelDocument).WorkbookStyles.Root);
             var defaultFont = GetWorkbookDefaultFontInfo();
-            var measurer = new AutoFitWidthMeasurer(stylesheet, defaultFont);
+            var measurer = new AutoFitWidthMeasurer(catalog, defaultFont);
 
             static void ApplyMeasurement(AutoFitMeasurement measurement, double[] localWidths, AutoFitWidthMeasurer localMeasurer) {
                 double width = localMeasurer.Measure(measurement.Text, measurement.StyleIndex, measurement.RichTextRuns);
@@ -283,7 +284,7 @@ namespace OfficeIMO.Excel {
             };
 
             Parallel.ForEach(Partitioner.Create(0, plan.Measurements.Count), options,
-                () => new AutoFitParallelState(plan.Columns.Count, new AutoFitWidthMeasurer(stylesheet, defaultFont)),
+                () => new AutoFitParallelState(plan.Columns.Count, new AutoFitWidthMeasurer(catalog, defaultFont)),
                 (range, _, localState) => {
                     for (int i = range.Item1; i < range.Item2; i++) {
                         ct.ThrowIfCancellationRequested();
@@ -385,7 +386,7 @@ namespace OfficeIMO.Excel {
             }
 
             _excelDocument.MaterializeDeferredDataSetImport();
-            if (CanSkipStableAutoFitColumns([columnIndex])) {
+            if (CanSkipStableAutoFitColumns([columnIndex], CancellationToken.None)) {
                 return;
             }
 

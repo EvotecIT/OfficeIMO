@@ -2,6 +2,8 @@ using System.Runtime.CompilerServices;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -48,10 +50,13 @@ namespace OfficeIMO.Excel {
         /// template's <c>yyyy-mm-dd</c> column is not replaced by the built-in short date.
         /// </summary>
         private bool HasMatchingTemporalNumberFormat(uint styleIndex, bool duration) {
-            Stylesheet? stylesheet = GetKnownStylesPart()?.Stylesheet;
-            if (stylesheet?.CellFormats == null || styleIndex >= (uint)stylesheet.CellFormats.ChildElements.Count) return false;
-            if (stylesheet.CellFormats.ChildElements[(int)styleIndex] is not CellFormat format) return false;
-            uint numberFormatId = format.NumberFormatId?.Value ?? 0U;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode stylesheet = OfficeXmlNode.FromSdk(GetKnownStylesPart()?.Stylesheet);
+            OfficeXmlNode formats = stylesheet.Child(spreadsheet, "cellXfs");
+            OfficeXmlNode format = formats.FirstChild;
+            for (uint index = 0; format.Exists && index < styleIndex; index++) format = format.NextSibling;
+            if (!format.Is(spreadsheet, "xf")) return false;
+            uint numberFormatId = ReadLayoutUInt32(format, "numFmtId") ?? 0U;
             if (numberFormatId == 0U) return false;
             ExcelSerialDateStyle style = ExcelNumberFormatClassifier.ClassifySerialDateStyle(numberFormatId, GetNumberFormatCode(stylesheet, numberFormatId));
             return style == (duration ? ExcelSerialDateStyle.Time : ExcelSerialDateStyle.Calendar);

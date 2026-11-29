@@ -629,11 +629,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 var (cellValue, cellType) = CoerceDataTableAppendValue(headers[offset], useDirectStringCells, ref sharedStringIndexes);
-                row.Append(new Cell {
-                    CellReference = columnReferencePrefixes[offset] + rowReference,
-                    CellValue = cellValue,
-                    DataType = GetCachedDataTableCellType(cellType)
-                });
+                row.Append(CreateTabularAppendCell(columnReferencePrefixes[offset] + rowReference, cellValue, cellType));
             }
 
             return row;

@@ -66,6 +66,7 @@ export class PdfPages {
   private rectangleLefts: readonly number[] | undefined;
   private rectangleColumns: { readonly x: number; readonly width: number; readonly left: string; readonly widthText: string }[] = [];
   private readonly externalObjects = new Map<string, number>();
+  private readonly opacityStates = new Map<string, string>();
   private bandFlow: PdfTableBandFlow | undefined;
   private bandCellBudget = false;
   private tableElement: number | undefined;
@@ -514,6 +515,17 @@ export class PdfPages {
   }
   async pageBreak(): Promise<void> { await this.ensureStarted(); await this.finishPage(); await this.start(false); }
   registerXObject(name: string, id: number): void { this.externalObjects.set(name, id); }
+  /** One shared constant-opacity graphics state per serialized alpha value. */
+  opacityState(alpha: number): string {
+    const value = pdfNumber(alpha);
+    let name = this.opacityStates.get(value);
+    if (!name) { name = "GA" + (this.opacityStates.size + 1); this.opacityStates.set(value, name); }
+    return name;
+  }
+  graphicsStates(): string {
+    const entries = [...this.opacityStates].map(([alpha, name]) => "/" + name + " << /ca " + alpha + " /CA " + alpha + " >>");
+    return entries.length ? " /ExtGState << " + entries.join(" ") + " >>" : "";
+  }
   /** Height after the existing fit-to-page graphic policy, used by heading keep constraints. */
   graphicHeight(width: number, height: number): number {
     const { page, margins } = this.settings;

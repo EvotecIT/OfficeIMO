@@ -29,7 +29,8 @@ internal static class WordOwnedText {
                 continue;
             }
             string? part;
-            switch (tree.LocalNameOf(child)) {
+            string name = tree.LocalNameOf(child);
+            switch (name) {
                 case "rPr":
                     continue;
                 case "t":
@@ -37,20 +38,14 @@ internal static class WordOwnedText {
                     break;
                 case "tab":
                 case "ptab":
-                    part = "\t";
-                    break;
                 case "cr":
-                    part = "\n";
-                    break;
                 case "noBreakHyphen":
-                    part = "\u2011";
-                    break;
                 case "softHyphen":
-                    part = "\u00ad";
+                    part = ReadRunControl(name, textWrapping: true)!;
                     break;
                 case "br":
                     if (!TryReadBreak(tree, child, out bool textWrapping)) return false;
-                    part = textWrapping ? "\n" : NonTextBreakPlaceholder.ToString();
+                    part = ReadRunControl(name, textWrapping)!;
                     break;
                 // A hidden comment reference hides the run's text; those runs stay on the SDK path.
                 case "commentReference":
@@ -78,10 +73,31 @@ internal static class WordOwnedText {
             if (tree.KindOf(child) != OfficeXmlTreeNodeKind.Text) return false;
         }
         string value = tree.GetInnerText(element);
-        bool preserve = tree.AttributeEquals(element, OfficeXmlNamespaces.Xml, "space", "preserve");
-        text = preserve ? value : value.Trim(EdgeWhitespace);
+        text = ReadTextSpace(value, tree.AttributeEquals(element, OfficeXmlNamespaces.Xml, "space", "preserve"));
         return true;
     }
+
+    internal static string? ReadVisibleFieldRunChild(OfficeXmlNode child) {
+        if (child.Is(W, "t")) return ReadTextSpace(child.InnerText, child.Attribute(OfficeXmlNamespaces.Xml, "space") == "preserve");
+        return ReadVisibleRunControl(child);
+    }
+
+    internal static string? ReadVisibleRunControl(OfficeXmlNode child) {
+        if (child.NamespaceId != W) return null;
+        string name = child.LocalName;
+        return ReadRunControl(name, textWrapping: name != "br" || child.Attribute(W, "type") is not ("page" or "column"));
+    }
+
+    private static string ReadTextSpace(string value, bool preserve) => preserve ? value : value.Trim(EdgeWhitespace);
+
+    private static string? ReadRunControl(string name, bool textWrapping) => name switch {
+        "tab" or "ptab" => "\t",
+        "cr" => "\n",
+        "noBreakHyphen" => "\u2011",
+        "softHyphen" => "\u00ad",
+        "br" => textWrapping ? "\n" : NonTextBreakPlaceholder.ToString(),
+        _ => null
+    };
 
     private static bool TryReadBreak(OfficeXmlTree tree, int element, out bool textWrapping) {
         textWrapping = true;

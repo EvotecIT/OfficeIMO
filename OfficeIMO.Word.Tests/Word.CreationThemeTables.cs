@@ -36,6 +36,23 @@ public class WordCreationThemeTables {
                 bandFill: OfficeColor.ParseHex("E7F0EE"), cellPadding: OfficeLength.Points(7), numberAlignment: OfficeAlignment.Center));
     }
 
+    [Fact]
+    public void ExplicitCreationThemeWritesDefaultsWithoutOpeningTheSdk() {
+        OfficeTheme theme = CustomTheme("157A78", "Verdana");
+        using WordDocument document = WordDocument.Create(new WordCreateOptions { Theme = theme });
+        document.AddParagraph("A new document");
+        byte[] bytes = document.ToBytes();
+
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        var native = ReadNative(bytes);
+        XName themeName = "name";
+        Assert.Equal(theme.Name, (string?)native.Theme.Root!.Attribute(themeName));
+        XElement fonts = native.Styles.Root!.Element(WordNs + "docDefaults")!.Element(WordNs + "rPrDefault")!
+            .Element(WordNs + "rPr")!.Element(WordNs + "rFonts")!;
+        Assert.Equal("Verdana", (string?)fonts.Attribute(WordNs + "ascii"));
+        Assert.Equal("minorAscii", (string?)fonts.Attribute(WordNs + "asciiTheme"));
+    }
+
     private static (XDocument Styles, XDocument Theme, XDocument Body) ReadNative(byte[] bytes) {
         using var input = new MemoryStream(bytes);
         using var package = WordprocessingDocument.Open(input, false);

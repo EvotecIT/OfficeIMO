@@ -14,9 +14,14 @@ internal sealed class WordOwnedStyles {
 
     private readonly Dictionary<string, Definition> _definitions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _idByBuiltInId = new(StringComparer.Ordinal);
+    private bool _hasEmptyIdentifier;
+
+    internal int Count { get; }
+    internal bool Contains(string id) => id.Length == 0 ? _hasEmptyIdentifier : _definitions.ContainsKey(id);
 
     private readonly struct Definition {
-        internal Definition(string? name, string? type, string? basedOn, string? linked, string? next) {
+        internal Definition(int position, string? name, string? type, string? basedOn, string? linked, string? next) {
+            Position = position;
             Name = name;
             Type = type;
             BasedOn = basedOn;
@@ -24,6 +29,7 @@ internal sealed class WordOwnedStyles {
             Next = next;
         }
 
+        internal int Position { get; }
         internal string? Name { get; }
         internal string? Type { get; }
         internal string? BasedOn { get; }
@@ -35,12 +41,14 @@ internal sealed class WordOwnedStyles {
         if (styles == null) return;
         for (int style = styles.FirstChildOf(styles.Root); style != OfficeXmlTree.NoNode; style = styles.NextSiblingOf(style)) {
             if (!styles.IsElement(style, W, "style")) continue;
-            // As the SDK path's index: a style needs an identifier, and only an identifier's first definition counts.
+            Count++;
             string? id = styles.GetAttribute(style, W, "styleId");
+            if (id is "") _hasEmptyIdentifier = true;
+            // A usable style needs an identifier, and only the first definition under it can be referenced.
             if (string.IsNullOrEmpty(id) || _definitions.ContainsKey(id!)) continue;
             string? name = ChildValue(styles, style, "name");
             string? type = styles.GetAttribute(style, W, "type");
-            _definitions.Add(id!, new Definition(name, type, ChildValue(styles, style, "basedOn"),
+            _definitions.Add(id!, new Definition(Count, name, type, ChildValue(styles, style, "basedOn"),
                 ChildValue(styles, style, "link"), ChildValue(styles, style, "next")));
             // Word keeps the first definition of a name; a style of another type never stands in.
             if (WordBuiltInStyleNames.GetId(name) is { } builtInId &&
@@ -49,6 +57,23 @@ internal sealed class WordOwnedStyles {
             }
         }
     }
+
+    internal string? FindParagraphStyleId(string idOrName) {
+        if (_definitions.TryGetValue(idOrName, out Definition definition) && IsParagraph(definition.Type)) return idOrName;
+        string trimmed = idOrName.Trim();
+        int first = int.MaxValue;
+        string? byName = null;
+        foreach (KeyValuePair<string, Definition> pair in _definitions) {
+            if (pair.Value.Position < first && IsParagraph(pair.Value.Type)
+                && string.Equals(pair.Value.Name?.Trim(), trimmed, StringComparison.OrdinalIgnoreCase)) {
+                first = pair.Value.Position;
+                byName = pair.Key;
+            }
+        }
+        return byName;
+    }
+
+    private static bool IsParagraph(string? type) => string.IsNullOrEmpty(type) || type == "paragraph";
 
     /// <summary>Reads the styles part of <paramref name="model"/>; a package without one has no definitions.</summary>
     internal static WordOwnedStyles Read(WordPackageModel model) {

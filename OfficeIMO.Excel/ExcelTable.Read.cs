@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Data;
 
 namespace OfficeIMO.Excel {
@@ -49,11 +50,13 @@ namespace OfficeIMO.Excel {
                     table.HeaderRowCount ?? 1U, table.TotalsRowCount ?? 0U);
             }
             return _excelDocument.ExecuteReadAfterMaterializing(() => {
-                Table table = FindTableByRangeNameOrDisplayName(nameOrRange)
-                    ?? throw new InvalidOperationException($"Table '{nameOrRange}' was not found on worksheet '{Name}'.");
-                string[] columns = table.TableColumns?.Elements<TableColumn>()
-                    .Select(column => column.Name?.Value ?? string.Empty).ToArray() ?? Array.Empty<string>();
-                return TableReadLayout(nameOrRange, table.Reference?.Value, columns, table.HeaderRowCount?.Value ?? 1U, table.TotalsRowCount?.Value ?? 0U);
+                ExcelPartRef part = FindTablePartByRangeNameOrDisplayName(nameOrRange);
+                if (part.IsNone) throw new InvalidOperationException($"Table '{nameOrRange}' was not found on worksheet '{Name}'.");
+                OfficeXmlNode table = part.Root;
+                var columns = new List<string>();
+                foreach (OfficeXmlNode column in TableColumnsOf(table)) columns.Add(column.Attribute("name") ?? string.Empty);
+                return TableReadLayout(nameOrRange, table.Attribute("ref"), columns.ToArray(),
+                    ReadLayoutUInt32(table, "headerRowCount") ?? 1U, ReadLayoutUInt32(table, "totalsRowCount") ?? 0U);
             }, cancellationToken);
         }
 

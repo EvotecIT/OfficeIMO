@@ -148,7 +148,7 @@ jobs:
           $feed = Join-Path $root 'feed'
           $null = New-Item -ItemType Directory -Force -Path $feed
           $version = '3.5.1.9999' # Private CI candidate; isolated below and never published.
-          foreach ($project in @('OfficeIMO.Core', 'OfficeIMO.Archives', 'OfficeIMO.Reader.Core', 'OfficeIMO.Reader.Zip')) {
+          foreach ($project in @('OfficeIMO.Core', 'OfficeIMO.Archives', 'OfficeIMO.Reader.Core', 'OfficeIMO.Reader.Archives')) {
               dotnet pack "$project/$project.csproj" -c Release --artifacts-path "$root/artifacts" --output $feed "-p:Version=$version" -m:1
               if ($LASTEXITCODE -ne 0) { throw "Candidate pack failed: $project" }
           }
@@ -1878,7 +1878,22 @@ jobs:
 
       - name: Pack and install the .NET tool
         run: |
-          dotnet pack OfficeIMO.Tool/OfficeIMO.Tool.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --output artifacts/tool-package -p:PackageVersion=0.0.0-local
+          # Without the packaging property the tool must refuse to pack, with or without a runtime, rather than write
+          # a RID-neutral or single-platform package.
+          mkdir -p artifacts
+          for runtime in "" "linux-x64"; do
+            output="artifacts/unflagged-package-${runtime:-any}"
+            if dotnet pack OfficeIMO.Tool/OfficeIMO.Tool.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --output "$output" -p:PackageVersion=0.0.0-local ${runtime:+--runtime "$runtime"} > "$output.log" 2>&1; then
+              echo "::error::OfficeIMO.Tool packed without PowerForgePackaging=true (runtime '${runtime}')"; exit 1
+            fi
+            if ! grep -q "OfficeIMO.Tool packs its per-platform packages only with -p:PowerForgePackaging=true" "$output.log"; then
+              cat "$output.log"; echo "::error::The unflagged OfficeIMO.Tool pack failed for another reason (runtime '${runtime}')"; exit 1
+            fi
+            if ls "$output"/*.nupkg >/dev/null 2>&1; then
+              echo "::error::A rejected OfficeIMO.Tool pack left a package behind (runtime '${runtime}')"; exit 1
+            fi
+          done
+          dotnet pack OfficeIMO.Tool/OfficeIMO.Tool.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --output artifacts/tool-package -p:PackageVersion=0.0.0-local -p:PowerForgePackaging=true
           python3 Build/validate_mcp_registry.py package artifacts/tool-package/OfficeIMO.Tool.0.0.0-local.nupkg
           dotnet tool install OfficeIMO.Tool --tool-path artifacts/tool-install --version 0.0.0-local --add-source artifacts/tool-package
 

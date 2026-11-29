@@ -1,5 +1,6 @@
 using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -14,24 +15,10 @@ namespace OfficeIMO.Word {
         /// </summary>
         public OfficeIMO.OfficeColor? Color {
             get {
-                var mainPart = _document._wordprocessingDocument.MainDocumentPart;
-                string? value = mainPart?.Document?.DocumentBackground?.Color?.Value;
-                return value != null && OfficeIMO.OfficeColor.TryParseHex(value, out OfficeIMO.OfficeColor color)
-                    ? color
-                    : null;
+                string? value = _document.SettingsDocumentRoot.WChild("background").WAttr("color");
+                return value != null && OfficeIMO.OfficeColor.TryParseHex(value, out OfficeIMO.OfficeColor color) ? color : null;
             }
-            set {
-                _ = _document.Settings;
-                var mainPart = _document._wordprocessingDocument.MainDocumentPart;
-                var settings = mainPart?.DocumentSettingsPart?.Settings;
-                if (settings != null) {
-                    settings.DisplayBackgroundShape = new DisplayBackgroundShape();
-                }
-                if (mainPart?.Document?.DocumentBackground == null) {
-                    mainPart!.Document!.DocumentBackground = new DocumentBackground();
-                }
-                mainPart!.Document!.DocumentBackground!.Color = value?.ToRgbHex();
-            }
+            set => _document.Settings.BackgroundColor = value;
         }
 
         /// <summary>
@@ -52,11 +39,11 @@ namespace OfficeIMO.Word {
         public WordBackground(WordDocument document, OfficeIMO.OfficeColor color) {
             _document = document;
 
-            DocumentBackground documentBackground = new DocumentBackground() { Color = color.ToRgbHex() };
-
-            document._document.Body!.Append(documentBackground);
-
-            //DocumentBackground documentBackground2 = new DocumentBackground() { Color = "BF8F00", ThemeColor = ThemeColorValues.Accent4, ThemeShade = "BF" };
+            OfficeXmlNode body = document.SettingsDocumentRoot.WChild("body");
+            OfficeXmlNode background = body.CreateElement(WordXml.W, "background");
+            background.SetAttribute(WordXml.W, "color", color.ToRgbHex());
+            body.Append(background);
+            document._ownedModel?.MarkChanged();
         }
         /// <summary>
         /// Sets the background color using a <see cref="OfficeIMO.OfficeColor"/>.

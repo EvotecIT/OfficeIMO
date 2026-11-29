@@ -1,4 +1,6 @@
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -35,13 +37,14 @@ namespace OfficeIMO.Excel {
                         else sheetData.InsertAfter(row, previous);
                     }
                     previous = row;
+                    OfficeXmlNode layout = OfficeXmlNode.FromSdk(row);
                     if (heights.TryGetValue(index, out double height)) {
                         SetRowHeightCore(row, height, roundToHundredths: false);
                     }
-                    if (hidden.Contains(index)) row.Hidden = true;
+                    if (hidden.Contains(index)) layout.SetBooleanAttribute("hidden", true);
                 }
                 UpdateSheetFormat();
-                WorksheetRoot.Save();
+                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             });
         }
     }

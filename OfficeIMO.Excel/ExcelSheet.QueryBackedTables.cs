@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 
@@ -26,7 +28,7 @@ namespace OfficeIMO.Excel {
                         if (tableParts.Elements<TablePart>().Any()) tableParts.Count = (uint)tableParts.Elements<TablePart>().Count();
                         else tableParts.Remove();
                     }
-                    DeleteTableDefinitionPart(tablePart);
+                    DeleteTableDefinitionPart(ExcelPartRef.FromSdk(tablePart));
                 } else {
                     Table table = tablePart.Table
                         ?? throw new InvalidDataException($"Query-backed table '{tableName}' has no table definition.");
@@ -90,7 +92,7 @@ namespace OfficeIMO.Excel {
                 EnsureNoIntersectingOwnedStructures(
                     targetReference,
                     "Query refresh would overlap another table, merged cells, an array or data-table formula, or PivotTable output.",
-                    excludedTable: table);
+                    excludedTablePartName: tablePart.Uri.OriginalString);
 
                 TableColumns columns = table.TableColumns ??= new TableColumns();
                 List<TableColumn> existing = columns.Elements<TableColumn>().ToList();
@@ -166,9 +168,9 @@ namespace OfficeIMO.Excel {
                         .Where(item => (item.ColumnId?.Value ?? uint.MaxValue) >= (uint)columnNames.Count).ToList()) stale.Remove();
                 }
                 string stableName = table.Name?.Value ?? table.DisplayName?.Value ?? tableName;
-                if (removedNames.Length > 0) _excelDocument.InvalidateTableColumnReferences(stableName, removedNames, table);
-                if (renames.Count > 0) _excelDocument.RewriteTableColumnReferences(stableName, renames, table);
-                ExcelDocument.SynchronizeNativeQueryFields(queryPart.QueryTable!, columns, columnNames);
+                if (removedNames.Length > 0) _excelDocument.InvalidateTableColumnReferences(stableName, removedNames, this, OfficeXmlNode.FromSdk(table));
+                if (renames.Count > 0) _excelDocument.RewriteTableColumnReferences(stableName, renames, this, OfficeXmlNode.FromSdk(table));
+                ExcelDocument.SynchronizeNativeQueryFields(OfficeXmlNode.FromSdk(queryPart.QueryTable), OfficeXmlNode.FromSdk(columns), columnNames);
                 queryPart.QueryTable!.Save();
                 table.Save();
                 WorksheetRoot.Save();

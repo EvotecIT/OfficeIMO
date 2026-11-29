@@ -1,8 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using System.Globalization;
-
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
 
@@ -42,14 +37,15 @@ namespace OfficeIMO.Excel {
         /// <param name="column">The 1-based column index.</param>
         /// <param name="value">The nullable value to assign.</param>
         internal void CellValue<T>(int row, int column, T? value) where T : struct {
-            if (TrySetPendingDirectCellValue(row, column, value.HasValue ? value.Value : null)) {
+            object? boxedValue = value;
+            if (TrySetPendingDirectCellValue(row, column, boxedValue)) {
                 return;
             }
 
             using var preserveFastSaveState = _excelDocument.PreserveDirectDataSetFastSaveStateForExternalCellMutation(this, row, column);
             if (HasCellValueWriteAccess) {
                 MaterializeDeferredDataSetImportIfNeeded();
-                CellValueCore(row, column, value.HasValue ? value.Value : null);
+                CellValueCore(row, column, boxedValue);
                 return;
             }
 
@@ -57,7 +53,7 @@ namespace OfficeIMO.Excel {
             var lck = _excelDocument.EnsureLock();
             lck.EnterWriteLock();
             try {
-                CellValueCoreNoMaterialize(row, column, value.HasValue ? value.Value : null);
+                CellValueCoreNoMaterialize(row, column, boxedValue);
             } finally {
                 lck.ExitWriteLock();
             }

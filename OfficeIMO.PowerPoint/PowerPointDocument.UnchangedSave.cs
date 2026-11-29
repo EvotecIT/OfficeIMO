@@ -1,6 +1,7 @@
 using System.Globalization;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
@@ -9,13 +10,11 @@ namespace OfficeIMO.PowerPoint {
     /// them. Anything this path does not cover opens the SDK and saves as before.
     /// </summary>
     public sealed partial class PowerPointDocument {
-        private const string CorePropertiesRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties";
         private const string NotesSlideContentType = "application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml";
         private const string NotesSlideRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesSlide";
         private const string VbaProjectRelationshipType = "http://schemas.microsoft.com/office/2006/relationships/vbaProject";
         // Kept in their own type, so the document's static constructor, which the SDK-bound statics share, doesn't carry them.
         private static class UnchangedSaveNames {
-            internal static readonly string[] ApplicationCounters = { "TotalTime", "Application", "PresentationFormat", "Slides", "Notes", "HiddenSlides" };
             internal static readonly HashSet<string> SlideSizeTypes = new(StringComparer.Ordinal) {
                 "screen4x3", "letter", "A4", "35mm", "overhead", "banner", "custom", "ledger", "A3", "B4ISO", "B5ISO", "B4JIS", "B5JIS",
                 "hagakiCard", "screen16x9", "screen16x10"
@@ -23,12 +22,13 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Writes the loaded package with refreshed document properties when the SDK was never opened and the save
-        /// needs nothing else; returns false, having changed nothing, when it must go through the SDK.
+        /// Writes the package held by the owned engine with refreshed document properties. A subtype change or VBA
+        /// removal applies to the saved copy, while the open document retains its source subtype and project.
         /// </summary>
-        private bool TryCreateUnchangedPackageBytes(bool presentationDestination, out byte[] bytes) {
+        private bool TryCreateOwnedPackageBytes(bool keepsSubtype, string? destinationContentType, bool preserveVbaProject, out byte[] bytes,
+            bool requireTransitionalTypes = false) {
             bytes = Array.Empty<byte>();
-            if (!_sdkDeferred || IsSdkLoaded || !presentationDestination
+            if (!_sdkDeferred || IsSdkLoaded || !keepsSubtype && destinationContentType == null
                 || _packageStream is not { CanRead: true, CanSeek: true } packageStream) {
                 return false;
             }
@@ -39,7 +39,8 @@ namespace OfficeIMO.PowerPoint {
             OfficeOpcPackage? loaded = _loadedPackage;
             OfficeOpcPackage package = loaded ?? OfficeOpcPackage.Open(packageStream, leaveOpen: true);
             try {
-                if (!TryReadUnchangedSaveValues(package, _maximumSlideXmlCharacters, _pendingPackage, _packageNotesAdded, out values)) return false;
+                if (!TryReadUnchangedSaveValues(package, _maximumSlideXmlCharacters, _pendingPackage,
+                    _packageNotesAdded, out values)) return false;
             } finally {
                 if (loaded == null) package.Dispose();
             }
@@ -50,20 +51,25 @@ namespace OfficeIMO.PowerPoint {
             OfficeOpcEditablePackage editable = pending ?? OfficeOpcEditablePackage.Open(packageStream, leaveOpen: true);
             bool kept = false;
             try {
-                OfficeXmlTree application = editable.GetXml(values.ApplicationPart);
-                OfficeXmlTree core = editable.GetXml(values.CorePart);
-                int modified = core.FindChild(core.Root, OfficeXmlNamespaces.DublinCoreTerms, "modified");
-                // Everything edited has to be a direct child, as the SDK reads it; nothing has changed yet otherwise,
-                // and pending slide edits stay pending for the SDK save.
-                if (modified == OfficeXmlTree.NoNode) return false;
-                foreach (string counter in UnchangedSaveNames.ApplicationCounters) {
-                    if (application.FindChild(application.Root, OfficeXmlNamespaces.ExtendedProperties, counter) == OfficeXmlTree.NoNode) return false;
-                }
-                SetChildText(application, "Slides", values.Slides.ToString(CultureInfo.InvariantCulture));
-                SetChildText(application, "Notes", values.Notes.ToString(CultureInfo.InvariantCulture));
-                SetChildText(application, "HiddenSlides", values.HiddenSlides.ToString(CultureInfo.InvariantCulture));
-                SetChildText(application, "PresentationFormat", values.PresentationFormat);
-                core.SetInnerText(modified, FormatPackageDate(DateTime.UtcNow));
+                bool stripVba = values.HasVbaProject && !preserveVbaProject;
+                bool projectOutput = !keepsSubtype || stripVba;
+                if (stripVba && destinationContentType == null) return false;
+                bool validateSubtype = projectOutput || !IsLoadedStandardPresentation;
+                if (validateSubtype && !CanSaveCurrentSubtype(editable, keepsSubtype ? null : values.MainPart, requireTransitionalTypes)) return false;
+                PackageSaveProjection? projection = null;
+                if (projectOutput && !TryPlanPackageSaveProjection(editable, values.MainPart, keepsSubtype ? null : destinationContentType,
+                    stripVba, out projection)) return false;
+                if (!TryGetSavePropertyRoots(editable, values.CorePart, values.ApplicationPart,
+                    out OfficeXmlNode core, out OfficeXmlNode application)) return false;
+
+                EnsureApplicationProperty(application, "TotalTime", "0");
+                EnsureApplicationProperty(application, "Application", "Microsoft Office PowerPoint");
+                SetApplicationProperty(application, "PresentationFormat", values.PresentationFormat);
+                SetApplicationProperty(application, "Slides", values.Slides.ToString(CultureInfo.InvariantCulture));
+                SetApplicationProperty(application, "Notes", values.Notes.ToString(CultureInfo.InvariantCulture));
+                SetApplicationProperty(application, "HiddenSlides", values.HiddenSlides.ToString(CultureInfo.InvariantCulture));
+                DateTime modified = DateTime.UtcNow;
+                SetCoreProperty(core, OfficeXmlNamespaces.DublinCoreTerms, "modified", FormatPackageDate(modified));
 
                 // The package is written into pooled chunks where the runtime has them, so the array the caller owns is
                 // the only copy.
@@ -72,7 +78,8 @@ namespace OfficeIMO.PowerPoint {
 #else
                 using (var saved = new MemoryStream(checked((int)Math.Min(int.MaxValue / 2, packageStream.Length + 4096)))) {
 #endif
-                    editable.Save(saved);
+                    if (projection == null) editable.Save(saved);
+                    else editable.Save(saved, CreatePackageSaveProjection(editable, projection));
                     bytes = saved.ToArray();
                 }
                 // The document now holds what it saved, as a save through the SDK leaves it: it keeps the package it
@@ -83,16 +90,36 @@ namespace OfficeIMO.PowerPoint {
                 }
                 kept = true;
                 _pendingEdits = true;
+                if (_accessMode == DocumentAccessMode.ReadWrite && (_properties != null || _applicationProperties != null)) {
+                    RememberAssignedPackageDate("modified", modified);
+                }
             } finally {
                 if (!kept && pending == null) editable.Dispose();
             }
             return true;
         }
 
-        // A save through the SDK writes the element text even when it is unchanged; here an unchanged value keeps its bytes.
-        private static void SetChildText(OfficeXmlTree tree, string localName, string text) {
-            int child = tree.FindChild(tree.Root, OfficeXmlNamespaces.ExtendedProperties, localName);
-            if (!string.Equals(tree.GetInnerText(child), text, StringComparison.Ordinal)) tree.SetInnerText(child, text);
+        private static bool TryGetSavePropertyRoots(OfficeOpcEditablePackage package, string? corePart, string? applicationPart,
+            out OfficeXmlNode core, out OfficeXmlNode application) {
+            core = default;
+            application = default;
+            if (applicationPart != null) {
+                OfficeXmlTree tree = package.GetXml(applicationPart);
+                application = new OfficeXmlNode(tree, tree.Root);
+                if (!application.Is(OfficeXmlNamespaces.ExtendedProperties, "Properties")) return false;
+            } else if (package.PartExists(ApplicationPropertiesPartName)) {
+                // An unrelated part occupies the usual name. Let the SDK choose a new one.
+                return false;
+            }
+            if (corePart != null) {
+                OfficeXmlTree tree = package.GetXml(corePart);
+                core = new OfficeXmlNode(tree, tree.Root);
+                if (!IsValidCoreProperties(core)) return false;
+            }
+
+            if (application.IsNone) application = CreateApplicationPropertiesPart(package);
+            if (core.IsNone) core = CreateCorePropertiesPart(package);
+            return true;
         }
 
         // System.IO.Packaging writes package dates in UTC with seven fractional digits.
@@ -100,38 +127,46 @@ namespace OfficeIMO.PowerPoint {
             value.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture);
 
         private readonly struct UnchangedSaveValues {
-            internal UnchangedSaveValues(string applicationPart, string corePart, int slides, int notes, int hiddenSlides, string presentationFormat) {
+            internal UnchangedSaveValues(string mainPart, string? applicationPart, string? corePart, int slides, int notes,
+                int hiddenSlides, string presentationFormat, bool hasVbaProject) {
+                MainPart = mainPart;
                 ApplicationPart = applicationPart;
                 CorePart = corePart;
                 Slides = slides;
                 Notes = notes;
                 HiddenSlides = hiddenSlides;
                 PresentationFormat = presentationFormat;
+                HasVbaProject = hasVbaProject;
             }
 
-            internal string ApplicationPart { get; }
-            internal string CorePart { get; }
+            internal string MainPart { get; }
+            internal string? ApplicationPart { get; }
+            internal string? CorePart { get; }
             internal int Slides { get; }
             internal int Notes { get; }
             internal int HiddenSlides { get; }
             internal string PresentationFormat { get; }
+            internal bool HasVbaProject { get; }
         }
 
         /// <summary>
         /// Reads what a save through the SDK would write into the document properties, following
         /// <see cref="PowerPointUtils.UpdateDocumentProperties"/>. Returns false for anything that save would also change
-        /// elsewhere or create: footer definitions, legacy slide visibility, a VBA project, or missing property parts.
+        /// elsewhere, including footer definitions and legacy slide visibility.
         /// </summary>
         private static bool TryReadUnchangedSaveValues(OfficeOpcPackage package, long maximumSlideXmlCharacters,
             OfficeOpcEditablePackage? parsed, bool notesAdded, out UnchangedSaveValues values) {
             values = default;
             string? main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
-            string? application = package.GetRelatedPartName(null, ExtendedPropertiesRelationshipType);
-            string? core = package.GetRelatedPartName(null, CorePropertiesRelationshipType);
-            if (main == null || application == null || core == null || !package.PartExists(application) || !package.PartExists(core)) return false;
-            // The SDK save reads both property parts under the part size limit; a part over it takes that path.
-            if (package.GetPartLength(application) > maximumSlideXmlCharacters || package.GetPartLength(core) > maximumSlideXmlCharacters) return false;
-            if (!HasApplicationCounters(package, application) || !HasModifiedDate(package, core)) return false;
+            if (main == null) return false;
+            string? application, core;
+            bool validProperties = parsed != null
+                ? TryReadPropertyPartNames(parsed, out application, out core)
+                : TryReadPropertyPartNames(package, out application, out core);
+            if (!validProperties) return false;
+            // A dangling relationship or a part beyond the load's limit belongs to the compatibility path.
+            if (!CanReadSavePropertyPart(package, parsed, application, maximumSlideXmlCharacters)
+                || !CanReadSavePropertyPart(package, parsed, core, maximumSlideXmlCharacters)) return false;
 
             // Slides removed or moved without the SDK changed the slide list in the pending package, which is read instead.
             OfficeXmlTree? presentationTree = parsed?.GetParsedXml(main);
@@ -210,8 +245,10 @@ namespace OfficeIMO.PowerPoint {
             var slideParts = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
             bool notesDeclared = notesAdded || package.DeclaresContentType(NotesSlideContentType);
             int notes = 0;
-            foreach ((string type, string? target, bool external) in MainRelationships(package, parsed, presentationTree != null, main)) {
-                if (string.Equals(type, VbaProjectRelationshipType, StringComparison.Ordinal)) return false;
+            bool hasVbaProject = false;
+            bool pendingRelationships = parsed?.GetParsedXml(OfficeOpcPartNames.GetRelationshipsPartName(main)) != null;
+            foreach ((string type, string? target, bool external) in MainRelationships(package, parsed, pendingRelationships, main)) {
+                if (string.Equals(type, VbaProjectRelationshipType, StringComparison.Ordinal)) hasVbaProject = true;
                 if (external || !string.Equals(type, OfficeOpcPackage.SlideRelationshipType, StringComparison.Ordinal)
                     || target is not { } slide || !slideParts.Add(OfficeOpcPackage.GetPartIdentity(slide))) {
                     continue;
@@ -227,11 +264,17 @@ namespace OfficeIMO.PowerPoint {
                 if (notesPart != null && (parsed?.PartExists(notesPart) ?? package.PartExists(notesPart))) notes++;
             }
 
-            values = new UnchangedSaveValues(application, core, slideIds.Count, notes, hidden, presentationFormat);
+            values = new UnchangedSaveValues(main, application, core, slideIds.Count, notes, hidden, presentationFormat, hasVbaProject);
             return true;
         }
 
-        private static string? FirstRelatedPart(OfficeOpcEditablePackage package, string source, string type) {
+        private static bool CanReadSavePropertyPart(OfficeOpcPackage source, OfficeOpcEditablePackage? pending, string? part, long limit) {
+            if (part == null) return true;
+            if (!(pending?.PartExists(part) ?? source.PartExists(part))) return false;
+            return pending?.IsStoredPart(part) == false || source.GetPartLength(part) <= limit;
+        }
+
+        private static string? FirstRelatedPart(OfficeOpcEditablePackage package, string? source, string type) {
             string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(source);
             if (!package.PartExists(relationshipsPart)) return null;
             OfficeXmlTree relationships = package.GetXml(relationshipsPart);
@@ -287,7 +330,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        // The presentation part's relationships: from the pending package when its slide list is read there.
+        // The presentation part's relationships may change independently of the slide list.
         private static IEnumerable<(string Type, string? Target, bool External)> MainRelationships(OfficeOpcPackage package,
             OfficeOpcEditablePackage? parsed, bool pending, string main) {
             if (!pending) {
@@ -340,36 +383,6 @@ namespace OfficeIMO.PowerPoint {
                 case "false": case "0": show = false; return true;
                 default: return false;
             }
-        }
-
-        // The SDK save adds any of these that are missing; this path only replaces their text.
-        private static bool HasApplicationCounters(OfficeOpcPackage package, string application) {
-            var found = new HashSet<string>(StringComparer.Ordinal);
-            OfficeXmlPullReader reader = package.OpenXml(application, out OfficePooledBytes content, processMarkupCompatibility: false);
-            using (content) {
-                while (reader.Read()) {
-                    if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
-                    if (reader.Depth == 1 && !reader.IsElement(OfficeXmlNamespaces.ExtendedProperties, "Properties")) return false;
-                    if (reader.Depth == 2 && reader.NamespaceId == OfficeXmlNamespaces.ExtendedProperties) found.Add(reader.LocalName);
-                }
-            }
-            foreach (string counter in UnchangedSaveNames.ApplicationCounters) {
-                if (!found.Contains(counter)) return false;
-            }
-            return true;
-        }
-
-        private static bool HasModifiedDate(OfficeOpcPackage package, string core) {
-            OfficeXmlPullReader reader = package.OpenXml(core, out OfficePooledBytes content, processMarkupCompatibility: false);
-            using (content) {
-                while (reader.Read()) {
-                    if (reader.NodeKind == OfficeXmlNodeKind.StartElement && reader.Depth == 2
-                        && reader.IsElement(OfficeXmlNamespaces.DublinCoreTerms, "modified")) {
-                        return true;
-                    }
-                }
-            }
-            return false;
         }
     }
 }

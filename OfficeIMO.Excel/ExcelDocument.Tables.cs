@@ -1,5 +1,6 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -7,13 +8,13 @@ namespace OfficeIMO.Excel {
         /// Returns all Excel tables defined in the workbook.
         /// </summary>
         public IReadOnlyList<ExcelTableInfo> GetTables() =>
-            TryGetDeferredTables(null, out List<ExcelTableInfo> deferred) ? deferred : GetTables(null);
+            TryGetDeferredTables(null, out List<ExcelTableInfo> deferred) ? deferred : GetTables(default);
 
         /// <summary>
         /// Describes the table of a pending direct table on <paramref name="sheet"/> as loading its rows would leave it,
         /// so reading table metadata does not load the rows into the worksheet.
         /// </summary>
-        internal bool TryGetDirectTabularSaveCandidateTable(ExcelSheet sheet, WorksheetPart worksheetPart, out ExcelTableInfo? table) {
+        internal bool TryGetDirectTabularSaveCandidateTable(ExcelSheet sheet, ExcelPartRef worksheetPart, out ExcelTableInfo? table) {
             table = null;
             var candidate = _directDataSetSaveCandidate;
             if (!ReferenceEquals(sheet.Document, this)
@@ -33,19 +34,22 @@ namespace OfficeIMO.Excel {
             }
 
             // The worksheet may already hold this table's part; any other table needs the full listing.
-            foreach (var tablePart in worksheetPart.TableDefinitionParts) {
-                if (!string.Equals(tablePart.Table?.Name?.Value, sheetModel.TableName, StringComparison.OrdinalIgnoreCase)) {
+            foreach (ExcelPartRef tablePart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
+                if (!string.Equals(tablePart.Root.Attribute("name"), sheetModel.TableName, StringComparison.OrdinalIgnoreCase)) {
                     return false;
                 }
             }
 
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             int sheetIndex = -1;
-            var sheets = WorkbookRoot.Sheets?.Elements<Sheet>().ToList() ?? new List<Sheet>();
-            for (int i = 0; i < sheets.Count; i++) {
-                if (string.Equals(sheets[i].Name?.Value, sheetModel.SheetName, StringComparison.OrdinalIgnoreCase)) {
-                    sheetIndex = i;
+            int index = 0;
+            OfficeXmlNode sheets = ExcelPartRef.Workbook(this).Root.Child(spreadsheet, "sheets");
+            foreach (OfficeXmlNode entry in sheets.Children(spreadsheet, "sheet")) {
+                if (string.Equals(entry.Attribute("name"), sheetModel.SheetName, StringComparison.OrdinalIgnoreCase)) {
+                    sheetIndex = index;
                     break;
                 }
+                index++;
             }
 
             var columns = new List<ExcelTableColumnInfo>(sheetModel.Table.ColumnCount);
@@ -77,83 +81,107 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        internal IReadOnlyList<ExcelTableInfo> GetTables(WorksheetPart? selectedWorksheet) {
+        internal IReadOnlyList<ExcelTableInfo> GetTables(ExcelPartRef selectedWorksheet) {
             return ExecuteReadAfterMaterializing(() => {
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                ExcelPartRef workbookPart = ExcelPartRef.FromSdk(_spreadSheetDocument);
+                if (workbookPart.IsNone) return new List<ExcelTableInfo>();
+                if (TryReadTableCatalog(workbookPart, selectedWorksheet) is { } cached) return cached;
+
                 var result = new List<ExcelTableInfo>();
-                var workbookPart = _spreadSheetDocument?.WorkbookPart;
-                if (workbookPart == null) {
+                OfficeXmlNode workbook = workbookPart.Root;
+                if (workbook.IsNone) throw new InvalidOperationException("Workbook is missing.");
+                OfficeXmlNode sheets = workbook.Child(spreadsheet, "sheets");
+                if (selectedWorksheet.Exists) {
+                    bool attached = false;
+                    foreach ((string id, ExcelPartRef worksheet) in workbookPart.Parts) {
+                        if (worksheet.Kind == ExcelPartKind.Worksheet && worksheet == selectedWorksheet) {
+                            attached = true;
+                            (string name, int sheetIndex) = ReadTableSheetInfo(sheets, id);
+                            AppendTableInfos(worksheet, name, sheetIndex, result);
+                        }
+                    }
+                    if (!attached) {
+                        throw new InvalidOperationException(
+                            "The worksheet is no longer part of the current workbook package. Obtain a current worksheet from ExcelDocument.Sheets before inspecting or exporting it.");
+                    }
+                    RememberTableCatalog(workbookPart, selectedWorksheet, result);
                     return result;
                 }
 
-                if (selectedWorksheet != null
-                    && !workbookPart.WorksheetParts.Any(part => ReferenceEquals(part, selectedWorksheet))) {
-                    throw new InvalidOperationException(
-                        "The worksheet is no longer part of the current workbook package. Obtain a current worksheet from ExcelDocument.Sheets before inspecting or exporting it.");
-                }
-
-                var workbook = workbookPart.Workbook ?? throw new InvalidOperationException("Workbook is missing.");
-                var sheets = workbook.Sheets?.OfType<Sheet>().ToList() ?? new List<Sheet>();
                 var sheetLookup = new Dictionary<string, (string Name, int Index)>(StringComparer.OrdinalIgnoreCase);
-                for (int i = 0; i < sheets.Count; i++) {
-                    var sheet = sheets[i];
-                    var id = sheet.Id?.Value;
-                    var name = sheet.Name?.Value;
-                    if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(name)) {
-                        continue;
-                    }
-                    sheetLookup[id!] = (name!, i);
+                int index = 0;
+                foreach (OfficeXmlNode sheet in sheets.Children(spreadsheet, "sheet")) {
+                    string? id = sheet.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                    string? name = sheet.Attribute("name");
+                    if (!string.IsNullOrWhiteSpace(id) && !string.IsNullOrWhiteSpace(name)) sheetLookup[id!] = (name!, index);
+                    index++;
                 }
 
-                foreach (var worksheetPart in workbookPart.WorksheetParts) {
-                    if (selectedWorksheet != null && !ReferenceEquals(selectedWorksheet, worksheetPart)) {
-                        continue;
-                    }
-                    var relId = workbookPart.GetIdOfPart(worksheetPart);
-                    if (string.IsNullOrWhiteSpace(relId)) {
-                        continue;
-                    }
-
-                    sheetLookup.TryGetValue(relId, out var sheetInfo);
-                    var sheetName = sheetInfo.Name ?? string.Empty;
-                    var sheetIndex = string.IsNullOrEmpty(sheetInfo.Name) ? -1 : sheetInfo.Index;
-
-                    foreach (var tablePart in worksheetPart.TableDefinitionParts) {
-                        var table = tablePart.Table;
-                        if (table == null) {
-                            continue;
-                        }
-
-                        var name = table.Name?.Value ?? table.DisplayName?.Value ?? string.Empty;
-                        var displayName = table.DisplayName?.Value ?? name;
-                        var range = table.Reference?.Value ?? string.Empty;
-                        TableStyleInfo? styleInfo = table.TableStyleInfo;
-                        var columns = table.TableColumns?.Elements<TableColumn>()
-                            .Select((column, index) => new ExcelTableColumnInfo(
-                                index + 1,
-                                column.Name?.Value ?? string.Empty,
-                                GetOpenXmlAttributeValue(column, "totalsRowFunction")))
-                            .ToList() ?? new List<ExcelTableColumnInfo>();
-
-                        result.Add(new ExcelTableInfo(
-                            name,
-                            displayName,
-                            range,
-                            sheetName,
-                            sheetIndex,
-                            styleInfo?.Name?.Value,
-                            (table.HeaderRowCount?.Value ?? 1U) > 0U,
-                            (table.TotalsRowCount?.Value ?? 0U) > 0U,
-                            table.GetFirstChild<AutoFilter>() != null,
-                            styleInfo?.ShowFirstColumn?.Value == true,
-                            styleInfo?.ShowLastColumn?.Value == true,
-                            styleInfo?.ShowRowStripes?.Value == true,
-                            styleInfo?.ShowColumnStripes?.Value == true,
-                            columns));
-                    }
+                foreach ((string id, ExcelPartRef worksheet) in workbookPart.Parts) {
+                    if (worksheet.Kind != ExcelPartKind.Worksheet) continue;
+                    sheetLookup.TryGetValue(id, out var sheetInfo);
+                    AppendTableInfos(worksheet, sheetInfo.Name ?? string.Empty, sheetInfo.Name == null ? -1 : sheetInfo.Index, result);
                 }
 
+                RememberTableCatalog(workbookPart, selectedWorksheet, result);
                 return result;
             });
+        }
+
+        private static (string Name, int Index) ReadTableSheetInfo(OfficeXmlNode sheets, string id) {
+            string name = string.Empty;
+            int index = -1;
+            int childIndex = 0;
+            foreach (OfficeXmlNode sheet in sheets.Children(OfficeXmlNamespaces.SpreadsheetML, "sheet")) {
+                if (string.Equals(sheet.Attribute(OfficeXmlNamespaces.Relationships, "id"), id, StringComparison.OrdinalIgnoreCase)
+                    && sheet.Attribute("name") is string sheetName && !string.IsNullOrWhiteSpace(sheetName)) {
+                    name = sheetName;
+                    index = childIndex;
+                }
+                childIndex++;
+            }
+            return (name, index);
+        }
+
+        private static void AppendTableInfos(ExcelPartRef worksheet, string sheetName, int sheetIndex, List<ExcelTableInfo> result) {
+            foreach (ExcelPartRef tablePart in worksheet.PartsOfKind(ExcelPartKind.Table)) {
+                OfficeXmlNode table = tablePart.Root;
+                if (table.Exists) result.Add(ReadTableInfo(table, sheetName, sheetIndex));
+            }
+        }
+
+        private static ExcelTableInfo ReadTableInfo(OfficeXmlNode table, string sheetName, int sheetIndex) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            List<OfficeXmlAttribute> attributes = table.Attributes();
+            string? displayName = Attribute("displayName");
+            string name = Attribute("name") ?? displayName ?? string.Empty;
+            string range = Attribute("ref") ?? string.Empty;
+            bool hasHeader = (TableCount("headerRowCount") ?? 1U) > 0U;
+            bool hasTotals = (TableCount("totalsRowCount") ?? 0U) > 0U;
+            var columns = new List<ExcelTableColumnInfo>();
+            foreach (OfficeXmlNode column in table.Child(spreadsheet, "tableColumns").Children(spreadsheet, "tableColumn")) {
+                attributes.Clear();
+                column.CollectAttributes(attributes);
+                string? totals = Attribute("totalsRowFunction");
+                columns.Add(new ExcelTableColumnInfo(columns.Count + 1, Attribute("name") ?? string.Empty,
+                    string.IsNullOrWhiteSpace(totals) ? null : totals));
+            }
+
+            attributes.Clear();
+            table.Child(spreadsheet, "tableStyleInfo").CollectAttributes(attributes);
+            return new ExcelTableInfo(name, displayName ?? name, range, sheetName, sheetIndex, Attribute("name"),
+                hasHeader, hasTotals, table.Child(spreadsheet, "autoFilter").Exists,
+                StyleFlag("showFirstColumn"), StyleFlag("showLastColumn"), StyleFlag("showRowStripes"), StyleFlag("showColumnStripes"), columns);
+
+            uint? TableCount(string attribute) => Attribute(attribute) is string value ? System.Xml.XmlConvert.ToUInt32(value) : null;
+            bool StyleFlag(string attribute) => Attribute(attribute) is string value && System.Xml.XmlConvert.ToBoolean(value);
+            string? Attribute(string localName) {
+                foreach (OfficeXmlAttribute attribute in attributes) {
+                    if (attribute.NamespaceUri.Length == 0 && attribute.LocalName == localName) return attribute.Value;
+                }
+                return null;
+            }
         }
     }
 }

@@ -1,4 +1,5 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -17,12 +18,11 @@ namespace OfficeIMO.Excel {
             ValidateDirectOutlineLevel(outlineLevel);
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                SheetData sheetData = GetOrCreateSheetData();
-                Row row = GetOrCreateRowElement(sheetData, rowIndex);
-                row.OutlineLevel = outlineLevel;
-                row.Collapsed = collapsed ? true : (bool?)null;
+                OfficeXmlNode row = OfficeXmlNode.FromSdk(GetOrCreateRowElement(GetOrCreateSheetData(), rowIndex));
+                row.SetUInt32Attribute("outlineLevel", outlineLevel);
+                row.SetBooleanAttribute("collapsed", collapsed ? true : (bool?)null);
                 if (save) {
-                    WorksheetRoot.Save();
+                    ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
                 }
             });
         }
@@ -42,28 +42,13 @@ namespace OfficeIMO.Excel {
             ValidateDirectOutlineLevel(outlineLevel);
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                Worksheet worksheet = WorksheetRoot;
-                Columns? columns = worksheet.GetFirstChild<Columns>();
-                if (columns == null) {
-                    columns = worksheet.InsertAt(new Columns(), 0);
-                }
-
-                Column? column = columns.Elements<Column>()
-                    .FirstOrDefault(c => c.Min != null && c.Max != null && c.Min.Value <= (uint)columnIndex && c.Max.Value >= (uint)columnIndex);
-                if (column != null) {
-                    column = SplitColumn(columns, column, (uint)columnIndex);
-                }
-
-                if (column == null) {
-                    column = CreateDefaultWidthColumn((uint)columnIndex);
-                    columns.Append(column);
-                }
-
-                column.OutlineLevel = outlineLevel;
-                column.Collapsed = collapsed ? true : (bool?)null;
+                OfficeXmlNode columns = GetWorksheetColumns();
+                OfficeXmlNode column = GetOrCreateSingleColumn(columns, columnIndex);
+                column.SetUInt32Attribute("outlineLevel", outlineLevel);
+                column.SetBooleanAttribute("collapsed", collapsed ? true : (bool?)null);
                 ReorderColumns(columns);
                 if (save) {
-                    worksheet.Save();
+                    ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
                 }
             });
         }

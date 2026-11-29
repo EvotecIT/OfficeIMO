@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word.OpenXml;
 
@@ -19,14 +20,7 @@ internal static class WordOwnedSave {
     /// </summary>
     internal static string? FindSaveBlocker(WordPackageModel model) {
         if (ContainsElement(model.Document, model.Document.Root, "tbl")) return "tables in the document body";
-        // The SDK path's save rewrites custom properties, document variables and bibliography sources from what it
-        // loaded, which changes their XML; until those move, such documents save through it.
-        if (HasPackageRelationship(model, CustomPropertiesRelationshipType)) return "custom document properties";
         if (model.Package.PartExists("/[Content_Types].xml") && DeclaresBibliography(model)) return "bibliography sources";
-        foreach (string part in RelatedParts(model, SettingsRelationshipType)) {
-            OfficeXmlTree settings = model.Package.GetXml(part);
-            if (settings.FindChild(settings.Root, W, "docVars") != OfficeXmlTree.NoNode) return "document variables";
-        }
         // The same parts the SDK path repairs tables in.
         foreach (string part in RelatedParts(model, HeaderRelationshipType, FooterRelationshipType, FootnotesRelationshipType, EndnotesRelationshipType)) {
             OfficeXmlTree tree = model.Package.GetXml(part);
@@ -39,20 +33,7 @@ internal static class WordOwnedSave {
     private const string FooterRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "footer";
     private const string FootnotesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "footnotes";
     private const string EndnotesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "endnotes";
-    private const string SettingsRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings";
-    private const string CustomPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "custom-properties";
     private const string BibliographyContentType = "application/bibliography+xml";
-
-    private static bool HasPackageRelationship(WordPackageModel model, string type) {
-        if (!model.Package.PartExists("/_rels/.rels")) return false;
-        OfficeXmlTree relationships = model.Package.GetRelationships(null);
-        for (int child = relationships.FirstChildOf(relationships.Root); child != OfficeXmlTree.NoNode; child = relationships.NextSiblingOf(child)) {
-            if (relationships.KindOf(child) != OfficeXmlTreeNodeKind.Element) continue;
-            string? value = relationships.GetAttribute(child, OfficeXmlNamespaces.None, "Type");
-            if (value != null && OfficeXmlNamespaces.NormalizeRelationshipType(value) == type) return true;
-        }
-        return false;
-    }
 
     private static bool DeclaresBibliography(WordPackageModel model) {
         OfficeXmlTree types = model.Package.ContentTypes;
@@ -66,24 +47,39 @@ internal static class WordOwnedSave {
     private const string NumberingRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "numbering";
 
     private static bool ContainsElement(OfficeXmlTree tree, int root, string localName) {
-        for (int child = tree.FirstChildOf(root); child != OfficeXmlTree.NoNode; child = tree.NextSiblingOf(child)) {
-            if (tree.KindOf(child) != OfficeXmlTreeNodeKind.Element) continue;
-            if (tree.IsElement(child, W, localName) || ContainsElement(tree, child, localName)) return true;
+        int node = tree.FirstChildOf(root);
+        while (node != OfficeXmlTree.NoNode) {
+            if (tree.KindOf(node) == OfficeXmlTreeNodeKind.Element) {
+                if (tree.IsElement(node, W, localName)) return true;
+                if (tree.LocalNameOf(node) != "extLst" &&
+                    (tree.NamespaceOf(node) == W || WordXml.IsWordStoryMarkup(new OfficeXmlNode(tree, node)))) {
+                    int child = tree.FirstChildOf(node);
+                    if (child != OfficeXmlTree.NoNode) {
+                        node = child;
+                        continue;
+                    }
+                }
+            }
+            while (node != root && tree.NextSiblingOf(node) == OfficeXmlTree.NoNode) node = tree.ParentOf(node);
+            node = node == root ? OfficeXmlTree.NoNode : tree.NextSiblingOf(node);
         }
         return false;
     }
 
-    internal static IEnumerable<string> RelatedParts(WordPackageModel model, params string[] types) {
+    internal static IEnumerable<string> RelatedParts(WordPackageModel model, params string[] types) =>
+        RelatedParts(model, model.MainPartName, types);
+
+    internal static IEnumerable<string> RelatedParts(WordPackageModel model, string? sourcePart, string[] types) {
         // Asking the package for a relationships part it lacks would add an empty one.
-        if (!model.Package.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(model.MainPartName))) yield break;
-        OfficeXmlTree relationships = model.Package.GetRelationships(model.MainPartName);
+        if (!model.Package.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(sourcePart))) yield break;
+        OfficeXmlTree relationships = model.Package.GetRelationships(sourcePart);
         for (int child = relationships.FirstChildOf(relationships.Root); child != OfficeXmlTree.NoNode; child = relationships.NextSiblingOf(child)) {
             if (relationships.KindOf(child) != OfficeXmlTreeNodeKind.Element) continue;
             string? type = relationships.GetAttribute(child, OfficeXmlNamespaces.None, "Type");
             if (type == null || Array.IndexOf(types, OfficeXmlNamespaces.NormalizeRelationshipType(type)) < 0) continue;
             if (string.Equals(relationships.GetAttribute(child, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.Ordinal)) continue;
             string? id = relationships.GetAttribute(child, OfficeXmlNamespaces.None, "Id");
-            string? target = id == null ? null : model.Package.GetRelationshipTarget(model.MainPartName, id);
+            string? target = id == null ? null : model.Package.GetRelationshipTarget(sourcePart, id);
             if (target != null && model.Package.PartExists(target)) yield return target;
         }
     }
@@ -121,7 +117,7 @@ internal static class WordOwnedSave {
         document.SetAttribute(margins, W, "footer", "720");
         document.SetAttribute(margins, W, "gutter", "0");
         document.Append(sectPr, margins);
-        document.Append(body, sectPr);
+        document.InsertBefore(body, sectPr, TerminalExtensionList(document, body));
         model.MarkChanged();
     }
 
@@ -143,6 +139,13 @@ internal static class WordOwnedSave {
         OfficeXmlTree document = model.Document;
         int body = model.Body;
         int last = LastElementChild(document, body);
+        int extension = OfficeXmlTree.NoNode;
+        if (last != OfficeXmlTree.NoNode && document.LocalNameOf(last) == "extLst") {
+            extension = last;
+            do {
+                last = document.PreviousSiblingOf(last);
+            } while (last != OfficeXmlTree.NoNode && document.KindOf(last) != OfficeXmlTreeNodeKind.Element);
+        }
         if (last != OfficeXmlTree.NoNode && document.IsElement(last, W, "sectPr")) return;
         int sectPr = OfficeXmlTree.NoNode;
         for (int child = document.FirstChildOf(body); child != OfficeXmlTree.NoNode; child = document.NextSiblingOf(child)) {
@@ -150,8 +153,13 @@ internal static class WordOwnedSave {
         }
         if (sectPr == OfficeXmlTree.NoNode) return;
         document.Remove(sectPr);
-        document.Append(body, sectPr);
+        document.InsertBefore(body, sectPr, extension);
         model.MarkChanged();
+    }
+
+    private static int TerminalExtensionList(OfficeXmlTree document, int body) {
+        int last = LastElementChild(document, body);
+        return last != OfficeXmlTree.NoNode && document.LocalNameOf(last) == "extLst" ? last : OfficeXmlTree.NoNode;
     }
 
     /// <summary>
