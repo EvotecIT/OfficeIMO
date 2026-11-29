@@ -111,6 +111,27 @@ public sealed class TarWrapperTests {
         ArchiveExtractionResult emptyResult = ArchiveExtractor.Extract(empty, emptyDestination);
         Assert.Equal(ArchiveFormat.TarXz, emptyResult.Format);
         Assert.Empty(emptyResult.Files);
+
+        // Zero-filled content that is not a whole number of blocks is a file, not an empty TAR.
+        string zeros = Path.Combine(output.Root, "zeros.dat.xz");
+        File.WriteAllBytes(zeros, XzLzipArchiveTests.UncompressedChunksStream(0x16, new byte[1025]));
+        string zerosDestination = Path.Combine(output.Root, "zero-file");
+        Assert.Equal(ArchiveFormat.Xz, ArchiveExtractor.Extract(zeros, zerosDestination).Format);
+        Assert.Equal(new byte[1025], File.ReadAllBytes(Path.Combine(zerosDestination, "zeros.dat")));
+    }
+
+    [Fact]
+    public void ASingleCompressedFileStopsAtItsOwnLimitWhileDecoding() {
+        // A single file never uses the TAR header allowance: decoding stops near the entry limit, not after the whole file.
+        byte[] content = Enumerable.Range(0, 4 * 1024 * 1024).Select(index => (byte)(index % 251 + 1)).ToArray();
+        using var output = new ArchiveFixtures();
+        string package = Path.Combine(output.Root, "large.bin.xz");
+        File.WriteAllBytes(package, XzLzipArchiveTests.UncompressedChunksStream(0x16, content));
+        var budget = new ArchiveOperationBudget();
+        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveExtractor.Extract(package,
+            output.Destination, new ArchiveExtractionOptions { MaxEntryBytes = 1024, OperationBudget = budget }));
+        Assert.Equal(nameof(ArchiveExtractionOptions.MaxEntryBytes), error.LimitName);
+        Assert.True(budget.Usage.ExpandedBytes < 1024 * 1024, $"Decoded {budget.Usage.ExpandedBytes} bytes before stopping.");
     }
 
     [Fact]
