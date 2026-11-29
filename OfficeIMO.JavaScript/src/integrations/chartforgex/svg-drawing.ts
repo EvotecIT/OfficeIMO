@@ -401,8 +401,10 @@ export function svgToPdfDrawing(svg: string, options: ChartForgeXSvgOptions, ver
       let slot: PdfDrawingFont = bold && italic ? "boldItalic" : bold ? "bold" : italic ? "italic" : "regular";
       if (!fonts.has(slot)) slot = "regular";
       const anchor = style.get("text-anchor");
-      const element: { -readonly [K in keyof PdfDrawingText]: PdfDrawingText[K] } = { kind: "text", text: winAnsi ? winAnsiText(text, () => diagnose("TEXT_SUBSTITUTED", "text")) : text, x: px, y: py, font: slot,
-        fontSize: size, color };
+      const painted = winAnsi ? winAnsiText(text, () => diagnose("TEXT_SUBSTITUTED", "text")) : text.normalize("NFC");
+      const element: { -readonly [K in keyof PdfDrawingText]: PdfDrawingText[K] } = {
+        kind: "text", text: painted, x: px, y: py, font: slot, fontSize: size, color
+      };
       if (!element.text) continue;
       if (anchor === "middle" || anchor === "end") element.anchor = anchor;
       if (Math.abs(rotation) > 1e-6) element.rotation = Math.round(rotation * 1e6) / 1e6;

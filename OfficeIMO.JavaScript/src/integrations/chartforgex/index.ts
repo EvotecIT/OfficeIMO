@@ -64,9 +64,15 @@ export async function writeChartForgeXTo(capture: ChartForgeXCapture, format: Ch
   };
   const drawing = svgToPdfDrawing(chart.svg, { fonts: available, winAnsi: !faces?.regular, limits: pdfLimits, ...(unsupported ? { unsupported } : {}),
     onDiagnostic: report }, 2, signal);
-  const standard = (text: string | undefined): string | undefined => text === undefined || faces?.regular ? text :
-    winAnsiText(text, () => { if (unsupported === "reject") throw new TypeError("Chart text needs an embedded font: supply pdf.fonts.regular."); report({ code: "TEXT_SUBSTITUTED" }); });
-  const title = standard(chart.title), description = standard(chart.description);
+  const paintedText = (text: string | undefined): string | undefined => {
+    if (text === undefined) return undefined;
+    if (faces?.regular) return text.normalize("NFC");
+    return winAnsiText(text, () => {
+      if (unsupported === "reject") throw new TypeError("Chart text needs an embedded font: supply pdf.fonts.regular.");
+      report({ code: "TEXT_SUBSTITUTED" });
+    });
+  };
+  const title = paintedText(chart.title), description = paintedText(chart.description);
   // The figure alternative stays exact: it is Unicode metadata, not painted text.
   const alternativeText = chart.description?.trim() ? chart.description : chart.title?.trim() ? chart.title : "Chart";
   const blocks: PdfDocumentBlock<2>[] = [...(description ? [{ kind: "paragraph" as const, text: description }] : []),

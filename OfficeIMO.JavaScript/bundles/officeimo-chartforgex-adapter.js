@@ -880,7 +880,7 @@ _modules.set("121725bdf2bbb700556fc2c27134a47be8f7f0314a1bcffdab5bbc886f1ef089",
 return _exports;
 })();
 
-const _m12 = _modules.get("10c44de7d6408542d50a38fab1c891c7915fe3c9d9d63780603dffa9a8bbd83a") ?? (() => {
+const _m12 = _modules.get("767f58cccf25f95be17ad528c7602f7d6ff1fa8ca99fb6a206328dea8e9a7312") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _c8;
 
 const { checkAbort } = _c9;
@@ -1379,8 +1379,10 @@ function svgToPdfDrawing(svg, options, version, signal) {
             if (!fonts.has(slot))
                 slot = "regular";
             const anchor = style.get("text-anchor");
-            const element = { kind: "text", text: winAnsi ? winAnsiText(text, () => diagnose("TEXT_SUBSTITUTED", "text")) : text, x: px, y: py, font: slot,
-                fontSize: size, color };
+            const painted = winAnsi ? winAnsiText(text, () => diagnose("TEXT_SUBSTITUTED", "text")) : text.normalize("NFC");
+            const element = {
+                kind: "text", text: painted, x: px, y: py, font: slot, fontSize: size, color
+            };
             if (!element.text)
                 continue;
             if (anchor === "middle" || anchor === "end")
@@ -1664,7 +1666,7 @@ function svgToPdfDrawing(svg, options, version, signal) {
     return { version, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
 }
 const _exports = Object.freeze({ svgToPdfDrawing: svgToPdfDrawing });
-_modules.set("10c44de7d6408542d50a38fab1c891c7915fe3c9d9d63780603dffa9a8bbd83a", _exports);
+_modules.set("767f58cccf25f95be17ad528c7602f7d6ff1fa8ca99fb6a206328dea8e9a7312", _exports);
 return _exports;
 })();
 
@@ -1814,7 +1816,7 @@ _modules.set("7f95b63decec4e2ba1f42fe3a3a9681568d33fb28d1017e9dd158b93eba26d36",
 return _exports;
 })();
 
-const _m0 = _modules.get("492cc5bc1f0e0d52f309e88ed4d8a2318d8878b9121a2f4ca1c350456804f327") ?? (() => {
+const _m0 = _modules.get("e23a3e88a03c03d905e08dfa8609bd1a72f6d6561bf750d30b1379bb5ca45be8") ?? (() => {
 const { BlobByteSink, checkAbort } = _c0;
 
 const { captureFields } = _c1;
@@ -1882,10 +1884,18 @@ async function writeChartForgeXTo(capture, format, destination, options = {}) {
     };
     const drawing = svgToPdfDrawing(chart.svg, { fonts: available, winAnsi: !faces?.regular, limits: pdfLimits, ...(unsupported ? { unsupported } : {}),
         onDiagnostic: report }, 2, signal);
-    const standard = (text) => text === undefined || faces?.regular ? text :
-        winAnsiText(text, () => { if (unsupported === "reject")
-            throw new TypeError("Chart text needs an embedded font: supply pdf.fonts.regular."); report({ code: "TEXT_SUBSTITUTED" }); });
-    const title = standard(chart.title), description = standard(chart.description);
+    const paintedText = (text) => {
+        if (text === undefined)
+            return undefined;
+        if (faces?.regular)
+            return text.normalize("NFC");
+        return winAnsiText(text, () => {
+            if (unsupported === "reject")
+                throw new TypeError("Chart text needs an embedded font: supply pdf.fonts.regular.");
+            report({ code: "TEXT_SUBSTITUTED" });
+        });
+    };
+    const title = paintedText(chart.title), description = paintedText(chart.description);
     // The figure alternative stays exact: it is Unicode metadata, not painted text.
     const alternativeText = chart.description?.trim() ? chart.description : chart.title?.trim() ? chart.title : "Chart";
     const blocks = [...(description ? [{ kind: "paragraph", text: description }] : []),
@@ -1907,7 +1917,7 @@ async function exportChartForgeX(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ PdfFont: _c16.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
-_modules.set("492cc5bc1f0e0d52f309e88ed4d8a2318d8878b9121a2f4ca1c350456804f327", _exports);
+_modules.set("e23a3e88a03c03d905e08dfa8609bd1a72f6d6561bf750d30b1379bb5ca45be8", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

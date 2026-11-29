@@ -28,10 +28,13 @@ function pngDataUrl(additionalChunks = []) {
   return "data:image/png;base64," + png.toString("base64");
 }
 
-test("Polish, German and French chart text round-trips through an embedded subset font", async () => {
-  const diagnostics = [];
-  const pdf = await inspectPdf(await exportChartForgeX(chart(labels), "pdf", { pdf: { fonts: { regular: font } }, onDiagnostic: d => diagnostics.push(d.code) }));
-  assert.deepEqual(pdf.pages[0].lines, [labels[0], ...labels], "ToUnicode maps every painted code back to the original text");
+test("Decomposed Polish, German and French chart text round-trips through an embedded subset font", async () => {
+  const diagnostics = [], description = "Café déjà vu";
+  const capture = { ...chart(labels.map(label => label.normalize("NFD"))), description: description.normalize("NFD") };
+  const pdf = await inspectPdf(await exportChartForgeX(capture, "pdf", {
+    pdf: { fonts: { regular: font } }, onDiagnostic: d => diagnostics.push(d.code)
+  }));
+  assert.deepEqual(pdf.pages[0].lines, [labels[0], description, ...labels], "ToUnicode maps every painted code to canonically equivalent text");
   const all = bodies(pdf);
   assert.match(all, /\/Subtype \/Type0 \/BaseFont \/OIMOAA\+OfficeIMOFont1 \/Encoding \/Identity-H \/DescendantFonts \[\d+ 0 R\] \/ToUnicode \d+ 0 R/);
   assert.match(all, /\/Subtype \/CIDFontType2 .*\/CIDToGIDMap \d+ 0 R \/W \[1 \[/);

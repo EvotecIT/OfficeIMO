@@ -12940,8 +12940,10 @@ function svgToPdfDrawing(svg, options, version, signal) {
             if (!fonts.has(slot))
                 slot = "regular";
             const anchor = style.get("text-anchor");
-            const element = { kind: "text", text: winAnsi ? winAnsiText(text, () => diagnose("TEXT_SUBSTITUTED", "text")) : text, x: px, y: py, font: slot,
-                fontSize: size, color };
+            const painted = winAnsi ? winAnsiText(text, () => diagnose("TEXT_SUBSTITUTED", "text")) : text.normalize("NFC");
+            const element = {
+                kind: "text", text: painted, x: px, y: py, font: slot, fontSize: size, color
+            };
             if (!element.text)
                 continue;
             if (anchor === "middle" || anchor === "end")
@@ -13441,10 +13443,18 @@ async function writeChartForgeXTo(capture, format, destination, options = {}) {
     };
     const drawing = svgToPdfDrawing(chart.svg, { fonts: available, winAnsi: !faces?.regular, limits: pdfLimits, ...(unsupported ? { unsupported } : {}),
         onDiagnostic: report }, 2, signal);
-    const standard = (text) => text === undefined || faces?.regular ? text :
-        winAnsiText(text, () => { if (unsupported === "reject")
-            throw new TypeError("Chart text needs an embedded font: supply pdf.fonts.regular."); report({ code: "TEXT_SUBSTITUTED" }); });
-    const title = standard(chart.title), description = standard(chart.description);
+    const paintedText = (text) => {
+        if (text === undefined)
+            return undefined;
+        if (faces?.regular)
+            return text.normalize("NFC");
+        return winAnsiText(text, () => {
+            if (unsupported === "reject")
+                throw new TypeError("Chart text needs an embedded font: supply pdf.fonts.regular.");
+            report({ code: "TEXT_SUBSTITUTED" });
+        });
+    };
+    const title = paintedText(chart.title), description = paintedText(chart.description);
     // The figure alternative stays exact: it is Unicode metadata, not painted text.
     const alternativeText = chart.description?.trim() ? chart.description : chart.title?.trim() ? chart.title : "Chart";
     const blocks = [...(description ? [{ kind: "paragraph", text: description }] : []),
