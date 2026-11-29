@@ -275,6 +275,9 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException("Select at least one workbook restriction to remove.");
             }
 
+            if (IsSdkDeferred && _deferredReadOnly
+                && !ReadWorkbookMarkup(workbook => workbook.Child(OfficeXmlNamespaces.SpreadsheetML, "workbookProtection").Exists)) return;
+
             EditWorkbookMarkup(workbook => {
                 OfficeXmlNode protection = workbook.Child(OfficeXmlNamespaces.SpreadsheetML, "workbookProtection");
                 if (protection.IsNone) return false;
