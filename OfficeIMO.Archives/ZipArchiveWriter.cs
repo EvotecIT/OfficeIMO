@@ -108,7 +108,8 @@ public sealed partial class ZipArchiveWriter : IDisposable {
         byte[] name = Encoding.UTF8.GetBytes(normalized + "/");
         var record = new CentralRecord(name, Flags(name, false), 0, Dos(lastWriteTime), true, _sink.Position);
         record.Complete(0, 0, 0);
-        WriteLocalHeader(record);
+        try { WriteLocalHeader(record); }
+        catch { _faulted = true; throw; }
         _records.Add(record);
     }
 
@@ -215,13 +216,12 @@ public sealed partial class ZipArchiveWriter : IDisposable {
             record.Aes = true;
             record.Flags |= 1;
         }
-        Stream target;
-        if (_options.UseDataDescriptors) {
-            record.Zip64 = knownLength >= 0xFF000000L;
-            WriteLocalHeader(record);
-            target = _sink;
-        } else target = new ArchiveSpillStream();
+        Stream target = _options.UseDataDescriptors ? _sink : new ArchiveSpillStream();
         try {
+            if (_options.UseDataDescriptors) {
+                record.Zip64 = knownLength >= 0xFF000000L;
+                WriteLocalHeader(record);
+            }
             _open = new EntryStream(this, record, target, method == ZipCompressionMethod.Deflate);
             return _open;
         } catch {
@@ -234,6 +234,7 @@ public sealed partial class ZipArchiveWriter : IDisposable {
     /// <summary>Abandons a member whose content could not be read. The archive stays without a central directory,
     /// so readers reject it instead of seeing a truncated member as complete.</summary>
     private void Abort(EntryStream entry) {
+        if (_faulted) return;
         _faulted = true; _open = null;
         entry.Abandon();
         if (entry.Target is ArchiveSpillStream spill) spill.Dispose();
@@ -391,8 +392,13 @@ public sealed partial class ZipArchiveWriter : IDisposable {
             if (count == 0) return;
             if (!Record.Aes) _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
             Uncompressed += count;
-            if (_encoder != null) _encoder.Write(buffer, offset, count);
-            else (_encrypted ?? Target).Write(buffer, offset, count);
+            try {
+                if (_encoder != null) _encoder.Write(buffer, offset, count);
+                else (_encrypted ?? Target).Write(buffer, offset, count);
+            } catch {
+                _owner.Abort(this);
+                throw;
+            }
         }
         internal void Abandon() {
             _closed = true;

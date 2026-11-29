@@ -5284,6 +5284,8 @@ TAR, compressed files, 7z and stored RAR5 now open through `ArchiveInspector`. I
 
 `OfficeIMO.Reader.Archives` uses `MaxDepth`, `MaxEntries` and `DeterministicOrder` when selecting TAR and other non-ZIP files. Set `DeterministicOrder = false` when source order matters. Raise `MaxEntries` to retain larger selections.
 
+Use `ArchiveReadBatch.DecodedBytes` in place of `DecodedFolderBytes`. For named arguments to `AddArchiveHandler`, replace `zipOptions` with `traversalOptions`.
+
 Unfiltered ZIP and TAR extraction restores explicit directories and archived modification times. `ArchiveWriteEntry.File` accepts an optional `unixExecuteBits` argument. Rebuild applications compiled against the earlier factory signatures.
 
 ## OfficeIMO.Reader.Zip is now OfficeIMO.Reader.Archives

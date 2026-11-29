@@ -65,22 +65,22 @@ public static partial class ArchiveReader {
     }
 
     /// <summary>Copies a readable stream from its current position to EOF into a seekable snapshot under the input limit.</summary>
-    internal static Stream Snapshot(Stream source, ArchiveLimits limits, CancellationToken token, long? remainingInput = null,
-        bool admitInput = true) {
+    internal static Stream Snapshot(Stream source, ArchiveLimits limits, CancellationToken token, long? remainingInput = null) {
         if (!source.CanRead) throw new ArgumentException("A readable stream is required.", nameof(source));
         var snapshot = new ArchiveSpillStream();
         try {
             var buffer = new byte[81920];
-            if (admitInput) limits.Operation.AdmitInput(0);
+            limits.Operation.AdmitInput(0);
             while (true) {
                 token.ThrowIfCancellationRequested();
                 long remaining = (remainingInput ?? limits.Input) - snapshot.Length;
-                int read = source.Read(buffer, 0, remaining >= buffer.Length ? buffer.Length : (int)remaining + 1);
+                long readBudget = Math.Min(remaining, limits.Operation.RemainingInputBytes);
+                int read = source.Read(buffer, 0, readBudget >= buffer.Length ? buffer.Length : (int)readBudget + 1);
                 // A read can request cancellation as it returns; nothing it delivered is charged or limited after that.
                 token.ThrowIfCancellationRequested();
                 if (read == 0) break;
                 if (read > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxInputBytes), limits.Input);
-                if (admitInput) limits.Operation.AdmitInput(read);
+                limits.Operation.AdmitInput(read);
                 snapshot.Write(buffer, 0, read);
             }
             snapshot.Position = 0;
@@ -93,14 +93,14 @@ public static partial class ArchiveReader {
 /// Compressed input that holds something other than a TAR is a single compressed file.</summary>
 internal sealed class TarSource : IDisposable {
     private readonly ArchiveSpillStream? _decompressed;
-    private TarSource(Stream stream, ArchiveSpillStream? decompressed, bool isTar, GZipReadResult? gzip = null, StreamCodec codec = StreamCodec.None, long decodeWork = 0) {
+    private TarSource(Stream stream, ArchiveSpillStream? decompressed, bool isTar, GZipReadResult? gzip = null, bool checksummed = false, long decodeWork = 0) {
         Stream = stream;
         _decompressed = decompressed;
         IsTar = isTar;
-        GZip = gzip; Codec = codec; DecodeWork = decodeWork;
+        GZip = gzip; Checksummed = checksummed; DecodeWork = decodeWork;
     }
     internal Stream Stream { get; }
-    internal StreamCodec Codec { get; }
+    internal bool Checksummed { get; }
     internal long DecodeWork { get; }
     internal GZipReadResult? GZip { get; }
     internal string? StoredName => GZip?.FileName;
@@ -141,10 +141,10 @@ internal sealed class TarSource : IDisposable {
             // The content is classified as it is decoded, so a single file is held to its own limit before it can use the
             // TAR allowance.
             var classifier = new ClassifyingStream(staged, limits, token);
-            var (gzip, work) = StreamCodecs.Decompress(codec, source, classifier, cap, limits, token);
+            var (gzip, work, checksummed) = StreamCodecs.Decompress(codec, source, classifier, cap, limits, token);
             bool tar = classifier.Complete();
             staged.Position = 0;
-            return new TarSource(staged, staged, tar, gzip, codec, work);
+            return new TarSource(staged, staged, tar, gzip, checksummed, work);
         } catch { staged.Dispose(); throw; }
     }
 

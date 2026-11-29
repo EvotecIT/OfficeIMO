@@ -21,17 +21,19 @@ public static class ZipArchiveEditor {
         string temporaryPath = string.Empty;
         try {
             byte[] originalHash;
-            using (var source = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read)) {
-                ArchiveLimits.Check(source.Length, limits.Input, nameof(ArchiveInspectionOptions.MaxInputBytes));
+            Stream snapshot;
+            using (var input = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read)) {
+                ArchiveLimits.Check(input.Length, limits.Input, nameof(ArchiveInspectionOptions.MaxInputBytes));
+                snapshot = ArchiveReader.Snapshot(input, limits, cancellationToken);
+            }
+            using (Stream source = snapshot) {
                 if (ArchiveExtractor.Detect(source, cancellationToken) != ArchiveFormat.Zip)
                     throw new NotSupportedException("A ZIP archive is required.");
-                limits.Operation.AdmitInput(source.Length);
-                var records = ZipArchiveContent.ReadDirectory(source, limits, cancellationToken, out var directory);
+                originalHash = Hash(source, cancellationToken);
+                var records = ZipArchiveContent.ReadDirectory(source, limits, cancellationToken, out var directory, limits.Metadata);
                 var names = new string[records.Count];
-                long metadata = 0;
                 for (int i = 0; i < records.Count; i++) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    ArchiveLimits.Add(ref metadata, records[i].CentralHeaderLength, limits.Metadata, nameof(ArchiveInspectionOptions.MaxMetadataBytes));
                     names[i] = ArchiveZipNames.Decode(records[i], limits.ZipLegacyCodePage);
                 }
 
@@ -44,7 +46,6 @@ public static class ZipArchiveEditor {
                 int resultCount = records.Count - edits.Changes.Values.Count(change => change.Remove) + edits.Additions.Count;
                 ArchiveLimits.Check(resultCount, limits.Entries, nameof(ArchiveInspectionOptions.MaxEntryCount));
 
-                originalHash = Hash(source, cancellationToken);
                 using var destination = OfficeFileCommit.CreateTemporaryFile(target, FileOptions.SequentialScan, out temporaryPath);
                 using var writer = new ZipArchiveWriter(destination, options, leaveOpen: true);
                 int commentLength = checked((int)(source.Length - directory.EndRecordOffset - 22));
@@ -65,7 +66,7 @@ public static class ZipArchiveEditor {
                         || (localIndex + 1 < localOffsets.Length && localOffsets[localIndex + 1] == record.LocalHeaderOffset))
                         throw new InvalidDataException("Several ZIP records reference the same local header.");
                     long upperBound = localIndex + 1 < localOffsets.Length ? localOffsets[localIndex + 1] : record.PayloadUpperBound;
-                    writer.CopyRawMember(source, record, names[ordinal], edit.NewName, upperBound, cancellationToken);
+                    writer.CopyRawMember(source, record, names[ordinal], edit.NewName, upperBound, limits.ZipLegacyCodePage, cancellationToken);
                 }
                 foreach (ArchiveWriteEntry addition in edits.Additions) {
                     cancellationToken.ThrowIfCancellationRequested();

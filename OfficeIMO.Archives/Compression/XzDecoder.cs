@@ -36,17 +36,20 @@ internal sealed class XzDecoder {
     private XzDecodeResult DecodeAll() {
         int streams = 0, blocks = 0;
         XzCheck check = XzCheck.None;
+        bool checksummed = true;
         long end = _source.Length;
         if (_source.Position == end) throw Corrupt(0, "the xz stream header");
         while (_source.Position < end) {
             _settings.CancellationToken.ThrowIfCancellationRequested();
             if (streams > 0 && SkipStreamPadding()) break;
+            long before = _total;
             check = DecodeStream(ref blocks);
+            if (_total > before && check == XzCheck.None) checksummed = false;
             streams++;
         }
         // The last read can take long enough for cancellation to arrive; report it rather than success.
         _settings.CancellationToken.ThrowIfCancellationRequested();
-        return new XzDecodeResult(streams, blocks, check, _total);
+        return new XzDecodeResult(streams, blocks, check, _total, _total != 0 && checksummed);
     }
 
     /// <summary>Skips null stream padding, which must come in multiples of four bytes. Returns true at the end of input.</summary>
@@ -420,17 +423,19 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
 }
 
 internal readonly struct XzDecodeResult {
-    internal XzDecodeResult(int streams, int blocks, XzCheck check, long length) {
+    internal XzDecodeResult(int streams, int blocks, XzCheck check, long length, bool checksummed) {
         Streams = streams;
         Blocks = blocks;
         Check = check;
         Length = length;
+        Checksummed = checksummed;
     }
 
     internal int Streams { get; }
     internal int Blocks { get; }
     internal XzCheck Check { get; }
     internal long Length { get; }
+    internal bool Checksummed { get; }
 }
 
 /// <summary>Limits and accounting shared by the single-stream decoders.</summary>

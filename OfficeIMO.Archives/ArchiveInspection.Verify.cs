@@ -57,7 +57,7 @@ namespace OfficeIMO.Archives {
                     | (scheme.Cipher == ZipCipher.WinZipAes ? ArchiveIntegrityChecks.Authentication : ArchiveIntegrityChecks.None);
             }
             if (_tar != null)
-                return _tar.Codec is StreamCodec.GZip or StreamCodec.Lzip ? structure | checksum : structure;
+                return _tar.Checksummed ? structure | checksum : structure;
             if (_sevenZip != null)
                 return _sevenZip.HasMemberChecksum(entry.Ordinal) ? structure | checksum : structure;
             if (_rar5 != null)

@@ -103,6 +103,7 @@ internal sealed class ZstandardDecoder {
 
     private ZstandardDecodeResult DecodeAll() {
         long frames = 0, skippable = 0;
+        bool checksummed = true;
         while (true) {
             _settings.CancellationToken.ThrowIfCancellationRequested();
             long frameOffset = _offset;
@@ -121,10 +122,12 @@ internal sealed class ZstandardDecoder {
                 continue;
             }
             if (magic != FrameMagic) throw Corrupt(frameOffset, "the Zstandard or skippable frame magic number");
-            _total += DecodeFrame();
+            long decoded = DecodeFrame();
+            if (decoded != 0 && !_hasChecksum) checksummed = false;
+            _total += decoded;
             frames++;
         }
-        return new ZstandardDecodeResult(frames, skippable, _total);
+        return new ZstandardDecodeResult(frames, skippable, _total, _total != 0 && checksummed);
     }
 
     private void SkipFrame(long frameOffset) {
@@ -635,15 +638,17 @@ internal sealed class ZstandardDecoderSettings {
 }
 
 internal readonly struct ZstandardDecodeResult {
-    internal ZstandardDecodeResult(long frames, long skippableFrames, long length) {
+    internal ZstandardDecodeResult(long frames, long skippableFrames, long length, bool checksummed) {
         Frames = frames;
         SkippableFrames = skippableFrames;
         Length = length;
+        Checksummed = checksummed;
     }
 
     internal long Frames { get; }
     internal long SkippableFrames { get; }
     internal long Length { get; }
+    internal bool Checksummed { get; }
 }
 
 /// <summary>A parsed Zstandard dictionary (RFC 8878, section 5): raw content, or content with entropy tables and

@@ -7,7 +7,8 @@ public sealed partial class ArchiveInspection {
     private long[]? _tarOffsets;
     private long _tarWorkBytes;
 
-    private IReadOnlyList<ArchiveInspectionEntry> ReadTarInventory(TarSource source, StreamCodec codec, string? name, CancellationToken token) {
+    private IReadOnlyList<ArchiveInspectionEntry> ReadTarInventory(TarSource source, StreamCodec codec, string? name, bool boundDeclaredMembers,
+        CancellationToken token) {
         if (!source.IsTar) {
             string memberName = StreamCodecs.FileName(codec, source.StoredName, name);
             long size = source.Stream.Length;
@@ -23,8 +24,10 @@ public sealed partial class ArchiveInspection {
         long expanded = 0;
         foreach (TarArchiveEntry member in listing) {
             token.ThrowIfCancellationRequested();
-            _limits.CheckEntry(member.Length);
-            ArchiveLimits.Add(ref expanded, member.Length, _limits.Expanded, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+            if (boundDeclaredMembers) {
+                _limits.CheckEntry(member.Length);
+                ArchiveLimits.Add(ref expanded, member.Length, _limits.Expanded, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+            }
             entries[member.Ordinal] = TarEntry(member.Ordinal, member.Name, member.Length, member.Kind,
                 member.LastWriteTime, member.LinkTarget, member.Mode, source.Compressed ? null : member.Length);
             _tarOffsets[member.Ordinal] = member.DataOffset;
@@ -62,6 +65,7 @@ public sealed partial class ArchiveInspection {
     }
 
     private void ReserveTarRead(ArchiveInspectionEntry entry) {
+        _limits.CheckEntry(entry.Length);
         ArchiveLimits.Check(entry.Length, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
         ArchiveLimits.Check(entry.Length, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
             nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));

@@ -59,9 +59,12 @@ internal static class TarArchiveContent {
         return true;
     }
 
+    internal static bool MayBeEmptyArchive(Stream source, byte[] head, int length) =>
+        length >= 1024 && source.Length % Block == 0 && IsZeroBlock(head) && IsZeroBlock(head, Block);
+
     // A zero prefix is ambiguous until all remaining blocks have been checked.
     internal static bool IsEmptyArchive(Stream source, byte[] head, int length, CancellationToken token) {
-        if (length < 1024 || source.Length % Block != 0 || !IsZeroBlock(head) || !IsZeroBlock(head, Block)) return false;
+        if (!MayBeEmptyArchive(source, head, length)) return false;
         source.Position = 1024;
         var buffer = new byte[81920];
         while (source.Position < source.Length) {

@@ -98,9 +98,9 @@ internal static partial class ZipEncryption {
         ValidatePayload(source, record, scheme, out _);
 
     internal static long ValidatePayload(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ZipMemberScheme scheme,
-        out long localEnd) {
+        out long localEnd, long? nextRecordOffset = null) {
         long payload = OfficeArchiveSafety.ValidateEntryPayload(source, record, scheme.Encrypted, out byte[] localExtra, out localEnd,
-            requireZeroLocalCrc: !scheme.ChecksCrc);
+            requireZeroLocalCrc: !scheme.ChecksCrc, nextRecordOffset: nextRecordOffset);
         // The local header must carry the same AES field as the central one, so the two cannot select different
         // versions, key strengths or compression methods.
         if (scheme.Cipher == ZipCipher.WinZipAes

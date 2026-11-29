@@ -162,14 +162,14 @@ internal static partial class OfficeArchiveSafety {
     /// </summary>
     internal static ZipCentralDirectoryScanResult ScanZipCentralDirectoryForExtraction(
         Stream source, long archiveLength, int entryLimit, ICollection<ZipCentralDirectoryRecord> records,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default, long maximumMetadataBytes = long.MaxValue) {
         ArgumentNullException.ThrowIfNull(records);
-        return ScanZipCentralDirectory(source, archiveLength, entryLimit, cancellationToken, records);
+        return ScanZipCentralDirectory(source, archiveLength, entryLimit, cancellationToken, records, maximumMetadataBytes);
     }
 
     private static ZipCentralDirectoryScanResult ScanZipCentralDirectory(
         Stream source, long archiveLength, int entryLimit,
-        CancellationToken cancellationToken, ICollection<ZipCentralDirectoryRecord>? records) {
+        CancellationToken cancellationToken, ICollection<ZipCentralDirectoryRecord>? records, long maximumMetadataBytes = long.MaxValue) {
         ArgumentNullException.ThrowIfNull(source);
         if (!source.CanRead || !source.CanSeek) throw new ArgumentException(
             "ZIP central-directory inspection requires a readable seekable stream.", nameof(source));
@@ -298,6 +298,8 @@ internal static partial class OfficeArchiveSafety {
             long end = checked(cursor + (long)centralDirectorySize);
             if (end > endOfCentralDirectoryOffset)
                 return ZipCentralDirectoryScanResult.Invalid("The ZIP central directory must precede its end record.");
+            if (centralDirectorySize > (ulong)maximumMetadataBytes)
+                throw new OfficeInspectionResourceLimitException("archives", "MaxMetadataBytes", maximumMetadataBytes);
             long actualEntries = 0;
             bool foundDigitalSignature = false;
             bool hasEncryptedEntries = false;

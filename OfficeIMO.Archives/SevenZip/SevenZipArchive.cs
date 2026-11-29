@@ -107,8 +107,7 @@ internal sealed partial class SevenZipArchive {
         Member member = _members[ordinal];
         if (member.Folder < 0) return false;
         SevenZipFolder folder = _folders[member.Folder];
-        return folder.HasFolderChecksum || folder.Extents.Any(extent => extent.Offset == member.Offset
-            && extent.Length == member.Entry.Length && extent.Crc.HasValue);
+        return folder.HasFolderChecksum || member.HasChecksum;
     }
 
     internal int MemberOffset(int ordinal) => checked((int)_members[ordinal].Offset);
@@ -154,10 +153,13 @@ internal sealed partial class SevenZipArchive {
     }
 
     private readonly struct Member {
-        internal Member(SevenZipArchiveEntry entry, int folder, long offset) { Entry = entry; Folder = folder; Offset = offset; }
+        internal Member(SevenZipArchiveEntry entry, int folder, long offset, bool hasChecksum) {
+            Entry = entry; Folder = folder; Offset = offset; HasChecksum = hasChecksum;
+        }
 
         internal SevenZipArchiveEntry Entry { get; }
         internal int Folder { get; }
         internal long Offset { get; }
+        internal bool HasChecksum { get; }
     }
 }

@@ -65,10 +65,10 @@ internal static class ZipArchiveContent {
     }
 
     internal static List<OfficeArchiveSafety.ZipCentralDirectoryRecord> ReadDirectory(Stream source, ArchiveLimits limits, CancellationToken token,
-        out OfficeArchiveSafety.ZipCentralDirectoryScanResult scan) {
+        out OfficeArchiveSafety.ZipCentralDirectoryScanResult scan, long maximumMetadataBytes = long.MaxValue) {
         var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
         source.Position = 0;
-        scan = OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(source, source.Length, limits.Entries, records, token);
+        scan = OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(source, source.Length, limits.Entries, records, token, maximumMetadataBytes);
         if (scan.LimitExceeded) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
         if (!scan.IsValid) throw new InvalidDataException(scan.Error ?? "The ZIP central directory is malformed.");
         limits.Operation.AdmitEntries(records.Count);

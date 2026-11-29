@@ -1,7 +1,7 @@
 namespace OfficeIMO.Archives;
 
 /// <summary>
-/// Controls safe ZIP traversal behavior.
+/// Controls archive selection in Reader and bounded ZIP metadata traversal.
 /// </summary>
 public sealed class ArchiveTraversalOptions {
     /// <summary>Optional cumulative budget for input and physical entries. Preflight alone does not charge it.
@@ -21,7 +21,7 @@ public sealed class ArchiveTraversalOptions {
     public int MaxEntries { get; set; } = 5000;
 
     /// <summary>
-    /// Maximum number of physical ZIP entries, including rejected files and directories, before archive metadata is materialized.
+    /// Maximum number of physical archive entries, including rejected files and directories, before archive metadata is materialized.
     /// Defaults to 10,000. This is independent of <see cref="MaxEntries"/>.
     /// </summary>
     public int MaxPhysicalEntries { get; set; } = 10_000;
@@ -48,7 +48,7 @@ public sealed class ArchiveTraversalOptions {
     public long? MaxEntryUncompressedBytes { get; set; } = 128L * 1024 * 1024;
 
     /// <summary>
-    /// Optional maximum uncompressed/compressed ratio for a single file entry.
+    /// Optional maximum uncompressed/compressed ratio for a single ZIP file entry.
     /// Helps reject high-expansion entries from suspicious archives.
     /// </summary>
     public double? MaxCompressionRatio { get; set; } = 300;

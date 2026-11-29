@@ -64,7 +64,7 @@ internal sealed partial class SevenZipArchive {
             else path = paths.Add(name);
             var entry = new SevenZipArchiveEntry(i, name, path, kind, extent.Length, stamps?[i],
                 empty ? null : folderIndex, folder?.Compression ?? ArchiveCompression.None);
-            members[i] = new Member(entry, empty ? -1 : folderIndex, extent.Offset);
+            members[i] = new Member(entry, empty ? -1 : folderIndex, extent.Offset, extent.Crc.HasValue);
         }
         names.Finish();
         return members;

@@ -27,7 +27,8 @@ public static partial class ArchiveExtractor {
     }
 
     /// <summary>Extracts a bounded snapshot from the stream's current position through EOF, leaving it open.
-    /// Supply a source name to name standalone compressed files that carry no member name.</summary>
+    /// The operation admits input as it is copied, before the format is known. Supply a source name to name a
+    /// standalone compressed file that carries no member name.</summary>
     public static ArchiveExtractionResult Extract(Stream source, string destinationDirectory,
         ArchiveExtractionOptions? options = null, string? sourceName = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
@@ -35,19 +36,19 @@ public static partial class ArchiveExtractor {
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
         cancellationToken.ThrowIfCancellationRequested();
         var output = ResolveDestination(destinationDirectory);
-        using Stream snapshot = ArchiveReader.Snapshot(source, limits, cancellationToken, admitInput: false);
-        return Extract(snapshot, output, limits, sourceName == null ? null : Path.GetFileName(sourceName), cancellationToken);
+        using Stream snapshot = ArchiveReader.Snapshot(source, limits, cancellationToken);
+        return Extract(snapshot, output, limits, sourceName == null ? null : Path.GetFileName(sourceName), cancellationToken, inputAdmitted: true);
     }
 
     private static ArchiveExtractionResult Extract(Stream source, (string Destination, string Parent) output,
-        ArchiveLimits limits, string? sourceName, CancellationToken cancellationToken) {
+        ArchiveLimits limits, string? sourceName, CancellationToken cancellationToken, bool inputAdmitted = false) {
         ArchiveLimits.Check(source.Length, limits.Input, nameof(ArchiveExtractionOptions.MaxInputBytes));
         ArchiveFormat format = Detect(source, cancellationToken);
         StreamCodec codec = StreamCodecs.Of(format);
         if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(format)
             && (codec == StreamCodec.None || !limits.AllowedFormats.Contains(StreamCodecs.TarFormat(codec))))
             throw NotAllowed(format);
-        limits.Operation.AdmitInput(source.Length);
+        if (!inputAdmitted) limits.Operation.AdmitInput(source.Length);
 
         // Decode once before choosing between TAR and a single file. Publish checks the classified format.
         using TarSource? content = codec == StreamCodec.None ? null : TarSource.OpenContent(source, limits, cancellationToken);
@@ -136,7 +137,7 @@ public static partial class ArchiveExtractor {
             if (headerLength == 8) headerLength = Fill(source, header, header.Length, token, start: 8);
             if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormat.Tar;
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormat.Rar5;
-            if (TarArchiveContent.IsEmptyArchive(source, header, headerLength, token)) return ArchiveFormat.Tar;
+            if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormat.Tar;
             throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, Cabinet, Windows Installer, TAR, gzip, Zstandard, xz or lzip container.");
         } finally {
             source.Position = originalPosition;

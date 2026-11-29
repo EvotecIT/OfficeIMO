@@ -20,6 +20,7 @@ public sealed partial class ArchiveInspection : IDisposable {
     private MemoryStream? _databaseSource;
     private long _readBytes;
     private bool _disposed;
+    private long _retiredContainerWork;
 
     internal ArchiveInspection(byte[] input, ArchiveLimits limits, int directoryRecords, CancellationToken token, ArchiveFormat format) {
         _limits = limits; _directoryRecords = directoryRecords; InputLength = input.LongLength;
@@ -48,7 +49,7 @@ public sealed partial class ArchiveInspection : IDisposable {
 
     /// <summary>Takes ownership of an immutable, seekable snapshot without rematerializing its bytes.</summary>
     internal ArchiveInspection(Stream snapshot, ArchiveLimits limits, int directoryRecords, CancellationToken token,
-        ArchiveFormat format = ArchiveFormat.Zip, string? sourceName = null) {
+        ArchiveFormat format = ArchiveFormat.Zip, string? sourceName = null, bool boundDeclaredTarMembers = true) {
         _limits = limits; _directoryRecords = directoryRecords; InputLength = snapshot.Length;
         Format = format; StorageStreams = Array.Empty<ArchiveStorageStream>();
         _snapshot = snapshot;
@@ -65,7 +66,7 @@ public sealed partial class ArchiveInspection : IDisposable {
                 _tarWorkBytes = _tar.DecodeWork;
                 StreamCodec codec = StreamCodecs.Of(format);
                 Format = _tar.IsTar ? StreamCodecs.TarFormat(codec) : format;
-                Entries = ReadTarInventory(_tar, codec, sourceName, token);
+                Entries = ReadTarInventory(_tar, codec, sourceName, boundDeclaredTarMembers, token);
             }
             token.ThrowIfCancellationRequested();
         } catch { Dispose(); throw; }
@@ -88,7 +89,7 @@ public sealed partial class ArchiveInspection : IDisposable {
     /// <summary>Cumulative CAB frame or ZIP processing work charged across member reads, including failed attempts after charging.
     /// Units bound frame setup and processing rather than exact CPU time or expanded payload size.</summary>
     public long DecompressionWorkBytes { get { lock (_gate) return _limits.DecompressionWork.ConsumedBytes + _zipWorkBytes + _tarWorkBytes
-        + (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0); } }
+        + (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + _retiredContainerWork; } }
 
     /// <summary>Returns a read-only stream containing one complete length-validated member. Every nonzero CAB frame checksum
     /// in its containing folder is checked; absent checksums do not establish authenticity. The source ordinal selects duplicate names
@@ -158,6 +159,7 @@ public sealed partial class ArchiveInspection : IDisposable {
             _disposed = true; _database?.Dispose(); _databaseSource?.Dispose();
             _database = null; _databaseSource = null; _cabinets.Clear();
             _tar?.Dispose(); _tar = null; _tarOffsets = null;
+            _retiredContainerWork = (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0);
             _sevenZip = null; _rar5 = null;
             (_snapshot ?? _zipSource)?.Dispose(); _snapshot = null; _zipSource = null; _zipRecords = null;
         }

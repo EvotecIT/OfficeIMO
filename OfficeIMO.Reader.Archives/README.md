@@ -43,7 +43,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddCsvHandler()
     .AddJsonHandler()
     .AddArchiveHandler(
-        zipOptions: new ArchiveTraversalOptions {
+        traversalOptions: new ArchiveTraversalOptions {
         MaxEntries = 500,
         MaxTotalUncompressedBytes = 200L * 1024L * 1024L
         },
@@ -70,7 +70,7 @@ using OfficeIMO.Archives;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddArchiveHandler(
-        zipOptions: new ArchiveTraversalOptions {
+        traversalOptions: new ArchiveTraversalOptions {
         MaxEntries = 100,
         MaxCompressionRatio = 50,
         MaxEntryUncompressedBytes = 10L * 1024L * 1024L

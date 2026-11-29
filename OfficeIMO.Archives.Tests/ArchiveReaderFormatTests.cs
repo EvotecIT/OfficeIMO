@@ -47,6 +47,16 @@ public sealed class ArchiveReaderFormatTests {
     }
 
     [Fact]
+    public void TarReaderDoesNotChargeUnselectedFilesToTheEmittedBytesLimit() {
+        byte[] archive = TarArchiveTests.Write(new[] {
+            ArchiveWriteEntry.File("unrecognized.bin", new byte[2048]),
+            ArchiveWriteEntry.File("note.txt", Encoding.UTF8.GetBytes("within the selected-output limit"))
+        });
+        var result = Assert.Single(ReadWith(new ArchiveTraversalOptions { MaxTotalUncompressedBytes = 64 }, archive, "documents.tar"));
+        Assert.Contains("within the selected-output limit", result.Text);
+    }
+
+    [Fact]
     public void CabinetMembersReachDocumentHandlers() {
         byte[] cabinet = ArchiveFixtures.StoredCab(("docs\\readme.txt", Encoding.UTF8.GetBytes("hello from a cabinet")));
         ReaderChunk chunk = Assert.Single(Read(cabinet, "policy.cab"));

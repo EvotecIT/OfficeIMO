@@ -91,7 +91,7 @@ public static class ArchiveInspector {
         ArchiveLimits.Check(snapshot.Length, limits.Input, nameof(options.MaxInputBytes));
         limits.Operation.AdmitInput(snapshot.Length);
         Stream input = new SeekableReadWindowStream(snapshot, 0, snapshot.Length, preserveSourcePosition: true);
-        return new ArchiveInspection(input, limits, options.MaxDirectoryRecords, token, format, sourceName);
+        return new ArchiveInspection(input, limits, options.MaxDirectoryRecords, token, format, sourceName, boundDeclaredTarMembers: false);
     }
 
     internal static ArchiveLimits CreateLimits(ArchiveInspectionOptions requested) {

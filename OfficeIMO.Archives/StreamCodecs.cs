@@ -69,21 +69,23 @@ internal static class StreamCodecs {
     }
 
     /// <summary>Decodes a wrapper once into bounded staging and returns its charged work and optional gzip header.</summary>
-    internal static (GZipReadResult? GZip, long Work) Decompress(StreamCodec codec, Stream source, Stream destination,
+    internal static (GZipReadResult? GZip, long Work, bool Checksummed) Decompress(StreamCodec codec, Stream source, Stream destination,
         long maximumOutput, ArchiveLimits limits, CancellationToken token) {
         const string limitName = nameof(ArchiveExtractionOptions.MaxExpandedBytes);
         var budget = new ArchiveBlockBudget(limits);
         GZipReadResult? gzip = null;
+        bool checksummed = true;
         switch (codec) {
             case StreamCodec.GZip:
                 gzip = GZipContent.Decompress(source, destination, maximumOutput, limits, limitName, token, budget: budget);
                 break;
             case StreamCodec.Zstandard:
-                ZstandardDecoder.Decode(source, destination, new ZstandardDecoderSettings(maximumOutput, limitName, limits.Window,
-                    budget, null, null, token));
+                checksummed = ZstandardDecoder.Decode(source, destination, new ZstandardDecoderSettings(maximumOutput, limitName, limits.Window,
+                    budget, null, null, token)).Checksummed;
                 break;
             case StreamCodec.Xz:
-                XzDecoder.Decode(source, destination, new CompressedStreamSettings(maximumOutput, limitName, limits.Window, budget, null, token));
+                checksummed = XzDecoder.Decode(source, destination,
+                    new CompressedStreamSettings(maximumOutput, limitName, limits.Window, budget, null, token)).Checksummed;
                 break;
             case StreamCodec.Lzip:
                 LzipDecoder.Decode(source, destination, new CompressedStreamSettings(maximumOutput, limitName, limits.Window, budget, null, token));
@@ -91,6 +93,6 @@ internal static class StreamCodecs {
             default:
                 throw new ArgumentOutOfRangeException(nameof(codec));
         }
-        return (gzip, budget.Work);
+        return (gzip, budget.Work, checksummed);
     }
 }
