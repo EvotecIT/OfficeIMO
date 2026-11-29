@@ -99,6 +99,39 @@ public sealed class PowerPointEmbeddedPayloadTests {
     }
 
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ClearingSlidesPreservesPackageMediaAndTemplateRelationships(bool usedByMaster) {
+        const string audio = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio";
+        const string media = "/media/mediadatawav";
+        const string master = "/ppt/slideMasters/slideMaster1.xml";
+        byte[] payload = { 5, 8, 13, 21 };
+        using var source = PowerPointDocument.Create();
+        using var input = new MemoryStream(payload, writable: false);
+        source.AddSlide().AddAudio(input, "audio/wav", ".wav");
+        using var package = OfficeOpcEditablePackage.Open(new MemoryStream(source.ToBytes(), writable: false));
+        Assert.True(package.PartExists(media));
+        if (usedByMaster) package.AddRelationship(master, audio, media, id: "rIdMasterAudio");
+        using var fixture = new MemoryStream();
+        package.Save(fixture);
+        fixture.Position = 0;
+
+        using var presentation = PowerPointDocument.Load(fixture);
+        presentation.ClearSlides();
+        byte[] saved = presentation.ToBytes();
+
+        Assert.False(presentation.IsSdkLoaded);
+        Assert.Empty(presentation.Slides);
+        using var reopened = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
+        Assert.True(reopened.PartExists(media));
+        using Stream content = reopened.OpenPartContentStream(media, default);
+        using var copy = new MemoryStream();
+        content.CopyTo(copy);
+        Assert.Equal(payload, copy.ToArray());
+        Assert.Equal(usedByMaster ? media : null, reopened.GetRelatedPartName(master, audio));
+    }
+
     private static byte[] CreateInterleavedFixture() {
         byte[] fixture = CreateFixture(256);
         using var bytes = new MemoryStream();

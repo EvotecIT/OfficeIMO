@@ -72,9 +72,10 @@ namespace OfficeIMO.PowerPoint {
                 if (links == null) return null;
                 foreach (OfficeOpcRelationship edge in links) {
                     if (edge.IsExternal) continue;
-                    // Data-part lifetimes and physical aliases reached through reference relationships are handled by the SDK.
-                    if (IsReferenceRelationship(edge.Type) && (edge.Type != PowerPointPartRef.HyperlinkRelationshipType
-                        || edge.TargetPartName is { } target && package.PartExists(target))) return null;
+                    // A hyperlink can alias a physical part without owning it. Media relationships are validated
+                    // by the graph but their payloads belong to the package, not to a slide.
+                    if (edge.Type == PowerPointPartRef.HyperlinkRelationshipType &&
+                        edge.TargetPartName is { } target && package.PartExists(target)) return null;
                     if (OfficeAsciiIgnoreCaseComparer.Instance.Equals(key, mainIdentity) && excluded.Contains(edge.Id)
                         && edge.Type != OfficeOpcPackage.SlideRelationshipType) return null;
                 }
@@ -83,8 +84,9 @@ namespace OfficeIMO.PowerPoint {
             }
 
             var before = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
-            if (!TryVisitPackageGraph(ReadRelationships, package.GetPartName, package.GetContentType, default,
-                edge => before[PartIdentity(edge.Part)] = edge.Part, validateForSave: true)) return false;
+            if (!TryVisitPackageGraph(ReadRelationships, package.GetPartName, package.GetContentType, default, edge => {
+                    if (!IsReferenceRelationship(edge.Type)) before[PartIdentity(edge.Part)] = edge.Part;
+                }, validateForSave: true)) return false;
             if (excluded.Count == 0) return true;
 
             var kept = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
@@ -93,7 +95,7 @@ namespace OfficeIMO.PowerPoint {
                     IReadOnlyList<OfficeOpcRelationship> links = linksByOwner[key];
                     return OfficeAsciiIgnoreCaseComparer.Instance.Equals(key, mainIdentity)
                         ? links.Where(edge => !excluded.Contains(edge.Id)).ToArray() : links;
-                }, package.GetPartName, package.GetContentType, default, edge => kept.Add(PartIdentity(edge.Part)))) return false;
+                }, package.GetPartName, package.GetContentType, default, edge => kept.Add(PartIdentity(edge.Part)), validateForSave: true)) return false;
 
             removedParts = before.Where(part => !kept.Contains(part.Key)).Select(part => part.Value).ToArray();
             return true;
