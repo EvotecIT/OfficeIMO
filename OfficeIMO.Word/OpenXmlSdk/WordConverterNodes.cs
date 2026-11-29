@@ -34,6 +34,9 @@ internal static class WordConverterNodes {
     /// <summary>The <c>w:body</c> element, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode BodyNode(this WordDocument document) => Wrap(document._document?.Body);
 
+    /// <summary>The body of the main part's current root, which follows a root the caller replaced, or <see cref="OfficeXmlNode.None"/>.</summary>
+    internal static OfficeXmlNode MainBodyNode(this WordDocument document) => Wrap(document.TryGetBodyRoot());
+
     private static MainDocumentPart? Main(WordDocument? document) => document?._wordprocessingDocument?.MainDocumentPart;
 
     /// <summary>The <c>w:settings</c> root, or <see cref="OfficeXmlNode.None"/>.</summary>
@@ -530,6 +533,10 @@ internal static class WordConverterNodes {
     internal static bool IsInlineContentControl(OfficeXmlNode element) =>
         element.SdkElement is { } sdk ? sdk is W.SdtRun : OpenXml.WordXml.IsRunContentControl(element);
 
+    /// <summary>Whether the element is a block content control as the model types it (<c>SdtBlock</c>).</summary>
+    internal static bool IsBlockContentControl(OfficeXmlNode element) =>
+        element.SdkElement is { } sdk ? sdk is W.SdtBlock : element.ContentControlLevel() == OpenXml.WordContentControlLevel.Block;
+
     /// <summary>Whether the element backs the equation, as <see cref="WordEquation.IsBackingElement"/>.</summary>
     internal static bool IsBackingNode(this WordEquation equation, OfficeXmlNode element) =>
         element.SdkElement is OpenXmlElement sdk && equation.IsBackingElement(sdk);
@@ -727,15 +734,16 @@ internal static class WordConverterNodes {
     /// <c>table</c>, <c>numbering</c>), as <see cref="WordStyleCatalog.EnumerateChain"/> reads them.
     /// </summary>
     internal static IEnumerable<OfficeXmlNode> StyleChainNodes(this WordStyleCatalog catalog, string? styleId, string type) {
-        W.StyleValues styleType = type switch {
-            "paragraph" => W.StyleValues.Paragraph,
-            "character" => W.StyleValues.Character,
-            "table" => W.StyleValues.Table,
-            "numbering" => W.StyleValues.Numbering,
-            _ => new W.StyleValues(type)
-        };
-        foreach (W.Style style in catalog.EnumerateChain(styleId, styleType)) yield return Wrap(style);
+        foreach (W.Style style in catalog.EnumerateChain(styleId, StyleType(type))) yield return Wrap(style);
     }
+
+    private static W.StyleValues StyleType(string type) => type switch {
+        "paragraph" => W.StyleValues.Paragraph,
+        "character" => W.StyleValues.Character,
+        "table" => W.StyleValues.Table,
+        "numbering" => W.StyleValues.Numbering,
+        _ => new W.StyleValues(type)
+    };
 
     /// <summary>The first <c>w:style</c> with this identifier, as <see cref="WordStyleCatalog.FindById"/>.</summary>
     internal static OfficeXmlNode FindStyleNodeById(this WordStyleCatalog catalog, string? styleId) =>
@@ -1001,4 +1009,113 @@ internal static class WordConverterNodes {
 
     /// <summary>The <c>wp:positionH</c> of an anchored image; throws for an inline image, as the model does.</summary>
     internal static OfficeXmlNode HorizontalPositionNode(this WordImage image) => Wrap(image.horizontalPosition);
+
+    // ---- Word.Markdown ---
+
+    /// <summary>The run a run view shows when a field narrowed it to its visible children, or <see cref="OfficeXmlNode.None"/>.</summary>
+    internal static OfficeXmlNode VisibleRunNode(this WordParagraph run) => Wrap(run._visibleRun);
+
+    /// <summary>
+    /// The identifier of the first default style of the <c>w:type</c> token <paramref name="type"/>, as
+    /// <see cref="WordStyleCatalog.DefaultStyleId"/> reads it.
+    /// </summary>
+    internal static string? DefaultStyleId(this WordStyleCatalog catalog, string type) => catalog.DefaultStyleId(StyleType(type));
+
+    /// <summary>
+    /// A detached <c>w:style</c> holding the theme's table body or header text defaults, as
+    /// <see cref="WordThemeDefaults.CreateTableTextStyle"/> builds it.
+    /// </summary>
+    internal static OfficeXmlNode CreateTableTextStyleNode(OfficeTheme theme, bool header) =>
+        Wrap(WordThemeDefaults.CreateTableTextStyle(theme, header));
+
+    /// <summary>Whether the <c>w:tc</c> takes the theme's header text, as <see cref="WordDocument.IsThemeHeaderCell"/>.</summary>
+    internal static bool IsThemeHeaderCell(OfficeXmlNode cell) => WordDocument.IsThemeHeaderCell((W.TableCell)cell.SdkElement!);
+
+    /// <summary>
+    /// Replaces the children of <paramref name="target"/> named as <paramref name="value"/> with a copy of it, in schema
+    /// order, as <see cref="WordThemeDefaults.SetVisualChild"/>.
+    /// </summary>
+    internal static void SetVisualChild(OfficeXmlNode target, OfficeXmlNode value) =>
+        WordThemeDefaults.SetVisualChild((OpenXmlCompositeElement)target.SdkElement!, (OpenXmlElement)value.SdkElement!);
+
+    // ---- Word.Rtf ---
+
+    /// <summary>The EQ field instruction for an Office Math element, as <see cref="WordMath.ToEquationFieldInstruction"/>.</summary>
+    internal static string MathEquationFieldInstruction(OfficeXmlNode element) =>
+        WordMath.ToEquationFieldInstruction((OpenXmlElement)element.SdkElement!);
+
+    /// <summary>The footnote the <c>w:footnoteReference</c> <paramref name="footnoteReference"/> in this run names.</summary>
+    internal static WordFootNote FootNoteView(this WordParagraph run, OfficeXmlNode footnoteReference) =>
+        new(run._document, run._paragraph, run._run!, (W.FootnoteReference)footnoteReference.SdkElement!);
+
+    /// <summary>The endnote the <c>w:endnoteReference</c> <paramref name="endnoteReference"/> in this run names.</summary>
+    internal static WordEndNote EndNoteView(this WordParagraph run, OfficeXmlNode endnoteReference) =>
+        new(run._document, run._paragraph, run._run!, (W.EndnoteReference)endnoteReference.SdkElement!);
+
+    /// <summary>A comment holding the detached <c>w:p</c> elements <paramref name="paragraphs"/>, as <c>WordComment.Create</c> adds it.</summary>
+    internal static WordComment CreateComment(WordDocument document, string author, string initials, IReadOnlyList<OfficeXmlNode> paragraphs) =>
+        WordComment.Create(document, author, initials, paragraphs.Select(paragraph => (W.Paragraph)paragraph.SdkElement!).ToList());
+
+    /// <summary>A <c>w:shd</c> pattern color resolved against the document theme, as RGB hex, or null.</summary>
+    internal static string? ResolveShadingForegroundColorHex(OfficeXmlNode shading, WordDocument document) =>
+        WordRunFormatting.ResolveShadingForegroundColorHex(shading.SdkElement as W.Shading, document);
+
+    /// <summary>The native type token of a preferred width, as <see cref="WordTableWidthNative.NativeType"/>.</summary>
+    internal static string? NativeTableWidthType(OfficeXmlNode width) =>
+        EnumToken(WordTableWidthNative.NativeType(width.SdkElement as W.TableWidthType));
+
+    /// <summary>The numeric value of a preferred width, as <see cref="WordTableWidthNative.NumericValue"/>.</summary>
+    internal static int? TableWidthNumericValue(OfficeXmlNode width) =>
+        WordTableWidthNative.NumericValue(width.SdkElement as W.TableWidthType);
+
+    /// <summary>A preferred width read as <see cref="WordTableWidthNative.Read"/> reads it, or null.</summary>
+    internal static WordTableWidth? ReadTableWidth(OfficeXmlNode width) =>
+        WordTableWidthNative.Read(width.SdkElement as W.TableWidthType);
+
+    /// <summary>
+    /// The <c>w:hdr</c> roots of the header parts, then the <c>w:ftr</c> roots of the footer parts, each with the
+    /// identifier the main document part gives its part.
+    /// </summary>
+    internal static IReadOnlyList<(OfficeXmlNode Root, string RelationshipId)> HeaderFooterRootsWithRelationshipIds(this WordDocument document) {
+        var roots = new List<(OfficeXmlNode, string)>();
+        MainDocumentPart? main = Main(document);
+        if (main == null) return roots;
+        foreach (HeaderPart part in main.HeaderParts) {
+            if (part.Header is { } header) roots.Add((Wrap(header), main.GetIdOfPart(part)));
+        }
+        foreach (FooterPart part in main.FooterParts) {
+            if (part.Footer is { } footer) roots.Add((Wrap(footer), main.GetIdOfPart(part)));
+        }
+        return roots;
+    }
+
+    /// <summary>Adds the section's header of this type, as <see cref="WordHeadersAndFooters.AddHeaderReference"/>.</summary>
+    internal static void AddHeaderReference(WordDocument document, WordSection section, WordHeaderFooterType type) =>
+        WordHeadersAndFooters.AddHeaderReference(document, section, type.ToOpenXml());
+
+    /// <summary>Adds the section's footer of this type, as <see cref="WordHeadersAndFooters.AddFooterReference"/>.</summary>
+    internal static void AddFooterReference(WordDocument document, WordSection section, WordHeaderFooterType type) =>
+        WordHeadersAndFooters.AddFooterReference(document, section, type.ToOpenXml());
+
+    /// <summary>The <c>w:styles</c> root, adding the styles part or an empty root when missing; None without a main part.</summary>
+    internal static OfficeXmlNode GetOrAddStylesNode(this WordDocument document) {
+        MainDocumentPart? main = Main(document);
+        if (main == null) return default;
+        StyleDefinitionsPart part = main.StyleDefinitionsPart ?? main.AddNewPart<StyleDefinitionsPart>();
+        part.Styles ??= new W.Styles();
+        return Wrap(part.Styles);
+    }
+
+    /// <summary>A new, detached, empty <c>w:numbering</c> root.</summary>
+    internal static OfficeXmlNode CreateDetachedNumbering() => Wrap(new W.Numbering());
+
+    /// <summary>
+    /// Makes the <c>w:numbering</c> <paramref name="numbering"/> the root of the numbering part, adding the part when
+    /// missing; a root that is already the part's stays as it is.
+    /// </summary>
+    internal static void SetNumberingNode(this WordDocument document, OfficeXmlNode numbering) {
+        MainDocumentPart main = Main(document)!;
+        NumberingDefinitionsPart part = main.NumberingDefinitionsPart ?? main.AddNewPart<NumberingDefinitionsPart>();
+        if (!ReferenceEquals(part.Numbering, numbering.SdkElement)) part.Numbering = (W.Numbering)numbering.SdkElement!;
+    }
 }
