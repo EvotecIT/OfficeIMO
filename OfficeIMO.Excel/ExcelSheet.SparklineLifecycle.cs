@@ -131,6 +131,14 @@ namespace OfficeIMO.Excel {
             Persistence.SparklineGroups = positions.Count == 0 ? null : positions;
         }
 
+        private List<(int Index, ExcelSparklineGroup Handle, ExcelSparklineType Type)> CaptureSparklineHandlePositions() {
+            var positions = new List<(int, ExcelSparklineGroup, ExcelSparklineType)>();
+            if (Persistence.SparklineGroups is { } tracked) {
+                foreach (var entry in tracked) positions.Add((entry.Key, entry.Value, entry.Value.LastKnownType));
+            }
+            return positions;
+        }
+
         internal ExcelSparklineType ReadSparklineGroupType(ExcelSparklineGroup handle, ExcelSparklineType detachedType) =>
             _excelDocument.ExecuteReadWithoutMaterializing(() => {
                 if (Persistence.SparklineGroups?.TryGetValue(handle.GroupIndex, out ExcelSparklineGroup? current) != true
@@ -192,22 +200,24 @@ namespace OfficeIMO.Excel {
         private int RemoveSparklinesCore(Func<OfficeXmlNode, bool> remove) {
             int removed = 0;
             EditSparklineGroups((worksheet, _) => {
+                bool pruned = false;
                 foreach (OfficeXmlNode group in FindSparklineGroups(worksheet).ToList()) {
                     foreach (OfficeXmlNode sparkline in FindSparklines(group).ToList()) {
                         if (!remove(sparkline)) continue;
-                        sparkline.Remove();
+                        sparkline.RemoveKeepingLeadingMarkup();
                         removed++;
                     }
                     if (FindSparklines(group).Any()) continue;
                     OfficeXmlNode collection = group.Parent;
                     OfficeXmlNode extension = collection.Parent;
                     OfficeXmlNode list = extension.Parent;
-                    group.Remove();
-                    if (collection.FirstChild.IsNone) collection.Remove();
-                    if (extension.FirstChild.IsNone) extension.Remove();
-                    if (list.FirstChild.IsNone) list.Remove();
+                    group.RemoveKeepingLeadingMarkup();
+                    pruned = true;
+                    if (collection.FirstChild.IsNone) collection.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
+                    if (extension.FirstChild.IsNone) extension.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
+                    if (list.FirstChild.IsNone) list.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
                 }
-                return removed != 0;
+                return removed != 0 || pruned;
             });
             return removed;
         }

@@ -10,6 +10,7 @@ public sealed class ExcelSparklineGroup {
     }
 
     internal int GroupIndex { get; private set; }
+    internal ExcelSparklineType LastKnownType => _type;
 
     internal void RememberPosition(int index, ExcelSparklineType type) {
         GroupIndex = index;

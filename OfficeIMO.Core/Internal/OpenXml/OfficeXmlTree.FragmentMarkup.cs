@@ -50,8 +50,15 @@ internal sealed partial class OfficeXmlTree {
     }
 
     /// <summary>Detaches an element while keeping the comments and instructions written before it.</summary>
-    internal void RemoveKeepingLeadingMarkup(int node) {
+    internal void RemoveKeepingLeadingMarkup(int node, bool keepEmptyElementMarkup = false) {
         byte[]? leading = FragmentGap(node, leading: true);
+        if (keepEmptyElementMarkup) {
+            // A removed element's comment may have moved to a trailing text node's leading gap.
+            for (int child = FirstChildOf(node); child != NoNode; child = NextSiblingOf(child)) {
+                leading = CollectMarkup(leading, FragmentGap(child, leading: true));
+            }
+            leading = CollectMarkup(leading, FragmentGap(node, leading: false));
+        }
         int parent = ParentOf(node);
         int next = NextSiblingOf(node);
         Remove(node);
@@ -67,6 +74,9 @@ internal sealed partial class OfficeXmlTree {
             (_fragmentTrailingMarkup ??= new Dictionary<int, byte[]>())[parent] = CombineGaps(leading, existing);
         }
     }
+
+    private static byte[]? CollectMarkup(byte[]? before, byte[]? gap) =>
+        gap == null || Array.IndexOf(gap, (byte)'<') < 0 ? before : before == null ? gap : CombineGaps(before, gap);
 
     private static byte[] CombineGaps(byte[] before, byte[]? after) {
         if (after == null) return before;

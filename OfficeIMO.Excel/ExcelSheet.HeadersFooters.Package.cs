@@ -70,7 +70,7 @@ namespace OfficeIMO.Excel {
             (string imageContentType, string imageExtension) = ToImagePartContentType(contentType);
             string image = FindUnusedObjectPartName(package, "/xl/media/image", imageExtension.StartsWith(".", StringComparison.Ordinal)
                 ? imageExtension : "." + imageExtension);
-            package.CreateBinaryPart(image, imageContentType, bytes);
+            package.CreateBinaryPart(image, imageContentType, (byte[])bytes.Clone());
             string imageRelationship = package.AddRelationship(drawing,
                 "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
                 OfficeOpcPartNames.GetRelativeTarget(drawing, image));

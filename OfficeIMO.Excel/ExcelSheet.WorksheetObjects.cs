@@ -92,22 +92,15 @@ namespace OfficeIMO.Excel {
             });
 
         internal bool TryEditWorksheetPackage(ExcelDeferredSheet sheet, Func<OfficeOpcEditablePackage, ExcelDeferredSheet, bool> edit) =>
-            WithDeferredOpenGate(() => {
+            Locking.ExecuteWrite(EnsureLock(), () => WithDeferredOpenGate(() => {
                 ThrowIfDisposed();
-                if (_deferredPackageBytes is not { } bytes || _deferredWorkbook == null ||
+                if (_deferredWorkbook is not { } workbook || !workbook.Sheets.Contains(sheet) ||
                     _directDataSetSaveCandidate != null || HasPendingDirectCellValues) return false;
 
-                using var source = new MemoryStream(bytes, writable: false);
-                using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: true);
-                if (!edit(package, sheet)) return true;
-                using var output = new MemoryStream(bytes.Length + 512);
-                package.Save(output);
-                _deferredPackageBytes = output.ToArray();
-                _deferredPackageWrittenHere = true;
-                sheet.IsNewSheet = false;
-                ForgetDeferredTables();
-                MarkPackageDirty();
+                if (TryEditOwnedPackage((package, _) => edit(package, sheet), preserveCalculationChain: true)) {
+                    sheet.IsNewSheet = false;
+                }
                 return true;
-            });
+            }));
     }
 }

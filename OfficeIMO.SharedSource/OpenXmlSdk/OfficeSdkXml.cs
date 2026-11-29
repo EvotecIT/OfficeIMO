@@ -53,6 +53,20 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal static object? FirstChild(object element) => SkipForward(E(element).FirstChild);
 
+        internal static void RemoveKeepingChildMarkup(object element) {
+            OpenXmlElement node = E(element);
+            OpenXmlElement parent = node.Parent!;
+            for (OpenXmlElement? child = node.FirstChild; child != null;) {
+                OpenXmlElement? next = child.NextSibling();
+                if (child is OpenXmlMiscNode) {
+                    child.Remove();
+                    parent.InsertBefore(child, node);
+                }
+                child = next;
+            }
+            node.Remove();
+        }
+
         internal static object? LastChild(object element) => SkipBackward(E(element).LastChild);
 
         internal static object? NextSibling(object element) => SkipForward(E(element).NextSibling());

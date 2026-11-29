@@ -39,18 +39,30 @@ namespace OfficeIMO.Excel {
 
         private static IReadOnlyList<string> FindUnrenderedPivotTables(OfficeXmlNode worksheet, IEnumerable<(string Name, string Location)> definitions) {
             var unrendered = new List<string>();
-            Dictionary<int, List<int>>? values = null;
-            int[]? populatedRows = null;
+            var ranges = new List<(string Name, int FirstRow, int FirstColumn, int LastRow, int LastColumn)>();
             foreach ((string name, string location) in definitions) {
                 if (name.Length == 0 || !ExcelA1.TryParseRange(location, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) continue;
-                if (values == null) {
-                    values = ReadPivotOutputCells(worksheet);
-                    populatedRows = values.Keys.OrderBy(row => row).ToArray();
-                }
-                int index = Array.BinarySearch(populatedRows!, firstRow);
+                ranges.Add((name, firstRow, firstColumn, lastRow, lastColumn));
+            }
+            if (ranges.Count == 0) return unrendered;
+
+            var intervals = ranges.OrderBy(range => range.FirstRow).ToArray();
+            var firstRows = new int[intervals.Length];
+            var lastRows = new int[intervals.Length];
+            int greatestLastRow = 0;
+            for (int i = 0; i < intervals.Length; i++) {
+                firstRows[i] = intervals[i].FirstRow;
+                greatestLastRow = Math.Max(greatestLastRow, intervals[i].LastRow);
+                lastRows[i] = greatestLastRow;
+            }
+
+            Dictionary<int, List<int>> values = ReadPivotOutputCells(worksheet, firstRows, lastRows);
+            int[] populatedRows = values.Keys.OrderBy(row => row).ToArray();
+            foreach ((string name, int firstRow, int firstColumn, int lastRow, int lastColumn) in ranges) {
+                int index = Array.BinarySearch(populatedRows, firstRow);
                 if (index < 0) index = ~index;
                 bool hasValue = false;
-                while (index < populatedRows!.Length && populatedRows[index] <= lastRow) {
+                while (index < populatedRows.Length && populatedRows[index] <= lastRow) {
                     List<int> columns = values[populatedRows[index++]];
                     int column = columns.BinarySearch(firstColumn);
                     if (column < 0) column = ~column;
@@ -63,7 +75,7 @@ namespace OfficeIMO.Excel {
             return unrendered;
         }
 
-        private static Dictionary<int, List<int>> ReadPivotOutputCells(OfficeXmlNode worksheet) {
+        private static Dictionary<int, List<int>> ReadPivotOutputCells(OfficeXmlNode worksheet, int[] firstRows, int[] lastRows) {
             var cells = new Dictionary<int, List<int>>();
             int rowIndex = 0;
             foreach (OfficeXmlNode row in worksheet.Child(WorksheetMarkup, "sheetData").Children(WorksheetMarkup, "row")) {
@@ -75,6 +87,13 @@ namespace OfficeIMO.Excel {
                         if (ExcelA1.TryParseCellReferenceFast(cell.Attribute("r"), out referencedRow, out _)) break;
                     }
                     rowIndex = referencedRow > 0 ? referencedRow : rowIndex + 1;
+                }
+
+                // The last start at or before this row carries the greatest end of all such ranges.
+                int interval = Array.BinarySearch(firstRows, rowIndex);
+                if (interval < 0) {
+                    int preceding = ~interval - 1;
+                    if (preceding < 0 || lastRows[preceding] < rowIndex) continue;
                 }
 
                 int nextColumn = 1;

@@ -74,6 +74,8 @@ namespace OfficeIMO.Excel {
 
         private static IEnumerable<OfficeXmlNode> ReadTemplateExtensionFormulas(OfficeXmlNode worksheet) {
             foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
+                OfficeXmlNode dateRange = group.Child(ExcelFormulaNamespace, "f");
+                if (dateRange.Exists) yield return dateRange;
                 foreach (OfficeXmlNode sparkline in FindSparklines(group)) {
                     OfficeXmlNode formula = sparkline.Child(ExcelFormulaNamespace, "f");
                     if (formula.Exists) yield return formula;
