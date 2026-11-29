@@ -57,14 +57,19 @@ internal static partial class ArchiveReaderAdapter {
     /// <summary>Returns false for a member <see cref="EmitMember"/> will skip with a warning before reading it; otherwise
     /// reserves Reader capacity for it.</summary>
     private static bool Admit(string path, long length, int nestedDepth, ReadContext context) {
+        if (!CanReadMember(path, length, nestedDepth, context)) return false;
+        ReaderNestedContent.ReserveDecodedInput(length);
+        return true;
+    }
+
+    private static bool CanReadMember(string path, long length, int nestedDepth, ReadContext context) {
         ReaderOptions readerOptions = context.ReaderOptions;
         ReaderArchiveOptions archive = context.Archive;
         if (readerOptions.MaxInputBytes.HasValue && length > readerOptions.MaxInputBytes.Value || length > int.MaxValue) return false;
-        if (IsNestedArchive(path, archive) && !DocumentReaderEngine.MayBeCabinetNotebook(Path.GetExtension(path))
-            && (!archive.ReadNestedArchives || nestedDepth >= archive.MaxNestedDepth
-            || archive.MaxNestedArchiveBytes.HasValue && length > archive.MaxNestedArchiveBytes.Value)) return false;
-        ReaderNestedContent.ReserveDecodedInput(length);
-        return true;
+        if (IsNestedArchive(path, archive) && !DocumentReaderEngine.MayBeCabinetNotebook(Path.GetExtension(path)))
+            return archive.ReadNestedArchives && nestedDepth < archive.MaxNestedDepth
+                && (!archive.MaxNestedArchiveBytes.HasValue || length <= archive.MaxNestedArchiveBytes.Value);
+        return ShouldAttemptRead(path);
     }
 
     private static byte[] Admitted(byte[]? data, string path) {

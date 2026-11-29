@@ -93,7 +93,7 @@ internal static class ZipArchiveContent {
     }
 
     internal static int? UnixMode(OfficeArchiveSafety.ZipCentralDirectoryRecord record) =>
-        record.MadeBy >> 8 == 3 ? (int)((record.ExternalAttributes >> 16) & 0xFFF) : null;
+        (record.MadeBy >> 8) is 3 or 19 ? (int)((record.ExternalAttributes >> 16) & 0xFFF) : null;
 
     internal static void Charge(OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits, ref long work) {
         long next = work;

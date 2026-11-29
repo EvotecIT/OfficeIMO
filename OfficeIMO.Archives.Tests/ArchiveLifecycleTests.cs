@@ -6,6 +6,7 @@ namespace OfficeIMO.Archives.Tests;
 public sealed class ArchiveLifecycleTests {
     [Theory]
     [InlineData("zip")]
+    [InlineData("zip-darwin")]
     [InlineData("tar")]
     [InlineData("tar.gz")]
     public void FolderRoundTripPreservesEmptyDirectoriesAndModificationTimes(string format) {
@@ -16,9 +17,15 @@ public sealed class ArchiveLifecycleTests {
             ArchiveWriteEntry.File("docs/hello.txt", new byte[] { 65 }, time, unixExecuteBits: 0x40)
         };
         using var archive = new MemoryStream();
-        if (format == "zip") ZipArchiveWriter.Create(archive, entries);
+        if (format.StartsWith("zip", StringComparison.Ordinal)) ZipArchiveWriter.Create(archive, entries);
         else TarArchiveWriter.Create(archive, entries, new TarArchiveWriterOptions { GZip = format == "tar.gz" });
         archive.Position = 0;
+        if (format == "zip-darwin") {
+            var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
+            Assert.True(OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(archive, archive.Length, 20, records, CancellationToken.None).IsValid);
+            foreach (var record in records) archive.GetBuffer()[record.CentralHeaderOffset + 5] = 19;
+            archive.Position = 0;
+        }
         using (ArchiveInspection inventory = ArchiveInspector.Open(archive)) {
             var file = Assert.Single(inventory.Entries, entry => entry.Kind == ArchiveEntryKind.File);
             Assert.Equal(time, file.LastWriteTime);

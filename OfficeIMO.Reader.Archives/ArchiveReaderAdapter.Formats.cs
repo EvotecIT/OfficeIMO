@@ -29,7 +29,8 @@ internal static partial class ArchiveReaderAdapter {
         using (inspection) {
             try {
                 members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory), entry => MemberName(entry, inspection.Format), warnings, context);
-                inspection.PreflightTarSelection(members, context.Token);
+                inspection.ReserveTarSelection(members.Where(entry =>
+                    CanReadMember(MemberName(entry, inspection.Format), entry.Length, nestedDepth, context)), context.Token);
                 // Folders are read one at a time, so a damaged folder costs only its own members.
                 var folders = members.Where(entry => grouped && entry.Diagnostic == null
                         && Admit(MemberName(entry, inspection.Format), entry.Length, nestedDepth, context))

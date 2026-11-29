@@ -13,7 +13,8 @@ public enum ZipCompressionMethod {
 
 /// <summary>Settings for <see cref="ZipArchiveWriter"/>.</summary>
 public sealed class ZipArchiveWriterOptions : ArchiveWriterOptions {
-    /// <summary>The default member compression. Empty files are always stored.</summary>
+    /// <summary>The default member compression. Inputs known to be empty when added are stored. If an input's
+    /// length is unknown when opened, an empty member may retain the selected compression method.</summary>
     public ZipCompressionMethod Compression { get; set; } = ZipCompressionMethod.Deflate;
     /// <summary>When true, members are written straight to the destination and followed by data descriptors
     /// (general purpose bit 3) instead of being staged first. Use it for nonseekable destinations where temporary

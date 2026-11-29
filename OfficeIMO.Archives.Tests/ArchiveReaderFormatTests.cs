@@ -57,6 +57,48 @@ public sealed class ArchiveReaderFormatTests {
     }
 
     [Fact]
+    public void TarReaderReservesTheSharedSelectionBeforeTheFirstChunk() {
+        byte[] text = Encoding.UTF8.GetBytes("selected document");
+        byte[] archive = TarArchiveTests.Write(new[] {
+            ArchiveWriteEntry.File("first.txt", text), ArchiveWriteEntry.File("second.txt", text)
+        });
+        var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxSelectedBytes = text.Length });
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
+            .AddArchiveHandler(new ArchiveTraversalOptions { OperationBudget = budget }).Build();
+        using var input = new MemoryStream(archive);
+        using var chunks = reader.Enumerate(input, "documents.tar", new ReaderOptions { ComputeHashes = false }).GetEnumerator();
+
+        var error = Assert.Throws<ReaderResourceLimitException>(() => chunks.MoveNext());
+        Assert.Equal("Operation.MaxSelectedBytes", error.LimitName);
+        Assert.Equal(0, budget.Usage.SelectedBytes);
+        Assert.Equal(0, budget.Usage.ExpandedBytes);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TarReaderChargesAdmittedMembersOnceAndSkipsDisabledNestedArchives(bool compressed) {
+        byte[] text = Encoding.UTF8.GetBytes("selected document");
+        byte[] archive = TarArchiveTests.Write(new[] {
+            ArchiveWriteEntry.File("first.txt", text), ArchiveWriteEntry.File("ignored.zip", new byte[256]),
+            ArchiveWriteEntry.File("second.txt", text)
+        }, new TarArchiveWriterOptions { GZip = compressed });
+        long selected = 2L * text.Length;
+        var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxSelectedBytes = selected });
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
+            .AddArchiveHandler(new ArchiveTraversalOptions { OperationBudget = budget },
+                new ReaderArchiveOptions { ReadNestedArchives = false }).Build();
+        using var input = new MemoryStream(archive);
+
+        ReaderChunk[] chunks = reader.Enumerate(input, compressed ? "documents.tar.gz" : "documents.tar",
+            new ReaderOptions { ComputeHashes = false }).ToArray();
+        Assert.Equal(2, chunks.Count(chunk => chunk.Text.Contains("selected document")));
+        Assert.Contains(chunks, chunk => chunk.Text.Contains("ReadNestedArchives is disabled"));
+        Assert.Equal(selected, budget.Usage.SelectedBytes);
+        if (!compressed) Assert.Equal(selected, budget.Usage.ExpandedBytes);
+    }
+
+    [Fact]
     public void NestedTarOverItsOwnSelectionLimitLeavesOuterSiblingsReadable() {
         byte[] contents = Encoding.UTF8.GetBytes(new string('b', 3072));
         byte[] nested = TarArchiveTests.Write(new[] {

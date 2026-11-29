@@ -6,6 +6,7 @@ public sealed partial class ArchiveInspection {
     private TarSource? _tar;
     private long[]? _tarOffsets;
     private long _tarWorkBytes;
+    private HashSet<int>? _reservedTarOrdinals;
 
     private IReadOnlyList<ArchiveInspectionEntry> ReadTarInventory(TarSource source, StreamCodec codec, string? name, bool boundDeclaredMembers,
         CancellationToken token) {
@@ -50,7 +51,7 @@ public sealed partial class ArchiveInspection {
     private Stream OpenTarMember(int ordinal, CancellationToken token) {
         ArchiveInspectionEntry entry = Entries[ordinal];
         ArchiveLimits.Check(entry.Length, int.MaxValue, nameof(ArchiveInspectionOptions.MaxEntryBytes));
-        ReserveTarRead(entry);
+        if (_reservedTarOrdinals?.Remove(ordinal) != true) ReserveTarRead(entry);
         var bytes = new byte[entry.Length];
         TarArchiveContent.ReadExactly(_tar!.Stream, _tarOffsets![ordinal], bytes, token);
         return new MemoryStream(bytes, writable: false);
@@ -65,17 +66,27 @@ public sealed partial class ArchiveInspection {
     }
 
     // Reader can skip unselected TAR payloads, but must admit its selected set before publishing any chunks.
-    internal void PreflightTarSelection(IReadOnlyList<ArchiveInspectionEntry> entries, CancellationToken token) {
-        if (_tar == null) return;
-        long selected = 0;
-        foreach (ArchiveInspectionEntry entry in entries) {
+    internal void ReserveTarSelection(IEnumerable<ArchiveInspectionEntry> entries, CancellationToken token) {
+        lock (_gate) {
+            ThrowIfDisposed();
+            if (_tar == null) return;
+            if (_reservedTarOrdinals != null) throw new InvalidOperationException("A TAR selection is already reserved.");
+            var ordinals = new HashSet<int>();
+            long selected = 0;
+            foreach (ArchiveInspectionEntry entry in entries) {
+                token.ThrowIfCancellationRequested();
+                if (!entry.CanRead || !ordinals.Add(entry.Ordinal)) continue;
+                _limits.CheckEntry(entry.Length);
+                ArchiveLimits.Add(ref selected, entry.Length, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+            }
+            ArchiveLimits.Check(selected, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
+                nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
             token.ThrowIfCancellationRequested();
-            if (!entry.CanRead) continue;
-            _limits.CheckEntry(entry.Length);
-            ArchiveLimits.Add(ref selected, entry.Length, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+            _limits.Operation.ReserveRead(selected, _tar.Compressed ? 0 : selected, selected);
+            _readBytes += selected;
+            _tarWorkBytes += selected;
+            _reservedTarOrdinals = ordinals;
         }
-        ArchiveLimits.Check(selected, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
-            nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
     }
 
     private void ReserveTarRead(ArchiveInspectionEntry entry) {
