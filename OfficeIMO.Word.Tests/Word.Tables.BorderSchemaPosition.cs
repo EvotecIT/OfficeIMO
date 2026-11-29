@@ -12,10 +12,15 @@ namespace OfficeIMO.Tests;
 public partial class Word {
     private const string TableExtensionWordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
-    [Fact]
-    public void AddingAParagraphAndSavingKeepTheOwnedBodyExtensionSuffix() {
-        using WordDocument document = WordDocument.Create();
-        var model = Assert.IsType<WordPackageModel>(document._ownedModel);
+    [Theory]
+#if !NETFRAMEWORK
+    [InlineData(false)]
+#endif
+    [InlineData(true)]
+    public void AddingAParagraphAndSavingKeepTheBodyExtensionSuffix(bool sdkBacking) {
+        using WordDocument document = OpenWordTestDocument(sdkBacking, () => WordDocument.Create());
+        WordPackageModel? model = document._ownedModel;
+        Assert.Equal(sdkBacking, model == null);
         OfficeXmlNode body = WordPackageView.For(document).Main!.Root.WChild("body");
         body.Append(body.CreateElement(WordXml.W, "extLst"));
         body.Append(body.CreateElement(WordXml.W, "extLst"));
@@ -34,13 +39,19 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void NormalizeTablesForOnlineConvertsOwnedHorizontalMerges(bool header) {
+#if !NETFRAMEWORK
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+#endif
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void NormalizeTablesForOnlineConvertsHorizontalMerges(bool header, bool sdkBacking) {
         using WordDocument author = WordDocument.Create();
         (header ? author.PageSetup.Header.AddTable(1, 2) : author.AddTable(1, 2)).SetCellText(0, 0, "Visible");
-        using WordDocument document = WordDocument.Load(new MemoryStream(author.ToBytes()));
-        var model = Assert.IsType<WordPackageModel>(document._ownedModel);
+        using var input = new MemoryStream(author.ToBytes());
+        using WordDocument document = OpenWordTestDocument(sdkBacking, () => WordDocument.Load(input));
+        WordPackageModel? model = document._ownedModel;
+        Assert.Equal(sdkBacking, model == null);
         WordPartView main = WordPackageView.For(document).Main!;
         OfficeXmlNode story = header ? main.FirstPart(WordPackageView.HeaderRelationshipType)!.Root : main.Root.WChild("body");
         OfficeXmlNode table = story.WChild("tbl");
@@ -61,6 +72,16 @@ public partial class Word {
         Assert.False(merged.WChild("tcPr").WChild("hMerge").Exists);
         Assert.Equal("Visible", merged.InnerText);
         Assert.Equal(2, table.WChild("tblGrid").WElements("gridCol").Count());
+    }
+
+    private static WordDocument OpenWordTestDocument(bool sdkBacking, Func<WordDocument> open) {
+        bool previous = WordDocument.DisableOwnedOpenXmlForTesting.Value;
+        WordDocument.DisableOwnedOpenXmlForTesting.Value = sdkBacking;
+        try {
+            return open();
+        } finally {
+            WordDocument.DisableOwnedOpenXmlForTesting.Value = previous;
+        }
     }
 
     private static OpenXmlUnknownElement AddTableExtension(OpenXmlElement parent, string innerXml) {

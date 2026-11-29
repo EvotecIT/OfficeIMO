@@ -9,9 +9,14 @@ using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
-        [Fact]
-        public void Test_MailMerge_ClearsSelectedWrappedFieldResultOnly() {
-            using WordDocument document = WordDocument.Create();
+        [Theory]
+#if !NETFRAMEWORK
+        [InlineData(false)]
+#endif
+        [InlineData(true)]
+        public void Test_MailMerge_ClearsSelectedWrappedFieldResultOnly(bool sdkBacking) {
+            using WordDocument document = OpenWordTestDocument(sdkBacking, () => WordDocument.Create());
+            Assert.Equal(sdkBacking, document._ownedModel == null);
             OfficeXmlNode paragraph = document.AddParagraph().ParagraphNode;
             OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(W, "r"));
             run.Append(run.CreateElement(W, "fldChar")).SetAttribute(W, "fldCharType", "begin");
@@ -19,14 +24,18 @@ namespace OfficeIMO.Tests {
             run.Append(run.CreateElement(W, "fldChar")).SetAttribute(W, "fldCharType", "separate");
             OfficeXmlNode alternate = run.Append(run.CreateElement(Mc, "AlternateContent"));
             OfficeXmlNode choice = alternate.Append(alternate.CreateElement(Mc, "Choice"));
-            choice.SetAttribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Xmlns, "w14", "http://schemas.microsoft.com/office/word/2010/wordml");
+            choice.DeclareNamespace("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
             choice.SetAttribute("Requires", "w14");
-            choice.Append(choice.CreateElement(W, "t")).SetInnerText("Stale");
+            AppendFixtureText(choice, "Stale");
             OfficeXmlNode fallback = alternate.Append(alternate.CreateElement(Mc, "Fallback"));
-            fallback.Append(fallback.CreateElement(W, "t")).SetInnerText("Inactive");
+            AppendFixtureText(fallback, "Inactive");
             OfficeXmlNode extension = run.Append(run.CreateElement("urn:officeimo:test", "extLst", "x"));
-            extension.Append(extension.CreateElement(W, "t")).SetInnerText("Opaque");
+            AppendFixtureText(extension, "Opaque");
             run.Append(run.CreateElement(W, "fldChar")).SetAttribute(W, "fldCharType", "end");
+
+            Assert.Equal(choice, WordAlternateContentResolver.SelectBranch(alternate));
+            Assert.Equal("Stale", choice.InnerText);
+            Assert.Equal("Inactive", fallback.InnerText);
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document,
                 new Dictionary<string, string> { ["Customer"] = "Alice" });
@@ -37,6 +46,12 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Inactive", fallback.InnerText);
             Assert.Equal("Opaque", extension.InnerText);
             Assert.Equal(extension, run.LastChild);
+
+            static void AppendFixtureText(OfficeXmlNode parent, string value) {
+                // A generic SDK child under opaque markup might lack a typed text element.
+                if (parent.SdkElement is OpenXmlElement sdkParent) sdkParent.AppendChild(new Text(value));
+                else parent.Append(parent.CreateElement(W, "t")).SetInnerText(value);
+            }
         }
 
         [Fact]
