@@ -338,6 +338,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
 
         Assert.Equal(PowerPointFileFormat.Pptx, presentation.SourceFormat);
         Assert.Equal(".pptx", presentation.SourceFormatDescriptor.Extension);
+        Assert.False(presentation.IsSdkLoaded);
         _ = presentation.OpenXmlDocument;
         Assert.Equal(".pptx", presentation.SourceFormatDescriptor.Extension);
     }

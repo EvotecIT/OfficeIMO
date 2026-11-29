@@ -151,9 +151,7 @@ namespace OfficeIMO.PowerPoint {
             if (main == null || !package.PartExists(main)) return null;
 
             string? contentType = package.GetContentType(main);
-            string? extension = string.Equals(contentType, PresentationMainContentType, StringComparison.OrdinalIgnoreCase)
-                ? ".pptx"
-                : PresentationExtension(contentType);
+            string? extension = PresentationExtension(contentType, acceptNoncanonical: true);
             if (extension == null) return null;
             bool validateRoot = extension != ".pptx";
             if (validateRoot && !CanDeferSubtypeRelationships(package, relationships, out extendedRoot)) return null;
