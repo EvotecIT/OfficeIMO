@@ -3,7 +3,9 @@ using DocumentFormat.OpenXml.Office2010.PowerPoint;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
+using System.Xml.Linq;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -57,6 +59,34 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Real section", Assert.Single(reopened.GetSections()).Name);
             Assert.False(reopened.RenameSection("Unrelated section", "Changed"));
             Assert.False(reopened.IsSdkLoaded);
+        }
+
+        [Fact]
+        public void AddingASectionPreservesCommentsInTheSectionList() {
+            using var fixture = PowerPointDocument.Create();
+            fixture.AddSlide();
+            fixture.AddSlide();
+            fixture.AddSection("First", 0);
+            using var package = OfficeOpcEditablePackage.Open(new MemoryStream(fixture.ToBytes()));
+            const string main = "/ppt/presentation.xml";
+            using var part = new MemoryStream(package.ReadPartBytes(main));
+            XElement root = XElement.Load(part, LoadOptions.PreserveWhitespace);
+            XNamespace section = "http://schemas.microsoft.com/office/powerpoint/2010/main";
+            Assert.Single(root.Descendants(section + "sectionLst")).AddFirst(new XComment("section producer comment"));
+            byte[] markup = System.Text.Encoding.UTF8.GetBytes(root.ToString(SaveOptions.DisableFormatting));
+            package.ReplacePart(main, markup, markup.Length);
+            using var input = new MemoryStream();
+            package.Save(input);
+
+            using var subject = PowerPointDocument.Load(new MemoryStream(input.ToArray()));
+            subject.AddSection("Second", 1);
+            Assert.False(subject.IsSdkLoaded);
+            Assert.Equal(new[] { "First", "Second" }, subject.GetSections().Select(item => item.Name));
+            using var saved = OfficeOpcEditablePackage.Open(new MemoryStream(subject.ToBytes()));
+            using var savedPart = new MemoryStream(saved.ReadPartBytes(main));
+            XElement savedRoot = XElement.Load(savedPart);
+            Assert.Contains(Assert.Single(savedRoot.Descendants(section + "sectionLst")).Nodes().OfType<XComment>(),
+                comment => comment.Value == "section producer comment");
         }
 
         [Fact]

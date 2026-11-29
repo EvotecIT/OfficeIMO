@@ -30,7 +30,7 @@ namespace OfficeIMO.PowerPoint {
             ThrowIfDisposed();
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-            PowerPointPartRef presentation = PresentationPartRef.ForMovingXmlNodes();
+            PowerPointPartRef presentation = PresentationPartRef;
             OfficeXmlNode slideIdList = presentation.Root.Child(SectionPresentationNamespace, "sldIdLst");
             if (slideIdList.IsNone) {
                 throw new InvalidOperationException("Presentation has no slides.");
