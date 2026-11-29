@@ -100,7 +100,7 @@ namespace OfficeIMO.PowerPoint {
         /// unmodeled producer sequences are retained.
         /// </summary>
         public bool RemoveAnimation(uint timingId) {
-            PowerPointPartRef part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             OfficeXmlNode node = FindUniqueCommonTimeNode(part.Root, timingId);
             OfficeXmlNode behavior = node.Parent;
             OfficeXmlNode action = behavior.Parent;
@@ -109,14 +109,15 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode actionList = action.Parent;
             OfficeXmlNode common = actionList.Parent;
             OfficeXmlNode owner = common.Parent;
-            action.Remove();
-            if (actionList.Is(TimingNamespace, "childTnLst") && actionList.FirstChild.IsNone) {
+            RemoveTimingNode(action);
+            if (actionList.Is(TimingNamespace, "childTnLst") && actionList.FirstChild.IsNone &&
+                actionList.Tree?.HasTrailingMarkup(actionList.Node) != true) {
                 if (common.Is(TimingNamespace, "cTn") && owner.Is(TimingNamespace, "par") &&
                     owner.FirstChild == common && owner.LastChild == common &&
                     HasOnlyTimelineOwnerChildren(common, actionList)) {
-                    owner.Remove();
+                    RemoveTimingNode(owner);
                 } else {
-                    actionList.Remove();
+                    RemoveTimingNode(actionList);
                 }
             }
             part.MarkEdited();
@@ -124,10 +125,17 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static bool HasOnlyTimelineOwnerChildren(OfficeXmlNode common, OfficeXmlNode actions) {
+            if (common.Tree is { } tree &&
+                (tree.HasLeadingMarkup(common.Node) || tree.HasTrailingMarkup(common.Parent.Node))) return false;
             foreach (OfficeXmlNode child in common.Children()) {
                 if (child != actions && !child.Is(TimingNamespace, "stCondLst")) return false;
             }
             return true;
+        }
+
+        private static void RemoveTimingNode(OfficeXmlNode node) {
+            if (node.Tree is { } tree) tree.RemoveKeepingAdjacentMarkup(node.Node);
+            else node.Remove();
         }
 
         private uint ValidateTimelineTarget(PowerPointShape shape) {

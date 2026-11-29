@@ -276,6 +276,7 @@ namespace OfficeIMO.Tests {
             XDocument markup = XDocument.Parse(Encoding.UTF8.GetString(package.ReadPartBytes(slidePart)));
             XElement timing = markup.Root!.Element(p + "timing")!;
             XElement list = timing.Element(p + "tnLst")!;
+            list.AddFirst(new XComment("producer timing comment"));
             list.Add(new XElement(mc + "AlternateContent",
                 new XElement(mc + "Choice",
                     new XAttribute(XNamespace.Xmlns + "future", future.NamespaceName), new XAttribute("Requires", "future"),
@@ -308,6 +309,7 @@ namespace OfficeIMO.Tests {
             using OfficeOpcEditablePackage result = OfficeOpcEditablePackage.Open(new MemoryStream(saved));
             XDocument savedSlide = XDocument.Parse(Encoding.UTF8.GetString(result.ReadPartBytes(slidePart)));
             XElement newTiming = savedSlide.Root!.Element(p + "timing")!;
+            Assert.Equal("producer timing comment", Assert.Single(newTiming.DescendantNodes().OfType<XComment>()).Value);
             Assert.Single(newTiming.Descendants(p + "childTnLst"), children => children.Elements(p + "par").Any());
             Assert.DoesNotContain(newTiming.Descendants(p + "childTnLst"), children => !children.Elements().Any());
             Assert.Equal("150", (string?)newTiming.Descendants(p + "animMotion").Single()
