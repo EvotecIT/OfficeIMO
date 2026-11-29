@@ -133,7 +133,7 @@ namespace OfficeIMO.Excel {
             string sheetName,
             string cellReference,
             out string reason) {
-            var sheet = SheetNameLookup.FindByRequestedName(sheets, sheetName);
+            var sheet = SheetNameLookup.FindByRequestedName(sheets, sheetName, static tab => tab.Name?.Value);
             if (sheet == null || string.IsNullOrWhiteSpace(sheet.Id?.Value)) {
                 reason = $"target sheet '{sheetName}' was not found.";
                 return false;

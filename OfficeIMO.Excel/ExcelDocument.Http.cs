@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
-
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         /// <summary>

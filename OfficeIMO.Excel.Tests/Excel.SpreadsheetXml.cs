@@ -174,8 +174,10 @@ public sealed class ExcelSpreadsheetXmlTests {
         Assert.Equal("Read only", imported.Sheets[0].Cell(1, 1).GetValue<string>());
     }
 
-    [Fact]
-    public void Xml_export_preserves_source_part_limit_for_unused_shared_strings() {
+    [Theory]
+    [InlineData("xml")]
+    [InlineData("data")]
+    public void Xml_export_preserves_source_part_limit_for_unused_shared_strings(string extension) {
         using var source = ExcelDocument.Create();
         source.AddSheet("Data").Cell(1, 1).SetValue("safe");
         using var package = new MemoryStream();
@@ -185,7 +187,12 @@ public sealed class ExcelSpreadsheetXmlTests {
         using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
             ZipArchiveEntry original = Assert.IsType<ZipArchiveEntry>(archive.GetEntry("xl/sharedStrings.xml"));
             original.Delete();
-            using var text = new StreamWriter(archive.CreateEntry("xl/sharedStrings.xml").Open(), new UTF8Encoding(false));
+            string fileName = "sharedStrings." + extension;
+            if (extension != "xml") {
+                RenameReference(archive, "xl/_rels/workbook.xml.rels", fileName);
+                RenameReference(archive, "[Content_Types].xml", fileName);
+            }
+            using var text = new StreamWriter(archive.CreateEntry("xl/" + fileName).Open(), new UTF8Encoding(false));
             text.Write("<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"2\" uniqueCount=\"2\"><si><t>safe</t></si><si><t>");
             text.Write(new string('A', 12_000));
             text.Write("</t></si></sst>");
@@ -196,6 +203,15 @@ public sealed class ExcelSpreadsheetXmlTests {
         });
         InvalidDataException error = Assert.Throws<InvalidDataException>(() => document.ExportSpreadsheetXml());
         Assert.Contains("expanded XML", error.Message, StringComparison.Ordinal);
+
+        static void RenameReference(ZipArchive archive, string name, string fileName) {
+            ZipArchiveEntry entry = Assert.IsType<ZipArchiveEntry>(archive.GetEntry(name));
+            string text;
+            using (var reader = new StreamReader(entry.Open())) text = reader.ReadToEnd();
+            entry.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
+            writer.Write(text.Replace("sharedStrings.xml", fileName));
+        }
     }
 
     [Fact]

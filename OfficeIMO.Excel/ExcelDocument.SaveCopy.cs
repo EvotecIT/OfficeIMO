@@ -52,6 +52,18 @@ namespace OfficeIMO.Excel {
             }
 
             EnsureWritableForSave();
+            ExcelSaveOptions? copyOptions = options?.Clone();
+            if (copyOptions != null) {
+                copyOptions.Format = format;
+                // Validation reads the completed copy and does not participate in preparing its content.
+                copyOptions.ValidateOpenXml = false;
+            }
+            if (SourceFormat == ExcelFileFormat.Xlsx && ResolveSavePassword(copyOptions) == null
+                && TryPrepareDeferredSave(copyOptions, filePath, CancellationToken.None, out byte[] bytes, out _, copy: true)) {
+                ThrowIfOpenXmlValidationFails(bytes, options);
+                return bytes;
+            }
+
             SpreadsheetDocumentType originalType = _spreadSheetDocument.DocumentType;
             bool containsMacroContent = HasMacros
                 || originalType == SpreadsheetDocumentType.MacroEnabledWorkbook

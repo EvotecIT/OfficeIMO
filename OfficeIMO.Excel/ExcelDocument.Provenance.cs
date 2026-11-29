@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Xml;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Package;
 using OfficeIMO.Provenance;
 using OfficeIMO.Security;
@@ -53,16 +53,24 @@ public partial class ExcelDocument {
             return;
         }
         using var stream = new MemoryStream(data, writable: false);
-        using SpreadsheetDocument document = SpreadsheetDocument.Open(stream, false);
-        string actualExtension = ExcelFormatCatalog.GetDescriptor(document.DocumentType).Extension;
+        using OfficeOpcPackage package = OfficeOpcPackage.Open(stream, leaveOpen: true);
+        string? workbook = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
+        if (workbook == null || !package.PartExists(workbook)) throw new InvalidDataException("The package is not an Excel workbook.");
+
+        string? actualExtension = package.GetContentType(workbook)?.ToLowerInvariant() switch {
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml" => ".xlsx",
+            "application/vnd.ms-excel.sheet.macroenabled.main+xml" => ".xlsm",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.template.main+xml" => ".xltx",
+            "application/vnd.ms-excel.template.macroenabled.main+xml" => ".xltm",
+            "application/vnd.ms-excel.addin.macroenabled.main+xml" => ".xlam",
+            _ => null
+        };
+        if (actualExtension == null) throw new InvalidDataException("The package is not an Excel workbook.");
         if (!string.Equals(expectedExtension, actualExtension, StringComparison.OrdinalIgnoreCase)) {
             throw new InvalidDataException($"The Excel package subtype '{actualExtension}' does not match filename extension '{expectedExtension}'.");
         }
-        if (options.RequireStandardOpenXmlDocument && document.DocumentType != DocumentFormat.OpenXml.SpreadsheetDocumentType.Workbook)
+        if (options.RequireStandardOpenXmlDocument && actualExtension != ".xlsx")
             throw new InvalidDataException("The memory-only workflow requires an XLSX workbook, not a macro-enabled workbook or template.");
-        if (document.WorkbookPart == null || !IsSupportedWorkbookContentType(document.WorkbookPart.ContentType)) {
-            throw new InvalidDataException("The package is not an Excel workbook.");
-        }
     }
 
     private static void ValidateUniqueXlsbPartNames(byte[] data) {
@@ -77,14 +85,6 @@ public partial class ExcelDocument {
             }
         }
     }
-
-    private static bool IsSupportedWorkbookContentType(string contentType) => new[] {
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml",
-        "application/vnd.ms-excel.sheet.macroEnabled.main+xml",
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.template.main+xml",
-        "application/vnd.ms-excel.template.macroEnabled.main+xml",
-        "application/vnd.ms-excel.addin.macroEnabled.main+xml"
-    }.Contains(contentType, StringComparer.OrdinalIgnoreCase);
 
     private static void ValidateXlsbDetectionMetadata(byte[] data, OfficeProvenanceOptions options) {
         using var stream = new MemoryStream(data, writable: false);
@@ -110,46 +110,75 @@ public partial class ExcelDocument {
             return HasXlsbRelationshipOwnedApplicationSignatureMetadata(data, options.Limits);
         }
         using var stream = new MemoryStream(data, writable: false);
-        using SpreadsheetDocument document = SpreadsheetDocument.Open(stream, false);
-        ExtendedFilePropertiesPart? applicationProperties = document.ExtendedFilePropertiesPart;
-        ValidateApplicationProperties(applicationProperties, options.Limits);
-        return applicationProperties?.Properties?.DigitalSignature != null;
+        using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(stream, leaveOpen: true);
+        return FindApplicationSignature(package, options.Limits, out _) != OfficeXmlTree.NoNode;
     }
 
     private static OfficeProvenanceSignatureStripResult StripPackageSignatures(byte[] data, OfficeProvenanceRemovalOptions options) {
         OfficeProvenanceOptions limits = options.Limits;
-        if (XlsbPackageDetector.TryFindWorkbookPart(
-            data, limits.MaxAssetBytes, limits.MaxAssetBytes, out _)) return StripXlsbPackageSignatures(data, options);
-        using var stream = new OfficeProvenanceBoundedMemoryStream(options.EffectiveMaxIntermediateBytes, data.Length);
-        stream.Write(data, 0, data.Length);
-        stream.Position = 0;
-        bool hadSignatures;
-        using (SpreadsheetDocument document = SpreadsheetDocument.Open(stream, true)) {
-            DigitalSignatureOriginPart? origin = document.DigitalSignatureOriginPart;
-            ExtendedFilePropertiesPart? applicationProperties = document.ExtendedFilePropertiesPart;
-            ValidateApplicationProperties(applicationProperties, limits);
-            bool hasApplicationMetadata = applicationProperties?.Properties?.DigitalSignature != null;
-            hadSignatures = origin != null || hasApplicationMetadata;
-            if (origin != null) document.DeletePart(origin);
-            if (hasApplicationMetadata) {
-                document.ExtendedFilePropertiesPart!.Properties!.DigitalSignature = null;
-                document.ExtendedFilePropertiesPart.Properties.Save();
+        if (XlsbPackageDetector.TryFindWorkbookPart(data, limits.MaxAssetBytes, limits.MaxAssetBytes, out _))
+            return StripXlsbPackageSignatures(data, options);
+
+        using var stream = new MemoryStream(data, writable: false);
+        using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(stream, leaveOpen: true);
+        int appSignature = FindApplicationSignature(package, limits, out OfficeXmlTree? app);
+        bool hasNativeSignature = OfficeProvenanceZip.HasNativePackageSignature(data, options);
+        if (!hasNativeSignature && appSignature == OfficeXmlTree.NoNode)
+            return new OfficeProvenanceSignatureStripResult((byte[])data.Clone(), hadSignatures: false);
+
+        if (hasNativeSignature) {
+            OfficePackageSignatureInfo info = InspectSignatureGraph(data, limits);
+            if (!info.SignatureDiscoveryComplete)
+                throw new InvalidDataException("The Excel package signature state could not be determined safely.");
+            foreach (string entry in DiscoverSignatureEntries(data, limits, info, "Excel")) {
+                package.DeletePart("/" + entry);
+            }
+            OfficeXmlTree relationships = package.GetRelationships(null);
+            for (int child = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship");
+                child != OfficeXmlTree.NoNode;) {
+                int next = relationships.FindNextSibling(child, OfficeXmlNamespaces.PackageRelationships, "Relationship");
+                if (relationships.GetAttribute(child, OfficeXmlNamespaces.None, "Type") == DigitalSignatureOriginRelationshipType)
+                    relationships.Remove(child);
+                child = next;
             }
         }
-        return new OfficeProvenanceSignatureStripResult(stream.ToArray(), hadSignatures);
+        if (appSignature != OfficeXmlTree.NoNode) app!.Remove(appSignature);
+        using var output = new OfficeProvenanceBoundedMemoryStream(options.EffectiveMaxIntermediateBytes, data.Length);
+        package.Save(output);
+        return new OfficeProvenanceSignatureStripResult(output.ToArray(), hadSignatures: true);
     }
 
-    private static OfficeProvenanceSignatureStripResult StripXlsbPackageSignatures(byte[] data, OfficeProvenanceRemovalOptions options) {
-        OfficeProvenanceOptions limits = options.Limits;
-        var inspectionOptions = new OfficePackageSignatureInspectionOptions {
+    private static int FindApplicationSignature(OfficeOpcEditablePackage package, OfficeProvenanceOptions limits, out OfficeXmlTree? application) {
+        application = null;
+        string? name = package.GetRelatedPartName(null, ExtendedPropertiesRelationshipType);
+        if (name == null) return OfficeXmlTree.NoNode;
+        if (!package.PartExists(name) || !string.Equals(package.GetContentType(name), ExtendedPropertiesContentType, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("The Excel extended-properties relationship target is missing or has an unexpected content type.");
+        if (package.TryGetBinaryLength(name, out long length) && length > limits.MaxAssetBytes)
+            throw new InvalidDataException("Excel application metadata exceeds the configured asset-byte limit.");
+        using (OfficePooledBytes content = package.ReadPart(name))
+        using (var input = new MemoryStream(content.Array, 0, content.Length, writable: false)) {
+            OfficeProvenanceXml.ValidateMaterializedNodeBudget(input, limits, "Open XML application metadata");
+        }
+        application = package.GetXml(name);
+        return application.IsElement(application.Root, OfficeXmlNamespaces.ExtendedProperties, "Properties")
+            ? application.FindChild(application.Root, OfficeXmlNamespaces.ExtendedProperties, "DigSig")
+            : OfficeXmlTree.NoNode;
+    }
+
+    private static OfficePackageSignatureInfo InspectSignatureGraph(byte[] data, OfficeProvenanceOptions limits) =>
+        OfficePackageSignatureService.Inspect(data, new OfficePackageSignatureInspectionOptions {
             MaxPackageBytes = limits.MaxAssetBytes,
             MaxPackageParts = limits.MaxContainerEntries,
             MaxPartBytes = limits.MaxAssetBytes,
             MaxSignatureBytes = limits.MaxAssetBytes,
             MaxTotalDigestBytes = limits.MaxExpandedContainerBytes,
             VerifyDigests = false
-        };
-        OfficePackageSignatureInfo info = OfficePackageSignatureService.Inspect(data, inspectionOptions);
+        });
+
+    private static OfficeProvenanceSignatureStripResult StripXlsbPackageSignatures(byte[] data, OfficeProvenanceRemovalOptions options) {
+        OfficeProvenanceOptions limits = options.Limits;
+        OfficePackageSignatureInfo info = InspectSignatureGraph(data, limits);
         if (!info.SignatureDiscoveryComplete) {
             throw new InvalidDataException("The XLSB package signature state could not be determined safely.");
         }
@@ -160,7 +189,7 @@ public partial class ExcelDocument {
             return new OfficeProvenanceSignatureStripResult((byte[])data.Clone(), hadSignatures: false);
         }
 
-        HashSet<string> signatureEntries = DiscoverXlsbSignatureEntries(data, limits, info);
+        HashSet<string> signatureEntries = DiscoverSignatureEntries(data, limits, info, "XLSB");
         HashSet<string> applicationMetadataEntries = DiscoverXlsbApplicationMetadataEntries(data, limits);
         OfficeProvenanceSignatureStripResult rewritten = OfficeProvenanceZip.RemoveEntries(
             data,
@@ -202,10 +231,11 @@ public partial class ExcelDocument {
         return false;
     }
 
-    private static HashSet<string> DiscoverXlsbSignatureEntries(
+    private static HashSet<string> DiscoverSignatureEntries(
         byte[] data,
         OfficeProvenanceOptions limits,
-        OfficePackageSignatureInfo info) {
+        OfficePackageSignatureInfo info,
+        string format) {
         var entries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var pending = new Queue<string>();
         using var stream = new MemoryStream(data, writable: false);
@@ -219,7 +249,7 @@ public partial class ExcelDocument {
                 .ToArray();
             if (matches.Length != 1 ||
                 !string.Equals(contentTypes.GetContentType(normalized), expectedContentType, StringComparison.OrdinalIgnoreCase)) {
-                throw new InvalidDataException($"The XLSB {role} target has an unexpected package content type.");
+                throw new InvalidDataException($"The {format} {role} target has an unexpected package content type.");
             }
             if (entries.Add(normalized)) pending.Enqueue(normalized);
         }
@@ -239,7 +269,7 @@ public partial class ExcelDocument {
         int traversed = 0;
         while (pending.Count != 0) {
             if (++traversed > limits.MaxContainerEntries) {
-                throw new InvalidDataException("The XLSB signature graph exceeds the configured container-entry limit.");
+                throw new InvalidDataException($"The {format} signature graph exceeds the configured container-entry limit.");
             }
             string sourcePart = pending.Dequeue();
             string relationshipsPart = GetRelationshipsPartName(sourcePart);
@@ -448,12 +478,6 @@ public partial class ExcelDocument {
             (string?)relationship.Attribute("Type"),
             "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin",
             StringComparison.Ordinal);
-
-    private static void ValidateApplicationProperties(ExtendedFilePropertiesPart? part, OfficeProvenanceOptions limits) {
-        if (part == null) return;
-        using Stream input = part.GetStream(FileMode.Open, FileAccess.Read);
-        OfficeProvenanceXml.ValidateMaterializedNodeBudget(input, limits, "Open XML application metadata");
-    }
 
     private sealed class PackageContentTypes {
         private readonly IReadOnlyDictionary<string, string> _overrides;

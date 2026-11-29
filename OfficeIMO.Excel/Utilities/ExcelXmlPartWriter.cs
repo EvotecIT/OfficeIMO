@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using System.Text;
 using System.Xml;
 using System.Globalization;
@@ -7,22 +5,22 @@ using System.Globalization;
 namespace OfficeIMO.Excel.Utilities {
     internal static class ExcelXmlPartWriter {
         /// <summary>Writes text-bearing package parts without XML normalizing carriage returns.</summary>
-        internal static void SavePreservingLineEndings(OpenXmlPart part, OpenXmlElement root) {
-            using var stream = part.GetStream(FileMode.Create, FileAccess.Write);
-            WritePreservingLineEndings(stream, root);
+        internal static void SavePreservingLineEndings(Func<FileMode, FileAccess, Stream> openPart, Action<XmlWriter> writeRoot) {
+            using var stream = openPart(FileMode.Create, FileAccess.Write);
+            WritePreservingLineEndings(stream, writeRoot);
         }
 
-        internal static void WritePreservingLineEndings(Stream stream, OpenXmlElement root) {
+        internal static void WritePreservingLineEndings(Stream stream, Action<XmlWriter> writeRoot) {
             using var writer = XmlWriter.Create(stream, new XmlWriterSettings {
                 Encoding = new UTF8Encoding(false),
                 CloseOutput = false,
                 NewLineHandling = NewLineHandling.Entitize
             });
             writer.WriteStartDocument();
-            root.WriteTo(writer);
+            writeRoot(writer);
         }
 
-        internal static string SerializePreservingLineEndings(OpenXmlElement element) {
+        internal static string SerializePreservingLineEndings(Action<XmlWriter> writeRoot) {
             var builder = new StringBuilder();
             using var textWriter = new StringWriter(builder, CultureInfo.InvariantCulture);
             using (var writer = XmlWriter.Create(textWriter, new XmlWriterSettings {
@@ -30,7 +28,7 @@ namespace OfficeIMO.Excel.Utilities {
                 OmitXmlDeclaration = true,
                 NewLineHandling = NewLineHandling.Entitize
             })) {
-                element.WriteTo(writer);
+                writeRoot(writer);
             }
             return builder.ToString();
         }

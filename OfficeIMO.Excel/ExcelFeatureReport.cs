@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.LegacyXls.Diagnostics;
@@ -397,7 +398,7 @@ namespace OfficeIMO.Excel {
                 dataValidationCount += worksheet?.Descendants<DocumentFormat.OpenXml.Spreadsheet.DataValidation>().Count() ?? 0;
                 conditionalFormattingCount += worksheet?.Descendants<DocumentFormat.OpenXml.Spreadsheet.ConditionalFormattingRule>().Count() ?? 0;
                 conditionalFormattingCount += worksheet?.Descendants<DocumentFormat.OpenXml.Office2010.Excel.ConditionalFormattingRule>().Count() ?? 0;
-                IReadOnlyList<ExcelWorksheetSparklineInfo> sheetSparklines = ExcelWorksheetSparklineResolver.FindSparklines(worksheetPart);
+                IReadOnlyList<ExcelWorksheetSparklineInfo> sheetSparklines = ExcelWorksheetSparklineResolver.FindSparklines(OfficeXmlNode.FromSdk(worksheet));
                 int sheetSparklineCount = sheetSparklines.Count;
                 sparklineCount += sheetSparklineCount;
                 if (sheetPivotCount > 0) pivotDetails.Add($"{sheet.Name}: {sheetPivotCount} pivot table(s)");
