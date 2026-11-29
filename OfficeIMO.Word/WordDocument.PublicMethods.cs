@@ -1,6 +1,8 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     // Provides public methods for manipulating a Word document.
@@ -11,8 +13,20 @@ namespace OfficeIMO.Word {
         /// <param name="wordParagraph">Optional paragraph to append. When <c>null</c> a new paragraph is created.</param>
         /// <returns>The added <see cref="WordParagraph"/> instance.</returns>
         public WordParagraph AddParagraph(WordParagraph? wordParagraph = null) {
-            if (wordParagraph is null && _ownedModel is { } model) {
-                return OfficeIMO.Word.OpenXml.WordOwnedParagraphs.AddParagraph(this, model, withRun: false);
+            if (_ownedModel is { } model) {
+                if (wordParagraph is null) return WordOwnedParagraphs.AddParagraph(this, model, withRun: false);
+
+                if (ReferenceEquals(wordParagraph._document, this) && ReferenceEquals(wordParagraph._ownedTree, model.Document)) {
+                    OfficeXmlNode paragraph = wordParagraph.ParagraphNode;
+                    if (!paragraph.IsNone && paragraph.Parent.IsNone) {
+                        WordOwnedEdits.PrepareBodyEdit(model);
+                        var ownedBody = new OfficeXmlNode(model.Document, model.Body);
+                        ownedBody.InsertBefore(paragraph, GetBodyInsertionBoundary(ownedBody));
+                        model.MarkChanged();
+                        wordParagraph.Parent = Sections.Count > 0 ? Sections[Sections.Count - 1] : null;
+                        return wordParagraph;
+                    }
+                }
             }
             if (wordParagraph is null) {
                 // we create paragraph (and within that add it to document)

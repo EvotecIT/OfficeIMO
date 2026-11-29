@@ -303,6 +303,21 @@ public partial class Word {
         Assert.Contains("width:80pt", shape.Style.Value);
     }
 
+    [Fact]
+    public void InlineEditing_ReattachesDetachedListItemBeforeSaving() {
+        using var document = WordDocument.Create();
+        WordList list = document.AddListBulleted();
+        WordParagraph item = list.AddItem("List item");
+        document.AddParagraph("Outside");
+        item.ParagraphNode.Remove();
+
+        document.AddParagraph(item);
+
+        using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.Equal(new[] { "Outside", "List item" }, reopened.Paragraphs.Select(paragraph => paragraph.Text));
+        Assert.True(reopened.Paragraphs.Last().IsListItem);
+    }
+
     private static XDocument InlineEditingXml(ZipArchive zip, string partName) {
         using var stream = zip.GetEntry(partName)!.Open();
         return XDocument.Load(stream);
