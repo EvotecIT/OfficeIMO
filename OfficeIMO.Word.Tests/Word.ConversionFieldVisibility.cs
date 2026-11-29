@@ -244,7 +244,8 @@ public sealed class WordConversionFieldVisibilityTests {
             new TableGrid(new GridColumn { Width = "1600" }),
             new TableRow(new TableCell(new Paragraph(new Run(new Text("Nested text")))))));
 
-        using WordDocument document = WordDocument.Load(source.ToBytes());
+        using var input = new MemoryStream(source.ToBytes(), writable: false);
+        using WordDocument document = WordDocument.Load(input);
         WordTextBox loaded = Assert.Single(document.Paragraphs
             .Select(paragraph => paragraph.TextBox).OfType<WordTextBox>());
         WordTable table = Assert.Single(loaded.Elements.OfType<WordTable>());
