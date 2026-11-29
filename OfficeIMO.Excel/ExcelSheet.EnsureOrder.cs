@@ -33,16 +33,22 @@ namespace OfficeIMO.Excel {
             }
             if (!needsReorder) return;
 
+            List<OfficeXmlNode> children = worksheet.Children().ToList();
+            int terminalExtensions = children.Count;
+            while (terminalExtensions > 0 && IsWorksheetExtensionList(children[terminalExtensions - 1])) terminalExtensions--;
+            OfficeXmlNode extensionAnchor = terminalExtensions < children.Count ? children[terminalExtensions] : default;
+
             var segment = new List<OfficeXmlNode>();
             var extensions = new List<OfficeXmlNode>();
-            foreach (OfficeXmlNode child in worksheet.Children().ToList()) {
+            for (int index = 0; index < children.Count; index++) {
+                OfficeXmlNode child = children[index];
                 if (GetWorksheetElementRank(child) >= 0) {
                     segment.Add(child);
                     continue;
                 }
 
                 SortWorksheetSegment(worksheet, segment, child);
-                if (IsWorksheetExtensionList(child)) extensions.Add(child);
+                if (index < terminalExtensions && IsWorksheetExtensionList(child)) extensions.Add(child);
             }
             SortWorksheetSegment(worksheet, segment, default);
 
@@ -50,7 +56,7 @@ namespace OfficeIMO.Excel {
             // A worksheet extension list is the terminal element of the schema.
             foreach (OfficeXmlNode extension in extensions) {
                 extension.Remove();
-                worksheet.Append(extension);
+                worksheet.InsertBefore(extension, extensionAnchor);
             }
             if (save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
         }
