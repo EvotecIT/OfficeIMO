@@ -1,5 +1,4 @@
 using OfficeIMO.Core.Internal.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.Xlsb.Projection;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
@@ -11,16 +10,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private const int MaximumRanges = 8191;
 
         // BrtCellIgnoreEC flag bits from the least significant bit, paired with their CT_IgnoredError attributes.
-        internal static readonly (string Attribute, uint Flag, Action<IgnoredError> Set)[] Flags = {
-            ("evalError", 0x001U, item => item.EvalError = true),
-            ("emptyCellReference", 0x002U, item => item.EmptyCellReference = true),
-            ("numberStoredAsText", 0x004U, item => item.NumberStoredAsText = true),
-            ("formulaRange", 0x008U, item => item.FormulaRange = true),
-            ("formula", 0x010U, item => item.Formula = true),
-            ("twoDigitTextYear", 0x020U, item => item.TwoDigitTextYear = true),
-            ("unlockedFormula", 0x040U, item => item.UnlockedFormula = true),
-            ("listDataValidation", 0x080U, item => item.ListDataValidation = true),
-            ("calculatedColumn", 0x100U, item => item.CalculatedColumn = true),
+        internal static readonly (string Attribute, uint Flag)[] Flags = {
+            ("evalError", 0x001U),
+            ("emptyCellReference", 0x002U),
+            ("numberStoredAsText", 0x004U),
+            ("formulaRange", 0x008U),
+            ("formula", 0x010U),
+            ("twoDigitTextYear", 0x020U),
+            ("unlockedFormula", 0x040U),
+            ("listDataValidation", 0x080U),
+            ("calculatedColumn", 0x100U),
         };
 
         private static readonly string[] CollectionAttributes = { "count" };
@@ -35,7 +34,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string sheetName = context.Sheet.Name;
             List<OfficeXmlNode> items = collection.Children(OfficeXmlNamespaces.SpreadsheetML, "ignoredError").ToList();
             if (collection.Children().Count != items.Count
-                || XlsbWorkbookMarkup.UnsupportedAttribute(collection, CollectionAttributes) != null) {
+                || XlsbWorkbookMarkup.UnsupportedAttribute(collection, CollectionAttributes) != null
+                || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(collection)) {
                 throw new NotSupportedException($"Native XLSB generation does not support ignored-error extensions on worksheet '{sheetName}'.");
             }
             if (items.Count == 0) return Array.Empty<XlsbGeneratedRecord>();

@@ -81,6 +81,53 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         Assert.Null(ignored[1].NumberStoredAsText);
     }
 
+    [Theory]
+    [InlineData("dataValidations", "data-validation extensions")]
+    [InlineData("rowBreaks", "row page-break content")]
+    [InlineData("ignoredErrors", "ignored-error extensions")]
+    public void Xlsx_preserves_xml_comments_in_feature_markup_and_native_xlsb_refuses_them(string feature, string reason) {
+        byte[] xlsx = CreateXlsx(document => {
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).SetValue(5);
+            sheet.Range("A1:A5").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 1);
+            sheet.AddManualRowPageBreak(10, save: false);
+            Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+            worksheet.Append(new IgnoredErrors(new IgnoredError {
+                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" },
+                NumberStoredAsText = true
+            }));
+            OpenXmlElement collection = Assert.Single(worksheet.ChildElements, child => child.LocalName == feature);
+            collection.Append(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!-- keep feature note -->"));
+        });
+        using var package = new ZipArchive(new MemoryStream(xlsx));
+        using var reader = new StreamReader(package.GetEntry("xl/worksheets/sheet1.xml")!.Open());
+        Assert.Contains("<!-- keep feature note -->", reader.ReadToEnd(), StringComparison.Ordinal);
+        using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(xlsx));
+        var exception = Assert.Throws<NotSupportedException>(() => reloaded.ToBytes(ExcelFileFormat.Xlsb));
+        Assert.Contains(reason, exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Native_xlsb_rewrite_refuses_unmapped_markup_inside_a_validation_formula() {
+        byte[] source = SaveAsXlsb(CreateXlsx(document => {
+            ExcelSheet data = document.AddSheet("Data");
+            data.Cell(1, 1).SetValue(5);
+            data.Range("A1:A5").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 1);
+        }));
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
+        ExcelSheet sheet = loaded["Data"];
+        Worksheet worksheet = sheet.WorksheetPart.Worksheet!;
+        DataValidations original = worksheet.GetFirstChild<DataValidations>()!;
+        XElement markup = XElement.Parse(original.OuterXml);
+        XElement formula = Assert.Single(markup.Descendants(markup.Name.Namespace + "formula1"));
+        formula.Add(new XElement(XName.Get("metadata", "urn:xlsb:test")));
+        worksheet.ReplaceChild(new DataValidations(markup.ToString(SaveOptions.DisableFormatting)), original);
+        sheet.Cell(1, 1).SetValue(6);
+
+        var exception = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(ExcelFileFormat.Xlsb));
+        Assert.Contains("unsupported data-validation entry", exception.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Editing_page_breaks_of_a_loaded_xlsb_keeps_the_other_native_records() {
         byte[] xlsx = CreateXlsx(document => {

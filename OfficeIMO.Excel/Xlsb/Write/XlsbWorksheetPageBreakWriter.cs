@@ -29,7 +29,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string kind = rows ? "row" : "column";
             List<OfficeXmlNode> breaks = collection.Children(OfficeXmlNamespaces.SpreadsheetML, "brk").ToList();
             if (collection.Children().Count != breaks.Count
-                || XlsbWorkbookMarkup.UnsupportedAttribute(collection, CollectionAttributes) != null) {
+                || XlsbWorkbookMarkup.UnsupportedAttribute(collection, CollectionAttributes) != null
+                || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(collection)) {
                 throw new NotSupportedException($"Native XLSB generation found unsupported {kind} page-break content on worksheet '{sheetName}'.");
             }
             // RWBRK and COLBRK require at least one BrtBrk; an empty collection has nothing to keep.

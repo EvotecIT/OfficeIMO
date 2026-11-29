@@ -4,7 +4,7 @@ using System.Globalization;
 
 namespace OfficeIMO.Drawing;
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.Charts.BuiltInUnitValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficeChartDisplayUnit {
     /// <summary>Represents the Open XML value <c>hundreds</c>.</summary>
     Hundreds,
@@ -26,7 +26,7 @@ public enum OfficeChartDisplayUnit {
     Trillions,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.Charts.CrossBetweenValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficeChartAxisCrossBetween {
     /// <summary>Represents the Open XML value <c>between</c>.</summary>
     Between,
@@ -34,7 +34,7 @@ public enum OfficeChartAxisCrossBetween {
     MidpointCategory,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.Charts.CrossesValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficeChartAxisCrossingPosition {
     /// <summary>Represents the Open XML value <c>autoZero</c>.</summary>
     AutoZero,
@@ -44,7 +44,7 @@ public enum OfficeChartAxisCrossingPosition {
     Minimum,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.Charts.DataLabelPositionValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficeChartDataLabelPosition {
     /// <summary>Represents the Open XML value <c>bestFit</c>.</summary>
     BestFit,
@@ -66,7 +66,7 @@ public enum OfficeChartDataLabelPosition {
     Top,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.Charts.DisplayBlanksAsValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficeChartBlankDisplay {
     /// <summary>Represents the Open XML value <c>span</c>.</summary>
     Span,
@@ -76,7 +76,7 @@ public enum OfficeChartBlankDisplay {
     Zero,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.Charts.LayoutModeValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficeChartLayoutMode {
     /// <summary>Represents the Open XML value <c>edge</c>.</summary>
     Edge,
@@ -84,7 +84,7 @@ public enum OfficeChartLayoutMode {
     Factor,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.Charts.LayoutTargetValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficeChartLayoutTarget {
     /// <summary>Represents the Open XML value <c>inner</c>.</summary>
     Inner,
@@ -92,7 +92,7 @@ public enum OfficeChartLayoutTarget {
     Outer,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.Charts.LegendPositionValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficeChartLegendPosition {
     /// <summary>Represents the Open XML value <c>b</c>.</summary>
     Bottom,
@@ -106,7 +106,7 @@ public enum OfficeChartLegendPosition {
     Top,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.Charts.MarkerStyleValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficeChartMarkerShape {
     /// <summary>Represents the Open XML value <c>auto</c>.</summary>
     Auto,
@@ -134,7 +134,7 @@ public enum OfficeChartMarkerShape {
     X,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.Charts.TickLabelPositionValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficeChartAxisTickLabelPosition {
     /// <summary>Represents the Open XML value <c>high</c>.</summary>
     High,
@@ -146,7 +146,7 @@ public enum OfficeChartAxisTickLabelPosition {
     None,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.Charts.TrendlineValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficeChartTrendlineType {
     /// <summary>Represents the Open XML value <c>exp</c>.</summary>
     Exponential,
@@ -162,7 +162,7 @@ public enum OfficeChartTrendlineType {
     Power,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.LineEndValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficeLineMarkerKind {
     /// <summary>Represents the Open XML value <c>none</c>.</summary>
     None,
@@ -178,7 +178,7 @@ public enum OfficeLineMarkerKind {
     Arrow,
 }
 
-/// <summary>Defines OfficeIMO values corresponding to DocumentFormat.OpenXml.Drawing.ShapeTypeValues.</summary>
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficePresetShapeType {
     /// <summary>Represents the Open XML value <c>line</c>.</summary>
     Line,

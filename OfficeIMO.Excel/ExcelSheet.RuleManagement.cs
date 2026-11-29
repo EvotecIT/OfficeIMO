@@ -636,22 +636,9 @@ namespace OfficeIMO.Excel {
         }
 
         private uint GetOrCreateDifferentialFillFormatId(OfficeColor fillColor) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            WorkbookStylesPart stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-            stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesPart.Stylesheet);
-
-            Color nativeColor = ExcelColor.ToSpreadsheetColor(fillColor, _excelDocument.ColorTheme);
-            var candidate = new DifferentialFormat(
-                new Fill(
-                    new PatternFill {
-                        PatternType = PatternValues.Solid,
-                        ForegroundColor = new ForegroundColor { Rgb = nativeColor.Rgb, Theme = nativeColor.Theme },
-                        BackgroundColor = new BackgroundColor { Rgb = nativeColor.Rgb, Theme = nativeColor.Theme }
-                    }));
-
-            DifferentialFormats differentialFormats = stylesPart.Stylesheet.DifferentialFormats ??= new DifferentialFormats();
-            return GetOrAppendDifferentialFormat(stylesPart, differentialFormats, candidate);
+            ExcelStyleColor value = ExcelStyleColor.From(fillColor, _excelDocument.ColorTheme);
+            return _excelDocument.EditWorkbookStyles(styles =>
+                styles.EditDifferentialFormat(null, candidate => AddConditionalFill(candidate, value))!.Value);
         }
 
         private static uint? ReadDifferentialFormatId(ConditionalFormattingRule rule) {

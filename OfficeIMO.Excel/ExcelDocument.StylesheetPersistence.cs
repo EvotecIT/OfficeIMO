@@ -1,3 +1,5 @@
+using System.Text;
+using System.Xml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.OpenXml;
@@ -10,17 +12,34 @@ namespace OfficeIMO.Excel {
             WorkbookPart workbook = WorkbookPartRoot;
             WorkbookStylesPart? part = workbook.WorkbookStylesPart;
             byte[] bytes = ReadStylesheetBytes(part);
-            if (bytes.Length == 0 && createDefaults) bytes = System.Text.Encoding.UTF8.GetBytes(CreatedStylesXml(null));
+            if (bytes.Length == 0 && createDefaults) bytes = Encoding.UTF8.GetBytes(CreatedStylesXml(null));
             ExcelStylesheet styles = ExcelStylesheet.Parse(bytes);
             T result = edit(styles);
-            if (styles.Changed) {
-                byte[] updated = styles.Write();
-                part ??= workbook.AddNewPart<WorkbookStylesPart>();
-                using var input = new MemoryStream(updated, writable: false);
-                part.FeedData(input);
-            }
+            if (styles.Changed) WriteStylesheetPart(workbook, part, styles.Write(), retainLoadedRoot: true);
             return result;
         });
+
+        internal void ReplaceWorkbookStyles(ExcelStylesheet styles) => Locking.ExecuteWrite(EnsureLock(), () => {
+            WorkbookPart workbook = WorkbookPartRoot;
+            WriteStylesheetPart(workbook, workbook.WorkbookStylesPart, styles.Write());
+        });
+
+        private static void WriteStylesheetPart(WorkbookPart workbook, WorkbookStylesPart? part, byte[] bytes,
+            bool retainLoadedRoot = false) {
+            part ??= workbook.AddNewPart<WorkbookStylesPart>();
+            using var input = new MemoryStream(bytes, writable: false);
+            if (retainLoadedRoot && part.IsRootElementLoaded && part.Stylesheet is Stylesheet loaded) {
+                // The attached package may have handed this root to a caller or a running style batch.
+                // Reload its XML in place. The batch still owns the single serialization of this part.
+                using XmlReader reader = XmlReader.Create(input, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
+                reader.MoveToContent();
+                loaded.InnerXml = reader.ReadInnerXml();
+                ExcelSheet.SaveStylesheet(part);
+                return;
+            }
+
+            part.FeedData(input);
+        }
 
         internal static OfficeXmlNode ReadWorkbookStyles(ExcelPartRef workbook, CancellationToken cancellationToken = default) =>
             ReadStylesheetMarkup(workbook.WorkbookStyles.SdkPart as WorkbookStylesPart, cancellationToken);
@@ -39,7 +58,7 @@ namespace OfficeIMO.Excel {
             bool processesCompatibility = ExcelPartRef.FromSdk(part).ProcessesMarkupCompatibility;
             if ((part.IsRootElementLoaded || processesCompatibility) && part.Stylesheet is Stylesheet live) {
                 cancellationToken.ThrowIfCancellationRequested();
-                live.Save(output);
+                return Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?>" + live.OuterXml);
             } else {
                 using Stream input = part.GetStream(FileMode.Open, FileAccess.Read);
                 input.CopyTo(output);

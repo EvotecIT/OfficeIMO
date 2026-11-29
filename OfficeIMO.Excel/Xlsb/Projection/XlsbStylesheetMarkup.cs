@@ -54,8 +54,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             foreach (XlsbCellFormat format in source.CellFormats) WriteCellFormat(Add(cellFormats, "xf"), format, styleFormat: false);
             WriteCellStyles(sheet, source.CellStyles);
 
-            OfficeXmlNode differentialFormats = AddCounted(sheet, "dxfs", source.DifferentialFormatCount);
-            foreach (OfficeXmlNode differential in source.ReadDifferentialFormatMarkup()) differentialFormats.Append(differential);
+            OfficeXmlNode differentialFormats = AddCounted(sheet, "dxfs", source.DifferentialFormats.Count);
+            foreach (OfficeXmlNode differential in source.DifferentialFormats) differentialFormats.Append(differential);
             OfficeXmlNode tableStyles = AddCounted(sheet, "tableStyles", 0);
             tableStyles.SetAttribute("defaultTableStyle", "TableStyleMedium2");
             tableStyles.SetAttribute("defaultPivotStyle", "PivotStyleLight16");
@@ -64,6 +64,10 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         internal static string FillPattern(uint value) => value < FillPatterns.Length ? FillPatterns[value] : "none";
 
         internal static string? BorderStyle(byte value) => value < BorderStyles.Length ? BorderStyles[value] : null;
+
+        internal static string? HorizontalAlignment(byte value) => value < HorizontalAlignments.Length ? HorizontalAlignments[value] : null;
+
+        internal static string? VerticalAlignment(byte value) => value < VerticalAlignments.Length ? VerticalAlignments[value] : null;
 
         internal static uint FillPatternCode(string? name) => (uint)Math.Max(0, Array.IndexOf(FillPatterns, name));
 
@@ -172,7 +176,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             }
         }
 
-        private static void WriteColor(OfficeXmlNode color, XlsbColor source) {
+        internal static void WriteColor(OfficeXmlNode color, XlsbColor source) {
             switch (source.Type) {
                 case 0: color.SetBooleanAttribute("auto", true); break;
                 case 1: color.SetUInt32Attribute("indexed", source.Index); break;
