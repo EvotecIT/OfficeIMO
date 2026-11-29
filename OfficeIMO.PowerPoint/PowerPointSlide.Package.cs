@@ -50,9 +50,14 @@ namespace OfficeIMO.PowerPoint {
             while (pending.Count > 0) {
                 for (int child = slide.FirstChildOf(pending.Pop()); child != OfficeXmlTree.NoNode; child = slide.NextSiblingOf(child)) {
                     if (slide.KindOf(child) != OfficeXmlTreeNodeKind.Element) continue;
-                    string name = slide.LocalNameOf(child);
-                    // Only drawings visible to the default markup view reserve identifiers.
-                    if (name == "extLst" || slide.IsElement(child, OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) continue;
+                    if (slide.LocalNameOf(child) == "extLst") continue;
+                    const int mc = OfficeXmlNamespaces.MarkupCompatibility;
+                    if (slide.IsElement(child, mc, "AlternateContent")) {
+                        // Reserve IDs in the baseline compatibility view without treating fallback shapes as direct children.
+                        int fallback = slide.FindChild(child, mc, "Fallback");
+                        if (fallback != OfficeXmlTree.NoNode) pending.Push(fallback);
+                        continue;
+                    }
                     if (slide.IsElement(child, OfficeXmlNamespaces.PresentationML, "cNvPr")) {
                         string? value = slide.GetAttribute(child, OfficeXmlNamespaces.None, "id");
                         uint id = 0U;
