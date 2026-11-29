@@ -107,8 +107,8 @@ namespace OfficeIMO.Excel {
         }
 
         internal void SetPageSetupCore(uint? fitToWidth = null, uint? fitToHeight = null, uint? scale = null, ExcelPageOrder? pageOrder = null, ExcelPaperSize? paperSize = null) {
-            Persistence.OwnsTablePrintDefaults = false;
             ApplyPageSetup(fitToWidth, fitToHeight, scale, pageOrder, paperSize, clearStaleFit: false);
+            Persistence.OwnsTablePrintDefaults = false;
         }
 
         internal void SetPageSetupAndClearStaleFit(uint? fitToWidth = null, uint? fitToHeight = null, uint? scale = null, ExcelPageOrder? pageOrder = null, ExcelPaperSize? paperSize = null) =>

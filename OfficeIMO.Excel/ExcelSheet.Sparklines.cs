@@ -48,7 +48,7 @@ namespace OfficeIMO.Excel {
             string typeName = SparklineTypeName(type);
             IReadOnlyList<SparklineReference> references = BuildSparklineReferences(dataRange, locationRange);
             ExcelSparklineGroup? created = null;
-            EditWorksheetObject(worksheet => {
+            EditSparklineGroups((worksheet, handles) => {
                 OfficeXmlNode groups = GetOrCreateSparklineGroups(worksheet);
                 OfficeXmlNode group = AppendSparklineElement(groups, "sparklineGroup");
                 group.SetAttribute("type", typeName);
@@ -79,9 +79,10 @@ namespace OfficeIMO.Excel {
                     AppendSparklineText(sparkline, "f", reference.Formula);
                     AppendSparklineText(sparkline, "sqref", reference.Location);
                 }
-                created = new ExcelSparklineGroup(this, group, references[0].Formula, references[0].Location, type);
+                created = new ExcelSparklineGroup(this, type);
+                handles.Add(group, created);
                 return true;
-            }, save: true);
+            });
             return created!;
         }
 
@@ -220,7 +221,6 @@ namespace OfficeIMO.Excel {
 
         private const string SparklineExtensionUri = "{05C60535-1F16-4fd2-B633-F4F36F0B64E0}";
         private const string SparklineNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
-        private const string ExcelFormulaNamespace = "http://schemas.microsoft.com/office/excel/2006/main";
 
         private static OfficeXmlNode AppendSparklineElement(OfficeXmlNode parent, string name) =>
             parent.Append(parent.CreateElement(SparklineNamespace, name, "x14"));
@@ -275,31 +275,6 @@ namespace OfficeIMO.Excel {
             "stacked" => ExcelSparklineType.Stacked,
             _ => ExcelSparklineType.Line
         };
-
-        internal ExcelSparklineType ReadSparklineGroupType(string formula, string location, ExcelSparklineType previous) =>
-            ReadWorksheetObject(worksheet => {
-                OfficeXmlNode group = FindSparklineByReference(worksheet, formula, location);
-                return group.IsNone ? previous : ReadSparklineType(group);
-            });
-
-        internal void EditSparklineGroupType(string formula, string location, string type) =>
-            EditWorksheetObject(worksheet => {
-                OfficeXmlNode group = FindSparklineByReference(worksheet, formula, location);
-                if (group.IsNone) return false;
-                group.SetAttribute("type", type);
-                return true;
-            });
-
-        private static OfficeXmlNode FindSparklineByReference(OfficeXmlNode worksheet, string formula, string location) {
-            OfficeXmlNode match = default;
-            foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
-                foreach (OfficeXmlNode sparkline in FindSparklines(group)) {
-                    if (sparkline.Child(ExcelFormulaNamespace, "f").InnerText == formula &&
-                        sparkline.Child(ExcelFormulaNamespace, "sqref").InnerText == location) match = group;
-                }
-            }
-            return match;
-        }
 
         private readonly struct SparklineReference {
             internal SparklineReference(string formula, string location) {

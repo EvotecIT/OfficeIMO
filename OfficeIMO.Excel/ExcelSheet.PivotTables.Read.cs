@@ -378,7 +378,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static DateTime? ReadPivotDate(string? value) =>
-            value == null ? (DateTime?)null : XmlConvert.ToDateTime(value, XmlDateTimeSerializationMode.RoundtripKind);
+            value == null ? (DateTime?)null : XmlConvert.ToDateTime(value, XmlDateTimeSerializationMode.Utc);
 
         private delegate bool TryParsePivotValue<T>(string token, out T result) where T : struct;
         private static T? PivotValue<T>(OfficeXmlNode element, string attribute, TryParsePivotValue<T> parse) where T : struct {

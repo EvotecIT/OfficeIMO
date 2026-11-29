@@ -236,6 +236,12 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode formula in root.ContentDescendants(OfficeXmlNamespaces.Chart, "f")) {
                 RewriteDefinedNameFormulaText(formula, definedNameMap);
             }
+            if (root.Is(WorksheetMarkup, "table")) {
+                foreach (OfficeXmlNode column in root.Child(WorksheetMarkup, "tableColumns").Children(WorksheetMarkup, "tableColumn")) {
+                    RewriteDefinedNameFormulaText(column.Child(WorksheetMarkup, "calculatedColumnFormula"), definedNameMap);
+                    RewriteDefinedNameFormulaText(column.Child(WorksheetMarkup, "totalsRowFormula"), definedNameMap);
+                }
+            }
         }
 
         private static void RewriteDefinedNameFormulaText(OfficeXmlNode formula, IReadOnlyDictionary<string, string> definedNameMap) {

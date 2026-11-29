@@ -206,7 +206,7 @@ namespace OfficeIMO.Excel {
             XDocument vmlDocument;
             try {
                 vmlDocument = LoadHeaderFooterVmlXDocument(source);
-            } catch (Exception exception) when (exception is IOException || exception is XmlException) {
+            } catch (Exception exception) when (exception is IOException || exception is XmlException || exception is InvalidDataException) {
                 return images;
             }
 

@@ -6,13 +6,14 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private static string? EditWorksheetViewsMarkup(string? markup, Func<OfficeXmlNode, bool> edit) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), spreadsheet, "worksheet");
+            byte[] xml = Encoding.UTF8.GetBytes("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+                + markup + "</worksheet>");
+            OfficeXmlTree tree = OfficeXmlTree.Parse(xml, xml.Length, new OfficeXmlNamespaces.Table());
             var worksheet = new OfficeXmlNode(tree, tree.Root);
-            if (!string.IsNullOrEmpty(markup)) worksheet.Append(ParseWorksheetViews(markup!));
             if (!edit(worksheet)) return markup;
 
             OfficeXmlNode views = worksheet.Child(spreadsheet, "sheetViews");
-            return views.Exists ? Encoding.UTF8.GetString(views.OuterXml()) : null;
+            return views.Exists ? Encoding.UTF8.GetString(views.OuterXmlPreservingMarkup()) : null;
         }
 
         internal static ExcelWorksheetViewInfo ReadWorksheetViewMarkup(string markup) =>
@@ -99,7 +100,8 @@ namespace OfficeIMO.Excel {
                     viewEnd = reader.MarkupEnd;
                     break;
                 }
-                if (insertAt < 0 && !reader.IsElement(spreadsheet, "sheetPr") && !reader.IsElement(spreadsheet, "dimension")) {
+                if (insertAt < 0 && reader.NamespaceId == spreadsheet
+                    && !reader.IsElement(spreadsheet, "sheetPr") && !reader.IsElement(spreadsheet, "dimension")) {
                     insertAt = reader.MarkupStart;
                 }
                 if (!reader.IsEmptyElement) reader.SkipElement();
@@ -115,10 +117,9 @@ namespace OfficeIMO.Excel {
             OfficeXmlTree tree = OfficeXmlTree.Parse(fragment.GetBuffer(), (int)fragment.Length, new OfficeXmlNamespaces.Table());
             var worksheet = new OfficeXmlNode(tree, tree.Root);
             if (!edit(worksheet)) return true;
-            CleanupSheetViewArtifacts(worksheet);
 
             OfficeXmlNode views = worksheet.Child(spreadsheet, "sheetViews");
-            string newMarkup = views.Exists ? Encoding.UTF8.GetString(views.OuterXml()) : string.Empty;
+            string newMarkup = views.Exists ? Encoding.UTF8.GetString(views.OuterXmlPreservingMarkup()) : string.Empty;
             var edits = new ExcelPartEdits();
             if (viewStart >= 0) edits.Replace(viewStart, viewEnd - viewStart, newMarkup);
             else edits.Insert(insertAt, newMarkup);

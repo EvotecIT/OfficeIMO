@@ -40,18 +40,32 @@ namespace OfficeIMO.Excel {
 
         private static IReadOnlyList<string> FindUnrenderedPivotTables(OfficeXmlNode worksheet, IEnumerable<(string Name, string Location)> definitions) {
             var unrendered = new List<string>();
-            List<(int Row, int Column)>? values = null;
+            Dictionary<int, List<int>>? values = null;
+            int[]? populatedRows = null;
             foreach ((string name, string location) in definitions) {
                 if (name.Length == 0 || !ExcelA1.TryParseRange(location, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) continue;
-                values ??= ReadPivotOutputCells(worksheet);
-                if (!values.Any(value => value.Row >= firstRow && value.Row <= lastRow &&
-                    value.Column >= firstColumn && value.Column <= lastColumn)) unrendered.Add(name);
+                if (values == null) {
+                    values = ReadPivotOutputCells(worksheet);
+                    populatedRows = values.Keys.OrderBy(row => row).ToArray();
+                }
+                int index = Array.BinarySearch(populatedRows!, firstRow);
+                if (index < 0) index = ~index;
+                bool hasValue = false;
+                while (index < populatedRows!.Length && populatedRows[index] <= lastRow) {
+                    List<int> columns = values[populatedRows[index++]];
+                    int column = columns.BinarySearch(firstColumn);
+                    if (column < 0) column = ~column;
+                    if (column >= columns.Count || columns[column] > lastColumn) continue;
+                    hasValue = true;
+                    break;
+                }
+                if (!hasValue) unrendered.Add(name);
             }
             return unrendered;
         }
 
-        private static List<(int Row, int Column)> ReadPivotOutputCells(OfficeXmlNode worksheet) {
-            var cells = new List<(int Row, int Column)>();
+        private static Dictionary<int, List<int>> ReadPivotOutputCells(OfficeXmlNode worksheet) {
+            var cells = new Dictionary<int, List<int>>();
             int rowIndex = 0;
             foreach (OfficeXmlNode row in worksheet.Child(WorksheetMarkup, "sheetData").Children(WorksheetMarkup, "row")) {
                 if (row.UInt32Attribute("r") is uint explicitRow && explicitRow > 0) {
@@ -70,9 +84,15 @@ namespace OfficeIMO.Excel {
                     int column = string.IsNullOrEmpty(reference) ? 0 : ExcelA1.ParseColumnIndexFromCellReferenceFast(reference!);
                     if (column <= 0) column = nextColumn;
                     nextColumn = column + 1;
-                    if (cell.Child(WorksheetMarkup, "v").Exists || cell.Child(WorksheetMarkup, "is").Exists) cells.Add((rowIndex, column));
+                    if (!cell.Child(WorksheetMarkup, "v").Exists && !cell.Child(WorksheetMarkup, "is").Exists) continue;
+                    if (!cells.TryGetValue(rowIndex, out List<int>? columns)) {
+                        columns = new List<int>();
+                        cells.Add(rowIndex, columns);
+                    }
+                    columns.Add(column);
                 }
             }
+            foreach (List<int> columns in cells.Values) columns.Sort();
             return cells;
         }
     }

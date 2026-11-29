@@ -67,7 +67,6 @@ namespace OfficeIMO.Excel {
                     OfficeXmlTree tree = package.GetXml(sheet.PartName);
                     var worksheet = new OfficeXmlNode(tree, tree.Root);
                     if (!edit(worksheet)) return true;
-                    ExcelSheet.CleanupSheetViewArtifacts(worksheet);
                 }
 
                 using var output = new MemoryStream(bytes.Length + 512);

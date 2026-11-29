@@ -70,7 +70,7 @@ namespace OfficeIMO.Excel {
                         PersonId = personId,
                         Author = author,
                         Text = comment.Child(ThreadedNamespace, "text").InnerText.Replace("\r\n", "\n").Replace('\r', '\n'),
-                        Date = date == null ? (DateTime?)null : XmlConvert.ToDateTime(date, XmlDateTimeSerializationMode.RoundtripKind),
+                        Date = date == null ? (DateTime?)null : XmlConvert.ToDateTime(date, XmlDateTimeSerializationMode.Utc),
                         Done = comment.BooleanAttribute("done") == true
                     });
                 }
@@ -149,8 +149,9 @@ namespace OfficeIMO.Excel {
                     .Attribute("displayName") ?? string.Empty;
             }
             if (options.Text != null) {
-                foreach (OfficeXmlNode previous in ThreadedChildren(comment, "text").ToList()) previous.Remove();
-                AppendThreadedElement(comment, "text").SetInnerText(options.Text);
+                OfficeXmlNode text = comment.Child(ThreadedNamespace, "text");
+                if (text.IsNone) text = AppendThreadedElement(comment, "text");
+                text.SetInnerText(options.Text);
             }
             if (options.Date.HasValue) {
                 comment.SetAttribute("dT", XmlConvert.ToString(NormalizeThreadedTimestamp(options.Date), XmlDateTimeSerializationMode.Utc));
@@ -200,10 +201,10 @@ namespace OfficeIMO.Excel {
                         ? comment.Attribute("id") is string commentId && ids.Contains(commentId)
                         : string.Equals(comment.Attribute("ref"), reference, StringComparison.OrdinalIgnoreCase);
                     if (!matches) continue;
-                    comment.Remove();
+                    comment.RemoveKeepingLeadingMarkup();
                     removed++;
                 }
-                if (ThreadedChildren(root, "threadedComment").Any()) continue;
+                if (root.FirstChild.Exists || package.GetXml(part.Target).HasCommentsOrInstructions()) continue;
                 OfficeXmlNode relationships = part.Relationship.Parent;
                 part.Relationship.Remove();
                 if (relationships.FirstChild.IsNone) package.DeletePart(OfficeOpcPartNames.GetRelationshipsPartName(sheet.PartName));
@@ -241,8 +242,16 @@ namespace OfficeIMO.Excel {
             return new OfficeXmlNode(tree, tree.Root);
         }
 
-        private static OfficeXmlNode AppendThreadedElement(OfficeXmlNode parent, string name) =>
-            parent.Append(parent.CreateElement(ThreadedNamespace, name, "xltc"));
+        private static OfficeXmlNode AppendThreadedElement(OfficeXmlNode parent, string name) {
+            OfficeXmlNode before = default;
+            foreach (OfficeXmlNode child in parent.Children()) {
+                if (child.Is(ThreadedNamespace, "extLst") || (name == "text" && child.Is(ThreadedNamespace, "mentions"))) {
+                    before = child;
+                    break;
+                }
+            }
+            return parent.InsertBefore(parent.CreateElement(ThreadedNamespace, name, "xltc"), before);
+        }
 
         private static OfficeXmlNode EnsureOwnedThreadedRoot(OfficeOpcEditablePackage package, string owner, string type,
             string contentType, string path, string elementName) {

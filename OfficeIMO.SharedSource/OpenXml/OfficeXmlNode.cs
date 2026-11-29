@@ -501,12 +501,19 @@ namespace OfficeIMO.OpenXml.Internal {
             else if (_sdk != null) OfficeSdkXml.Remove(_sdk);
         }
 
+        /// <summary>Detaches the element while preserving preceding comments and processing instructions.</summary>
+        internal void RemoveKeepingLeadingMarkup() {
+            if (_tree != null) _tree.RemoveKeepingLeadingMarkup(_node);
+            else Remove();
+        }
+
         /// <summary>Removes every child element with this name.</summary>
-        internal void RemoveChildren(int namespaceId, string localName) {
+        internal void RemoveChildren(int namespaceId, string localName, bool keepLeadingMarkup = false) {
             OfficeXmlNode child = Child(namespaceId, localName);
             while (!child.IsNone) {
                 OfficeXmlNode next = child.NextSiblingNamed(namespaceId, localName);
-                child.Remove();
+                if (keepLeadingMarkup) child.RemoveKeepingLeadingMarkup();
+                else child.Remove();
                 child = next;
             }
         }

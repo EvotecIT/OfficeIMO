@@ -96,8 +96,9 @@ namespace OfficeIMO.Excel {
             if (drawing.Attribute(OfficeXmlNamespaces.Relationships, "id") is not string id) return;
             string? target = package.GetRelationshipTarget(sheet.PartName, id);
             if (target != null && WorksheetHeaderContainsPicture(worksheet)) return;
-            drawing.Remove();
-            if (target == null || package.GetContentType(target) != HeaderFooterVmlContentType) return;
+            drawing.RemoveKeepingLeadingMarkup();
+            if (target == null || package.GetContentType(target) != HeaderFooterVmlContentType
+                || HasWorksheetRelationshipReference(worksheet, id)) return;
 
             OfficeXmlTree links = package.GetRelationships(sheet.PartName);
             var relationships = new OfficeXmlNode(links, links.Root);
@@ -128,6 +129,20 @@ namespace OfficeIMO.Excel {
             package.DeletePart(target);
         }
 
+        private static bool HasWorksheetRelationshipReference(OfficeXmlNode worksheet, string id) {
+            OfficeXmlNode node = worksheet.FirstChild;
+            while (node.Exists) {
+                if (node.Attribute(OfficeXmlNamespaces.Relationships, "id") == id) return true;
+                if (node.FirstChild.Exists) {
+                    node = node.FirstChild;
+                    continue;
+                }
+                while (node != worksheet && node.NextSibling.IsNone) node = node.Parent;
+                node = node == worksheet ? default : node.NextSibling;
+            }
+            return false;
+        }
+
         private static bool HasOwnedPartReference(OfficeOpcEditablePackage package, string target) {
             string identity = OfficeOpcPackage.GetPartIdentity(target);
             foreach (string name in package.PartNames) {
@@ -136,7 +151,7 @@ namespace OfficeIMO.Excel {
                 foreach (OfficeXmlNode relationship in new OfficeXmlNode(tree, tree.Root).Children(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
                     if (relationship.Attribute("TargetMode") == "External") continue;
                     string? nameTarget = OfficeOpcPartNames.ResolveRelationshipTarget(name, relationship.Attribute("Target"));
-                    if (nameTarget != null && OfficeOpcPackage.GetPartIdentity(nameTarget) == identity) return true;
+                    if (nameTarget != null && OfficeAsciiIgnoreCaseComparer.Instance.Equals(OfficeOpcPackage.GetPartIdentity(nameTarget), identity)) return true;
                 }
             }
             return false;

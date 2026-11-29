@@ -30,16 +30,16 @@ namespace OfficeIMO.Excel {
         private static void SetFrozenPanes(OfficeXmlNode views, int topRows, int leftCols) {
             if (topRows == 0 && leftCols == 0) {
                 foreach (OfficeXmlNode view in views.Children(OfficeXmlNamespaces.SpreadsheetML, "sheetView")) {
-                    view.RemoveChildren(OfficeXmlNamespaces.SpreadsheetML, "pane");
-                    view.RemoveChildren(OfficeXmlNamespaces.SpreadsheetML, "selection");
+                    view.RemoveChildren(OfficeXmlNamespaces.SpreadsheetML, "pane", keepLeadingMarkup: true);
+                    view.RemoveChildren(OfficeXmlNamespaces.SpreadsheetML, "selection", keepLeadingMarkup: true);
                     AddSelection(view, null, "A1", "A1");
                 }
                 return;
             }
 
             OfficeXmlNode primaryView = GetOrCreateView(views);
-            primaryView.RemoveChildren(OfficeXmlNamespaces.SpreadsheetML, "pane");
-            primaryView.RemoveChildren(OfficeXmlNamespaces.SpreadsheetML, "selection");
+            primaryView.RemoveChildren(OfficeXmlNamespaces.SpreadsheetML, "pane", keepLeadingMarkup: true);
+            primaryView.RemoveChildren(OfficeXmlNamespaces.SpreadsheetML, "selection", keepLeadingMarkup: true);
 
             string topLeftCell = ExcelA1.CellReference(topRows + 1, leftCols + 1);
             string activePane = topRows > 0
@@ -177,7 +177,7 @@ namespace OfficeIMO.Excel {
             WriteWorksheetView(worksheet => {
                 OfficeXmlNode view = GetOrCreateSheetView(worksheet);
                 foreach (OfficeXmlNode existing in view.Children(OfficeXmlNamespaces.SpreadsheetML, "selection").ToList()) {
-                    if (existing.Attribute("pane") == pane) existing.Remove();
+                    if (existing.Attribute("pane") == pane) existing.RemoveKeepingLeadingMarkup();
                 }
 
                 OfficeXmlNode selection = view.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "selection");
@@ -195,13 +195,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static OfficeXmlNode InsertWorksheetViews(OfficeXmlNode worksheet) {
-            OfficeXmlNode next = worksheet.FirstChild;
-            while (next.Is(OfficeXmlNamespaces.SpreadsheetML, "sheetPr")
-                || next.Is(OfficeXmlNamespaces.SpreadsheetML, "dimension")) {
-                next = next.NextSibling;
-            }
-
-            return worksheet.InsertBefore(worksheet.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "sheetViews"), next);
+            return AddWorksheetObject(worksheet, "sheetViews", "sheetFormatPr", "cols", "sheetData");
         }
 
         private static OfficeXmlNode GetOrCreateView(OfficeXmlNode views) {

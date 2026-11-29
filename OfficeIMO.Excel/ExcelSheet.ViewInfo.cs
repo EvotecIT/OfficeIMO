@@ -50,7 +50,9 @@ namespace OfficeIMO.Excel {
             };
         }
 
-        private static int ConvertFrozenSplitToInt(double? split) =>
-            checked((int)Math.Round(split ?? 0D, MidpointRounding.AwayFromZero));
+        private static int ConvertFrozenSplitToInt(double? split) {
+            double rounded = Math.Round(split ?? 0D, MidpointRounding.AwayFromZero);
+            return rounded is >= 0D and <= int.MaxValue ? (int)rounded : 0;
+        }
     }
 }

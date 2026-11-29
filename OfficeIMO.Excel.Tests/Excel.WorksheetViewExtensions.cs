@@ -37,7 +37,11 @@ namespace OfficeIMO.Tests {
                     root.AddFirst(new XElement(sheet + "dimension", new XAttribute("ref", "A1")));
                 }
                 if (root.Element(sheet + "sheetPr") == null) root.AddFirst(new XElement(sheet + "sheetPr"));
-                root.SetAttributeValue(XNamespace.Xmlns + "future", "urn:officeimo:test:unsupported-view");
+                XNamespace future = "urn:officeimo:test:unsupported-view";
+                root.SetAttributeValue(XNamespace.Xmlns + "future", future.NamespaceName);
+                root.SetAttributeValue(compatibility + "Ignorable", "future");
+                root.Element(sheet + "dimension")!.AddBeforeSelf(
+                    new XElement(future + "options", new XComment("preserve between sheet properties and dimension")));
                 root.Add(new XElement(compatibility + "AlternateContent",
                     new XElement(compatibility + "Choice", new XAttribute("Requires", "future"), ShadowView()),
                     new XElement(compatibility + "Fallback", ShadowView())));
@@ -71,8 +75,12 @@ namespace OfficeIMO.Tests {
             using Stream stream = edited.GetEntry(partName)!.Open();
             XElement outputRoot = XDocument.Load(stream).Root!;
             XElement liveView = Assert.Single(outputRoot.Elements(sheet + "sheetViews"));
-            Assert.Equal(new[] { sheet + "sheetPr", sheet + "dimension", sheet + "sheetViews" },
-                outputRoot.Elements().Take(3).Select(element => element.Name));
+            XNamespace futureMarkup = "urn:officeimo:test:unsupported-view";
+            Assert.Equal(new[] { sheet + "sheetPr", futureMarkup + "options", sheet + "dimension", sheet + "sheetViews" },
+                outputRoot.Elements().Take(4).Select(element => element.Name));
+            Assert.Equal("preserve between sheet properties and dimension",
+                Assert.Single(outputRoot.Element(futureMarkup + "options")!.Nodes().OfType<XComment>()).Value);
+            Assert.Equal(2, outputRoot.Element(compatibility + "AlternateContent")!.Elements().Count());
             Assert.Equal("1", (string?)liveView.Element(sheet + "sheetView")?.Element(sheet + "pane")?.Attribute("ySplit"));
             Assert.Equal(sheet + "extLst", outputRoot.Elements().Last().Name);
             XElement writtenExtensions = outputRoot.Element(sheet + "extLst")!;
@@ -143,6 +151,79 @@ namespace OfficeIMO.Tests {
             Assert.Equal("&LHidden", (string?)shadow.Element(sheet + "headerFooter")?.Element(sheet + "oddHeader"));
             Assert.Equal("D1", (string?)Assert.Single(shadow.Descendants(formula + "sqref")));
             Assert.Equal(2, last.Elements(sheet + "ext").Count());
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void WorksheetZoomKeepsTheFrozenPaneScrollPositionAndSelection(bool openSdk) {
+            using var source = new MemoryStream();
+            using (var document = ExcelDocument.Create()) {
+                document.AddSheet("Data").View.Freeze(1, 0);
+                document.Save(source);
+            }
+
+            XNamespace sheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            const string partName = "xl/worksheets/sheet1.xml";
+            using (var archive = new ZipArchive(source, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry part = archive.GetEntry(partName)!;
+                XDocument markup;
+                using (Stream input = part.Open()) markup = XDocument.Load(input);
+                XElement view = markup.Root!.Element(sheet + "sheetViews")!.Element(sheet + "sheetView")!;
+                XElement pane = view.Element(sheet + "pane")!;
+                pane.SetAttributeValue("topLeftCell", "A20");
+                pane.AddBeforeSelf(new XComment("before pane"));
+                XElement selection = Assert.Single(view.Elements(sheet + "selection"),
+                    node => (string?)node.Attribute("pane") == "bottomLeft");
+                selection.AddBeforeSelf(new XComment("before selection"));
+                selection.SetAttributeValue("activeCell", "B21");
+                selection.SetAttributeValue("sqref", "B21:C22");
+                part.Delete();
+                using Stream output = archive.CreateEntry(partName).Open();
+                markup.Save(output);
+            }
+
+            source.Position = 0;
+            using var saved = new MemoryStream();
+            using (var document = ExcelDocument.Load(source)) {
+                if (openSdk) _ = document.OpenXmlDocument;
+                ExcelSheetView view = document["Data"].View;
+                view.ZoomScale = 145;
+                Assert.Equal("A20", view.Inspect().TopLeftCell);
+                document.Save(saved);
+            }
+
+            saved.Position = 0;
+            XElement editedView = ReadView(saved);
+            Assert.Equal(new[] { "before pane", "before selection" },
+                editedView.Nodes().OfType<XComment>().Select(node => node.Value));
+            Assert.Equal("145", (string?)editedView.Attribute("zoomScale"));
+            XElement editedPane = editedView.Element(sheet + "pane")!;
+            Assert.Equal("frozen", (string?)editedPane.Attribute("state"));
+            Assert.Equal("1", (string?)editedPane.Attribute("ySplit"));
+            Assert.Equal("A20", (string?)editedPane.Attribute("topLeftCell"));
+            XElement editedSelection = Assert.Single(editedView.Elements(sheet + "selection"),
+                node => (string?)node.Attribute("pane") == "bottomLeft");
+            Assert.Equal("B21", (string?)editedSelection.Attribute("activeCell"));
+            Assert.Equal("B21:C22", (string?)editedSelection.Attribute("sqref"));
+
+            saved.Position = 0;
+            using var frozen = new MemoryStream();
+            using (var document = ExcelDocument.Load(saved)) {
+                document["Data"].View.Freeze(2, 1);
+                document.Save(frozen);
+            }
+            frozen.Position = 0;
+            XElement frozenView = ReadView(frozen);
+            Assert.Equal(new[] { "before pane", "before selection" },
+                frozenView.Nodes().OfType<XComment>().Select(node => node.Value));
+            Assert.Equal("2", (string?)frozenView.Element(sheet + "pane")!.Attribute("ySplit"));
+
+            XElement ReadView(Stream package) {
+                using var result = new ZipArchive(package, ZipArchiveMode.Read, leaveOpen: true);
+                using Stream editedPart = result.GetEntry(partName)!.Open();
+                return XDocument.Load(editedPart).Root!.Element(sheet + "sheetViews")!.Element(sheet + "sheetView")!;
+            }
         }
 
         [Fact]

@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
@@ -24,21 +26,106 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Lists authored worksheet sparklines in package order.</summary>
         public IReadOnlyList<ExcelSparklineInfo> GetSparklines() =>
-            ReadWorksheetObject(worksheet => {
-                var result = new List<ExcelSparklineInfo>();
-                int groupIndex = 0;
-                foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
-                    ExcelSparklineType type = ReadSparklineType(group);
-                    foreach (OfficeXmlNode sparkline in FindSparklines(group)) {
-                        result.Add(new ExcelSparklineInfo(
-                            groupIndex,
-                            sparkline.Child(ExcelFormulaNamespace, "f").InnerText,
-                            sparkline.Child(ExcelFormulaNamespace, "sqref").InnerText,
-                            type));
-                    }
-                    groupIndex++;
+            _excelDocument.ExecuteReadWithoutMaterializing(() => {
+                if (DeferredEntry is { } entry &&
+                    _excelDocument.TryReadWorksheetPackage(entry, ReadOwnedSparklines, out IReadOnlyList<ExcelSparklineInfo> result)) return result;
+                return ReadSparklines(ViewWorksheetRoot);
+            });
+
+        private static IReadOnlyList<ExcelSparklineInfo> ReadOwnedSparklines(OfficeOpcPackage package, ExcelDeferredSheet sheet) {
+            OfficeXmlPullReader reader = package.OpenXml(sheet.PartName, out OfficePooledBytes bytes, processMarkupCompatibility: false);
+            using (bytes) {
+                while (reader.Read() && reader.NodeKind != OfficeXmlNodeKind.StartElement) { }
+                if (!reader.IsElement(WorksheetMarkup, "worksheet") || reader.IsEmptyElement)
+                    return Array.Empty<ExcelSparklineInfo>();
+
+                int rootStart = reader.MarkupStart;
+                int rootLength = reader.MarkupEnd - rootStart;
+                string prefix = reader.ElementPrefix;
+                while (reader.Read()) {
+                    if (reader.Depth != 2 || reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
+                    int start = reader.MarkupStart;
+                    bool extensions = reader.IsElement(WorksheetMarkup, "extLst");
+                    if (!reader.IsEmptyElement) reader.SkipElement();
+                    if (!extensions) continue;
+
+                    int length = reader.MarkupEnd - start;
+                    byte[] close = Encoding.UTF8.GetBytes(prefix.Length == 0 ? "</worksheet>" : "</" + prefix + ":worksheet>");
+                    using var fragment = new MemoryStream(rootLength + length + close.Length);
+                    fragment.Write(reader.Data, rootStart, rootLength);
+                    fragment.Write(reader.Data, start, length);
+                    fragment.Write(close, 0, close.Length);
+                    OfficeXmlTree tree = OfficeXmlTree.Parse(fragment.GetBuffer(), (int)fragment.Length, package.Namespaces);
+                    return ReadSparklines(new OfficeXmlNode(tree, tree.Root));
                 }
-                return new ReadOnlyCollection<ExcelSparklineInfo>(result);
+                return Array.Empty<ExcelSparklineInfo>();
+            }
+        }
+
+        private static IReadOnlyList<ExcelSparklineInfo> ReadSparklines(OfficeXmlNode worksheet) {
+            var result = new List<ExcelSparklineInfo>();
+            int groupIndex = 0;
+            foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
+                ExcelSparklineType type = ReadSparklineType(group);
+                foreach (OfficeXmlNode sparkline in FindSparklines(group)) {
+                    result.Add(new ExcelSparklineInfo(
+                        groupIndex,
+                        sparkline.Child(ExcelFormulaNamespace, "f").InnerText,
+                        sparkline.Child(ExcelFormulaNamespace, "sqref").InnerText,
+                        type));
+                }
+                groupIndex++;
+            }
+            return new ReadOnlyCollection<ExcelSparklineInfo>(result);
+        }
+
+        private void EditSparklineGroups(Func<OfficeXmlNode, Dictionary<OfficeXmlNode, ExcelSparklineGroup>, bool> edit) {
+            Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
+                var tracked = Persistence.SparklineGroups;
+                Dictionary<int, ExcelSparklineGroup>? next = null;
+                EditWorksheetObject(worksheet => {
+                    var handles = new Dictionary<OfficeXmlNode, ExcelSparklineGroup>();
+                    if (tracked != null) {
+                        int index = 0;
+                        foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
+                            if (tracked.TryGetValue(index++, out ExcelSparklineGroup? handle)) handles.Add(group, handle);
+                        }
+                    }
+                    if (!edit(worksheet, handles)) return false;
+
+                    next = new Dictionary<int, ExcelSparklineGroup>();
+                    int newIndex = 0;
+                    foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
+                        if (handles.TryGetValue(group, out ExcelSparklineGroup? handle)) next.Add(newIndex, handle);
+                        newIndex++;
+                    }
+                    return true;
+                }, save: true);
+
+                if (next == null) return;
+                foreach (var entry in next) entry.Value.GroupIndex = entry.Key;
+                Persistence.SparklineGroups = next.Count == 0 ? null : next;
+            });
+        }
+
+        internal ExcelSparklineType ReadSparklineGroupType(ExcelSparklineGroup handle, ExcelSparklineType detachedType) =>
+            _excelDocument.ExecuteReadWithoutMaterializing(() => {
+                if (Persistence.SparklineGroups?.TryGetValue(handle.GroupIndex, out ExcelSparklineGroup? current) != true
+                    || current != handle) return detachedType;
+                return ReadWorksheetObject(worksheet => {
+                    OfficeXmlNode group = FindSparklineGroups(worksheet).ElementAtOrDefault(handle.GroupIndex);
+                    return group.IsNone ? detachedType : ReadSparklineType(group);
+                });
+            });
+
+        internal void EditSparklineGroupType(ExcelSparklineGroup handle, string type) =>
+            EditSparklineGroups((_, handles) => {
+                foreach (var entry in handles) {
+                    if (entry.Value != handle) continue;
+                    entry.Key.SetAttribute("type", type);
+                    return true;
+                }
+                return false;
             });
 
         /// <summary>Changes the type of every sparkline whose destination intersects a range.</summary>
@@ -46,7 +133,7 @@ namespace OfficeIMO.Excel {
             string typeName = SparklineTypeName(type);
             ExcelReference target = ParseLocalSparklineReference(locationRange);
             int changed = 0;
-            EditWorksheetObject(worksheet => {
+            EditSparklineGroups((worksheet, _) => {
                 foreach (OfficeXmlNode group in FindSparklineGroups(worksheet).ToList()) {
                     if (ReadSparklineType(group) == type) continue;
                     OfficeXmlNode[] all = FindSparklines(group).ToArray();
@@ -66,7 +153,7 @@ namespace OfficeIMO.Excel {
                     changed += matches.Length;
                 }
                 return changed != 0;
-            }, save: true);
+            });
             return changed;
         }
 
@@ -81,7 +168,7 @@ namespace OfficeIMO.Excel {
 
         private int RemoveSparklinesCore(Func<OfficeXmlNode, bool> remove) {
             int removed = 0;
-            EditWorksheetObject(worksheet => {
+            EditSparklineGroups((worksheet, _) => {
                 foreach (OfficeXmlNode group in FindSparklineGroups(worksheet).ToList()) {
                     foreach (OfficeXmlNode sparkline in FindSparklines(group).ToList()) {
                         if (!remove(sparkline)) continue;
@@ -98,7 +185,7 @@ namespace OfficeIMO.Excel {
                     if (list.FirstChild.IsNone) list.Remove();
                 }
                 return removed != 0;
-            }, save: true);
+            });
             return removed;
         }
 

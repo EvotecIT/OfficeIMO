@@ -107,8 +107,8 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (options.Text != null) {
-                    comment.RemoveAllChildren<Threaded.ThreadedCommentText>();
-                    comment.Append(new Threaded.ThreadedCommentText(options.Text));
+                    if (comment.ThreadedCommentText is { } existingText) existingText.Text = options.Text;
+                    else comment.PrependChild(new Threaded.ThreadedCommentText(options.Text));
                 }
                 if (options.Date.HasValue) {
                     comment.DT = NormalizeThreadedTimestamp(options.Date);

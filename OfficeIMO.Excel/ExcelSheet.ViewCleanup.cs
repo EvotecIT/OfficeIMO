@@ -30,12 +30,20 @@ namespace OfficeIMO.Excel {
                 if (frozenRows <= 0 && frozenColumns <= 0) {
                     pane.Remove();
                 } else {
-                    paneCell = ExcelA1.CellReference(frozenRows + 1, frozenColumns + 1);
-                    pane.SetAttribute("topLeftCell", paneCell);
+                    string? storedCell = pane.Attribute("topLeftCell");
+                    if (IsValidCellReference(storedCell)) {
+                        paneCell = storedCell!;
+                    } else {
+                        paneCell = ExcelA1.CellReference(frozenRows + 1, frozenColumns + 1);
+                        pane.SetAttribute("topLeftCell", paneCell);
+                    }
                     frozenPanes = frozenRows > 0
                         ? frozenColumns > 0 ? new[] { "topRight", "bottomLeft", "bottomRight" } : new[] { "bottomLeft" }
                         : new[] { "topRight" };
-                    pane.SetAttribute("activePane", frozenPanes[frozenPanes.Length - 1]);
+                    string? activePane = pane.Attribute("activePane");
+                    if (activePane != "topLeft" && !frozenPanes.Contains(activePane)) {
+                        pane.SetAttribute("activePane", frozenPanes[frozenPanes.Length - 1]);
+                    }
                 }
             } else if (pane.Exists && !IsValidCellReference(pane.Attribute("topLeftCell"))) {
                 pane.SetAttribute("topLeftCell", "A1");
@@ -66,7 +74,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static int NormalizeFrozenSplit(double? split) =>
-            split is > 0D ? (int)Math.Truncate(split.Value) : 0;
+            split is > 0D and < int.MaxValue ? (int)Math.Truncate(split.Value) : 0;
 
         private static bool IsValidCellReference(string? reference) {
             var (row, column) = ExcelA1.ParseCellRef(reference ?? string.Empty);
