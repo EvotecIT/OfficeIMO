@@ -47,11 +47,17 @@ namespace OfficeIMO.Excel {
             for (int index = rank + 1; index < Collections.Length; index++) {
                 OfficeXmlNode following = StyleCollection(Root, Collections[index]);
                 if (following.IsNone) continue;
-                // Insert between the two effective collections, including when one selected branch contains both.
-                while (following.Parent != Root && !preceding.IsInside(following.Parent)) following = following.Parent;
+                // Keep the new collection within the selected branch when the neighboring collections are conditional.
+                // Another branch can already provide its own collection with this name.
+                if (preceding.Exists && preceding.Parent != Root
+                    && (following.Parent == Root || !preceding.IsInside(following.Parent))) {
+                    return preceding.InsertAfterSelf(Root.CreateElement(Spreadsheet, name));
+                }
                 return following.Parent.InsertBefore(Root.CreateElement(Spreadsheet, name), following);
             }
-            return Root.Append(Root.CreateElement(Spreadsheet, name));
+            return preceding.Exists && preceding.Parent != Root
+                ? preceding.InsertAfterSelf(Root.CreateElement(Spreadsheet, name))
+                : Root.Append(Root.CreateElement(Spreadsheet, name));
         }
 
         internal static OfficeXmlNode StyleCollection(OfficeXmlNode root, string name) =>

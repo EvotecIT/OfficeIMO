@@ -9,9 +9,11 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         /// <summary>Applies an edit to a private stylesheet and publishes its bytes only after the edit succeeds.</summary>
-        internal T EditWorkbookStyles<T>(Func<ExcelStylesheet, T> edit, bool createDefaults = false) => Locking.ExecuteWrite(EnsureLock(), () => {
+        internal T EditWorkbookStyles<T>(Func<ExcelStylesheet, T> edit, bool createDefaults = false, bool loadForSave = false) => Locking.ExecuteWrite(EnsureLock(), () => {
             WorkbookPart workbook = WorkbookPartRoot;
             WorkbookStylesPart? part = workbook.WorkbookStylesPart;
+            // Save preparation historically loaded the part so the package serializer could write it.
+            if (loadForSave) _ = part?.Stylesheet;
             byte[] bytes = ReadStylesheetBytes(part);
             bool seedDefaults = bytes.Length == 0 && createDefaults;
             if (seedDefaults) bytes = Encoding.UTF8.GetBytes(CreatedStylesXml(null));
@@ -33,7 +35,7 @@ namespace OfficeIMO.Excel {
                 // The attached package may have handed this root to a caller or a running style batch.
                 // Reconcile the changed collections without detaching unchanged objects held by callers.
                 var replacement = new Stylesheet(ReadStylesheetRoot(bytes));
-                SynchronizeStyleChildren(loaded, replacement, matchCollections: true);
+                SynchronizeStyleChildren(loaded, replacement);
                 ExcelSheet.SaveStylesheet(part);
                 return;
             }
@@ -42,21 +44,35 @@ namespace OfficeIMO.Excel {
             part.FeedData(input);
         }
 
-        private static void SynchronizeStyleChildren(OpenXmlCompositeElement current, OpenXmlCompositeElement replacement, bool matchCollections) {
-            var byMarkup = current.ChildElements.GroupBy(child => child.OuterXml, StringComparer.Ordinal)
-                .ToDictionary(group => group.Key, group => new Queue<OpenXmlElement>(group), StringComparer.Ordinal);
+        private static void SynchronizeStyleChildren(OpenXmlCompositeElement current, OpenXmlCompositeElement replacement) {
+            bool indexed = IsStyleCollection(current) && current.LocalName != "cellStyles";
+            OpenXmlElement[] original = current.ChildElements.ToArray();
+            OpenXmlElement[] updated = replacement.ChildElements.ToArray();
             var retained = new HashSet<OpenXmlElement>();
             OpenXmlElement? cursor = current.FirstChild;
-            foreach (OpenXmlElement desired in replacement.ChildElements.ToArray()) {
+            for (int index = 0; index < updated.Length; index++) {
+                OpenXmlElement desired = updated[index];
+                OpenXmlElement? previous = null;
+                if (indexed) {
+                    // Equal XML can occur at multiple indices. Reuse a format only at its original slot.
+                    if (index < original.Length && SameElementName(original[index], desired)) previous = original[index];
+                } else {
+                    string markup = desired.OuterXml;
+                    previous = original.FirstOrDefault(child => !retained.Contains(child) && SameElementName(child, desired)
+                        && child.OuterXml == markup);
+                    if (previous == null && CanSynchronizeStyleChildren(desired)) {
+                        previous = original.FirstOrDefault(child => !retained.Contains(child) && SameElementName(child, desired));
+                    }
+                }
+
                 OpenXmlElement next = desired;
-                if (byMarkup.TryGetValue(desired.OuterXml, out Queue<OpenXmlElement>? identical) && identical.Count != 0) {
-                    next = identical.Dequeue();
-                } else if (matchCollections && IsStyleCollection(desired)
-                    && current.ChildElements.FirstOrDefault(child => child.GetType() == desired.GetType()) is OpenXmlCompositeElement table) {
-                    next = table;
-                    foreach (OpenXmlAttribute attribute in desired.GetAttributes()) table.SetAttribute(attribute);
-                    SynchronizeStyleChildren(table, (OpenXmlCompositeElement)desired, matchCollections: false);
-                    if (table is CellFormats formats) ExcelSheet.InvalidateAttachedCellFormats((Stylesheet)current, formats);
+                if (previous != null && previous.OuterXml == desired.OuterXml) {
+                    next = previous;
+                } else if (previous is OpenXmlCompositeElement composite && desired is OpenXmlCompositeElement updatedComposite
+                    && CanSynchronizeStyleChildren(desired)) {
+                    next = composite;
+                    foreach (OpenXmlAttribute attribute in desired.GetAttributes()) composite.SetAttribute(attribute);
+                    SynchronizeStyleChildren(composite, updatedComposite);
                 }
 
                 retained.Add(next);
@@ -70,10 +86,20 @@ namespace OfficeIMO.Excel {
             foreach (OpenXmlElement child in current.ChildElements.ToArray()) {
                 if (!retained.Contains(child)) child.Remove();
             }
+            if (current is CellFormats formats && formats.Parent is Stylesheet stylesheet) {
+                ExcelSheet.InvalidateAttachedCellFormats(stylesheet, formats);
+            }
         }
 
+        private static bool SameElementName(OpenXmlElement first, OpenXmlElement second) =>
+            first.LocalName == second.LocalName && first.NamespaceUri == second.NamespaceUri;
+
+        private static bool CanSynchronizeStyleChildren(OpenXmlElement element) =>
+            IsStyleCollection(element) || element is AlternateContent or AlternateContentChoice or AlternateContentFallback;
+
         private static bool IsStyleCollection(OpenXmlElement element) =>
-            element is NumberingFormats or Fonts or Fills or Borders or CellStyleFormats or CellFormats or CellStyles or DifferentialFormats or TableStyles;
+            element.NamespaceUri == SpreadsheetXmlContent.SpreadsheetNamespace && element.LocalName is
+                "numFmts" or "fonts" or "fills" or "borders" or "cellStyleXfs" or "cellXfs" or "cellStyles" or "dxfs" or "tableStyles";
 
         private static string ReadStylesheetRoot(byte[] bytes) {
             // Load the complete root, with its namespace context, before replacing the borrowed root's contents.

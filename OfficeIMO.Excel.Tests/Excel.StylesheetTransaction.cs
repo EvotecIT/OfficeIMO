@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Xml;
 using System.Xml.Linq;
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using Xunit;
@@ -60,25 +61,68 @@ public sealed class ExcelStylesheetTransactionTests {
         Assert.Equal("Arial", reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.GetFirstChild<Font>()!.FontName!.Val!.Value);
     }
 
-    [Fact]
-    public void MissingDifferentialCollectionIsInsertedBetweenSelectedNeighbors() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MissingDifferentialCollectionIsInsertedWithinTheSelectedBranch(bool tableStylesInFallback) {
         using MemoryStream input = CreateWorkbook(styles => {
             XElement cellStyles = styles.Element(Spreadsheet + "cellStyles")!;
             XElement tableStyles = styles.Element(Spreadsheet + "tableStyles")!;
-            cellStyles.ReplaceWith(Alternate(new XElement(cellStyles), new XElement(tableStyles)));
-            tableStyles.Remove();
+            XElement alternate = Alternate(new XElement(cellStyles));
+            alternate.Element(Compatibility + "Choice")!.Add(new XElement(cellStyles), new XElement(Spreadsheet + "dxfs"));
+            if (tableStylesInFallback) {
+                alternate.Element(Compatibility + "Fallback")!.Add(new XElement(tableStyles));
+                tableStyles.Remove();
+            }
+            cellStyles.ReplaceWith(alternate);
             styles.Element(Spreadsheet + "dxfs")!.Remove();
         });
         using ExcelDocument document = OpenUnprocessed(input);
+        Stylesheet attachedStylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+        AlternateContent original = attachedStylesheet.GetFirstChild<AlternateContent>()!;
+        AlternateContentFallback fallback = original.GetFirstChild<AlternateContentFallback>()!;
+        OpenXmlElement originalCellStyles = fallback.FirstChild!;
         _ = AddSolidFill(document.Sheets[0]);
+        Assert.Same(original, attachedStylesheet.GetFirstChild<AlternateContent>());
+        Assert.Same(originalCellStyles, fallback.FirstChild);
 
         using var saved = new MemoryStream(document.ToBytes());
         using var archive = new ZipArchive(saved);
         using Stream xml = archive.GetEntry(StylesPartName)!.Open();
-        XElement alternate = XDocument.Load(xml).Root!.Element(Compatibility + "AlternateContent")!;
-        Assert.Equal(new[] { "cellStyles", "dxfs", "tableStyles" },
+        XElement root = XDocument.Load(xml).Root!;
+        Assert.Null(root.Element(Spreadsheet + "dxfs"));
+        XElement alternate = root.Element(Compatibility + "AlternateContent")!;
+        Assert.Equal(tableStylesInFallback ? new[] { "cellStyles", "dxfs", "tableStyles" } : new[] { "cellStyles", "dxfs" },
             alternate.Element(Compatibility + "Fallback")!.Elements().Select(element => element.Name.LocalName));
         Assert.Equal("keep", alternate.Element(Compatibility + "Choice")!.Element(Unknown + "opaque")!.Value);
+        Assert.Single(alternate.Element(Compatibility + "Choice")!.Elements(Spreadsheet + "dxfs"));
+    }
+
+    [Fact]
+    public void NamedStyleRedefinitionKeepsUnchangedDuplicateFormatAtItsOriginalIndex() {
+        using MemoryStream input = CreateWorkbook(styles => {
+            styles.Element(Spreadsheet + "fonts")!.Add(new XElement(Spreadsheet + "font", new XElement(Spreadsheet + "b")),
+                new XElement(Spreadsheet + "font", new XElement(Spreadsheet + "i")));
+            styles.Element(Spreadsheet + "cellStyleXfs")!.Add(Format(1));
+            styles.Element(Spreadsheet + "cellStyles")!.Add(new XElement(Spreadsheet + "cellStyle",
+                new XAttribute("name", "Accent"), new XAttribute("xfId", "1")));
+            styles.Element(Spreadsheet + "cellXfs")!.Add(Format(1, 1), Format(2, 1), Format(2, 0));
+        });
+        using ExcelDocument document = OpenUnprocessed(input);
+        var workbook = document.OpenXmlDocument.WorkbookPart!;
+        workbook.WorksheetParts.Single().Worksheet!.Descendants<Cell>().Single().StyleIndex = 3U;
+        CellFormats formats = workbook.WorkbookStylesPart!.Stylesheet!.CellFormats!;
+        CellFormat held = formats.Elements<CellFormat>().ElementAt(2);
+        document.Sheets[0].DefineNamedStyle("Accent", 1, 1);
+
+        CellFormat updated = formats.Elements<CellFormat>().ElementAt(1);
+        Assert.Equal(2U, updated.FontId!.Value);
+        Assert.Same(held, formats.Elements<CellFormat>().ElementAt(2));
+        held.QuotePrefix = true;
+        Assert.Null(updated.QuotePrefix);
+
+        static XElement Format(uint font, uint? style = null) =>
+            new(Spreadsheet + "xf", new XAttribute("fontId", font), style.HasValue ? new XAttribute("xfId", style.Value) : null);
     }
 
     [Fact]
