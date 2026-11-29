@@ -138,6 +138,9 @@ namespace OfficeIMO.PowerPoint {
                 throw new InvalidDataException(reason
                     ?? "The embedded object is not an OLE compound storage.");
             }
+            PowerPointPartRef owner = OwnerPartRef;
+            if (!owner.IsSdk && owner.Document?.TryUpdatePackageOleStorage(owner, EmbeddedPartRef, OleElement, storageBytes) == true) return;
+
             using var source = new MemoryStream(storageBytes,
                 writable: false);
             EmbeddedObjectPart embeddedPart = EmbeddedPart;

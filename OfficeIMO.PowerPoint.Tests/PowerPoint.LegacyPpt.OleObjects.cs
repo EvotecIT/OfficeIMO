@@ -624,18 +624,22 @@ namespace OfficeIMO.Tests {
             secondDefinition.Id = SharedRelationshipId;
             Assert.Equal(2, first.EmbeddedPart.GetParentParts().Count());
 
-            using var replacement = new MemoryStream(replacementStorage,
-                writable: false);
-            second.UpdateData(replacement);
+            using PowerPointDocument reloaded = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
+            PowerPointOleObject reloadedFirst = Assert.Single(reloaded.Slides[0].OleObjects);
+            PowerPointOleObject reloadedSecond = Assert.Single(reloaded.Slides[1].OleObjects);
+            using var replacement = new MemoryStream(replacementStorage, writable: false);
+            reloadedSecond.UpdateData(replacement);
 
-            Assert.Equal(originalStorage, first.GetData());
-            Assert.Equal(replacementStorage, second.GetData());
-            Assert.DoesNotContain(secondSlide.SlidePart.Parts, pair =>
-                pair.RelationshipId == SharedRelationshipId);
-            Assert.Single(secondSlide.SlidePart
-                .GetPartsOfType<EmbeddedObjectPart>());
-            Assert.Single(first.EmbeddedPart.GetParentParts());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Equal(originalStorage, reloadedFirst.GetData());
+            Assert.Equal(replacementStorage, reloadedSecond.GetData());
+            byte[] saved = reloaded.ToBytes();
+            Assert.False(reloaded.IsSdkLoaded);
+            using PresentationDocument result = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+            SlidePart[] slides = result.PresentationPart!.SlideParts.ToArray();
+            Assert.DoesNotContain(slides[1].Parts, pair => pair.RelationshipId == SharedRelationshipId);
+            Assert.Single(slides[1].GetPartsOfType<EmbeddedObjectPart>());
+            Assert.Single(slides[0].GetPartsOfType<EmbeddedObjectPart>().Single().GetParentParts());
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(result));
         }
 
         [Fact]

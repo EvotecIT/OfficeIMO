@@ -45,7 +45,13 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointOleObject UpdateLink(Uri uri) {
             ArgumentNullException.ThrowIfNull(uri);
             if (!uri.IsAbsoluteUri) throw new ArgumentException("A linked OLE URI must be absolute.", nameof(uri));
-            string id = OleObject.Id?.Value ?? throw new InvalidOperationException("The OLE object has no relationship.");
+            string id = OleElement.Attribute(OfficeXmlNamespaces.Relationships, "id")
+                ?? throw new InvalidOperationException("The OLE object has no relationship.");
+            PowerPointPartRef owner = OwnerPartRef;
+            if (!owner.IsSdk && owner.Document?.TryUpdatePackageOleLink(owner.Name, id, uri) == true) {
+                AuthoredLinkTarget = uri;
+                return this;
+            }
             ExternalRelationship relationship = _slidePart.ExternalRelationships
                 .FirstOrDefault(item => item.Id == id)
                 ?? throw new InvalidOperationException("The OLE object is embedded rather than linked.");

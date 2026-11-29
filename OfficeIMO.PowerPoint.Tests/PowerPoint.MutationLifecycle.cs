@@ -685,7 +685,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide restoredSlide = Assert.Single(restored.Slides);
             if (addComment) {
                 Assert.Empty(restoredSlide.ClassicAnimations);
-                Assert.True(restored.IsSdkLoaded);
+                Assert.False(restored.IsSdkLoaded);
             } else {
                 Assert.Throws<FormatException>(() => _ = restoredSlide.ClassicAnimations);
                 Assert.False(restored.IsSdkLoaded);
