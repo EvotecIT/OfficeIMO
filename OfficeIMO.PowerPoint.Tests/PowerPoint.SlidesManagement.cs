@@ -433,6 +433,38 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ImportSlidesCreateOneMissingNotesMaster() {
+            using var source = PowerPointDocument.Create();
+            source.AddSlide().Notes.Text = "First note";
+            source.AddSlide().Notes.Text = "Second note";
+            using var blank = PowerPointDocument.Create();
+            using var input = new MemoryStream();
+            blank.Save(input);
+            input.Position = 0;
+            using (PresentationDocument package = PresentationDocument.Open(input, true)) {
+                PresentationPart main = package.PresentationPart!;
+                if (main.NotesMasterPart is { } master) main.DeletePart(master);
+                main.Presentation!.NotesMasterIdList?.Remove();
+            }
+            input.Position = 0;
+            using var target = PowerPointDocument.Load(input);
+            PowerPointSlide[] slides = target.ImportSlides(source, new[] { 0, 1 }).ToArray();
+
+            Assert.Equal(new[] { "First note", "Second note" }, slides.Select(slide => slide.Notes.Text));
+            Assert.False(target.IsSdkLoaded);
+            Assert.False(source.IsSdkLoaded);
+            using var saved = PresentationDocument.Open(new MemoryStream(target.ToBytes()), false);
+            PresentationPart presentation = saved.PresentationPart!;
+            NotesMasterPart notesMaster = Assert.IsType<NotesMasterPart>(presentation.NotesMasterPart);
+            Assert.NotNull(notesMaster.ThemePart);
+            Assert.Equal(presentation.GetIdOfPart(notesMaster),
+                Assert.Single(presentation.Presentation!.NotesMasterIdList!.Elements<NotesMasterId>())
+                    .GetAttribute("id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships").Value);
+            Assert.All(presentation.SlideParts, part => Assert.Same(notesMaster, part.NotesSlidePart!.NotesMasterPart));
+            Assert.Empty(new OpenXmlValidator().Validate(saved));
+        }
+
+        [Fact]
         public void ImportSlide_PreservesRichNotesMarkup() {
             string sourcePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             string targetPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");

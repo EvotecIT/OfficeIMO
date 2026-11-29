@@ -9,8 +9,6 @@ namespace OfficeIMO.PowerPoint;
 
 public sealed partial class PowerPointDocument {
     private sealed partial class PackageSlideImportParts {
-        private const string NotesMasterRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster";
-
         private readonly OfficeOpcEditablePackage _target;
         private readonly OfficeOpcEditablePackage _source;
         private readonly bool _includeLinkedSlides;
@@ -18,6 +16,8 @@ public sealed partial class PowerPointDocument {
         private readonly HashSet<string> _reserved = new(OfficeAsciiIgnoreCaseComparer.Instance);
         private readonly Dictionary<string, int> _sequences = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _media = new(OfficeAsciiIgnoreCaseComparer.Instance);
+
+        internal (string Part, string Relationship)? PlannedNotesMaster { get; private set; }
 
         internal PackageSlideImportParts(OfficeOpcEditablePackage target, OfficeOpcEditablePackage source,
             bool includeLinkedSlides, bool strictSource) {
@@ -118,8 +118,7 @@ public sealed partial class PowerPointDocument {
             if (note.TargetPartName is not { } source || _source.GetContentType(source) != NotesSlideContentType ||
                 !TryGetDuplicatedPartStem(slide, NotesSlideRelationshipType, out string stem, out string suffix) ||
                 ReadEditablePackageRelationships(_source, source, strictXml: true) is not { } sourceLinks ||
-                PackageSlideList.ReadPresentation(_target) is not { } presentation ||
-                FirstRelated(_target, presentation.Main, NotesMasterRelationship, out _) is not { } notesMaster) return false;
+                ResolveNotesMaster(copies) is not { } notesMaster) return false;
             string part = Allocate(stem, suffix, NotesSlideContentType);
             byte[] markup = ReadImportPart(source);
             OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, _source.Namespaces);
@@ -132,7 +131,7 @@ public sealed partial class PowerPointDocument {
             var references = new List<CopiedPartRelationship>();
             var hyperlinks = new List<CopiedPartRelationship>();
             foreach (OfficeOpcRelationship link in sourceLinks) {
-                if (CopyReference(link, references, hyperlinks) || link.Type == NotesMasterRelationship) continue;
+                if (CopyReference(link, references, hyperlinks) || link.Type == NotesMasterRelationshipType) continue;
                 if (link.TargetPartName is not { } original || _source.GetContentType(original) is not { } contentType) return false;
                 if (link.Type == PowerPointPartRef.SlideRelationshipType) {
                     if (!PlanSlideTarget(link, original, slides, links, ref omittedSlideLinks)) return false;
@@ -143,7 +142,7 @@ public sealed partial class PowerPointDocument {
             }
             links.AddRange(references);
             links.AddRange(hyperlinks);
-            links.Add(new CopiedPartRelationship(NewRelationshipId(), NotesMasterRelationship, notesMaster, false));
+            links.Add(new CopiedPartRelationship(NewRelationshipId(), NotesMasterRelationshipType, notesMaster, false));
             long cursor = 1;
             string id = ReserveSlideRelationshipId(new HashSet<string>(related.Select(link => link.Id), StringComparer.Ordinal), ref cursor);
             related.Add(new CopiedPartRelationship(id, NotesSlideRelationshipType, part, false));
@@ -151,6 +150,24 @@ public sealed partial class PowerPointDocument {
                 copies[copyIndex] = copies[copyIndex] with { Bytes = RemoveExportedSlideLinks(markup, _source.Namespaces, omittedSlideLinks) };
             }
             return true;
+        }
+
+        private string? ResolveNotesMaster(List<CopiedSlidePart> copies) {
+            if (PlannedNotesMaster is { } planned) return planned.Part;
+            if (PackageSlideList.ReadPresentation(_target) is not { } presentation) return null;
+            string? existing = FirstRelated(_target, presentation.Main, NotesMasterRelationshipType, out _);
+            if (existing != null) return existing;
+            if (HasRelationshipOfType(_target, presentation.Main, NotesMasterRelationshipType) ||
+                FirstRelated(_target, presentation.Main, MasterThemeRelationship, out _) is not { } sourceTheme) return null;
+
+            string master = Allocate("/ppt/notesMasters/notesMaster", ".xml", NotesMasterContentType);
+            string theme = Allocate(PartDirectory(master) + "theme/theme", ".xml", ThemeContentType);
+            copies.Add(new CopiedSlidePart(master, NotesMasterContentType, CreateDefaultNotesMaster(), new[] {
+                new CopiedPartRelationship(NewRelationshipId(), MasterThemeRelationship, theme, false)
+            }));
+            copies.Add(new CopiedSlidePart(theme, ThemeContentType, _target.ReadPartBytes(sourceTheme), Array.Empty<CopiedPartRelationship>()));
+            PlannedNotesMaster = (master, NewRelationshipId());
+            return master;
         }
 
         private bool TryPlanSlideChild(string owner, OfficeOpcRelationship edge, string original, string type,

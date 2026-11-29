@@ -113,6 +113,7 @@ public sealed partial class PowerPointDocument {
         OfficeXmlNode showList = default;
         OfficeXmlNode priorList = presentation.Child(p, "sldIdLst");
         OfficeXmlNode priorMasterList = presentation.Child(p, "sldMasterIdLst");
+        OfficeXmlNode priorNotesMasterList = presentation.Child(p, "notesMasterIdLst");
         OfficeXmlNode list = default;
         OfficeXmlNode masterList = default;
         OfficeXmlNode nextEntry = index < slides.Entries.Count ? new OfficeXmlNode(slides.Presentation, slides.Entries[index].Node) : default;
@@ -151,6 +152,11 @@ public sealed partial class PowerPointDocument {
                     item.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationship);
                 }
             }
+            if (allocator.PlannedNotesMaster is { } notesMaster) {
+                AddImportRelationship(NotesMasterRelationshipType, notesMaster.Part, notesMaster.Relationship);
+                masterRelationships.Add(notesMaster.Relationship);
+                attached.Add(EnsureNotesMasterId(slides.Presentation, notesMaster.Relationship));
+            }
             if (importedShows.Count > 0) {
                 showList = presentation.GetOrAddChild(p, "custShowLst", PPresentationView.Order);
                 OfficeXmlNode terminalExtensions = showList.Child(p, "extLst");
@@ -169,6 +175,7 @@ public sealed partial class PowerPointDocument {
             }
         } catch {
             foreach (OfficeXmlNode node in attached) node.Remove();
+            if (priorNotesMasterList.IsNone) presentation.Child(p, "notesMasterIdLst").Remove();
             if (priorShowList.IsNone && showList.Exists) showList.Remove();
             if (priorList.IsNone && list.Exists) list.Remove();
             if (priorMasterList.IsNone && masterList.Exists) masterList.Remove();

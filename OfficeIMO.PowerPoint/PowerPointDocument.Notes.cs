@@ -116,15 +116,17 @@ namespace OfficeIMO.PowerPoint {
                 rootedTargets ? theme : OfficeOpcPartNames.GetRelativeTarget(master, theme), id: NewRelationshipId());
         }
 
-        private static void EnsureNotesMasterId(OfficeXmlTree presentation, string relationship) {
+        private static OfficeXmlNode EnsureNotesMasterId(OfficeXmlTree presentation, string relationship) {
             const int p = OfficeXmlNamespaces.PresentationML;
             const int r = OfficeXmlNamespaces.Relationships;
             var root = new OfficeXmlNode(presentation, presentation.Root);
             OfficeXmlNode list = root.GetOrAddChild(p, "notesMasterIdLst", PPresentationView.Order);
             foreach (OfficeXmlNode entry in list.Children(p, "notesMasterId")) {
-                if (entry.Attribute(r, "id") == relationship) return;
+                if (entry.Attribute(r, "id") == relationship) return default;
             }
-            list.InsertBefore(list.CreateElement(p, "notesMasterId"), list.Child(p, "extLst")).SetAttribute(r, "id", relationship);
+            OfficeXmlNode added = list.InsertBefore(list.CreateElement(p, "notesMasterId"), list.Child(p, "extLst"));
+            added.SetAttribute(r, "id", relationship);
+            return added;
         }
 
         // A relationship id as the SDK makes them: R and sixteen hex digits.
