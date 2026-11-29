@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
@@ -12,7 +13,7 @@ namespace OfficeIMO.Excel {
             // A sheet whose package the SDK has not opened keeps its state here until it binds to its part.
             ? new WorksheetPersistenceState()
             : WorksheetPersistenceStates.GetValue(_worksheetPart, static _ => new WorksheetPersistenceState());
-        private HashSet<OpenXmlPart> PendingPartSaves => Persistence.PartSaves;
+        private HashSet<ExcelPartRef> PendingPartSaves => Persistence.PartSaves;
         private Dictionary<VmlDrawingPart, XDocument> PendingCommentVmlDocuments => Persistence.CommentVmlDocuments;
         private bool _requiresSavePreparation {
             get => Persistence.RequiresSavePreparation;
@@ -21,7 +22,7 @@ namespace OfficeIMO.Excel {
 
         private sealed class WorksheetPersistenceState {
             internal readonly WorksheetReadCache ReadCaches = new();
-            internal readonly HashSet<OpenXmlPart> PartSaves = new();
+            internal readonly HashSet<ExcelPartRef> PartSaves = new();
             internal readonly Dictionary<VmlDrawingPart, XDocument> CommentVmlDocuments = new();
             internal CommentVmlShapeIndex? CommentVmlShapes;
             internal bool RequiresSavePreparation;
@@ -49,10 +50,10 @@ namespace OfficeIMO.Excel {
         private void CommitPendingPartChanges() {
             if (PendingPartSaves.Count != 0) {
                 // A cleared comment or removed table can detach a queued part before Save.
-                var attached = new HashSet<OpenXmlPart>();
-                foreach (IdPartPair pair in _worksheetPart.Parts) attached.Add(pair.OpenXmlPart);
-                foreach (OpenXmlPart part in PendingPartSaves) {
-                    if (attached.Contains(part)) part.RootElement?.Save();
+                var attached = new HashSet<ExcelPartRef>();
+                foreach ((_, ExcelPartRef part) in ExcelPartRef.WorksheetForMetadata(this).Parts) attached.Add(part);
+                foreach (ExcelPartRef part in PendingPartSaves) {
+                    if (attached.Contains(part)) part.SaveRoot();
                 }
             }
             PendingPartSaves.Clear();
@@ -85,6 +86,7 @@ namespace OfficeIMO.Excel {
             => _requiresSavePreparation && _excelDocument.IsPackageDirty && !_excelDocument.HasMaterializedDirectDataSetFastSaveModel;
 
         internal void MarkRequiresSavePreparation() {
+            _excelDocument.InvalidateWorksheetMetadataSnapshots();
             if (CanSkipSavePreparationMark) {
                 return;
             }
@@ -94,6 +96,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal void MarkRequiresWorksheetPreparation() {
+            _excelDocument.InvalidateWorksheetMetadataSnapshots();
             if (CanSkipSavePreparationMark) {
                 return;
             }
@@ -103,7 +106,9 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Queues a worksheet-owned XML part for the next workbook save.</summary>
-        internal void DeferPartSave(OpenXmlPart part) {
+        internal void DeferPartSave(OpenXmlPart part) => DeferPartSave(ExcelPartRef.FromSdk(part));
+
+        internal void DeferPartSave(ExcelPartRef part) {
             PendingPartSaves.Add(part);
             MarkRequiresSavePreparation();
         }

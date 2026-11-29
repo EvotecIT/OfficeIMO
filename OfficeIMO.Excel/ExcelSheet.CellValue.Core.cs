@@ -92,9 +92,9 @@ namespace OfficeIMO.Excel {
 
             var cell = GetWritableValueCell(row, column);
             ClearCellValueMetadata(cell);
-            cell.CellValue = cellValue;
-            cell.DataType = dataType;
-            ApplyAutomaticCellFormatting(cell, value, dataType);
+            cell.CellValue = new CellValue(cellValue);
+            cell.DataType = dataType.ToOpenXml();
+            ApplyAutomaticCellFormatting(cell, value, dataType == ExcelCellValueType.Number);
             CompleteCellValueMutation(row, column);
         }
 
@@ -383,17 +383,16 @@ namespace OfficeIMO.Excel {
         }
 
         // Core coercion logic shared between sequential and parallel operations
-        private (CellValue cellValue, EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues> dataType) CoerceForCell(object? value) {
+        private (string cellValue, ExcelCellValueType dataType) CoerceForCell(object? value) {
             var dateTimeOffsetStrategy = _excelDocument.EffectiveDateTimeOffsetWriteStrategy;
-            var (cellValue, cellType) = CoerceValueHelper.Coerce(
+            return CoerceValueHelper.Coerce(
                 value,
                 s => {
                     int idx = _excelDocument.GetSharedStringIndex(s);
-                    return new CellValue(SharedStringIndexText.Get(idx));
+                    return SharedStringIndexText.Get(idx);
                 },
                 dateTimeOffsetStrategy,
                 _excelDocument.DateSystem);
-            return (cellValue, new EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues>(cellType));
         }
     }
 }

@@ -1,3 +1,6 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Collections.ObjectModel;
 using System.Xml;
 using DocumentFormat.OpenXml;
@@ -10,9 +13,10 @@ namespace OfficeIMO.Excel {
         internal string ResolveTableName(string tableOrRange) {
             if (string.IsNullOrWhiteSpace(tableOrRange)) throw new ArgumentNullException(nameof(tableOrRange));
             return Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
-                Table table = FindTableByRangeNameOrDisplayName(tableOrRange)
-                    ?? throw new InvalidOperationException($"Table '{tableOrRange}' was not found on worksheet '{Name}'.");
-                return table.Name?.Value ?? table.DisplayName?.Value
+                ExcelPartRef tablePart = FindTablePartByRangeNameOrDisplayName(tableOrRange);
+                if (tablePart.IsNone) throw new InvalidOperationException($"Table '{tableOrRange}' was not found on worksheet '{Name}'.");
+                OfficeXmlNode table = tablePart.Root;
+                return table.Attribute("name") ?? table.Attribute("displayName")
                     ?? throw new InvalidOperationException("Table name is missing.");
             });
         }
@@ -25,10 +29,11 @@ namespace OfficeIMO.Excel {
             if (string.IsNullOrWhiteSpace(tableOrRange)) throw new ArgumentNullException(nameof(tableOrRange));
             string? result = null;
             WriteLock(() => {
-                Table table = FindTableByRangeNameOrDisplayName(tableOrRange)
-                    ?? throw new InvalidOperationException($"Table '{tableOrRange}' was not found on worksheet '{Name}'.");
-                string oldName = table.Name?.Value ?? table.DisplayName?.Value ?? string.Empty;
-                string oldDisplayName = table.DisplayName?.Value ?? oldName;
+                ExcelPartRef tablePart = FindTablePartByRangeNameOrDisplayName(tableOrRange);
+                if (tablePart.IsNone) throw new InvalidOperationException($"Table '{tableOrRange}' was not found on worksheet '{Name}'.");
+                OfficeXmlNode table = tablePart.Root;
+                string oldName = table.Attribute("name") ?? table.Attribute("displayName") ?? string.Empty;
+                string oldDisplayName = table.Attribute("displayName") ?? oldName;
                 bool stableNameMatches = string.Equals(oldName, newName, StringComparison.OrdinalIgnoreCase);
                 if (stableNameMatches
                     && string.Equals(oldDisplayName, newName, StringComparison.OrdinalIgnoreCase)) {
@@ -38,10 +43,10 @@ namespace OfficeIMO.Excel {
                 bool displayNameMatches = string.Equals(oldDisplayName, newName, StringComparison.OrdinalIgnoreCase);
                 string resolved = stableNameMatches ? oldName : displayNameMatches ? oldDisplayName
                     : EnsureValidUniqueTableName(newName, validationMode);
-                table.Name = resolved;
-                table.DisplayName = resolved;
-                table.Save();
-                SynchronizeQueryTableNames(table, resolved);
+                table.SetAttribute("name", resolved);
+                table.SetAttribute("displayName", resolved);
+                tablePart.SaveRoot();
+                SynchronizeQueryTableNames(tablePart, resolved);
                 _excelDocument.RemoveReservedTableName(oldName);
                 _excelDocument.RemoveReservedTableName(oldDisplayName);
                 _excelDocument.ReserveTableName(resolved);
@@ -57,15 +62,21 @@ namespace OfficeIMO.Excel {
             return result!;
         }
 
-        private void SynchronizeQueryTableNames(Table table, string name) {
-            TableDefinitionPart? tablePart = _worksheetPart.TableDefinitionParts
-                .FirstOrDefault(part => ReferenceEquals(part.Table, table));
-            if (tablePart == null) return;
-            foreach (QueryTablePart queryPart in tablePart.QueryTableParts) {
-                QueryTable? queryTable = queryPart.QueryTable;
-                if (queryTable == null) continue;
-                queryTable.Name = name;
-                queryTable.Save();
+        private static IEnumerable<ExcelPartRef> QueryParts(ExcelPartRef tablePart) {
+            const string queryRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "queryTable";
+            foreach ((_, ExcelPartRef part) in tablePart.Parts) {
+                if (part.RelationshipType is string type && OfficeXmlNamespaces.NormalizeRelationshipType(type) == queryRelationship) {
+                    yield return part;
+                }
+            }
+        }
+
+        private static void SynchronizeQueryTableNames(ExcelPartRef tablePart, string name) {
+            foreach (ExcelPartRef queryPart in QueryParts(tablePart)) {
+                OfficeXmlNode queryTable = queryPart.Root;
+                if (queryTable.IsNone) continue;
+                queryTable.SetAttribute("name", name);
+                queryPart.SaveRoot();
             }
         }
 
@@ -96,9 +107,10 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 // Replay admitted cells before changing the schema they were written against.
                 _excelDocument.MaterializeDeferredDataSetImport();
-                Table table = FindTableByRangeNameOrDisplayName(tableOrRange)
-                    ?? throw new InvalidOperationException($"Table '{tableOrRange}' was not found on worksheet '{Name}'.");
-                var currentBounds = ExcelA1.ParseRange(table.Reference?.Value
+                ExcelPartRef tablePart = FindTablePartByRangeNameOrDisplayName(tableOrRange);
+                if (tablePart.IsNone) throw new InvalidOperationException($"Table '{tableOrRange}' was not found on worksheet '{Name}'.");
+                OfficeXmlNode table = tablePart.Root;
+                var currentBounds = ExcelA1.ParseRange(table.Attribute("ref")
                     ?? throw new InvalidOperationException("Table reference is missing."));
                 var targetBounds = string.IsNullOrWhiteSpace(newRange)
                     ? currentBounds
@@ -113,9 +125,9 @@ namespace OfficeIMO.Excel {
                 if (targetWidth != names.Length) {
                     throw new ArgumentException("The table range width must match the number of column names.", nameof(columnNames));
                 }
-                int headerRows = (int)(table.HeaderRowCount?.Value ?? 1U);
-                int totalsRows = (int)(table.TotalsRowCount?.Value ?? 0U);
-                if (table.TotalsRowShown?.Value == true) totalsRows = Math.Max(1, totalsRows);
+                int headerRows = (int)(ReadLayoutUInt32(table, "headerRowCount") ?? 1U);
+                int totalsRows = (int)(ReadLayoutUInt32(table, "totalsRowCount") ?? 0U);
+                if (ReadLayoutBoolean(table, "totalsRowShown")) totalsRows = Math.Max(1, totalsRows);
                 if (targetBounds.r2 - targetBounds.r1 + 1 < Math.Max(1, headerRows + totalsRows)) {
                     throw new InvalidOperationException("The resized table must retain its configured header and totals rows.");
                 }
@@ -130,32 +142,44 @@ namespace OfficeIMO.Excel {
                     EnsureNoIntersectingOwnedStructures(
                         ExcelReference.Parse(targetText),
                         "Table resize would overlap another table, merged cells, an array or data-table formula, or PivotTable output.",
-                        excludedTable: table);
+                        excludedTablePartName: tablePart.Name);
                 }
 
-                TableColumns columns = table.TableColumns ??= new TableColumns();
-                List<TableColumn> existing = columns.Elements<TableColumn>().ToList();
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode columns = table.Child(spreadsheet, "tableColumns");
+                if (columns.IsNone) {
+                    OfficeXmlNode before = table.Child(spreadsheet, "tableStyleInfo");
+                    if (before.IsNone) before = table.Child(spreadsheet, "extLst");
+                    columns = table.InsertBefore(table.CreateElement(spreadsheet, "tableColumns"), before);
+                }
+
+                var existing = new List<OfficeXmlNode>();
+                foreach (OfficeXmlNode column in columns.Children(spreadsheet, "tableColumn")) existing.Add(column);
                 string[] removedNames = existing.Skip(names.Length)
-                    .Select(column => column.Name?.Value ?? string.Empty)
+                    .Select(column => column.Attribute("name") ?? string.Empty)
                     .Where(name => name.Length > 0)
                     .ToArray();
-                uint nextId = existing.Count == 0 ? 1U : existing.Max(column => column.Id?.Value ?? 0U) + 1U;
+                uint nextId = existing.Count == 0 ? 1U : existing.Max(column => ReadLayoutUInt32(column, "id") ?? 0U) + 1U;
+                OfficeXmlNode terminal = columns.LastChild;
+                if (!terminal.Is(spreadsheet, "extLst")) terminal = default;
                 var renames = new List<(string OldName, string NewName)>();
                 for (int index = 0; index < names.Length; index++) {
-                    TableColumn column;
+                    OfficeXmlNode column;
                     if (index < existing.Count) {
                         column = existing[index];
-                        string oldName = column.Name?.Value ?? string.Empty;
+                        string oldName = column.Attribute("name") ?? string.Empty;
                         if (!string.Equals(oldName, names[index], StringComparison.Ordinal)) {
                             renames.Add((oldName, names[index]));
                         }
                     } else {
-                        column = columns.AppendChild(new TableColumn { Id = nextId++ });
+                        column = columns.CreateElement(spreadsheet, "tableColumn");
+                        column.SetUInt32Attribute("id", nextId++);
+                        column = columns.InsertBefore(column, terminal);
                     }
-                    column.Name = names[index];
+                    column.SetAttribute("name", names[index]);
                 }
                 for (int index = existing.Count - 1; index >= names.Length; index--) existing[index].Remove();
-                columns.Count = (uint)names.Length;
+                columns.SetUInt32Attribute("count", (uint)names.Length);
 
                 string normalizedRange = ExcelA1.CellReference(targetBounds.r1, targetBounds.c1) + ":" + ExcelA1.CellReference(targetBounds.r2, targetBounds.c2);
                 if (rangeChanged) RelocateTableTotalsRows(
@@ -163,19 +187,23 @@ namespace OfficeIMO.Excel {
                     targetBounds,
                     totalsRows);
                 _excelDocument.InvalidateTableLayouts();
-                table.Reference = normalizedRange;
+                table.SetAttribute("ref", normalizedRange);
                 if (rangeChanged) RemapTableResizeSortReferences(
                     table,
                     currentBounds,
                     targetBounds,
                     headerRows,
                     totalsRows);
-                AutoFilter? filter = table.GetFirstChild<AutoFilter>();
-                if (filter != null) {
+                OfficeXmlNode filter = table.Child(spreadsheet, "autoFilter");
+                if (filter.Exists) {
                     int filterLastRow = Math.Max(targetBounds.r1, targetBounds.r2 - totalsRows);
-                    filter.Reference = ExcelA1.CellReference(targetBounds.r1, targetBounds.c1) + ":" + ExcelA1.CellReference(filterLastRow, targetBounds.c2);
-                    foreach (FilterColumn stale in filter.Elements<FilterColumn>()
-                        .Where(item => (item.ColumnId?.Value ?? uint.MaxValue) >= (uint)names.Length).ToList()) stale.Remove();
+                    filter.SetAttribute("ref", ExcelA1.CellReference(targetBounds.r1, targetBounds.c1) + ":" + ExcelA1.CellReference(filterLastRow, targetBounds.c2));
+                    OfficeXmlNode field = filter.Child(spreadsheet, "filterColumn");
+                    while (field.Exists) {
+                        OfficeXmlNode next = field.NextSiblingNamed(spreadsheet, "filterColumn");
+                        if ((ReadLayoutUInt32(field, "colId") ?? uint.MaxValue) >= (uint)names.Length) field.Remove();
+                        field = next;
+                    }
                 }
 
                 bool headerFormulaRemoved = false;
@@ -200,15 +228,15 @@ namespace OfficeIMO.Excel {
                         _tableSchemaHeaderWriteDepth--;
                     }
                 }
-                SynchronizeQueryTableSchema(table, columns, names);
+                SynchronizeQueryTableSchema(tablePart, columns, names);
 
-                string tableName = table.Name?.Value ?? table.DisplayName?.Value ?? string.Empty;
+                string tableName = table.Attribute("name") ?? table.Attribute("displayName") ?? string.Empty;
                 var renameMap = renames
                     .Where(item => item.OldName.Length > 0)
                     .ToDictionary(item => item.OldName, item => item.NewName, StringComparer.OrdinalIgnoreCase);
-                if (removedNames.Length > 0) _excelDocument.InvalidateTableColumnReferences(tableName, removedNames, table);
-                if (renameMap.Count > 0) _excelDocument.RewriteTableColumnReferences(tableName, renameMap, table);
-                table.Save();
+                if (removedNames.Length > 0) _excelDocument.InvalidateTableColumnReferences(tableName, removedNames, this, table);
+                if (renameMap.Count > 0) _excelDocument.RewriteTableColumnReferences(tableName, renameMap, this, table);
+                tablePart.SaveRoot();
                 bool schemaChanged = rangeChanged
                     || existing.Count != names.Length
                     || renames.Count > 0
@@ -233,9 +261,10 @@ namespace OfficeIMO.Excel {
                 newRange: newRange,
                 retainExistingNames: true);
 
-        private static string[] CreateResizedTableColumnNames(Table table, int targetWidth) {
-            string[] names = table.TableColumns?.Elements<TableColumn>()
-                .Select(column => column.Name?.Value ?? string.Empty).ToArray() ?? Array.Empty<string>();
+        private static string[] CreateResizedTableColumnNames(OfficeXmlNode table, int targetWidth) {
+            var columnNames = new List<string>();
+            foreach (OfficeXmlNode column in TableColumnsOf(table)) columnNames.Add(column.Attribute("name") ?? string.Empty);
+            string[] names = columnNames.ToArray();
             if (targetWidth > names.Length) {
                 var used = new HashSet<string>(names.Where(name => !string.IsNullOrWhiteSpace(name)), StringComparer.OrdinalIgnoreCase);
                 Array.Resize(ref names, targetWidth);
@@ -334,18 +363,12 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void SynchronizeQueryTableSchema(
-            Table table,
-            TableColumns columns,
-            IReadOnlyList<string> names) {
-            TableDefinitionPart? tablePart = _worksheetPart.TableDefinitionParts
-                .FirstOrDefault(part => ReferenceEquals(part.Table, table));
-            if (tablePart == null) return;
-            foreach (QueryTablePart queryPart in tablePart.QueryTableParts) {
-                QueryTable? queryTable = queryPart.QueryTable;
-                if (queryTable == null) continue;
+        private static void SynchronizeQueryTableSchema(ExcelPartRef tablePart, OfficeXmlNode columns, IReadOnlyList<string> names) {
+            foreach (ExcelPartRef queryPart in QueryParts(tablePart)) {
+                OfficeXmlNode queryTable = queryPart.Root;
+                if (queryTable.IsNone) continue;
                 ExcelDocument.SynchronizeNativeQueryFields(queryTable, columns, names);
-                queryTable.Save();
+                queryPart.SaveRoot();
             }
         }
 
@@ -369,7 +392,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static void RemapTableResizeSortReferences(
-            Table table,
+            OfficeXmlNode table,
             (int r1, int c1, int r2, int c2) currentBounds,
             (int r1, int c1, int r2, int c2) targetBounds,
             int headerRows,
@@ -378,20 +401,21 @@ namespace OfficeIMO.Excel {
             int currentDataLastRow = currentBounds.r2 - totalsRows;
             int targetDataFirstRow = targetBounds.r1 + headerRows;
             int targetDataLastRow = targetBounds.r2 - totalsRows;
-            foreach (OpenXmlElement element in table.Descendants().Where(element =>
-                string.Equals(element.LocalName, "sortState", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(element.LocalName, "sortCondition", StringComparison.OrdinalIgnoreCase)).ToList()) {
-                OpenXmlAttribute? referenceAttribute = element.GetAttributes()
-                    .FirstOrDefault(attribute => string.Equals(attribute.LocalName, "ref", StringComparison.OrdinalIgnoreCase));
-                if (referenceAttribute == null
-                    || !ExcelReference.TryParse(referenceAttribute.Value.Value, out ExcelReference? reference)) continue;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode[] states = ReadCompatibleTableChildren(table)
+                .SelectMany(child => child.Is(spreadsheet, "autoFilter") ? ReadCompatibleTableChildren(child) : new[] { child })
+                .Where(child => child.Is(spreadsheet, "sortState") || child.Is(Spreadsheet2010Namespace, "sortState"))
+                .ToArray();
+            List<OfficeXmlNode>? emptiedAlternates = null;
+            foreach (OfficeXmlNode element in states.Concat(states.SelectMany(TableSortConditions)).ToArray()) {
+                if (!ExcelReference.TryParse(element.Attribute("ref"), out ExcelReference? reference)) continue;
                 reference!.GetBounds(out int r1, out int c1, out int r2, out int c2);
                 if (r1 < currentBounds.r1 || c1 < currentBounds.c1
                     || r2 > currentBounds.r2 || c2 > currentBounds.c2) continue;
                 bool intersectsTarget = r1 <= targetBounds.r2 && r2 >= targetBounds.r1
                     && c1 <= targetBounds.c2 && c2 >= targetBounds.c1;
                 if (!intersectsTarget) {
-                    element.Remove();
+                    RemoveSortReference(element);
                     continue;
                 }
                 int mappedR1 = r1 == currentBounds.r1
@@ -407,24 +431,118 @@ namespace OfficeIMO.Excel {
                         : Math.Min(r2, targetBounds.r2);
                 int mappedC2 = c2 == currentBounds.c2 ? targetBounds.c2 : Math.Min(c2, targetBounds.c2);
                 if (mappedR1 > mappedR2 || mappedC1 > mappedC2) {
-                    element.Remove();
+                    RemoveSortReference(element);
                     continue;
                 }
-                element.SetAttribute(new OpenXmlAttribute(
-                    referenceAttribute.Value.Prefix,
-                    referenceAttribute.Value.LocalName,
-                    referenceAttribute.Value.NamespaceUri,
-                    reference.WithCoordinates(reference.Kind, mappedR1, mappedC1, mappedR2, mappedC2).ToString()));
+                element.SetAttribute("ref",
+                    reference.WithCoordinates(reference.Kind, mappedR1, mappedC1, mappedR2, mappedC2).ToString());
             }
-            foreach (OpenXmlElement sortState in table.Descendants().Where(element =>
-                string.Equals(element.LocalName, "sortState", StringComparison.OrdinalIgnoreCase)).ToList()) {
-                if (!sortState.Descendants().Any(element =>
-                    string.Equals(element.LocalName, "sortCondition", StringComparison.OrdinalIgnoreCase))) {
-                    sortState.Remove();
+
+            if (emptiedAlternates != null) {
+                foreach (OfficeXmlNode alternate in emptiedAlternates) RemoveEmptyTableSortCompatibility(alternate);
+            }
+            foreach (OfficeXmlNode state in states) {
+                if (state.Parent.Exists && state.FirstChild.IsNone) state.Remove();
+            }
+
+            void RemoveSortReference(OfficeXmlNode element) {
+                OfficeXmlNode alternate = GetTableCompatibilityWrapper(element);
+                if (alternate.Exists) (emptiedAlternates ??= new List<OfficeXmlNode>()).Add(alternate);
+                element.Remove();
+            }
+        }
+
+        private static IEnumerable<OfficeXmlNode> TableSortConditions(OfficeXmlNode state) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode child in ReadCompatibleTableChildren(state)) {
+                if (child.Is(spreadsheet, "sortCondition") || child.Is(Spreadsheet2010Namespace, "sortCondition")) yield return child;
+            }
+        }
+
+        internal static IEnumerable<OfficeXmlNode> ReadTableColumnFormulas(OfficeXmlNode table) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode column in table.Child(spreadsheet, "tableColumns").Children(spreadsheet, "tableColumn")) {
+                foreach (OfficeXmlNode formula in ReadCompatibleTableChildren(column)) {
+                    if (formula.NamespaceId == spreadsheet && formula.LocalName is ("calculatedColumnFormula" or "totalsRowFormula")) {
+                        yield return formula;
+                    }
                 }
             }
         }
+
+        private static IEnumerable<OfficeXmlNode> ReadCompatibleTableChildren(OfficeXmlNode owner) {
+            const int compatibility = OfficeXmlNamespaces.MarkupCompatibility;
+            Stack<(OfficeXmlNode Child, int Depth)>? pending = null;
+            OfficeXmlNode current = owner.FirstChild;
+            int depth = 0;
+            while (current.Exists) {
+                OfficeXmlNode next = current.NextSibling;
+                if (!current.Is(compatibility, "AlternateContent")) {
+                    yield return current;
+                } else if (depth < 1024) {
+                    if (next.Exists) (pending ??= new Stack<(OfficeXmlNode Child, int Depth)>()).Push((next, depth));
+                    // Update the standard fallback as well as the supported choice, for readers of either representation.
+                    next = current.Child(compatibility, "Fallback").FirstChild;
+                    depth++;
+                    foreach (OfficeXmlNode choice in current.Children(compatibility, "Choice")) {
+                        if (!IsSupportedTableChoice(choice)) continue;
+                        if (choice.FirstChild.Exists) {
+                            if (next.Exists) (pending ??= new Stack<(OfficeXmlNode Child, int Depth)>()).Push((next, depth));
+                            next = choice.FirstChild;
+                        }
+                        break;
+                    }
+                }
+                if (next.IsNone && pending is { Count: > 0 }) (next, depth) = pending.Pop();
+                current = next;
+            }
+        }
+
+        private static bool IsSupportedTableChoice(OfficeXmlNode choice) {
+            string? requires = choice.Attribute("Requires");
+            if (string.IsNullOrWhiteSpace(requires)) return false;
+            foreach (string prefix in requires!.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)) {
+                string? uri = null;
+                OfficeXmlNode scope = choice;
+                for (int depth = 0; scope.Exists && depth < 1024; depth++, scope = scope.Parent) {
+                    uri = scope.Attribute(OfficeXmlNamespaces.Xmlns, prefix);
+                    if (uri != null) break;
+                }
+                if (uri != Spreadsheet2010Namespace
+                    && uri != "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+                    && uri != "http://purl.oclc.org/ooxml/spreadsheetml/main") return false;
+            }
+            return true;
+        }
+
+        private static void RemoveEmptyTableSortCompatibility(OfficeXmlNode alternate) {
+            const int compatibility = OfficeXmlNamespaces.MarkupCompatibility;
+            for (int depth = 0; alternate.Parent.Exists && depth < 1024; depth++) {
+                if (alternate.Attributes().Count != 0) return;
+                foreach (OfficeXmlNode branch in alternate.Children()) {
+                    if (branch.FirstChild.Exists) return;
+                    if (branch.Is(compatibility, "Fallback")) {
+                        if (branch.Attributes().Count != 0) return;
+                    } else if (!branch.Is(compatibility, "Choice") || !IsSupportedTableChoice(branch)
+                        || branch.Attributes().Any(attribute => attribute.NamespaceUri.Length != 0 || attribute.LocalName != "Requires")) {
+                        return;
+                    }
+                }
+                OfficeXmlNode outer = GetTableCompatibilityWrapper(alternate);
+                alternate.Remove();
+                alternate = outer;
+            }
+        }
+
+        private static OfficeXmlNode GetTableCompatibilityWrapper(OfficeXmlNode child) {
+            const int compatibility = OfficeXmlNamespaces.MarkupCompatibility;
+            OfficeXmlNode branch = child.Parent;
+            if (!branch.Is(compatibility, "Choice") && !branch.Is(compatibility, "Fallback")) return default;
+            OfficeXmlNode alternate = branch.Parent;
+            return alternate.Is(compatibility, "AlternateContent") ? alternate : default;
+        }
     }
+
 
     public partial class ExcelDocument {
         internal void RewriteTableNameReferences(IEnumerable<string> oldNames, string newName) {
@@ -441,60 +559,72 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool MatchesTableColumnReferenceOwner(string? name, string tableName, Table owner) =>
+        private static bool MatchesTableColumnReferenceOwner(string? name, string tableName, OfficeXmlNode owner) =>
             name != null && (string.Equals(name, tableName, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(name, owner.Name?.Value, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(name, owner.DisplayName?.Value, StringComparison.OrdinalIgnoreCase));
+                || string.Equals(name, owner.Attribute("name"), StringComparison.OrdinalIgnoreCase)
+                || string.Equals(name, owner.Attribute("displayName"), StringComparison.OrdinalIgnoreCase));
 
         internal void RewriteTableColumnReferences(
             string tableName,
             IReadOnlyDictionary<string, string> renames,
-            Table owner) {
+            ExcelSheet worksheet,
+            OfficeXmlNode owner) {
             RewriteFormulaRoots(text => ExcelFormulaSyntaxTree.Parse(text).RewriteStructuredReferences((name, selector) => {
                 if (MatchesTableColumnReferenceOwner(name, tableName, owner)) {
                     return name + ReplaceStructuredColumns(selector, renames);
                 }
                 return (name ?? string.Empty) + selector;
             }));
-            RewriteOwnerWorksheetTableFormulas(owner, text =>
+            RewriteOwnerWorksheetTableFormulas(worksheet, owner, text =>
                 ExcelFormulaSyntaxTree.Parse(text).RewriteStructuredReferences((name, selector) => name == null
                     ? ReplaceStructuredColumns(selector, renames)
                     : name + selector));
-            foreach (OpenXmlLeafTextElement formula in owner.Descendants<OpenXmlLeafTextElement>().Where(IsFormulaLeaf)) {
-                formula.Text = ExcelFormulaSyntaxTree.Parse(formula.Text).RewriteStructuredReferences((name, selector) => name == null
+            RewriteTableFormulaMarkup(owner, text =>
+                ExcelFormulaSyntaxTree.Parse(text).RewriteStructuredReferences((name, selector) => name == null
                     ? ReplaceStructuredColumns(selector, renames)
-                    : name + selector);
-            }
+                    : name + selector));
         }
 
-        internal void InvalidateTableColumnReferences(string tableName, IReadOnlyCollection<string> removedNames, Table owner) {
+        internal void InvalidateTableColumnReferences(string tableName, IReadOnlyCollection<string> removedNames,
+            ExcelSheet worksheet, OfficeXmlNode owner) {
             bool ContainsRemoved(string selector) => ExcelFormulaSyntaxTree.ContainsStructuredColumn(selector, removedNames);
             RewriteFormulaRoots(text => ExcelFormulaSyntaxTree.Parse(text).RewriteStructuredReferences((name, selector) =>
                 MatchesTableColumnReferenceOwner(name, tableName, owner) && ContainsRemoved(selector)
                     ? null
                     : (name ?? string.Empty) + selector));
-            RewriteOwnerWorksheetTableFormulas(owner, text =>
+            RewriteOwnerWorksheetTableFormulas(worksheet, owner, text =>
                 ExcelFormulaSyntaxTree.Parse(text).RewriteStructuredReferences((name, selector) =>
                     name == null && ContainsRemoved(selector) ? null : (name ?? string.Empty) + selector));
-            foreach (OpenXmlLeafTextElement formula in owner.Descendants<OpenXmlLeafTextElement>().Where(IsFormulaLeaf)) {
-                formula.Text = ExcelFormulaSyntaxTree.Parse(formula.Text).RewriteStructuredReferences((name, selector) =>
-                    name == null && ContainsRemoved(selector) ? null : (name ?? string.Empty) + selector);
+            RewriteTableFormulaMarkup(owner, text =>
+                ExcelFormulaSyntaxTree.Parse(text).RewriteStructuredReferences((name, selector) =>
+                    name == null && ContainsRemoved(selector) ? null : (name ?? string.Empty) + selector));
+        }
+
+        private static void RewriteOwnerWorksheetTableFormulas(ExcelSheet worksheet, OfficeXmlNode table, Func<string, string> rewrite) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            if (!ExcelReference.TryParse(table.Attribute("ref"), out ExcelReference? range)) return;
+            OfficeXmlNode grid = worksheet.WorksheetGridRoot.Child(spreadsheet, "sheetData");
+            foreach (OfficeXmlNode row in grid.Children(spreadsheet, "row")) {
+                foreach (OfficeXmlNode cell in row.Children(spreadsheet, "c")) {
+                    OfficeXmlNode formula = cell.Child(spreadsheet, "f");
+                    if (formula.IsNone
+                        || !ExcelA1.TryParseCellReferenceFast(cell.Attribute("r"), out int rowIndex, out int columnIndex)
+                        || !range!.Contains(rowIndex, columnIndex)) continue;
+                    formula.SetInnerText(rewrite(formula.InnerText));
+                }
             }
         }
 
-        private void RewriteOwnerWorksheetTableFormulas(Table owner, Func<string, string> rewrite) {
-            if (!ExcelReference.TryParse(owner.Reference?.Value, out ExcelReference? tableRange)) return;
-            WorksheetPart? worksheetPart = WorkbookPartRoot.WorksheetParts.FirstOrDefault(candidate =>
-                candidate.TableDefinitionParts.Any(part => ReferenceEquals(part.Table, owner)));
-            if (worksheetPart?.Worksheet == null) return;
-            foreach (Cell cell in worksheetPart.Worksheet.Descendants<Cell>()) {
-                if (cell.CellFormula?.Text is not string formula
-                    || !ExcelA1.TryParseCellReferenceFast(cell.CellReference?.Value, out int row, out int column)
-                    || !tableRange!.Contains(row, column)) {
-                    continue;
-                }
-                cell.CellFormula.Text = rewrite(formula);
+        private static bool RewriteTableFormulaMarkup(OfficeXmlNode table, Func<string, string> rewrite) {
+            bool changed = false;
+            foreach (OfficeXmlNode formula in ExcelSheet.ReadTableColumnFormulas(table)) {
+                string text = formula.InnerText;
+                string updated = rewrite(text);
+                if (string.Equals(text, updated, StringComparison.Ordinal)) continue;
+                formula.SetInnerText(updated);
+                changed = true;
             }
+            return changed;
         }
 
         private void RewriteFormulaRoots(Func<string, string> rewrite) {
@@ -502,7 +632,9 @@ namespace OfficeIMO.Excel {
             var rewrittenChartParts = new HashSet<OpenXmlPart>();
             foreach (WorksheetPart worksheetPart in WorkbookPartRoot.WorksheetParts) {
                 RewriteFormulaLeaves(worksheetPart.Worksheet, rewrite);
-                foreach (TableDefinitionPart tablePart in worksheetPart.TableDefinitionParts) RewriteFormulaLeaves(tablePart.Table, rewrite);
+                foreach (ExcelPartRef tablePart in ExcelPartRef.FromSdk(worksheetPart).PartsOfKind(ExcelPartKind.Table)) {
+                    if (RewriteTableFormulaMarkup(tablePart.Root, rewrite)) tablePart.SaveRoot();
+                }
                 RewriteDrawingFormulaRoots(worksheetPart.DrawingsPart, rewrittenChartParts, rewrite);
                 foreach (PivotTablePart pivotPart in worksheetPart.PivotTableParts) RewriteFormulaLeaves(pivotPart.PivotTableDefinition, rewrite);
             }

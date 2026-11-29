@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
@@ -69,8 +71,18 @@ namespace OfficeIMO.Excel {
 
             RemapSortedComments(rowMap, firstRow, lastRow, firstColumn, lastColumn);
             RemapSortedHyperlinks(rowMap, firstRow, lastRow, firstColumn, lastColumn);
-            RemapSortedDataValidations(rowMap, firstRow, lastRow, firstColumn, lastColumn);
-            RemapSortedConditionalFormatting(rowMap, firstRow, lastRow, firstColumn, lastColumn);
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode validations = worksheet.Child(spreadsheet, "dataValidations");
+            foreach (OfficeXmlNode validation in validations.Children(spreadsheet, "dataValidation")) RemapReferences(validation);
+            foreach (OfficeXmlNode formatting in worksheet.Children(spreadsheet, "conditionalFormatting")) RemapReferences(formatting);
+
+            void RemapReferences(OfficeXmlNode rule) {
+                if (rule.Attribute("sqref") is string references
+                    && TryRemapReferenceListForSortedRange(references, rowMap, firstRow, lastRow, firstColumn, lastColumn, out string remapped)) {
+                    rule.SetAttribute("sqref", remapped);
+                }
+            }
         }
 
         private void RemapSortedComments(IReadOnlyDictionary<int, int> rowMap, int firstRow, int lastRow, int firstColumn, int lastColumn) {
@@ -129,29 +141,6 @@ namespace OfficeIMO.Excel {
                     clone.Reference = remappedReference.ToString();
                     hyperlinks.InsertAfter(clone, insertAfter);
                     insertAfter = clone;
-                }
-            }
-        }
-
-        private void RemapSortedDataValidations(IReadOnlyDictionary<int, int> rowMap, int firstRow, int lastRow, int firstColumn, int lastColumn) {
-            var validations = WorksheetRoot.GetFirstChild<DataValidations>();
-            if (validations == null) {
-                return;
-            }
-
-            foreach (var validation in validations.Elements<DataValidation>()) {
-                if (validation.SequenceOfReferences?.InnerText is string references
-                    && TryRemapReferenceListForSortedRange(references, rowMap, firstRow, lastRow, firstColumn, lastColumn, out string remapped)) {
-                    validation.SequenceOfReferences = new ListValue<StringValue> { InnerText = remapped };
-                }
-            }
-        }
-
-        private void RemapSortedConditionalFormatting(IReadOnlyDictionary<int, int> rowMap, int firstRow, int lastRow, int firstColumn, int lastColumn) {
-            foreach (var conditional in WorksheetRoot.Elements<ConditionalFormatting>()) {
-                if (conditional.SequenceOfReferences?.InnerText is string references
-                    && TryRemapReferenceListForSortedRange(references, rowMap, firstRow, lastRow, firstColumn, lastColumn, out string remapped)) {
-                    conditional.SequenceOfReferences = new ListValue<StringValue> { InnerText = remapped };
                 }
             }
         }

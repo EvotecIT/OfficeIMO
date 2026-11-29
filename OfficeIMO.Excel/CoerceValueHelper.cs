@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
 using OfficeIMO.Core.Internal;
 
@@ -7,9 +6,6 @@ namespace OfficeIMO.Excel;
 internal static class CoerceValueHelper {
     internal const int SharedStringCharacterLimit = 32_767;
 
-    private static readonly CellValue EmptyStringTemplate = new(string.Empty);
-    private static readonly CellValue TrueTemplate = new("1");
-    private static readonly CellValue FalseTemplate = new("0");
     /// <summary>
     /// Marker strategy meaning "write DateTimeOffset values as ISO 8601 text". Write paths compare by reference, so
     /// the conversion itself only runs if a path has no text handling and then keeps the previous local-time serial.
@@ -20,10 +16,10 @@ internal static class CoerceValueHelper {
     private static readonly DateTime ExcelMinimumSupportedDate = DateTime.FromOADate(ExcelMinimumSupportedSerial);
 
     /// <summary>
-    /// Converts an arbitrary CLR value into the <see cref="CellValue" /> and <see cref="CellValues" /> tuple used by Excel.
+    /// Converts an arbitrary CLR value into SpreadsheetML cell text and a value kind.
     /// </summary>
     /// <param name="value">The value to be represented in a worksheet cell.</param>
-    /// <param name="sharedStringHandler">Delegate that materialises a <see cref="CellValue" /> entry for shared strings.</param>
+    /// <param name="sharedStringHandler">Resolves the text written for shared strings.</param>
     /// <param name="dateTimeOffsetStrategy">
     /// Optional delegate used to convert <see cref="DateTimeOffset"/> instances into <see cref="DateTime"/> values before
     /// calculating the Excel serial number. When omitted or <see cref="DateTimeOffsetTextStrategy"/>, the value is written
@@ -37,9 +33,9 @@ internal static class CoerceValueHelper {
     /// every reader hold numeric cells as doubles. Byte arrays are written as base64 text.
     /// </remarks>
     /// <exception cref="ArgumentException">Thrown when the resulting shared-string payload exceeds Excel's 32,767 character limit.</exception>
-    internal static (CellValue cellValue, CellValues type) Coerce(
+    internal static (string cellValue, ExcelCellValueType type) Coerce(
         object? value,
-        Func<string, CellValue> sharedStringHandler,
+        Func<string, string> sharedStringHandler,
         Func<DateTimeOffset, DateTime>? dateTimeOffsetStrategy = null,
         ExcelDateSystem dateSystem = ExcelDateSystem.NineteenHundred) {
         ArgumentNullException.ThrowIfNull(sharedStringHandler);
@@ -82,23 +78,23 @@ internal static class CoerceValueHelper {
     }
 
     /// <summary>Excel has no NaN or infinite cell value; such numbers are stored as the #NUM! error Excel shows for them.</summary>
-    internal static (CellValue, CellValues) HandleNumber(double number) =>
+    internal static (string, ExcelCellValueType) HandleNumber(double number) =>
         double.IsNaN(number) || double.IsInfinity(number)
-            ? (CreateTextCellValue(ExcelSheet.NonFiniteNumberErrorText), CellValues.Error)
-            : (CreateNumberCellValue(number), CellValues.Number);
+            ? (ExcelSheet.NonFiniteNumberErrorText, ExcelCellValueType.Error)
+            : (InvariantNumberText.Get(number), ExcelCellValueType.Number);
 
-    internal static (CellValue, CellValues) HandleDecimal(decimal value) =>
-        (CreateTextCellValue(value.ToString(CultureInfo.InvariantCulture)), CellValues.Number);
+    internal static (string, ExcelCellValueType) HandleDecimal(decimal value) =>
+        (value.ToString(CultureInfo.InvariantCulture), ExcelCellValueType.Number);
 
-    internal static (CellValue, CellValues) HandleSignedInteger(long integer) =>
-        (CreateTextCellValue(InvariantNumberText.Get(integer)), CellValues.Number);
+    internal static (string, ExcelCellValueType) HandleSignedInteger(long integer) =>
+        (InvariantNumberText.Get(integer), ExcelCellValueType.Number);
 
-    internal static (CellValue, CellValues) HandleUnsignedInteger(ulong integer) =>
-        (CreateTextCellValue(InvariantNumberText.Get(integer)), CellValues.Number);
+    internal static (string, ExcelCellValueType) HandleUnsignedInteger(ulong integer) =>
+        (InvariantNumberText.Get(integer), ExcelCellValueType.Number);
 
-    internal static (CellValue, CellValues) HandleDateTimeOffset(
+    internal static (string, ExcelCellValueType) HandleDateTimeOffset(
         DateTimeOffset value,
-        Func<string, CellValue> sharedStringHandler,
+        Func<string, string> sharedStringHandler,
         Func<DateTimeOffset, DateTime> dateTimeOffsetStrategy,
         ExcelDateSystem dateSystem,
         string? paramName) {
@@ -174,23 +170,23 @@ internal static class CoerceValueHelper {
         }
     }
 
-    private static (CellValue, CellValues) HandleDateTimeOffsetFallback(
+    private static (string, ExcelCellValueType) HandleDateTimeOffsetFallback(
         DateTimeOffset value,
-        Func<string, CellValue> sharedStringHandler,
+        Func<string, string> sharedStringHandler,
         string? paramName) =>
         HandleSharedString(FormatDateTimeOffsetText(value), sharedStringHandler, paramName ?? nameof(value));
 
-    internal static (CellValue, CellValues) HandleBoolean(bool value) =>
-        (CloneCellValue(value ? TrueTemplate : FalseTemplate), CellValues.Boolean);
+    internal static (string, ExcelCellValueType) HandleBoolean(bool value) =>
+        (value ? "1" : "0", ExcelCellValueType.Boolean);
 
-    internal static (CellValue, CellValues) HandleEmptyString() =>
-        (CloneCellValue(EmptyStringTemplate), CellValues.String);
+    internal static (string, ExcelCellValueType) HandleEmptyString() =>
+        (string.Empty, ExcelCellValueType.String);
 
-    internal static (CellValue, CellValues) HandleSharedString(string text, Func<string, CellValue> sharedStringHandler, string? paramName = null) {
+    internal static (string, ExcelCellValueType) HandleSharedString(string text, Func<string, string> sharedStringHandler, string? paramName = null) {
         ArgumentNullException.ThrowIfNull(sharedStringHandler);
 
         ValidateSharedStringLength(text, paramName ?? nameof(text));
-        return (sharedStringHandler(text), CellValues.SharedString);
+        return (sharedStringHandler(text), ExcelCellValueType.SharedString);
     }
 
     internal static void ValidateSharedStringLength(string text, string paramName) {
@@ -198,11 +194,4 @@ internal static class CoerceValueHelper {
             throw new ArgumentException("String exceeds Excel's limit of 32,767 characters.", paramName);
         }
     }
-
-    private static CellValue CreateNumberCellValue(double number) =>
-        new(InvariantNumberText.Get(number));
-
-    private static CellValue CreateTextCellValue(string text) => new(text);
-
-    private static CellValue CloneCellValue(CellValue template) => new(template.Text);
 }

@@ -1,4 +1,5 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -13,18 +14,22 @@ namespace OfficeIMO.Excel {
         /// <param name="maximumRanges">Maximum merge records inspected.</param>
         public IReadOnlyList<ExcelMergedRangeInfo> GetMergedRanges(int maximumRanges) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumRanges);
-            MergeCells? merges = WorksheetRoot.GetFirstChild<MergeCells>();
-            if (merges == null) {
+            return _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadMergedRanges(worksheet, maximumRanges));
+        }
+
+        private static IReadOnlyList<ExcelMergedRangeInfo> ReadMergedRanges(OfficeXmlNode worksheet, int maximumRanges) {
+            var merges = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "mergeCells");
+            if (merges.IsNone) {
                 return Array.Empty<ExcelMergedRangeInfo>();
             }
 
             var ranges = new List<ExcelMergedRangeInfo>();
             int inspected = 0;
-            foreach (MergeCell merge in merges.Elements<MergeCell>()) {
+            foreach (OfficeXmlNode merge in merges.Children(OfficeXmlNamespaces.SpreadsheetML, "mergeCell")) {
                 if (++inspected > maximumRanges) {
                     throw new InvalidOperationException("The merged-range count exceeds the configured inspection limit.");
                 }
-                string? reference = merge.Reference?.Value;
+                string? reference = merge.Attribute("ref");
                 if (string.IsNullOrWhiteSpace(reference)) {
                     continue;
                 }

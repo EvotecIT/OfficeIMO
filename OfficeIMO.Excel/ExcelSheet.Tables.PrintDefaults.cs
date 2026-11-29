@@ -1,4 +1,5 @@
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -60,8 +61,8 @@ namespace OfficeIMO.Excel {
 
         private int MeasureTableLastColumn() {
             int lastColumn = 0;
-            foreach (var part in _worksheetPart.TableDefinitionParts) {
-                if (part.Table?.Reference?.Value is string reference &&
+            foreach (ExcelPartRef part in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Table)) {
+                if (part.Root.Attribute("ref") is string reference &&
                     ExcelA1.TryParseRange(reference, out _, out _, out _, out int tableLastColumn)) {
                     lastColumn = Math.Max(lastColumn, tableLastColumn);
                 }

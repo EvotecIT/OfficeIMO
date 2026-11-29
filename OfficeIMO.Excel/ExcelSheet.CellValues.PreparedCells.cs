@@ -5,7 +5,7 @@ using System.Globalization;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private void ApplyPreparedCells(
-            (int Row, int Col, CellValue Val, EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues> Type)[] prepared,
+            (int Row, int Col, string Val, ExcelCellValueType Type)[] prepared,
             IReadOnlyList<(int Row, int Column, object Value)> source,
             bool preserveMissingValues = false) {
             if (!preserveMissingValues && TryApplyPreparedCellsByAppendingRows(prepared, source)) {
@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel {
                     SetMissingTabularCellValue(cell);
                 } else {
                     SetPreparedTabularCellValue(cell, p.Val, p.Type);
-                    ApplyAutomaticCellFormatting(cell, originalValue, p.Type);
+                    ApplyAutomaticCellFormatting(cell, originalValue, p.Type == ExcelCellValueType.Number);
                 }
             }
 
@@ -31,7 +31,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryApplyPreparedCellsByAppendingRows(
-            (int Row, int Col, CellValue Val, EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues> Type)[] prepared,
+            (int Row, int Col, string Val, ExcelCellValueType Type)[] prepared,
             IReadOnlyList<(int Row, int Column, object Value)> source) {
             if (prepared.Length != source.Count) {
                 return false;
@@ -81,7 +81,7 @@ namespace OfficeIMO.Excel {
 
             bool needsAutomaticFormatting = false;
             for (int i = 0; i < source.Count; i++) {
-                if (RequiresAutomaticCellFormatting(source[i].Value, prepared[i].Type)) {
+                if (RequiresAutomaticCellFormatting(source[i].Value, prepared[i].Type == ExcelCellValueType.Number)) {
                     needsAutomaticFormatting = true;
                     break;
                 }
@@ -112,8 +112,8 @@ namespace OfficeIMO.Excel {
 
                 var cell = new Cell {
                     CellReference = columnNames[p.Col] + rowReference,
-                    CellValue = p.Val,
-                    DataType = p.Type
+                    CellValue = new CellValue(p.Val),
+                    DataType = GetCachedDataTableCellType(p.Type)
                 };
 
                 row!.Append(cell);
@@ -121,7 +121,7 @@ namespace OfficeIMO.Excel {
                     ApplyAutomaticCellFormattingForAppendedCell(
                         cell,
                         source[i].Value,
-                        p.Type,
+                        p.Type == ExcelCellValueType.Number,
                         baseStyleIndexes![p.Col] ?? 0U,
                         ref appendedDateStyleIndexes,
                         ref appendedDurationStyleIndexes,

@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Globalization;
 using System.Security;
 using System.Xml;
@@ -521,39 +523,52 @@ namespace OfficeIMO.Excel {
                 ApplyAlignmentFormats = false,
                 ApplyWidthHeightFormats = false
             };
-            SynchronizeNativeQueryFields(queryTable, tableColumns, columnNames);
+            SynchronizeNativeQueryFields(OfficeXmlNode.FromSdk(queryTable), OfficeXmlNode.FromSdk(tableColumns), columnNames);
             return queryTable;
         }
 
         internal static void SynchronizeNativeQueryFields(
-            QueryTable queryTable,
-            TableColumns tableColumns,
+            OfficeXmlNode queryTable,
+            OfficeXmlNode tableColumns,
             IReadOnlyList<string> columnNames) {
-            QueryTableRefresh refresh = queryTable.QueryTableRefresh
-                ?? queryTable.AppendChild(new QueryTableRefresh { MinimumVersion = 0, NextId = 1U });
-            QueryTableFields fields = refresh.QueryTableFields
-                ?? refresh.PrependChild(new QueryTableFields());
-            List<QueryTableField> existing = fields.Elements<QueryTableField>().ToList();
-            List<TableColumn> columns = tableColumns.Elements<TableColumn>().ToList();
-            uint nextId = existing.Select(field => field.Id?.Value ?? 0U).DefaultIfEmpty(0U).Max() + 1U;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode refresh = queryTable.Child(spreadsheet, "queryTableRefresh");
+            if (refresh.IsNone) {
+                refresh = queryTable.CreateElement(spreadsheet, "queryTableRefresh");
+                refresh.SetUInt32Attribute("minimumVersion", 0U);
+                refresh.SetUInt32Attribute("nextId", 1U);
+                refresh = queryTable.InsertBefore(refresh, queryTable.Child(spreadsheet, "extLst"));
+            }
+
+            OfficeXmlNode fields = refresh.GetOrPrependChild(spreadsheet, "queryTableFields");
+            var existing = new List<OfficeXmlNode>();
+            foreach (OfficeXmlNode field in fields.Children(spreadsheet, "queryTableField")) existing.Add(field);
+            var columns = new List<OfficeXmlNode>();
+            foreach (OfficeXmlNode column in tableColumns.Children(spreadsheet, "tableColumn")) columns.Add(column);
+            uint nextId = existing.Select(field => ReadQueryFieldId(field, "id") ?? 0U).DefaultIfEmpty(0U).Max() + 1U;
             var usedIds = new HashSet<uint>();
+            OfficeXmlNode terminal = fields.LastChild;
+            if (!terminal.Is(spreadsheet, "extLst")) terminal = default;
             for (int index = 0; index < columnNames.Count; index++) {
-                QueryTableField field = index < existing.Count
+                OfficeXmlNode field = index < existing.Count
                     ? existing[index]
-                    : fields.AppendChild(new QueryTableField());
-                uint fieldId = field.Id?.Value is uint candidate && candidate > 0U && usedIds.Add(candidate)
+                    : fields.InsertBefore(fields.CreateElement(spreadsheet, "queryTableField"), terminal);
+                uint fieldId = ReadQueryFieldId(field, "id") is uint candidate && candidate > 0U && usedIds.Add(candidate)
                     ? candidate
                     : nextId++;
                 usedIds.Add(fieldId);
-                field.Id = fieldId;
-                field.Name = columnNames[index];
-                field.TableColumnId = columns[index].Id?.Value ?? (uint)(index + 1);
-                columns[index].QueryTableFieldId = fieldId;
+                field.SetUInt32Attribute("id", fieldId);
+                field.SetAttribute("name", columnNames[index]);
+                field.SetUInt32Attribute("tableColumnId", ReadQueryFieldId(columns[index], "id") ?? (uint)(index + 1));
+                columns[index].SetUInt32Attribute("queryTableFieldId", fieldId);
             }
             for (int index = existing.Count - 1; index >= columnNames.Count; index--) existing[index].Remove();
-            fields.Count = (uint)columnNames.Count;
-            refresh.NextId = usedIds.Count == 0 ? 1U : usedIds.Max() + 1U;
+            fields.SetUInt32Attribute("count", (uint)columnNames.Count);
+            refresh.SetUInt32Attribute("nextId", usedIds.Count == 0 ? 1U : usedIds.Max() + 1U);
         }
+
+        private static uint? ReadQueryFieldId(OfficeXmlNode node, string name) =>
+            node.Attribute(name) is string text ? System.Xml.XmlConvert.ToUInt32(text) : null;
 
         private sealed class MaterializedQueryResult {
             internal MaterializedQueryResult(string[] columns, List<object?[]> rows) {

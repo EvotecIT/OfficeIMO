@@ -1,4 +1,5 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel;
 
@@ -9,12 +10,20 @@ public partial class ExcelSheet {
         WriteLock(() => {
             if ((options as ExcelTableOptions)?.AutoFit != false && table.Range is { } range) {
                 var (_, firstColumn, _, lastColumn) = ExcelA1.ParseRange(range);
-                Column[] definitions = WorksheetRoot.GetFirstChild<Columns>()?.Elements<Column>().ToArray()
-                    ?? Array.Empty<Column>();
-                int[] toFit = Enumerable.Range(firstColumn, lastColumn - firstColumn + 1)
-                    .Where(index => !definitions.Any(definition => definition.Min is { } min && definition.Max is { } max
-                        && min.Value <= (uint)index && max.Value >= (uint)index && definition.Width?.HasValue == true
-                        && definition.BestFit?.Value != true))
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode definitions = WorksheetGridRoot.Child(spreadsheet, "cols");
+                var explicitlySized = new bool[lastColumn - firstColumn + 1];
+                foreach (OfficeXmlNode definition in definitions.Children(spreadsheet, "col")) {
+                    if (ReadLayoutUInt32(definition, "min") is not uint min || ReadLayoutUInt32(definition, "max") is not uint max
+                        || ReadLayoutDouble(definition, "width") == null || ReadLayoutBoolean(definition, "bestFit")) continue;
+                    uint start = Math.Max(min, (uint)firstColumn);
+                    uint end = Math.Min(max, (uint)lastColumn);
+                    for (uint column = start; column <= end; column++) {
+                        explicitlySized[column - (uint)firstColumn] = true;
+                    }
+                }
+                int[] toFit = Enumerable.Range(firstColumn, explicitlySized.Length)
+                    .Where(index => !explicitlySized[index - firstColumn])
                     .ToArray();
                 if (toFit.Length > 0) AutoFitColumnsFor(toFit);
             }
