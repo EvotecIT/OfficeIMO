@@ -5,6 +5,62 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed class PowerPointNotesInteractionTests {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LayoutRollbackRestoresSpeakerNotesAndTheirRelationships(bool hasNotes) {
+        const string originalLink = "https://example.test/original-note";
+        byte[] originalSound = CreateWave(1);
+        using var fixture = PowerPointDocument.Create();
+        PowerPointSlide first = fixture.AddSlide();
+        if (hasNotes) {
+            PowerPointTextRun original = first.Notes.SetParagraphs(new[] { "Original note" }).Single().Runs.Single();
+            original.SetHyperlink(originalLink);
+            using var audio = new MemoryStream(originalSound);
+            original.SetClickSound(audio, "Original sound");
+        }
+
+        using var input = new MemoryStream();
+        byte[] bytes = fixture.ToBytes();
+        input.Write(bytes, 0, bytes.Length);
+        if (!hasNotes) {
+            input.Position = 0;
+            using var native = PresentationDocument.Open(input, true);
+            PresentationPart main = native.PresentationPart!;
+            if (main.NotesMasterPart is { } master) main.DeletePart(master);
+            main.Presentation!.NotesMasterIdList?.Remove();
+        }
+
+        using var subject = PowerPointDocument.Load(new MemoryStream(input.ToArray()));
+        PowerPointSlide slide = Assert.Single(subject.Slides);
+        Action rollback = slide.CaptureLayoutNotesRollback();
+        if (hasNotes) slide.Notes.Paragraphs.Single().Runs.Single().ClearClickSound();
+        PowerPointTextRun replacement = slide.Notes.SetParagraphs(new[] { "Discarded note" }).Single().Runs.Single();
+        replacement.SetHyperlink("https://example.test/discarded-note");
+        using (var audio = new MemoryStream(CreateWave(2))) replacement.SetClickSound(audio, "Discarded sound");
+
+        rollback();
+
+        Assert.False(subject.IsSdkLoaded);
+        using var saved = PresentationDocument.Open(new MemoryStream(subject.ToBytes()), false);
+        PresentationPart presentation = saved.PresentationPart!;
+        NotesSlidePart? notes = Assert.Single(presentation.SlideParts).NotesSlidePart;
+        if (hasNotes) {
+            Assert.NotNull(notes);
+            Assert.Contains("Original note", notes.NotesSlide!.InnerText);
+            Assert.Equal(originalLink, Assert.Single(notes.HyperlinkRelationships).Uri.AbsoluteUri);
+            Assert.Single(notes.DataPartReferenceRelationships.OfType<AudioReferenceRelationship>());
+            Assert.Single(saved.DataParts);
+            Assert.Equal(originalSound, slide.Notes.Paragraphs.Single().Runs.Single().GetClickSoundBytes());
+        } else {
+            Assert.Null(notes);
+            Assert.Null(presentation.NotesMasterPart);
+            Assert.Null(presentation.Presentation!.NotesMasterIdList);
+            Assert.Empty(saved.DataParts);
+        }
+        Assert.Empty(subject.ValidateDocument());
+    }
+
     [Fact]
     public void NoteRunHyperlinkCleanupPreservesTheOwningSlideBacklink() {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pptx");
