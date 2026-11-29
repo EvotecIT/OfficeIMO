@@ -193,6 +193,35 @@ public sealed class ArchiveLifecycleTests {
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ZipUpdatePreservesTheDeclaredArchiveCommentAndRefusesTrailingBytes(bool trailingBytes) {
+        byte[] zip = ZipArchiveWriterTests.Write(new[] { ArchiveWriteEntry.File("original.txt", new byte[] { 65 }) });
+        byte[] comment = Encoding.ASCII.GetBytes("archive comment");
+        BitConverter.GetBytes((ushort)comment.Length).CopyTo(zip, zip.Length - 2);
+        byte[] original = zip.Concat(comment).Concat(trailingBytes ? new byte[] { 10 } : Array.Empty<byte>()).ToArray();
+        using var fixture = new ArchiveFixtures();
+        string path = fixture.Package(original);
+
+        using (var inventory = ArchiveInspector.Open(path))
+            Assert.Equal("original.txt", Assert.Single(inventory.Entries).RawName);
+
+        if (trailingBytes) {
+            var error = Assert.Throws<NotSupportedException>(() => ZipArchiveEditor.Update(path, edits => edits.Rename(0, "renamed.txt")));
+            Assert.Contains("bytes after", error.Message);
+            Assert.Equal(original, File.ReadAllBytes(path));
+            Assert.Single(Directory.GetFiles(fixture.Root));
+        } else {
+            ZipArchiveEditor.Update(path, edits => edits.Rename(0, "renamed.txt"));
+            byte[] updated = File.ReadAllBytes(path);
+            Assert.Equal(comment.Length, BitConverter.ToUInt16(updated, updated.Length - comment.Length - 2));
+            Assert.Equal(comment, updated.Skip(updated.Length - comment.Length).ToArray());
+            using var inventory = ArchiveInspector.Open(path);
+            Assert.Equal("renamed.txt", Assert.Single(inventory.Entries).RawName);
+        }
+    }
+
+    [Theory]
     [InlineData("ascii", false)]
     [InlineData("łódź", true)]
     public void ZipRenamePreservesTheEncodingContractOfLegacyComments(string newName, bool unicode) {

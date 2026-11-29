@@ -394,7 +394,7 @@ internal static partial class OfficeArchiveSafety {
                 }
             }
             return ZipCentralDirectoryScanResult.Valid(actualEntries, hasEncryptedEntries,
-                originalPosition + endOfCentralDirectoryOffset, foundDigitalSignature);
+                originalPosition + endOfCentralDirectoryOffset + 22, ReadZipUInt16(tail, endOfCentralDirectory + 20), foundDigitalSignature);
         } finally {
 #if NET8_0_OR_GREATER
             if (tail != null) System.Buffers.ArrayPool<byte>.Shared.Return(tail, clearArray: true);
@@ -598,13 +598,15 @@ internal static partial class OfficeArchiveSafety {
     internal readonly struct ZipCentralDirectoryScanResult {
         private ZipCentralDirectoryScanResult(bool isValid,
             bool limitExceeded, long entryCount, string? error, bool hasEncryptedEntries = false,
-            long endRecordOffset = 0, bool hasDirectorySignature = false) {
+            long commentOffset = 0, ushort commentLength = 0, bool hasDirectorySignature = false) {
             IsValid = isValid;
             LimitExceeded = limitExceeded;
             EntryCount = entryCount;
             Error = error;
             HasEncryptedEntries = hasEncryptedEntries;
-            EndRecordOffset = endRecordOffset; HasDirectorySignature = hasDirectorySignature;
+            CommentOffset = commentOffset;
+            CommentLength = commentLength;
+            HasDirectorySignature = hasDirectorySignature;
         }
 
         internal bool IsValid { get; }
@@ -613,12 +615,13 @@ internal static partial class OfficeArchiveSafety {
         internal string? Error { get; }
         /// <summary>At least one file header sets the traditional or strong ZIP encryption flag.</summary>
         internal bool HasEncryptedEntries { get; }
-        internal long EndRecordOffset { get; }
+        internal long CommentOffset { get; }
+        internal ushort CommentLength { get; }
         internal bool HasDirectorySignature { get; }
 
         internal static ZipCentralDirectoryScanResult Valid(
-            long entryCount, bool hasEncryptedEntries = false, long endRecordOffset = 0, bool hasDirectorySignature = false) =>
-            new(true, false, entryCount, null, hasEncryptedEntries, endRecordOffset, hasDirectorySignature);
+            long entryCount, bool hasEncryptedEntries, long commentOffset, ushort commentLength, bool hasDirectorySignature) =>
+            new(true, false, entryCount, null, hasEncryptedEntries, commentOffset, commentLength, hasDirectorySignature);
 
         internal static ZipCentralDirectoryScanResult Exceeded(
             long entryCount) => new(true, true, entryCount, null);

@@ -149,7 +149,7 @@ ZipArchiveEditor.Update("bundle.zip", edits => {
 });
 ```
 
-The callback sees the source central-directory order. Use `Remove` or `Replace` with an original ordinal. Renaming or removing a directory record leaves its descendants' names unchanged. Retained entries must use stored or Deflate compression and supported ZIP flags, with optional ZipCrypto or WinZip AES. They keep their compressed payloads, descriptors and entry metadata. Editing adjusts names and ZIP64 coordinates and preserves the archive comment. A central-directory signed ZIP requires a separate signing workflow.
+The callback sees the source central-directory order. Use `Remove` or `Replace` with an original ordinal. Renaming or removing a directory record leaves its descendants' names unchanged. Retained entries must use stored or Deflate compression and supported ZIP flags, with optional ZipCrypto or WinZip AES. They keep their compressed payloads, descriptors and entry metadata. Editing adjusts names and ZIP64 coordinates and preserves the declared archive comment. An update refuses to rewrite a ZIP with bytes after the end record and comment. A central-directory signed ZIP requires a separate signing workflow.
 
 Set `ZipArchiveWriterOptions.WinZipAesPassword` to create AES-256 AE-2 files or to encrypt files added or replaced during an update. Directory records remain clear. A fresh salt per file makes encrypted output vary between runs. Set `ZipPassword` on the reader for decryption.
 

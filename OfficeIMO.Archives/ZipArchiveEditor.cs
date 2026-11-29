@@ -9,7 +9,8 @@ public static class ZipArchiveEditor {
     /// Retained members must use stored or Deflate compression and supported ZIP flags, with optional ZipCrypto or WinZip AES.
     /// Unchanged and renamed members retain their compressed payload and descriptor bytes. Additions and replacements
     /// use <see cref="ZipArchiveWriter"/>. Archives with a central-directory digital signature require a separate signing
-    /// workflow. Cancellation before publication leaves the original file available.</summary>
+    /// workflow. The editor preserves the declared archive comment and refuses to rewrite ZIPs with bytes after it.
+    /// Cancellation before publication leaves the original file available.</summary>
     public static void Update(string archivePath, Action<ZipArchiveEdits> configure,
         ZipArchiveWriterOptions? options = null, ArchiveInspectionOptions? inputOptions = null,
         CancellationToken cancellationToken = default) {
@@ -44,13 +45,14 @@ public static class ZipArchiveEditor {
                 if (edits.Changes.Count == 0 && edits.Additions.Count == 0) return;
                 if (directory.HasDirectorySignature)
                     throw new NotSupportedException("A ZIP with a central-directory digital signature cannot be updated.");
+                if (directory.CommentOffset + directory.CommentLength != source.Length)
+                    throw new NotSupportedException("A ZIP with bytes after its end record and comment cannot be updated.");
                 int resultCount = records.Count - edits.Changes.Values.Count(change => change.Remove) + edits.Additions.Count;
                 ArchiveLimits.Check(resultCount, limits.Entries, nameof(ArchiveInspectionOptions.MaxEntryCount));
 
                 using var destination = OfficeFileCommit.CreateTemporaryFile(target, FileOptions.SequentialScan, out temporaryPath);
                 using var writer = new ZipArchiveWriter(destination, options, leaveOpen: true);
-                int commentLength = checked((int)(source.Length - directory.EndRecordOffset - 22));
-                writer.SetArchiveComment(ZipArchiveWriter.ReadAt(source, directory.EndRecordOffset + 22, commentLength, cancellationToken));
+                writer.SetArchiveComment(ZipArchiveWriter.ReadAt(source, directory.CommentOffset, directory.CommentLength, cancellationToken));
                 long[] localOffsets = records.Select(record => record.LocalHeaderOffset).OrderBy(offset => offset).ToArray();
                 for (int ordinal = 0; ordinal < records.Count; ordinal++) {
                     cancellationToken.ThrowIfCancellationRequested();
