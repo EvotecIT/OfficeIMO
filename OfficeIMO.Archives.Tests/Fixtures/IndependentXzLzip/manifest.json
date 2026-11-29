@@ -22,6 +22,12 @@
       "sha256": "6aa9fdb936beed38f378efef531f2cd675a64c39ab426284cd1c52da8f885efb"
     },
     {
+      "file": "text-single-thread.xz",
+      "input": "inputs/text.txt",
+      "command": "xz -6 -T1 -c < inputs/text.txt",
+      "sha256": "f993f1ac4bbffd0034d49dee2bd959d81b65008f1ab2a6a1b757bafd28235c31"
+    },
+    {
       "file": "text-crc32.xz",
       "input": "inputs/text.txt",
       "command": "xz -6 --check=crc32 -c < inputs/text.txt",
@@ -62,6 +68,12 @@
       "input": "inputs/samples.bin",
       "command": "xz --delta=dist=2 --lzma2=preset=6 -c < inputs/samples.bin",
       "sha256": "a257b2f7f00da05b2d55ef4c3c69a0c1e7815d011e4342a11c061525fdfebd9b"
+    },
+    {
+      "file": "samples-delta2.xz",
+      "input": "inputs/samples.bin",
+      "command": "xz --delta=dist=1 --delta=dist=2 --lzma2=preset=6 -c < inputs/samples.bin",
+      "sha256": "2cc52b14362a81f9383173c391a3d71ed2f8c92e5fa121baae6a866e0fab9d8e"
     },
     {
       "file": "text-x86.xz",

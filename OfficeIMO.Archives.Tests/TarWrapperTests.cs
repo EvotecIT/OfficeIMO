@@ -93,6 +93,125 @@ public sealed class TarWrapperTests {
         Assert.Equal(ArchiveFormat.TarXz, result.Format);
     }
 
+    [Fact]
+    public void ASingleFileThatStartsWithZeroBlocksIsExtractedAsAFile() {
+        // Two zero blocks open an empty TAR only when nothing but zeros follows them.
+        byte[] content = new byte[2048].Concat(System.Text.Encoding.ASCII.GetBytes("data after the zeros")).ToArray();
+        using var output = new ArchiveFixtures();
+        string package = Path.Combine(output.Root, "zeros.bin.xz");
+        File.WriteAllBytes(package, XzLzipArchiveTests.UncompressedChunksStream(0x16, content));
+        ArchiveExtractionResult result = ArchiveExtractor.Extract(package, output.Destination);
+        Assert.Equal(ArchiveFormat.Xz, result.Format);
+        Assert.Equal(content, File.ReadAllBytes(Path.Combine(output.Destination, "zeros.bin")));
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadTar(File.ReadAllBytes(package)));
+
+        string empty = Path.Combine(output.Root, "empty.tar.xz");
+        File.WriteAllBytes(empty, XzLzipArchiveTests.UncompressedChunksStream(0x16, new byte[10240]));
+        string emptyDestination = Path.Combine(output.Root, "empty");
+        ArchiveExtractionResult emptyResult = ArchiveExtractor.Extract(empty, emptyDestination);
+        Assert.Equal(ArchiveFormat.TarXz, emptyResult.Format);
+        Assert.Empty(emptyResult.Files);
+
+        // Zero-filled content that is not a whole number of blocks is a file, not an empty TAR.
+        string zeros = Path.Combine(output.Root, "zeros.dat.xz");
+        File.WriteAllBytes(zeros, XzLzipArchiveTests.UncompressedChunksStream(0x16, new byte[1025]));
+        string zerosDestination = Path.Combine(output.Root, "zero-file");
+        Assert.Equal(ArchiveFormat.Xz, ArchiveExtractor.Extract(zeros, zerosDestination).Format);
+        Assert.Equal(new byte[1025], File.ReadAllBytes(Path.Combine(zerosDestination, "zeros.dat")));
+    }
+
+    [Fact]
+    public void ASingleCompressedFileStopsAtItsOwnLimitWhileDecoding() {
+        // A single file never uses the TAR header allowance: decoding stops near the entry limit, not after the whole file.
+        byte[] content = Enumerable.Range(0, 4 * 1024 * 1024).Select(index => (byte)(index % 251 + 1)).ToArray();
+        using var output = new ArchiveFixtures();
+        string package = Path.Combine(output.Root, "large.bin.xz");
+        File.WriteAllBytes(package, XzLzipArchiveTests.UncompressedChunksStream(0x16, content));
+        var budget = new ArchiveOperationBudget();
+        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveExtractor.Extract(package,
+            output.Destination, new ArchiveExtractionOptions { MaxEntryBytes = 1024, OperationBudget = budget }));
+        Assert.Equal(nameof(ArchiveExtractionOptions.MaxEntryBytes), error.LimitName);
+        Assert.True(budget.Usage.ExpandedBytes < 1024 * 1024, $"Decoded {budget.Usage.ExpandedBytes} bytes before stopping.");
+    }
+
+    [Fact]
+    public void APlainTarWhoseFirstNameStartsWithCodecMagicIsStillATar() {
+        using var tar = new MemoryStream();
+        using (var writer = new TarArchiveWriter(tar, leaveOpen: true)) writer.AddFile("LZIP-notes.txt", new byte[] { 1, 2, 3 });
+        byte[] bytes = tar.ToArray();
+        Assert.Equal("LZIP-notes.txt", Assert.Single(ArchiveReader.ReadTar(bytes)).RelativePath);
+
+        using var output = new ArchiveFixtures();
+        string package = Path.Combine(output.Root, "notes.tar");
+        File.WriteAllBytes(package, bytes);
+        Assert.Equal(ArchiveFormat.Tar, ArchiveExtractor.Extract(package, output.Destination).Format);
+    }
+
+    [Fact]
+    public void ATarOnlyAllowListStillReportsTheWindowLimit() {
+        using var output = new ArchiveFixtures();
+        string package = Path.Combine(output.Root, "archive.tar.zst");
+        File.WriteAllBytes(package, ReadFixture("archive-window128m.tar.zst"));
+        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveExtractor.Extract(package,
+            output.Destination, new ArchiveExtractionOptions { AllowedFormats = new[] { ArchiveFormat.TarZstandard } }));
+        Assert.Equal(nameof(ArchiveExtractionOptions.MaxWindowBytes), error.LimitName);
+    }
+
+    [Fact]
+    public void ASingleCompressedFileReadForAHostIsAdmittedAsOneEntry() {
+        var budget = new ArchiveOperationBudget();
+        byte[] content = System.Text.Encoding.ASCII.GetBytes("one document");
+        var members = ArchiveReader.ReadCompressedMembers(new MemoryStream(XzLzipArchiveTests.UncompressedChunksStream(0x16, content)),
+            new ArchiveReadOptions { OperationBudget = budget }, "notes.txt", (_, _) => true, CancellationToken.None);
+        Assert.Equal(content, Assert.Single(members).Data);
+        Assert.Equal(1, budget.Usage.EntryCount);
+    }
+
+    [Theory]
+    [InlineData(8193, false)]
+    [InlineData(8192, true)]
+    public void ZerosThatMayStillBeAnEmptyTarAreNotStagedBeyondTheSingleFileLimit(int zeros, bool nonzeroAfter) {
+        // An unaligned zero-filled file, or a long zero prefix, stops at the single-file limit with nothing staged.
+        var limits = new ArchiveReadOptions { MaxEntryBytes = 1024, MaxExpandedBytes = 1024 }.Limits();
+        using var staged = new MemoryStream();
+        var classifier = new TarSource.ClassifyingStream(staged, limits);
+        var chunk = new byte[4096];
+        for (int written = 0; written < zeros; written += chunk.Length) classifier.Write(chunk, 0, Math.Min(chunk.Length, zeros - written));
+        OfficeInspectionResourceLimitException error = Assert.Throws<OfficeInspectionResourceLimitException>(() => {
+            if (nonzeroAfter) classifier.Write(new byte[] { 1 }, 0, 1);
+            classifier.Complete();
+        });
+        Assert.Equal(nameof(ArchiveReadOptions.MaxEntryBytes), error.LimitName);
+        Assert.Equal(0, staged.Length);
+    }
+
+    [Fact]
+    public void ZeroPaddingOfAnEmptyTarIsStagedAsItsEndMarker() {
+        var limits = new ArchiveReadOptions { MaxEntryBytes = 1024, MaxExpandedBytes = 1024 }.Limits();
+        using var staged = new MemoryStream();
+        var classifier = new TarSource.ClassifyingStream(staged, limits);
+        classifier.Write(new byte[10240], 0, 10240);
+        Assert.True(classifier.Complete());
+        Assert.Equal(new byte[1024], staged.ToArray());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACallbackThatCancelsASingleCompressedFileReadIsReportedAsCancellation(bool cancelInSelection) {
+        using var cancellation = new CancellationTokenSource();
+        byte[] stream = XzLzipArchiveTests.UncompressedChunksStream(0x16, System.Text.Encoding.ASCII.GetBytes("one document"));
+        var options = new ArchiveReadOptions {
+            IncludeFile = _ => {
+                if (!cancelInSelection) return true;
+                cancellation.Cancel();
+                return false;
+            }
+        };
+        Assert.ThrowsAny<OperationCanceledException>(() => ArchiveReader.ReadCompressedMembers(new MemoryStream(stream), options,
+            "notes.txt", (_, _) => { cancellation.Cancel(); return false; }, cancellation.Token));
+    }
+
     private static byte[] ReadFixture(string name) =>
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTarWrappers", name));
 }

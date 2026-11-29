@@ -321,7 +321,7 @@ internal static partial class ArchiveReaderAdapter {
     }
 
     private static ArchiveInspectionOptions InspectionOptions(ArchiveTraversalOptions options, ArchiveOperationBudget budget) => new() {
-        OperationBudget = budget, ZipLegacyCodePage = options.ZipLegacyCodePage,
+        OperationBudget = budget, ZipLegacyCodePage = options.ZipLegacyCodePage, ZipPassword = options.ZipPassword,
         MaxInputBytes = Math.Max(1, options.MaxArchiveBytes), MaxEntryCount = Math.Max(1, options.MaxPhysicalEntries),
         // Inventory preserves oversized entries so ingestion policy can skip them with a warning.
         MaxEntryBytes = long.MaxValue, MaxExpandedBytes = long.MaxValue

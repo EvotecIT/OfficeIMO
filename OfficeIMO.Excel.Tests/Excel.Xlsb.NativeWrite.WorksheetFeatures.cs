@@ -4,12 +4,51 @@ using OfficeIMO.Excel;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Write;
 using System.IO.Compression;
+using System.Xml.Linq;
 using Xunit;
 
 namespace OfficeIMO.Tests;
 
 /// <summary>Worksheet content after the cell table that the native XLSB writers encode and the reader projects.</summary>
 public sealed class ExcelXlsbWorksheetFeatureTests {
+    [Fact]
+    public void Native_cell_writer_uses_only_cells_directly_in_the_row() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).SetValue(3D);
+        Row row = sheet.WorksheetPart.Worksheet!.GetFirstChild<SheetData>()!.GetFirstChild<Row>()!;
+        const string spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        var extensionList = new OpenXmlUnknownElement("x", "extLst", spreadsheet);
+        var extension = new OpenXmlUnknownElement("v", "payload", "urn:officeimo:xlsb-test");
+        extension.Append(new Cell { CellReference = "B1", CellValue = new CellValue("4") });
+        extensionList.Append(extension);
+        row.Append(extensionList);
+
+        XlsbWriteCell cell = Assert.Single(XlsbWorksheetCellExtractor.ExtractNew(document, sheet));
+
+        Assert.Equal(1, cell.Row);
+        Assert.Equal(1, cell.Column);
+        Assert.Equal(3D, cell.Value);
+    }
+
+    [Fact]
+    public void Native_multiline_text_import_keeps_the_workbook_deferred() {
+        const string text = "First\r\nSecond";
+        using ExcelDocument seed = ExcelDocument.Create();
+        ExcelSheet sheet = seed.AddSheet("Lines");
+        sheet.Cell(1, 1).SetValue(text);
+        sheet.Cell(1, 2).SetValue(17);
+        sheet.SetCellStyleIndex(1, 1, 0, save: false);
+        byte[] native = seed.ToBytes(ExcelFileFormat.Xlsb);
+
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(native));
+        Assert.True(document.IsSdkDeferred);
+        Assert.Equal(native, document.ToBytes(ExcelFileFormat.Xlsb));
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        Assert.Equal(text, document.Sheets[0].Cell(1, 1).GetValue<string>());
+        Assert.Equal(17, document.Sheets[0].Cell(1, 2).GetValue<int>());
+    }
+
     [Fact]
     public void Page_breaks_and_ignored_errors_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
@@ -66,6 +105,89 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         Assert.Equal(new[] { 4 }, reloaded["Data"].GetManualColumnPageBreaks());
         // The unchanged ignored-error collection is copied record for record.
         Assert.Equal(ReadRecords(source, 648, 650), ReadRecords(edited, 648, 650));
+    }
+
+    [Fact]
+    public void Native_xlsb_rewrite_rejects_unknown_markup_nested_in_a_header_text_element() {
+        const string headerText = "&CQuarterly";
+        byte[] source = SaveAsXlsb(CreateXlsx(document => {
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).SetValue(1);
+            sheet.WorksheetPart.Worksheet!.Append(new HeaderFooter(new OddHeader(headerText)));
+            sheet.EnsureWorksheetElementOrder();
+        }));
+
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
+        ExcelSheet data = loaded["Data"];
+        Worksheet worksheet = data.WorksheetPart.Worksheet!;
+        HeaderFooter original = Assert.IsType<HeaderFooter>(worksheet.GetFirstChild<HeaderFooter>());
+        XElement markup = XElement.Parse(original.OuterXml);
+        markup.Element(markup.Name.Namespace + "oddHeader")!.Add(new XElement(XName.Get("vendor", "urn:xlsb:test")));
+        var changed = new HeaderFooter(markup.ToString(SaveOptions.DisableFormatting));
+        worksheet.ReplaceChild(changed, original);
+        Assert.Equal(headerText, changed.OddHeader!.Text);
+        Assert.Contains("urn:xlsb:test", changed.OuterXml, StringComparison.Ordinal);
+        data.Cell(1, 1).SetValue(2);
+
+        var exception = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        Assert.Contains("headers and footers", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Unchanged_native_save_keeps_an_edit_made_by_the_destination() {
+        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).SetValue(1)));
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
+        var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
+        using var destination = new CallbackMemoryStream(() => {
+            _ = loaded.OpenXmlDocument;
+            loaded["Data"].Cell(1, 1).SetValue(2);
+        });
+        loaded.Save(destination, options);
+        Assert.Equal(source, destination.ToArray());
+
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(options)));
+        Assert.Equal(2, reopened["Data"].Cell(1, 1).GetValue<int>());
+    }
+
+    [Fact]
+    public void Native_save_limit_applies_to_the_xlsb_output() {
+        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).SetValue(1)));
+        var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
+        using ExcelDocument unrestricted = ExcelDocument.Load(new MemoryStream(source));
+        unrestricted["Data"].Cell(1, 1).SetValue(2);
+        byte[] expected = unrestricted.ToBytes(options);
+        Assert.True(unrestricted.ToBytes().Length > expected.Length);
+
+        using ExcelDocument bounded = ExcelDocument.Load(new MemoryStream(source));
+        Assert.True(bounded.IsSdkDeferred);
+        bounded["Data"].Cell(1, 1).SetValue(2);
+        options.MaxInMemoryPackageBytes = expected.Length;
+        Assert.Equal(expected, bounded.ToBytes(options));
+    }
+
+    [Fact]
+    public async Task Cancelled_native_save_leaves_the_destination_and_pending_edit_intact() {
+        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).SetValue(1)));
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
+        var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
+        loaded["Data"].Cell(1, 1).SetValue(2);
+        byte[] marker = { 1, 2, 3 };
+        using var destination = new MemoryStream();
+        destination.Write(marker, 0, marker.Length);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => loaded.SaveAsync(destination, options, cancellation.Token));
+        Assert.Equal(marker, destination.ToArray());
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(options)));
+        Assert.Equal(2, reopened["Data"].Cell(1, 1).GetValue<int>());
+    }
+
+    private sealed class CallbackMemoryStream(Action callback) : MemoryStream {
+        public override void Write(byte[] buffer, int offset, int count) {
+            callback();
+            base.Write(buffer, offset, count);
+        }
     }
 
     [Fact]

@@ -304,6 +304,24 @@ public sealed class ReaderArchivesModularTests {
     }
 
     [Fact]
+    public void ZipReader_PassesTheZipPasswordToEncryptedMembers() {
+        byte[] zipBytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ZipEncryption", "aes256-7zip.zip"));
+
+        ReaderChunk[] locked = ArchiveReaderAdapter.Read(new MemoryStream(zipBytes, writable: false), "locked.zip").ToArray();
+        ReaderChunk[] opened = ArchiveReaderAdapter.Read(new MemoryStream(zipBytes, writable: false), "opened.zip",
+            zipOptions: new ArchiveTraversalOptions { ZipPassword = "correct horse" }).ToArray();
+
+        static bool Warns(ReaderChunk chunk, string text) => chunk.Warnings?.Any(warning => warning.Contains(text, StringComparison.Ordinal)) == true;
+        ReaderChunk lockedText = Assert.Single(locked, chunk => chunk.Location.Path == "locked.zip::text.txt");
+        Assert.True(Warns(lockedText, "supply ZipPassword"));
+        // With the password the member decrypts and reaches the content readers; plain text has no reader here, so it
+        // is skipped as unparsed rather than as unreadable.
+        ReaderChunk openedText = Assert.Single(opened, chunk => chunk.Location.Path == "opened.zip::text.txt");
+        Assert.False(Warns(openedText, "supply ZipPassword"));
+        Assert.False(Warns(openedText, "read error"));
+    }
+
+    [Fact]
     public void DocumentReaderZip_WarningChunks_UseVirtualPathForSourceIdentity() {
         var zipBytes = BuildZipWithLargeEntryBytes();
 
