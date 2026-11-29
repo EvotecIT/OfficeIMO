@@ -446,13 +446,11 @@ namespace OfficeIMO.Word {
             WordListLevelSuffix? suffix = WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(
                 effectiveLevel.ChildVal("suff") ?? string.Empty, out WordListLevelSuffix parsedSuffix) ? parsedSuffix : null;
 
-            string? numberFormat = effectiveLevel.Child(W, "numFmt").WVal();
-            string? suffix = effectiveLevel.Child(W, "suff").WVal();
             OfficeXmlNode fonts = markerProperties.Child(W, "rFonts");
             return new ListLevelDefinition(
                 level: level,
                 start: abstractStart ?? effectiveLevel.Child(W, "start").WInt32("val") ?? 1,
-                numberFormat: numberFormat != null && WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(numberFormat, out WordNumberFormat format) ? format : null,
+                numberFormat: format,
                 levelText: effectiveLevel.Child(W, "lvlText").WVal(),
                 leftIndentTwips: indentation.WInt32("left") ?? indentation.WInt32("start"),
                 hangingIndentTwips: indentation.WInt32("hanging"),
@@ -465,7 +463,7 @@ namespace OfficeIMO.Word {
                 markerCharacterScale: OfficeXmlViewValues.ParseInt64(markerProperties.Child(W, "w").WVal()),
                 markerCharacterSpacingTwips: markerProperties.Child(W, "spacing").WInt32("val"),
                 levelJustification: WordListLevel.ReadLevelJustification(effectiveLevel.Child(W, "lvlJc").WVal()),
-                levelSuffix: suffix != null && WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(suffix, out WordListLevelSuffix parsedSuffix) ? parsedSuffix : null,
+                levelSuffix: suffix,
                 pictureBulletId: effectiveLevel.Child(W, "lvlPicBulletId").WInt32("val"),
                 restartLevel: restartLevel,
                 levelTabStops: levelTabStops,

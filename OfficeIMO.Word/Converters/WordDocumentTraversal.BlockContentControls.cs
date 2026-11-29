@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Word.OpenXml.WordXml;
 
@@ -11,20 +12,18 @@ internal static partial class WordDocumentTraversal {
         var elements = new List<WordElement>();
         foreach (OfficeXmlNode child in content.SelectedChildren()) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (child.NamespaceId != WordXml.W) continue;
+            if (child.NamespaceId != W || !child.IsModelElement()) continue;
             switch (child.LocalName) {
                 case "p" when includeParagraph == null || includeParagraph(child):
                     elements.AddRange(document.ConvertParagraphNodeToWordParagraphs(child, cancellationToken));
                     break;
                 case "sdt":
-                    elements.Add(child.SdkElement is DocumentFormat.OpenXml.Wordprocessing.SdtBlock block
-                        ? WordSection.ConvertStdBlockToWordElements(document, block)
-                        : new WordStructuredDocumentTag(document, child, isBlock: true));
+                    elements.Add(ProjectBlockControl(document, child));
                     break;
                 case "tbl":
                     elements.Add(document.ReadOnlyTableView(child));
                     break;
-                case "altChunk" when child.SdkElement is DocumentFormat.OpenXml.Wordprocessing.AltChunk chunk:
+                case "altChunk" when child.SdkElement is AltChunk chunk:
                     elements.Add(new WordEmbeddedDocument(document, chunk));
                     break;
             }
@@ -46,17 +45,27 @@ internal static partial class WordDocumentTraversal {
             }
             foreach (OfficeXmlNode child in content.Children()) {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (child.Is(Mc, "AlternateContent")) {
+                    Append(WordAlternateContentResolver.SelectBranch(child), depth + 1);
+                    continue;
+                }
+                if (!child.IsModelElement()) continue;
                 if (child.Is(W, "p") && (includeParagraph == null || includeParagraph(child))) {
                     elements.AddRange(document.ConvertParagraphNodeToWordParagraphs(child, cancellationToken));
                 } else if (child.Is(W, "tbl")) {
                     elements.Add(document.ReadOnlyTableView(child));
                 } else if (child.Is(W, "sdt")) {
-                    elements.AddRange(WordConverterNodes.WrapBlockElements(document, new[] { child }, cancellationToken));
-                } else if (child.Is(Mc, "AlternateContent")) {
-                    Append(WordAlternateContentResolver.SelectBranch(child), depth + 1);
+                    elements.Add(ProjectBlockControl(document, child));
                 }
             }
         }
+    }
+
+    internal static WordElement ProjectBlockControl(WordDocument document, OfficeXmlNode block) {
+        if (block.SdkElement is SdtBlock sdkBlock) return WordSection.ConvertStdBlockToWordElements(document, sdkBlock);
+        return WordWatermark.IsWatermarkBlock(block)
+            ? new WordWatermark(document, block)
+            : new WordStructuredDocumentTag(document, block, isBlock: true);
     }
 
     /// <summary>Expands ordinary block controls in place for formats with only static block content.</summary>
