@@ -125,24 +125,47 @@ public sealed class ExcelStylesheetTransactionTests {
             new(Spreadsheet + "xf", new XAttribute("fontId", font), style.HasValue ? new XAttribute("xfId", style.Value) : null);
     }
 
-    [Fact]
-    public void CellStylesRefuseAnIndexThatIsMissingFromAnotherRecognisedBranch() {
+    [Theory]
+    [InlineData("separate-cell-format-tables")]
+    [InlineData("different-cell-format-entries")]
+    [InlineData("different-number-format-tables")]
+    public void CellStylesRefuseBranchDependentStyleIndexes(string layout) {
         using MemoryStream input = CreateWorkbook(styles => {
-            var excel2010 = XNamespace.Get("http://schemas.microsoft.com/office/spreadsheetml/2009/9/main");
-            styles.SetAttributeValue(XNamespace.Xmlns + "x14", excel2010.NamespaceName);
+            styles.SetAttributeValue(XNamespace.Xmlns + "x14", "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main");
             XElement formats = styles.Element(Spreadsheet + "cellXfs")!;
-            formats.ReplaceWith(new XElement(Compatibility + "AlternateContent",
-                new XElement(Compatibility + "Choice", new XAttribute("Requires", "x14"), new XElement(formats)),
-                new XElement(Compatibility + "Fallback", new XElement(formats))));
+            if (layout == "different-cell-format-entries") {
+                XElement format = formats.Element(Spreadsheet + "xf")!;
+                XElement date = new(format);
+                date.SetAttributeValue("numFmtId", 14);
+                format.ReplaceWith(Branches(new XElement(format), date));
+            } else if (layout == "different-number-format-tables") {
+                formats.AddBeforeSelf(Branches(
+                    CustomNumberFormats(164, "0.00"), CustomNumberFormats(164, "0.000")));
+            } else {
+                formats.ReplaceWith(Branches(new XElement(formats), new XElement(formats)));
+            }
         });
         using ExcelDocument document = OpenUnprocessed(input);
         Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         string original = styles.OuterXml;
         ExcelCell cell = document.Sheets[0].Cell(1, 1);
 
-        Assert.Throws<NotSupportedException>(() => cell.SetBold());
+        if (layout == "different-number-format-tables") {
+            Assert.Throws<NotSupportedException>(() => cell.SetNumberFormat("0.0000"));
+        } else {
+            Assert.Throws<NotSupportedException>(() => cell.SetBold());
+        }
         Assert.Equal(original, styles.OuterXml);
         Assert.Equal(0U, cell.GetStyle().StyleIndex);
+
+        static XElement Branches(XElement choice, XElement fallback) =>
+            new(Compatibility + "AlternateContent",
+                new XElement(Compatibility + "Choice", new XAttribute("Requires", "x14"), choice),
+                new XElement(Compatibility + "Fallback", fallback));
+
+        static XElement CustomNumberFormats(uint id, string code) =>
+            new(Spreadsheet + "numFmts", new XElement(Spreadsheet + "numFmt",
+                new XAttribute("numFmtId", id), new XAttribute("formatCode", code)));
     }
 
     [Fact]

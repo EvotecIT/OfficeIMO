@@ -20,9 +20,11 @@ internal sealed partial class ExcelStylesheet {
 
     internal void EnsureStableCellStyleIndexes() {
         if (_stableCellIndexes) return;
+        VerifyStableStyleIndexes("numFmts", "numFmt");
         VerifyStableStyleIndexes("fonts", "font");
         VerifyStableStyleIndexes("fills", "fill");
         VerifyStableStyleIndexes("borders", "border");
+        VerifyStableStyleIndexes("cellStyleXfs", "xf");
         VerifyStableStyleIndexes("cellXfs", "xf");
         _stableCellIndexes = true;
     }
@@ -32,14 +34,14 @@ internal sealed partial class ExcelStylesheet {
         bool conditionalTable = HasCompatibilityStyleChildren(Root);
         bool conditionalEntries = HasCompatibilityStyleChildren(table);
         if (!conditionalTable && !conditionalEntries) return;
-        int count = conditionalEntries ? StyleChildren(table, entry).Count() : 0;
+        OfficeXmlNode[] entries = conditionalEntries ? StyleChildren(table, entry).ToArray() : Array.Empty<OfficeXmlNode>();
         for (int ordinal = (int)OfficeOpenXmlFileFormatVersion.Office2007;
                 ordinal <= (int)OfficeOpenXmlFileFormatVersion.Microsoft365; ordinal++) {
             var version = (OfficeOpenXmlFileFormatVersion)ordinal;
             OfficeXmlNode candidate = conditionalTable ? StyleChildren(Root, collection, version).FirstOrDefault() : table;
-            if (candidate != table || conditionalEntries && StyleChildren(candidate, entry, version).Count() != count) {
+            if (candidate != table || conditionalEntries && !StyleChildren(candidate, entry, version).SequenceEqual(entries)) {
                 throw new NotSupportedException("Cannot append Excel cell styles while the " + collection
-                    + " collection has different index positions across its markup-compatibility branches.");
+                    + " collection has different entries across its markup-compatibility branches.");
             }
         }
     }

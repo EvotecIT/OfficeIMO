@@ -201,17 +201,20 @@ namespace OfficeIMO.Excel {
         }
 
         internal uint DeriveNumberFormat(uint baseStyle, uint formatId) {
+            EnsureStableCellStyleIndexes();
             EnsureStylePrimitives();
             return DeriveNumberFormatCore(baseStyle, formatId);
         }
 
         internal uint DeriveCustomNumberFormat(uint baseStyle, string code) {
+            EnsureStableCellStyleIndexes();
             uint id = CustomNumberFormatId(code);
             EnsureStylePrimitives();
             return DeriveNumberFormatCore(baseStyle, id);
         }
 
         internal uint DeclareCustomNumberFormat(string code, uint minimumId) {
+            EnsureStableCellStyleIndexes();
             uint id = CustomNumberFormatId(code, minimumId);
             EnsureStylePrimitives();
             return id;

@@ -380,6 +380,7 @@ namespace OfficeIMO.Excel {
             }
 
             return EditWorkbookStyles(styles => {
+                styles.EnsureStableCellStyleIndexes();
                 styles.EnsureStylePrimitives();
                 var targetColors = new WorkbookStyleColorResolver(target, styles.Root);
                 WorksheetStyleCopyMap map = new StylesheetMerger(sourceStyles, styles, sourceColors, targetColors).Merge();
