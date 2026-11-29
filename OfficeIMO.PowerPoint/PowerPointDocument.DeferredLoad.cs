@@ -109,8 +109,7 @@ namespace OfficeIMO.PowerPoint {
                 package = OfficeOpcPackage.Open(packageStream, leaveOpen: true);
                 sourceExtension = GetPresentationExtensionForLoad(package, options.OpenSettings?.MaxCharactersInPart ?? 0,
                     out slideCount, out hasSignatureCarrier, out strict);
-                if (sourceExtension == null || hasSignatureCarrier && options.AccessMode == DocumentAccessMode.ReadWrite &&
-                    options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) {
+                if (sourceExtension == null || hasSignatureCarrier && package.HasXmlPartLongerThan(MaximumApplicationPropertiesBytes)) {
                     package.Dispose();
                     return false;
                 }

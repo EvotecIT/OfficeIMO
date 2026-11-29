@@ -84,6 +84,24 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     internal bool PartExists(string partName) => _byIdentity.TryGetValue(Identity(partName), out Part? part) && !part.Deleted;
 
+    /// <summary>Checks whether the effective contents differ from the package opened for editing.</summary>
+    internal bool HasContentChanges() {
+        foreach (Part part in _parts) {
+            if (part.Deleted) {
+                if (part.FromSource) return true;
+                continue;
+            }
+            if (!part.FromSource) return true;
+            if (part.Tree is not { IsChanged: true } && part.Content == null && part.StagedContent == null && part.Writer == null) continue;
+            if (!_zip!.TryRead(part.Member, out OfficePooledBytes original)) return true;
+            using (original) {
+                byte[] current = ReadPartBytes(part.Name);
+                if (!current.AsSpan().SequenceEqual(original.Array.AsSpan(0, original.Length))) return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>Part names in package order, the content-types catalog included.</summary>
     internal IEnumerable<string> PartNames {
         get {

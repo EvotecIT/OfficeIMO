@@ -794,8 +794,10 @@ namespace OfficeIMO.Tests {
                 () => presentation.Save());
         }
 
-        [Fact]
-        public void SignedPresentationDisposeCannotBypassMutationPolicy() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task SignedPresentationDisposeCannotBypassMutationPolicy(bool asynchronous) {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
@@ -804,11 +806,23 @@ namespace OfficeIMO.Tests {
                 }
                 AddSyntheticSignature(path);
 
-                PowerPointDocument edited = PowerPointDocument.Load(path,
-                    new PowerPointLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose });
+                byte[] original = File.ReadAllBytes(path);
+                var options = new PowerPointLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose };
+                var unchanged = PowerPointDocument.Load(path, options);
+                PowerPointTextRun run = Assert.Single(Assert.Single(Assert.Single(unchanged.Slides[0].TextBoxes).Paragraphs).Runs);
+                run.Text = "Temporary title";
+                run.Text = "Signed workflow";
+                Assert.False(unchanged.IsSdkLoaded);
+                if (asynchronous) await unchanged.DisposeAsync();
+                else unchanged.Dispose();
+                Assert.Equal(original, File.ReadAllBytes(path));
+
+                PowerPointDocument edited = PowerPointDocument.Load(path, options);
                 edited.Slides[0].AddTextBox("Must not persist");
-                PowerPointSignedDocumentMutationException blocked =
-                    Assert.Throws<PowerPointSignedDocumentMutationException>(() => edited.Dispose());
+                Assert.False(edited.IsSdkLoaded);
+                PowerPointSignedDocumentMutationException blocked = asynchronous
+                    ? await Assert.ThrowsAsync<PowerPointSignedDocumentMutationException>(() => edited.DisposeAsync().AsTask())
+                    : Assert.Throws<PowerPointSignedDocumentMutationException>(() => edited.Dispose());
 
                 Assert.Equal(PowerPointSignatureMutationAction.Blocked, blocked.Report.Action);
                 using (PresentationDocument signed = PresentationDocument.Open(path, false)) {

@@ -19,13 +19,7 @@ namespace OfficeIMO.PowerPoint {
             try {
                 if (!_discardChangesOnDispose &&
                     _persistenceMode == DocumentPersistenceMode.SaveOnDispose) {
-                    bool shouldSave = _accessMode != DocumentAccessMode.ReadOnly;
-                    // A signed package always opens the SDK at load, where its fingerprint is taken.
-                    if (shouldSave && _signedPackageOpenFingerprint != null) {
-                        shouldSave = !string.Equals(_signedPackageOpenFingerprint,
-                            CreatePackageFingerprint(SdkDocument), StringComparison.Ordinal);
-                    }
-                    if (shouldSave) {
+                    if (ShouldSaveOnDispose()) {
                         Save();
                     }
                 }
@@ -64,6 +58,14 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        private bool ShouldSaveOnDispose() {
+            if (_accessMode == DocumentAccessMode.ReadOnly) return false;
+            if (_signedPackageOpenFingerprint != null) {
+                return !string.Equals(_signedPackageOpenFingerprint, CreatePackageFingerprint(SdkDocument), StringComparison.Ordinal);
+            }
+            return !_loadedWithSignatureCarrier || _sdkDocument != null || _pendingPackage?.HasContentChanges() == true;
+        }
+
         /// <summary>Asynchronously persists opt-in changes and releases package resources.</summary>
         public async ValueTask DisposeAsync() {
             if (_disposed) {
@@ -75,13 +77,7 @@ namespace OfficeIMO.PowerPoint {
             try {
                 if (!_discardChangesOnDispose &&
                     _persistenceMode == DocumentPersistenceMode.SaveOnDispose) {
-                    bool shouldSave = _accessMode != DocumentAccessMode.ReadOnly;
-                    // A signed package always opens the SDK at load, where its fingerprint is taken.
-                    if (shouldSave && _signedPackageOpenFingerprint != null) {
-                        shouldSave = !string.Equals(_signedPackageOpenFingerprint,
-                            CreatePackageFingerprint(SdkDocument), StringComparison.Ordinal);
-                    }
-                    if (shouldSave) {
+                    if (ShouldSaveOnDispose()) {
                         await SaveAsync().ConfigureAwait(false);
                     }
                 }
