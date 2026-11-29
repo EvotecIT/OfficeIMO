@@ -209,18 +209,22 @@ namespace OfficeIMO.Excel {
             bool changed = RemapShiftedMetadataReference(sortState, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
             if (sortState.Parent.IsNone) return changed;
 
-            foreach (OfficeXmlNode condition in sortState.Children().ToList()) {
+            for (OfficeXmlNode condition = sortState.FirstChild; condition.Exists;) {
+                OfficeXmlNode next = condition.NextSibling;
                 if (condition.Is(spreadsheet, "sortCondition") || condition.Is(Spreadsheet2010Namespace, "sortCondition")) {
                     changed |= RemapShiftedMetadataReference(condition, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
                 }
+                condition = next;
             }
             return changed;
         }
 
         private static IEnumerable<OfficeXmlNode> WorksheetAutoFilters(OfficeXmlNode worksheet) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            foreach (OfficeXmlNode filter in worksheet.Children(spreadsheet, "autoFilter").ToList()) {
+            for (OfficeXmlNode filter = worksheet.Child(spreadsheet, "autoFilter"); filter.Exists;) {
+                OfficeXmlNode next = filter.NextSiblingNamed(spreadsheet, "autoFilter");
                 yield return filter;
+                filter = next;
             }
 
             foreach (OfficeXmlNode customViews in worksheet.Children(spreadsheet, "customSheetViews")) {

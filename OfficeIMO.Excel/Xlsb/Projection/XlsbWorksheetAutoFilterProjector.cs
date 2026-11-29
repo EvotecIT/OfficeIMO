@@ -10,13 +10,33 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         }
 
         internal static bool Matches(ExcelSheet sheet, XlsbAutoFilter? expected) {
-            OfficeXmlNode filter = default;
-            if (expected != null) {
-                var tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), OfficeXmlNamespaces.SpreadsheetML, "autoFilter");
-                filter = new OfficeXmlNode(tree, tree.Root);
-                WriteFilter(filter, expected);
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = XlsbWorksheetMarkup.Root(sheet);
+            OfficeXmlNode actual = worksheet.Child(spreadsheet, "autoFilter");
+            if (expected == null) return actual.IsNone;
+            if (actual.IsNone || actual.NextSiblingNamed(spreadsheet, "autoFilter").Exists
+                || !HasMatchingFilterColumns(actual, expected)) return false;
+
+            var tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), spreadsheet, "autoFilter");
+            var expectedFilter = new OfficeXmlNode(tree, tree.Root);
+            WriteFilter(expectedFilter, expected);
+            return XlsbProjectionXmlComparer.SameContent(actual, expectedFilter);
+        }
+
+        private static bool HasMatchingFilterColumns(OfficeXmlNode actual, XlsbAutoFilter expected) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            var columns = actual.Children(spreadsheet, "filterColumn").GetEnumerator();
+            foreach (XlsbAutoFilterColumn column in expected.Columns) {
+                if (column.HasUnsupportedContent) continue;
+                if (!columns.MoveNext()) return false;
+
+                // A changed value count makes the filters different without serializing either tree.
+                if (column.CriterionMarkup.IsNone) {
+                    OfficeXmlNode values = columns.Current.Child(spreadsheet, "filters");
+                    if (values.IsNone || values.Children(spreadsheet, "filter").Count != column.Values.Count) return false;
+                }
             }
-            return XlsbWorksheetMarkup.MatchesChild(XlsbWorksheetMarkup.Root(sheet), "autoFilter", filter);
+            return !columns.MoveNext();
         }
 
         internal static void Append(OfficeXmlNode parent, XlsbAutoFilter source) =>
