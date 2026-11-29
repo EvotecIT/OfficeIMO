@@ -1,0 +1,36 @@
+{
+  "producers": [
+    "bsdtar 3.5.3 - libarchive 3.7.4 zlib/1.2.12 liblzma/5.4.3 bz2lib/1.0.8 ",
+    "*** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***",
+    "xz (XZ Utils) 5.8.4",
+    "lzip 1.26"
+  ],
+  "verification": "bsdtar -t, zstd -t, xz -t or lzip -t applied to each fixture.",
+  "fixtures": [
+    {
+      "file": "archive.tar",
+      "command": "bsdtar --format pax --no-xattrs --no-mac-metadata --uname \"\" --gname \"\" -cf archive.tar @archive.mtree",
+      "sha256": "15cfc1ca019d7b9d630267f9546e092e6a8153f22d3fb1ee56e1385bdb8960cc"
+    },
+    {
+      "file": "archive.tar.zst",
+      "command": "zstd -19 -q -c < archive.tar",
+      "sha256": "4f7d7ae25ebdadd6c791591694ed04ba0fcb3fd6e02b88ae6179e7cf4613b811"
+    },
+    {
+      "file": "archive-window128m.tar.zst",
+      "command": "zstd -3 --long=27 -q -c < archive.tar",
+      "sha256": "13166ba8357c6b23499bc018002fb3e945d14d378e7b7e750af0a58f056feaf2"
+    },
+    {
+      "file": "archive.tar.xz",
+      "command": "xz -6 -c < archive.tar",
+      "sha256": "59718f18db35efc3721111cd0c9e6f76da37a257c09dcdd04212d23e89c2a54c"
+    },
+    {
+      "file": "archive.tar.lz",
+      "command": "lzip -6 -c < archive.tar",
+      "sha256": "1ce0bd88492be958c66f2fc743d02d09b6a36bace76ca15a9b9b8f35e1ac34c4"
+    }
+  ]
+}
