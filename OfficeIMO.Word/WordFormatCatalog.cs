@@ -1,10 +1,15 @@
 using OfficeIMO.Drawing;
 using DocumentFormat.OpenXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
 /// <summary>Machine-readable catalog of Word formats supported or classified by OfficeIMO.</summary>
 internal static class WordFormatCatalog {
+    internal const string MacroDocumentContentType = "application/vnd.ms-word.document.macroEnabled.main+xml";
+    internal const string TemplateContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml";
+    internal const string MacroTemplateContentType = "application/vnd.ms-word.template.macroEnabledTemplate.main+xml";
+
     private static readonly IReadOnlyList<OfficeFormatDescriptor> Formats = Array.AsReadOnly(new[] {
         new OfficeFormatDescriptor("Word.Doc", ".doc", OfficeDocumentFamily.Word, OfficeDocumentKind.Document,
             OfficeFormatGeneration.Legacy, OfficeFormatEncoding.CompoundBinary, macroEnabled: true),
@@ -55,6 +60,14 @@ internal static class WordFormatCatalog {
         WordprocessingDocumentType.MacroEnabledTemplate => Formats[5],
         _ => Formats[2]
     };
+
+    internal static OfficeFormatDescriptor? GetOpenXmlDescriptor(string? mainContentType) {
+        if (string.Equals(mainContentType, WordPackageModel.DocumentMainContentType, StringComparison.OrdinalIgnoreCase)) return Formats[2];
+        if (string.Equals(mainContentType, MacroDocumentContentType, StringComparison.OrdinalIgnoreCase)) return Formats[3];
+        if (string.Equals(mainContentType, TemplateContentType, StringComparison.OrdinalIgnoreCase)) return Formats[4];
+        if (string.Equals(mainContentType, MacroTemplateContentType, StringComparison.OrdinalIgnoreCase)) return Formats[5];
+        return null;
+    }
 
     private static string GetExtension(string? pathOrExtension) {
         if (string.IsNullOrWhiteSpace(pathOrExtension)) return string.Empty;

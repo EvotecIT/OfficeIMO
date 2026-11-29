@@ -18,6 +18,15 @@ public partial class WordDocument {
     // followed by _defaultPackageAppendedStyle when one was appended.
     private StyleDefinitionsPart? _defaultPackageStylesPart;
     private string? _defaultPackageAppendedStyle;
+    // An owned edit can change the part before any SDK reader has loaded its root.
+    private bool _styleDefinitionsEdited;
+
+    internal void MarkStyleDefinitionsEdited() {
+        _styleDefinitionsEdited = true;
+        if (_ownedModel is not { } model) return;
+        model.InvalidateOwnedStyles();
+        model.MarkChanged();
+    }
 
     /// <summary>Style IDs and dependencies of a cached default package, and its parsed style catalog to clone.</summary>
     private sealed class DefaultPackageStyles {
@@ -49,12 +58,13 @@ public partial class WordDocument {
     /// <summary>Returns the default package's style catalog while this document's style part is still that unparsed copy.</summary>
     private DefaultPackageStyles? GetUnparsedDefaultPackageStyles() {
         StyleDefinitionsPart? part = _defaultPackageStylesPart;
-        if (part == null || part.IsRootElementLoaded ||
+        if (_styleDefinitionsEdited || part == null || part.IsRootElementLoaded ||
             !ReferenceEquals(_wordprocessingDocument.MainDocumentPart?.StyleDefinitionsPart, part)) {
             return null;
         }
         if (_defaultPackageAppendedStyle == null) {
-            return DefaultPackageStyleCatalogs.GetOrAdd(_defaultPackageType, ReadDefaultPackageStyles);
+            if (DefaultPackageStyleCatalogs.TryGetValue(_defaultPackageType, out DefaultPackageStyles? cached)) return cached;
+            return DefaultPackageStyleCatalogs.GetOrAdd(_defaultPackageType, _ => ReadDefaultPackageStyles(part));
         }
         return ExtendedPackageStyleCatalogs.TryGetValue((_defaultPackageType, _defaultPackageAppendedStyle), out DefaultPackageStyles? extended)
             ? extended
@@ -119,11 +129,14 @@ public partial class WordDocument {
         }
     }
 
-    private static DefaultPackageStyles ReadDefaultPackageStyles(WordprocessingDocumentType documentType) {
-        using var stream = new MemoryStream(GetDefaultThemedPackageBytes(documentType), writable: false);
-        using WordprocessingDocument package = WordprocessingDocument.Open(stream, false);
-        Styles styles = package.MainDocumentPart?.StyleDefinitionsPart?.Styles
-            ?? throw new InvalidOperationException("The default Word package has no style catalog.");
-        return new DefaultPackageStyles((Styles)styles.CloneNode(true));
+    private static DefaultPackageStyles ReadDefaultPackageStyles(StyleDefinitionsPart part) {
+        try {
+            Styles styles = part.Styles ?? throw new InvalidOperationException("The default Word package has no style catalog.");
+            return new DefaultPackageStyles((Styles)styles.CloneNode(true));
+        } finally {
+            // Opening the part in its own package preserves the Word version's attribute names. The caller still needs
+            // its unparsed style part for the cached fast path.
+            part.UnloadRootElement();
+        }
     }
 }

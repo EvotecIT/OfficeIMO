@@ -21,6 +21,14 @@ public partial class Word {
     }
 
     [Fact]
+    public void Test_ConvertDotxToDocx_RejectsNonWordPackagesWithoutCreatingOutput() {
+        string input = Path.Combine(_directoryDocuments, "BasicExcel.xlsx");
+        string output = Path.Combine(_directoryWithFiles, "NotWord.docx");
+        Assert.Throws<InvalidDataException>(() => WordHelpers.ConvertDotxToDocx(input, output));
+        Assert.False(File.Exists(output));
+    }
+
+    [Fact]
     public void Test_ConvertDotxToDocx_ReleasesDocumentStream() {
         string templatePath = Path.Combine(_directoryDocuments, "ExampleTemplate.dotx");
         string outFilePath = Path.Combine(_directoryWithFiles, "ExampleTemplate_Cleanup.docx");

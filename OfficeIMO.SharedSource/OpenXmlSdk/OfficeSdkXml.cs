@@ -295,18 +295,18 @@ namespace OfficeIMO.OpenXml.Internal {
         /// Parses an element's markup as a child of <paramref name="parent"/>, so the SDK picks the typed class the
         /// parent expects there, and inserts it.
         /// </summary>
-        internal static object InsertMarkupBefore(object parent, byte[] markup, object? reference) {
+        internal static object InsertMarkupBefore(object parent, byte[] markup, object? reference, object? previous = null, bool preserveNamespaceDeclarations = false) {
             OpenXmlElement target = E(parent);
             OpenXmlElement probe = target.CloneNode(false);
             probe.InnerXml = Encoding.UTF8.GetString(markup);
             OpenXmlElement child = probe.FirstChild ?? throw new InvalidOperationException("The markup holds no element.");
             child.Remove();
-            DropInheritedDeclarations(target, child);
+            if (!preserveNamespaceDeclarations) DropInheritedDeclarations(target, child);
             OfficeXmlTree source = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
             RestoreAttributeNames(child, source, source.Root);
-            if (reference == null) target.AppendChild(child);
-            else target.InsertBefore(child, E(reference));
-            return child;
+            if (reference != null && previous is OpenXmlElement preceding && preceding.Parent == target && ReferenceEquals(preceding.NextSibling(), reference))
+                return target.InsertAfter(child, preceding)!;
+            return (reference == null ? target.AppendChild(child) : target.InsertBefore(child, E(reference)))!;
         }
 
         // The SDK reads a few attributes under another name when it parses markup, such as w:left and w:right on w:ind as

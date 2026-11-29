@@ -309,7 +309,9 @@ namespace OfficeIMO.Word {
                 ResolveNodes();
                 var text = new StringBuilder();
                 foreach (OfficeXmlNode run in _runs) {
-                    foreach (OfficeXmlNode item in run.Children(W, "t")) text.Append(item.InnerText);
+                    foreach (OfficeXmlNode item in run.Children()) {
+                        text.Append(WordOwnedText.ReadVisibleFieldRunChild(item));
+                    }
                 }
                 return text.ToString();
             }
@@ -317,16 +319,24 @@ namespace OfficeIMO.Word {
                 WordPackageModel? model = ResolveNodes();
                 bool first = true;
                 foreach (OfficeXmlNode run in _runs) {
-                    foreach (OfficeXmlNode text in run.Children(W, "t")) {
-                        if (first) {
-                            text.SetInnerText(value ?? string.Empty);
-                            text.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
-                            model?.MarkChanged();
-                            first = false;
-                        } else {
-                            text.SetInnerText(string.Empty);
+                    for (OfficeXmlNode child = run.FirstChild; child.Exists;) {
+                        OfficeXmlNode next = child.NextSibling;
+                        if (child.Is(W, "t")) {
+                            if (first) SetResultText(child);
+                            else child.SetInnerText(string.Empty);
+                        } else if (WordOwnedText.ReadVisibleRunControl(child) != null) {
+                            if (first) SetResultText(run.InsertBefore(run.CreateElement(W, "t"), child));
+                            child.Remove();
                         }
+                        child = next;
                     }
+                }
+
+                void SetResultText(OfficeXmlNode text) {
+                    text.SetInnerText(value ?? string.Empty);
+                    text.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+                    model?.MarkChanged();
+                    first = false;
                 }
             }
         }

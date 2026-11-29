@@ -3,6 +3,8 @@ using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Word {
@@ -135,18 +137,71 @@ namespace OfficeIMO.Word {
             internal set => _settings = value;
         }
 
+        internal OfficeXmlNode GetSettingsRoot(bool create = false) {
+            if (_ownedModel is { } model) {
+                OfficeXmlNode root = model.SettingsRoot(create: false);
+                if (root.Exists || !create) return root;
+                if (IsOwnedReadOnly) throw new IOException("Cannot modify readonly container");
+                return model.SettingsRoot(create: true);
+            }
+            MainDocumentPart? main = _wordprocessingDocumentValue?.MainDocumentPart;
+            DocumentSettingsPart? part = main?.DocumentSettingsPart;
+            if (create && main != null) {
+                part ??= main.AddNewPart<DocumentSettingsPart>();
+                part.Settings ??= new Settings();
+            }
+            return OfficeXmlNode.FromSdk(part?.Settings);
+        }
+
+        internal OfficeXmlNode GetDefaultRunProperties(bool edit) {
+            OfficeXmlNode defaults;
+            if (_ownedModel is { } model) {
+                OfficeXmlNode styles = model.StylesRoot(create: edit && !IsOwnedReadOnly);
+                defaults = edit && styles.Exists
+                    ? styles.GetOrPrependChild(WordXml.W, "docDefaults")
+                    : styles.WChild("docDefaults");
+            } else if (edit) {
+                EnsureStyleDefinitionsInitialized();
+                OfficeXmlNode styles = OfficeXmlNode.FromSdk(_wordprocessingDocumentValue?.MainDocumentPart?.StyleDefinitionsPart?.Styles);
+                defaults = styles.IsNone ? default : styles.GetOrPrependChild(WordXml.W, "docDefaults");
+            } else {
+                defaults = WordStyleCatalog.ReadDocumentDefaults(_wordprocessingDocumentValue?.MainDocumentPart?.StyleDefinitionsPart);
+            }
+            if (!edit || defaults.IsNone) return defaults.WChild("rPrDefault").WChild("rPr");
+            return defaults.GetOrPrependChild(WordXml.W, "rPrDefault").GetOrPrependChild(WordXml.W, "rPr");
+        }
+
+        internal OfficeXmlNode SettingsDocumentRoot => _ownedModel is { } model
+            ? new OfficeXmlNode(model.Document, model.Document.Root)
+            : OfficeXmlNode.FromSdk(_wordprocessingDocumentValue?.MainDocumentPart?.Document);
+
         /// <summary>
         /// Manages application related properties.
         /// </summary>
         public WordApplicationProperties ApplicationProperties {
-            get {
-                if (_ownedModel != null) OpenSdkPackage(null);
-                return _applicationProperties;
-            }
+            get => _applicationProperties ??= new WordApplicationProperties(this);
             internal set => _applicationProperties = value;
         }
 
-        private WordApplicationProperties _applicationProperties = null!;
+        private WordApplicationProperties? _applicationProperties;
+
+        internal OfficeXmlNode GetApplicationPropertiesRoot(bool create = false) {
+            if (_ownedModel is { } model) {
+                OfficeXmlNode root = model.ApplicationPropertiesRoot(create: false);
+                if (root.Exists || !create) return root;
+                if (IsOwnedReadOnly) throw new IOException("Cannot modify readonly container");
+                return model.ApplicationPropertiesRoot(create: true);
+            }
+
+            WordprocessingDocument? package = _wordprocessingDocumentValue;
+            ExtendedFilePropertiesPart? part = package?.ExtendedFilePropertiesPart;
+            if (create && package != null) {
+                part ??= package.AddExtendedFilePropertiesPart();
+                part.Properties ??= new DocumentFormat.OpenXml.ExtendedProperties.Properties();
+            }
+            return OfficeXmlNode.FromSdk(part?.Properties);
+        }
+
 
         /// <summary>
         /// Provides access to built-in document properties.
@@ -171,25 +226,44 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of custom document properties.
         /// </summary>
-        public Dictionary<string, WordCustomProperty> CustomProperties {
-            get {
-                if (_ownedModel != null) OpenSdkPackage(null);
-                return _customProperties;
+        public Dictionary<string, WordCustomProperty> CustomProperties =>
+            _customProperties ??= WordCustomProperties.Read(GetCustomPropertiesRoot());
+
+        private Dictionary<string, WordCustomProperty>? _customProperties;
+
+        internal OfficeXmlNode GetCustomPropertiesRoot(bool create = false) {
+            if (_ownedModel is { } model) {
+                OfficeXmlNode root = model.CustomPropertiesRoot(create: false);
+                if (root.Exists || !create) return root;
+                if (IsOwnedReadOnly) throw new ArgumentException("Document is read only!");
+                return model.CustomPropertiesRoot(create: true);
             }
+
+            WordprocessingDocument? package = _wordprocessingDocumentValue;
+            CustomFilePropertiesPart? part = package?.CustomFilePropertiesPart;
+            if (create && part == null && package != null) {
+                if (FileOpenAccess == FileAccess.Read) throw new ArgumentException("Document is read only!");
+                part = package.AddCustomFilePropertiesPart();
+                part.Properties = new DocumentFormat.OpenXml.CustomProperties.Properties();
+            }
+            return OfficeXmlNode.FromSdk(part?.Properties);
         }
 
-        private readonly Dictionary<string, WordCustomProperty> _customProperties = new Dictionary<string, WordCustomProperty>();
         /// <summary>
         /// Collection of document variables accessible via <see cref="WordFieldType.DocVariable"/> fields.
         /// </summary>
         public Dictionary<string, string> DocumentVariables {
             get {
-                if (_ownedModel != null) OpenSdkPackage(null);
+                if (_documentVariables == null) {
+                    var variables = new Dictionary<string, string>();
+                    WordDocumentVariables.ReadInto(GetSettingsRoot(), variables);
+                    _documentVariables = variables;
+                }
                 return _documentVariables;
             }
         }
 
-        private readonly Dictionary<string, string> _documentVariables = new Dictionary<string, string>();
+        private Dictionary<string, string>? _documentVariables;
 
         /// <summary>
         /// Collection of bibliographic sources used in the document.
@@ -207,14 +281,11 @@ namespace OfficeIMO.Word {
         /// Provides basic statistics for the document.
         /// </summary>
         public WordDocumentStatistics Statistics {
-            get {
-                if (_ownedModel != null) OpenSdkPackage(null);
-                return _statistics;
-            }
+            get => _statistics ??= new WordDocumentStatistics(this);
             internal set => _statistics = value;
         }
 
-        private WordDocumentStatistics _statistics = null!;
+        private WordDocumentStatistics? _statistics;
 
         /// <summary>
         /// Gets the persistence policy selected when the document was created or loaded.

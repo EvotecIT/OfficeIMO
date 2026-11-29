@@ -1,6 +1,3 @@
-using DocumentFormat.OpenXml.CustomProperties;
-using System.Diagnostics;
-
 namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a custom property value stored in a Word document.
@@ -10,7 +7,10 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the raw value of the custom property.
         /// </summary>
-        /// <remarks>The actual type is defined by <see cref="PropertyType"/>.</remarks>
+        /// <remarks>
+        /// The actual type is defined by <see cref="PropertyType"/>. For a vector read from a document,
+        /// this property holds the standalone <c>vt:vector</c> XML as a string.
+        /// </remarks>
         public object Value { get; set; } = string.Empty;
         /// <summary>
         /// Gets or sets the kind of custom property.
@@ -69,15 +69,7 @@ namespace OfficeIMO.Word {
         /// Gets the value as text when the property type is textual.
         /// </summary>
         /// <remarks>Returns <see langword="null"/> if the value does not contain text.</remarks>
-        public string? Text {
-            get {
-                if ((Value) is string) {
-                    return (string)Value;
-                }
-
-                return null;
-            }
-        }
+        public string? Text => Value is string text && !string.Equals(text, VectorMarkup, StringComparison.Ordinal) ? text : null;
 
         /// <summary>
         /// Gets the value as a boolean when the property type is <see cref="WordCustomPropertyType.YesNo"/>.
@@ -184,57 +176,9 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordCustomProperty() { }
 
-        internal WordCustomProperty(CustomDocumentProperty customDocumentProperty) {
-            if (customDocumentProperty != null) {
-                if (customDocumentProperty.VTInt32 != null) {
-                    this.Value = int.Parse(customDocumentProperty.VTInt32.Text);
-                    this.PropertyType = WordCustomPropertyType.NumberInteger;
-                } else if (customDocumentProperty.VTFileTime != null) {
-                    this.Value = DateTime.Parse(customDocumentProperty.VTFileTime.Text).ToUniversalTime();
-                    this.PropertyType = WordCustomPropertyType.DateTime;
-                } else if (customDocumentProperty.VTFloat != null) {
-                    this.Value = OfficeIMO.Core.Internal.OfficeRoundTripText.ParseDouble(customDocumentProperty.VTFloat.Text, System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture);
-                    this.PropertyType = WordCustomPropertyType.NumberDouble;
-                } else if (customDocumentProperty.VTLPWSTR != null) {
-                    this.Value = customDocumentProperty.VTLPWSTR.Text;
-                    this.PropertyType = WordCustomPropertyType.Text;
-                } else if (customDocumentProperty.VTBool != null) {
-                    this.Value = bool.Parse(customDocumentProperty.VTBool.Text);
-                    this.PropertyType = WordCustomPropertyType.YesNo;
-                } else if (customDocumentProperty.VTDouble != null) {
-                    this.Value = OfficeIMO.Core.Internal.OfficeRoundTripText.ParseDouble(customDocumentProperty.VTDouble.Text, System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture);
-                    this.PropertyType = WordCustomPropertyType.NumberDouble;
-                } else if (customDocumentProperty.VTInt64 != null) {
-                    this.Value = long.Parse(customDocumentProperty.VTInt64.Text);
-                    this.PropertyType = WordCustomPropertyType.NumberInteger;
-                } else if (customDocumentProperty.VTBlob != null) {
-                    this.Value = ParseBinaryProperty(customDocumentProperty.VTBlob.Text);
-                    this.PropertyType = WordCustomPropertyType.Binary;
-                } else if (customDocumentProperty.VTOBlob != null) {
-                    this.Value = ParseBinaryProperty(customDocumentProperty.VTOBlob.Text);
-                    this.PropertyType = WordCustomPropertyType.Binary;
-                } else if (customDocumentProperty.VTVector != null) {
-                    this.Value = customDocumentProperty.VTVector;
-                    this.PropertyType = WordCustomPropertyType.Text;
-                } else if (customDocumentProperty.VTEmpty != null) {
-                    this.Value = "";
-                    this.PropertyType = WordCustomPropertyType.Text;
-                } else if (customDocumentProperty.VTDate != null) {
-                    this.Value = DateTime.Parse(customDocumentProperty.VTDate.Text).ToUniversalTime();
-                    this.PropertyType = WordCustomPropertyType.DateTime;
-                } else {
-                    Debug.WriteLine("Please add new type handling for customDocumentProperty. ");
-                }
+        internal string? VectorMarkup { get; private set; }
 
-            } else {
-                Debug.WriteLine("This shouldn't really happen. It means customDocumentProperty is not available.");
-            }
-        }
-
-        private static byte[] ParseBinaryProperty(string? text) {
-            return string.IsNullOrEmpty(text)
-                ? Array.Empty<byte>()
-                : Convert.FromBase64String(text);
-        }
+        internal static WordCustomProperty FromVector(string markup) =>
+            new WordCustomProperty(markup) { VectorMarkup = markup };
     }
 }

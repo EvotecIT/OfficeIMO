@@ -123,30 +123,39 @@ namespace OfficeIMO.Tests {
             // Relationship ids are generated at random; number them by what they point to so the hashes compare content.
             // .NET Framework's package layer writes relationships in another order, so the order in the file is not used.
             XNamespace relationshipsNamespace = "http://schemas.openxmlformats.org/package/2006/relationships";
-            var ids = new Dictionary<string, string>(StringComparer.Ordinal);
+            var idsByPart = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+            int nextId = 0;
             foreach (var part in parts.Where(part => part.Name.EndsWith(".rels", StringComparison.Ordinal))) {
+                var ids = new Dictionary<string, string>(StringComparer.Ordinal);
+                idsByPart.Add(RelationshipSource(part.Name), ids);
                 IEnumerable<XElement> relationships = XDocument.Parse(part.Text).Root!.Elements(relationshipsNamespace + "Relationship")
                     .OrderBy(relationship => (string?)relationship.Attribute("Type"), StringComparer.Ordinal)
                     .ThenBy(relationship => ResolveTarget(part.Name, relationship), StringComparer.Ordinal);
                 foreach (XElement relationship in relationships) {
                     string id = (string)relationship.Attribute("Id")!;
-                    if (!ids.ContainsKey(id)) ids[id] = "rel" + ids.Count.ToString(CultureInfo.InvariantCulture);
+                    ids.Add(id, "rel" + (nextId++).ToString(CultureInfo.InvariantCulture));
                 }
             }
 
             var lines = new List<string>();
             foreach (var part in parts) {
-                string text = Regex.Replace(part.Text, "\"([^\"<>]+)\"", match =>
-                    ids.TryGetValue(match.Groups[1].Value, out string? id) ? "\"" + id + "\"" : match.Value);
+                bool relationships = part.Name.EndsWith(".rels", StringComparison.Ordinal);
+                string owner = relationships ? RelationshipSource(part.Name) : part.Name;
+                string text = idsByPart.TryGetValue(owner, out var ids)
+                    ? Regex.Replace(part.Text, "\"([^\"<>]+)\"", match =>
+                        ids.TryGetValue(match.Groups[1].Value, out string? id) ? "\"" + id + "\"" : match.Value)
+                    : part.Text;
                 // A new document's section gets a random revision id, and a table of contents a random placeholder name.
                 text = Regex.Replace(text, "<w:sectPr w:rsidR=\"[0-9A-F]{8}\"", "<w:sectPr w:rsidR=\"00000000\"");
                 text = Regex.Replace(text, "OfficeIMO_TocPlaceholder_[0-9a-f]{32}", "OfficeIMO_TocPlaceholder");
                 // The package layer writes relationship parts, and .NET Framework formats and orders them differently;
                 // they are compared by their relationships.
-                if (part.Name.EndsWith(".rels", StringComparison.Ordinal)) {
+                if (relationships) {
                     text = DescribeRelationships(part.Name, text);
-                } else if (name.StartsWith("PageNumber/", StringComparison.Ordinal) ||
+                } else if (name.StartsWith("CoverPage/", StringComparison.Ordinal) ||
+                           name.StartsWith("PageNumber/", StringComparison.Ordinal) ||
                            name.StartsWith("TableOfContent/", StringComparison.Ordinal) ||
+                           name.StartsWith("Document/", StringComparison.Ordinal) ||
                            name == "Watermark/Text") {
                     text = CanonicalizeXmlPart(part.Name, text);
                 }
@@ -235,10 +244,14 @@ namespace OfficeIMO.Tests {
         private static string ResolveTarget(string relationshipsPart, XElement relationship) {
             string target = (string)relationship.Attribute("Target")!;
             if ((string?)relationship.Attribute("TargetMode") == "External") return target;
-            // word/_rels/document.xml.rels describes /word/document.xml.
-            string folder = relationshipsPart.Substring(0, relationshipsPart.LastIndexOf("_rels/", StringComparison.Ordinal));
-            string source = "/" + folder + relationshipsPart.Substring(relationshipsPart.LastIndexOf('/') + 1, relationshipsPart.Length - relationshipsPart.LastIndexOf('/') - 1 - ".rels".Length);
-            return new Uri(new Uri("http://package" + source), target).AbsolutePath;
+            return new Uri(new Uri("http://package/" + RelationshipSource(relationshipsPart)), target).AbsolutePath;
+        }
+
+        private static string RelationshipSource(string relationshipsPart) {
+            // word/_rels/document.xml.rels describes word/document.xml.
+            int directory = relationshipsPart.LastIndexOf("_rels/", StringComparison.Ordinal);
+            return relationshipsPart.Substring(0, directory)
+                + relationshipsPart.Substring(directory + "_rels/".Length, relationshipsPart.Length - directory - "_rels/".Length - ".rels".Length);
         }
 
         private static string FindTestProjectDirectory() {
