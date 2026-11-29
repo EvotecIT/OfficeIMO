@@ -7,6 +7,7 @@ namespace OfficeIMO.PowerPoint {
         private const int TransitionPresentationNamespace = OfficeXmlNamespaces.PresentationML;
         private const int TransitionCompatibilityNamespace = OfficeXmlNamespaces.MarkupCompatibility;
         private const string PowerPoint2012Namespace = "http://schemas.microsoft.com/office/powerpoint/2012/main";
+        private static readonly string[] SupportedTransitionNamespaces = { P14Namespace, PowerPoint2012Namespace, P159Namespace };
 
         /// <summary>Transition applied when moving to this slide.</summary>
         public PowerPointSlideTransition Transition {
@@ -192,11 +193,17 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static IEnumerable<OfficeXmlNode> GetAlternateTransitionNodes(OfficeXmlNode alternate) {
-            foreach (OfficeXmlNode choice in alternate.Children(TransitionCompatibilityNamespace, "Choice")) {
-                yield return choice.Child(TransitionPresentationNamespace, "transition");
+            OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(alternate, SupportedTransitionNamespaces);
+            OfficeXmlNode transition = branch.Child(TransitionPresentationNamespace, "transition");
+            if (transition.IsNone) yield break;
+            yield return transition;
+            if (branch.Is(TransitionCompatibilityNamespace, "Choice") &&
+                GetOwnedTransitionValue(transition) == PowerPointSlideTransition.Morph) {
+                // Morph's Fade fallback carries the same playback settings for older PowerPoint releases.
+                OfficeXmlNode fallback = alternate.Child(TransitionCompatibilityNamespace, "Fallback")
+                    .Child(TransitionPresentationNamespace, "transition");
+                if (fallback.Child(TransitionPresentationNamespace, "fade").Exists) yield return fallback;
             }
-            OfficeXmlNode fallback = alternate.Child(TransitionCompatibilityNamespace, "Fallback");
-            if (fallback.Exists) yield return fallback.Child(TransitionPresentationNamespace, "transition");
         }
 
         private static void WriteMorphTransition(OfficeXmlNode slide) {

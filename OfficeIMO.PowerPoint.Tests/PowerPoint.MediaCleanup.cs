@@ -137,6 +137,48 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void TransitionSoundDoesNotEditAnUnselectedChoiceOrExtension() {
+            using var source = PowerPointDocument.Create();
+            PowerPointSlide slide = source.AddSlide();
+            slide.Transition = PowerPointSlideTransition.Morph;
+            string name = slide.PartRef.Name;
+            using var package = OfficeOpcEditablePackage.Open(new MemoryStream(source.ToBytes()));
+            XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+            XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            XElement root = XElement.Parse(Encoding.UTF8.GetString(package.ReadPartBytes(name)));
+            XElement alternate = root.Element(mc + "AlternateContent")!;
+            var decoy = new XElement(p + "transition", new XElement(p + "push"),
+                new XElement(p + "sndAc", new XElement(p + "endSnd")));
+            alternate.AddFirst(new XComment("alternate transition comment"),
+                new XElement(mc + "Choice", new XAttribute(XNamespace.Xmlns + "future", "urn:officeimo:future"),
+                    new XAttribute("Requires", "future"), new XElement(decoy)));
+            root.Add(new XElement(p + "extLst", new XElement(p + "ext",
+                new XAttribute("uri", "urn:officeimo:transition-extension"), new XElement(decoy))));
+            byte[] markup = Encoding.UTF8.GetBytes(root.ToString(SaveOptions.DisableFormatting));
+            package.ReplacePart(name, markup, markup.Length);
+            using var input = new MemoryStream();
+            package.Save(input);
+
+            using var document = PowerPointDocument.Load(new MemoryStream(input.ToArray()));
+            PowerPointSlide actual = Assert.Single(document.Slides);
+            Assert.Equal(PowerPointSlideTransition.Morph, actual.Transition);
+            using (var audio = new MemoryStream(CreateWave())) actual.SetTransitionSound(audio, "Morph sound");
+            Assert.False(document.IsSdkLoaded);
+
+            using var saved = OfficeOpcEditablePackage.Open(new MemoryStream(document.ToBytes()));
+            XElement savedRoot = XElement.Parse(Encoding.UTF8.GetString(saved.ReadPartBytes(name)));
+            XElement savedAlternate = savedRoot.Element(mc + "AlternateContent")!;
+            Assert.Equal("alternate transition comment", Assert.Single(savedAlternate.Nodes().OfType<XComment>()).Value);
+            XElement unsupported = savedAlternate.Elements(mc + "Choice").Single(choice => (string?)choice.Attribute("Requires") == "future");
+            Assert.True(XNode.DeepEquals(decoy, unsupported.Element(p + "transition")));
+            Assert.True(XNode.DeepEquals(decoy, savedRoot.Element(p + "extLst")!.Element(p + "ext")!.Element(p + "transition")));
+            foreach (XElement branch in savedAlternate.Elements().Where(branch => branch != unsupported)) {
+                XElement sound = branch.Element(p + "transition")!.Element(p + "sndAc")!.Element(p + "stSnd")!.Element(p + "snd")!;
+                Assert.Equal("Morph sound", (string?)sound.Attribute("name"));
+            }
+        }
+
+        [Fact]
         public void TransitionSoundReadsAForwardOnlyStreamFromItsCurrentPosition() {
             byte[] wave = CreateWave();
             using var input = new ForwardOnlySoundStream(new byte[] { 42 }.Concat(wave).ToArray());

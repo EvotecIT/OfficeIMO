@@ -33,7 +33,7 @@ namespace OfficeIMO.PowerPoint {
             if (string.IsNullOrWhiteSpace(name)) {
                 throw new ArgumentException("A transition sound name is required.", nameof(name));
             }
-            PowerPointPartRef part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             OfficeXmlNode root = part.Root;
             if (!root.Is(TransitionPresentationNamespace, "sld")) {
                 throw new InvalidDataException("The slide part has no slide root.");
@@ -44,9 +44,6 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode createdTransition = default;
             var added = new List<(OfficeXmlNode Transition, OfficeXmlNode Sound)>();
             try {
-                // The audio writer can open the SDK for a compatibility case. Use the root now holding the slide.
-                part = part.Current;
-                root = part.Root;
                 List<OfficeXmlNode> transitions = GetTransitionNodes(root).ToList();
                 if (transitions.Count == 0) {
                     createdTransition = root.GetOrAddChild(TransitionPresentationNamespace, "transition", PSlideView.Order);
@@ -72,7 +69,7 @@ namespace OfficeIMO.PowerPoint {
             // Keep all the previous actions until every branch has accepted its replacement.
             foreach ((OfficeXmlNode transition, OfficeXmlNode sound) in added) {
                 foreach (OfficeXmlNode previous in transition.Children(TransitionPresentationNamespace, "sndAc").ToList()) {
-                    if (previous != sound) previous.Remove();
+                    if (previous != sound) RemoveTransitionNode(previous);
                 }
             }
             part.MarkEdited();
@@ -81,7 +78,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Stops any currently playing transition sound on entry to this slide.</summary>
         public void StopTransitionSound() {
-            PowerPointPartRef part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             string[] removedIds = GetTransitionSoundRelationshipIds();
             foreach (OfficeXmlNode transition in GetOrCreateTransitionNodes(part.Root)) {
                 OfficeXmlNode action = ReplaceSoundAction(transition);
@@ -93,14 +90,14 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Removes this slide's start- or stop-sound transition action.</summary>
         public void ClearTransitionSound() {
-            PowerPointPartRef part = PartRef.ForMovingXmlNodes();
+            PowerPointPartRef part = PartRef;
             OfficeXmlNode root = part.Root;
             OfficeXmlNode direct = root.Child(TransitionPresentationNamespace, "transition");
             string[] removedIds = GetTransitionSoundRelationshipIds();
             foreach (OfficeXmlNode transition in GetTransitionNodes(root).ToList()) {
-                transition.RemoveChildren(TransitionPresentationNamespace, "sndAc");
+                RemoveSoundActions(transition);
                 if (transition == direct && !HasTransitionChildren(transition) && !transition.HasAttributes) {
-                    transition.Remove();
+                    RemoveTransitionNode(transition);
                 }
                 part.MarkEdited();
             }
@@ -153,9 +150,19 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static OfficeXmlNode ReplaceSoundAction(OfficeXmlNode transition) {
-            transition.RemoveChildren(TransitionPresentationNamespace, "sndAc");
+            RemoveSoundActions(transition);
             return transition.InsertBefore(transition.CreateElement(TransitionPresentationNamespace, "sndAc"),
                 FindTerminalPresentationExtension(transition));
+        }
+
+        private static void RemoveSoundActions(OfficeXmlNode transition) {
+            foreach (OfficeXmlNode action in transition.Children(TransitionPresentationNamespace, "sndAc").ToList())
+                RemoveTransitionNode(action);
+        }
+
+        private static void RemoveTransitionNode(OfficeXmlNode node) {
+            if (node.Tree is { } tree) tree.RemoveKeepingAdjacentMarkup(node.Node);
+            else node.Remove();
         }
 
         private static IReadOnlyList<OfficeXmlNode> GetOrCreateTransitionNodes(OfficeXmlNode root) {
