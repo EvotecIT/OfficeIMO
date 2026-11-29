@@ -99,10 +99,13 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>A part's tree in the package read without the SDK, or null when the package can't be read that way.</summary>
         internal OfficeXmlTree? GetPackageXml(string partName) {
-            if (GetPackage(edit: false) is not { } package || !package.PartExists(partName) || IsOverPartLimit(package, partName)) return null;
+            if (GetPackage(edit: false) is not { } package || !package.PartExists(partName)) return null;
             try {
                 return package.GetXml(partName);
-            } catch (Exception exception) when (exception is System.Xml.XmlException or InvalidDataException) {
+            } catch (System.Xml.XmlException) when (_deferredOpenSettings?.MaxCharactersInPart is not > 0 ||
+                !package.TryGetStoredLength(partName, out long length) || length <= _deferredOpenSettings.MaxCharactersInPart) {
+                return null;
+            } catch (InvalidDataException) {
                 return null;
             }
         }
@@ -340,14 +343,6 @@ namespace OfficeIMO.PowerPoint {
                 return null;
             }
         }
-
-        /// <summary>
-        /// Whether a stored part is larger than the SDK path would read, under the default or configured part size limit,
-        /// so the model reads it and reports it as it always has.
-        /// </summary>
-        /// <summary>Whether the package holds the part but declines to read it for its size.</summary>
-        internal bool IsPackagePartOverLimit(string partName) =>
-            GetPackage(edit: false) is { } package && package.PartExists(partName) && IsOverPartLimit(package, partName);
 
         internal bool IsOverPartLimit(OfficeOpcEditablePackage package, string partName) =>
             package.TryGetStoredLength(partName, out long length) && length > _maximumSlideXmlCharacters;

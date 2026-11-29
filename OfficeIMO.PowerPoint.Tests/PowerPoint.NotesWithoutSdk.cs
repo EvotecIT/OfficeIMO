@@ -214,7 +214,7 @@ public class PowerPointNotesWithoutSdkTests {
     }
 
     [Fact]
-    public void NotesTooLargeForThePackageReadTheSameEverywhere() {
+    public void LargeNotesReadThroughThePackage() {
         string text = new('x', 17 * 1024 * 1024);
         byte[] source;
         using (var created = PowerPointDocument.Create()) {
@@ -229,6 +229,7 @@ public class PowerPointNotesWithoutSdkTests {
         Assert.Single(slide.Notes.Paragraphs);
         Assert.True(slide.Notes.TryGetText(out string read));
         Assert.Equal(text.Length, read.Length);
+        Assert.False(presentation.IsSdkLoaded);
     }
 
     private static void Edit(PowerPointDocument presentation) {
