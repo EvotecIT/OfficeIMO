@@ -211,6 +211,58 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Theory]
+        [InlineData(true, "A3:B5", "A3:A5", "B3:B5")]
+        [InlineData(false, "A2:B3", "A2:A3", "B2:B3")]
+        public void RowShiftsUpdateBothCompatibilityBranchesOfATableSort(
+            bool insert, string expectedSort, string expectedChoice, string expectedFallback) {
+            XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            XNamespace x14 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
+            using var seed = ExcelDocument.Create();
+            ExcelSheet sheet = seed.AddSheet("Data");
+            sheet.Cell(1, 1).SetValue("Name");
+            sheet.Cell(1, 2).SetValue("Amount");
+            sheet.Cell(4, 1).SetValue("A");
+            sheet.Cell(4, 2).SetValue(5);
+            sheet.AddTable("A1:B4", name: "Orders");
+            byte[] source = RewriteTables(seed.ToBytes(), xml => {
+                XElement table = XElement.Parse(xml);
+                table.Element(ns + "autoFilter")!.Add(new XElement(mc + "AlternateContent",
+                    new XAttribute(XNamespace.Xmlns + "mc", mc.NamespaceName),
+                    new XAttribute(XNamespace.Xmlns + "x14", x14.NamespaceName),
+                    new XElement(mc + "Choice", new XAttribute("Requires", "x14"),
+                        new XElement(ns + "sortState", new XAttribute("ref", "A2:B4"),
+                            new XElement(x14 + "sortCondition", new XAttribute("ref", "A2:A4")))),
+                    new XElement(mc + "Fallback",
+                        new XElement(ns + "sortState", new XAttribute("ref", "A2:B4"),
+                            new XElement(ns + "sortCondition", new XAttribute("ref", "B2:B4"))))));
+                return table.ToString(SaveOptions.DisableFormatting);
+            });
+
+            using var workbook = ExcelDocument.Load(new MemoryStream(source));
+            ExcelSheet edited = Assert.Single(workbook.Sheets);
+            if (insert) {
+                edited.InsertRows(2);
+            } else {
+                edited.DeleteRows(3);
+            }
+
+            using var archive = new ZipArchive(new MemoryStream(workbook.ToBytes()), ZipArchiveMode.Read);
+            ZipArchiveEntry tableEntry = Assert.Single(archive.Entries, entry => entry.FullName.StartsWith("xl/tables/", StringComparison.Ordinal));
+            using Stream stream = tableEntry.Open();
+            XElement filter = XElement.Load(stream).Element(ns + "autoFilter")!;
+            XElement alternate = Assert.Single(filter.Elements(mc + "AlternateContent"));
+            XElement choice = Assert.Single(alternate.Elements(mc + "Choice"));
+            XElement fallback = Assert.Single(alternate.Elements(mc + "Fallback"));
+            XElement choiceSort = Assert.Single(choice.Elements(ns + "sortState"));
+            XElement fallbackSort = Assert.Single(fallback.Elements(ns + "sortState"));
+            Assert.Equal(expectedSort, (string?)choiceSort.Attribute("ref"));
+            Assert.Equal(expectedSort, (string?)fallbackSort.Attribute("ref"));
+            Assert.Equal(expectedChoice, (string?)Assert.Single(choiceSort.Elements(x14 + "sortCondition")).Attribute("ref"));
+            Assert.Equal(expectedFallback, (string?)Assert.Single(fallbackSort.Elements(ns + "sortCondition")).Attribute("ref"));
+        }
+
         [Fact]
         public void RenamingATableColumnRewritesTheCompatibilityFallbackFormula() {
             XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";

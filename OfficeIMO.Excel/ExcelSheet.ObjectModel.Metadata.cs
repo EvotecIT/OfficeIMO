@@ -280,17 +280,19 @@ namespace OfficeIMO.Excel {
                     changed = true;
                 }
 
-                OfficeXmlNode autoFilter = table.Child(spreadsheet, "autoFilter");
-                if (autoFilter.Attribute("ref") is string filterReference
-                    && TryRemapShiftedReferenceListRows(filterReference, firstAffectedRow, rowDelta, lastDeletedRow, out var remappedFilter)
-                    && remappedFilter.Count > 0
-                    && !string.Equals(filterReference, remappedFilter[0], StringComparison.OrdinalIgnoreCase)) {
-                    autoFilter.SetAttribute("ref", remappedFilter[0]);
-                    changed = true;
+                foreach (OfficeXmlNode autoFilter in ReadCompatibleMetadataChildren(table, allChoices: true)) {
+                    if (!autoFilter.Is(spreadsheet, "autoFilter")) continue;
+                    if (autoFilter.Attribute("ref") is string filterReference
+                        && TryRemapShiftedReferenceListRows(filterReference, firstAffectedRow, rowDelta, lastDeletedRow, out var remappedFilter)
+                        && remappedFilter.Count > 0
+                        && !string.Equals(filterReference, remappedFilter[0], StringComparison.OrdinalIgnoreCase)) {
+                        autoFilter.SetAttribute("ref", remappedFilter[0]);
+                        changed = true;
+                    }
+                    changed |= RemapShiftedSortStates(autoFilter, firstAffectedRow, rowDelta, lastDeletedRow);
                 }
 
-                changed |= RemapShiftedSortStateReferences(table.Child(spreadsheet, "sortState"), firstAffectedRow, rowDelta, lastDeletedRow);
-                changed |= RemapShiftedSortStateReferences(autoFilter.Child(spreadsheet, "sortState"), firstAffectedRow, rowDelta, lastDeletedRow);
+                changed |= RemapShiftedSortStates(table, firstAffectedRow, rowDelta, lastDeletedRow);
 
                 if (changed) {
                     part.SaveRoot();
@@ -306,7 +308,7 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode filter in WorksheetAutoFilters(worksheet)) {
                 RemapShiftedMetadataReference(filter, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
                 if (filter.Parent.Exists) {
-                    RemapShiftedSortStateReferences(filter.Child(spreadsheet, "sortState"), firstAffectedRow, rowDelta, lastDeletedRow);
+                    RemapShiftedSortStates(filter, firstAffectedRow, rowDelta, lastDeletedRow);
                 }
             }
             RemapShiftedMetadataReference(worksheet.Child(spreadsheet, "dimension"), "ref", firstAffectedRow, rowDelta, lastDeletedRow);
@@ -316,7 +318,7 @@ namespace OfficeIMO.Excel {
             RemapShiftedScenarios(firstAffectedRow, rowDelta, lastDeletedRow);
             RemapShiftedCellWatches(firstAffectedRow, rowDelta, lastDeletedRow);
             RemapShiftedCellSmartTags(firstAffectedRow, rowDelta, lastDeletedRow);
-            RemapShiftedSortStateReferences(worksheet.Child(spreadsheet, "sortState"), firstAffectedRow, rowDelta, lastDeletedRow);
+            RemapShiftedSortStates(worksheet, firstAffectedRow, rowDelta, lastDeletedRow);
             RemapShiftedQueryTableSortStates(firstAffectedRow, rowDelta, lastDeletedRow);
             RemapShiftedSelections(firstAffectedRow, rowDelta, lastDeletedRow);
             RemapShiftedNamedSheetViewFilters(firstAffectedRow, rowDelta, lastDeletedRow);

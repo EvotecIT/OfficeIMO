@@ -201,36 +201,32 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static bool RemapShiftedSortStateReferences(
-            OfficeXmlNode sortState, int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+        private static bool RemapShiftedSortStates(
+            OfficeXmlNode owner, int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            if (sortState.IsNone) return false;
-
-            bool changed = RemapShiftedMetadataReference(sortState, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
-            if (sortState.Parent.IsNone) return changed;
-
-            for (OfficeXmlNode condition = sortState.FirstChild; condition.Exists;) {
-                OfficeXmlNode next = condition.NextSibling;
-                if (condition.Is(spreadsheet, "sortCondition") || condition.Is(Spreadsheet2010Namespace, "sortCondition")) {
+            bool changed = false;
+            foreach (OfficeXmlNode state in ReadCompatibleMetadataChildren(owner, allChoices: true)) {
+                if (!state.Is(spreadsheet, "sortState") && !state.Is(Spreadsheet2010Namespace, "sortState")) continue;
+                changed |= RemapShiftedMetadataReference(state, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
+                if (state.Parent.IsNone) continue;
+                foreach (OfficeXmlNode condition in SortConditions(state, allChoices: true)) {
                     changed |= RemapShiftedMetadataReference(condition, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
                 }
-                condition = next;
             }
             return changed;
         }
 
         private static IEnumerable<OfficeXmlNode> WorksheetAutoFilters(OfficeXmlNode worksheet) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            for (OfficeXmlNode filter = worksheet.Child(spreadsheet, "autoFilter"); filter.Exists;) {
-                OfficeXmlNode next = filter.NextSiblingNamed(spreadsheet, "autoFilter");
-                yield return filter;
-                filter = next;
-            }
-
-            foreach (OfficeXmlNode customViews in worksheet.Children(spreadsheet, "customSheetViews")) {
-                foreach (OfficeXmlNode view in customViews.Children(spreadsheet, "customSheetView")) {
-                    foreach (OfficeXmlNode filter in view.Children(spreadsheet, "autoFilter").ToList()) {
-                        yield return filter;
+            foreach (OfficeXmlNode child in ReadCompatibleMetadataChildren(worksheet, allChoices: true)) {
+                if (child.Is(spreadsheet, "autoFilter")) {
+                    yield return child;
+                } else if (child.Is(spreadsheet, "customSheetViews")) {
+                    foreach (OfficeXmlNode view in ReadCompatibleMetadataChildren(child, allChoices: true)) {
+                        if (!view.Is(spreadsheet, "customSheetView")) continue;
+                        foreach (OfficeXmlNode filter in ReadCompatibleMetadataChildren(view, allChoices: true)) {
+                            if (filter.Is(spreadsheet, "autoFilter")) yield return filter;
+                        }
                     }
                 }
             }
@@ -244,10 +240,13 @@ namespace OfficeIMO.Excel {
                 .Concat(worksheet.PartsOfKind(ExcelPartKind.Table).SelectMany(QueryParts));
             foreach (ExcelPartRef part in queryParts) {
                 if (part.Uri is not Uri uri || !seen.Add(uri)) continue;
-                OfficeXmlNode refresh = part.Root.Child(spreadsheet, "queryTableRefresh");
-                if (RemapShiftedSortStateReferences(refresh.Child(spreadsheet, "sortState"), firstAffectedRow, rowDelta, lastDeletedRow)) {
-                    part.SaveRoot();
+                bool changed = false;
+                foreach (OfficeXmlNode refresh in ReadCompatibleMetadataChildren(part.Root, allChoices: true)) {
+                    if (refresh.Is(spreadsheet, "queryTableRefresh")) {
+                        changed |= RemapShiftedSortStates(refresh, firstAffectedRow, rowDelta, lastDeletedRow);
+                    }
                 }
+                if (changed) part.SaveRoot();
             }
         }
 
