@@ -1,3 +1,5 @@
+using OfficeIMO.Word.OpenXml;
+
 namespace OfficeIMO.Word {
     /// <summary>Internal formatting projection shared by the public paragraph API and first-party adapters.</summary>
     internal static class FormattingHelper {
