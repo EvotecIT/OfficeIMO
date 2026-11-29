@@ -198,6 +198,8 @@ public sealed partial class PowerPointDocument {
                 part = Allocate("/ppt/media/image", extension, type, allowUnnumbered: true);
             } else if (edge.Type == MasterThemeRelationship && type == MasterThemeContentType) {
                 part = Allocate(PartDirectory(owner) + "theme/theme", ".xml", type);
+            } else if (edge.Type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "tags" && MatchesSubtypeSavePart(edge.Type, type)) {
+                part = Allocate(PartDirectory(owner) + "tags/tag", ".xml", type);
             } else if (diagramStem != null) {
                 string directory = PartDirectory(PartDirectory(owner).TrimEnd('/')) + "graphics/";
                 part = Allocate(directory + diagramStem, ".xml", type);

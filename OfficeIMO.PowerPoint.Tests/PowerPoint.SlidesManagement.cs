@@ -498,6 +498,49 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ImportSlidesPreserveUserDefinedTagParts() {
+            using var original = PowerPointDocument.Create();
+            original.AddSlide().AddTextBox("First tagged slide");
+            original.AddSlide().AddTextBox("Second tagged slide");
+            using var input = new MemoryStream();
+            original.Save(input);
+            input.Position = 0;
+            const string relationship = "rIdProducerTags";
+            byte[][] storedTags = { CreateTags("one"), CreateTags("two") };
+            using (PresentationDocument fixture = PresentationDocument.Open(input, true)) {
+                SlidePart[] slides = fixture.PresentationPart!.SlideParts.ToArray();
+                for (int index = 0; index < slides.Length; index++) {
+                    UserDefinedTagsPart tag = slides[index].AddNewPart<UserDefinedTagsPart>(relationship);
+                    using var markup = new MemoryStream(storedTags[index], writable: false);
+                    tag.FeedData(markup);
+                }
+            }
+            input.Position = 0;
+            using var source = PowerPointDocument.Load(input);
+            using var target = PowerPointDocument.Create();
+
+            target.ImportSlides(source, new[] { 0, 1 });
+
+            Assert.False(target.IsSdkLoaded);
+            Assert.False(source.IsSdkLoaded);
+            using var saved = PresentationDocument.Open(new MemoryStream(target.ToBytes()), false);
+            SlidePart[] imported = saved.PresentationPart!.SlideParts.ToArray();
+            Assert.Equal(2, imported.Length);
+            for (int index = 0; index < imported.Length; index++) {
+                UserDefinedTagsPart tags = Assert.IsType<UserDefinedTagsPart>(imported[index].GetPartById(relationship));
+                Assert.Equal($"/ppt/slides/tags/tag{index + 1}.xml", tags.Uri.OriginalString);
+                using Stream reader = tags.GetStream();
+                using var content = new MemoryStream();
+                reader.CopyTo(content);
+                Assert.Equal(storedTags[index], content.ToArray());
+            }
+
+            static byte[] CreateTags(string value) => System.Text.Encoding.UTF8.GetBytes(
+                "<p:tagLst xmlns:p='http://schemas.openxmlformats.org/presentationml/2006/main'>" +
+                $"<p:tag name='Origin' val='{value}'/></p:tagLst>");
+        }
+
+        [Fact]
         public void ImportSlide_PreservesRichNotesMarkup() {
             string sourcePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             string targetPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
