@@ -186,8 +186,7 @@ namespace OfficeIMO.PowerPoint {
                     packageBytes, loadOptions);
             }
             PowerPointDocument presentation = LoadPackage(packageBytes,
-                sourcePath, sourceStream, loadOptions, captureSourcePackageSecurity: false,
-                allowDeferredSdk: true);
+                sourcePath, sourceStream, loadOptions, captureSourcePackageSecurity: false);
             try {
                 cancellationToken.ThrowIfCancellationRequested();
             } catch {

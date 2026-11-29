@@ -24,6 +24,18 @@ namespace OfficeIMO.Tests {
             "Documents", "LegacyPptCorpus", "PictureEffectsPowerPoint.ppt");
 
         [Fact]
+        public void LegacyProjectionReaderReadsShapesThroughTheOwnedPackage() {
+            using var original = PowerPointDocument.Create();
+            original.AddSlide().AddTextBox("Projection text");
+
+            using var projection = PowerPointDocument.OpenLegacyPptProjectionReader(original.ToBytes());
+
+            Assert.Equal("Projection text", Assert.Single(projection.Slides[0].TextBoxes).Text);
+            Assert.Equal(DocumentAccessMode.ReadOnly, projection.AccessMode);
+            Assert.False(projection.IsSdkLoaded);
+        }
+
+        [Fact]
         public void LoadResult_ProjectsCapturedProjectionExceptionAsTypedFailure() {
             LegacyPptDocument legacy = LegacyPptDocument.Load(FixturePath);
             using var failed = new LegacyPptLoadResult(

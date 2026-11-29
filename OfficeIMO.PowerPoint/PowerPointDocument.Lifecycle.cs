@@ -477,7 +477,7 @@ namespace OfficeIMO.PowerPoint {
         private static PowerPointDocument LoadDecryptedPackage(byte[] packageBytes, byte[] encryptedBytes,
             PowerPointLoadOptions options) {
             PowerPointDocument presentation = LoadPackage(packageBytes, filePath: null, sourceStream: null,
-                options, captureSourcePackageSecurity: false, allowDeferredSdk: true);
+                options, captureSourcePackageSecurity: false);
             // Newly authored relationships in decrypted presentations have always used package-rooted targets.
             presentation._rootedAuthoringTargets = true;
             return WithSourcePackageInspection(presentation, encryptedBytes, options, "encrypted-source-container");
@@ -496,8 +496,7 @@ namespace OfficeIMO.PowerPoint {
             string? filePath,
             Stream? sourceStream,
             PowerPointLoadOptions options,
-            bool captureSourcePackageSecurity = true,
-            bool allowDeferredSdk = false) {
+            bool captureSourcePackageSecurity = true) {
             ValidatePackageSecurity(bytes, options);
             OfficeDocumentLifecycle.Validate(options.AccessMode, options.PersistenceMode, "presentation");
             Stream? associatedStream = OfficeDocumentLifecycle.ResolveAssociatedDestination(
@@ -507,7 +506,7 @@ namespace OfficeIMO.PowerPoint {
             Stream packageStream = OfficePackageLoadSource.CreatePackageStream(bytes, options.AccessMode);
 
             try {
-                PowerPointDocument presentation = OpenPackage(packageStream, filePath, associatedStream, options, allowDeferredSdk);
+                PowerPointDocument presentation = OpenPackage(packageStream, filePath, associatedStream, options);
                 presentation.MarkLoadedFromOpenXml(bytes);
                 return captureSourcePackageSecurity ? WithSourcePackageInspection(presentation, bytes, options) : presentation;
             } catch {
@@ -532,7 +531,7 @@ namespace OfficeIMO.PowerPoint {
             try {
                 OfficePackageSecurityReport? packageReport = OfficePackageLoadSource.InspectInPlace(packageStream,
                     options.PackageSecurity, options.CaptureSourcePackageSecurity, cancellationToken);
-                PowerPointDocument presentation = OpenPackage(packageStream, filePath: null, associatedStream: null, options, allowDeferredSdk: true);
+                PowerPointDocument presentation = OpenPackage(packageStream, filePath: null, associatedStream: null, options);
                 try {
                     presentation.MarkLoadedFromOpenXml(packageStream, cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
@@ -550,8 +549,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static PowerPointDocument OpenPackage(Stream packageStream, string? filePath,
-            Stream? associatedStream, PowerPointLoadOptions options, bool allowDeferredSdk = false) {
-            if (allowDeferredSdk && TryOpenDeferredPackage(packageStream, filePath, associatedStream, options) is { } deferred) return deferred;
+            Stream? associatedStream, PowerPointLoadOptions options) {
+            if (TryOpenDeferredPackage(packageStream, filePath, associatedStream, options) is { } deferred) return deferred;
             PresentationDocument document = options.AccessMode == DocumentAccessMode.ReadWrite
                 ? PresentationDocument.Open(packageStream, true, CreateOpenSettings(options.OpenSettings))
                 : OfficeIMO.OpenXml.Internal.OfficeOpenXmlReadOnlyPackage.OpenPresentation(packageStream, CreateOpenSettings(options.OpenSettings));
@@ -619,7 +618,7 @@ namespace OfficeIMO.PowerPoint {
                     sourceStream, options, cancellationToken), bytes, options);
             }
             cancellationToken.ThrowIfCancellationRequested();
-            return LoadPackage(bytes, filePath, sourceStream, options, allowDeferredSdk: true);
+            return LoadPackage(bytes, filePath, sourceStream, options);
         }
 
         private static OpenSettings CreateOpenSettings(OfficeOpenXmlLoadSettings? openSettings) =>
