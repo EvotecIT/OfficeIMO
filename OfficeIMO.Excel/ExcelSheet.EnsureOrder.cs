@@ -1,142 +1,83 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        /// <summary>
-        /// Ensures all worksheet elements are in the correct order according to OpenXML schema.
-        /// This must be called before saving to prevent validation errors.
-        /// </summary>
+        private static readonly Dictionary<string, int> WorksheetElementRanks = new[] {
+            "sheetPr", "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData", "sheetCalcPr",
+            "sheetProtection", "protectedRanges", "scenarios", "autoFilter", "sortState", "dataConsolidate",
+            "customSheetViews", "mergeCells", "phoneticPr", "conditionalFormatting", "dataValidations",
+            "sparklineGroups", "hyperlinks", "printOptions", "pageMargins", "pageSetup", "headerFooter",
+            "rowBreaks", "colBreaks", "customProperties", "cellWatches", "ignoredErrors", "drawing",
+            "legacyDrawing", "legacyDrawingHF", "drawingHF", "picture", "oleObjects", "controls",
+            "webPublishItems", "tableParts", "pivotTableParts"
+        }.Select((name, rank) => (name, rank)).ToDictionary(entry => entry.name, entry => entry.rank, StringComparer.Ordinal);
+
+        /// <summary>Ensures worksheet elements appear in schema order before saving.</summary>
         internal void EnsureWorksheetElementOrder(bool save = true) {
-            var worksheet = WorksheetRoot;
-            const string SpreadsheetNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-
-            // Define the correct order of elements according to OpenXML schema
-            var elementOrder = new List<System.Type>
-            {
-                typeof(SheetProperties),
-                typeof(SheetDimension),
-                typeof(SheetViews),
-                typeof(SheetFormatProperties),
-                typeof(Columns),
-                typeof(SheetData),
-                typeof(SheetCalculationProperties),
-                typeof(SheetProtection),
-                typeof(DocumentFormat.OpenXml.Spreadsheet.ProtectedRanges),
-                typeof(Scenarios),
-                typeof(AutoFilter),
-                typeof(SortState),
-                typeof(DataConsolidate),
-                typeof(CustomSheetViews),
-                typeof(MergeCells),
-                typeof(PhoneticProperties),
-                typeof(DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatting),
-                typeof(DocumentFormat.OpenXml.Spreadsheet.DataValidations),
-                typeof(DocumentFormat.OpenXml.Office2010.Excel.SparklineGroups),
-                typeof(Hyperlinks),
-                typeof(PrintOptions),
-                typeof(PageMargins),
-                typeof(PageSetup),
-                typeof(HeaderFooter),
-                typeof(RowBreaks),
-                typeof(ColumnBreaks),
-                typeof(CustomProperties),
-                typeof(CellWatches),
-                typeof(DocumentFormat.OpenXml.Spreadsheet.IgnoredErrors),
-                // SmartTags is deprecated and not in current OpenXML SDK
-                typeof(DocumentFormat.OpenXml.Spreadsheet.Drawing),
-                typeof(LegacyDrawing),
-                typeof(LegacyDrawingHeaderFooter),
-                typeof(DrawingHeaderFooter),
-                typeof(Picture),
-                typeof(OleObjects),
-                typeof(Controls),
-                typeof(WebPublishItems),
-                typeof(TableParts),
-                typeof(DocumentFormat.OpenXml.Spreadsheet.ExtensionList)
-            };
-            int pivotTablePartsIndex = elementOrder.IndexOf(typeof(TableParts)) + 1;
-
-            // Snapshot children once and bucket by type for O(n)
-            var children = worksheet.ChildElements.ToList();
-            var buckets = new Dictionary<System.Type, List<OpenXmlElement>>();
-            var pivotTableParts = new List<OpenXmlElement>();
-            foreach (var child in children) {
-                if (IsPivotTableParts(child, SpreadsheetNamespace)) {
-                    pivotTableParts.Add(child);
+            OfficeXmlNode worksheet = WorksheetGridRoot;
+            int previous = -1;
+            bool needsReorder = false;
+            bool sawExtension = false;
+            foreach (OfficeXmlNode child in worksheet.Children()) {
+                if (IsWorksheetExtensionList(child)) {
+                    sawExtension = true;
                     continue;
                 }
-                var t = child.GetType();
-                if (!buckets.TryGetValue(t, out var list)) {
-                    list = new List<OpenXmlElement>();
-                    buckets[t] = list;
-                }
-                list.Add(child);
-            }
-
-            // Fast-path: if already in non-decreasing schema order, skip reordering.
-            // Unknown types are treated as coming after all known schema-ordered types.
-            var orderIndex = new Dictionary<System.Type, int>(elementOrder.Count);
-            for (int i = 0; i < elementOrder.Count; i++)
-                orderIndex[elementOrder[i]] = i;
-
-            bool needsReorder = false;
-            int last = -1;
-            int unknownIndexBase = elementOrder.Count; // unknowns come after knowns
-            foreach (var child in children) {
-                int idx;
-                if (IsPivotTableParts(child, SpreadsheetNamespace)) {
-                    idx = pivotTablePartsIndex;
-                } else {
-                    var t = child.GetType();
-                    idx = orderIndex.TryGetValue(t, out var val) ? val : unknownIndexBase;
-                }
-                if (idx < last) {
+                int rank = GetWorksheetElementRank(child);
+                if (sawExtension || (rank >= 0 && rank < previous)) {
                     needsReorder = true;
                     break;
                 }
-                last = idx;
+                previous = rank;
             }
+            if (!needsReorder) return;
 
-            if (!needsReorder)
-                return;
-
-            // Remove all children and rebuild once in the correct order.
-            // Build a single ordered buffer to minimize per-append overhead for large worksheets.
-            worksheet.RemoveAllChildren();
-
-            var ordered = new List<OpenXmlElement>(children.Count);
-            var knownTypes = new HashSet<System.Type>(elementOrder);
-
-            // Known types in schema order
-            foreach (var elementType in elementOrder) {
-                if (buckets.TryGetValue(elementType, out var list)) {
-                    ordered.AddRange(list);
+            var segment = new List<OfficeXmlNode>();
+            var extensions = new List<OfficeXmlNode>();
+            foreach (OfficeXmlNode child in worksheet.Children().ToList()) {
+                if (GetWorksheetElementRank(child) >= 0) {
+                    segment.Add(child);
+                    continue;
                 }
-                if (elementType == typeof(TableParts) && pivotTableParts.Count > 0) {
-                    ordered.AddRange(pivotTableParts);
-                }
-            }
 
-            // Unknown types in original order
-            foreach (var child in children) {
-                if (!knownTypes.Contains(child.GetType()) && !IsPivotTableParts(child, SpreadsheetNamespace)) {
-                    ordered.Add(child);
-                }
+                SortWorksheetSegment(worksheet, segment, child);
+                if (IsWorksheetExtensionList(child)) extensions.Add(child);
             }
+            SortWorksheetSegment(worksheet, segment, default);
 
-            // Single append is measurably faster than per-item appends on large sets
-            if (ordered.Count > 0) {
-                worksheet.Append(ordered.ToArray());
+            // Unknown elements and compatibility wrappers keep their position relative to their neighbors.
+            // A worksheet extension list is the terminal element of the schema.
+            foreach (OfficeXmlNode extension in extensions) {
+                extension.Remove();
+                worksheet.Append(extension);
             }
-
-            // Persist any structural changes
-            if (save) worksheet.Save();
+            if (save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
         }
 
-        private static bool IsPivotTableParts(OpenXmlElement element, string mainNamespace) {
-            if (element is not OpenXmlUnknownElement unknown) return false;
-            return unknown.LocalName == "pivotTableParts" && unknown.NamespaceUri == mainNamespace;
+        private static void SortWorksheetSegment(OfficeXmlNode worksheet, List<OfficeXmlNode> segment, OfficeXmlNode following) {
+            int previous = -1;
+            foreach (OfficeXmlNode child in segment) {
+                int rank = GetWorksheetElementRank(child);
+                if (rank < previous) {
+                    OfficeXmlNode[] sorted = segment.OrderBy(GetWorksheetElementRank).ToArray();
+                    foreach (OfficeXmlNode element in segment) element.Remove();
+                    foreach (OfficeXmlNode element in sorted) worksheet.InsertBefore(element, following);
+                    break;
+                }
+                previous = rank;
+            }
+            segment.Clear();
+        }
+
+        private static bool IsWorksheetExtensionList(OfficeXmlNode node) =>
+            node.Is(OfficeXmlNamespaces.SpreadsheetML, "extLst");
+
+        private static int GetWorksheetElementRank(OfficeXmlNode child) {
+            string name = child.LocalName;
+            bool knownNamespace = name == "sparklineGroups" ? child.Is(Spreadsheet2010Namespace, name)
+                : child.NamespaceId == OfficeXmlNamespaces.SpreadsheetML;
+            return knownNamespace && WorksheetElementRanks.TryGetValue(name, out int rank) ? rank : -1;
         }
     }
 }

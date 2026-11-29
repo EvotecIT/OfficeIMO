@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Excel {
@@ -150,20 +151,31 @@ namespace OfficeIMO.Excel {
             int lastRow;
             if (!string.IsNullOrWhiteSpace(opts.Table)) {
                 string tableName = opts.Table!;
-                var table = _worksheetPart.TableDefinitionParts
-                    .Select(part => part.Table)
-                    .FirstOrDefault(candidate => string.Equals(candidate?.Name?.Value, tableName, StringComparison.OrdinalIgnoreCase));
-                if (table == null || !ExcelA1.TryParseRange(table.Reference?.Value ?? string.Empty, out int r1, out int c1, out int r2, out _)) {
+                OfficeXmlNode table = default;
+                foreach (ExcelPartRef part in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Table)) {
+                    OfficeXmlNode candidate = part.Root;
+                    if (string.Equals(candidate.Attribute("name"), tableName, StringComparison.OrdinalIgnoreCase)) {
+                        table = candidate;
+                        break;
+                    }
+                }
+                if (table.IsNone || !ExcelA1.TryParseRange(table.Attribute("ref") ?? string.Empty, out int r1, out int c1, out int r2, out _)) {
                     return ExcelLinkByHeaderResult.Failed($"Table '{tableName}' was not found on sheet '{Name}'.");
                 }
 
-                var headers = table.TableColumns?.Elements<DocumentFormat.OpenXml.Spreadsheet.TableColumn>()
-                    .Select(tableColumn => tableColumn.Name?.Value ?? string.Empty).ToList() ?? new List<string>();
-                int offset = headers.FindIndex(name => string.Equals(name, header, StringComparison.OrdinalIgnoreCase));
-                if (offset < 0) return ExcelLinkByHeaderResult.Failed($"Header '{header}' was not found in table '{tableName}'.");
+                int offset = 0;
+                bool found = false;
+                foreach (OfficeXmlNode definition in TableColumnsOf(table)) {
+                    if (string.Equals(definition.Attribute("name") ?? string.Empty, header, StringComparison.OrdinalIgnoreCase)) {
+                        found = true;
+                        break;
+                    }
+                    offset++;
+                }
+                if (!found) return ExcelLinkByHeaderResult.Failed($"Header '{header}' was not found in table '{tableName}'.");
                 column = c1 + offset;
-                firstRow = r1 + (int)(table.HeaderRowCount?.Value ?? 1U);
-                lastRow = r2 - (table.TotalsRowShown?.Value == true ? 1 : 0);
+                firstRow = r1 + (int)(ReadLayoutUInt32(table, "headerRowCount") ?? 1U);
+                lastRow = r2 - (ReadLayoutBoolean(table, "totalsRowShown") ? 1 : 0);
             } else if (!string.IsNullOrWhiteSpace(opts.Range)) {
                 if (!ExcelA1.TryParseRange(opts.Range!, out int r1, out int c1, out int r2, out int c2)) {
                     throw new ArgumentException($"Range '{opts.Range}' is not a valid A1 range.", nameof(options));
