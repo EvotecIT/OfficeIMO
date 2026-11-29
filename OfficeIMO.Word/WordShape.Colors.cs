@@ -39,7 +39,7 @@ public partial class WordShape {
                 OfficeXmlThemeColors.ResolveColor(fill, ReadShapeColorScheme()) ?? OfficeColor.Transparent;
         }
         string? value = VmlShapeNode.Attribute(stroke ? "strokecolor" : "fillcolor");
-        return string.IsNullOrEmpty(value) ? OfficeColor.Transparent : OfficeColor.Parse(NormalizeHexNoHash(value));
+        return value is { Length: > 0 } ? OfficeColor.Parse(NormalizeHexNoHash(value)) : OfficeColor.Transparent;
     }
 
     private string? ReadLiteralShapeColor(bool stroke) {

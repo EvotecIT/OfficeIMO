@@ -104,7 +104,7 @@ namespace OfficeIMO.Word {
             AddControlItems(list, itemList);
             string? selected = string.IsNullOrEmpty(defaultValue) ? itemList.FirstOrDefault() : defaultValue;
             AddEmptyControlRun(control);
-            if (!string.IsNullOrEmpty(selected)) {
+            if (selected is { Length: > 0 }) {
                 list.SetAttribute(W, "lastValue", selected);
                 WordStructuredDocumentTag.WriteText(_document, control, selected);
             }
