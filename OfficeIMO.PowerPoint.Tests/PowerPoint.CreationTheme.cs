@@ -132,6 +132,34 @@ public sealed class PowerPointCreationThemeTests {
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ThemeEditsRepairMissingOrEmptyMasterThemeWithoutOpeningTheSdk(bool emptyPart) {
+        using var author = PowerPointDocument.Create();
+        author.AddSlide();
+        using var fixture = new MemoryStream();
+        fixture.Write(author.ToBytes());
+        fixture.Position = 0;
+        using (var package = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(fixture, true)) {
+            var master = Assert.Single(package.PresentationPart!.SlideMasterParts);
+            var theme = master.ThemePart!;
+            if (emptyPart) {
+                using Stream content = theme.GetStream(FileMode.Create, FileAccess.Write);
+            } else {
+                master.DeletePart(theme);
+            }
+        }
+
+        fixture.Position = 0;
+        using var loaded = PowerPointDocument.Load(fixture);
+        loaded.SetThemeColor(PowerPointThemeColor.Accent1, "334455", 0);
+        Assert.False(loaded.IsSdkLoaded);
+        byte[] saved = loaded.ToBytes();
+        using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+        Assert.Equal("334455", reopened.GetThemeColor(PowerPointThemeColor.Accent1, 0));
+    }
+
     [Fact]
     public void ReadingLoadedThemeTokensDoesNotRewriteNativeStyleParts() {
         using var original = PowerPointDocument.CreateForImport();
