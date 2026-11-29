@@ -5,12 +5,13 @@ namespace OfficeIMO.Word {
     /// <summary>Represents a picture content control within a paragraph.</summary>
     public class WordPictureControl : WordElement {
         private readonly WordParagraph _paragraph;
-        internal OfficeXmlNode Node { get; }
+        private readonly OfficeXmlNode _node;
+        internal OfficeXmlNode Node => _paragraph._document.ReadRetainedNode(_node);
         private OfficeXmlNode Content => Node.WChild("sdtContent");
 
         internal WordPictureControl(WordParagraph paragraph, OfficeXmlNode node) {
             _paragraph = paragraph;
-            Node = node;
+            _node = _paragraph._document.TrackRetainedNode(node);
         }
 
         /// <summary>Gets the ordinary text of this control, if present.</summary>

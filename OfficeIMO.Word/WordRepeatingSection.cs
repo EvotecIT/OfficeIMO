@@ -7,11 +7,12 @@ namespace OfficeIMO.Word;
 /// <summary>Represents a repeating section content control within a paragraph.</summary>
 public class WordRepeatingSection : WordElement {
     private readonly WordDocument _document;
-    internal OfficeXmlNode Node { get; }
+    private readonly OfficeXmlNode _node;
+    internal OfficeXmlNode Node => _document.ReadRetainedNode(_node);
 
     internal WordRepeatingSection(WordDocument document, OfficeXmlNode node) {
         _document = document;
-        Node = node;
+        _node = _document.TrackRetainedNode(node);
     }
 
     /// <summary>Gets the native text stored directly inside the control.</summary>

@@ -41,16 +41,8 @@ namespace OfficeIMO.Word {
         private readonly OfficeXmlNode _activeRunNode;
         private readonly OfficeXmlNode _elementNode;
 
-        internal OfficeXmlNode ElementNode => ReadNode(_elementNode);
-        private OfficeXmlNode ParagraphElement => ReadNode(_paragraphNode);
-
-        private OfficeXmlNode ReadNode(OfficeXmlNode node) {
-            if (!_document.IsDisposed || node.Tree is not { } source || _document.DisposedReadModel is not { } copy)
-                return node;
-            OfficeXmlTree? target = _document.GetDisposedWordTree(copy, source);
-            return target == null || ReferenceEquals(target, source)
-                ? node : new OfficeXmlNode(target, _document.DisposedCopyNode(source, node.Node));
-        }
+        internal OfficeXmlNode ElementNode => _document.ReadRetainedNode(_elementNode);
+        private OfficeXmlNode ParagraphElement => _document.ReadRetainedNode(_paragraphNode);
 
         internal Hyperlink _hyperlink => (Hyperlink)ElementNode.SdkElement!;
         internal Run? _run => RunNode.SdkElement as Run;
@@ -83,7 +75,7 @@ namespace OfficeIMO.Word {
 
         private OfficeXmlNode RunNode {
             get {
-                OfficeXmlNode activeRun = ReadNode(_activeRunNode);
+                OfficeXmlNode activeRun = _document.ReadRetainedNode(_activeRunNode);
                 OfficeXmlNode link = ElementNode;
                 return !activeRun.IsNone && activeRun.AncestorOrSelf(WordXml.W, "hyperlink") == link
                     ? activeRun : link.ContentDescendants(WordXml.W, "r").FirstOrDefault();
@@ -273,9 +265,8 @@ namespace OfficeIMO.Word {
         internal WordHyperLink(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode hyperlink, OfficeXmlNode activeRun = default) {
             _document = document;
             _paragraphNode = paragraph;
-            _elementNode = hyperlink;
+            _elementNode = document.TrackRetainedNode(hyperlink);
             _activeRunNode = activeRun;
-            if (hyperlink.Tree != null && document._ownedModel is { } model) model.ParagraphsHandedOut = true;
         }
 
         internal static IEnumerable<WordHyperLink> EnumerateParagraphLinks(WordDocument document, OfficeXmlNode paragraph) {

@@ -8,12 +8,13 @@ namespace OfficeIMO.Word;
 /// <summary>Represents a dropdown list content control within a paragraph.</summary>
 public class WordDropDownList : WordElement {
     private readonly WordDocument _document;
-    internal OfficeXmlNode Node { get; }
+    private readonly OfficeXmlNode _node;
+    internal OfficeXmlNode Node => _document.ReadRetainedNode(_node);
     private OfficeXmlNode List => Node.WChild("sdtPr").WChild("dropDownList");
 
     internal WordDropDownList(WordDocument document, OfficeXmlNode control) {
         _document = document;
-        Node = control;
+        _node = _document.TrackRetainedNode(control);
     }
 
     /// <summary>Gets the native text stored inside the control.</summary>

@@ -6,12 +6,13 @@ namespace OfficeIMO.Word;
 /// <summary>Represents a combo box content control within a paragraph.</summary>
 public class WordComboBox : WordElement {
     private readonly WordDocument _document;
-    internal OfficeXmlNode Node { get; }
+    private readonly OfficeXmlNode _node;
+    internal OfficeXmlNode Node => _document.ReadRetainedNode(_node);
     private OfficeXmlNode List => Node.WChild("sdtPr").WChild("comboBox");
 
     internal WordComboBox(WordDocument document, OfficeXmlNode control) {
         _document = document;
-        Node = control;
+        _node = _document.TrackRetainedNode(control);
     }
 
     /// <summary>Gets the native text stored inside the control.</summary>

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
@@ -48,6 +49,21 @@ namespace OfficeIMO.Word {
                 }
                 return _disposedReadModel;
             }
+        }
+
+        /// <summary>Keeps the owned story readable after a caller retains one of its elements.</summary>
+        internal OfficeXmlNode TrackRetainedNode(OfficeXmlNode node) {
+            if (node.Tree != null && _ownedModel is { } model) model.ParagraphsHandedOut = true;
+            return node;
+        }
+
+        /// <summary>Reads a retained element from the saved story when the live tree has been disposed.</summary>
+        internal OfficeXmlNode ReadRetainedNode(OfficeXmlNode node) {
+            if (!IsDisposed || node.Tree is not { } source || DisposedReadModel is not { } copy)
+                return node;
+            OfficeXmlTree? target = GetDisposedWordTree(copy, source);
+            return target == null || ReferenceEquals(target, source)
+                ? node : new OfficeXmlNode(target, DisposedCopyNode(source, node.Node));
         }
 
         /// <summary>The copy's element that stands where <paramref name="node"/> stood in the disposed document, or NoNode.</summary>

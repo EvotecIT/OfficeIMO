@@ -8,13 +8,14 @@ namespace OfficeIMO.Word {
     public class WordStructuredDocumentTag : WordElement {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         internal WordDocument Document { get; }
-        internal OfficeXmlNode Node { get; }
+        private readonly OfficeXmlNode _node;
+        internal OfficeXmlNode Node => Document.ReadRetainedNode(_node);
         private readonly bool _isBlock;
         internal OfficeXmlNode BlockNode => _isBlock ? Node : default;
 
         internal WordStructuredDocumentTag(WordDocument document, OfficeXmlNode node, bool isBlock = false) {
             Document = document;
-            Node = node;
+            _node = Document.TrackRetainedNode(node);
             _isBlock = isBlock;
         }
 
