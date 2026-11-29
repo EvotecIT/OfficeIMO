@@ -68,8 +68,9 @@ public static partial class OfficeConverter {
                 break;
             case "word-xml-docx": {
                 using WordDocument document = await WordDocument.LoadAsync(input, WordInputOptions(settings), token).ConfigureAwait(false);
-                if (document.SourceFormat is not (WordFileFormat.FlatOpc or WordFileFormat.WordMl2003) ||
-                    document.OpenXmlDocument.DocumentType != DocumentFormat.OpenXml.WordprocessingDocumentType.Document)
+                if (document.SourceFormat != WordFileFormat.WordMl2003 &&
+                    (document.SourceFormat != WordFileFormat.FlatOpc ||
+                     document.SourceFormatDescriptor is not { DocumentKind: OfficeDocumentKind.Document, IsMacroEnabled: false }))
                     throw new NotSupportedException("This route requires Word 2003 XML or a plain Word Flat OPC document.");
                 sourceReport = document.CreateLoadReport(settings.SourceName!, timer.Elapsed);
                 if (settings.FailOnLoss) sourceReport.ThrowIfLoss();
