@@ -1,5 +1,4 @@
 using OfficeIMO.Core.Internal.OpenXml;
-using OfficeIMO.Excel.OpenXml;
 using System.Collections.ObjectModel;
 using System.Xml;
 
@@ -130,8 +129,7 @@ namespace OfficeIMO.Excel {
                 target.SetAttribute("saltValue", null);
                 target.SetAttribute("spinCount", null);
                 target.SetAttribute("securityDescriptor", string.IsNullOrWhiteSpace(securityDescriptor) ? null : securityDescriptor);
-                EnsureWorksheetElementOrder();
-                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
+                EnsureWorksheetElementOrder(save: false);
             });
         }
 
@@ -163,7 +161,6 @@ namespace OfficeIMO.Excel {
                 if (range.IsNone) return;
                 range.Remove();
                 if (container.FirstChild.IsNone) container.Remove();
-                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
                 removed = true;
             });
             return removed;
@@ -195,8 +192,7 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode ignored = AddRegionChild(container, "ignoredError");
                 ignored.SetAttribute("sqref", string.Join(" ", normalized));
                 ApplyIgnoredErrorKind(ignored, errors);
-                EnsureWorksheetElementOrder();
-                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
+                EnsureWorksheetElementOrder(save: false);
             });
             return new ExcelIgnoredErrorRegionInfo(normalized, errors);
         }
@@ -219,7 +215,6 @@ namespace OfficeIMO.Excel {
                     else ignored.SetAttribute("sqref", string.Join(" ", remaining));
                 }
                 if (container.FirstChild.IsNone) container.Remove();
-                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             });
             return removed;
         }
@@ -230,7 +225,6 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode container = WorksheetGridRoot.Child(RegionNamespace, "ignoredErrors");
                 container.RemoveChildren(RegionNamespace, "ignoredError");
                 if (container.FirstChild.IsNone) container.Remove();
-                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             });
         }
 
