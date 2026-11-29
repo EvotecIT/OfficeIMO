@@ -155,7 +155,7 @@ namespace OfficeIMO.Excel {
             headerCellCount = 0;
 
             try {
-                using var rdr = _excelDocument.CreateReader(opt);
+                using var rdr = _excelDocument.CreateTabularReader(this, opt);
                 var sh = rdr.GetSheet(this.Name);
                 usedRange = sh.GetUsedRangeA1();
                 var (r1, c1, _, c2) = ExcelA1.ParseRange(usedRange);
