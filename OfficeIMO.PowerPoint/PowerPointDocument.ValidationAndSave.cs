@@ -63,13 +63,32 @@ namespace OfficeIMO.PowerPoint {
         public List<OfficeOpenXmlValidationError> ValidateDocument(
             OfficeOpenXmlFileFormatVersion fileFormatVersion = OfficeOpenXmlFileFormatVersion.Microsoft365) {
             ThrowIfDisposed();
-            var listErrors = new List<OfficeOpenXmlValidationError>();
-            OpenXmlValidator validator = new OpenXmlValidator(fileFormatVersion.ToOpenXml());
-            foreach (ValidationErrorInfo error in validator.Validate(SdkDocument!)) {
-                listErrors.Add(error.ToOfficeValidationError());
+            OpenSettings settings = CreateOpenSettings(_deferredOpenSettings);
+            if (_sdkDocument is { } current) {
+                settings.MaxCharactersInPart = current.MaxCharactersInPart;
+                settings.MarkupCompatibilityProcessSettings = current.MarkupCompatibilityProcessSettings;
             }
 
-            return listErrors;
+            using Stream input = OpenValidationInput();
+            using PresentationDocument package = OfficeOpenXmlReadOnlyPackage.OpenPresentation(input, settings);
+            var validator = new OpenXmlValidator(fileFormatVersion.ToOpenXml());
+            return validator.Validate(package).Select(error => error.ToOfficeValidationError()).ToList();
+        }
+
+        private Stream OpenValidationInput() {
+            if (_sdkDocument == null && _sdkDeferred && !_pendingEdits && _packageStream is { CanRead: true, CanSeek: true } source) {
+                return new SeekableReadWindowStream(source, 0, source.Length, preserveSourcePosition: true);
+            }
+
+            var snapshot = new MemoryStream();
+            try {
+                CapturePackage(snapshot);
+                snapshot.Position = 0;
+                return snapshot;
+            } catch {
+                snapshot.Dispose();
+                throw;
+            }
         }
 
         /// <summary>
