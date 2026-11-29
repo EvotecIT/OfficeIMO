@@ -49,6 +49,15 @@ namespace OfficeIMO.Excel {
             return ReadCellStyleSnapshot(styleIndex, workbook, ExcelDocument.ReadWorkbookStyles(workbook));
         }
 
+        /// <summary>Reads the stylesheet once for a render pass while giving each cell its own mutable visual style.</summary>
+        internal Func<int, int, ExcelCellStyleInfo> CaptureCellStyleReader() {
+            ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
+            OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(workbook);
+            return (row, column) => TryGetExistingCell(row, column) is { } cell
+                ? ReadCellStyleSnapshot(cell.StyleIndex?.Value ?? 0U, workbook, stylesheet)
+                : new ExcelCellStyleInfo();
+        }
+
         internal static ExcelCellStyleInfo ReadCellStyleSnapshot(uint styleIndex, ExcelPartRef workbook, OfficeXmlNode stylesheet) {
             if (stylesheet.IsNone) return new ExcelCellStyleInfo { StyleIndex = styleIndex };
 

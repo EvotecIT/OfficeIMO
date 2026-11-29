@@ -8,7 +8,7 @@ internal static partial class ExcelRangeVisualSnapshotBuilder {
         ISet<string> boundedMergeGeometry, int firstRow, int firstColumn, int lastRow, int lastColumn,
         ExcelSheet sheet, IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
         IReadOnlyDictionary<int, ExcelVisualColumn> columnsByIndex,
-        IList<OfficeImageExportDiagnostic> diagnostics, CancellationToken cancellationToken) {
+        IList<OfficeImageExportDiagnostic> diagnostics, Func<int, int, ExcelCellStyleInfo> readStyle, CancellationToken cancellationToken) {
         if (merges.Count == 0) return;
         var indexes = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int index = 0; index < cells.Count; index++) indexes[Key(cells[index].Row, cells[index].Column)] = index;
@@ -37,7 +37,7 @@ internal static partial class ExcelRangeVisualSnapshotBuilder {
                 if (row < firstRow || row > lastRow || column < firstColumn || column > lastColumn) return null;
                 // Hidden source boundary cells still carry perimeter metadata, even without a visual cell.
                 return VisibleEdges(indexes.TryGetValue(Key(row, column), out int cellIndex)
-                    ? cells[cellIndex].Style.Border : sheet.GetCellStyle(row, column).Border);
+                    ? cells[cellIndex].Style.Border : readStyle(row, column).Border);
             }
 
             ExcelCellBorderInfo? VisibleEdges(ExcelCellBorderInfo? source) {
