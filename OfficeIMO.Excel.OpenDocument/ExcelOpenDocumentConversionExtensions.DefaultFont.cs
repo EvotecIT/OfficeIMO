@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 
@@ -18,13 +17,10 @@ public static partial class ExcelOpenDocumentConversionExtensions {
     private static void ImportWorkbookDefaultFont(OdsDocument source, ExcelDocument target) {
         OdfStyle? style = source.Styles.FindDefault(OdfStyleFamily.TableCell);
         if (style == null) return;
-        target.EnsureWorkbookThemeAndStyles();
-        Font? font = target.OpenXmlDocument.WorkbookPart?.WorkbookStylesPart?.Stylesheet?.Fonts?.Elements<Font>().FirstOrDefault();
-        if (font == null) return;
-        if (OdfFontFamilySyntax.TryParse(style.FontFamily, out OdfFontFamilySyntax? family))
-            font.FontName = new FontName { Val = family!.PrimaryFamily };
-        if (style.FontSize.HasValue) font.FontSize = new FontSize { Val = OdfTextStyleResolver.ResolveFontSize(source.Styles.Resolve(style)) };
-        if (style.Bold.HasValue) font.Bold = new Bold { Val = style.Bold.Value };
-        if (style.Italic.HasValue) font.Italic = new Italic { Val = style.Italic.Value };
+        string? family = OdfFontFamilySyntax.TryParse(style.FontFamily, out OdfFontFamilySyntax? parsed)
+            ? parsed!.PrimaryFamily : null;
+        double? size = style.FontSize.HasValue
+            ? OdfTextStyleResolver.ResolveFontSize(source.Styles.Resolve(style)) : null;
+        target.SetWorkbookDefaultFont(family, size, style.Bold, style.Italic);
     }
 }

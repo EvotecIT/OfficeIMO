@@ -1,5 +1,4 @@
 using OfficeIMO.Html;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.Html;
@@ -83,10 +82,8 @@ public static partial class ExcelHtmlConverterExtensions {
     private static OfficeColor ResolveRichTextColor(OfficeColor color, ExcelDocument workbook) {
         if (!color.IsThemeRole) return color;
         uint? index = OfficeOpenXmlThemeColorResolver.GetSpreadsheetThemeColorIndex(color.ThemeSlot);
-        if (index.HasValue) {
-            var scheme = workbook.WorkbookPartRoot.GetPartsOfType<ThemePart>().FirstOrDefault()?.Theme?.ThemeElements?.ColorScheme;
-            OfficeColor? resolved = OfficeOpenXmlThemeColorResolver.ResolveSpreadsheetThemeColor(scheme, index.Value);
-            if (resolved.HasValue) return resolved.Value;
+        if (index.HasValue && workbook.ResolveColor(color) is OfficeColor resolved) {
+            return resolved;
         }
         return color.Resolve(workbook.EffectiveCreationTheme);
     }
