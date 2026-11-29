@@ -15,12 +15,12 @@ namespace OfficeIMO.Word {
             _sourceParagraph = paragraph;
             _document = paragraph._document;
             if (occurrence.Is(WordXml.V, "shape")) {
-                _vmlShape = occurrence;
+                SetOccurrence(occurrence);
                 if (RelationshipId is string id && GetContainingPart()?.Relationships.Any(
                     relationship => relationship.IsExternal && relationship.Id == id) == true)
                     _externalRelationshipId = id;
             } else {
-                _drawing = occurrence;
+                SetOccurrence(occurrence);
                 _externalRelationshipId = ImageBlipNode.Attribute(WordXml.R, "link");
             }
         }
@@ -177,9 +177,9 @@ namespace OfficeIMO.Word {
             });
 
             uint id = WordDrawingIdAllocator.Reserve(document, 2U);
-            _drawing = CreateDrawing(paragraph, id, PixelsToEmus(location.Width), PixelsToEmus(location.Height),
+            SetOccurrence(CreateDrawing(paragraph, id, PixelsToEmus(location.Width), PixelsToEmus(location.Height),
                 location.ImageName, fileName, location.RelationshipId, shape, compressionQuality, description, wrapImage,
-                external: false, svgRelationshipId);
+                external: false, svgRelationshipId));
         }
 
         // Renders the PNG fallback blip that Word expects alongside an SVG picture. When the SVG cannot be drawn
@@ -319,9 +319,9 @@ namespace OfficeIMO.Word {
                 ?? throw new InvalidOperationException("Unable to resolve external image relationship owner.");
             _externalRelationshipId = owner.AddExternalRelationship(WordPackageView.ImageRelationshipType, uri.OriginalString);
             uint id = WordDrawingIdAllocator.Reserve(document, 2U);
-            _drawing = CreateDrawing(paragraph, id, PixelsToEmus(width), PixelsToEmus(height),
+            SetOccurrence(CreateDrawing(paragraph, id, PixelsToEmus(width), PixelsToEmus(height),
                 System.IO.Path.GetFileNameWithoutExtension(uri.ToString()), System.IO.Path.GetFileName(uri.ToString()),
-                _externalRelationshipId, shape, compressionQuality, description, wrapImage, external: true, svgRelationship: null);
+                _externalRelationshipId, shape, compressionQuality, description, wrapImage, external: true, svgRelationship: null));
         }
 
         private static long PixelsToEmus(double value) => (long)(value * EnglishMetricUnitsPerInch / PixelsPerInch);

@@ -18,11 +18,11 @@ public partial class WordImage {
         set => WriteDisplayedLength(value ?? throw new ArgumentNullException(nameof(value)), horizontal: false);
     }
 
-    private OfficeXmlNode ImageFrame {
-        get {
-            OfficeXmlNode inline = ImageDrawingNode.Child(WordXml.Wp, "inline");
-            return inline.IsNone ? ImageDrawingNode.Child(WordXml.Wp, "anchor") : inline;
-        }
+    private OfficeXmlNode ImageFrame => ReadImageFrame(ImageDrawingNode);
+
+    private static OfficeXmlNode ReadImageFrame(OfficeXmlNode drawing) {
+        OfficeXmlNode inline = drawing.Child(WordXml.Wp, "inline");
+        return inline.IsNone ? drawing.Child(WordXml.Wp, "anchor") : inline;
     }
 
     private OfficeXmlNode ImagePicture =>
