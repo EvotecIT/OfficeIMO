@@ -149,7 +149,7 @@ internal static class WordConverterNodes {
     internal static OfficeXmlNode HyperlinkNode(this WordParagraph paragraph) => Wrap(paragraph._hyperlink);
 
     /// <summary>The table's <c>w:tbl</c>.</summary>
-    internal static OfficeXmlNode Node(this WordTable table) => Wrap(table._table);
+    internal static OfficeXmlNode Node(this WordTable table) => table.TableNode;
 
     /// <summary>The table's <c>w:tblPr</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode PropertiesNode(this WordTable table) => table.TableNode.Child(WordXml.W, "tblPr");

@@ -138,7 +138,7 @@ public partial class WordTable {
 
     /// <summary>Hands a merged cell starting in a row about to be removed, with its content, to the next row.</summary>
     internal void ReleaseVerticalMerges(OfficeXmlNode row) {
-        var rows = WordTableXml.Rows(this.Node()).ToList();
+        var rows = WordTableXml.Rows(TableNode).ToList();
         int index = rows.IndexOf(row);
         if (index < 0 || index + 1 >= rows.Count) return;
         int column = WordTableXml.GridBefore(row);
@@ -147,16 +147,16 @@ public partial class WordTable {
             OfficeXmlNode below = WordTableXml.CellAtColumn(rows[index + 1], column)?.Cell ?? default;
             if (cell.WChild("tcPr").WChild("vMerge").Exists && !WordTableXml.ContinuesMerge(cell, "vMerge")
                 && WordTableXml.ContinuesMerge(below, "vMerge")) {
-                foreach (OfficeXmlNode content in below.Elements().Where(IsCellContent).ToArray()) content.Remove();
-                foreach (OfficeXmlNode content in cell.Elements().Where(IsCellContent).ToArray()) {
+                foreach (OfficeXmlNode content in WordTableCell.PhysicalChildren(below).Where(IsCellContent).ToArray()) content.Remove();
+                foreach (OfficeXmlNode content in WordTableCell.PhysicalChildren(cell).Where(IsCellContent).ToArray()) {
                     content.Remove();
-                    below.InsertBefore(content, WordTableXml.TerminalExtension(below));
+                    below.Append(content);
                 }
                 SetCellMerge(below, "vMerge", "restart");
             }
             column += span;
         }
 
-        static bool IsCellContent(OfficeXmlNode element) => !element.Is(W, "tcPr") && !element.IsExtensionMarkup();
+        static bool IsCellContent(OfficeXmlNode element) => !element.Is(W, "tcPr");
     }
 }

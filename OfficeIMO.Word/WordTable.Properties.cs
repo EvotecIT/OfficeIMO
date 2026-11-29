@@ -247,7 +247,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets physical grid geometry independently of preferred widths.</summary>
         public List<global::OfficeIMO.OfficeLength> GridColumnWidth {
-            get => this.Node().WChild("tblGrid").WElements("gridCol")
+            get => TableNode.WChild("tblGrid").WElements("gridCol")
                 .Select(column => column.WAttr("w"))
                 .Where(width => width != null)
                 .Select(width => OfficeLength.Emus(checked((long)int.Parse(width!, System.Globalization.CultureInfo.InvariantCulture) * 635)))

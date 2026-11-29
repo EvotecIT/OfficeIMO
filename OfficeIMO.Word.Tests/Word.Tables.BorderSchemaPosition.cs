@@ -6,11 +6,13 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
+using V = DocumentFormat.OpenXml.Vml;
 
 namespace OfficeIMO.Tests;
 
 public partial class Word {
     private const string TableExtensionWordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    private const string TableExtensionCompatibilityNamespace = "http://schemas.openxmlformats.org/markup-compatibility/2006";
 
     [Theory]
 #if !NETFRAMEWORK
@@ -82,6 +84,86 @@ public partial class Word {
         } finally {
             WordDocument.DisableOwnedOpenXmlForTesting.Value = previous;
         }
+    }
+
+    [Fact]
+    public void RemovingAVerticalMergeAnchorTransfersItsCompatibilityMarkup() {
+        using WordDocument document = WordDocument.Create();
+        WordTable table = document.AddTable(2, 1);
+        WordTableCell anchor = table.FirstRow.FirstCell;
+        WordTableCell continuation = table.LastRow.FirstCell;
+        anchor.VerticalMerge = WordCellMerge.Restart;
+        continuation.VerticalMerge = WordCellMerge.Continue;
+        anchor.Paragraphs[0].Text = "Anchor";
+        continuation.Paragraphs[0].Text = "Placeholder";
+
+        var choice = new AlternateContentChoice(new Paragraph(new Run(new Text("Choice")))) { Requires = "w14" };
+        choice.AddNamespaceDeclaration("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
+        anchor.SdkCell().Append(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!--Anchor comment-->"));
+        anchor.SdkCell().Append(new OpenXmlMiscNode(System.Xml.XmlNodeType.ProcessingInstruction, "<?anchor instruction?>"));
+        anchor.SdkCell().Append(new AlternateContent(choice, new AlternateContentFallback(new Paragraph(new Run(new Text("Fallback"))))));
+        anchor.SdkCell().Append(Extension("Anchor payload"));
+        continuation.SdkCell().Append(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!--Placeholder comment-->"));
+        continuation.SdkCell().Append(Extension("Placeholder payload"));
+
+        table.FirstRow.Remove();
+
+        XNamespace w = TableExtensionWordNamespace;
+        XNamespace mc = TableExtensionCompatibilityNamespace;
+        XNamespace x = "urn:officeimo:test";
+        XElement cell = Assert.Single(ReopenTableTestBody(document).Descendants(w + "tc"));
+        Assert.Equal("restart", (string?)cell.Element(w + "tcPr")?.Element(w + "vMerge")?.Attribute(w + "val"));
+        Assert.Equal("Anchor", Assert.Single(cell.Elements(w + "p")).Value);
+        Assert.Equal("Anchor comment", Assert.Single(cell.Nodes().OfType<XComment>()).Value);
+        Assert.Equal("instruction", Assert.Single(cell.Nodes().OfType<XProcessingInstruction>()).Data);
+        XElement alternate = Assert.Single(cell.Elements(mc + "AlternateContent"));
+        Assert.Equal("Choice", alternate.Element(mc + "Choice")?.Value);
+        Assert.Equal("Fallback", alternate.Element(mc + "Fallback")?.Value);
+        XElement extension = Assert.Single(cell.Elements(x + "extLst"));
+        Assert.Equal("Anchor payload", extension.Element(x + "payload")?.Value);
+        Assert.Same(extension, cell.Elements().Last());
+
+        static OpenXmlUnknownElement Extension(string payload) =>
+            new("x", "extLst", "urn:officeimo:test") {
+                InnerXml = $"<x:payload xmlns:x=\"urn:officeimo:test\">{payload}</x:payload>"
+            };
+    }
+
+    [Theory]
+#if !NETFRAMEWORK
+    [InlineData(false)]
+#endif
+    [InlineData(true)]
+    public void NormalizingAnIncompleteGridKeepsAnAuthoredWidthWithoutACellPreference(bool sdkBacking) {
+        using WordDocument author = WordDocument.Create();
+        author.AddTable(1, 3).SetCellText(0, 0, "Visible");
+        using var input = new MemoryStream(author.ToBytes());
+        using WordDocument document = OpenWordTestDocument(sdkBacking, () => WordDocument.Load(input));
+        WordPackageModel? model = document._ownedModel;
+        Assert.Equal(sdkBacking, model == null);
+        OfficeXmlNode table = WordPackageView.For(document).Main!.Root.WChild("body").WChild("tbl");
+        OfficeXmlNode[] columns = table.WChild("tblGrid").WElements("gridCol").ToArray();
+        columns[1].SetAttribute(WordXml.W, "w", "4000");
+        columns[2].SetAttribute(WordXml.W, "w", "0");
+        OfficeXmlNode[] cells = table.WChild("tr").WElements("tc").ToArray();
+        cells[0].WChild("tcPr").WChild("tcW").SetAttribute(WordXml.W, "w", "1500");
+        cells[1].WChild("tcPr").WChild("tcW").Remove();
+        cells[2].WChild("tcPr").WChild("tcW").Remove();
+
+        document.NormalizeTablesForOnline();
+        Assert.Same(model, document._ownedModel);
+
+        XNamespace w = TableExtensionWordNamespace;
+        XElement grid = Assert.Single(ReopenTableTestBody(document).Descendants(w + "tblGrid"));
+        Assert.Equal(new[] { 1500, 4000, 1 }, grid.Elements(w + "gridCol").Select(column => (int)column.Attribute(w + "w")!));
+    }
+
+    private static XElement ReopenTableTestBody(WordDocument document) {
+        using var output = new MemoryStream(document.ToBytes());
+        using var archive = new ZipArchive(output, ZipArchiveMode.Read);
+        using Stream part = archive.GetEntry("word/document.xml")!.Open();
+        XNamespace w = TableExtensionWordNamespace;
+        return XDocument.Load(part).Root!.Element(w + "body")!;
     }
 
     private static OpenXmlUnknownElement AddTableExtension(OpenXmlElement parent, string innerXml) {
@@ -159,27 +241,53 @@ public partial class Word {
         Assert.Same(paragraphExtension, first.Paragraphs[0]._paragraph.LastChild);
     }
 
-    [Fact]
-    public void SavingRepairsEmptyTablesWithoutChangingAnOpaqueTable() {
+    [Theory]
+    [InlineData("extLst")]
+    [InlineData("vendorWrapper")]
+    public void SavingRepairsEmptyTablesWithoutChangingAnOpaqueTable(string localName) {
         using var document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
         document.AddTable(0, 1);
-        var extension = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:test");
+        var extension = new OpenXmlUnknownElement("x", localName, "urn:officeimo:test");
         extension.InnerXml = $"<w:tbl xmlns:w=\"{TableExtensionWordNamespace}\"><w:tr/></w:tbl>";
         table._table.Append(extension);
 
-        using var output = new MemoryStream();
-        document.Save(output);
-        output.Position = 0;
-        using var archive = new ZipArchive(output, ZipArchiveMode.Read);
-        using Stream part = archive.GetEntry("word/document.xml")!.Open();
         XNamespace w = TableExtensionWordNamespace;
         XNamespace x = "urn:officeimo:test";
-        var savedBody = XDocument.Load(part).Root!.Element(w + "body")!;
+        XElement savedBody = ReopenTableTestBody(document);
         XElement savedTable = Assert.Single(savedBody.Elements(w + "tbl"));
         Assert.Single(savedTable.Elements(w + "tr"));
-        XElement opaqueTable = Assert.Single(savedTable.Element(x + "extLst")!.Elements(w + "tbl"));
+        XElement opaqueTable = Assert.Single(savedTable.Element(x + localName)!.Elements(w + "tbl"));
         Assert.Empty(Assert.Single(opaqueTable.Elements(w + "tr")).Elements());
+    }
+
+    [Fact]
+    public void SavingRepairsOnlyTheSelectedTableCompatibilityBranch() {
+        using WordDocument document = WordDocument.Create();
+        document.AddTable(1, 1);
+        var choice = new AlternateContentChoice(new Table(new TableRow())) { Requires = "w14" };
+        choice.AddNamespaceDeclaration("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
+        var alternate = new AlternateContent(choice, new AlternateContentFallback(new Table(new TableRow())));
+        document.BodyRoot.InsertBefore(alternate, document.BodyRoot.GetFirstChild<SectionProperties>());
+
+        XNamespace w = TableExtensionWordNamespace;
+        XNamespace mc = TableExtensionCompatibilityNamespace;
+        XElement saved = Assert.Single(ReopenTableTestBody(document).Elements(mc + "AlternateContent"));
+        Assert.Empty(saved.Element(mc + "Choice")!.Elements(w + "tbl"));
+        XElement fallback = Assert.Single(saved.Element(mc + "Fallback")!.Elements(w + "tbl"));
+        Assert.Empty(Assert.Single(fallback.Elements(w + "tr")).Elements());
+    }
+
+    [Fact]
+    public void SavingRepairsAnEmptyTableInAVmlLineTextBox() {
+        using WordDocument document = WordDocument.Create();
+        var textBox = new TextBoxContent(new Table(new TableRow()), new Paragraph(new Run(new Text("Kept text"))));
+        document.AddParagraph()._paragraph.Append(new Run(new Picture(new V.Line(new V.TextBox(textBox)))));
+
+        XNamespace w = TableExtensionWordNamespace;
+        XElement saved = Assert.Single(ReopenTableTestBody(document).Descendants(w + "txbxContent"));
+        Assert.Empty(saved.Elements(w + "tbl"));
+        Assert.Equal("Kept text", saved.Value);
     }
 
     [Fact]

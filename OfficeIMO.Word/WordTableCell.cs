@@ -18,6 +18,12 @@ namespace OfficeIMO.Word {
 
         internal OfficeXmlNode CellNode { get; }
 
+        // The SDK's XML comments and processing instructions are physical children too.
+        internal static IEnumerable<OfficeXmlNode> PhysicalChildren(OfficeXmlNode cell) =>
+            cell.SdkElement is DocumentFormat.OpenXml.OpenXmlElement element
+                ? element.ChildElements.Select(OfficeXmlNode.FromSdk)
+                : cell.Elements();
+
         /// <summary>
         /// Gets all <see cref="WordParagraph"/> instances contained in the cell.
         /// </summary>

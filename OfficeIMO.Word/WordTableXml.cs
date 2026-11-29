@@ -59,12 +59,20 @@ internal static class WordTableXml {
     internal static IEnumerable<OfficeXmlNode> WalkStructure(OfficeXmlNode root) {
         for (OfficeXmlNode node = root.FirstChild; node.Exists;) {
             OfficeXmlNode next = default;
-            if (node.Is(Mc, "AlternateContent")) {
-                next = WordAlternateContentResolver.SelectBranch(node).FirstChild;
-            } else if (node.LocalName != "extLst") {
-                yield return node;
-                if (node.NamespaceId != W || node.LocalName is not ("pPr" or "rPr" or "t" or "instrText"))
+            if (node.IsModelElement()) {
+                if (node.Is(Mc, "AlternateContent")) {
+                    next = WordAlternateContentResolver.SelectBranch(node).FirstChild;
+                } else if (node.NamespaceId == W) {
+                    yield return node;
+                    if (node.LocalName is "body" or "footnote" or "endnote" or "tbl" or "tr" or "tc" or "tcPr" or
+                        "sdt" or "sdtContent" or "customXml" or "ins" or "del" or "moveFrom" or "moveTo" or
+                        "p" or "r" or "hyperlink" or "fldSimple" or "smartTag" or "dir" or "bdo" or "ruby" or "rubyBase" or "rt" or
+                        "drawing" or "pict" or "object" or "txbxContent") {
+                        next = node.FirstChild;
+                    }
+                } else if (IsWordContentContainer(node)) {
                     next = node.FirstChild;
+                }
             }
             if (next.IsNone) {
                 for (OfficeXmlNode up = node; up.Exists && up != root; up = up.Parent) {
@@ -76,6 +84,22 @@ internal static class WordTableXml {
             node = next;
         }
     }
+
+    // Drawings can carry a Word text story. Run-level Math and revision containers can carry drawings.
+    private static bool IsWordContentContainer(OfficeXmlNode node) => node.NamespaceId switch {
+        M => true,
+        Wp => node.LocalName is "anchor" or "inline",
+        A => node.LocalName is "graphic" or "graphicData",
+        V => node.LocalName is "group" or "shape" or "rect" or "roundrect" or "oval" or
+            "line" or "arc" or "curve" or "polyline" or "image" or "textbox",
+        _ => node.NamespaceUri switch {
+            Wps => node.LocalName is "wsp" or "txbx",
+            Wpg => node.LocalName is "wgp" or "grpSp",
+            Wpc => node.LocalName == "wpc",
+            W14 => node.LocalName is "conflictIns" or "conflictDel",
+            _ => false
+        }
+    };
 
     internal static int GridBefore(OfficeXmlNode row) => row.WChild("trPr").WChild("gridBefore").WInt32("val") ?? 0;
 
