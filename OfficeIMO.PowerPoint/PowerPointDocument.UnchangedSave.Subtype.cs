@@ -77,6 +77,8 @@ namespace OfficeIMO.PowerPoint {
                 case r + "themeOverride": return type == "application/vnd.openxmlformats-officedocument.themeOverride+xml";
                 case OfficeOpcPackage.CorePropertiesRelationshipType: return type == PowerPointPackageModel.CorePropertiesContentType;
                 case ExtendedPropertiesRelationshipType: return type == PowerPointPackageModel.ExtendedPropertiesContentType;
+                case DigitalSignatureOriginRelationshipType: return type == SignatureOriginContentType;
+                case SignatureRelationshipType: return type == SignatureContentType;
                 case r + "custom-properties": return type == "application/vnd.openxmlformats-officedocument.custom-properties+xml";
                 case r + "image":
                 case "http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail":

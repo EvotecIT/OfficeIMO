@@ -571,9 +571,10 @@ namespace OfficeIMO.PowerPoint {
         private static PowerPointDocument? TryOpenDeferredPackage(Stream packageStream, string? filePath,
             Stream? associatedStream, PowerPointLoadOptions options) {
             if (!CanDeferSdk(packageStream, options, out int slideCount, out OfficeOpcPackage? loadedPackage,
-                out string? sourceExtension)) return null;
+                out string? sourceExtension, out bool hasSignatureCarrier)) return null;
             var deferred = new PowerPointDocument(filePath ?? string.Empty, options.AccessMode) {
                 _loadedPackage = loadedPackage,
+                _loadedWithSignatureCarrier = hasSignatureCarrier,
                 _deferredSlideCount = slideCount,
                 _packageStream = packageStream,
                 _sourceStream = associatedStream,

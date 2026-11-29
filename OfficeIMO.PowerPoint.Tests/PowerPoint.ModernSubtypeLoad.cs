@@ -284,13 +284,15 @@ public sealed class PowerPointModernSubtypeLoadTests {
     }
 
     [Fact]
-    public void SignedTemplatesKeepTheExistingLoadPath() {
+    public void SignedTemplatesKeepTheirSubtypeAndMutationPolicyOnTheOwnedPath() {
         byte[] fixture = CreateFixture(PresentationDocumentType.Template, signed: true);
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
 
         Assert.Equal(".potx", presentation.SourceFormatDescriptor.Extension);
-        Assert.True(presentation.IsSdkLoaded);
+        Assert.True(presentation.InspectSignatures().HasSignatureMetadata);
+        Assert.Throws<PowerPointSignedDocumentMutationException>(() => presentation.ToBytes());
+        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]

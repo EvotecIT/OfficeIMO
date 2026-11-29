@@ -759,6 +759,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSignatureReport inspection = presentation.InspectSignatures();
                     Assert.True(inspection.HasSignatureMetadata);
                     Assert.Equal(1, inspection.XmlSignaturePartCount);
+                    Assert.False(presentation.IsSdkLoaded);
                     PowerPointSignedDocumentMutationException blocked =
                         Assert.Throws<PowerPointSignedDocumentMutationException>(() => presentation.Save());
                     Assert.Equal(PowerPointSignatureMutationAction.Blocked, blocked.Report.Action);
@@ -768,6 +769,7 @@ namespace OfficeIMO.Tests {
                     });
                     Assert.Equal(PowerPointSignatureMutationAction.Removed,
                         presentation.LastSignatureReport!.Action);
+                    Assert.False(presentation.IsSdkLoaded);
                 }
 
                 using PresentationDocument reopened = PresentationDocument.Open(path, false);

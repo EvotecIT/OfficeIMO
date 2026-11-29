@@ -190,28 +190,28 @@ public class PowerPointUnchangedSaveTests {
     [Theory]
     [InlineData("footer")]
     [InlineData("legacy-show")]
-    [InlineData("signed")]
     public void UsesTheSdkWhenTheSaveWouldChangeMoreThanTheProperties(string variant) {
         byte[] source = CreateDeckWithStaleProperties();
-        source = variant switch {
-            "footer" => Rewrite(source, PresentationPart, xml => xml.Replace("</p:presentation>",
-                "<p:extLst><p:ext uri=\"urn:officeimo:powerpoint:footer-definitions:1\"/></p:extLst></p:presentation>")),
-            "legacy-show" => Rewrite(source, PresentationPart, xml => xml.Replace("<p:sldId ", "<p:sldId show=\"0\" ")),
-            _ => Rewrite(source, ApplicationPart, xml => Regex.Replace(xml, "</(\\w+:)?Properties>\\s*$", match => "<ap:DigSig xmlns:ap=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><vt:blob xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\">AA==</vt:blob></ap:DigSig>" + match.Value))
-        };
+        source = variant == "footer"
+            ? Rewrite(source, PresentationPart, xml => xml.Replace("</p:presentation>",
+                "<p:extLst><p:ext uri=\"urn:officeimo:powerpoint:footer-definitions:1\"/></p:extLst></p:presentation>"))
+            : Rewrite(source, PresentationPart, xml => xml.Replace("<p:sldId ", "<p:sldId show=\"0\" "));
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
-        // A signed package opens the SDK at load, where its fingerprint is taken, and a save is blocked as before.
-        if (variant == "signed") {
-            Assert.True(presentation.IsSdkLoaded);
-            Assert.Throws<PowerPointSignedDocumentMutationException>(() => presentation.ToBytes());
-            Assert.Throws<PowerPointSignedDocumentMutationException>(() => SaveThroughSdk(source));
-            return;
-        }
         byte[] saved = presentation.ToBytes();
 
         Assert.True(presentation.IsSdkLoaded);
         AssertSamePackage(source, SaveThroughSdk(source), saved, keptAsLoaded: false);
+    }
+
+    [Fact]
+    public void ApplicationSignatureStillBlocksSavingThroughTheOwnedPackage() {
+        byte[] source = Rewrite(CreateDeckWithStaleProperties(), ApplicationPart, xml => Regex.Replace(xml, "</(\\w+:)?Properties>\\s*$", match => "<ap:DigSig xmlns:ap=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><vt:blob xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\">AA==</vt:blob></ap:DigSig>" + match.Value));
+        using var presentation = PowerPointDocument.Load(new MemoryStream(source));
+
+        Assert.Throws<PowerPointSignedDocumentMutationException>(() => presentation.ToBytes());
+        Assert.Throws<PowerPointSignedDocumentMutationException>(() => SaveThroughSdk(source));
+        Assert.False(presentation.IsSdkLoaded);
     }
 
     [Fact]

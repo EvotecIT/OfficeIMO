@@ -92,23 +92,24 @@ namespace OfficeIMO.PowerPoint {
             && settings.MarkupCompatibilityTargetVersion == new OfficeOpenXmlLoadSettings().MarkupCompatibilityTargetVersion;
 
         /// <summary>
-        /// Checks for an unsigned presentation and resolves every slide entry to a slide part.
-        /// Other packages use the existing SDK load.
+        /// Checks the presentation subtype, records its signature carriers, and resolves slide entries to their parts.
         /// </summary>
         private static bool CanDeferSdk(Stream packageStream, PowerPointLoadOptions options, out int slideCount,
-            out OfficeOpcPackage? loaded, out string? sourceExtension) {
+            out OfficeOpcPackage? loaded, out string? sourceExtension, out bool hasSignatureCarrier) {
             slideCount = 0;
             loaded = null;
             sourceExtension = null;
+            hasSignatureCarrier = false;
             if (!IsPlainOpenSettings(options.OpenSettings) || !packageStream.CanSeek) return false;
             long position = packageStream.Position;
             OfficeOpcPackage? package = null;
             try {
                 packageStream.Position = 0;
                 package = OfficeOpcPackage.Open(packageStream, leaveOpen: true);
-                sourceExtension = GetUnsignedPresentationExtension(package, options.OpenSettings?.MaxCharactersInPart ?? 0,
-                    allowStrictPresentation: options.AccessMode == DocumentAccessMode.ReadOnly, out slideCount);
-                if (sourceExtension == null) {
+                sourceExtension = GetPresentationExtensionForLoad(package, options.OpenSettings?.MaxCharactersInPart ?? 0,
+                    allowStrictPresentation: options.AccessMode == DocumentAccessMode.ReadOnly, out slideCount, out hasSignatureCarrier);
+                if (sourceExtension == null || hasSignatureCarrier && options.AccessMode == DocumentAccessMode.ReadWrite &&
+                    options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) {
                     package.Dispose();
                     return false;
                 }
@@ -124,18 +125,20 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static string? GetUnsignedPresentationExtension(OfficeOpcPackage package, long maximumCharactersInPart,
-            bool allowStrictPresentation, out int slideCount) {
+        private static string? GetPresentationExtensionForLoad(OfficeOpcPackage package, long maximumCharactersInPart,
+            bool allowStrictPresentation, out int slideCount, out bool hasSignatureCarrier) {
             slideCount = 0;
-            // A signature part, even one nothing refers to, is reported by the signature check; such a package opens
-            // the SDK at load, so a deferred package has none.
-            if (package.DeclaresContentType("application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml")
-                || package.DeclaresContentType("application/vnd.openxmlformats-package.digital-signature-origin")) {
-                return null;
-            }
             IReadOnlyList<OfficeOpcRelationship> relationships = package.GetRelationships(null);
+            // An unreferenced signature part still counts as metadata.
+            hasSignatureCarrier = package.DeclaresContentType(SignatureContentType)
+                || package.DeclaresContentType(SignatureOriginContentType);
+            int signatureOrigins = 0;
             foreach (OfficeOpcRelationship relationship in relationships) {
-                if (string.Equals(relationship.Type, DigitalSignatureOriginRelationshipType, StringComparison.Ordinal)) return null;
+                if (relationship.Type != DigitalSignatureOriginRelationshipType) continue;
+                hasSignatureCarrier = true;
+                if (++signatureOrigins > 1 || relationship.IsExternal ||
+                    relationship.TargetPartName is not { } target || !package.PartExists(target) ||
+                    package.GetContentType(target) != SignatureOriginContentType) return null;
             }
             string? main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
             if (main == null || !package.PartExists(main)) return null;
@@ -157,7 +160,7 @@ namespace OfficeIMO.PowerPoint {
                 // The signature check at an SDK load reads this part under the part size limit too.
                 long length = package.GetPartLength(application);
                 if (length > MaximumApplicationPropertiesBytes || maximumCharactersInPart > 0 && length > maximumCharactersInPart) return null;
-                if (HasDigitalSignatureFlag(package, application, validateApplicationRoot)) return null;
+                hasSignatureCarrier |= HasDigitalSignatureFlag(package, application, validateApplicationRoot);
             }
             return SlideListResolves(package, main, allowStrictPresentation, out slideCount) ? extension : null;
         }
