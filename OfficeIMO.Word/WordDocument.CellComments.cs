@@ -14,14 +14,10 @@ public partial class WordDocument {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(comments);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeXmlNode body = WordPackageView.For(this).Main?.Root.WChild("body") ?? default;
         var definitions = new List<WordCellComment>();
         foreach (WordCellComment definition in comments) {
             cancellationToken.ThrowIfCancellationRequested();
             if (definition == null) throw new ArgumentException("A cell comment cannot be null.", nameof(comments));
-            if (!ReferenceEquals(definition.Cell.Document, this) || body.IsNone ||
-                definition.Cell.CellNode.Ancestor(W, "body") != body)
-                throw new ArgumentException("A comment target must be an attached cell in this document's body.", nameof(comments));
             if (!WordCellComment.CanPreserveText(definition.Text))
                 throw new ArgumentException("The comment text cannot be preserved by the plain-text paragraph owner.", nameof(comments));
             XmlConvert.VerifyXmlChars(definition.Author);
@@ -29,6 +25,14 @@ public partial class WordDocument {
             definitions.Add(definition);
         }
         if (definitions.Count == 0) return Array.Empty<WordComment>();
+
+        OfficeXmlNode body = WordPackageView.For(this).Main?.Root.WChild("body") ?? default;
+        foreach (WordCellComment definition in definitions) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(definition.Cell.Document, this) || body.IsNone ||
+                definition.Cell.CellNode.Ancestor(W, "body") != body)
+                throw new ArgumentException("A comment target must be an attached cell in this document's body.", nameof(comments));
+        }
 
         // Inspect existing parts without creating them, so preflight failure has no package side effects.
         OfficeXmlNode existing = WordComment.GetCommentRoot(this, extended: false, create: false);

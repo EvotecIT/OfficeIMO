@@ -7,6 +7,29 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed class WordCellCommentTests {
+
+    [Fact]
+    public void A_loaded_document_accepts_cell_targets_from_a_lazy_iterator() {
+        using var input = new MemoryStream();
+        using (var source = WordDocument.Create()) {
+            source.AddTable(1, 1);
+            source.Save(input);
+        }
+        input.Position = 0;
+        using var document = WordDocument.Load(input);
+        Assert.Single(document.AddCellComments(Definitions()));
+
+        using var output = new MemoryStream();
+        document.Save(output);
+        output.Position = 0;
+        using var saved = WordprocessingDocument.Open(output, false);
+        Assert.Single(saved.MainDocumentPart!.Document.Descendants<CommentReference>());
+
+        IEnumerable<WordCellComment> Definitions() {
+            yield return new WordCellComment(document.Tables.Single().Rows[0].Cells[0], "Author", "", "Note");
+        }
+    }
+
     [Fact]
     public void Legacy_extension_states_and_reply_links_survive_assignment_of_missing_paragraph_identities() {
         using var bytes = new MemoryStream();
