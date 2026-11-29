@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
         /// default-width change or count as empty when cleared; a loaded width that merely equals the default stays as
         /// authored. The table holds no strong references, so removed definitions are released with the DOM.
         /// </summary>
-        internal System.Runtime.CompilerServices.ConditionalWeakTable<Column, AssignedColumnWidth> DefaultWidthColumns { get; } = new();
+        internal System.Runtime.CompilerServices.ConditionalWeakTable<object, AssignedColumnWidth> DefaultWidthColumns { get; } = new();
 
         /// <summary>The width the library last assigned to a column it created.</summary>
         internal sealed class AssignedColumnWidth {

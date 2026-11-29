@@ -140,7 +140,7 @@ namespace OfficeIMO.Excel {
             using (ExcelStoredRow.BeginRawAccess()) {
                 foreach (Cell cell in row.Elements<Cell>()) {
                     string? reference = cell.CellReference?.Value;
-                    int column = ExcelWorksheetCoordinates.GetColumnIndex(cell, ref nextColumn);
+                    int column = ExcelWorksheetCoordinates.GetColumnIndex(cell.CellReference?.Value, ref nextColumn);
                     if (string.IsNullOrEmpty(reference) || ExcelA1.ParseColumnIndexFromCellReferenceFast(reference) <= 0) {
                         cell.CellReference = ExcelA1.CellReference(checked((int)rowIndex), column);
                     }

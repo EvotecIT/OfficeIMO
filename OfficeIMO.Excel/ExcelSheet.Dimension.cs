@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 
@@ -23,7 +24,7 @@ namespace OfficeIMO.Excel {
                 uint? declaredRowIndex = row.RowIndex?.Value;
                 int rowIndex = declaredRowIndex.HasValue && (declaredRowIndex.Value < 1U || declaredRowIndex.Value > ExcelA1.MaxRows)
                     ? 0
-                    : ExcelWorksheetCoordinates.GetRowIndex(row, ref previousRowIndex);
+                    : ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(row), ref previousRowIndex);
                 // Stored cells sit on their row in column order; the row's DOM cells are read without merging them in.
                 bool stored = row is ExcelStoredRow storedRow && storedRow.IsStoreAvailable && storedRow.HasOrderedCells;
                 if (stored && rowIndex > 0) {

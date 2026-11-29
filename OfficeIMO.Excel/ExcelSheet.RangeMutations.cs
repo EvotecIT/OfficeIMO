@@ -1,3 +1,6 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 
@@ -239,16 +242,19 @@ namespace OfficeIMO.Excel {
             ExcelReference range,
             string message,
             MutationPlanScanBudget? budget = null,
-            Table? excludedTable = null) {
-            bool conflict = InspectMutationPlanElements(_worksheetPart.TableDefinitionParts, budget)
-                    .Any(part => !ReferenceEquals(part.Table, excludedTable)
-                        && ExcelReference.TryParse(part.Table?.Reference?.Value, out ExcelReference? table)
-                        && table!.Intersects(range))
-                || InspectMutationPlanElements(WorksheetRoot.MetadataDescendants<MergeCell>(), budget)
-                    .Any(merge => ExcelReference.TryParse(merge.Reference?.Value, out ExcelReference? merged) && merged!.Intersects(range))
-                || InspectMutationPlanElements(ExcelWorksheetScan.CellFormulas(WorksheetRoot), budget).Any(formula =>
-                    (formula.FormulaType?.Value == CellFormulaValues.Array || formula.FormulaType?.Value == CellFormulaValues.DataTable)
-                    && ExcelReference.TryParse(formula.Reference?.Value, out ExcelReference? formulaRange) && formulaRange!.Intersects(range))
+            string? excludedTablePartName = null) {
+            foreach ((_, ExcelPartRef part) in InspectMutationPlanElements(GetTableDefinitionParts(), budget)) {
+                if (!string.Equals(part.Name, excludedTablePartName, StringComparison.Ordinal)
+                    && ExcelReference.TryParse(part.Root.Attribute("ref"), out ExcelReference? table) && table!.Intersects(range)) {
+                    throw new InvalidOperationException(message);
+                }
+            }
+
+            bool conflict = InspectMutationPlanElements(WorksheetRoot.MetadataDescendants<MergeCell>(), budget)
+                .Any(merge => ExcelReference.TryParse(merge.Reference?.Value, out ExcelReference? merged) && merged!.Intersects(range))
+                || InspectMutationPlanElements(EnumerateFormulaCells(), budget).Any(formula =>
+                    formula.FormulaKind is ExcelFormulaKind.Array or ExcelFormulaKind.DataTable
+                    && ExcelReference.TryParse(formula.FormulaReference, out ExcelReference? formulaRange) && formulaRange!.Intersects(range))
                 || InspectMutationPlanElements(_worksheetPart.PivotTableParts, budget)
                     .Any(part => ExcelReference.TryParse(part.PivotTableDefinition?.Location?.Reference?.Value, out ExcelReference? pivot) && pivot!.Intersects(range));
             if (conflict) throw new InvalidOperationException(message);

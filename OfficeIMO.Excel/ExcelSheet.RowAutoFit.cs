@@ -4,29 +4,15 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Xml;
 using OfficeIMO.Drawing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private double GetDefaultRowHeightPoints() {
-            var sheetFormat = WorksheetRoot.GetFirstChild<SheetFormatProperties>();
-            if (sheetFormat?.DefaultRowHeight != null && sheetFormat.DefaultRowHeight.Value > 0) {
-                return sheetFormat.DefaultRowHeight.Value;
-            }
-            return 15.0; // Excel default for Calibri 11pt
-        }
-
-        private bool HasWrapText(Cell cell) {
-            var stylesPart = _excelDocument.WorkbookPartRoot?.WorkbookStylesPart;
-            var stylesheet = stylesPart?.Stylesheet;
-            var cellFormats = stylesheet?.CellFormats;
-
-            if (cellFormats == null) return false;
-
-            uint styleIndex = GetCellDisplayStyleIndex(cell);
-            var cellFormat = styleIndex <= int.MaxValue ? cellFormats.Elements<CellFormat>().ElementAtOrDefault((int)styleIndex) : null;
-            if (cellFormat?.Alignment == null) return false;
-
-            return cellFormat.Alignment.WrapText?.Value == true;
+            OfficeXmlNode format = WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetFormatPr");
+            double height = ReadLayoutDouble(format, "defaultRowHeight") ?? 0D;
+            return height > 0D ? height : 15D;
         }
 
         private double CalculateRowHeight(int rowIndex) {
@@ -56,7 +42,7 @@ namespace OfficeIMO.Excel {
                 const double pixelPadding = 2.0; // both sides added by Excel grid
                                                  // Determine merged span width
                 string reference = c.CellReference?.Value ?? throw new InvalidOperationException("CellReference is null");
-                (int fromCol, int toCol) = GetCellMergeSpan(c) ?? (GetColumnIndex(reference), GetColumnIndex(reference));
+                (int fromCol, int toCol) = GetCellMergeSpan(reference) ?? (GetColumnIndex(reference), GetColumnIndex(reference));
                 double totalPx = 0;
                 for (int col = fromCol; col <= toCol; col++) {
                     totalPx += GetColumnWidthPixels(col, mdw);
@@ -72,11 +58,13 @@ namespace OfficeIMO.Excel {
                 hasContent = true;
 
                 uint styleIndex = GetCellDisplayStyleIndex(cell);
-                var fontInfo = GetCellFontInfo(cell.StyleIndex != null ? cell : new Cell { StyleIndex = styleIndex }, textMeasurer.FallbackFontInfo);
+                OfficeFontInfo fallbackFont = textMeasurer.FallbackFontInfo;
+                OfficeFontInfo fontInfo = textContext.Styles.GetFontId(styleIndex) is uint fontId
+                    ? textContext.Styles.GetFont(fontId, (float)fallbackFont.Size) ?? fallbackFont
+                    : fallbackFont;
                 var style = textMeasurer.CreateStyle(fontInfo, 96);
-                var formats = textContext.CellFormats;
-                Alignment? alignment = formats != null && styleIndex < formats.Count ? formats[(int)styleIndex].Alignment : null;
-                uint rotation = alignment?.TextRotation?.Value ?? 0U;
+                OfficeXmlNode alignment = textContext.Styles.GetAlignment(styleIndex);
+                uint rotation = ReadLayoutUInt32(alignment, "textRotation") ?? 0U;
 
                 // Measure a consistent line height using representative glyphs, but never below default row height
                 // ClosedXML effectively uses a line box slightly taller than raw metrics; add a small pixel fudge.
@@ -89,14 +77,18 @@ namespace OfficeIMO.Excel {
                 var hardLines = text.Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None);
                 int totalLines = Math.Max(1, hardLines.Length);
                 bool hasExplicitBreaks = hardLines.Length > 1;
-                bool wrap = HasWrapText(cell) || hasExplicitBreaks; // Excel treats explicit breaks as wrapped content
+                bool hasWrapText = ReadLayoutBoolean(alignment, "wrapText");
+                bool wrap = hasWrapText || hasExplicitBreaks; // Excel treats explicit breaks as wrapped content
 
                 // Ensure WrapText for visual parity when explicit breaks exist
-                if (hasExplicitBreaks && !HasWrapText(cell)) ApplyAutoFitWrapText(cell, styleIndex);
+                if (hasExplicitBreaks && !hasWrapText) {
+                    ApplyAutoFitWrapText(cell, styleIndex);
+                    hasWrapText = true;
+                }
 
                 if (wrap && rotation == 0U) {
                     // Available width in pixels for this cell (span-aware)
-                    double availPx = Math.Max(0, GetAvailableWidthPx(cell) - GetAutoFitIndentPixels(alignment, textMeasurer, style)) / AutoFitTextWidthSafetyFactor;
+                    double availPx = Math.Max(0, GetAvailableWidthPx(cell) - GetAutoFitIndentPixels(ReadLayoutUInt32(alignment, "indent") ?? 0U, textMeasurer, style)) / AutoFitTextWidthSafetyFactor;
                     if (availPx > 0) {
                         int linesCount = 0;
                         foreach (var hard in hardLines) {
@@ -122,7 +114,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 // Ensure Excel wraps when our calculation indicates multiple lines
-                if (totalLines > 1 && !HasWrapText(cell)) {
+                if (totalLines > 1 && !hasWrapText) {
                     ApplyAutoFitWrapText(cell, styleIndex);
                 }
 
@@ -213,26 +205,23 @@ namespace OfficeIMO.Excel {
             return list;
         }
 
-        private (int fromCol, int toCol)? GetCellMergeSpan(Cell cell) {
-            var ws = WorksheetRoot;
-            var merges = ws.Elements<MergeCells>().FirstOrDefault();
-            if (merges == null) return null;
-            var r = cell.CellReference?.Value;
-            if (string.IsNullOrEmpty(r)) return null;
-            int selfCol = GetColumnIndex(r!);
-            int selfRow = GetRowIndex(r!);
-            foreach (var mc in merges.Elements<MergeCell>()) {
-                var refAttr = mc.Reference?.Value; // e.g. "A1:C1"
-                if (string.IsNullOrEmpty(refAttr)) continue;
-                var parts = refAttr!.Split(':');
+        private (int fromCol, int toCol)? GetCellMergeSpan(string reference) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode merges = WorksheetGridRoot.Child(spreadsheet, "mergeCells");
+            if (merges.IsNone || string.IsNullOrEmpty(reference)) return null;
+            int selfCol = GetColumnIndex(reference);
+            int selfRow = GetRowIndex(reference);
+            foreach (OfficeXmlNode merge in merges.Children(spreadsheet, "mergeCell")) {
+                string? range = merge.Attribute("ref");
+                if (string.IsNullOrEmpty(range)) continue;
+                string[] parts = range!.Split(':');
                 if (parts.Length != 2) continue;
                 int fromRow = GetRowIndex(parts[0]);
                 int toRow = GetRowIndex(parts[1]);
                 if (selfRow < fromRow || selfRow > toRow) continue;
                 int fromCol = GetColumnIndex(parts[0]);
                 int toCol = GetColumnIndex(parts[1]);
-                if (selfCol < fromCol || selfCol > toCol) continue;
-                return (fromCol, toCol);
+                if (selfCol >= fromCol && selfCol <= toCol) return (fromCol, toCol);
             }
             return null;
         }
@@ -246,18 +235,17 @@ namespace OfficeIMO.Excel {
         }
 
         private double GetColumnWidthUnits(int columnIndex) {
-            var ws = WorksheetRoot;
-            var columns = ws.GetFirstChild<Columns>();
-            var col = columns?.Elements<Column>()
-                .FirstOrDefault(c => c.Min != null && c.Max != null && c.Min.Value <= (uint)columnIndex && c.Max.Value >= (uint)columnIndex);
-            if (col?.Width != null && col.CustomWidth != null && col.CustomWidth.Value) {
-                return col.Width.Value;
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = WorksheetGridRoot;
+            foreach (OfficeXmlNode column in worksheet.Child(spreadsheet, "cols").Children(spreadsheet, "col")) {
+                if (ReadLayoutUInt32(column, "min") is not uint min || ReadLayoutUInt32(column, "max") is not uint max
+                    || min > (uint)columnIndex || max < (uint)columnIndex) continue;
+                if (ReadLayoutDouble(column, "width") is double width && ReadLayoutBoolean(column, "customWidth")) return width;
+                break;
             }
-            // Fallback to sheet default or Excel default 8.43
-            var sf = ws.GetFirstChild<SheetFormatProperties>();
-            if (sf?.DefaultColumnWidth != null && sf.DefaultColumnWidth.Value > 0)
-                return sf.DefaultColumnWidth.Value;
-            return 8.43; // Excel's default width for Calibri 11
+
+            double fallback = ReadLayoutDouble(worksheet.Child(spreadsheet, "sheetFormatPr"), "defaultColWidth") ?? 0D;
+            return fallback > 0D ? fallback : 8.43D;
         }
 
         private static double NormalizeRowHeight(double height) {
@@ -292,29 +280,23 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>
-        /// Gives the sheet a default row height once any row has a custom height.
-        /// </summary>
-        /// <param name="customHeightSet">True when the caller has just given a row a custom height, which makes the
-        /// scan over every row for an existing custom height unnecessary.</param>
+        /// <summary>Gives the sheet a default row height once any row has a custom height.</summary>
+        /// <param name="customHeightSet">True when the caller has just given a row a custom height, avoiding a row scan.</param>
         private void UpdateSheetFormat(bool customHeightSet = false) {
-            var worksheet = WorksheetRoot;
-            EnsureDefaultSheetView(worksheet);
-            var sheetFormat = worksheet.GetFirstChild<SheetFormatProperties>();
-
-            bool anyCustom = customHeightSet || worksheet.GetFirstChild<SheetData>()?.Elements<Row>()
-                .Any(r => r.CustomHeight != null && r.CustomHeight.Value) == true;
-
-            if (anyCustom) {
-                if (sheetFormat == null) {
-                    sheetFormat = new SheetFormatProperties();
-                    worksheet.AddChild(sheetFormat, true);
+            EnsureDefaultSheetView(WorksheetRoot);
+            if (!customHeightSet) {
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode sheetData = WorksheetGridRoot.Child(spreadsheet, "sheetData");
+                foreach (OfficeXmlNode row in sheetData.Children(spreadsheet, "row")) {
+                    if (!ReadLayoutBoolean(row, "customHeight")) continue;
+                    customHeightSet = true;
+                    break;
                 }
-                if (sheetFormat.DefaultRowHeight == null || sheetFormat.DefaultRowHeight.Value < 0) {
-                    sheetFormat.DefaultRowHeight = 15D;
-                }
-                // Do not set CustomHeight here; it's for default height semantics, not per-row
             }
+            if (!customHeightSet) return;
+
+            OfficeXmlNode format = GetOrCreateSheetFormatProperties();
+            if ((ReadLayoutDouble(format, "defaultRowHeight") ?? -1D) < 0D) format.SetDoubleAttribute("defaultRowHeight", 15D);
         }
 
         /// <summary>

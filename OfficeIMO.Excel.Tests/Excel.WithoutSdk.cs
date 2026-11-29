@@ -341,6 +341,46 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ADeclaredTabularStyleCanBeEditedWithoutUsingNumberFormatsInExtensions() {
+            const string editFormat = "0.00000";
+            using var input = new MemoryStream();
+            using (var writer = ExcelDocument.CreateWriter(input, new ExcelWriterOptions {
+                UseSharedStrings = false,
+                DocumentProperties = new Dictionary<string, object?> {
+                    ["Modified"] = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+                },
+                Styles = new Dictionary<string, ExcelStyleDefinition> {
+                    ["Original"] = new ExcelStyleDefinition { NumberFormat = "0.00" }
+                },
+                DefaultRowStyle = "Original"
+            }, leaveOpen: true)) {
+                writer.WriteTable("Data", new[] { 42 }, new[] { "Amount" }, (row, value) => row.Write(value));
+            }
+
+            byte[] source = input.ToArray();
+            XDocument styles = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(source, "xl/styles.xml")));
+            var extension = new XElement(Main + "extLst",
+                new XElement(Main + "ext", new XAttribute("uri", "urn:officeimo:tests:nested-number-format"),
+                    new XElement(Main + "numFmts", new XAttribute("count", 1),
+                        new XElement(Main + "numFmt", new XAttribute("numFmtId", 900), new XAttribute("formatCode", editFormat)))));
+            styles.Root!.Add(extension);
+            source = WithEntry(source, "xl/styles.xml", styles.ToString(SaveOptions.DisableFormatting));
+
+            byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(2, 1).SetNumberFormat(editFormat), out bool owned);
+
+            Assert.True(owned);
+            XElement root = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(saved, "xl/styles.xml"))).Root!;
+            XElement format = Assert.Single(root.Element(Main + "numFmts")!.Elements(Main + "numFmt"),
+                element => (string?)element.Attribute("formatCode") == editFormat);
+            Assert.Equal(167U, (uint)format.Attribute("numFmtId")!);
+            Assert.True(XNode.DeepEquals(extension, root.Elements().Last()));
+            XElement worksheet = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(saved, "xl/worksheets/sheet1.xml"))).Root!;
+            XElement cell = Assert.Single(worksheet.Descendants(Main + "c"), element => (string?)element.Attribute("r") == "A2");
+            int index = (int)cell.Attribute("s")!;
+            Assert.Equal(167U, (uint)root.Element(Main + "cellXfs")!.Elements(Main + "xf").ElementAt(index).Attribute("numFmtId")!);
+        }
+
+        [Fact]
         public void TheLastCustomNumberFormatIdIsNeverFollowedByGeneral() {
             byte[] source = CreateWorkbook();
             XDocument styles = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(source, "xl/styles.xml")));
@@ -814,6 +854,70 @@ namespace OfficeIMO.Tests {
                 writer.Write(xml);
             }
             return stream.ToArray();
+        }
+
+        [Fact]
+        public void WorksheetLayoutIgnoresExtensionRowsAndMerges() {
+            const string partName = "xl/worksheets/sheet1.xml";
+            byte[] workbook = CreateWorkbook();
+            XElement worksheet = XElement.Parse(Encoding.UTF8.GetString(EntryBytes(workbook, partName)));
+            XElement sheetData = worksheet.Element(Main + "sheetData")!;
+            sheetData.Elements(Main + "row").First().SetAttributeValue("hidden", "1");
+            sheetData.AddAfterSelf(new XElement(Main + "mergeCells",
+                new XElement(Main + "mergeCell", new XAttribute("ref", "A5:B5"))));
+            worksheet.Add(new XElement(Main + "extLst",
+                new XElement(Main + "ext", new XAttribute("uri", "urn:officeimo:tests:layout"),
+                    new XElement(Main + "sheetData",
+                        new XElement(Main + "row", new XAttribute("r", "99"), new XAttribute("hidden", "1"))),
+                    new XElement(Main + "mergeCells",
+                        new XElement(Main + "mergeCell", new XAttribute("ref", "A99:B99"))))));
+            workbook = WithEntry(workbook, partName, worksheet.ToString(SaveOptions.DisableFormatting));
+
+            using var document = ExcelDocument.Load(new MemoryStream(workbook));
+            ExcelSheet sheet = document.Sheets[0];
+            sheet.Cell(5, 1).SetValue(42);
+
+            Assert.Equal(1, Assert.Single(sheet.GetRowDefinitions()).Index);
+            Assert.Equal("A5:B5", Assert.Single(sheet.GetMergedRanges(1)).A1Range);
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AddingAColumnWidthLeavesExtensionMarkupLast(bool batch) {
+            const string partName = "xl/worksheets/sheet1.xml";
+            byte[] workbook = CreateWorkbook();
+            XElement worksheet = XElement.Parse(Encoding.UTF8.GetString(EntryBytes(workbook, partName)));
+            var extension = new XElement(Main + "extLst",
+                new XElement(Main + "ext", new XAttribute("uri", "urn:officeimo:tests:columns"),
+                    new XElement(Main + "col", new XAttribute("min", "1"), new XAttribute("max", "1"), new XAttribute("width", "25"))));
+            worksheet.Element(Main + "sheetData")!.AddBeforeSelf(new XElement(Main + "cols", extension));
+            workbook = WithEntry(workbook, partName, worksheet.ToString(SaveOptions.DisableFormatting));
+
+            using var document = ExcelDocument.Load(new MemoryStream(workbook));
+            ExcelSheet sheet = document.Sheets[0];
+            if (batch) {
+                sheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> { [1] = ExcelColumnWidth.Characters(11) });
+            } else {
+                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(11));
+            }
+            byte[] saved = document.ToBytes();
+
+            XElement result = XElement.Parse(Encoding.UTF8.GetString(EntryBytes(saved, partName)));
+            XElement columns = result.Element(Main + "cols")!;
+            XElement column = Assert.Single(columns.Elements(Main + "col"));
+            Assert.Equal(11D, (double)column.Attribute("width")!);
+            XElement savedExtension = columns.Elements().Last();
+            Assert.Equal(Main + "extLst", savedExtension.Name);
+            XElement payload = Assert.Single(savedExtension.Elements());
+            Assert.Equal(Main + "ext", payload.Name);
+            Assert.Equal("urn:officeimo:tests:columns", (string?)payload.Attribute("uri"));
+            XElement decoy = Assert.Single(payload.Elements());
+            Assert.Equal(Main + "col", decoy.Name);
+            Assert.Equal(1U, (uint)decoy.Attribute("min")!);
+            Assert.Equal(1U, (uint)decoy.Attribute("max")!);
+            Assert.Equal(25D, (double)decoy.Attribute("width")!);
         }
 
         private static byte[] CreateWorkbook() {

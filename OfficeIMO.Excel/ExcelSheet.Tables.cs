@@ -1,3 +1,6 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -41,14 +44,15 @@ namespace OfficeIMO.Excel {
             MaterializePendingDirectCellValues();
 
             WriteLock(() => {
-                var table = FindTableByRangeNameOrDisplayName(tableOrRange);
-                if (table == null) {
+                ExcelPartRef tablePart = FindTablePartByRangeNameOrDisplayName(tableOrRange);
+                if (tablePart.IsNone) {
                     throw new InvalidOperationException($"Table '{tableOrRange}' was not found on worksheet '{Name}'.");
                 }
+                OfficeXmlNode table = tablePart.Root;
 
-                if ((table.TotalsRowCount?.Value ?? 0U) > 0U &&
-                    ExcelA1.TryParseRange(table.Reference?.Value ?? string.Empty, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn) &&
-                    lastRow > firstRow + (int)(table.HeaderRowCount?.Value ?? 1U)) {
+                if ((ReadLayoutUInt32(table, "totalsRowCount") ?? 0U) > 0U &&
+                    ExcelA1.TryParseRange(table.Attribute("ref") ?? string.Empty, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn) &&
+                    lastRow > firstRow + (int)(ReadLayoutUInt32(table, "headerRowCount") ?? 1U)) {
                     // Removing the totals row removes its cells, as in Excel.
                     for (int column = firstColumn; column <= lastColumn; column++) {
                         Cell? cell = TryGetExistingCell(lastRow, column);
@@ -60,20 +64,20 @@ namespace OfficeIMO.Excel {
                     }
 
                     _excelDocument.InvalidateTableLayouts();
-                    table.Reference = ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(lastRow - 1, lastColumn);
+                    table.SetAttribute("ref", ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(lastRow - 1, lastColumn));
                     ClearCellTextSharedStringCache();
                     _hasWorksheetMutations = true;
                 }
 
-                table.TotalsRowShown = false;
-                table.TotalsRowCount = 0U;
-                foreach (var tableColumn in table.TableColumns?.Elements<TableColumn>() ?? Enumerable.Empty<TableColumn>()) {
-                    tableColumn.TotalsRowFunction = null;
-                    tableColumn.TotalsRowFormula = null;
-                    tableColumn.TotalsRowLabel = null;
+                table.SetBooleanAttribute("totalsRowShown", false);
+                table.SetUInt32Attribute("totalsRowCount", 0U);
+                foreach (OfficeXmlNode tableColumn in TableColumnsOf(table)) {
+                    tableColumn.SetAttribute("totalsRowFunction", null);
+                    tableColumn.Child(OfficeXmlNamespaces.SpreadsheetML, "totalsRowFormula").Remove();
+                    tableColumn.SetAttribute("totalsRowLabel", null);
                 }
 
-                DeferPartSave(table.OpenXmlPart!);
+                DeferPartSave(tablePart);
             });
         }
 
@@ -105,33 +109,29 @@ namespace OfficeIMO.Excel {
                     showRowStripes,
                     showColumnStripes);
 
-                var table = FindTableByRangeNameOrDisplayName(tableOrRange);
-                if (table == null) {
+                ExcelPartRef tablePart = FindTablePartByRangeNameOrDisplayName(tableOrRange);
+                if (tablePart.IsNone) {
                     if (updatedDirectMetadata) {
                         return;
                     }
 
                     throw new InvalidOperationException($"Table '{tableOrRange}' was not found on worksheet '{Name}'.");
                 }
+                OfficeXmlNode table = tablePart.Root;
 
-                var styleInfo = table.TableStyleInfo;
-                if (styleInfo == null) {
-                    styleInfo = new TableStyleInfo();
-                    var extensionList = table.GetFirstChild<TableExtensionList>();
-                    if (extensionList == null) {
-                        table.Append(styleInfo);
-                    } else {
-                        table.InsertBefore(styleInfo, extensionList);
-                    }
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode styleInfo = table.Child(spreadsheet, "tableStyleInfo");
+                if (styleInfo.IsNone) {
+                    styleInfo = table.InsertBefore(table.CreateElement(spreadsheet, "tableStyleInfo"), table.Child(spreadsheet, "extLst"));
                 }
 
-                styleInfo.Name = style == ExcelTableStyle.None ? null : new StringValue(style.ToString());
-                if (showFirstColumn.HasValue) styleInfo.ShowFirstColumn = showFirstColumn.Value;
-                if (showLastColumn.HasValue) styleInfo.ShowLastColumn = showLastColumn.Value;
-                if (showRowStripes.HasValue) styleInfo.ShowRowStripes = showRowStripes.Value;
-                if (showColumnStripes.HasValue) styleInfo.ShowColumnStripes = showColumnStripes.Value;
+                styleInfo.SetAttribute("name", style == ExcelTableStyle.None ? null : style.ToString());
+                if (showFirstColumn.HasValue) styleInfo.SetBooleanAttribute("showFirstColumn", showFirstColumn);
+                if (showLastColumn.HasValue) styleInfo.SetBooleanAttribute("showLastColumn", showLastColumn);
+                if (showRowStripes.HasValue) styleInfo.SetBooleanAttribute("showRowStripes", showRowStripes);
+                if (showColumnStripes.HasValue) styleInfo.SetBooleanAttribute("showColumnStripes", showColumnStripes);
 
-                DeferPartSave(table.OpenXmlPart!);
+                DeferPartSave(tablePart);
             });
         }
 
@@ -153,21 +153,22 @@ namespace OfficeIMO.Excel {
             var formulas = new List<(int Column, string Formula)>();
             var cleared = new List<int>();
             WriteLock(() => {
-                var table = FindTableByRangeNameOrDisplayName(tableOrRange);
-                if (table == null) {
+                ExcelPartRef tablePart = FindTablePartByRangeNameOrDisplayName(tableOrRange);
+                if (tablePart.IsNone) {
                     if (throwIfMissing) {
                         throw new InvalidOperationException($"Table '{tableOrRange}' was not found on worksheet '{Name}'.");
                     }
 
                     return;
                 }
+                OfficeXmlNode table = tablePart.Root;
 
-                if (!ExcelA1.TryParseRange(table.Reference?.Value ?? string.Empty, out int firstRow, out firstColumn, out int lastRow, out lastColumn)) {
+                if (!ExcelA1.TryParseRange(table.Attribute("ref") ?? string.Empty, out int firstRow, out firstColumn, out int lastRow, out lastColumn)) {
                     throw new InvalidOperationException($"Table '{tableOrRange}' has no valid range.");
                 }
 
-                int headerRows = (int)(table.HeaderRowCount?.Value ?? 1U);
-                bool hasTotalsRow = (table.TotalsRowCount?.Value ?? 0U) > 0U;
+                int headerRows = (int)(ReadLayoutUInt32(table, "headerRowCount") ?? 1U);
+                bool hasTotalsRow = (ReadLayoutUInt32(table, "totalsRowCount") ?? 0U) > 0U;
                 bool hasDataRows = lastRow > firstRow + headerRows - 1 + 1;
                 if (hasTotalsRow) {
                     totalsRow = lastRow;
@@ -179,48 +180,50 @@ namespace OfficeIMO.Excel {
                     totalsRow = lastRow + 1;
                     if (!IsTableRowEmpty(totalsRow, firstColumn, lastColumn)) {
                         throw new InvalidOperationException(
-                            $"Cannot add a totals row to table '{table.Name?.Value}': row {totalsRow.ToString(System.Globalization.CultureInfo.InvariantCulture)} below the table is not empty.");
+                            $"Cannot add a totals row to table '{table.Attribute("name")}': row {totalsRow.ToString(System.Globalization.CultureInfo.InvariantCulture)} below the table is not empty.");
                     }
 
                     _excelDocument.InvalidateTableLayouts();
-                    table.Reference = ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(totalsRow, lastColumn);
+                    table.SetAttribute("ref", ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(totalsRow, lastColumn));
                 }
 
-                AutoFilter? autoFilter = table.GetFirstChild<AutoFilter>();
-                if (autoFilter != null) {
-                    autoFilter.Reference = ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(totalsRow - 1, lastColumn);
+                OfficeXmlNode autoFilter = table.Child(OfficeXmlNamespaces.SpreadsheetML, "autoFilter");
+                if (autoFilter.Exists) {
+                    autoFilter.SetAttribute("ref", ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(totalsRow - 1, lastColumn));
                 }
 
-                table.TotalsRowShown = true;
-                table.TotalsRowCount = 1U;
-                var tableColumns = table.TableColumns ?? throw new InvalidOperationException("Table columns are missing.");
-                string tableName = table.DisplayName?.Value ?? table.Name?.Value ?? string.Empty;
+                table.SetBooleanAttribute("totalsRowShown", true);
+                table.SetUInt32Attribute("totalsRowCount", 1U);
+                OfficeXmlNode tableColumns = table.Child(OfficeXmlNamespaces.SpreadsheetML, "tableColumns");
+                if (tableColumns.IsNone) throw new InvalidOperationException("Table columns are missing.");
+                string tableName = table.Attribute("displayName") ?? table.Attribute("name") ?? string.Empty;
                 int column = firstColumn;
                 bool firstTableColumn = true;
-                foreach (var tc in tableColumns.Elements<TableColumn>()) {
-                    var name = tc.Name?.Value ?? string.Empty;
+                foreach (OfficeXmlNode tc in tableColumns.Children(OfficeXmlNamespaces.SpreadsheetML, "tableColumn")) {
+                    string name = tc.Attribute("name") ?? string.Empty;
                     if (totalsByHeader.TryGetValue(name, out var fn)) {
                         // Generated cells follow the column's function; anything else the caller wrote is kept.
                         bool generated = HoldsGeneratedTotals(TryGetExistingCell(totalsRow, column), tc, tableName, name, fn);
                         bool writable = generated || IsTableRowEmpty(totalsRow, column, column);
-                        tc.TotalsRowFunction = fn.ToOpenXml();
+                        tc.SetAttribute("totalsRowFunction", fn.ToOpenXmlToken());
                         string? formula = GeneratedTotalsFormula(fn, tableName, name);
                         if (generated) cleared.Add(column);
                         if (writable && formula != null) {
-                            tc.TotalsRowLabel = null;
+                            tc.SetAttribute("totalsRowLabel", null);
                             formulas.Add((column, formula));
                         }
-                    } else if (firstTableColumn && tc.TotalsRowFunction == null && IsTableRowEmpty(totalsRow, column, column)) {
+                    } else if (firstTableColumn && tc.Attribute("totalsRowFunction") == null && IsTableRowEmpty(totalsRow, column, column)) {
                         // Excel labels the first totals cell when it carries no function.
-                        tc.TotalsRowLabel ??= "Total";
-                        labels.Add((column, tc.TotalsRowLabel.Value ?? "Total"));
+                        string label = tc.Attribute("totalsRowLabel") ?? "Total";
+                        tc.SetAttribute("totalsRowLabel", label);
+                        labels.Add((column, label));
                     }
 
                     firstTableColumn = false;
                     column++;
                 }
 
-                DeferPartSave(table.OpenXmlPart!);
+                DeferPartSave(tablePart);
             });
 
             if (totalsRow <= 0) return;
@@ -235,13 +238,19 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>A generated totals cell holds the formula of the column's current function, or its label until a function replaces it.</summary>
-        private bool HoldsGeneratedTotals(Cell? cell, TableColumn column, string tableName, string columnName, ExcelTableTotalsFunction next) {
+        private bool HoldsGeneratedTotals(Cell? cell, OfficeXmlNode column, string tableName, string columnName, ExcelTableTotalsFunction next) {
             if (cell == null) return false;
             if (cell.CellFormula == null) {
-                return next != ExcelTableTotalsFunction.None && column.TotalsRowLabel?.Value is string label && GetCellAutoFitText(cell) == label;
+                return next != ExcelTableTotalsFunction.None && column.Attribute("totalsRowLabel") is string label && GetCellAutoFitText(cell) == label;
             }
 
-            string? generated = column.TotalsRowFunction?.Value is { } current ? GeneratedTotalsFormula(current.ToOfficeEnum(), tableName, columnName) : null;
+            string? generated = null;
+            if (column.Attribute("totalsRowFunction") is { } token) {
+                if (!ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out ExcelTableTotalsFunction current)) {
+                    throw new FormatException("Invalid table totals function.");
+                }
+                generated = GeneratedTotalsFormula(current, tableName, columnName);
+            }
             return generated != null && string.Equals(cell.CellFormula.Text?.TrimStart('=', ' '), generated, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -304,202 +313,17 @@ namespace OfficeIMO.Excel {
             return builder.ToString();
         }
 
-        private Table? FindTableByRangeNameOrDisplayName(string tableOrRange) {
-            return _worksheetPart.TableDefinitionParts
-                .Select(part => part.Table)
-                .FirstOrDefault(table => table != null && (
-                    string.Equals(table.Reference?.Value, tableOrRange, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(table.Name?.Value, tableOrRange, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(table.DisplayName?.Value, tableOrRange, StringComparison.OrdinalIgnoreCase)));
-        }
-        /// <summary>
-        /// Adds an AutoFilter to the worksheet or table.
-        /// </summary>
-        /// <param name="range">The cell range to apply the filter to.</param>
-        /// <param name="filterCriteria">Optional filter criteria to apply.</param>
-        /// <remarks>
-        /// Smart conflict resolution:
-        /// - If a table exists on the same range, the AutoFilter is added to the table instead of the worksheet
-        /// - If a worksheet-level AutoFilter exists, it's removed before adding to the table
-        /// - This ensures Excel won't complain about conflicting filters
-        /// Order doesn't matter - whether you add Table then AutoFilter or AutoFilter then Table, 
-        /// the final result will be a table with AutoFilter enabled.
-        /// </remarks>
-        internal ExcelAutoFilter AddAutoFilterCore(string range, Dictionary<uint, IEnumerable<string>>? filterCriteria = null) {
-            if (string.IsNullOrEmpty(range)) {
-                throw new ArgumentNullException(nameof(range));
+        private static OfficeXmlNode.ChildList TableColumnsOf(OfficeXmlNode table) =>
+            table.Child(OfficeXmlNamespaces.SpreadsheetML, "tableColumns").Children(OfficeXmlNamespaces.SpreadsheetML, "tableColumn");
+
+        private ExcelPartRef FindTablePartByRangeNameOrDisplayName(string tableOrRange, bool matchRange = true) {
+            foreach (ExcelPartRef part in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Table)) {
+                OfficeXmlNode table = part.Root;
+                if (table.Exists && ((matchRange && string.Equals(table.Attribute("ref"), tableOrRange, StringComparison.OrdinalIgnoreCase))
+                    || string.Equals(table.Attribute("name"), tableOrRange, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(table.Attribute("displayName"), tableOrRange, StringComparison.OrdinalIgnoreCase))) return part;
             }
-
-            if (filterCriteria != null && !_excelDocument.IsMaterializingDeferredDataSetImport) {
-                _excelDocument.MaterializeDeferredDataSetImport();
-            }
-
-            if (filterCriteria == null && _excelDocument.TryApplyDirectWorksheetAutoFilterMetadata(this, range)) {
-                return new ExcelAutoFilter(this, range);
-            }
-
-            using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
-            bool worksheetOnly = filterCriteria == null;
-            Action applyAutoFilter = () => {
-                // SMART DETECTION: Check if there's a table on this range
-                // If there is, we'll add the AutoFilter to the table instead of the worksheet
-                foreach (var tableDefinitionPart in _worksheetPart.TableDefinitionParts) {
-                    var table = tableDefinitionPart.Table;
-                    if (table is not null && table.Reference?.Value == range) {
-                        // Found a table on the same range - add/update its AutoFilter
-
-                        // First, remove any worksheet-level AutoFilter to avoid conflicts
-                        var worksheetAutoFilter = WorksheetRoot.GetFirstChild<AutoFilter>();
-                        if (worksheetAutoFilter != null && worksheetAutoFilter.Reference?.Value == range) {
-                            WorksheetRoot.RemoveChild(worksheetAutoFilter);
-                        }
-
-                        // Now handle the table's AutoFilter
-                        var tableAutoFilter = table.GetFirstChild<AutoFilter>();
-                        if (tableAutoFilter != null) {
-                            // Remove existing to replace with new one
-                            table.RemoveChild(tableAutoFilter);
-                        }
-
-                        // Create new AutoFilter
-                        var newAutoFilter = new AutoFilter { Reference = range };
-
-                        // Apply filter criteria if provided
-                        if (filterCriteria != null) {
-                            foreach (KeyValuePair<uint, IEnumerable<string>> criteria in filterCriteria) {
-                                FilterColumn filterColumn = new FilterColumn { ColumnId = criteria.Key };
-                                Filters filters = new Filters();
-                                foreach (string value in criteria.Value) {
-                                    filters.Append(new Filter { Val = value });
-                                }
-                                filterColumn.Append(filters);
-                                newAutoFilter.Append(filterColumn);
-                            }
-                        }
-
-                        // Add AutoFilter to the table (must be before tableColumns)
-                        var tableColumns = table.GetFirstChild<TableColumns>();
-                        if (tableColumns != null) {
-                            table.InsertBefore(newAutoFilter, tableColumns);
-                        } else {
-                            table.InsertAt(newAutoFilter, 0);
-                        }
-
-                        DeferPartSave(table.OpenXmlPart!);
-                        return; // Exit early - we've handled the AutoFilter via the table
-                    }
-                }
-
-                // No table found, add worksheet-level AutoFilter
-                Worksheet worksheet = WorksheetRoot;
-
-                // Remove any existing worksheet AutoFilter
-                AutoFilter? existing = worksheet.GetFirstChild<AutoFilter>();
-                if (existing != null) {
-                    worksheet.RemoveChild(existing);
-                }
-
-                // Create new AutoFilter
-                AutoFilter autoFilter = new AutoFilter { Reference = range };
-
-                if (filterCriteria != null) {
-                    foreach (KeyValuePair<uint, IEnumerable<string>> criteria in filterCriteria) {
-                        FilterColumn filterColumn = new FilterColumn { ColumnId = criteria.Key };
-                        Filters filters = new Filters();
-                        foreach (string value in criteria.Value) {
-                            filters.Append(new Filter { Val = value });
-                        }
-
-                        filterColumn.Append(filters);
-                        autoFilter.Append(filterColumn);
-                    }
-                }
-
-                // Insert AutoFilter after SheetData but before ConditionalFormatting
-                var sheetData = worksheet.GetFirstChild<SheetData>();
-                if (sheetData != null) {
-                    // Find the right position to insert AutoFilter
-                    var conditionalFormatting = worksheet.GetFirstChild<ConditionalFormatting>();
-                    if (conditionalFormatting != null) {
-                        worksheet.InsertBefore(autoFilter, conditionalFormatting);
-                    } else {
-                        worksheet.InsertAfter(autoFilter, sheetData);
-                    }
-                } else {
-                    worksheet.Append(autoFilter);
-                }
-
-            };
-
-            if (!worksheetOnly) {
-                WriteLock(applyAutoFilter);
-                return new ExcelAutoFilter(this, range);
-            }
-
-            WriteLockWorksheetPreparationOnly(() => {
-                // SMART DETECTION: Check if there's a table on this range
-                // If there is, we'll add the AutoFilter to the table instead of the worksheet
-                foreach (var tableDefinitionPart in _worksheetPart.TableDefinitionParts) {
-                    var table = tableDefinitionPart.Table;
-                    if (table is not null && table.Reference?.Value == range) {
-                        var worksheetAutoFilter = WorksheetRoot.GetFirstChild<AutoFilter>();
-                        var tableAutoFilter = table.GetFirstChild<AutoFilter>();
-                        if (worksheetAutoFilter == null
-                            && tableAutoFilter != null
-                            && tableAutoFilter.Reference?.Value == range
-                            && !tableAutoFilter.HasChildren) {
-                            _excelDocument.TryEnableDirectTableAutoFilterMetadata(this, range);
-                            return false;
-                        }
-
-                        if (worksheetAutoFilter != null && worksheetAutoFilter.Reference?.Value == range) {
-                            WorksheetRoot.RemoveChild(worksheetAutoFilter);
-                        }
-
-                        if (tableAutoFilter != null) {
-                            table.RemoveChild(tableAutoFilter);
-                        }
-
-                        var newAutoFilter = new AutoFilter { Reference = range };
-                        var tableColumns = table.GetFirstChild<TableColumns>();
-                        if (tableColumns != null) {
-                            table.InsertBefore(newAutoFilter, tableColumns);
-                        } else {
-                            table.InsertAt(newAutoFilter, 0);
-                        }
-
-                        DeferPartSave(table.OpenXmlPart!);
-                        _excelDocument.TryEnableDirectTableAutoFilterMetadata(this, range);
-                        return true;
-                    }
-                }
-
-                Worksheet worksheet = WorksheetRoot;
-                AutoFilter? existing = worksheet.GetFirstChild<AutoFilter>();
-                if (existing != null && existing.Reference?.Value == range && !existing.HasChildren) {
-                    return false;
-                }
-
-                if (existing != null) {
-                    worksheet.RemoveChild(existing);
-                }
-
-                AutoFilter autoFilter = new AutoFilter { Reference = range };
-                var sheetData = worksheet.GetFirstChild<SheetData>();
-                if (sheetData != null) {
-                    var conditionalFormatting = worksheet.GetFirstChild<ConditionalFormatting>();
-                    if (conditionalFormatting != null) {
-                        worksheet.InsertBefore(autoFilter, conditionalFormatting);
-                    } else {
-                        worksheet.InsertAfter(autoFilter, sheetData);
-                    }
-                } else {
-                    worksheet.Append(autoFilter);
-                }
-
-                return true;
-            });
-            return new ExcelAutoFilter(this, range);
+            return default;
         }
 
         /// <summary>
@@ -522,13 +346,8 @@ namespace OfficeIMO.Excel {
                 ?? _excelDocument.ExecuteReadAfterMaterializing(() => GetTableRangeWithoutMaterializing(tableName));
         }
 
-        private string? GetTableRangeWithoutMaterializing(string tableName) {
-            return _worksheetPart.TableDefinitionParts
-                .Select(part => part.Table)
-                .FirstOrDefault(table => string.Equals(table?.Name?.Value, tableName, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(table?.DisplayName?.Value, tableName, StringComparison.OrdinalIgnoreCase))
-                ?.Reference?.Value;
-        }
+        private string? GetTableRangeWithoutMaterializing(string tableName) =>
+            FindTablePartByRangeNameOrDisplayName(tableName, matchRange: false).Root.Attribute("ref");
 
         /// <summary>
         /// Adds an Excel table to the worksheet over the specified range with optional AutoFilter and name validation behavior.
@@ -578,24 +397,10 @@ namespace OfficeIMO.Excel {
                     bool sawNumber = false;
                     bool onlyNumbers = true;
                     for (int row = firstRow + 1; row <= lastSampledRow && onlyNumbers; row++) {
-                        Cell? cell = InspectTableCell(row, column);
-                        if (cell == null) continue;
-                        DocumentFormat.OpenXml.Spreadsheet.CellValues? type = cell.DataType?.Value;
-                        bool numericType = type == null ||
-                            type == DocumentFormat.OpenXml.Spreadsheet.CellValues.Number ||
-                            type == DocumentFormat.OpenXml.Spreadsheet.CellValues.Date;
-                        bool numeric;
-                        if (cell.CellFormula != null && cell.InlineString == null) {
-                            // A formula without a cached result counts as numeric when the cell
-                            // carries a number format, as calculated money and percentage columns do.
-                            numeric = cell.CellValue != null ? numericType : numericType && (cell.StyleIndex?.Value ?? 0U) != 0U && GetCellStyleByIndex(cell.StyleIndex!.Value).NumberFormatId != 0U;
-                            if (cell.CellValue == null && !numeric) continue;
-                        } else {
-                            if (cell.CellValue == null && cell.InlineString == null) continue;
-                            numeric = cell.InlineString == null && numericType;
-                        }
-                        sawNumber |= numeric;
-                        onlyNumbers &= numeric;
+                        bool? numeric = IsNumericTableCell(row, column);
+                        if (!numeric.HasValue) continue;
+                        sawNumber |= numeric.Value;
+                        onlyNumbers &= numeric.Value;
                     }
 
                     if (sawNumber && onlyNumbers) numericColumns.Add(column);
@@ -812,7 +617,7 @@ namespace OfficeIMO.Excel {
                     tablePartCount++;
                 }
                 tableParts.Count = tablePartCount;
-                layout?.Append(table, relId, _excelDocument.TableLayoutEpoch, tableParts);
+                layout?.Append(OfficeXmlNode.FromSdk(table), relId, _excelDocument.TableLayoutEpoch, OfficeXmlNode.FromSdk(tableParts));
 
                 bool promotedDirectSaveCandidate = _excelDocument.TryPromoteDirectTabularSaveCandidateToTable(
                     this,

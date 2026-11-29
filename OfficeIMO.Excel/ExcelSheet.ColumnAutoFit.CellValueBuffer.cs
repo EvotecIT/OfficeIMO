@@ -1,5 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
-using XCellValues = DocumentFormat.OpenXml.Spreadsheet.CellValues;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -39,10 +38,8 @@ namespace OfficeIMO.Excel {
             HashSet<string> sharedTexts = CollectPendingTextsThatFitSharedStrings();
             var measurements = new List<AutoFitMeasurement>();
             var uniqueMeasurements = new HashSet<AutoFitMeasurementKey>();
-            var sharedStringMeasurements = new HashSet<(int TargetIndex, uint StyleIndex, int SharedStringId)>();
             var simpleTextMaxLengths = new Dictionary<(int TargetIndex, uint StyleIndex), int>();
-            var textContext = CreateAutoFitTextContext();
-            var scratchCells = new Dictionary<ExcelBufferedCellKind, Cell>();
+            var textContext = CreateAutoFitTextContext(includeSharedStrings: false);
             for (int rowIndex = 0; rowIndex < buffer.WrittenRowCount; rowIndex++) {
                 ct.ThrowIfCancellationRequested();
                 int end = buffer.GetEndCellIndex(rowIndex);
@@ -75,11 +72,11 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    if (!TryLoadAutoFitScratchCell(scratchCells, cell, style, out Cell? scratch)) {
-                        return null;
+                    if (!TryGetBufferedAutoFitValue(cell, out ExcelCellValueType dataType, out string raw)) return null;
+                    if (TryPrepareAutoFitMeasurement(dataType, raw, null, style, targetIndex, textContext, simpleTextMaxLengths, out string display)
+                        && uniqueMeasurements.Add(new AutoFitMeasurementKey(targetIndex, style, display, null))) {
+                        measurements.Add(new AutoFitMeasurement(targetIndex, style, display, null));
                     }
-
-                    AddAutoFitMeasurement(scratch!, targetIndex, textContext, uniqueMeasurements, sharedStringMeasurements, simpleTextMaxLengths, measurements);
                 }
             }
 
@@ -91,14 +88,11 @@ namespace OfficeIMO.Excel {
         }
 
         private void AddDeclaredColumns(Dictionary<int, int> targets, List<int> columnsList) {
-            Columns? declared = WorksheetRoot.GetFirstChild<Columns>();
-            if (declared == null) {
-                return;
-            }
-
-            foreach (Column column in declared.Elements<Column>()) {
-                uint max = column.Max?.Value ?? 0;
-                for (uint index = column.Min?.Value ?? 0; index <= max; index++) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            var declared = WorksheetGridRoot.Child(spreadsheet, "cols");
+            foreach (var column in declared.Children(spreadsheet, "col")) {
+                uint max = Math.Min(column.UInt32Attribute("max") ?? 0, ExcelA1.MaxColumns);
+                for (uint index = column.UInt32Attribute("min") ?? 0; index <= max; index++) {
                     if (!targets.ContainsKey((int)index)) {
                         targets[(int)index] = columnsList.Count;
                         columnsList.Add((int)index);
@@ -125,12 +119,11 @@ namespace OfficeIMO.Excel {
             return texts;
         }
 
-        // One reusable cell per kind keeps measurement from allocating Open XML objects per cell.
-        private bool TryLoadAutoFitScratchCell(Dictionary<ExcelBufferedCellKind, Cell> scratchCells, in ExcelBufferedCell cell, uint style, out Cell? scratch) {
-            scratch = null;
-            string raw;
+        private bool TryGetBufferedAutoFitValue(in ExcelBufferedCell cell, out ExcelCellValueType dataType, out string raw) {
+            dataType = ExcelCellValueType.Number;
             switch (cell.Kind) {
                 case ExcelBufferedCellKind.Text:
+                    dataType = ExcelCellValueType.String;
                     raw = Utilities.ExcelSanitizer.EncodeXString((string)cell.Reference!);
                     break;
                 case ExcelBufferedCellKind.Number:
@@ -143,31 +136,16 @@ namespace OfficeIMO.Excel {
                     raw = InvariantNumberText.Get(cell.Bits);
                     break;
                 case ExcelBufferedCellKind.Boolean:
+                    dataType = ExcelCellValueType.Boolean;
                     raw = cell.Bits != 0L ? "1" : "0";
                     break;
                 case ExcelBufferedCellKind.DateTime:
                     raw = InvariantNumberText.Get(ExcelDateSystemConverter.ToSerial(cell.DateTimeValue, _excelDocument.DateSystem));
                     break;
                 default:
+                    raw = string.Empty;
                     return false;
             }
-
-            if (!scratchCells.TryGetValue(cell.Kind, out scratch)) {
-                scratch = new Cell {
-                    CellValue = new CellValue(raw),
-                    DataType = cell.Kind == ExcelBufferedCellKind.Text ? XCellValues.String
-                        : cell.Kind == ExcelBufferedCellKind.Boolean ? XCellValues.Boolean
-                        : XCellValues.Number
-                };
-                scratchCells.Add(cell.Kind, scratch);
-            } else {
-                scratch.CellValue!.Text = raw;
-            }
-
-            if ((scratch.StyleIndex?.Value ?? 0U) != style) {
-                scratch.StyleIndex = style;
-            }
-
             return true;
         }
     }

@@ -1,4 +1,6 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -19,20 +21,18 @@ namespace OfficeIMO.Excel {
 
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                SheetData sheetData = GetOrCreateSheetData();
+                var sheetData = GetOrCreateSheetData();
                 for (int rowIndex = startRow; rowIndex <= endRow; rowIndex++) {
-                    Row row = GetOrCreateRowElement(sheetData, rowIndex);
-                    row.OutlineLevel = outlineLevel;
-                    row.Hidden = collapsed || hidden ? true : null;
-                    row.Collapsed = null;
+                    OfficeXmlNode row = OfficeXmlNode.FromSdk(GetOrCreateRowElement(sheetData, rowIndex));
+                    row.SetUInt32Attribute("outlineLevel", outlineLevel);
+                    row.SetBooleanAttribute("hidden", collapsed || hidden ? true : (bool?)null);
+                    row.SetBooleanAttribute("collapsed", null);
                 }
-
                 if (collapsed) {
-                    Row summaryRow = GetOrCreateRowElement(sheetData, endRow + 1);
-                    summaryRow.Collapsed = true;
+                    OfficeXmlNode summary = OfficeXmlNode.FromSdk(GetOrCreateRowElement(sheetData, endRow + 1));
+                    summary.SetBooleanAttribute("collapsed", true);
                 }
-
-                WorksheetRoot.Save();
+                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             });
         }
 
@@ -47,35 +47,35 @@ namespace OfficeIMO.Excel {
 
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                SheetData? sheetData = WorksheetRoot.GetFirstChild<SheetData>();
-                if (sheetData == null) {
-                    return;
-                }
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode sheetData = WorksheetGridRoot.Child(spreadsheet, "sheetData");
+                if (sheetData.IsNone) return;
 
-                for (int rowIndex = startRow; rowIndex <= endRow; rowIndex++) {
-                    Row? row = sheetData.Elements<Row>()
-                        .FirstOrDefault(candidate => candidate.RowIndex?.Value == (uint)rowIndex);
-                    if (row == null) {
-                        continue;
+                int rowCount = endRow - startRow + 1;
+                var cleared = new HashSet<uint>();
+                OfficeXmlNode summary = default;
+                OfficeXmlNode row = sheetData.Child(spreadsheet, "row");
+                while (row.Exists) {
+                    OfficeXmlNode next = row.NextSiblingNamed(spreadsheet, "row");
+                    if (ReadLayoutUInt32(row, "r") is uint index) {
+                        if (index >= (uint)startRow && index <= (uint)endRow && cleared.Add(index)) {
+                            row.SetAttribute("outlineLevel", null);
+                            row.SetAttribute("collapsed", null);
+                            if (unhide) row.SetAttribute("hidden", null);
+                            RemoveRowWhenEmpty(row);
+                        } else if (index == (uint)endRow + 1U && summary.IsNone) {
+                            summary = row;
+                        }
                     }
-
-                    row.OutlineLevel = null;
-                    row.Collapsed = null;
-                    if (unhide) {
-                        row.Hidden = null;
-                    }
-
-                    RemoveRowWhenEmpty(row);
+                    if (cleared.Count == rowCount && summary.Exists) break;
+                    row = next;
+                }
+                if (ReadLayoutBoolean(summary, "collapsed")) {
+                    summary.SetAttribute("collapsed", null);
+                    RemoveRowWhenEmpty(summary);
                 }
 
-                Row? nextRow = sheetData.Elements<Row>()
-                    .FirstOrDefault(candidate => candidate.RowIndex?.Value == (uint)(endRow + 1));
-                if (nextRow != null && nextRow.Collapsed?.Value == true) {
-                    nextRow.Collapsed = null;
-                    RemoveRowWhenEmpty(nextRow);
-                }
-
-                WorksheetRoot.Save();
+                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             });
         }
 
@@ -96,21 +96,21 @@ namespace OfficeIMO.Excel {
 
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                Columns columns = GetOrCreateColumns();
+                OfficeXmlNode columns = GetWorksheetColumns(insertAtStart: false);
                 for (int columnIndex = startColumn; columnIndex <= endColumn; columnIndex++) {
-                    Column column = GetOrCreateSingleColumn(columns, columnIndex);
-                    column.OutlineLevel = outlineLevel;
-                    column.Hidden = collapsed || hidden ? true : null;
-                    column.Collapsed = null;
+                    OfficeXmlNode column = GetOrCreateSingleColumn(columns, columnIndex);
+                    column.SetUInt32Attribute("outlineLevel", outlineLevel);
+                    column.SetBooleanAttribute("hidden", collapsed || hidden ? true : (bool?)null);
+                    column.SetBooleanAttribute("collapsed", null);
                 }
 
                 if (collapsed) {
-                    Column summaryColumn = GetOrCreateSingleColumn(columns, endColumn + 1);
-                    summaryColumn.Collapsed = true;
+                    OfficeXmlNode summaryColumn = GetOrCreateSingleColumn(columns, endColumn + 1);
+                    summaryColumn.SetBooleanAttribute("collapsed", true);
                 }
 
                 ReorderColumns(columns);
-                WorksheetRoot.Save();
+                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             });
         }
 
@@ -125,43 +125,33 @@ namespace OfficeIMO.Excel {
 
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                Columns? columns = WorksheetRoot.GetFirstChild<Columns>();
-                if (columns == null) {
-                    return;
-                }
+                OfficeXmlNode columns = WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "cols");
+                if (columns.IsNone) return;
 
                 for (int columnIndex = startColumn; columnIndex <= endColumn; columnIndex++) {
-                    Column? column = columns.Elements<Column>()
-                        .FirstOrDefault(candidate => candidate.Min?.Value <= (uint)columnIndex && candidate.Max?.Value >= (uint)columnIndex);
-                    if (column == null) {
-                        continue;
-                    }
+                    OfficeXmlNode column = FindColumn(columns, (uint)columnIndex);
+                    if (column.IsNone) continue;
 
                     column = SplitColumn(columns, column, (uint)columnIndex);
-                    column.OutlineLevel = null;
-                    column.Collapsed = null;
+                    column.SetUInt32Attribute("outlineLevel", null);
+                    column.SetBooleanAttribute("collapsed", null);
                     if (unhide) {
-                        column.Hidden = null;
+                        column.SetBooleanAttribute("hidden", null);
                     }
 
                     RemoveColumnWhenEmpty(column);
                 }
 
-                Column? nextColumn = columns.Elements<Column>()
-                    .FirstOrDefault(candidate => candidate.Min?.Value <= (uint)(endColumn + 1) && candidate.Max?.Value >= (uint)(endColumn + 1));
-                if (nextColumn != null && nextColumn.Collapsed?.Value == true) {
+                OfficeXmlNode nextColumn = FindColumn(columns, (uint)(endColumn + 1));
+                if (ReadLayoutBoolean(nextColumn, "collapsed")) {
                     nextColumn = SplitColumn(columns, nextColumn, (uint)(endColumn + 1));
-                    nextColumn.Collapsed = null;
+                    nextColumn.SetBooleanAttribute("collapsed", null);
                     RemoveColumnWhenEmpty(nextColumn);
                 }
 
-                if (columns.Elements<Column>().Any()) {
-                    ReorderColumns(columns);
-                } else {
-                    columns.Remove();
-                }
+                FinishColumnWidths(columns);
 
-                WorksheetRoot.Save();
+                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             });
         }
 
@@ -173,55 +163,30 @@ namespace OfficeIMO.Excel {
         public void SetOutlineSummary(bool? summaryBelow = null, bool? summaryRight = null) {
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                SheetProperties sheetProperties = WorksheetRoot.GetFirstChild<SheetProperties>() ?? new SheetProperties();
-                if (sheetProperties.Parent == null) {
-                    WorksheetRoot.InsertAt(sheetProperties, 0);
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                OfficeXmlNode worksheet = WorksheetGridRoot;
+                OfficeXmlNode sheetProperties = worksheet.Child(spreadsheet, "sheetPr");
+                if (sheetProperties.IsNone) {
+                    sheetProperties = worksheet.InsertBefore(worksheet.CreateElement(spreadsheet, "sheetPr"), worksheet.FirstChild);
+                }
+                OfficeXmlNode outlineProperties = sheetProperties.Child(spreadsheet, "outlinePr");
+                if (outlineProperties.IsNone) {
+                    OfficeXmlNode end = sheetProperties.LastChild;
+                    outlineProperties = sheetProperties.InsertBefore(sheetProperties.CreateElement(spreadsheet, "outlinePr"),
+                        end.Is(spreadsheet, "extLst") ? end : default);
                 }
 
-                OutlineProperties outlineProperties = sheetProperties.GetFirstChild<OutlineProperties>() ?? new OutlineProperties();
-                if (outlineProperties.Parent == null) {
-                    sheetProperties.Append(outlineProperties);
-                }
-
-                if (summaryBelow.HasValue) {
-                    outlineProperties.SummaryBelow = summaryBelow.Value;
-                }
-
-                if (summaryRight.HasValue) {
-                    outlineProperties.SummaryRight = summaryRight.Value;
-                }
-
-                WorksheetRoot.Save();
+                if (summaryBelow.HasValue) outlineProperties.SetBooleanAttribute("summaryBelow", summaryBelow);
+                if (summaryRight.HasValue) outlineProperties.SetBooleanAttribute("summaryRight", summaryRight);
+                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             });
         }
 
-        private Columns GetOrCreateColumns() {
-            Columns? columns = WorksheetRoot.GetFirstChild<Columns>();
-            if (columns != null) {
-                return columns;
-            }
-
-            SheetData? sheetData = WorksheetRoot.GetFirstChild<SheetData>();
-            columns = new Columns();
-            if (sheetData != null) {
-                WorksheetRoot.InsertBefore(columns, sheetData);
-            } else {
-                WorksheetRoot.Append(columns);
-            }
-
-            return columns;
-        }
-
-        private Column GetOrCreateSingleColumn(Columns columns, int columnIndex) {
-            Column? column = columns.Elements<Column>()
-                .FirstOrDefault(candidate => candidate.Min?.Value <= (uint)columnIndex && candidate.Max?.Value >= (uint)columnIndex);
-            if (column != null) {
-                return SplitColumn(columns, column, (uint)columnIndex);
-            }
-
-            column = CreateDefaultWidthColumn((uint)columnIndex);
-            columns.Append(column);
-            return column;
+        private OfficeXmlNode GetOrCreateSingleColumn(OfficeXmlNode columns, int columnIndex) {
+            uint index = (uint)columnIndex;
+            OfficeXmlNode column = FindColumn(columns, index);
+            return column.Exists ? SplitColumn(columns, column, index)
+                : AppendColumn(columns, CreateDefaultWidthColumn(columns, index));
         }
 
         private static void ValidateOutlineRange(int start, int end, string startParameter, string endParameter, int max, string unitName) {
@@ -244,24 +209,24 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void RemoveRowWhenEmpty(Row row) {
-            if (!row.Elements<Cell>().Any()
-                && row.Height == null
-                && row.CustomHeight == null
-                && row.Hidden == null
-                && row.OutlineLevel == null
-                && row.Collapsed == null) {
+        private static void RemoveRowWhenEmpty(OfficeXmlNode row) {
+            if (row.Child(OfficeXmlNamespaces.SpreadsheetML, "c").IsNone
+                && row.Attribute("ht") == null
+                && row.Attribute("customHeight") == null
+                && row.Attribute("hidden") == null
+                && row.Attribute("outlineLevel") == null
+                && row.Attribute("collapsed") == null) {
                 row.Remove();
             }
         }
 
-        private void RemoveColumnWhenEmpty(Column column) {
+        private void RemoveColumnWhenEmpty(OfficeXmlNode column) {
             if (HasOnlyDefaultWidth(column)
-                && column.Phonetic == null
-                && column.Hidden == null
-                && column.OutlineLevel == null
-                && column.Collapsed == null
-                && column.Style == null) {
+                && column.Attribute("phonetic") == null
+                && column.Attribute("hidden") == null
+                && column.Attribute("outlineLevel") == null
+                && column.Attribute("collapsed") == null
+                && column.Attribute("style") == null) {
                 column.Remove();
             }
         }

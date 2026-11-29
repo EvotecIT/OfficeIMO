@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -207,7 +208,7 @@ namespace OfficeIMO.Excel {
                     } else if (child is SheetData sheetData) {
                         int previousRowIndex = 0;
                         foreach (Row row in sheetData.Elements<Row>()) {
-                            int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(row, ref previousRowIndex);
+                            int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(row), ref previousRowIndex);
                             layout.AddRow(rowIndex > 0 ? (uint)rowIndex : null, row.GetAttributes());
                         }
                     }
@@ -232,7 +233,7 @@ namespace OfficeIMO.Excel {
                         // A row without its optional index takes it from its first cell or follows the previous row,
                         // as the values reader does, so its layout lands on the row its values were written to.
                         var row = (Row)reader.LoadCurrentElement()!;
-                        int resolved = ExcelWorksheetCoordinates.GetRowIndex(row, ref previousStreamedRowIndex);
+                        int resolved = ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(row), ref previousStreamedRowIndex);
                         layout.AddRow(resolved > 0 ? (uint)resolved : null, row.GetAttributes());
                     }
                 }
