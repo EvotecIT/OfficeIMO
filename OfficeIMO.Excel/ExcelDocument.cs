@@ -472,6 +472,7 @@ namespace OfficeIMO.Excel {
         private SpreadsheetDocument _spreadSheetDocumentValue = null!;
 
         /// <summary>Gets the underlying Open XML package for advanced integration scenarios.</summary>
+        /// <remarks>Use <see cref="ExcelSheet.Cell(int, int)"/> and worksheet operations to read or edit worksheet cells and rows.</remarks>
         public SpreadsheetDocument OpenXmlDocument {
             get {
                 _openXmlDocumentExposed = true;

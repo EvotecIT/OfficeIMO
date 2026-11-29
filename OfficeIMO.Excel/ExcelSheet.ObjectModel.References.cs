@@ -1,8 +1,5 @@
 using System.Globalization;
 using System.Text;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
-using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -159,7 +156,7 @@ namespace OfficeIMO.Excel {
             return string.Equals(start, end, StringComparison.OrdinalIgnoreCase) ? start : $"{start}:{end}";
         }
 
-        internal Cell? TryGetExistingCell(int row, int column) {
+        internal ExcelGridCell? TryGetExistingCell(int row, int column) {
             return TryGetCell(row, column);
         }
 

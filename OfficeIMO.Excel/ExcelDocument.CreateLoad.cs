@@ -579,11 +579,7 @@ namespace OfficeIMO.Excel {
                     sheet.EnsureWorksheetElementOrder();
                 }
             } catch { }
-            var validator = new OpenXmlValidator();
-            foreach (var error in validator.Validate(_spreadSheetDocument)) {
-                list.Add($"{error.ErrorType}: {error.Description} at {error.Path}");
-            }
-            return list;
+            return ValidateCurrentPackage(new OpenXmlValidator(), error => $"{error.ErrorType}: {error.Description} at {error.Path}");
         }
 
         /// <summary>

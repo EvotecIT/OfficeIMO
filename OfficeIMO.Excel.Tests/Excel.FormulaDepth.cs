@@ -88,8 +88,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Bounds");
             sheet.Cell(1, 1).SetValue(1D);
-            Cell cell = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<Cell>());
-            cell.CellFormula = new CellFormula("SUM(" + new string('A', 9000) + ")");
+            ExcelGridCell cell = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()));
+            cell.CellFormula = new ExcelGridFormula("SUM(" + new string('A', 9000) + ")");
 
             ExcelFormulaCellInfo formula = Assert.Single(document.InspectFormulas().Formulas);
 
@@ -1000,10 +1000,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 1).SetFormula("SUM(A1)");
             sheet.Cell(3, 1).SetFormula("SUM(A2)");
 
-            Cell unsupported = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<Cell>(), cell =>
-                cell.CellReference?.Value == "A1");
-            unsupported.CellValue = new CellValue("1");
-            unsupported.DataType = CellValues.Number;
+            ExcelGridCell unsupported = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()), cell =>
+                cell.Reference == "A1");
+            unsupported.ValueText = "1";
+            unsupported.ValueType = ExcelCellValueType.Number;
             sheet.WorksheetPart.Worksheet.Save();
             document.Calculation.MaximumDependencyDepth = 2;
 

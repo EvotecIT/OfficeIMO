@@ -1,6 +1,5 @@
 using System.Xml;
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
@@ -118,7 +117,7 @@ namespace OfficeIMO.Excel {
                 if (style?.BuiltinId != null) {
                     throw new InvalidOperationException($"Built-in named style '{name}' cannot be replaced.");
                 }
-                uint cellStyleIndex = TryGetExistingCell(sourceRow, sourceColumn)?.StyleIndex?.Value ?? 0U;
+                uint cellStyleIndex = TryGetExistingCell(sourceRow, sourceColumn)?.StyleIndex ?? 0U;
                 CellFormat source = stylesheet.CellFormats!.Elements<CellFormat>().ElementAtOrDefault((int)cellStyleIndex)
                     ?? stylesheet.CellFormats.Elements<CellFormat>().First();
                 var styleFormat = (CellFormat)source.CloneNode(true);

@@ -1336,7 +1336,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Sheet_HeaderMapCache_RevalidatesUsedRangeAfterOpenXmlMutation() {
+        public void Sheet_HeaderMapCache_RevalidatesUsedRangeAfterGridEdit() {
             string filePath = Path.Combine(_directoryWithFiles, "ReaderHeaderCacheOpenXmlUsedRangeShift.xlsx");
 
             try {
@@ -1352,15 +1352,7 @@ namespace OfficeIMO.Tests {
                 var initialMap = loadedSheet.GetHeaderMap();
                 Assert.Equal(1, initialMap["Status"]);
 
-                var workbookPart = loadedDocument._spreadSheetDocument.WorkbookPart!;
-                var sheetElement = workbookPart.Workbook.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name == "Data");
-                var worksheetPart = (WorksheetPart)workbookPart.GetPartById(sheetElement.Id!);
-                var firstRow = worksheetPart.Worksheet.GetFirstChild<SheetData>()!.Elements<Row>().Single(row => row.RowIndex?.Value == 1U);
-                firstRow.Append(new Cell {
-                    CellReference = "B1",
-                    DataType = CellValues.InlineString,
-                    InlineString = new InlineString(new Text("Value"))
-                });
+                loadedSheet.Cell(1, 2).SetValue("Value");
 
                 Assert.True(loadedSheet.TryGetColumnIndexByHeader("Value", out int valueColumn));
                 Assert.Equal(2, valueColumn);

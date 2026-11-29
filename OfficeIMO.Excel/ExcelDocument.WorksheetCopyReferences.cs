@@ -10,10 +10,12 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<string, string> sheetNameMap,
             IReadOnlyDictionary<string, string>? tableNameMap = null,
             string? targetSheetName = null) {
-            Worksheet worksheet = worksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
-            bool worksheetChanged = RewriteWorksheetSheetReferences(worksheet, sheetNameMap);
+            ExcelSheet sheet = GetWorksheetForPart(worksheetPart);
+            Worksheet worksheet = sheet.WorksheetRoot;
+            ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
+            bool worksheetChanged = RewriteWorksheetSheetReferences(worksheet, grid, sheetNameMap);
             if (tableNameMap?.Count > 0) {
-                worksheetChanged |= RewriteStructuredTableReferences(worksheet, tableNameMap);
+                worksheetChanged |= RewriteStructuredTableReferences(worksheet, grid, tableNameMap);
             }
 
             foreach (TableDefinitionPart tablePart in worksheetPart.TableDefinitionParts) {
@@ -41,7 +43,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (worksheetChanged) {
-                worksheet.Save();
+                sheet.SaveWorksheetMetadata();
             }
 
             RewriteCopiedChartReferences(worksheetPart, sheetNameMap, tableNameMap, targetSheetName: targetSheetName);
@@ -79,11 +81,17 @@ namespace OfficeIMO.Excel {
                 .Concat(root.Descendants<DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing.Formula>());
         }
 
-        private static bool RewriteStructuredTableReferences(Worksheet worksheet, IReadOnlyDictionary<string, string> tableNameMap) {
+        private static bool RewriteStructuredTableReferences(Worksheet worksheet, ExcelWorksheetGrid grid, IReadOnlyDictionary<string, string> tableNameMap) {
             if (!HasRenamedTables(tableNameMap)) return false;
             bool changed = false;
-            foreach (CellFormula formula in worksheet.Descendants<CellFormula>())
-                changed |= RewriteStructuredTableFormula(formula, tableNameMap);
+            foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(grid)) {
+                string text = formula.Text;
+                string rewritten = RewriteStructuredTableReferences(text, tableNameMap);
+                if (!string.Equals(text, rewritten, StringComparison.Ordinal)) {
+                    formula.Text = rewritten;
+                    changed = true;
+                }
+            }
             foreach (Formula formula in worksheet.Descendants<Formula>())
                 changed |= RewriteStructuredTableFormula(formula, tableNameMap);
             foreach (Formula1 formula in worksheet.Descendants<Formula1>())
@@ -227,7 +235,7 @@ namespace OfficeIMO.Excel {
 
             List<string> formulaTexts = (layoutFormulasOnly
                 ? CollectLayoutFormulaTexts(sourceSheet.WorksheetPart)
-                : CollectFormulaTexts(sourceSheet.WorksheetPart)).ToList();
+                : CollectFormulaTexts(sourceSheet)).ToList();
             // Every route copies the print area and titles, so names they use (a dynamic print area) come along too.
             formulaTexts.AddRange(GetSourcePrintDefinedNames(sourceDocument, sourceSheet.Name).Select(name => name.Text));
             if (formulaTexts.Count == 0) {
@@ -492,9 +500,10 @@ namespace OfficeIMO.Excel {
             return Locking.ExecuteWrite(EnsureLock(), () => CopyExternalWorkbookReferencesFromSource(sourceDocument));
         }
 
-        private static IEnumerable<string> CollectFormulaTexts(WorksheetPart worksheetPart) {
-            Worksheet worksheet = worksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
-            foreach (CellFormula formula in worksheet.Descendants<CellFormula>()) {
+        private static IEnumerable<string> CollectFormulaTexts(ExcelSheet sheet) {
+            Worksheet worksheet = sheet.WorksheetRoot;
+            WorksheetPart worksheetPart = sheet.WorksheetPart;
+            foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(sheet.GetOrCreateSheetData())) {
                 if (!string.IsNullOrEmpty(formula.Text)) {
                     yield return formula.Text!;
                 }

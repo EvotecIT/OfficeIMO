@@ -59,7 +59,7 @@ internal static class SpreadsheetXmlReader {
         var merges = new MergeCells();
         var annotations = new List<(XElement source, int row, int column)>();
         int rowIndex = 0;
-        var data = new SheetData();
+        ExcelWorksheetGrid data = sheet.GetOrCreateSheetData();
         foreach (XElement sourceRow in table.Elements(Ss + "Row")) {
             context.Options.CancellationToken.ThrowIfCancellationRequested();
             int nextRow = Index(sourceRow, "Index", rowIndex + 1, 65536);
@@ -67,7 +67,7 @@ internal static class SpreadsheetXmlReader {
             if (nextRow <= rowIndex) throw new InvalidDataException("Worksheet row indexes must increase.");
             rowIndex = nextRow;
             context.Inspect(sourceRow, new[] { "Cell" }, new[] { "Index", "StyleID", "Hidden", "Height", "AutoFitHeight" });
-            var row = new Row { RowIndex = (uint)rowIndex };
+            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
             if ((string?)sourceRow.Attribute(Ss + "Hidden") == "1") row.Hidden = true;
             string? height = (string?)sourceRow.Attribute(Ss + "Height");
             if (height != null) {
@@ -85,7 +85,7 @@ internal static class SpreadsheetXmlReader {
                 if (nextColumn <= columnIndex) throw new InvalidDataException("Worksheet cell indexes must increase.");
                 columnIndex = nextColumn;
                 context.Inspect(sourceCell, new[] { "Data", "Comment", "NamedCell" }, new[] { "Index", "StyleID", "Formula", "MergeAcross", "MergeDown", "HRef", (X + "HRefScreenTip").ToString() });
-                var cell = new Cell { CellReference = ExcelA1.CellReference(rowIndex, columnIndex), StyleIndex = Style(sourceCell, styles, sourceRow.Attribute(Ss + "StyleID") != null ? rowStyle : columnStyles[columnIndex] ?? tableStyle) };
+                var cell = new ExcelGridCell { Reference = ExcelA1.CellReference(rowIndex, columnIndex), StyleIndex = Style(sourceCell, styles, sourceRow.Attribute(Ss + "StyleID") != null ? rowStyle : columnStyles[columnIndex] ?? tableStyle) };
                 XElement[] values = sourceCell.Elements(Ss + "Data").ToArray();
                 if (values.Length > 1) throw new InvalidDataException("A cell cannot contain multiple values.");
                 if (values.Length == 1) ReadValue(values[0], cell, date1904, stylesheet, context);
@@ -96,10 +96,10 @@ internal static class SpreadsheetXmlReader {
                         context.Omitted("non-R1C1 formula dialect (cached values retained)");
                     } else {
                         string converted = ExcelFormulaSyntaxTree.Parse(formula.Substring(1), ExcelReferenceStyle.R1C1, rowIndex, columnIndex).ConvertReferences(ExcelReferenceStyle.A1);
-                        if (cell.DataType?.Value == CellValues.InlineString) {
-                            cell.CellValue = new CellValue(cell.InlineString!.InnerText); cell.InlineString = null; cell.DataType = CellValues.String;
+                        if (cell.ValueType == ExcelCellValueType.InlineString) {
+                            cell.ValueText = cell.InlineString!.InnerText; cell.InlineString = default; cell.ValueType = ExcelCellValueType.String;
                         }
-                        cell.CellFormula = new CellFormula(converted);
+                        cell.CellFormula = new ExcelGridFormula(converted);
                     }
                 }
                 row.Append(cell);
@@ -109,15 +109,13 @@ internal static class SpreadsheetXmlReader {
                     if (occupied[covered] >= rowIndex) throw new InvalidDataException("Overlapping XML Spreadsheet cells or merges.");
                     occupied[covered] = rowIndex + down;
                 }
-                if (across > 0 || down > 0) merges.Append(new MergeCell { Reference = cell.CellReference!.Value + ":" + ExcelA1.CellReference(rowIndex + down, columnIndex + across) });
+                if (across > 0 || down > 0) merges.Append(new MergeCell { Reference = cell.Reference! + ":" + ExcelA1.CellReference(rowIndex + down, columnIndex + across) });
                 annotations.Add((sourceCell, rowIndex, columnIndex));
                 columnIndex += across;
             }
             data.Append(row);
         }
-        var worksheet = sheet.WorksheetPart.Worksheet!;
-        worksheet.GetFirstChild<SheetData>()?.Remove();
-        worksheet.AddChild(data, true);
+        var worksheet = sheet.WorksheetRoot;
         if (merges.HasChildren) worksheet.AddChild(merges, true);
         foreach (var annotation in annotations) {
             XElement? value = annotation.source.Element(Ss + "Data");
@@ -144,29 +142,32 @@ internal static class SpreadsheetXmlReader {
         return styles.TryGetValue(name, out uint value) ? value : throw new InvalidDataException("Unknown XML Spreadsheet style: " + name);
     }
 
-    private static void ReadValue(XElement source, Cell cell, bool date1904, OfficeXmlNode stylesheet, SpreadsheetXmlContext context) {
+    private static void ReadValue(XElement source, ExcelGridCell cell, bool date1904, OfficeXmlNode stylesheet, SpreadsheetXmlContext context) {
         context.Inspect(source, ((string?)source.Attribute(Ss + "Type") == "String" ? new[] { "B", "I", "U", "S", "Sub", "Sup", "Font" }.Select(name => (SpreadsheetXmlRichText.Html + name).ToString()).ToArray() : Array.Empty<string>()), new[] { "Type" });
         string text = source.Value;
         if (text.Length > 32767) throw new InvalidDataException("XML Spreadsheet cell text exceeds Excel's cell limit.");
         switch ((string?)source.Attribute(Ss + "Type")) {
-            case "String": cell.DataType = CellValues.InlineString; cell.InlineString = new InlineString(new Text(Utilities.ExcelSanitizer.EncodeXString(text)) { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }); break;
+            case "String":
+                cell.ValueType = ExcelCellValueType.InlineString;
+                ExcelGridMarkup.AppendInlineText(cell.GetOrCreateInlineString(), text);
+                break;
             case "Number":
                 if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) || double.IsNaN(number) || double.IsInfinity(number)) throw new InvalidDataException("Invalid XML Spreadsheet number.");
-                cell.DataType = CellValues.Number; cell.CellValue = new CellValue(InvariantNumberText.GetExact(number)); break;
+                cell.ValueType = ExcelCellValueType.Number; cell.ValueText = InvariantNumberText.GetExact(number); break;
             case "Boolean":
                 if (text != "0" && text != "1") throw new InvalidDataException("Invalid XML Spreadsheet Boolean.");
-                cell.DataType = CellValues.Boolean; cell.CellValue = new CellValue(text); break;
+                cell.ValueType = ExcelCellValueType.Boolean; cell.ValueText = text; break;
             case "DateTime":
                 DateTime date;
                 try { date = XmlConvert.ToDateTime(text, XmlDateTimeSerializationMode.Unspecified); }
                 catch (FormatException exception) { throw new InvalidDataException("Invalid XML Spreadsheet date.", exception); }
                 double serial = ExcelDateSystemConverter.ToSerial(date, date1904 ? ExcelDateSystem.NineteenFour : ExcelDateSystem.NineteenHundred);
-                cell.DataType = CellValues.Number; cell.CellValue = new CellValue(InvariantNumberText.GetExact(serial));
-                cell.StyleIndex = SpreadsheetXmlStyles.EnsureDateStyle(stylesheet, cell.StyleIndex?.Value ?? 0, context);
+                cell.ValueType = ExcelCellValueType.Number; cell.ValueText = InvariantNumberText.GetExact(serial);
+                cell.StyleIndex = SpreadsheetXmlStyles.EnsureDateStyle(stylesheet, cell.StyleIndex ?? 0, context);
                 break;
             case "Error":
                 if (!new[] { "#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A" }.Contains(text)) throw new InvalidDataException("Invalid XML Spreadsheet error.");
-                cell.DataType = CellValues.Error; cell.CellValue = new CellValue(text); break;
+                cell.ValueType = ExcelCellValueType.Error; cell.ValueText = text; break;
             default: throw new InvalidDataException("Unsupported XML Spreadsheet cell type.");
         }
     }

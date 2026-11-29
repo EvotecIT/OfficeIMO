@@ -1,11 +1,9 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -16,7 +14,7 @@ namespace OfficeIMO.Excel {
             ExcelA1.ParseRange(a1Range);
             WriteLock(() => {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-                OfficeXmlNode worksheet = WorksheetGridRoot;
+                OfficeXmlNode worksheet = WorksheetMetadataRoot;
                 OfficeXmlNode merges = worksheet.Child(spreadsheet, "mergeCells");
                 if (merges.IsNone) {
                     OfficeXmlNode reference = worksheet.Child(spreadsheet, "customSheetViews");
@@ -112,7 +110,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void UnmergeRangeCore((int r1, int c1, int r2, int c2) bounds) {
-            OfficeXmlNode merges = WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "mergeCells");
+            OfficeXmlNode merges = WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "mergeCells");
             if (merges.IsNone) return;
             if (!MergeCellsOverlap(merges, bounds)) return;
             InvalidateMergeReferenceIndex();
@@ -159,39 +157,20 @@ namespace OfficeIMO.Excel {
             }
             WriteLock(() => {
                 EnsureDynamicArrayCellWritable(row, column);
-                var inline = new InlineString();
+                OfficeXmlNode inline = ExcelGridMarkup.CreateInlineString();
                 bool hasLineBreak = false;
-                foreach (var run in runs) {
-                    var text = new Text(Utilities.ExcelSanitizer.EncodeXString(run.Text ?? string.Empty)) { Space = SpaceProcessingModeValues.Preserve };
-                    hasLineBreak |= text.Text.IndexOf('\n') >= 0 || text.Text.IndexOf('\r') >= 0;
-                    var properties = new RunProperties();
-                    if (run.BoldSpecified) properties.Append(new Bold { Val = run.Bold });
-                    if (run.ItalicSpecified) properties.Append(new Italic { Val = run.Italic });
-                    if (run.UnderlineStyle.HasValue) {
-                        properties.Append(new Underline { Val = run.UnderlineStyle.Value.ToOpenXml() });
-                    } else if (run.UnderlineSpecified) {
-                        properties.Append(new Underline { Val = run.Underline ? UnderlineValues.Single : UnderlineValues.None });
-                    }
-                    if (run.StrikethroughSpecified) properties.Append(new Strike { Val = run.Strikethrough });
-                    if (run.Color.HasValue) properties.Append(ExcelColor.ToSpreadsheetColor(run.Color.Value, _excelDocument.ColorTheme));
-                    if (!string.IsNullOrWhiteSpace(run.FontFamily)) properties.Append(new RunFont { Val = run.FontFamily });
-                    if (run.FontSize.HasValue) properties.Append(new FontSize { Val = run.FontSize.Value.ToPoints() });
-                    ExcelRichTextRun.AppendFontMetadata(properties, run);
-
-                    var openXmlRun = new Run();
-                    if (properties.HasChildren) {
-                        openXmlRun.Append(properties);
-                    }
-                    openXmlRun.Append(text);
-                    inline.Append(openXmlRun);
+                foreach (ExcelRichTextRun run in runs) {
+                    string text = run.Text ?? string.Empty;
+                    hasLineBreak |= text.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0;
+                    AppendRichInlineRun(inline, text, run);
                 }
 
-                PrepareTableHeaderRichText(row, column, OfficeXmlNode.FromSdk(inline));
+                PrepareTableHeaderRichText(row, column, inline);
                 var cell = GetCell(row, column);
                 ClearCellValueMetadata(cell);
                 cell.CellFormula = null;
-                cell.CellValue = null;
-                cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString;
+                cell.ValueText = null;
+                cell.ValueType = ExcelCellValueType.InlineString;
                 cell.InlineString = inline;
                 if (hasLineBreak) ApplyWrapText(cell);
                 _excelDocument.MarkFormulaInputMutation();
@@ -200,13 +179,12 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Installs imported rich text runs on a cell, keeping its style and other cell metadata.</summary>
-        internal void SetImportedRichText(int row, int column, InlineString inline) {
-            ArgumentNullException.ThrowIfNull(inline);
+        internal void SetImportedRichText(int row, int column, OfficeXmlNode inline) {
             WriteLock(() => {
                 var cell = GetCell(row, column);
                 cell.CellFormula = null;
-                cell.CellValue = null;
-                cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString;
+                cell.ValueText = null;
+                cell.ValueType = ExcelCellValueType.InlineString;
                 cell.InlineString = inline;
             });
         }
@@ -216,17 +194,16 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal IReadOnlyList<ExcelRichTextRun> GetRichText(int row, int column) {
             var cell = TryGetExistingCell(row, column);
-            IEnumerable<Run>? openXmlRuns = cell?.InlineString?.Elements<Run>();
-            if (openXmlRuns == null
-                && cell?.DataType?.Value == DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString
-                && int.TryParse(cell.CellValue?.InnerText, NumberStyles.None, CultureInfo.InvariantCulture, out int sharedStringIndex)
+            if (cell == null) return Array.Empty<ExcelRichTextRun>();
+            if (cell.InlineString.Exists) return ReadInlineRichText(cell.InlineString, decode: true);
+
+            IEnumerable<Run>? openXmlRuns = null;
+            if (cell.ValueType == ExcelCellValueType.SharedString
+                && int.TryParse(cell.ValueText, NumberStyles.None, CultureInfo.InvariantCulture, out int sharedStringIndex)
                 && sharedStringIndex >= 0) {
-                SharedStringItem? sharedStringItem = _spreadSheetDocument.WorkbookPart?
-                    .SharedStringTablePart?
-                    .SharedStringTable?
-                    .Elements<SharedStringItem>()
-                    .ElementAtOrDefault(sharedStringIndex);
-                openXmlRuns = sharedStringItem?.Elements<Run>();
+                SharedStringItem? item = _spreadSheetDocument.WorkbookPart?.SharedStringTablePart?.SharedStringTable
+                    ?.Elements<SharedStringItem>().ElementAtOrDefault(sharedStringIndex);
+                openXmlRuns = item?.Elements<Run>();
             }
 
             if (openXmlRuns == null) {
@@ -241,6 +218,48 @@ namespace OfficeIMO.Excel {
             }
 
             return runs;
+        }
+        internal static IReadOnlyList<ExcelRichTextRun> ReadInlineRichText(OfficeXmlNode inline, bool decode) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            var runs = new List<ExcelRichTextRun>();
+            foreach (OfficeXmlNode run in inline.Children(spreadsheet, "r")) {
+                string text = run.Child(spreadsheet, "t").InnerText;
+                if (decode) text = Utilities.ExcelSanitizer.DecodeXString(text);
+                runs.Add(ExcelRichTextRun.FromMarkup(text, run.Child(spreadsheet, "rPr")));
+            }
+            return runs;
+        }
+
+        private void AppendRichInlineRun(OfficeXmlNode inline, string text, ExcelRichTextRun run) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode node = inline.Append(inline.CreateElement(spreadsheet, "r"));
+            OfficeXmlNode properties = node.CreateElement(spreadsheet, "rPr");
+            OfficeXmlNode Add(string name) => properties.Append(properties.CreateElement(spreadsheet, name));
+            void Value(string name, string? value) => Add(name).SetAttribute("val", value);
+            void Flag(string name, bool value) => Add(name).SetBooleanAttribute("val", value);
+
+            if (run.BoldSpecified) Flag("b", run.Bold);
+            if (run.ItalicSpecified) Flag("i", run.Italic);
+            if (run.UnderlineStyle is ExcelUnderlineStyle underline) Value("u", underline.ToOpenXmlToken());
+            else if (run.UnderlineSpecified) Value("u", run.Underline ? "single" : "none");
+            if (run.StrikethroughSpecified) Flag("strike", run.Strikethrough);
+            if (run.Color is OfficeColor color) {
+                OfficeXmlNode colorNode = Add("color");
+                uint? theme = OfficeOpenXmlThemeColorResolver.GetSpreadsheetThemeColorIndex(color.ThemeSlot);
+                if (theme.HasValue) colorNode.SetUInt32Attribute("theme", theme);
+                else colorNode.SetAttribute("rgb", (_excelDocument.ColorTheme is OfficeTheme palette ? color.Resolve(palette) : color).ToArgbHex());
+            }
+            if (!string.IsNullOrWhiteSpace(run.FontFamily)) Value("rFont", run.FontFamily);
+            if (run.FontSize is OfficeLength size) Add("sz").SetDoubleAttribute("val", size.ToPoints());
+            if (run.VerticalTextAlignment is ExcelVerticalTextAlignment alignment) Value("vertAlign", alignment.ToOpenXmlToken());
+            if (run.Outline) Add("outline");
+            if (run.Shadow) Add("shadow");
+            if (run.Condense) Add("condense");
+            if (run.Extend) Add("extend");
+            if (run.FontFamilyClassification is byte family) Add("family").SetUInt32Attribute("val", family);
+            if (run.FontCharacterSet is byte characterSet) Add("charset").SetUInt32Attribute("val", characterSet);
+            if (properties.FirstChild.Exists) node.Append(properties);
+            ExcelGridMarkup.AppendInlineText(node, text);
         }
     }
 }

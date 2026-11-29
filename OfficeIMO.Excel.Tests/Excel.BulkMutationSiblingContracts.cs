@@ -61,8 +61,9 @@ namespace OfficeIMO.Tests {
                 }
                 WorkbookPart workbook = document.OpenXmlDocument.WorkbookPart!;
                 Stylesheet styles = workbook.WorkbookStylesPart!.Stylesheet!;
-                Cell[] cells = workbook.WorksheetParts.Single().Worksheet!.Descendants<Cell>().ToArray();
-                foreach (Cell cell in cells) {
+                var cells = ExcelWorksheetScan.Cells(sheet.GetWorksheetGridIncludingPendingCells()).ToArray();
+                Assert.Equal(3, cells.Length);
+                foreach (ExcelGridCell cell in cells) {
                     var format = (CellFormat)styles.CellFormats!.ElementAt((int)cell.StyleIndex!.Value).CloneNode(true);
                     format.Protection = new Protection { Locked = false, Hidden = true };
                     format.ApplyProtection = true;

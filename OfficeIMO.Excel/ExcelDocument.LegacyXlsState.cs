@@ -530,8 +530,13 @@ namespace OfficeIMO.Excel {
         private byte[] CaptureOpenXmlPackageBytesForNativeLegacyXlsReopen() {
             using var snapshot = new MemoryStream();
             CommitPendingPartStreams();
+            var worksheets = CollectLoadedWorksheetGrids();
+            var carriageReturns = CollectLoadedCarriageReturnParts(WorkbookPartRoot);
             using (_spreadSheetDocument.Clone(snapshot)) { }
-            return snapshot.ToArray();
+            if (worksheets.Count == 0 && carriageReturns.Count == 0) return snapshot.ToArray();
+            using var rewritten = new MemoryStream();
+            RewritePackageWithOwnedParts(snapshot, rewritten, carriageReturns, worksheets);
+            return rewritten.ToArray();
         }
 
         private void RestorePackageAfterFailedNativeLegacyXlsFileCommit(byte[]? workingPackageBytes) {

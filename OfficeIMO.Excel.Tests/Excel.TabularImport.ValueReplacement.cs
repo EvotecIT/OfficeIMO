@@ -159,10 +159,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 2).SetValue("Previous");
             sheet.Cell(2, 1).SetNumberFormat("0.0000");
             sheet.Cell(2, 2).SetNumberFormat("@");
-            Cell inline = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "B2");
-            inline.CellValue = null;
-            inline.DataType = CellValues.InlineString;
-            inline.InlineString = new InlineString(new Text("Previous"));
+            ExcelGridCell inline = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "B2");
+            inline.ValueText = null;
+            inline.ValueType = ExcelCellValueType.InlineString;
+            inline.InlineString = ExcelGridMarkup.Parse(new InlineString(new Text("Previous")).OuterXml);
             if (source == "DataTable") {
                 var table = new DataTable();
                 table.Columns.Add("Formula", typeof(string));
@@ -220,8 +220,8 @@ namespace OfficeIMO.Tests {
             document.AddSheet("Other");
             sheet.Cell(2, 1).SetFormula("123");
             sheet.Cell(2, 1).SetNumberFormat("0.0000");
-            Cell existing = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "A2");
-            string original = existing.OuterXml;
+            ExcelGridCell existing = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "A2");
+            string original = System.Text.Encoding.UTF8.GetString(existing.Markup.OuterXmlPreservingMarkup());
             string rejected = new string('a', 32768);
 
             if (source == "DataTable") {
@@ -233,7 +233,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<ArgumentException>(() => sheet.WriteData(new[] { 1, 2 }, ("Value", (Func<int, object?>)(_ => rejected))));
             }
 
-            Assert.Equal(original, existing.OuterXml);
+            Assert.Equal(original, System.Text.Encoding.UTF8.GetString(existing.Markup.OuterXmlPreservingMarkup()));
         }
 
         [Theory]

@@ -39,6 +39,10 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         internal static ExcelWorksheetGeometryIndex Create(OfficeXmlNode worksheet, double maximumDigitWidth, bool snapshotRows = false) {
+            return Create(worksheet, worksheet.Child(Spreadsheet, "sheetData"), maximumDigitWidth, snapshotRows);
+        }
+
+        internal static ExcelWorksheetGeometryIndex Create(OfficeXmlNode worksheet, OfficeXmlNode sheetData, double maximumDigitWidth, bool snapshotRows = false) {
             OfficeXmlNode format = worksheet.Child(Spreadsheet, "sheetFormatPr");
             double? defaultRowHeight = format.DoubleAttribute("defaultRowHeight");
             var columnIndexes = new ushort[16385];
@@ -66,7 +70,6 @@ namespace OfficeIMO.Excel.Utilities {
                 }
             }
 
-            OfficeXmlNode sheetData = worksheet.Child(Spreadsheet, "sheetData");
             var rows = new Dictionary<int, double>();
             int processedRowDefinitions = 0;
             bool rowIndexMayBeTruncated = false;

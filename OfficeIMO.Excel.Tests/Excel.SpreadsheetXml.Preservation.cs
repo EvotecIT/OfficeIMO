@@ -78,9 +78,9 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Data");
         for (int index = 1; index <= 5; index++) sheet.Cell(index, 1).SetValue("Row " + index);
-        var rows = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single()
-            .Worksheet.GetFirstChild<SheetData>()!.Elements<Row>().ToArray();
-        for (int index = 0; index < rows.Length; index++) {
+        var rows = sheet.GetWorksheetGridIncludingPendingCells().Rows;
+        Assert.Equal(5, rows.Count);
+        for (int index = 0; index < rows.Count; index++) {
             rows[index].Height = index == 4 ? 8 : 0;
             rows[index].CustomHeight = index == 2;
         }
@@ -96,14 +96,13 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
             xmlRows.Select(row => (string?)row.Attribute(Ss + "Hidden")));
 
         using var imported = ExcelDocument.ImportSpreadsheetXml(exported).Value;
-        var importedRows = imported.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single()
-            .Worksheet.GetFirstChild<SheetData>()!.Elements<Row>().ToArray();
+        var importedRows = imported.Sheets[0].GetWorksheetGridIncludingPendingCells().Rows;
         Assert.Equal(new double?[] { null, null, 0, null, 8 },
-            importedRows.Select(row => row.Height?.Value));
+            importedRows.Select(row => row.Height));
         Assert.Equal(new[] { false, false, true, false, true },
-            importedRows.Select(row => row.CustomHeight?.Value == true));
+            importedRows.Select(row => row.CustomHeight == true));
         Assert.Equal(new[] { false, false, false, true, false },
-            importedRows.Select(row => row.Hidden?.Value == true));
+            importedRows.Select(row => row.Hidden == true));
     }
 
     [Fact]
@@ -170,7 +169,8 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         using var reopened = ExcelDocument.ImportSpreadsheetXml(document.ExportSpreadsheetXml().Value).Value;
         foreach (var workbook in new[] { document, reopened }) {
             var book = workbook.OpenXmlDocument.WorkbookPart!; var sheet = book.WorksheetParts.Single().Worksheet!;
-            var style = book.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().ElementAt((int)sheet.Descendants<Cell>().Single(item => item.CellReference == "A1").StyleIndex!.Value);
+            uint styleIndex = workbook.Sheets[0].TryGetExistingCell(1, 1)!.StyleIndex!.Value;
+            var style = book.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().ElementAt((int)styleIndex);
             var font = book.WorkbookStylesPart.Stylesheet.Fonts!.Elements<Font>().ElementAt((int)style.FontId!.Value);
             Assert.True(font.Bold!.Val!.Value); Assert.True(font.Italic!.Val!.Value); Assert.Equal("FF123456", font.Color!.Rgb!.Value);
             Assert.NotEqual(0U, style.NumberFormatId!.Value); Assert.True(style.Alignment!.WrapText!.Value); Assert.Equal(135U, style.Alignment.TextRotation!.Value);
@@ -195,7 +195,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", fixture);
         using var document = ExcelDocument.ImportSpreadsheetXml(path, new() { DefaultFontMaximumDigitWidth = OfficeIMO.OfficeLength.Pixels(8) }).Value;
         var book = document.OpenXmlDocument.WorkbookPart!; var part = book.WorksheetParts.Single();
-        var cell = part.Worksheet.Descendants<Cell>().Single(item => item.CellReference == "A1");
+        var cell = document.Sheets[0].TryGetExistingCell(1, 1)!;
         var style = book.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
         var font = book.WorkbookStylesPart.Stylesheet.Fonts!.Elements<Font>().ElementAt((int)style.FontId!.Value);
         Assert.True(font.Bold!.Val!.Value); Assert.True(font.Italic!.Val!.Value); Assert.Equal("FF123456", font.Color!.Rgb!.Value);
@@ -210,12 +210,12 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     public void Unstyled_cells_keep_effective_column_or_row_styles(bool rowStyle) {
         using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).SetValue("Inherited"); sheet.Cell(1, 1).SetBold();
-        var worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet;
-        var cell = worksheet.Descendants<Cell>().Single(); uint id = cell.StyleIndex!.Value; cell.StyleIndex = null;
-        if (rowStyle) { var row = worksheet.Descendants<Row>().Single(); row.StyleIndex = id; row.CustomFormat = true; }
+        var worksheet = sheet.WorksheetRoot;
+        var cell = sheet.TryGetExistingCell(1, 1)!; uint id = cell.StyleIndex!.Value; cell.StyleIndex = null;
+        if (rowStyle) { var row = Assert.Single(sheet.GetOrCreateSheetData().Rows); row.StyleIndex = id; row.CustomFormat = true; }
         else worksheet.AddChild(new Columns(new Column { Min = 1, Max = 1, Style = id }), true);
         using var copy = ExcelDocument.ImportSpreadsheetXml(document.ExportSpreadsheetXml().Value).Value;
-        var book = copy.OpenXmlDocument.WorkbookPart!; uint style = book.WorksheetParts.Single().Worksheet.Descendants<Cell>().Single().StyleIndex!.Value;
+        var book = copy.OpenXmlDocument.WorkbookPart!; uint style = copy.Sheets[0].TryGetExistingCell(1, 1)!.StyleIndex!.Value;
         var format = book.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().ElementAt((int)style);
         Assert.True(book.WorkbookStylesPart.Stylesheet.Fonts!.Elements<Font>().ElementAt((int)format.FontId!.Value).Bold!.Val!.Value);
     }
@@ -249,7 +249,8 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         using var copy = ExcelDocument.ImportSpreadsheetXml(document.ExportSpreadsheetXml().Value).Value;
         foreach (var current in new[] { document, copy }) {
             var part = current.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single();
-            Run[] runs = part.Worksheet.Descendants<Cell>().Single().InlineString!.Elements<Run>().ToArray();
+            var text = current.Sheets[0].TryGetExistingCell(1, 1)!.InlineString;
+            Run[] runs = new InlineString(Encoding.UTF8.GetString(text.OuterXmlPreservingMarkup())).Elements<Run>().ToArray();
             Assert.Equal("Plain bold italicred", string.Concat(runs.Select(item => item.InnerText)));
             Assert.Contains(runs, item => item.RunProperties?.GetFirstChild<Bold>()?.Val?.Value == true && item.RunProperties.GetFirstChild<Italic>()?.Val?.Value == true);
             Assert.Contains(runs, item => item.RunProperties?.GetFirstChild<RunFont>()?.Val?.Value == "Arial" && item.RunProperties.GetFirstChild<FontSize>()?.Val?.Value == 14);

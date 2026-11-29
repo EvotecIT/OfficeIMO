@@ -82,9 +82,9 @@ namespace OfficeIMO.Excel {
 
             WriteLockConditional(() => {
                 EnsureCellPayloadWritable(row, column);
-                Cell cell = GetCell(row, column);
+                ExcelGridCell cell = GetCell(row, column);
                 ExcelWorksheetScan.SetValueText(cell, errorText);
-                cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Error;
+                cell.ValueType = ExcelCellValueType.Error;
                 ExcelWorksheetScan.RemoveInlineString(cell);
                 CompleteCellValueMutation(row, column);
             });
@@ -120,8 +120,8 @@ namespace OfficeIMO.Excel {
 
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
-                SheetData sheetData = GetOrCreateSheetData();
-                Row row = GetOrCreateRowElement(sheetData, rowIndex);
+                ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
+                ExcelGridRow row = GetOrCreateRowElement(sheetData, rowIndex);
                 row.StyleIndex = styleIndex;
                 row.CustomFormat = true;
                 if (save) {
@@ -147,7 +147,7 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLockConditional(() => {
-                Cell cell = GetCell(row, column);
+                ExcelGridCell cell = GetCell(row, column);
                 cell.StyleIndex = styleIndex;
                 ClearHeaderCacheForCellMutation(row, column);
                 if (save) {
@@ -195,13 +195,13 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLockConditional(() => {
-                Cell cell = GetCell(row, column);
+                ExcelGridCell cell = GetCell(row, column);
                 var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
                 var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
                 var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
                 EnsureDefaultStylePrimitives(stylesheet);
 
-                uint baseIndex = cell.StyleIndex?.Value ?? 0U;
+                uint baseIndex = cell.StyleIndex ?? 0U;
                 var baseFormat = GetBaseCellFormat(stylesheet, baseIndex);
                 var fontId = GetOrCreateFontVariant(stylesheet, GetOptionalValue(baseFormat.FontId), font => {
                     if (!string.IsNullOrWhiteSpace(fontName)) {
@@ -288,7 +288,7 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLockConditional(() => {
-                Cell cell = GetCell(row, column);
+                ExcelGridCell cell = GetCell(row, column);
                 var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
                 var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
                 var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
@@ -349,7 +349,7 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLockConditional(() => {
-                Cell cell = GetCell(row, column);
+                ExcelGridCell cell = GetCell(row, column);
                 var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
                 var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
                 var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
@@ -405,13 +405,13 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLockConditional(() => {
-                Cell cell = GetCell(row, column);
+                ExcelGridCell cell = GetCell(row, column);
                 var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
                 var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
                 var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
                 EnsureDefaultStylePrimitives(stylesheet);
 
-                var baseFormat = GetBaseCellFormat(stylesheet, cell.StyleIndex?.Value ?? 0U);
+                var baseFormat = GetBaseCellFormat(stylesheet, cell.StyleIndex ?? 0U);
                 uint borderId = GetOrCreateBorderVariant(stylesheet, GetOptionalValue(baseFormat.BorderId), border => {
                     if (leftStyle.HasValue) border.LeftBorder = CreateBorderSide<LeftBorder>(leftStyle.Value, NormalizeOptionalHexColor(leftColor));
                     if (rightStyle.HasValue) border.RightBorder = CreateBorderSide<RightBorder>(rightStyle.Value, NormalizeOptionalHexColor(rightColor));
@@ -441,7 +441,7 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLockConditional(() => {
-                Cell cell = GetCell(row, column);
+                ExcelGridCell cell = GetCell(row, column);
                 var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
                 var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
                 var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
@@ -468,7 +468,7 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLockConditional(() => {
-                Cell cell = GetCell(row, column);
+                ExcelGridCell cell = GetCell(row, column);
                 var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
                 var stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
                 var stylesheet = stylesPart.Stylesheet ??= new Stylesheet();

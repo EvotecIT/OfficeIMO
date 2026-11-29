@@ -8,12 +8,12 @@ namespace OfficeIMO.Excel {
 
         private void RemapShiftedProtectedRanges(int firstAffectedRow, int rowDelta, int? lastDeletedRow) =>
             RemapShiftedMetadataReferenceGroup(
-                WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "protectedRanges"),
+                WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "protectedRanges"),
                 "protectedRange", extended: false, firstAffectedRow, rowDelta, lastDeletedRow);
 
         private void RemapShiftedIgnoredErrors(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             RemapShiftedMetadataReferenceGroup(
-                WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "ignoredErrors"),
+                WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "ignoredErrors"),
                 "ignoredError", extended: false, firstAffectedRow, rowDelta, lastDeletedRow);
             foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(IgnoredErrors2010Extension, "ignoredErrors")) {
                 RemapShiftedMetadataReferenceGroup(group, "ignoredError", extended: true, firstAffectedRow, rowDelta, lastDeletedRow);
@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel {
 
         private void RemapShiftedScenarios(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode scenarios = WorksheetGridRoot.Child(spreadsheet, "scenarios");
+            OfficeXmlNode scenarios = WorksheetMetadataRoot.Child(spreadsheet, "scenarios");
             if (scenarios.IsNone) return;
 
             if (scenarios.Attribute("sqref") is string references
@@ -113,7 +113,7 @@ namespace OfficeIMO.Excel {
 
         private void RemapShiftedCellWatches(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode watches = WorksheetGridRoot.Child(spreadsheet, "cellWatches");
+            OfficeXmlNode watches = WorksheetMetadataRoot.Child(spreadsheet, "cellWatches");
             if (watches.IsNone) return;
 
             foreach (OfficeXmlNode watch in watches.Children(spreadsheet, "cellWatch").ToList()) {
@@ -164,7 +164,7 @@ namespace OfficeIMO.Excel {
 
         private void RemapShiftedCellSmartTags(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
             RemapTagGroup(worksheet.Child(spreadsheet, "cellSmartTags"), updateCount: true);
             RemapTagGroup(worksheet.Child(spreadsheet, "smartTags"), updateCount: false);
 
@@ -253,7 +253,7 @@ namespace OfficeIMO.Excel {
 
         private void RemapShiftedSelections(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
             foreach (OfficeXmlNode views in worksheet.Children(spreadsheet, "sheetViews")) {
                 RemapViews(views, "sheetView");
             }

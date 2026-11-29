@@ -11,31 +11,27 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MaterializesSharedFormulasWithImplicitCellReferences() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            SheetData sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            var firstRow = new Row { RowIndex = 2U };
-            firstRow.Append(
-                new Cell { CellReference = "A2", CellValue = new CellValue(1) },
-                new Cell {
-                    CellFormula = new CellFormula("A2*2") {
-                        FormulaType = CellFormulaValues.Shared,
-                        SharedIndex = 71U,
-                        Reference = "B2:B3"
-                    }
-                });
-            var secondRow = new Row { RowIndex = 3U };
-            secondRow.Append(
-                new Cell { CellReference = "A3", CellValue = new CellValue(2) },
-                new Cell {
-                    CellFormula = new CellFormula {
-                        FormulaType = CellFormulaValues.Shared,
-                        SharedIndex = 71U
-                    }
-                });
-            sheetData.Append(firstRow, secondRow);
+            ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
+            ExcelGridRow firstRow = grid.AppendRow();
+            firstRow.RowIndex = 2U;
+            firstRow.Append(new ExcelGridCell { Reference = "A2", ValueText = "1" });
+            firstRow.Append(new ExcelGridCell {
+                CellFormula = new ExcelGridFormula("A2*2") {
+                    FormulaType = ExcelFormulaKind.Shared,
+                    SharedIndex = 71U,
+                    Reference = "B2:B3"
+                }
+            });
+            ExcelGridRow secondRow = grid.AppendRow();
+            secondRow.RowIndex = 3U;
+            secondRow.Append(new ExcelGridCell { Reference = "A3", ValueText = "2" });
+            secondRow.Append(new ExcelGridCell {
+                CellFormula = new ExcelGridFormula { FormulaType = ExcelFormulaKind.Shared, SharedIndex = 71U }
+            });
 
             sheet.InsertRows(2);
 
-            CellFormula[] formulas = sheet.WorksheetPart.Worksheet.Descendants<CellFormula>().ToArray();
+            ExcelGridFormula[] formulas = ExcelWorksheetScan.CellFormulas(grid).ToArray();
             Assert.Equal(new[] { "A3*2", "A4*2" }, formulas.Select(formula => formula.Text).ToArray());
             Assert.All(formulas, formula => {
                 Assert.Null(formula.FormulaType);

@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
 
             Assert.True(document.Sheets[0].TryGetCachedFormulaValue(1, 1, out string? value));
             Assert.Equal("2", value);
-            CellFormula formula = document.Sheets[0].WorksheetPart.Worksheet!.Descendants<CellFormula>().Single();
+            ExcelGridFormula formula = Assert.Single(ExcelWorksheetScan.CellFormulas(document.Sheets[0].GetOrCreateSheetData()));
             Assert.False(formula.CalculateCell!.Value);
         }
 

@@ -154,8 +154,8 @@ namespace OfficeIMO.Tests {
 
             data.InsertRows(5);
 
-            Cell formulaCell = summary.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "A1");
+            ExcelGridCell formulaCell = ExcelWorksheetScan.Cells(summary.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "A1");
             Assert.Equal("'Data\"Set'!A6", formulaCell.CellFormula!.Text);
         }
 

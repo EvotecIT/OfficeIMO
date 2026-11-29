@@ -87,13 +87,13 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Formula String");
                     sheet.Cell(1, 1).SetValue("Formula text");
-                    Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                        .Single(item => string.Equals(item.CellReference?.Value, "A1", StringComparison.OrdinalIgnoreCase));
-                    cell.DataType = CellValues.String;
-                    cell.CellFormula = new CellFormula("1");
-                    cell.RemoveAllChildren<CellValue>();
-                    cell.RemoveAllChildren<InlineString>();
-                    cell.Append(new CellValue(cachedText));
+                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                        .Single(item => string.Equals(item.Reference, "A1", StringComparison.OrdinalIgnoreCase));
+                    cell.ValueType = ExcelCellValueType.String;
+                    cell.CellFormula = new ExcelGridFormula("1");
+                    cell.ValueText = null;
+                    cell.InlineString = default;
+                    cell.ValueText = cachedText;
                     sheet.WorksheetPart.Worksheet.Save();
                     document.Save(xlsOutputPath);
                 }

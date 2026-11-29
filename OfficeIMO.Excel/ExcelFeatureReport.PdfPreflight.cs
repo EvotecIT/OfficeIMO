@@ -53,8 +53,8 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void AddUnrenderedDrawingShapes(WorksheetPart worksheetPart, string sheetName, ref int count, List<string> details) {
-            IReadOnlyList<ExcelWorksheetDrawingObjectInfo> drawings = ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(worksheetPart);
+        private static void AddUnrenderedDrawingShapes(ExcelSheet sheet, string sheetName, ref int count, List<string> details) {
+            IReadOnlyList<ExcelWorksheetDrawingObjectInfo> drawings = ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet);
             if (drawings.Count == 0) {
                 return;
             }
@@ -170,7 +170,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            if (!TryGetWorksheetUsedRange(worksheetPart, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
+            if (!TryGetWorksheetUsedRange(targetSheet, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
                 reason = $"target sheet '{sheetName}' has no exported cells in the default PDF range.";
                 return false;
             }
@@ -184,14 +184,14 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static bool TryGetWorksheetUsedRange(WorksheetPart worksheetPart, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn) {
+        private static bool TryGetWorksheetUsedRange(ExcelSheet sheet, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn) {
             firstRow = int.MaxValue;
             firstColumn = int.MaxValue;
             lastRow = 0;
             lastColumn = 0;
 
-            foreach (var cell in worksheetPart.Worksheet?.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>() ?? Enumerable.Empty<DocumentFormat.OpenXml.Spreadsheet.Cell>()) {
-                string? reference = cell.CellReference?.Value;
+            foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())) {
+                string? reference = cell.Reference;
                 if (!ExcelA1.TryParseCellReferenceFast(reference, out int row, out int column)) {
                     continue;
                 }

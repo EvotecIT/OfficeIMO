@@ -1,6 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Data;
 using System.Globalization;
 
@@ -24,10 +21,6 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private const string DataTableDateTimeNumberFormat = "yyyy-mm-dd hh:mm";
         private const string DataTableTimeSpanNumberFormat = "[h]:mm:ss";
-        private static readonly EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues> DataTableStringCellType = new(DocumentFormat.OpenXml.Spreadsheet.CellValues.String);
-        private static readonly EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues> DataTableSharedStringCellType = new(DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString);
-        private static readonly EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues> DataTableNumberCellType = new(DocumentFormat.OpenXml.Spreadsheet.CellValues.Number);
-        private static readonly EnumValue<DocumentFormat.OpenXml.Spreadsheet.CellValues> DataTableBooleanCellType = new(DocumentFormat.OpenXml.Spreadsheet.CellValues.Boolean);
 
         private enum TabularAppendColumnKind {
             General,

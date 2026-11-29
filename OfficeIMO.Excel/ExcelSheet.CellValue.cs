@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
 
@@ -52,6 +50,6 @@ namespace OfficeIMO.Excel {
         private bool _disablePendingCellValueDirectSaveBuffer;
         private bool _materializingPendingCellValueDirectSaveBuffer;
         private bool _hasCellValueDomWrites;
-        private Cell? _styleScratchCell;
+        private ExcelGridCell? _styleScratchCell;
     }
 }

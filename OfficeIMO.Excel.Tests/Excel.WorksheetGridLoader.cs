@@ -44,7 +44,7 @@ public sealed class ExcelWorksheetGridLoaderTests {
     [InlineData("<sheetData><row r=\"1\"><c r=\"A1\" cm=\"1\"><v>1</v></c></row></sheetData>")]
     [InlineData("<sheetData>\n<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>\n</sheetData>")]
     [InlineData("<sheetData><row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>1</t></is></c></row></sheetData>")]
-    public void Grid_markup_outside_the_plain_shapes_loads_through_the_sdk(string grid) {
+    public void Grid_markup_outside_the_plain_shapes_remains_editable(string grid) {
         Worksheet saved = EditAndSave(CreatePackage(Worksheet(string.Empty, "xmlns=\"" + MainNamespace + "\"", grid)));
 
         Assert.Equal("A1", saved.Descendants<Cell>().First().CellReference!.Value);
@@ -99,6 +99,26 @@ public sealed class ExcelWorksheetGridLoaderTests {
         Assert.Equal("7", cells[3].CellValue!.Text);
         Assert.Equal(CellValues.String, cells[4].DataType!.Value);
         Assert.Equal("tail", cells[4].CellValue!.Text);
+    }
+
+    [Fact]
+    public void Worksheet_extensions_do_not_supply_cells_to_the_live_grid() {
+        const string extension = "<extLst><ext uri=\"urn:officeimo:worksheet-marker\"><marker xmlns=\"urn:officeimo:worksheet-marker\">"
+            + "<row xmlns=\"" + MainNamespace + "\" r=\"1\"><c r=\"A1\"><v>999</v></c></row></marker></ext></extLst>";
+        string worksheet = "<worksheet xmlns=\"" + MainNamespace + "\"><sheetData><row r=\"1\"><c r=\"A1\"><v>1</v></c></row></sheetData>" + extension + "</worksheet>";
+        using var document = ExcelDocument.Load(new MemoryStream(CreatePackage(worksheet)));
+        ExcelSheet sheet = document.Sheets.Single();
+        Assert.True(sheet.TryGetCellText(1, 1, out string? before));
+        Assert.Equal("1", before);
+        sheet.InsertRows(1);
+
+        using var output = new MemoryStream(document.ToBytes());
+        using var saved = SpreadsheetDocument.Open(output, false);
+        Worksheet current = saved.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+        Assert.Equal("A2", current.GetFirstChild<SheetData>()!.Descendants<Cell>().Single().CellReference!.Value);
+        System.Xml.Linq.XElement metadata = System.Xml.Linq.XElement.Parse(current.LastChild!.OuterXml);
+        Assert.Equal(System.Xml.Linq.XName.Get("extLst", MainNamespace), metadata.Name);
+        Assert.Equal("999", metadata.Descendants(System.Xml.Linq.XName.Get("v", MainNamespace)).Single().Value);
     }
 
     private static string Worksheet(string prefix, string declaration, string grid) =>

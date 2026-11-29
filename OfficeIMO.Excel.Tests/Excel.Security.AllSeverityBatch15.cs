@@ -170,8 +170,9 @@ public sealed class ExcelAllSeverityBatch15SecurityTests
                 for (int pass = 0; pass < 8; pass++) sheet.AutoFitRows(ExcelExecutionMode.Parallel);
             });
 
-        Assert.NotNull(sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Elements<Row>().First().Height);
-        Assert.Equal(600, sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Elements<Row>().Count());
+        var rows = sheet.GetWorksheetGridIncludingPendingCells().Rows;
+        Assert.Equal(600, rows.Count);
+        Assert.NotNull(rows[0].Height);
     }
 
     private sealed record WideRow(string Name, int Score, int Total);

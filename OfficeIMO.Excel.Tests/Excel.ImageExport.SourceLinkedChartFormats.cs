@@ -15,9 +15,7 @@ public class ExcelSourceLinkedChartFormatTests {
 
         var stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
         stylesheet.CellStyleFormats!.Append(new DocumentFormat.OpenXml.Spreadsheet.CellFormat { NumberFormatId = 9U });
-        var cell = sheet.WorksheetPart.Worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetData>()!
-            .Elements<DocumentFormat.OpenXml.Spreadsheet.Row>().Single(row => row.RowIndex!.Value == 2)
-            .Elements<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single(item => item.CellReference!.Value == "B2");
+        var cell = sheet.TryGetExistingCell(2, 2)!;
         var format = stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>()
             .ElementAt((int)cell.StyleIndex!.Value);
         format.NumberFormatId = null;
@@ -74,9 +72,9 @@ public class ExcelSourceLinkedChartFormatTests {
         var sheet = document.AddSheet("Inherited");
         sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Score");
         sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(.94); sheet.Cell(2, 2).SetNumberFormat("0%");
-        var worksheet = sheet.WorksheetPart.Worksheet;
-        var row = worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetData>()!.Elements<DocumentFormat.OpenXml.Spreadsheet.Row>().Single(item => item.RowIndex!.Value == 2);
-        var cell = row.Elements<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single(item => item.CellReference!.Value == "B2");
+        var worksheet = sheet.WorksheetRoot;
+        var row = sheet.GetOrCreateSheetData().Rows.Single(item => item.RowIndex == 2);
+        var cell = sheet.TryGetExistingCell(2, 2)!;
         uint percentage = cell.StyleIndex!.Value;
         cell.StyleIndex = precedence == 2 ? 0U : null;
         worksheet.AddChild(new DocumentFormat.OpenXml.Spreadsheet.Columns(new DocumentFormat.OpenXml.Spreadsheet.Column { Min = 2, Max = 2, Style = precedence is 0 or 3 ? percentage : 0U }), true);
@@ -93,12 +91,9 @@ public class ExcelSourceLinkedChartFormatTests {
         sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Score");
         sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(.94); sheet.Cell(2, 2).SetNumberFormat("0%");
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
-        var row = sheet.WorksheetPart.Worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetData>()!
-            .Elements<DocumentFormat.OpenXml.Spreadsheet.Row>().Single(item => item.RowIndex!.Value == 2);
-        var cell = row.Elements<DocumentFormat.OpenXml.Spreadsheet.Cell>()
-            .Single(item => item.CellReference!.Value == "B2");
+        var cell = sheet.TryGetExistingCell(2, 2)!;
         Assert.NotNull(cell.StyleIndex);
-        cell.CellReference = null;
+        cell.Reference = null;
 
         var visual = Assert.Single(sheet.Range("A1:J12").CreateVisualSnapshot().Charts).Snapshot;
         Assert.Equal("0%", visual.Layout!.VerticalAxisNumberFormat);

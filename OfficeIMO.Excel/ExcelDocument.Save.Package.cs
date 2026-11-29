@@ -121,6 +121,7 @@ namespace OfficeIMO.Excel {
         private SavePayload PreparePackageForSave(ExcelSaveOptions? options, bool closeDocument = true) {
             PrepareWorkbookForSave(options);
             var carriageReturnParts = CollectLoadedCarriageReturnParts(WorkbookPartRoot);
+            var worksheetGrids = CollectLoadedWorksheetGrids();
 
             PackagePropertiesSnapshot propertiesSnapshot = PackagePropertiesSnapshot.Capture(this);
             using FileStream snapshot = OfficeTemporaryFile.Create(
@@ -130,13 +131,13 @@ namespace OfficeIMO.Excel {
             ThrowIfPackageMaterializationExceedsLimit(snapshot.Length, options);
 
             byte[] packageBytes;
-            if (carriageReturnParts.Count == 0) {
+            if (carriageReturnParts.Count == 0 && worksheetGrids.Count == 0) {
                 snapshot.Position = 0;
                 packageBytes = ReadPackageBytes(snapshot, options);
             } else {
                 using FileStream rewritten = OfficeTemporaryFile.Create(
                     "OfficeIMO.Excel-Rewritten-", ".tmp", FileOptions.SequentialScan, out _);
-                RewritePackageWithPreservedCarriageReturns(snapshot, rewritten, carriageReturnParts);
+                RewritePackageWithOwnedParts(snapshot, rewritten, carriageReturnParts, worksheetGrids);
                 ThrowIfPackageMaterializationExceedsLimit(rewritten.Length, options);
                 rewritten.Position = 0;
                 packageBytes = ReadPackageBytes(rewritten, options);
@@ -155,7 +156,7 @@ namespace OfficeIMO.Excel {
                 if (!part.IsRootElementLoaded) continue;
 
                 Worksheet? worksheet = part.Worksheet;
-                if (worksheet == null || !ExcelWorksheetScan.HasCarriageReturnText(worksheet)) continue;
+                if (worksheet == null || !ExcelWorksheetMetadataScan.HasCarriageReturnText(worksheet)) continue;
 
                 carriageReturnParts.Add(part.Uri.OriginalString.TrimStart('/'), worksheet);
             }
@@ -163,17 +164,29 @@ namespace OfficeIMO.Excel {
             SharedStringTablePart? sharedStringsPart = workbookPart.SharedStringTablePart;
             if (sharedStringsPart?.IsRootElementLoaded == true
                 && sharedStringsPart.SharedStringTable is SharedStringTable sharedStrings
-                && ExcelWorksheetScan.HasCarriageReturnText(sharedStrings)) {
+                && ExcelWorksheetMetadataScan.HasCarriageReturnText(sharedStrings)) {
                 carriageReturnParts.Add(sharedStringsPart.Uri.OriginalString.TrimStart('/'), sharedStrings);
             }
 
             return carriageReturnParts;
         }
 
-        private static void RewritePackageWithPreservedCarriageReturns(
-            Stream source, Stream destination, IReadOnlyDictionary<string, OpenXmlElement> affected) {
+        private Dictionary<string, ExcelWorksheetGrid> CollectLoadedWorksheetGrids() {
+            var worksheets = new Dictionary<string, ExcelWorksheetGrid>(StringComparer.Ordinal);
+            foreach (WorksheetPart part in WorkbookPartRoot.WorksheetParts) {
+                if (ExcelSheet.TryGetLoadedGrid(part, out ExcelWorksheetGrid grid)) {
+                    worksheets.Add(part.Uri.OriginalString.TrimStart('/'), grid);
+                }
+            }
+            return worksheets;
+        }
+
+        private static void RewritePackageWithOwnedParts(
+            Stream source, Stream destination, IReadOnlyDictionary<string, OpenXmlElement> affected,
+            IReadOnlyDictionary<string, ExcelWorksheetGrid> worksheetGrids) {
             source.Position = 0;
             int replaced = 0;
+            int writtenGrids = 0;
             using (var input = new ZipArchive(source, ZipArchiveMode.Read, leaveOpen: true))
             using (var output = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true)) {
                 foreach (ZipArchiveEntry entry in input.Entries) {
@@ -183,7 +196,10 @@ namespace OfficeIMO.Excel {
                     written.ExternalAttributes = entry.ExternalAttributes;
 #endif
                     using Stream target = written.Open();
-                    if (affected.TryGetValue(entry.FullName, out OpenXmlElement? root)) {
+                    if (worksheetGrids.TryGetValue(entry.FullName, out ExcelWorksheetGrid? grid)) {
+                        ExcelSheet.WriteWorksheet(grid, target, standalone: true);
+                        writtenGrids++;
+                    } else if (affected.TryGetValue(entry.FullName, out OpenXmlElement? root)) {
                         ExcelXmlPartWriter.WritePreservingLineEndings(target, root.WriteTo);
                         replaced++;
                     } else {
@@ -192,8 +208,10 @@ namespace OfficeIMO.Excel {
                     }
                 }
             }
-            if (replaced != affected.Count)
+            if (replaced != affected.Keys.Count(key => !worksheetGrids.ContainsKey(key)))
                 throw new InvalidDataException("A text-bearing part was missing from the saved package.");
+            if (writtenGrids != worksheetGrids.Count)
+                throw new InvalidDataException("A worksheet with grid edits was missing from the saved package.");
             destination.Flush();
         }
 

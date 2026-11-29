@@ -2,7 +2,6 @@ using System.Xml;
 using System.Security.Cryptography;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -12,7 +11,7 @@ namespace OfficeIMO.Excel {
         private int _tableSchemaHeaderWriteDepth;
 
         // Cell writes consult the worksheet's small relationship list before scanning any table parts.
-        private OfficeXmlNode TableRelationshipList => WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "tableParts");
+        private OfficeXmlNode TableRelationshipList => WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "tableParts");
         private bool HasTableDefinitions => TableRelationshipList.Child(OfficeXmlNamespaces.SpreadsheetML, "tablePart").Exists;
 
         private (string Id, ExcelPartRef Part)[]? _tableDefinitionParts;
@@ -262,18 +261,18 @@ namespace OfficeIMO.Excel {
                 throw new InvalidOperationException("An array formula cannot replace literal table-column headers.");
         }
 
-        private bool FormulaTargetsTableHeader(Cell cell) {
+        private bool FormulaTargetsTableHeader(ExcelGridCell cell) {
             if (!HasTableDefinitions) return false;
             bool mayBeHeader = true;
-            if (string.IsNullOrEmpty(cell.CellReference?.Value) && cell.Parent is Row parent
-                && parent.RowIndex?.Value is uint nativeRow && nativeRow > 0U && nativeRow <= ExcelA1.MaxRows) {
+            if (string.IsNullOrEmpty(cell.Reference) && cell.Row is ExcelGridRow parent
+                && parent.RowIndex is uint nativeRow && nativeRow > 0U && nativeRow <= ExcelA1.MaxRows) {
                 mayBeHeader = RangeContainsTableHeader((int)nativeRow, 1, (int)nativeRow, ExcelA1.MaxColumns);
             }
             if (mayBeHeader && TryGetEffectiveCellCoordinates(cell, out int row, out int column)
                 && TryGetTableHeader(row, column, out _, out _)) return true;
-            CellFormula? formula = ExcelWorksheetScan.FindFormula(cell);
-            return formula?.FormulaType?.Value == CellFormulaValues.Array
-                && TryFixedArrayBounds(formula.Reference?.Value ?? string.Empty,
+            ExcelGridFormula? formula = ExcelWorksheetScan.FindFormula(cell);
+            return formula?.FormulaType == ExcelFormulaKind.Array
+                && TryFixedArrayBounds(formula.Reference ?? string.Empty,
                     out int top, out int left, out int bottom, out int right)
                 && RangeContainsTableHeader(top, left, bottom, right);
         }
@@ -426,7 +425,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal Cell GetWritableValueCell(int row, int column) {
+        internal ExcelGridCell GetWritableValueCell(int row, int column) {
             EnsureCellPayloadWritable(row, column);
             return GetCell(row, column);
         }

@@ -11,6 +11,7 @@ namespace OfficeIMO.Excel {
             _worksheetPart = part;
             _spillOwnership = null;
             _worksheetPersistence = null;
+            _worksheetGridAttachment = null;
             _sheetDataCache = null;
             _rowElementCursor = null;
             _cellTextSharedStringCache = null;

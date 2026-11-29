@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     /// <summary>
@@ -433,25 +432,25 @@ namespace OfficeIMO.Excel {
         }
 
         private static void CompareCellStyles(ExcelSheet left, ExcelSheet right, ICollection<ExcelWorkbookDifference> differences, int maxDifferences) {
-            var rightCells = (right.WorksheetPart.Worksheet?.Descendants<Cell>() ?? Enumerable.Empty<Cell>())
-                .Where(cell => !string.IsNullOrWhiteSpace(cell.CellReference?.Value))
-                .ToDictionary(cell => cell.CellReference!.Value!, StringComparer.OrdinalIgnoreCase);
-            foreach (Cell leftCell in left.WorksheetPart.Worksheet?.Descendants<Cell>() ?? Enumerable.Empty<Cell>()) {
+            var rightCells = ExcelWorksheetScan.Cells(right.GetOrCreateSheetData())
+                .Where(cell => !string.IsNullOrWhiteSpace(cell.Reference))
+                .ToDictionary(cell => cell.Reference!, StringComparer.OrdinalIgnoreCase);
+            foreach (ExcelGridCell leftCell in ExcelWorksheetScan.Cells(left.GetOrCreateSheetData())) {
                 if (differences.Count >= maxDifferences) break;
-                string? address = leftCell.CellReference?.Value;
+                string? address = leftCell.Reference;
                 if (string.IsNullOrWhiteSpace(address)) continue;
-                rightCells.TryGetValue(address!, out Cell? rightCell);
+                rightCells.TryGetValue(address!, out ExcelGridCell? rightCell);
                 rightCells.Remove(address!);
-                string leftStyle = leftCell.StyleIndex?.Value.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
-                string rightStyle = rightCell?.StyleIndex?.Value.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+                string leftStyle = leftCell.StyleIndex?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+                string rightStyle = rightCell?.StyleIndex?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
                 if (!string.Equals(leftStyle, rightStyle, StringComparison.Ordinal)) {
                     AddDifference(differences, maxDifferences, new ExcelWorkbookDifference("CellStyle", "Cell style index differs.", left.Name, address, leftStyle, rightStyle));
                 }
             }
 
-            foreach (KeyValuePair<string, Cell> rightOnly in rightCells) {
+            foreach (KeyValuePair<string, ExcelGridCell> rightOnly in rightCells) {
                 if (differences.Count >= maxDifferences) break;
-                string rightStyle = rightOnly.Value.StyleIndex?.Value.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+                string rightStyle = rightOnly.Value.StyleIndex?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
                 if (!string.IsNullOrEmpty(rightStyle)) {
                     AddDifference(differences, maxDifferences, new ExcelWorkbookDifference("CellStyle", "Cell style index differs.", left.Name, rightOnly.Key, string.Empty, rightStyle));
                 }

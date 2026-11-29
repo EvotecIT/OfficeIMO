@@ -1,7 +1,5 @@
 using System.Data;
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -473,25 +471,25 @@ namespace OfficeIMO.Excel {
             int minExistingColumn = int.MaxValue;
             int maxExistingRow = 0;
             int maxExistingColumn = 0;
-            foreach (var existingRow in sheetData.Elements<Row>()) {
+            foreach (var existingRow in sheetData.Rows) {
                 if (existingRow.RowIndex == null) {
                     return false;
                 }
 
-                int existingRowIndex = checked((int)(existingRow.RowIndex?.Value ?? 0U));
+                int existingRowIndex = checked((int)(existingRow.RowIndex ?? 0U));
                 if (existingRowIndex >= startRow) {
                     return false;
                 }
 
-                if (existingRowIndex <= 0 || !existingRow.HasChildren) {
+                if (existingRowIndex <= 0 || !RowHasCells(existingRow)) {
                     continue;
                 }
 
                 NormalizeReadRuleRow(existingRow);
 
-                foreach (var existingCell in existingRow.Elements<Cell>()) {
+                foreach (var existingCell in existingRow.Cells()) {
                     int existingColumnIndex = 0;
-                    string? reference = existingCell.CellReference?.Value;
+                    string? reference = existingCell.Reference;
                     if (!string.IsNullOrEmpty(reference)) {
                         existingColumnIndex = ExcelA1.ParseColumnIndexFromCellReference(reference!);
                     }
@@ -554,10 +552,10 @@ namespace OfficeIMO.Excel {
             int rowIndex = startRow;
             int appendedRowCount = 0;
             bool canCancel = ct.CanBeCanceled;
-            List<Row> pendingRows = new List<Row>();
+            List<ExcelGridRow> pendingRows = new List<ExcelGridRow>();
 
             if (includeHeaders) {
-                Row headerRow = CreateDataReaderHeaderRow(rowIndex++, columnReferencePrefixes, headers, useDirectStringCells, ref sharedStringIndexes, canCancel, ct);
+                ExcelGridRow headerRow = CreateDataReaderHeaderRow(rowIndex++, columnReferencePrefixes, headers, useDirectStringCells, ref sharedStringIndexes, canCancel, ct);
                 pendingRows.Add(headerRow);
                 appendedRowCount++;
             }
@@ -578,7 +576,7 @@ namespace OfficeIMO.Excel {
                     : reusableValues ??= new object?[columnCount];
                 FillDataReaderValues(reader, values, columnCount, ref useBulkRead);
 
-                Row valueRow = canCancel
+                ExcelGridRow valueRow = canCancel
                     ? CreateDataReaderValueRow(rowIndex++, columnReferencePrefixes, values, styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, useDirectStringCells, ref sharedStringIndexes, canCancel, ct)
                     : CreateDataReaderValueRow(rowIndex++, columnReferencePrefixes, values, styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, useDirectStringCells, ref sharedStringIndexes);
                 pendingRows.Add(valueRow);
@@ -613,7 +611,7 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private Row CreateDataReaderHeaderRow(
+        private ExcelGridRow CreateDataReaderHeaderRow(
             int rowIndex,
             string[] columnReferencePrefixes,
             IReadOnlyList<string> headers,
@@ -622,20 +620,20 @@ namespace OfficeIMO.Excel {
             bool canCancel,
             CancellationToken ct) {
             string rowReference = InvariantNumberText.Get(rowIndex);
-            var row = new Row { RowIndex = (uint)rowIndex };
+            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
             for (int offset = 0; offset < headers.Count; offset++) {
                 if (canCancel) {
                     ct.ThrowIfCancellationRequested();
                 }
 
                 var (cellValue, cellType) = CoerceDataTableAppendValue(headers[offset], useDirectStringCells, ref sharedStringIndexes);
-                row.Append(CreateTabularAppendCell(columnReferencePrefixes[offset] + rowReference, cellValue, cellType));
+                AppendTabularCell(row, columnReferencePrefixes[offset] + rowReference, cellValue, cellType);
             }
 
             return row;
         }
 
-        private Row CreateDataReaderValueRow(
+        private ExcelGridRow CreateDataReaderValueRow(
             int rowIndex,
             string[] columnReferencePrefixes,
             IReadOnlyList<object?> values,
@@ -648,28 +646,26 @@ namespace OfficeIMO.Excel {
             CancellationToken ct) {
             string rowReference = InvariantNumberText.Get(rowIndex);
             bool hasObjectValueStyles = objectDateTimeStyleIndex.HasValue || objectTimeSpanStyleIndex.HasValue;
-            var row = new Row { RowIndex = (uint)rowIndex };
+            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
             for (int offset = 0; offset < values.Count; offset++) {
                 if (canCancel) {
                     ct.ThrowIfCancellationRequested();
                 }
 
                 object? value = values[offset];
-                var cell = CreateTabularAppendValueCell(columnReferencePrefixes[offset] + rowReference, value, TabularAppendColumnKind.General, useDirectStringCells, ref sharedStringIndexes);
+                var cell = AppendTabularValueCell(row, columnReferencePrefixes[offset] + rowReference, value, TabularAppendColumnKind.General, useDirectStringCells, ref sharedStringIndexes);
 
                 if (offset < styleIndexes.Count && styleIndexes[offset] is uint styleIndex) {
                     cell.StyleIndex = styleIndex;
                 } else if (hasObjectValueStyles && TryGetObjectDataTableValueStyleIndex(value, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, out uint objectValueStyleIndex)) {
                     cell.StyleIndex = objectValueStyleIndex;
                 }
-
-                row.Append(cell);
             }
 
             return row;
         }
 
-        private Row CreateDataReaderValueRow(
+        private ExcelGridRow CreateDataReaderValueRow(
             int rowIndex,
             string[] columnReferencePrefixes,
             IReadOnlyList<object?> values,
@@ -680,18 +676,16 @@ namespace OfficeIMO.Excel {
             ref Dictionary<string, int>? sharedStringIndexes) {
             string rowReference = InvariantNumberText.Get(rowIndex);
             bool hasObjectValueStyles = objectDateTimeStyleIndex.HasValue || objectTimeSpanStyleIndex.HasValue;
-            var row = new Row { RowIndex = (uint)rowIndex };
+            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
             for (int offset = 0; offset < values.Count; offset++) {
                 object? value = values[offset];
-                var cell = CreateTabularAppendValueCell(columnReferencePrefixes[offset] + rowReference, value, TabularAppendColumnKind.General, useDirectStringCells, ref sharedStringIndexes);
+                var cell = AppendTabularValueCell(row, columnReferencePrefixes[offset] + rowReference, value, TabularAppendColumnKind.General, useDirectStringCells, ref sharedStringIndexes);
 
                 if (offset < styleIndexes.Count && styleIndexes[offset] is uint styleIndex) {
                     cell.StyleIndex = styleIndex;
                 } else if (hasObjectValueStyles && TryGetObjectDataTableValueStyleIndex(value, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, out uint objectValueStyleIndex)) {
                     cell.StyleIndex = objectValueStyleIndex;
                 }
-
-                row.Append(cell);
             }
 
             return row;

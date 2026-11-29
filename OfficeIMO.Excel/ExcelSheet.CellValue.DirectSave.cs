@@ -1,6 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
@@ -24,8 +23,8 @@ namespace OfficeIMO.Excel {
 
             foreach (var child in WorksheetRoot.ChildElements) {
                 switch (child) {
-                    case SheetData sheetData:
-                        if (sheetData.Elements<Row>().Any(row => row is ExcelStoredRow { StoredCount: > 0 } || row.Elements<Cell>().Any())) {
+                    case SheetData:
+                        if (GetOrCreateSheetData().Rows.Any(RowHasCells)) {
                             return false;
                         }
 
@@ -201,7 +200,7 @@ namespace OfficeIMO.Excel {
             buffer.Replace(cellIndex, cell);
             if (IsMirroredBufferedCell(cellIndex)) {
                 ApplyPendingDirectCellValueToDom(row, column, cell);
-                buffer.SetStyle(cellIndex, GetCell(row, column).StyleIndex?.Value ?? 0U);
+                buffer.SetStyle(cellIndex, GetCell(row, column).StyleIndex ?? 0U);
                 return;
             }
 
@@ -250,19 +249,19 @@ namespace OfficeIMO.Excel {
             object? value = cell.ToValue();
             bool wroteNumber = cell.Kind != ExcelBufferedCellKind.Text;
             if (RequiresAutomaticCellFormatting(value, wroteNumber)) {
-                Cell scratch = StyleScratchCell(baseStyle);
+                ExcelGridCell scratch = StyleScratchCell(baseStyle);
                 ApplyAutomaticCellFormatting(scratch, value, wroteNumber);
-                buffer.SetStyle(cellIndex, scratch.StyleIndex?.Value ?? 0U);
+                buffer.SetStyle(cellIndex, scratch.StyleIndex ?? 0U);
             }
         }
 
-        private Cell StyleScratchCell(uint styleIndex) {
-            Cell scratch = _styleScratchCell ??= new Cell();
+        private ExcelGridCell StyleScratchCell(uint styleIndex) {
+            ExcelGridCell scratch = _styleScratchCell ??= new ExcelGridCell();
             scratch.StyleIndex = styleIndex == 0U ? null : styleIndex;
             return scratch;
         }
 
-        private void WriteCellStyle(int row, int column, Action<Cell> apply) {
+        private void WriteCellStyle(int row, int column, Action<ExcelGridCell> apply) {
             bool buffered;
             if (HasCellValueWriteAccess) {
                 buffered = TryWritePendingCellStyle(row, column, apply);
@@ -281,7 +280,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private bool TryWritePendingCellStyle(int row, int column, Action<Cell> apply) {
+        private bool TryWritePendingCellStyle(int row, int column, Action<ExcelGridCell> apply) {
             if (!CanAcceptPendingDirectCell()) {
                 return false;
             }
@@ -298,15 +297,15 @@ namespace OfficeIMO.Excel {
             }
 
             if (IsMirroredBufferedCell(cellIndex)) {
-                Cell cell = GetCell(row, column);
+                ExcelGridCell cell = GetCell(row, column);
                 apply(cell);
-                buffer!.SetStyle(cellIndex, cell.StyleIndex?.Value ?? 0U);
+                buffer!.SetStyle(cellIndex, cell.StyleIndex ?? 0U);
                 return true;
             }
 
-            Cell scratch = StyleScratchCell(GetEffectiveBufferedStyle(buffer!, cellIndex));
+            ExcelGridCell scratch = StyleScratchCell(GetEffectiveBufferedStyle(buffer!, cellIndex));
             apply(scratch);
-            buffer!.SetStyle(cellIndex, scratch.StyleIndex?.Value ?? 0U);
+            buffer!.SetStyle(cellIndex, scratch.StyleIndex ?? 0U);
             return true;
         }
 
@@ -456,14 +455,14 @@ namespace OfficeIMO.Excel {
         // A DOM-only cell inside the buffer's rectangle, such as an array formula set
         // between buffered cells, would be lost to a writer that sees only the buffer.
         private bool WorksheetHoldsCellsOutsideBuffer(ExcelCellValueBuffer buffer) {
-            SheetData? sheetData = WorksheetRoot.GetFirstChild<SheetData>();
+            ExcelWorksheetGrid? sheetData = GetOrCreateSheetData();
             if (sheetData == null) {
                 return false;
             }
 
-            foreach (Row row in sheetData.Elements<Row>()) {
-                foreach (Cell cell in row.Elements<Cell>()) {
-                    if (cell.CellReference?.Value is not string reference) {
+            foreach (ExcelGridRow row in sheetData.Rows) {
+                foreach (ExcelGridCell cell in row.Cells()) {
+                    if (cell.Reference is not string reference) {
                         return true;
                     }
 

@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
 
@@ -25,20 +24,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             internal static LegacyXlsSharedFormulaTable Create(ExcelSheet sheet, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
-                SheetData? sheetData = sheet.WorksheetPart.Worksheet?.GetFirstChild<SheetData>();
+                ExcelWorksheetGrid? sheetData = sheet.GetOrCreateSheetData();
                 var definitions = new Dictionary<uint, LegacyXlsSharedFormulaDefinition>();
                 if (sheetData == null) {
                     return new LegacyXlsSharedFormulaTable(definitions);
                 }
 
-                foreach (Row row in sheetData.Elements<Row>()) {
-                    uint rowIndex = row.RowIndex?.Value ?? 0U;
+                foreach (ExcelGridRow row in sheetData.Rows) {
+                    uint rowIndex = row.RowIndex ?? 0U;
                     int sequentialColumn = 1;
-                    foreach (Cell cell in row.Elements<Cell>()) {
-                        CellFormula? formula = cell.CellFormula;
-                        if (formula?.FormulaType?.Value != DocumentFormat.OpenXml.Spreadsheet.CellFormulaValues.Shared) {
-                            if (!string.IsNullOrEmpty(cell.CellReference?.Value)) {
-                                ParseCellReference(cell.CellReference!.Value!, out _, out sequentialColumn);
+                    foreach (ExcelGridCell cell in row.Cells()) {
+                        ExcelGridFormula? formula = cell.CellFormula;
+                        if (formula?.FormulaType != ExcelFormulaKind.Shared) {
+                            if (!string.IsNullOrEmpty(cell.Reference)) {
+                                ParseCellReference(cell.Reference!, out _, out sequentialColumn);
                             }
 
                             sequentialColumn++;
@@ -47,8 +46,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
                         uint effectiveRow = rowIndex;
                         int effectiveColumn = sequentialColumn;
-                        if (!string.IsNullOrEmpty(cell.CellReference?.Value)) {
-                            ParseCellReference(cell.CellReference!.Value!, out effectiveRow, out effectiveColumn);
+                        if (!string.IsNullOrEmpty(cell.Reference)) {
+                            ParseCellReference(cell.Reference!, out effectiveRow, out effectiveColumn);
                         }
 
                         sequentialColumn = effectiveColumn + 1;
@@ -63,12 +62,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
                         ushort anchorRow = checked((ushort)(effectiveRow - 1U));
                         ushort anchorColumn = checked((ushort)(effectiveColumn - 1));
-                        if (!TryParseFormulaRange(formula.Reference?.Value, out ushort firstRow, out ushort firstColumn, out ushort lastRow, out ushort lastColumn)
+                        if (!TryParseFormulaRange(formula.Reference, out ushort firstRow, out ushort firstColumn, out ushort lastRow, out ushort lastColumn)
                             || anchorRow < firstRow
                             || anchorRow > lastRow
                             || anchorColumn < firstColumn
                             || anchorColumn > lastColumn) {
-                            throw new NotSupportedException($"Native XLS saving does not support shared formula range '{formula.Reference?.Value}' at {ToA1Address(anchorRow, anchorColumn)}. Save as .xlsx or remove this formula before saving as .xls.");
+                            throw new NotSupportedException($"Native XLS saving does not support shared formula range '{formula.Reference}' at {ToA1Address(anchorRow, anchorColumn)}. Save as .xlsx or remove this formula before saving as .xls.");
                         }
 
                         if (!LegacyXlsFormulaEncoder.TryEncode(formula.Text, formulaNameIndex, sheetIndex, out byte[] formulaTokens, out string? reason)) {

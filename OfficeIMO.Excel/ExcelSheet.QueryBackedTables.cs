@@ -118,7 +118,7 @@ namespace OfficeIMO.Excel {
                 for (int index = existing.Count - 1; index >= columnNames.Count; index--) existing[index].Remove();
                 columns.Count = (uint)columnNames.Count;
 
-                List<(int RowOffset, int ColumnOffset, Cell Cell)> totalsCells =
+                List<(int RowOffset, int ColumnOffset, ExcelGridCell Cell)> totalsCells =
                     ExtractQueryRefreshTotalsCells(current, totalsRowCount, targetLastColumn);
                 if (headerRowCount > 0) {
                     for (int column = 0; column < columnNames.Count; column++) {
@@ -134,13 +134,13 @@ namespace OfficeIMO.Excel {
                     }
                 }
                 int targetTotalsStartRow = targetLastRow - totalsRowCount + 1;
-                foreach ((int rowOffset, int columnOffset, Cell clone) in totalsCells) {
+                foreach ((int rowOffset, int columnOffset, ExcelGridCell clone) in totalsCells) {
                     if (columnOffset >= columnNames.Count) continue;
                     int sourceRow = currentTotalsStartRow + rowOffset;
                     int sourceColumn = current.c1 + columnOffset;
                     int targetRow = targetTotalsStartRow + rowOffset;
                     int targetColumn = current.c1 + columnOffset;
-                    clone.CellReference = ExcelA1.CellReference(targetRow, targetColumn);
+                    clone.Reference = ExcelA1.CellReference(targetRow, targetColumn);
                     if (clone.CellFormula != null && targetRow != sourceRow) {
                         clone.CellFormula.Text = TranslateCopiedFormula(
                             clone.CellFormula.Text,
@@ -150,7 +150,7 @@ namespace OfficeIMO.Excel {
                             targetColumn,
                             transpose: false);
                         clone.CellFormula.CalculateCell = true;
-                        clone.CellValue = null;
+                        clone.ValueText = null;
                     }
                     PutClonedCell(targetRow, targetColumn, clone);
                 }
@@ -184,7 +184,7 @@ namespace OfficeIMO.Excel {
             return updatedRange!;
         }
 
-        private List<(int RowOffset, int ColumnOffset, Cell Cell)> ExtractQueryRefreshTotalsCells(
+        private List<(int RowOffset, int ColumnOffset, ExcelGridCell Cell)> ExtractQueryRefreshTotalsCells(
             (int r1, int c1, int r2, int c2) current,
             int totalsRowCount,
             int targetLastColumn) {
@@ -197,10 +197,10 @@ namespace OfficeIMO.Excel {
                     && item.Column <= current.c2)
                 .ToList();
             var preserved = totalsRowCount == 0
-                ? new List<(Cell Cell, int Row, int Column)>()
+                ? new List<(ExcelGridCell Cell, int Row, int Column)>()
                 : currentCells.Where(item => item.Row >= totalsStartRow
                     && item.Column <= preservedLastColumn).ToList();
-            var preservedElements = new HashSet<Cell>(preserved.Select(item => item.Cell));
+            var preservedElements = new HashSet<ExcelGridCell>(preserved.Select(item => item.Cell));
 
             foreach (var discarded in currentCells.Where(item => !preservedElements.Contains(item.Cell))) {
                 ClearCellValueMetadata(discarded.Cell);
@@ -209,9 +209,9 @@ namespace OfficeIMO.Excel {
             var snapshots = preserved.Select(item => (
                 item.Row - totalsStartRow,
                 item.Column - current.c1,
-                (Cell)item.Cell.CloneNode(true))).ToList();
+                (ExcelGridCell)item.Cell.Clone())).ToList();
             foreach (var item in preserved) item.Cell.Remove();
-            foreach (Row row in WorksheetRoot.Descendants<Row>().Where(row => !row.Elements<Cell>().Any()).ToList()) {
+            foreach (ExcelGridRow row in GetOrCreateSheetData().Rows.Where(row => !RowHasCells(row)).ToList()) {
                 row.Remove();
             }
             return snapshots;
@@ -221,7 +221,7 @@ namespace OfficeIMO.Excel {
             bool conflict = EnumerateCellsWithEffectiveCoordinates().Any(item =>
                 target.Contains(item.Row, item.Column)
                 && !current.Contains(item.Row, item.Column)
-                && (item.Cell.CellFormula != null || item.Cell.CellValue != null || item.Cell.InlineString != null));
+                && (item.Cell.CellFormula != null || item.Cell.ValueText != null || item.Cell.InlineString.Exists));
             if (conflict) {
                 throw new InvalidOperationException(
                     "Query refresh expansion would overwrite populated worksheet cells outside the current table range.");

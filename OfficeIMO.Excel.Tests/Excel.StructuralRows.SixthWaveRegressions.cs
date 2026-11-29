@@ -11,10 +11,10 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 2).SetValue(1);
-            Cell owner = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "B1");
-            owner.CellFormula = new CellFormula {
-                FormulaType = CellFormulaValues.DataTable,
+            ExcelGridCell owner = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "B1");
+            owner.CellFormula = new ExcelGridFormula {
+                FormulaType = ExcelFormulaKind.DataTable,
                 Reference = "B1:B2",
                 R1 = $"A{ExcelA1.MaxRows}"
             };
@@ -23,8 +23,8 @@ namespace OfficeIMO.Tests {
                 () => sheet.InsertRows(1));
 
             Assert.Contains("row limit", exception.Message);
-            Assert.Equal($"A{ExcelA1.MaxRows}", owner.CellFormula.R1!.Value);
-            Assert.Equal("B1", owner.CellReference!.Value);
+            Assert.Equal($"A{ExcelA1.MaxRows}", owner.CellFormula.R1!);
+            Assert.Equal("B1", owner.Reference!);
         }
 
         [Fact]

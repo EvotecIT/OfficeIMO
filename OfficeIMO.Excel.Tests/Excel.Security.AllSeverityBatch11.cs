@@ -41,9 +41,11 @@ namespace OfficeIMO.Tests
             ExcelSheet sheet = document.AddSheet("Sales");
             sheet.AddTable(CreateSalesTable(), new OfficeIMO.Excel.ExcelTableOptions { Name = "SalesTable" }, row: 1, column: 1);
 
-            SheetData sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            sheetData.Append(new Row { RowIndex = uint.MaxValue });
-            sheetData.Append(new Row(new Cell { CellReference = "A3", StyleIndex = 0U }) { RowIndex = 3U });
+            ExcelWorksheetGrid grid = sheet.GetWorksheetGridIncludingPendingCells();
+            grid.AppendRow().RowIndex = uint.MaxValue;
+            ExcelGridRow target = grid.AppendRow();
+            target.RowIndex = 3U;
+            target.Append(new ExcelGridCell { Reference = "A3", StyleIndex = 0U });
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 sheet.AppendDataTableToTable(CreateAppendTable(), "SalesTable"));
@@ -78,13 +80,16 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).SetValue("safe");
-                SheetData sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-                sheetData.Append(new Row(new Cell(new CellValue("attacker"))) { RowIndex = uint.MaxValue });
+                ExcelGridRow invalidRow = sheet.GetOrCreateSheetData().AppendRow();
+                invalidRow.RowIndex = uint.MaxValue;
+                invalidRow.Append(new ExcelGridCell { ValueText = "attacker" });
                 document.Save();
             }
 
             using SpreadsheetDocument package = SpreadsheetDocument.Open(filePath, false);
-            Assert.Equal("A1", package.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<SheetDimension>()!.Reference!.Value);
+            Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
+            Assert.Equal("A1", worksheet.GetFirstChild<SheetDimension>()!.Reference!.Value);
+            Assert.Contains(worksheet.GetFirstChild<SheetData>()!.Elements<Row>(), row => row.RowIndex?.Value == uint.MaxValue);
         }
 
         [Fact]
@@ -93,13 +98,13 @@ namespace OfficeIMO.Tests
             using ExcelDocument document = ExcelDocument.Create(stream);
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetValue("safe");
-            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
-            cell.DataType = CellValues.SharedString;
-            cell.CellValue = new CellValue(int.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+            cell.ValueType = ExcelCellValueType.SharedString;
+            cell.ValueText = int.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
             document.CleanupStyleAndSharedStringArtifacts(save: false);
 
-            Assert.Equal(CellValues.InlineString, cell.DataType!.Value);
+            Assert.Equal(ExcelCellValueType.InlineString, cell.ValueType!.Value);
             SharedStringTable sharedStrings = document.WorkbookPartRoot.SharedStringTablePart!.SharedStringTable!;
             Assert.Single(sharedStrings.Elements<SharedStringItem>());
             Assert.Equal("safe", sharedStrings.Elements<SharedStringItem>().Single().InnerText);
@@ -127,14 +132,12 @@ namespace OfficeIMO.Tests
             ExcelSheet sheet = document.AddSheet("Sales");
             sheet.AddTable(CreateSalesTable(), new OfficeIMO.Excel.ExcelTableOptions { Name = "SalesTable" }, row: 1, column: 1);
 
-            var hostileRow = new Row(new Cell {
-                CellReference = "A3",
-                CellFormula = new CellFormula("1+1")
+            ExcelGridRow hostileRow = sheet.GetWorksheetGridIncludingPendingCells().AppendRow();
+            hostileRow.RowIndex = declaredRowIndex;
+            hostileRow.Append(new ExcelGridCell {
+                Reference = "A3",
+                CellFormula = new ExcelGridFormula("1+1")
             });
-            if (declaredRowIndex.HasValue) {
-                hostileRow.RowIndex = declaredRowIndex.Value;
-            }
-            sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Append(hostileRow);
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 sheet.AppendDataTableToTable(CreateAppendTable(), "SalesTable"));

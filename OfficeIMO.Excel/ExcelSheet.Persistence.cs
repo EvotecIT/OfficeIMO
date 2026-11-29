@@ -1,5 +1,6 @@
 using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 
@@ -8,7 +9,11 @@ namespace OfficeIMO.Excel {
         // Sheet wrappers can be recreated when caching is disabled or a sheet is added.
         // Pending serialization belongs to the package part and must outlive any one wrapper.
         private static readonly ConditionalWeakTable<WorksheetPart, WorksheetPersistenceState> WorksheetPersistenceStates = new();
+        private static readonly ConditionalWeakTable<WorksheetPart, WorksheetGridAttachment> WorksheetGridAttachments = new();
         private WorksheetPersistenceState? _worksheetPersistence;
+        private WorksheetGridAttachment? _worksheetGridAttachment;
+        private WorksheetGridAttachment GridAttachment => _worksheetGridAttachment ??=
+            WorksheetGridAttachments.GetValue(BoundWorksheetPart, static _ => new WorksheetGridAttachment());
         private WorksheetPersistenceState Persistence => _worksheetPersistence ??= _worksheetPartValue == null && _deferredEntry != null
             // A sheet whose package the SDK has not opened keeps its state here until it binds to its part.
             ? new WorksheetPersistenceState()
@@ -28,12 +33,14 @@ namespace OfficeIMO.Excel {
             internal bool RequiresSavePreparation;
             /// <summary>Print settings on this sheet were chosen by the table defaults, not by the caller.</summary>
             internal bool OwnsTablePrintDefaults;
-            /// <summary>The grid was loaded into stored rows, so rows this sheet adds keep their plain cells stored too.</summary>
-            internal bool UsesCellStore;
             internal MergeReferenceIndex? MergeReferences;
             internal TableHeaderIndex? TableHeaders;
             /// <summary>The rId number after the last one a new table took, tried before scanning every relationship.</summary>
             internal int NextTableRelationshipNumber;
+        }
+
+        private sealed class WorksheetGridAttachment {
+            internal ExcelWorksheetGrid? Grid;
         }
 
         /// <summary>
@@ -41,11 +48,40 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal void Commit() {
             CommitPendingPartChanges();
-            _worksheetPart.Worksheet?.Save();
+            SaveWorksheetMetadata();
             _requiresSavePreparation = false;
         }
 
         internal void CommitPendingParts() => CommitPendingPartChanges();
+
+        internal static bool TryGetLoadedGrid(WorksheetPart part, out ExcelWorksheetGrid grid) {
+            grid = null!;
+            if (!WorksheetGridAttachments.TryGetValue(part, out WorksheetGridAttachment? attachment)
+                || attachment.Grid == null) return false;
+            grid = attachment.Grid;
+            return true;
+        }
+
+        internal static void WriteWorksheet(ExcelWorksheetGrid grid, System.IO.Stream destination, bool standalone = false) {
+            Worksheet worksheet = (Worksheet)grid.Metadata.SdkElement!;
+            var metadata = new ExcelPartBuffer();
+            try {
+                if (ExcelWorksheetMetadataScan.HasCarriageReturnText(worksheet)) {
+                    Utilities.ExcelXmlPartWriter.WritePreservingLineEndings(metadata, worksheet.WriteTo);
+                } else if (standalone) {
+                    Utilities.ExcelXmlPartWriter.WritePreservingLineEndings(metadata, worksheet.WriteTo, standalone: true);
+                } else {
+                    worksheet.Save(metadata);
+                }
+                ExcelWorksheetGridSerializer.Write(destination, grid, metadata.Buffer, metadata.ContentLength);
+            } finally {
+                metadata.Release();
+            }
+        }
+
+        internal void SaveWorksheetMetadata() {
+            WorksheetRoot.Save();
+        }
 
         private void CommitPendingPartChanges() {
             if (PendingPartSaves.Count != 0) {

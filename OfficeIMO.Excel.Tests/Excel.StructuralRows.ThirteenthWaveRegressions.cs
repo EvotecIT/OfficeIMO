@@ -92,31 +92,32 @@ namespace OfficeIMO.Tests {
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet other = document.AddSheet("Other");
             other.Cell(1, 1).SetValue("Delete");
-            SheetData sheetData = data.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            var ownerRow = new Row { RowIndex = (uint)(ExcelA1.MaxRows - 1) };
+            ExcelWorksheetGrid grid = data.GetOrCreateSheetData();
+            var ownerRow = new ExcelGridRow { RowIndex = (uint)(ExcelA1.MaxRows - 1) };
             ownerRow.Append(
-                new Cell {
-                    CellReference = $"A{ExcelA1.MaxRows - 1}",
-                    CellFormula = new CellFormula($"B{ExcelA1.MaxRows}") {
-                        FormulaType = CellFormulaValues.Shared,
+                new ExcelGridCell {
+                    Reference = $"A{ExcelA1.MaxRows - 1}",
+                    CellFormula = new ExcelGridFormula($"B{ExcelA1.MaxRows}") {
+                        FormulaType = ExcelFormulaKind.Shared,
                         SharedIndex = 91U,
                         Reference = $"A{ExcelA1.MaxRows - 1}:A{ExcelA1.MaxRows}"
                     }
                 });
-            var followerRow = new Row { RowIndex = (uint)ExcelA1.MaxRows };
+            var followerRow = new ExcelGridRow { RowIndex = (uint)ExcelA1.MaxRows };
             followerRow.Append(
-                new Cell {
-                    CellReference = $"A{ExcelA1.MaxRows}",
-                    CellFormula = new CellFormula {
-                        FormulaType = CellFormulaValues.Shared,
+                new ExcelGridCell {
+                    Reference = $"A{ExcelA1.MaxRows}",
+                    CellFormula = new ExcelGridFormula {
+                        FormulaType = ExcelFormulaKind.Shared,
                         SharedIndex = 91U
                     }
                 });
-            sheetData.Append(ownerRow, followerRow);
+            grid.Append(ownerRow);
+            grid.Append(followerRow);
 
             other.DeleteRows(1);
 
-            CellFormula follower = followerRow.GetFirstChild<Cell>()!.CellFormula!;
+            ExcelGridFormula follower = Assert.Single(followerRow.Cells()).CellFormula!;
             Assert.Equal("#REF!", follower.Text);
             Assert.Null(follower.FormulaType);
             Assert.Null(follower.SharedIndex);

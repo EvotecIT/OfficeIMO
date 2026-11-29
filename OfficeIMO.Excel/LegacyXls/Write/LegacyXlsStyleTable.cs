@@ -106,14 +106,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     }
                 }
 
-                SheetData? sheetData = sheet.WorksheetPart.Worksheet?.GetFirstChild<SheetData>();
+                ExcelWorksheetGrid? sheetData = sheet.GetOrCreateSheetData();
                 if (sheetData == null) {
                     continue;
                 }
 
-                foreach (Row row in sheetData.Elements<Row>()) {
-                    foreach (Cell cell in row.Elements<Cell>()) {
-                        if (cell.StyleIndex?.Value is uint styleIndex) {
+                foreach (ExcelGridRow row in sheetData.Rows) {
+                    foreach (ExcelGridCell cell in row.Cells()) {
+                        if (cell.StyleIndex is uint styleIndex) {
                             indexes.Add(styleIndex);
                         }
                     }

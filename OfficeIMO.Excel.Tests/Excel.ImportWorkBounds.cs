@@ -38,8 +38,8 @@ namespace OfficeIMO.Tests {
                 });
                 value.Append(new Rich.Value(index == 63 ? code : "0"));
             }
-            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
-            cell.ValueMetaIndex = 128;
+            ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+            cell.ValueMetadataIndex = 128;
             var lookup = RichValueErrorLookup.FromRoots(metadata, values, structures);
             for (uint index = 1; index <= 128; index++) Assert.Equal(expected, lookup.Resolve(index, "#VALUE!"));
             Assert.Equal(expected, sheet.Cell(1, 1).GetValue().Value);
@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
             canceled.Cancel();
             Assert.Throws<OperationCanceledException>(() => sheet.SetImportedRowLayout(
                 new Dictionary<int, double> { [2000] = 30 }, Array.Empty<int>(), canceled.Token));
-            Assert.DoesNotContain(sheet.WorksheetPart.Worksheet.Descendants<Row>(), row => row.RowIndex?.Value == 2000);
+            Assert.DoesNotContain(sheet.GetOrCreateSheetData().Rows, row => row.RowIndex == 2000);
         }
 
         [Theory]
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetWrapText();
             sheet.Cell(2, 1).SetWrapText();
             sheet.AutoFitRows();
-            var rows = sheet.WorksheetPart.Worksheet.Descendants<Row>().ToArray();
+            var rows = sheet.GetOrCreateSheetData().Rows;
             Assert.True(rows[0].Height!.Value > 15);
             Assert.Equal(rows[0].Height!.Value, rows[1].Height!.Value);
             Assert.Equal(new string('\u200B', 30000) + visible, sheet.Cell(2, 1).GetValue().Value);
@@ -114,9 +114,9 @@ namespace OfficeIMO.Tests {
             var sheet = Assert.Single(document.Sheets);
             Assert.Equal(text, sheet.Cell(1, 1).GetValue().Value);
             Assert.Equal(text, sheet.Cell(3, 1).GetValue().Value);
-            Assert.All(sheet.WorksheetPart.Worksheet.Descendants<Row>()
-                .Where(row => row.RowIndex?.Value == 1 || row.RowIndex?.Value == 3),
-                row => Assert.True(row.Height?.Value > 15));
+            var rows = sheet.GetOrCreateSheetData().Rows;
+            Assert.True(rows.Single(row => row.RowIndex == 1).Height > 15);
+            Assert.True(rows.Single(row => row.RowIndex == 3).Height > 15);
         }
     }
 }

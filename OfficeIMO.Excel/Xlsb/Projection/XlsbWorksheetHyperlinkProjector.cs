@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             ArgumentNullException.ThrowIfNull(sourceSheet);
             if (sourceSheet.Hyperlinks.Count == 0) return;
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet
+            Worksheet worksheet = sheet.WorksheetRoot
                 ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
             var hyperlinks = new Hyperlinks();
             foreach (XlsbHyperlink source in sourceSheet.Hyperlinks) {
@@ -38,7 +38,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         }
 
         internal static bool Matches(ExcelSheet sheet, XlsbSheet sourceSheet) {
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet
+            Worksheet worksheet = sheet.WorksheetRoot
                 ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
             Hyperlinks[] containers = worksheet.Elements<Hyperlinks>().ToArray();
             if (sourceSheet.Hyperlinks.Count == 0) {

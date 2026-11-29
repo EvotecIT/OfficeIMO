@@ -66,14 +66,14 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void EnumerationSeesChangesMadeThroughTheExposedSdkDocument() {
+        public void EnumerationSeesPendingEditsInTheLiveGrid() {
             byte[] package = CreatePackage("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>");
             using var document = ExcelDocument.Load(new MemoryStream(package));
             ExcelSheet sheet = document.Sheets[0];
             Assert.Equal(1d, sheet.EnumerateCells().Single().Value);
 
-            var worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet!;
-            worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.CellValue>().Single().Text = "5";
+            _ = sheet.GetOrCreateSheetData();
+            sheet.Cell(1, 1).SetValue(5d);
 
             Assert.Equal(5d, sheet.EnumerateCells().Single().Value);
         }

@@ -22,28 +22,19 @@ public partial class ExcelDocument {
 
     private const int AdoptedSheetNamespace = OfficeXmlNamespaces.SpreadsheetML;
 
-    private static readonly OfficeXmlChildOrder AdoptedCellChildOrder = new(
-        new[] { AdoptedSheetNamespace, AdoptedSheetNamespace, AdoptedSheetNamespace, AdoptedSheetNamespace },
-        new[] { "f", "v", "is", "extLst" }, new[] { 0, 1, 2, 3 });
-
     private void AdoptNativeLegacyXlsAfterWrite(LegacyXlsWorkbook? workbook, CancellationToken token) {
         if (workbook == null) return;
         foreach (var sheet in Sheets) {
             var native = workbook.Worksheets.FirstOrDefault(item => item.Name == sheet.Name);
             if (native == null) continue;
-            OfficeXmlNode worksheet = sheet.WorksheetGridRoot;
-            var cleared = new HashSet<string>(native.Cells
-                .Where(cell => cell.IsFormula && cell.Kind == LegacyXlsCellValueKind.Text && cell.Value is string { Length: 0 })
-                .Select(cell => ExcelA1.CellReference(cell.Row, cell.Column)), StringComparer.Ordinal);
-            if (cleared.Count != 0) {
-                foreach (OfficeXmlNode row in worksheet.Child(AdoptedSheetNamespace, "sheetData").Children(AdoptedSheetNamespace, "row")) {
-                    foreach (OfficeXmlNode cell in row.Children(AdoptedSheetNamespace, "c")) {
-                        if (!cleared.Contains(cell.Attribute("r") ?? string.Empty) || cell.Child(AdoptedSheetNamespace, "f").Exists) continue;
-                        cell.Child(AdoptedSheetNamespace, "is").Remove();
-                        cell.SetAttribute("t", "str");
-                        cell.SetChildText(AdoptedSheetNamespace, "v", string.Empty, AdoptedCellChildOrder);
-                    }
-                }
+            OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
+            foreach (LegacyXlsCell cached in native.Cells) {
+                if (!cached.IsFormula || cached.Kind != LegacyXlsCellValueKind.Text || cached.Value is not "") continue;
+                ExcelGridCell? cell = sheet.TryGetExistingCell(cached.Row, cached.Column);
+                if (cell == null || cell.CellFormula != null) continue;
+                cell.InlineString = default;
+                cell.ValueType = ExcelCellValueType.String;
+                cell.ValueText = string.Empty;
             }
             if (!string.IsNullOrEmpty(native.CodeName)) {
                 worksheet.GetOrPrependChild(AdoptedSheetNamespace, "sheetPr").SetAttribute("codeName", native.CodeName);

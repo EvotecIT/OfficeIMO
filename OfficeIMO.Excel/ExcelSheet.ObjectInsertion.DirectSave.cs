@@ -140,11 +140,11 @@ namespace OfficeIMO.Excel {
             var worksheet = WorksheetRoot;
             foreach (var child in worksheet.ChildElements) {
                 if (child is SheetViews views && IsNeutralSheetViews(views)) continue;
-                if (child is not SheetData sheetData) {
+                if (child is not SheetData) {
                     return false;
                 }
 
-                if (sheetData.Elements<Row>().Any(row => row.Elements<Cell>().Any())) {
+                if (GetOrCreateSheetData().Rows.Any(RowHasCells)) {
                     return false;
                 }
             }

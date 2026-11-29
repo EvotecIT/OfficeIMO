@@ -1,38 +1,21 @@
 using System.Globalization;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private bool UsesCellStore => Persistence.UsesCellStore;
+        private bool UsesCellStore => _sheetDataCache?.UsesCompactRows == true;
 
-        /// <summary>
-        /// Finds a cell for reading without moving a stored cell into the DOM. Returns the DOM cell, or null with
-        /// <paramref name="storedRow"/> set when the cell is stored, or null with no row when the cell does not exist.
-        /// </summary>
-        private Cell? ProbeCell(int row, int column, out ExcelStoredRow? storedRow, out int storedIndex) {
+        /// <summary>Finds cell markup or a compact value without expanding the row.</summary>
+        private ExcelGridCell? ProbeCell(int row, int column, out ExcelGridRow? storedRow, out int storedIndex) {
+            storedRow = TryGetRowElement(row, column);
+            storedIndex = storedRow?.FindCompactCell(column) ?? -1;
+            if (storedIndex >= 0) return null;
+
+            ExcelGridRow? rowElement = storedRow;
             storedRow = null;
-            storedIndex = -1;
-            Row? rowElement = TryGetRowElement(row, column);
-            if (rowElement == null) return null;
-            if (rowElement is ExcelStoredRow stored && stored.IsStoreAvailable) {
-                int index = stored.Find(column);
-                if (index >= 0) {
-                    storedRow = stored;
-                    storedIndex = index;
-                    return null;
-                }
-                // A row with DOM cells that lack canonical references is read whole, so their implicit columns count
-                // the stored cells before them.
-                if (stored.HasOrderedCells) {
-                    using (ExcelStoredRow.BeginRawAccess()) {
-                        return TryGetCellInRow(rowElement, row, column);
-                    }
-                }
-            }
-            return TryGetCellInRow(rowElement, row, column);
+            return rowElement == null ? null : TryGetCellInRow(rowElement, row, column);
         }
 
-        /// <summary>Reads a stored cell as <see cref="GetCellValueSnapshot(Cell?)"/> reads its DOM form.</summary>
+        /// <summary>Reads a stored cell as <see cref="GetCellValueSnapshot(ExcelGridCell?)"/> reads its DOM form.</summary>
         private ExcelCellData GetStoredCellValueSnapshot(in ExcelStoredCell cell) {
             if (!cell.HasValue) return new ExcelCellData(ExcelCellDataKind.Blank, null);
             string cached = cell.Value!;
@@ -81,61 +64,54 @@ namespace OfficeIMO.Excel {
         /// stored row. Returns false when the cell is a DOM cell or the worksheet does not store cells, and the value
         /// goes through the DOM.
         /// </summary>
-        private bool TryGetStoredCellForWrite(int row, int column, out ExcelStoredRow storedRow, out int index) {
+        private bool TryGetStoredCellForWrite(int row, int column, out ExcelGridRow storedRow, out int index) {
             storedRow = null!;
             index = -1;
             if (!UsesCellStore) return false;
 
             EnsureCellPayloadWritable(row, column);
-            SheetData sheetData = GetOrCreateSheetData();
-            Row rowElement = GetOrCreateRowForCell(sheetData, row, out _);
-            // Row-by-row writes resume the row search here, as GetCell's cell cache lets them do.
-            CacheLastAccessedRow(rowElement, row);
-            if (rowElement is not ExcelStoredRow stored || !stored.AcceptsStoredCells) return false;
+            ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
+            ExcelGridRow rowElement = GetOrCreateRowForCell(sheetData, row, out _);
+            if (!rowElement.HasOrderedCells) return false;
 
-            int found = stored.Find(column);
-            if (found < 0) {
-                using (ExcelStoredRow.BeginRawAccess()) {
-                    if (TryGetCellInRow(rowElement, row, column) != null) return false;
-                }
-            }
+            int found = rowElement.FindCompactCell(column);
+            if (found < 0 && TryGetCellInRow(rowElement, row, column) != null) return false;
 
-            storedRow = stored;
+            storedRow = rowElement;
             index = found;
             return true;
         }
 
         /// <summary>Gets the style a stored cell keeps when its value changes, or a new cell inherits from its row or column.</summary>
-        private uint GetStoredWriteBaseStyle(ExcelStoredRow storedRow, int index, int column, out bool hasStyle) {
+        private uint GetStoredWriteBaseStyle(ExcelGridRow storedRow, int index, int column, out bool hasStyle) {
             if (index >= 0) {
-                ref ExcelStoredCell existing = ref storedRow.CellAt(index);
+                ref ExcelStoredCell existing = ref storedRow.CompactCellAt(index);
                 hasStyle = existing.HasStyle;
                 return existing.Style;
             }
 
-            Cell scratch = StyleScratchCell(0U);
-            ApplyInheritedCellStyle(scratch, GetOrCreateSheetData(), storedRow, column);
-            hasStyle = scratch.StyleIndex != null;
-            return scratch.StyleIndex?.Value ?? 0U;
+            uint styleIndex = ResolveInheritedCellStyle(GetOrCreateSheetData(), storedRow, column);
+            hasStyle = styleIndex != 0U;
+            return styleIndex;
         }
 
         // Rows written one after another usually have the same width; a new row starts with room for it.
         private int _storedRowWidthHint = 4;
 
-        private void SetStoredValue(ExcelStoredRow storedRow, int index, int column, uint style, bool hasStyle, ExcelStoredCellType type, string value) {
+        private void SetStoredValue(ExcelGridRow storedRow, int index, int column, uint style, bool hasStyle, ExcelStoredCellType type, string value) {
             var cell = new ExcelStoredCell(column, style, hasStyle, type, value);
             if (index >= 0) {
-                storedRow.CellAt(index) = cell;
+                storedRow.CompactCellAt(index) = cell;
                 return;
             }
-            storedRow.Insert(~index, cell, _storedRowWidthHint);
-            int count = storedRow.StoredCount;
+            storedRow.InsertCompactCell(~index, cell, _storedRowWidthHint);
+            int count = storedRow.CompactCount;
             if (count > _storedRowWidthHint && count <= 64) _storedRowWidthHint = count;
         }
 
         /// <summary>Writes a number given as invariant text, as the DOM route's numeric writers do.</summary>
         private bool TryStoreNumberText(int row, int column, string text) {
-            if (!TryGetStoredCellForWrite(row, column, out ExcelStoredRow storedRow, out int index)) return false;
+            if (!TryGetStoredCellForWrite(row, column, out ExcelGridRow storedRow, out int index)) return false;
             uint style = GetStoredWriteBaseStyle(storedRow, index, column, out bool hasStyle);
             SetStoredValue(storedRow, index, column, style, hasStyle, ExcelStoredCellType.Number, text);
             CompleteCellValueMutation(row, column);
@@ -144,7 +120,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Writes a date or time serial with the automatic number format, as the DOM route does.</summary>
         private bool TryStoreTemporal(int row, int column, string text, bool duration) {
-            if (!TryGetStoredCellForWrite(row, column, out ExcelStoredRow storedRow, out int index)) return false;
+            if (!TryGetStoredCellForWrite(row, column, out ExcelGridRow storedRow, out int index)) return false;
             uint baseStyle = GetStoredWriteBaseStyle(storedRow, index, column, out _);
             uint style = GetAutomaticNumberFormatStyleIndex(baseStyle, duration);
             SetStoredValue(storedRow, index, column, style, hasStyle: true, ExcelStoredCellType.Number, text);
@@ -153,7 +129,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryStoreBoolean(int row, int column, bool value) {
-            if (!TryGetStoredCellForWrite(row, column, out ExcelStoredRow storedRow, out int index)) return false;
+            if (!TryGetStoredCellForWrite(row, column, out ExcelGridRow storedRow, out int index)) return false;
             uint style = GetStoredWriteBaseStyle(storedRow, index, column, out bool hasStyle);
             SetStoredValue(storedRow, index, column, style, hasStyle, ExcelStoredCellType.Boolean, value ? "1" : "0");
             CompleteCellValueMutation(row, column);
@@ -165,7 +141,7 @@ namespace OfficeIMO.Excel {
         /// wrap format a line break needs, as <see cref="CellStringValueCore"/> does.
         /// </summary>
         private bool TryStoreText(int row, int column, string text) {
-            if (!TryGetStoredCellForWrite(row, column, out ExcelStoredRow storedRow, out int index)) return false;
+            if (!TryGetStoredCellForWrite(row, column, out ExcelGridRow storedRow, out int index)) return false;
             uint style = GetStoredWriteBaseStyle(storedRow, index, column, out bool hasStyle);
             ExcelStoredCellType type;
             string value;
@@ -191,11 +167,11 @@ namespace OfficeIMO.Excel {
             }
 
             if (containsLineBreak) {
-                Cell scratch = StyleScratchCell(style);
+                ExcelGridCell scratch = StyleScratchCell(style);
                 if (!hasStyle) scratch.StyleIndex = null;
                 ApplyWrapText(scratch);
                 hasStyle = scratch.StyleIndex != null;
-                style = scratch.StyleIndex?.Value ?? 0U;
+                style = scratch.StyleIndex ?? 0U;
             }
 
             SetStoredValue(storedRow, index, column, style, hasStyle, type, value);

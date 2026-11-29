@@ -23,8 +23,8 @@ namespace OfficeIMO.Excel {
                     bool hasValue = false;
                     for (int row = firstRow; row <= lastRow && !hasValue; row++) {
                         for (int column = firstColumn; column <= lastColumn && !hasValue; column++) {
-                            Cell? cell = TryGetExistingCell(row, column);
-                            hasValue = cell != null && (cell.CellValue != null || cell.InlineString != null);
+                            ExcelGridCell? cell = TryGetExistingCell(row, column);
+                            hasValue = cell != null && (cell.ValueText != null || cell.InlineString.Exists);
                         }
                     }
 

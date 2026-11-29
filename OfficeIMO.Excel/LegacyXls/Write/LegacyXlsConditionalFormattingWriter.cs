@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsFormulaNameIndex formulaNameIndex,
             out string? reason) {
             reason = null;
-            if (sheet.WorksheetPart.Worksheet?.Descendants<X14.ConditionalFormatting>().Any() == true) {
+            if (sheet.WorksheetRoot?.Descendants<X14.ConditionalFormatting>().Any() == true) {
                 reason = "Office 2010 conditional formatting extension rules";
                 return false;
             }
@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static IReadOnlyList<ConditionalFormatting> GetWorksheetConditionalFormattings(ExcelSheet sheet) {
-            Worksheet? worksheet = sheet.WorksheetPart.Worksheet;
+            Worksheet? worksheet = sheet.WorksheetRoot;
             return worksheet == null
                 ? Array.Empty<ConditionalFormatting>()
                 : worksheet.Elements<ConditionalFormatting>().ToArray();

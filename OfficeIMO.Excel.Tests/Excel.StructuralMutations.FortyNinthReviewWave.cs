@@ -77,10 +77,10 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Calc");
             sheet.Cell(1, 1).SetValue(1d);
             sheet.Cell(1, 2).SetFormula("A1+1");
-            Cell formula = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "B1");
-            formula.CellValue = new CellValue("2");
-            formula.DataType = CellValues.Number;
+            ExcelGridCell formula = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "B1");
+            formula.ValueText = "2";
+            formula.ValueType = ExcelCellValueType.Number;
             formula.CellFormula!.CalculateCell = false;
             document.MarkFormulaSheetRecalculated(
                 sheet.WorksheetPart.Uri,

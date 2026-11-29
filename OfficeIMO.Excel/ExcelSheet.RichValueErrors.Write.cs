@@ -4,7 +4,7 @@ using Rich = DocumentFormat.OpenXml.Office2019.Excel.RichData;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private bool TryWriteRichFormulaError(Cell cell, string? error, DynamicArrayPlan? spillPlan = null) {
+        private bool TryWriteRichFormulaError(ExcelGridCell cell, string? error, DynamicArrayPlan? spillPlan = null) {
             if (error != "#CALC!" && error != "#SPILL!") return false;
             WorkbookPart workbook = _excelDocument.WorkbookPartRoot;
             CellMetadataPart metadataPart = workbook.CellMetadataPart ?? workbook.AddNewPart<CellMetadataPart>();
@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel {
             Rich.RichValueData values = valuePart.RichValueData ??= new Rich.RichValueData();
             RdRichValueStructurePart structurePart = workbook.GetPartsOfType<RdRichValueStructurePart>().FirstOrDefault() ?? workbook.AddNewPart<RdRichValueStructurePart>();
             Rich.RichValueStructures structures = structurePart.RichValueStructures ??= new Rich.RichValueStructures();
-            bool emptyArray = error == "#CALC!" && cell.CellFormula?.FormulaType?.Value == CellFormulaValues.Array;
+            bool emptyArray = error == "#CALC!" && cell.CellFormula?.FormulaType == ExcelFormulaKind.Array;
             bool changed = false;
             string errorType = error == "#CALC!" ? "13" : "8";
             bool spillOrigin = spillPlan != null && error == "#SPILL!";
@@ -72,10 +72,10 @@ namespace OfficeIMO.Excel {
             future.Count = (uint)future.Elements<FutureMetadataBlock>().Count();
             blocks.Count = (uint)blocks.Elements<MetadataBlock>().Count();
             if (changed) { values.Save(); structures.Save(); metadata.Save(); }
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Error;
-            cell.CellValue = new CellValue("#VALUE!");
-            cell.ValueMetaIndex = (uint)blockIndex + 1;
-            cell.InlineString = null;
+            cell.ValueType = ExcelCellValueType.Error;
+            cell.ValueText = "#VALUE!";
+            cell.ValueMetadataIndex = (uint)blockIndex + 1;
+            cell.InlineString = default;
             return true;
         }
     }

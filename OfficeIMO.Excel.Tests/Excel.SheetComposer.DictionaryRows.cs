@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests
             Assert.Contains("requires at least 6 cells", exception.Message, StringComparison.Ordinal);
             Assert.Contains("2 data rows + 1 header row x 2 columns", exception.Message, StringComparison.Ordinal);
 
-            Assert.Empty(document.Sheets[0].WorksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>());
+            Assert.Empty(ExcelWorksheetScan.Cells(document.Sheets[0].GetOrCreateSheetData()));
         }
 
         [Fact]

@@ -54,14 +54,14 @@ public sealed class ExcelXlsbRelatedPartsTests {
     }
 
     [Fact]
-    public void Direct_worksheet_DOM_changes_do_not_take_the_unchanged_copy_path() {
+    public void Worksheet_cell_edits_do_not_take_the_unchanged_copy_path() {
         using var document = ExcelDocument.Load(Fixture);
-        var cell = document.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().First(item => item.CellReference?.Value == "A1");
-        cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString;
-        cell.CellFormula = null; cell.CellValue = null; cell.InlineString = new InlineString(new Text("Direct DOM edit"));
+        ExcelSheet sheet = document.Sheets[0];
+        _ = sheet.GetOrCreateSheetData();
+        sheet.Cell(1, 1).SetValue("Edited cell");
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
-        Assert.Equal("Direct DOM edit", reloaded.Sheets[0].Cell(1, 1).GetValue<string>());
+        Assert.Equal("Edited cell", reloaded.Sheets[0].Cell(1, 1).GetValue<string>());
     }
 
     [Fact]
@@ -87,12 +87,16 @@ public sealed class ExcelXlsbRelatedPartsTests {
     [Fact]
     public void Direct_shared_string_DOM_edit_is_written_as_a_cell_change() {
         using var document = ExcelDocument.Load(Fixture);
-        var cell = document.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().First(item => item.DataType?.Value == CellValues.SharedString);
-        string reference = cell.CellReference!.Value!;
-        int index = int.Parse(cell.CellValue!.Text, System.Globalization.CultureInfo.InvariantCulture);
+        ExcelSheet sheet = document.Sheets[0];
+        ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).First(item => item.ValueType == ExcelCellValueType.SharedString);
+        string reference = cell.Reference!;
+        int index = int.Parse(cell.ValueText!, System.Globalization.CultureInfo.InvariantCulture);
         document.WorkbookPartRoot.SharedStringTablePart!.SharedStringTable!.Elements<SharedStringItem>().ElementAt(index).GetFirstChild<Text>()!.Text = "Edited shared-string content";
         using var reloaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
-        Assert.Equal("Edited shared-string content", reloaded.Sheets[0].GetCellText(reloaded.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().Single(item => item.CellReference?.Value == reference)));
+        var (row, column) = ExcelA1.ParseCellRef(reference);
+        Assert.True(reloaded.Sheets[0].TryGetCellText(row, column, out string? text));
+        Assert.Equal("Edited shared-string content", text);
+
     }
 
     [Fact]

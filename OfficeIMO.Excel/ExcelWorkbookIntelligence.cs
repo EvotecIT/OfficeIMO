@@ -328,11 +328,11 @@ namespace OfficeIMO.Excel {
                 Worksheet? worksheet = item.WorksheetPart.Worksheet;
                 if (worksheet == null) continue;
 
-                foreach (Cell cell in worksheet.Descendants<Cell>()) {
+                foreach (ExcelGridCell cell in ExcelWorksheetScan.FormulaCells(GetWorksheetForPart(item.WorksheetPart).GetOrCreateSheetData())) {
                     string? formulaText = cell.CellFormula?.Text;
                     if (string.IsNullOrWhiteSpace(formulaText)) continue;
 
-                    string address = cell.CellReference?.Value ?? string.Empty;
+                    string address = cell.Reference ?? string.Empty;
                     ExcelFormulaSyntaxTree syntaxTree = ExcelFormulaSyntaxTree.Parse(formulaText!);
                     var references = syntaxTree.Nodes
                         .OfType<ExcelFormulaReferenceSyntax>()
@@ -552,16 +552,16 @@ namespace OfficeIMO.Excel {
                 AddDifference(differences, maxDifferences, new ExcelWorkbookDifference("UsedRange", "Used ranges differ.", left.Name, leftValue: leftRange, rightValue: rightRange));
             }
 
-            var rightCells = (rightWorksheet?.Descendants<Cell>() ?? Enumerable.Empty<Cell>())
-                .Where(cell => !string.IsNullOrWhiteSpace(cell.CellReference?.Value))
-                .ToDictionary(cell => cell.CellReference!.Value!, StringComparer.OrdinalIgnoreCase);
+            var rightCells = ExcelWorksheetScan.Cells(right.GetOrCreateSheetData())
+                .Where(cell => !string.IsNullOrWhiteSpace(cell.Reference))
+                .ToDictionary(cell => cell.Reference!, StringComparer.OrdinalIgnoreCase);
 
-            foreach (Cell leftCell in leftWorksheet?.Descendants<Cell>() ?? Enumerable.Empty<Cell>()) {
+            foreach (ExcelGridCell leftCell in ExcelWorksheetScan.Cells(left.GetOrCreateSheetData())) {
                 if (differences.Count >= maxDifferences) break;
-                string? address = leftCell.CellReference?.Value;
+                string? address = leftCell.Reference;
                 if (string.IsNullOrWhiteSpace(address)) continue;
 
-                rightCells.TryGetValue(address!, out Cell? rightCell);
+                rightCells.TryGetValue(address!, out ExcelGridCell? rightCell);
                 if (rightCell != null) {
                     rightCells.Remove(address!);
                 }
@@ -574,7 +574,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach (KeyValuePair<string, Cell> rightOnly in rightCells) {
+            foreach (KeyValuePair<string, ExcelGridCell> rightOnly in rightCells) {
                 if (differences.Count >= maxDifferences) break;
                 string rightValue = right.GetCellText(rightOnly.Value);
                 string? rightFormula = rightOnly.Value.CellFormula?.Text;

@@ -10,13 +10,14 @@ namespace OfficeIMO.Excel.Utilities {
             WritePreservingLineEndings(stream, writeRoot);
         }
 
-        internal static void WritePreservingLineEndings(Stream stream, Action<XmlWriter> writeRoot) {
+        internal static void WritePreservingLineEndings(Stream stream, Action<XmlWriter> writeRoot, bool standalone = false) {
             using var writer = XmlWriter.Create(stream, new XmlWriterSettings {
                 Encoding = new UTF8Encoding(false),
                 CloseOutput = false,
                 NewLineHandling = NewLineHandling.Entitize
             });
-            writer.WriteStartDocument();
+            if (standalone) writer.WriteStartDocument(standalone: true);
+            else writer.WriteStartDocument();
             writeRoot(writer);
         }
 

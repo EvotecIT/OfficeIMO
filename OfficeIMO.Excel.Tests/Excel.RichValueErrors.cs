@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
                 sheet = document["Data"];
                 Assert.False(sheet.TryGetCachedFormulaValue(1, 7, out _));
                 Assert.Null(sheet.Cell(1, 7).GetValue().Value);
-                Assert.Null(sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "G1").ValueMetaIndex);
+                Assert.Null(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "G1").ValueMetadataIndex);
                 Assert.Equal(TinyPng, Assert.Single(sheet.GetInCellImages()).Bytes);
             }
             using (var document = ExcelDocument.Load(path)) {
@@ -141,7 +141,7 @@ namespace OfficeIMO.Tests {
                 var sheet = document.AddSheet("Data");
                 sheet.SetArrayFormula("G1:G1", "SEQUENCE(0)");
                 Assert.Equal(1, document.Calculate());
-                sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single().CellValue = null;
+                ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single().ValueText = null;
                 Assert.False(sheet.TryGetCachedFormulaValue(1, 7, out _));
                 document.Save();
             }
@@ -157,11 +157,11 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Data");
             sheet.SetArrayFormula("G1:G1", "SEQUENCE(0)");
             Assert.Equal(1, document.Calculate());
-            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
-            cell.CellFormula = new CellFormula("G1");
+            ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+            cell.CellFormula = new ExcelGridFormula("G1");
             Assert.Equal(0, document.Calculate());
             Assert.False(sheet.TryGetCachedFormulaValue(1, 7, out _));
-            Assert.Null(cell.ValueMetaIndex);
+            Assert.Null(cell.ValueMetadataIndex);
             Assert.True(cell.CellFormula.CalculateCell!.Value);
         }
 
@@ -216,10 +216,10 @@ namespace OfficeIMO.Tests {
             File.Copy(Path.Combine(_directoryDocuments, "ExcelFormulaCorpus", "dynamic-spills.xlsx"), path);
             using var document = ExcelDocument.Load(path);
             var sheet = document["EmptyUnique"];
-            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single(item => item.CellReference?.Value == "G1");
-            cell.ValueMetaIndex = uint.MaxValue;
+            ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(item => item.Reference == "G1");
+            cell.ValueMetadataIndex = uint.MaxValue;
             Assert.Equal("#VALUE!", sheet.Cell(1, 7).GetValue().Value);
-            cell.ValueMetaIndex = 1;
+            cell.ValueMetadataIndex = 1;
             var metadata = document.WorkbookPartRoot.CellMetadataPart!.Metadata!;
             metadata.GetFirstChild<ValueMetadata>()!.Elements<MetadataBlock>().First().Elements<MetadataRecord>().First().RemoveAttribute("v", "");
             Assert.Equal("#VALUE!", sheet.Cell(1, 7).GetValue().Value);

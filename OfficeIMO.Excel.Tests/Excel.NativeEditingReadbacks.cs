@@ -40,9 +40,9 @@ public sealed class ExcelNativeEditingReadbacks {
         using var document = ExcelDocument.Load(Path.Combine(Corpus, "excel-array-readback." + extension));
         var sheet = document.Sheets[0];
         Assert.Equal(5D, sheet.Cell(1, 2).GetValue<double>()); Assert.Equal(5D, sheet.Cell(2, 2).GetValue<double>());
-        var owner = sheet.WorksheetPart.Worksheet!.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single(cell => cell.CellReference?.Value == "B1");
-        Assert.Equal(DocumentFormat.OpenXml.Spreadsheet.CellFormulaValues.Array, owner.CellFormula?.FormulaType?.Value);
-        Assert.Equal("B1:B2", owner.CellFormula?.Reference?.Value); Assert.Equal("SUM(A1:A2)", owner.CellFormula?.Text);
+        var owner = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "B1");
+        Assert.Equal(ExcelFormulaKind.Array, owner.CellFormula?.FormulaType);
+        Assert.Equal("B1:B2", owner.CellFormula?.Reference); Assert.Equal("SUM(A1:A2)", owner.CellFormula?.Text);
         Assert.True(sheet.Cell(2, 2).GetStyle().Bold);
     }
 }

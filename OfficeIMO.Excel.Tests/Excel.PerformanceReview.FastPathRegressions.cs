@@ -391,11 +391,11 @@ namespace OfficeIMO.Tests {
                 var sheet = document.AddSheet("Data");
                 sheet.AddTable(table, new ExcelTableOptions { Name = "Names", AutoFit = false }, row: 1, column: 1);
                 Assert.True(sheet.TryGetCellText(3, 2, out _));
-                var worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet!;
-                var cell = worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single(item => item.CellReference?.Value == "B3");
-                cell.InlineString = null;
-                cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.String;
-                cell.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("edited");
+                var cell = sheet.TryGetExistingCell(3, 2)!;
+                cell.InlineString = default;
+                cell.ValueType = ExcelCellValueType.String;
+                cell.ValueText = "edited";
+                sheet.MarkRequiresSavePreparation();
                 document.Save(stream);
             }
 

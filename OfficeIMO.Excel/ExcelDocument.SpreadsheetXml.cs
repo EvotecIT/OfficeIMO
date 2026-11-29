@@ -59,11 +59,12 @@ public partial class ExcelDocument {
         // or clearing caches. Clone the original package so omitted parts can still be diagnosed.
         if (!readOnly) PrepareWorkbookForSave(options: null, applyCalculationPolicy: false);
         var carriageReturns = CollectLoadedCarriageReturnParts(WorkbookPartRoot);
+        var worksheetGrids = CollectLoadedWorksheetGrids();
         using var snapshot = new OfficeBoundedMemoryStream(options.MaxInputBytes);
         using (_spreadSheetDocument.Clone(snapshot, false)) { }
-        if (carriageReturns.Count == 0) return snapshot.ToArray();
+        if (carriageReturns.Count == 0 && worksheetGrids.Count == 0) return snapshot.ToArray();
         using var rewritten = new OfficeBoundedMemoryStream(options.MaxInputBytes);
-        RewritePackageWithPreservedCarriageReturns(snapshot, rewritten, carriageReturns);
+        RewritePackageWithOwnedParts(snapshot, rewritten, carriageReturns, worksheetGrids);
         return rewritten.ToArray();
     }
 }

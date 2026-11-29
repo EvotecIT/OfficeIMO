@@ -310,7 +310,11 @@ namespace OfficeIMO.Excel {
         internal ExcelWorksheetGeometryIndex ReadImagingGeometry(OfficeFontFaceCollection? fonts) {
             OfficeXmlNode stylesheet = _excelDocument.ReadDisplayStyles(CancellationToken.None);
             double digitWidth = ExcelColumnGeometry.GetMaximumDigitWidth(stylesheet, out _, fonts);
-            return ReadImagingMarkup(worksheet => ExcelWorksheetGeometryIndex.Create(worksheet, digitWidth, snapshotRows: true));
+            if (_excelDocument.TryReadOwnedWorksheet(DeferredEntry,
+                worksheet => ExcelWorksheetGeometryIndex.Create(worksheet, digitWidth, snapshotRows: true),
+                out ExcelWorksheetGeometryIndex geometry)) return geometry;
+            ExcelWorksheetGrid grid = GetOrCreateSheetData();
+            return ExcelWorksheetGeometryIndex.Create(grid.Metadata, grid.Root, digitWidth, snapshotRows: true);
         }
 
         internal IReadOnlyList<ExcelWorksheetSparklineInfo> ReadImagingSparklines() =>
@@ -522,7 +526,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (options.IncludeDrawingObjects) {
-                foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(WorksheetPart)) {
+                foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (drawing.IsRenderable && (options.IncludeHidden || !IsHiddenAnchor(drawing.Row, drawing.Column, rows, defaultRowsHidden, columns))) {
                         ExpandVisualAnchor(geometry,

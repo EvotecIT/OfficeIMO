@@ -53,12 +53,12 @@ public partial class Excel {
             using var document = ExcelDocument.Load(input, new ExcelLoadOptions {
                 AccessMode = route == "grid-readonly" ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite
             });
-            string? originalXml = null;
+            byte[]? originalXml = null;
             if (route is "loaded" or "parallel" or "grid-loaded") {
-                var worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet;
-                if (route == "grid-loaded") originalXml = worksheet.OuterXml;
+                _ = document.OpenXmlDocument;
             }
             var sheet = document.Sheets.Single();
+            if (route == "grid-loaded") originalXml = sheet.GetOrCreateSheetData().Root.OuterXmlPreservingMarkup();
             if (route.StartsWith("grid", StringComparison.Ordinal)) {
                 // Forward and backward reads exercise the row and cell caches too.
                 foreach (int row in new[] { 2, 3, 4, 5, 2 }) {
@@ -68,7 +68,7 @@ public partial class Excel {
                     Assert.Equal((row * 2 + 3).ToString(System.Globalization.CultureInfo.InvariantCulture), amount!.RawValue);
                 }
             }
-            if (originalXml != null) Assert.Equal(originalXml, document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet.OuterXml);
+            if (originalXml != null) Assert.Equal(originalXml, sheet.GetOrCreateSheetData().Root.OuterXmlPreservingMarkup());
             rows = route == "parallel"
                 ? sheet.RowsAsParallel<OmittedReferenceRecord>().ToArray()
                 : sheet.RowsAs<OmittedReferenceRecord>().ToArray();

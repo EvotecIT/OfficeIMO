@@ -11,31 +11,27 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_PreservesBackslashNamesInSharedFormulas() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            SheetData sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            var ownerRow = new Row { RowIndex = 2U };
-            ownerRow.Append(new Cell {
-                CellReference = "A2",
-                CellFormula = new CellFormula(@"\A5+1") {
-                    FormulaType = CellFormulaValues.Shared,
+            ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
+            ExcelGridRow ownerRow = grid.AppendRow();
+            ownerRow.RowIndex = 2U;
+            ownerRow.Append(new ExcelGridCell {
+                Reference = "A2",
+                CellFormula = new ExcelGridFormula(@"\A5+1") {
+                    FormulaType = ExcelFormulaKind.Shared,
                     SharedIndex = 101U,
                     Reference = "A2:A3"
                 }
             });
-            var followerRow = new Row { RowIndex = 3U };
-            followerRow.Append(new Cell {
-                CellReference = "A3",
-                CellFormula = new CellFormula {
-                    FormulaType = CellFormulaValues.Shared,
-                    SharedIndex = 101U
-                }
+            ExcelGridRow followerRow = grid.AppendRow();
+            followerRow.RowIndex = 3U;
+            followerRow.Append(new ExcelGridCell {
+                Reference = "A3",
+                CellFormula = new ExcelGridFormula { FormulaType = ExcelFormulaKind.Shared, SharedIndex = 101U }
             });
-            sheetData.Append(ownerRow, followerRow);
 
             sheet.InsertRows(6);
 
-            CellFormula[] formulas = sheet.WorksheetPart.Worksheet
-                .Descendants<CellFormula>()
-                .ToArray();
+            ExcelGridFormula[] formulas = ExcelWorksheetScan.CellFormulas(grid).ToArray();
             Assert.Equal(new[] { @"\A5+1", @"\A5+1" }, formulas.Select(item => item.Text));
         }
 

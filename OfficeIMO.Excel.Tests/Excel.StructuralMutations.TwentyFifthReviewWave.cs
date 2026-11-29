@@ -36,8 +36,8 @@ namespace OfficeIMO.Tests {
             Assert.Null(table.GetFirstChild<AutoFilter>());
             Assert.Equal("East", sheet.Cell(1, 1).GetValue<string>());
             Assert.Equal(20d, sheet.Cell(2, 2).GetValue<double>());
-            Assert.DoesNotContain(sheet.WorksheetPart.Worksheet.Descendants<Cell>(), cell =>
-                cell.CellReference?.Value == "A3");
+            Assert.DoesNotContain(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()), cell =>
+                cell.Reference == "A3");
             Assert.Empty(document.ValidateOpenXml());
         }
 

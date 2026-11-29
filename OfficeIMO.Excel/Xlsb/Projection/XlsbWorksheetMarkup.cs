@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
 
         internal static OfficeXmlNode Root(ExcelSheet sheet) {
-            OfficeXmlNode root = ExcelPartRef.Worksheet(sheet).Root;
+            OfficeXmlNode root = sheet.WorksheetMetadataRoot;
             if (root.IsNone) throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
             return root;
         }

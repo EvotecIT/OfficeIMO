@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using System.Collections.Concurrent;
@@ -150,7 +149,7 @@ namespace OfficeIMO.Excel {
                 overrideMode: mode,
                 sequentialCore: () => {
                     var worksheet = WorksheetRoot;
-                    var sheetData = worksheet.GetFirstChild<SheetData>();
+                    var sheetData = GetOrCreateSheetData();
                     if (sheetData == null) return;
 
                     var calculateWatch = EffectiveExecution.OnTiming == null ? null : System.Diagnostics.Stopwatch.StartNew();
@@ -203,15 +202,15 @@ namespace OfficeIMO.Excel {
 
         private HashSet<int> GetAllColumnIndices() {
             var worksheet = WorksheetRoot;
-            SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
+            ExcelWorksheetGrid? sheetData = GetOrCreateSheetData();
             if (sheetData == null) return new HashSet<int>();
 
             var columns = worksheet.GetFirstChild<Columns>();
             HashSet<int> columnIndexes = new HashSet<int>();
 
-            foreach (var row in sheetData.Elements<Row>()) {
-                foreach (var cell in row.Elements<Cell>()) {
-                    var cellRef = cell.CellReference?.Value;
+            foreach (var row in sheetData.Rows) {
+                foreach (var cell in row.Cells()) {
+                    var cellRef = cell.Reference;
                     if (string.IsNullOrEmpty(cellRef)) continue;
                     columnIndexes.Add(GetColumnIndex(cellRef!));
                 }
@@ -257,7 +256,7 @@ namespace OfficeIMO.Excel {
                 var textContext = CreateAutoFitTextContext();
                 foreach (AutoFitHeaderCell header in GetAutoFitHeaderCells(plan.Columns)) {
                     ct.ThrowIfCancellationRequested();
-                    Cell? cell = TryGetExistingCell(header.Row, header.Column);
+                    ExcelGridCell? cell = TryGetExistingCell(header.Row, header.Column);
                     if (cell == null) continue;
                     string text = GetCellAutoFitText(cell, textContext);
                     if (string.IsNullOrWhiteSpace(text)) continue;

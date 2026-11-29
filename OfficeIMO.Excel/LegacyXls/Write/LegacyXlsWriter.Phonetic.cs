@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool TryCreateWorksheetPhoneticInfoPayload(ExcelSheet sheet, out byte[]? payload) {
             payload = null;
-            PhoneticProperties? properties = sheet.WorksheetPart.Worksheet?
+            PhoneticProperties? properties = sheet.WorksheetRoot?
                 .Elements<PhoneticProperties>()
                 .FirstOrDefault(properties => properties.HasAttributes || properties.HasChildren);
             if (properties == null) {

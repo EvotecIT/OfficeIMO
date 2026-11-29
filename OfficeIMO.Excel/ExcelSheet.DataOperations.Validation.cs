@@ -167,7 +167,7 @@ namespace OfficeIMO.Excel {
         internal void AppendDataValidation(Func<OfficeXmlNode, OfficeXmlNode> create) {
             using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
             WriteLockWorksheetPreparationOnly(() => {
-                OfficeXmlNode worksheet = WorksheetGridRoot;
+                OfficeXmlNode worksheet = WorksheetMetadataRoot;
                 OfficeXmlNode validations = worksheet.Child(ValidationNamespace, "dataValidations");
                 if (validations.IsNone) {
                     validations = worksheet.CreateElement(ValidationNamespace, "dataValidations");

@@ -145,7 +145,7 @@ namespace OfficeIMO.Excel {
                 drawingsPart.WorksheetDrawing.Save();
                 return;
             }
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet
+            Worksheet worksheet = sheet.WorksheetRoot
                 ?? throw new InvalidDataException("Worksheet root is missing.");
             worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Drawing>()?.Remove();
             sheet.WorksheetPart.DeletePart(drawingsPart);

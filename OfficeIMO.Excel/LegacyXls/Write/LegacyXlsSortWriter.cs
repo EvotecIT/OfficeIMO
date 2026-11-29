@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsSortWriter {
         internal static bool SupportsWorksheetSortState(ExcelSheet sheet, out string? reason) {
             reason = null;
-            SortState? sortState = sheet.WorksheetPart.Worksheet?.GetFirstChild<SortState>();
+            SortState? sortState = sheet.WorksheetRoot?.GetFirstChild<SortState>();
             if (sortState == null) {
                 return true;
             }
@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         internal static byte[]? CreateSortPayload(ExcelSheet sheet) {
-            SortState? sortState = sheet.WorksheetPart.Worksheet?.GetFirstChild<SortState>();
+            SortState? sortState = sheet.WorksheetRoot?.GetFirstChild<SortState>();
             if (sortState == null) {
                 return null;
             }

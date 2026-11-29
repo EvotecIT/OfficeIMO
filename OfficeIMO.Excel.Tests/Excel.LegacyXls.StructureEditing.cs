@@ -17,13 +17,13 @@ public sealed class ExcelLegacyStructureEditingTests {
         original.Cell(1, 1).SetNumberFormat("0.000");
         using var document = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
         uint style = explicitStyle
-            ? document.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().Single().StyleIndex!.Value : 0U;
+            ? ExcelWorksheetScan.Cells(document.Sheets[0].GetOrCreateSheetData()).Single().StyleIndex!.Value : 0U;
         var added = document.AddSheet("Layout only");
         added.SetColumnWidth(2, ExcelColumnWidth.Characters(12.5));
         added.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21)));
         if (explicitStyle) {
             added.WorksheetPart.Worksheet!.GetFirstChild<Columns>()!.Elements<Column>().Single().Style = style;
-            var row = added.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Elements<Row>().Single();
+            var row = Assert.Single(added.GetOrCreateSheetData().Rows);
             row.StyleIndex = style;
             row.CustomFormat = true;
         }
@@ -125,7 +125,7 @@ public sealed class ExcelLegacyStructureEditingTests {
         Assert.Equal(new[] { "Second", "Third" }, loaded.Sheets.Select(sheet => sheet.Name));
         Assert.DoesNotContain(loaded.WorkbookRoot.DefinedNames!.Elements<DefinedName>(), name => name.Name == "FirstLocal");
         Assert.Equal(0U, loaded.WorkbookRoot.DefinedNames.Elements<DefinedName>().Single(name => name.Name == "SecondLocal").LocalSheetId?.Value);
-        Assert.Equal("GlobalThird+1", loaded.GetSheet("Third").WorksheetPart.Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "A2").CellFormula?.Text);
+        Assert.Equal("GlobalThird+1", loaded.GetSheet("Third").TryGetExistingCell(2, 1)?.CellFormula?.Text);
     }
 
     [Theory]

@@ -229,22 +229,22 @@ namespace OfficeIMO.Tests
                     data.Cell(row, 1).SetValue(row);
                 }
 
-                SheetData sheetData = data.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
+                ExcelWorksheetGrid grid = data.GetOrCreateSheetData();
                 for (int row = 2; row <= 4; row++) {
-                    Row rowElement = sheetData.Elements<Row>().Single(item => item.RowIndex?.Value == (uint)row);
-                    rowElement.Append(new Cell {
-                        CellReference = $"B{row}",
+                    ExcelGridRow rowElement = grid.Rows.Single(item => item.RowIndex == (uint)row);
+                    rowElement.Append(new ExcelGridCell {
+                        Reference = $"B{row}",
                         CellFormula = row == 2
-                            ? new CellFormula("A2*2") {
-                                FormulaType = CellFormulaValues.Shared,
+                            ? new ExcelGridFormula("A2*2") {
+                                FormulaType = ExcelFormulaKind.Shared,
                                 SharedIndex = 7U,
                                 Reference = "B2:B4"
                             }
-                            : new CellFormula {
-                                FormulaType = CellFormulaValues.Shared,
+                            : new ExcelGridFormula {
+                                FormulaType = ExcelFormulaKind.Shared,
                                 SharedIndex = 7U
                             },
-                        CellValue = new CellValue((row * 2).ToString())
+                        ValueText = (row * 2).ToString()
                     });
                 }
 
@@ -283,19 +283,19 @@ namespace OfficeIMO.Tests
                     summary.Cell(row, 1).SetValue(row);
                 }
 
-                SheetData sheetData = summary.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
+                ExcelWorksheetGrid grid = summary.GetOrCreateSheetData();
                 for (int row = 2; row <= 4; row++) {
-                    Row rowElement = sheetData.Elements<Row>().Single(item => item.RowIndex?.Value == (uint)row);
-                    rowElement.Append(new Cell {
-                        CellReference = $"B{row}",
+                    ExcelGridRow rowElement = grid.Rows.Single(item => item.RowIndex == (uint)row);
+                    rowElement.Append(new ExcelGridCell {
+                        Reference = $"B{row}",
                         CellFormula = row == 2
-                            ? new CellFormula("'Data'!A2") {
-                                FormulaType = CellFormulaValues.Shared,
+                            ? new ExcelGridFormula("'Data'!A2") {
+                                FormulaType = ExcelFormulaKind.Shared,
                                 SharedIndex = 12U,
                                 Reference = "B2:B4"
                             }
-                            : new CellFormula {
-                                FormulaType = CellFormulaValues.Shared,
+                            : new ExcelGridFormula {
+                                FormulaType = ExcelFormulaKind.Shared,
                                 SharedIndex = 12U
                             }
                     });
@@ -326,28 +326,28 @@ namespace OfficeIMO.Tests
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetValue(1);
             sheet.Cell(2, 1).SetValue(2);
-            SheetData sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            Row firstRow = sheetData.Elements<Row>().Single(row => row.RowIndex?.Value == 1U);
-            Row secondRow = sheetData.Elements<Row>().Single(row => row.RowIndex?.Value == 2U);
-            firstRow.Append(new Cell {
-                CellReference = "B1",
-                CellFormula = new CellFormula($"A{ExcelA1.MaxRows - 1}") {
-                    FormulaType = CellFormulaValues.Shared,
+            ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
+            ExcelGridRow firstRow = grid.Rows.Single(row => row.RowIndex == 1U);
+            ExcelGridRow secondRow = grid.Rows.Single(row => row.RowIndex == 2U);
+            firstRow.Append(new ExcelGridCell {
+                Reference = "B1",
+                CellFormula = new ExcelGridFormula($"A{ExcelA1.MaxRows - 1}") {
+                    FormulaType = ExcelFormulaKind.Shared,
                     SharedIndex = 21U,
                     Reference = "B1:B2"
                 }
             });
-            secondRow.Append(new Cell {
-                CellReference = "B2",
-                CellFormula = new CellFormula {
-                    FormulaType = CellFormulaValues.Shared,
+            secondRow.Append(new ExcelGridCell {
+                Reference = "B2",
+                CellFormula = new ExcelGridFormula {
+                    FormulaType = ExcelFormulaKind.Shared,
                     SharedIndex = 21U
                 }
             });
 
             Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
-            CellFormula[] formulas = sheet.WorksheetPart.Worksheet.Descendants<CellFormula>().ToArray();
-            Assert.All(formulas, formula => Assert.Equal(CellFormulaValues.Shared, formula.FormulaType!.Value));
+            ExcelGridFormula[] formulas = ExcelWorksheetScan.CellFormulas(grid).ToArray();
+            Assert.All(formulas, formula => Assert.Equal(ExcelFormulaKind.Shared, formula.FormulaType!.Value));
             Assert.Equal($"A{ExcelA1.MaxRows - 1}", formulas[0].Text);
             Assert.True(string.IsNullOrEmpty(formulas[1].Text));
         }

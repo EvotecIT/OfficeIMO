@@ -1,9 +1,7 @@
 using System.Globalization;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -105,8 +103,8 @@ namespace OfficeIMO.Excel {
 
         private int ApplyTemplateCellsCore(IReadOnlyDictionary<string, object?> bindings, ExcelTemplateOptions options, int? rowFilter) {
             int replacements = 0;
-            foreach (var cell in WorksheetRoot.Descendants<Cell>().ToList()) {
-                var reference = ExcelA1.ParseCellRef(cell.CellReference?.Value ?? string.Empty);
+            foreach (var cell in ExcelWorksheetScan.Cells(GetOrCreateSheetData()).ToList()) {
+                var reference = ExcelA1.ParseCellRef(cell.Reference ?? string.Empty);
                 if (rowFilter.HasValue && reference.Row != rowFilter.Value) {
                     continue;
                 }
@@ -182,10 +180,12 @@ namespace OfficeIMO.Excel {
                 }
 
                 CoerceValueHelper.ValidateSharedStringLength(replaced, nameof(bindings));
-                var inline = new InlineString(new Text(Utilities.ExcelSanitizer.EncodeXString(replaced)));
+                var inline = ExcelGridMarkup.CreateInlineString();
+                inline.Append(inline.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "t"))
+                    .SetInnerText(Utilities.ExcelSanitizer.EncodeXString(replaced));
                 cell.CellFormula = null;
-                cell.CellValue = null;
-                cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString;
+                cell.ValueText = null;
+                cell.ValueType = ExcelCellValueType.InlineString;
                 cell.InlineString = inline;
                 replacements += cellReplacements;
             }
@@ -194,8 +194,8 @@ namespace OfficeIMO.Excel {
         }
 
         private (int FirstColumn, int LastColumn)? GetTemplateRowBounds(int templateRow) {
-            var sheetData = WorksheetRoot.GetFirstChild<SheetData>();
-            var row = sheetData?.Elements<Row>().FirstOrDefault(item => item.RowIndex?.Value == (uint)templateRow);
+            var sheetData = GetOrCreateSheetData();
+            var row = sheetData?.Rows.FirstOrDefault(item => item.RowIndex == (uint)templateRow);
             if (row == null) {
                 return null;
             }
@@ -203,8 +203,8 @@ namespace OfficeIMO.Excel {
 
             int firstColumn = int.MaxValue;
             int lastColumn = 0;
-            foreach (var cell in row.Elements<Cell>()) {
-                if (cell.CellReference?.Value is not string reference || reference.Length == 0) {
+            foreach (var cell in row.Cells()) {
+                if (cell.Reference is not string reference || reference.Length == 0) {
                     continue;
                 }
 

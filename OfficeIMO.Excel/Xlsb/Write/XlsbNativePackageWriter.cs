@@ -153,7 +153,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// hiding or the caller set since. Null when the sheet has no primary view, which leaves the record unchanged.
         /// </summary>
         private static bool? TabSelectionFor(ExcelSheet sheet) {
-            SheetView? view = sheet.WorksheetPart.Worksheet?.GetFirstChild<SheetViews>()?.Elements<SheetView>()
+            SheetView? view = sheet.WorksheetRoot?.GetFirstChild<SheetViews>()?.Elements<SheetView>()
                 .FirstOrDefault(candidate => (candidate.WorkbookViewId?.Value ?? 0U) == 0U);
             return view == null ? null : view.TabSelected?.Value == true;
         }

@@ -43,10 +43,10 @@ namespace OfficeIMO.Excel {
             internal IReadOnlyList<RichRel.RichValueRelRelationship> Relationships => _relationships;
             internal ExtendedPart RelationshipPart => _relationshipPart;
 
-            internal bool TryResolve(Cell cell, out OpenXmlPart? imagePart, out string altText) {
+            internal bool TryResolve(ExcelGridCell cell, out OpenXmlPart? imagePart, out string altText) {
                 imagePart = null;
                 altText = string.Empty;
-                uint metadataIndex = cell.ValueMetaIndex?.Value ?? 0U;
+                uint metadataIndex = cell.ValueMetadataIndex ?? 0U;
                 if (metadataIndex == 0U || _invalid.Contains(metadataIndex)) return false;
                 if (_resolved.TryGetValue(metadataIndex, out (OpenXmlPart Part, string AltText) cached)) {
                     imagePart = cached.Part;
@@ -181,14 +181,14 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryReplaceExclusiveInCellImage(
-            Cell cell,
+            ExcelGridCell cell,
             Stream imageStream,
             string contentType,
             string altText,
             out OpenXmlPart? resolvedImagePart) {
             resolvedImagePart = null;
             if (!TryCreateInCellImageLookup(out InCellImageLookup? lookup)
-                || !lookup!.TryResolveSlot(cell.ValueMetaIndex?.Value ?? 0U, out InCellImageSlot slot)
+                || !lookup!.TryResolveSlot(cell.ValueMetadataIndex ?? 0U, out InCellImageSlot slot)
                 || !IsExclusiveInCellImageSlot(lookup, slot)) {
                 return false;
             }
@@ -223,9 +223,9 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private bool TryRemoveExclusiveInCellImage(Cell cell) {
+        private bool TryRemoveExclusiveInCellImage(ExcelGridCell cell) {
             if (!TryCreateInCellImageLookup(out InCellImageLookup? lookup)
-                || !lookup!.TryResolveSlot(cell.ValueMetaIndex?.Value ?? 0U, out InCellImageSlot slot)
+                || !lookup!.TryResolveSlot(cell.ValueMetadataIndex ?? 0U, out InCellImageSlot slot)
                 || !IsExclusiveInCellImageSlot(lookup, slot)) {
                 return false;
             }
@@ -306,12 +306,12 @@ namespace OfficeIMO.Excel {
             }
             foreach (WorksheetPart worksheetPart in _excelDocument.WorkbookPartRoot.WorksheetParts) {
                 bool changed = false;
-                foreach (Cell candidate in worksheetPart.Worksheet?.Descendants<Cell>() ?? Enumerable.Empty<Cell>()) {
-                    if (candidate.ValueMetaIndex?.Value == slot.MetadataIndex) {
+                foreach (ExcelGridCell candidate in ExcelWorksheetScan.Cells(_excelDocument.GetWorksheetForPart(worksheetPart).GetOrCreateSheetData())) {
+                    if (candidate.ValueMetadataIndex == slot.MetadataIndex) {
                         ClearCellValueMetadataAttribute(candidate);
                         changed = true;
-                    } else if (candidate.ValueMetaIndex?.Value is uint index && index > slot.MetadataIndex) {
-                        candidate.ValueMetaIndex = index - 1U;
+                    } else if (candidate.ValueMetadataIndex is uint index && index > slot.MetadataIndex) {
+                        candidate.ValueMetadataIndex = index - 1U;
                         changed = true;
                     }
                 }
@@ -348,8 +348,8 @@ namespace OfficeIMO.Excel {
 
         private bool IsExclusiveInCellImageSlot(InCellImageLookup lookup, InCellImageSlot slot) {
             int cellReferences = _excelDocument.WorkbookPartRoot.WorksheetParts
-                .SelectMany(part => part.Worksheet?.Descendants<Cell>() ?? Enumerable.Empty<Cell>())
-                .Count(cell => cell.ValueMetaIndex?.Value == slot.MetadataIndex);
+                .SelectMany(part => ExcelWorksheetScan.Cells(_excelDocument.GetWorksheetForPart(part).GetOrCreateSheetData()))
+                .Count(cell => cell.ValueMetadataIndex == slot.MetadataIndex);
             if (cellReferences != 1) return false;
             int futureReferences = lookup.MetadataBlocks.Count(block =>
                 block.Elements<MetadataRecord>().Any(record =>

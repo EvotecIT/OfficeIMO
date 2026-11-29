@@ -35,7 +35,7 @@ public sealed class ExcelXlsbStructureEditingTests {
         Assert.False(string.IsNullOrEmpty(addedCodeName));
         var beforeProject = seed.ReadVbaProject()!; var afterProject = loaded.ReadVbaProject()!;
         Assert.Equal(bytes, document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
-        var formula = loaded.GetSheet("Added data").WorksheetPart.Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "A2").CellFormula;
+        var formula = loaded.GetSheet("Added data").TryGetExistingCell(2, 1)?.CellFormula;
         Assert.Equal("'Sales Łódź'!A1+1", formula?.Text);
         Assert.DoesNotContain(afterProject.Modules, module => module.Name == removedCodeName);
         Assert.Contains(afterProject.Modules, module => module.Name == addedCodeName && module.Kind == OfficeVbaModuleKind.Document

@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (!FastWorkbookPackageModel.TryCreate(_spreadSheetDocument, out var model, out string? modelSkipReason)) {
+            if (!FastWorkbookPackageModel.TryCreate(this, _spreadSheetDocument, out var model, out string? modelSkipReason)) {
                 skipReason = modelSkipReason ?? "Workbook contains parts or worksheet features outside the simple package writer surface.";
                 return false;
             }
@@ -286,12 +286,13 @@ namespace OfficeIMO.Excel {
                 hasNonDirectWorksheet = true;
                 var worksheet = worksheetPart.Worksheet;
                 if (worksheet == null
-                    || !CanWriteSimpleWorksheet(worksheetPart, worksheet, out _, allowDrawings: true, allowPivotTables: true)
-                    || (model.DirectDataSetModel.WorkbookStyles == null && WorksheetDependsOnWorkbookGlobalParts(worksheetPart, worksheet))) {
+                    || !ExcelSheet.TryGetLoadedGrid(worksheetPart, out ExcelWorksheetGrid grid)
+                    || !CanWriteSimpleWorksheet(worksheetPart, worksheet, grid, out _, allowDrawings: true, allowPivotTables: true)
+                    || (model.DirectDataSetModel.WorkbookStyles == null && WorksheetDependsOnWorkbookGlobalParts(worksheetPart, worksheet, grid))) {
                     return false;
                 }
 
-                nonDirectWorksheetUsesSharedStrings |= WorksheetUsesSharedStrings(worksheet);
+                nonDirectWorksheetUsesSharedStrings |= WorksheetUsesSharedStrings(grid);
             }
 
             return hasNonDirectWorksheet
@@ -302,7 +303,7 @@ namespace OfficeIMO.Excel {
         private static bool ModelHasSharedStringPart(ExtendedWorkbookPackageModel model)
             => model.Parts.Any(static part => part.Part is SharedStringTablePart);
 
-        private static bool WorksheetDependsOnWorkbookGlobalParts(WorksheetPart worksheetPart, Worksheet worksheet) {
+        private static bool WorksheetDependsOnWorkbookGlobalParts(WorksheetPart worksheetPart, Worksheet worksheet, ExcelWorksheetGrid grid) {
             if (worksheetPart.TableDefinitionParts.Any()
                 || worksheetPart.PivotTableParts.Any()
                 || worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatting>() != null) {
@@ -318,17 +319,15 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var sheetData = worksheet.GetFirstChild<SheetData>();
-            if (sheetData == null) {
-                return false;
-            }
-
-            foreach (var row in sheetData.Elements<Row>()) {
-                if (row.CustomFormat?.Value == true || row.StyleIndex != null) {
+            foreach (var row in grid.Rows) {
+                if (row.CustomFormat == true || row.StyleIndex != null) {
                     return true;
                 }
 
-                foreach (var cell in row.Elements<Cell>()) {
+                for (int index = 0; index < row.CompactCount; index++) {
+                    if (row.CompactCellAt(index).HasStyle) return true;
+                }
+                foreach (var cell in row.MarkupCells) {
                     if (cell.StyleIndex != null) {
                         return true;
                     }
@@ -339,15 +338,13 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static bool WorksheetUsesSharedStrings(Worksheet worksheet) {
-            var sheetData = worksheet.GetFirstChild<SheetData>();
-            if (sheetData == null) {
-                return false;
-            }
-
-            foreach (var row in sheetData.Elements<Row>()) {
-                foreach (var cell in row.Elements<Cell>()) {
-                    if (cell.DataType?.Value == CellValues.SharedString) {
+        private static bool WorksheetUsesSharedStrings(ExcelWorksheetGrid grid) {
+            foreach (var row in grid.Rows) {
+                for (int index = 0; index < row.CompactCount; index++) {
+                    if (row.CompactCellAt(index).Type == ExcelStoredCellType.SharedString) return true;
+                }
+                foreach (var cell in row.MarkupCells) {
+                    if (cell.ValueType == ExcelCellValueType.SharedString) {
                         return true;
                     }
                 }

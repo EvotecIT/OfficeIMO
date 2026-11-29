@@ -101,13 +101,13 @@ namespace OfficeIMO.Tests {
                 new Xdr.FromMarker(new Xdr.ColumnId("0"), new Xdr.ColumnOffset("0"), new Xdr.RowId("100000"), new Xdr.RowOffset("0")),
                 new Xdr.ToMarker(new Xdr.ColumnId("1"), new Xdr.ColumnOffset("0"), new Xdr.RowId("100001"), new Xdr.RowOffset("0")));
 
-            X.SheetData sheetData = sheet.WorksheetPart.Worksheet!.GetFirstChild<X.SheetData>()!;
-            sheetData.RemoveAllChildren<X.Row>();
+            ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
+            grid.ClearRows();
             for (uint index = 1; index <= 100000U; index++) {
-                sheetData.Append(new X.Row { RowIndex = index });
+                grid.AppendRow().RowIndex = index;
             }
-            sheetData.Append(new X.Row { RowIndex = 100001U, Height = 60D, CustomHeight = true });
-            sheetData.Append(new X.Row { RowIndex = 100001U, Height = 30D, CustomHeight = true });
+            grid.Append(new ExcelGridRow { RowIndex = 100001U, Height = 60D, CustomHeight = true });
+            grid.Append(new ExcelGridRow { RowIndex = 100001U, Height = 30D, CustomHeight = true });
 
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
             Assert.Equal(80, snapshot.Height.ToPixels());

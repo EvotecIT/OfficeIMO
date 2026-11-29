@@ -14,22 +14,22 @@ namespace OfficeIMO.Excel {
 
     public partial class ExcelSheet {
         internal ExcelCellStyleInfo GetCellStyle(int row, int column) {
-            Cell? cell = TryGetExistingCell(row, column);
+            ExcelGridCell? cell = TryGetExistingCell(row, column);
             if (cell == null) {
                 return new ExcelCellStyleInfo();
             }
 
-            return GetCellStyleByIndex(cell.StyleIndex?.Value ?? 0U);
+            return GetCellStyleByIndex(cell.StyleIndex ?? 0U);
         }
 
         /// <summary>Reads a cell's style, resolving its style index through a read-pass <paramref name="cache"/>.</summary>
         internal ExcelCellStyleInfo GetCellStyle(int row, int column, Dictionary<uint, ExcelCellStyleInfo> cache) {
-            Cell? cell = TryGetExistingCell(row, column);
+            ExcelGridCell? cell = TryGetExistingCell(row, column);
             if (cell == null) {
                 return new ExcelCellStyleInfo();
             }
 
-            return GetCellStyleByIndex(cell.StyleIndex?.Value ?? 0U, cache);
+            return GetCellStyleByIndex(cell.StyleIndex ?? 0U, cache);
         }
 
         /// <summary>

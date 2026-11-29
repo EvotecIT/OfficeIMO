@@ -14,7 +14,7 @@ internal static partial class SpreadsheetXmlOptionsCodec {
     internal static void Read(XElement worksheetSource, ExcelSheet sheet, SpreadsheetXmlContext context) {
         XElement source = worksheetSource.Element(X + "WorksheetOptions") ?? new XElement(X + "WorksheetOptions");
         Inspect(source, context, "Visible", "PageSetup", "Print", "Selected", "ProtectObjects", "ProtectScenarios", "ProtectContents", "DoNotDisplayGridlines", "DoNotDisplayHeadings", "Zoom", "FitToPage", "FreezePanes", "FrozenNoSplit", "SplitHorizontal", "SplitVertical", "TopRowBottomPane", "LeftColumnRightPane", "ActivePane", "Panes", "EnableSelection", "AllowDeleteCols", "AllowDeleteRows", "AllowInsertCols", "AllowInsertRows", "AllowSizeCols", "AllowSizeRows", "AllowFormatCells", "AllowInsertHyperlinks", "AllowFilter", "AllowSort", "AllowUsePivotTables");
-        var worksheet = sheet.WorksheetPart.Worksheet!;
+        var worksheet = sheet.WorksheetRoot;
         var views = worksheet.GetFirstChild<SheetViews>() ?? new SheetViews(new SheetView { WorkbookViewId = 0 });
         var view = views.GetFirstChild<SheetView>()!;
         if (source.Element(X + "DoNotDisplayGridlines") != null) view.ShowGridLines = false;

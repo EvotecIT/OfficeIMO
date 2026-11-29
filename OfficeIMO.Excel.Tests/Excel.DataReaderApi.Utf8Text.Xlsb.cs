@@ -242,9 +242,9 @@ public sealed class XlsbUtf8TextTests {
         document.InsertDataSet(data, createTables: false, includeAutoFilter: false);
         ExcelSheet sheet = document.Sheets[0];
         sheet.Cell(3, 1).SetFormula("\"cached\"");
-        Cell formula = sheet.WorksheetPart!.Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "A3");
-        formula.DataType = CellValues.String;
-        formula.CellValue = new CellValue("cached");
+        ExcelGridCell formula = sheet.TryGetExistingCell(3, 1)!;
+        formula.ValueType = ExcelCellValueType.String;
+        formula.ValueText = "cached";
         using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(Save(document, sharedStrings));
         Assert.True(reader.Read());
         AssertBorrowed(reader, 0, "first");

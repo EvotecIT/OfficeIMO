@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -111,11 +113,11 @@ public partial class ExcelDocument {
         for (int sheetIndex = 0; sheetIndex < sheets.Count; sheetIndex++) {
             Sheet sheet = sheets[sheetIndex];
             string? relationshipId = sheet.Id?.Value;
-            if (string.IsNullOrWhiteSpace(relationshipId) || workbookPart.GetPartById(relationshipId!) is not WorksheetPart worksheetPart || worksheetPart.Worksheet == null) continue;
+            if (string.IsNullOrWhiteSpace(relationshipId) || workbookPart.GetPartById(relationshipId!) is not WorksheetPart worksheetPart) continue;
             string sheetName = sheet.Name?.Value ?? "Sheet" + (sheetIndex + 1).ToString(CultureInfo.InvariantCulture);
             SheetStateValues? state = sheet.State?.Value;
             bool hiddenSheet = state == SheetStateValues.Hidden || state == SheetStateValues.VeryHidden;
-            InspectExcelWorksheet(workbookPart, worksheetPart, sheetName, hiddenSheet, sharedStrings, styles, builder, targets);
+            InspectExcelWorksheet(workbookPart, document.GetWorksheetForPart(worksheetPart), worksheetPart, sheetName, hiddenSheet, sharedStrings, styles, builder, targets);
         }
 
         if (builder.Options.IncludeNonPrimaryContent) {
@@ -149,6 +151,7 @@ public partial class ExcelDocument {
 
     private static void InspectExcelWorksheet(
         WorkbookPart workbookPart,
+        ExcelSheet sheet,
         WorksheetPart part,
         string sheetName,
         bool hiddenSheet,
@@ -156,16 +159,16 @@ public partial class ExcelDocument {
         ExcelContentStyleResolver styles,
         OfficeContentSafetyBuilder builder,
         IDictionary<string, ExcelCleanupTarget>? targets) {
-        Worksheet worksheet = part.Worksheet!;
+        Worksheet worksheet = sheet.WorksheetRoot;
         List<Column> columns = worksheet.GetFirstChild<Columns>()?.Elements<Column>().ToList() ?? new List<Column>();
         SheetFormatProperties? format = worksheet.GetFirstChild<SheetFormatProperties>();
         bool defaultRowsHidden = format?.ZeroHeight?.Value == true;
         int fallbackRow = 0;
-        foreach (Row row in worksheet.GetFirstChild<SheetData>()?.Elements<Row>() ?? Enumerable.Empty<Row>()) {
-            int rowIndex = checked((int)(row.RowIndex?.Value ?? (uint)(++fallbackRow)));
-            bool hiddenRow = defaultRowsHidden || row.Hidden?.Value == true || (row.Height?.Value == 0D && row.CustomHeight?.Value == true);
-            foreach (Cell cell in row.Elements<Cell>()) {
-                string reference = cell.CellReference?.Value ?? "R" + rowIndex.ToString(CultureInfo.InvariantCulture) + "C?";
+        foreach (ExcelGridRow row in sheet.GetOrCreateSheetData().Rows) {
+            int rowIndex = checked((int)(row.RowIndex ?? (uint)(++fallbackRow)));
+            bool hiddenRow = defaultRowsHidden || row.Hidden == true || (row.Height == 0D && row.CustomHeight == true);
+            foreach (ExcelGridCell cell in row.Cells()) {
+                string reference = cell.Reference ?? "R" + rowIndex.ToString(CultureInfo.InvariantCulture) + "C?";
                 int columnIndex = TryGetExcelColumnIndex(reference);
                 Column? column = columns.LastOrDefault(item => columnIndex > 0 && item.Min?.Value <= (uint)columnIndex && item.Max?.Value >= (uint)columnIndex);
                 bool hiddenColumn = column?.Hidden?.Value == true || (column?.Width?.Value == 0D && column.CustomWidth?.Value == true);
@@ -210,26 +213,26 @@ public partial class ExcelDocument {
                         OfficeContentCleanupCapability.RemoveText,
                         inspectTextIntegrityEvidence: false);
                     if (targets != null) targets[finding.Id] = ExcelCleanupTarget.ForCellPayload(cell);
-                    if (TryGetExcelRichTextOwner(cell, sharedStrings, out OpenXmlCompositeElement? concealedRichOwner)) {
+                    if (TryGetExcelRichTextOwner(cell, sharedStrings, out OfficeXmlNode concealedRichOwner)) {
                         InspectExcelChargedTextNodes(cell, concealedRichOwner!, location, builder, targets);
                     } else {
                         InspectExcelCellText(cell, sharedStrings, location, builder, targets, alreadyCharged: true);
                     }
                     if (!string.IsNullOrEmpty(formula) && cell.CellFormula != null) {
                         IReadOnlyList<OfficeContentSafetyFinding> unicode = builder.InspectChargedTextIntegrity(location + "/Formula", formula, OfficeContentCleanupCapability.RemoveText);
-                        if (targets != null) foreach (OfficeContentSafetyFinding item in unicode) targets[item.Id] = ExcelCleanupTarget.ForTextRange(cell.CellFormula, item);
+                        if (targets != null) foreach (OfficeContentSafetyFinding item in unicode) targets[item.Id] = ExcelCleanupTarget.ForTextRange(cell.CellFormula.Markup, item);
                     }
-                } else if (TryGetExcelRichTextOwner(cell, sharedStrings, out OpenXmlCompositeElement? richOwner)) {
+                } else if (TryGetExcelRichTextOwner(cell, sharedStrings, out OfficeXmlNode richOwner)) {
                     InspectExcelRichText(cell, richOwner!, location, style, workbookPart, builder, targets);
                     if (!string.IsNullOrEmpty(formula) && cell.CellFormula != null) {
                         IReadOnlyList<OfficeContentSafetyFinding> unicode = builder.InspectVisibleText(location + "/Formula", formula, OfficeContentCleanupCapability.RemoveText);
-                        if (targets != null) foreach (OfficeContentSafetyFinding item in unicode) targets[item.Id] = ExcelCleanupTarget.ForTextRange(cell.CellFormula, item);
+                        if (targets != null) foreach (OfficeContentSafetyFinding item in unicode) targets[item.Id] = ExcelCleanupTarget.ForTextRange(cell.CellFormula.Markup, item);
                     }
                 } else {
                     InspectExcelCellText(cell, sharedStrings, location, builder, targets, alreadyCharged: false);
                     if (!string.IsNullOrEmpty(formula) && cell.CellFormula != null) {
                         IReadOnlyList<OfficeContentSafetyFinding> unicode = builder.InspectVisibleText(location + "/Formula", formula, OfficeContentCleanupCapability.RemoveText);
-                        if (targets != null) foreach (OfficeContentSafetyFinding item in unicode) targets[item.Id] = ExcelCleanupTarget.ForTextRange(cell.CellFormula, item);
+                        if (targets != null) foreach (OfficeContentSafetyFinding item in unicode) targets[item.Id] = ExcelCleanupTarget.ForTextRange(cell.CellFormula.Markup, item);
                     }
                 }
             }
@@ -269,56 +272,59 @@ public partial class ExcelDocument {
         InspectExcelDrawingText(part, sheetName, workbookPart, builder, targets);
     }
 
-    private static bool TryGetExcelRichTextOwner(Cell cell, IReadOnlyList<SharedStringItem> sharedStrings, out OpenXmlCompositeElement? owner) {
-        if (cell.InlineString != null && cell.InlineString.Elements<Run>().Any()) { owner = cell.InlineString; return true; }
-        if (cell.DataType?.Value == CellValues.SharedString &&
-            int.TryParse(cell.CellValue?.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) &&
-            index >= 0 && index < sharedStrings.Count && sharedStrings[index].Elements<Run>().Any()) {
-            owner = sharedStrings[index];
-            return true;
+    private const int ContentSafetySpreadsheetNamespace = OfficeXmlNamespaces.SpreadsheetML;
+
+    private static bool TryGetExcelRichTextOwner(ExcelGridCell cell, IReadOnlyList<SharedStringItem> sharedStrings, out OfficeXmlNode owner) {
+        owner = cell.InlineString;
+        if (owner.Child(ContentSafetySpreadsheetNamespace, "r").Exists) return true;
+        if (cell.ValueType == ExcelCellValueType.SharedString &&
+            int.TryParse(cell.ValueText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) &&
+            index >= 0 && index < sharedStrings.Count) {
+            owner = OfficeXmlNode.FromSdk(sharedStrings[index]);
+            if (owner.Child(ContentSafetySpreadsheetNamespace, "r").Exists) return true;
         }
-        owner = null;
+        owner = default;
         return false;
     }
 
     private static void InspectExcelCellText(
-        Cell cell,
+        ExcelGridCell cell,
         IReadOnlyList<SharedStringItem> sharedStrings,
         string location,
         OfficeContentSafetyBuilder builder,
         IDictionary<string, ExcelCleanupTarget>? targets,
         bool alreadyCharged) {
-        if (cell.InlineString != null) {
+        if (cell.InlineString.Exists) {
             int index = 0;
-            foreach (Text textNode in cell.InlineString.Descendants<Text>()) InspectExcelTextNode(cell, cell.InlineString, textNode, location + "/Text[" + (++index).ToString(CultureInfo.InvariantCulture) + "]", false, builder, targets, alreadyCharged);
+            foreach (OfficeXmlNode textNode in cell.InlineString.Descendants(ContentSafetySpreadsheetNamespace, "t")) InspectExcelTextNode(cell, cell.InlineString, textNode, location + "/Text[" + (++index).ToString(CultureInfo.InvariantCulture) + "]", false, builder, targets, alreadyCharged);
             return;
         }
-        if (cell.DataType?.Value == CellValues.SharedString &&
-            int.TryParse(cell.CellValue?.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int sharedIndex) &&
+        if (cell.ValueType == ExcelCellValueType.SharedString &&
+            int.TryParse(cell.ValueText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int sharedIndex) &&
             sharedIndex >= 0 && sharedIndex < sharedStrings.Count) {
             int index = 0;
-            SharedStringItem owner = sharedStrings[sharedIndex];
-            foreach (Text textNode in owner.Descendants<Text>()) InspectExcelTextNode(cell, owner, textNode, location + "/Text[" + (++index).ToString(CultureInfo.InvariantCulture) + "]", true, builder, targets, alreadyCharged);
+            OfficeXmlNode owner = OfficeXmlNode.FromSdk(sharedStrings[sharedIndex]);
+            foreach (OfficeXmlNode textNode in owner.Descendants(ContentSafetySpreadsheetNamespace, "t")) InspectExcelTextNode(cell, owner, textNode, location + "/Text[" + (++index).ToString(CultureInfo.InvariantCulture) + "]", true, builder, targets, alreadyCharged);
             return;
         }
-        if (cell.CellValue != null && !string.IsNullOrEmpty(cell.CellValue.Text)) {
+        if (cell.ValueText != null && !string.IsNullOrEmpty(cell.ValueText)) {
             IReadOnlyList<OfficeContentSafetyFinding> unicode = alreadyCharged
-                ? builder.InspectChargedTextIntegrity(location + "/Value", cell.CellValue.Text, OfficeContentCleanupCapability.RemoveText)
-                : builder.InspectVisibleText(location + "/Value", cell.CellValue.Text, OfficeContentCleanupCapability.RemoveText);
-            if (targets != null) foreach (OfficeContentSafetyFinding item in unicode) targets[item.Id] = ExcelCleanupTarget.ForTextRange(cell.CellValue, item);
+                ? builder.InspectChargedTextIntegrity(location + "/Value", cell.ValueText, OfficeContentCleanupCapability.RemoveText)
+                : builder.InspectVisibleText(location + "/Value", cell.ValueText, OfficeContentCleanupCapability.RemoveText);
+            if (targets != null) foreach (OfficeContentSafetyFinding item in unicode) targets[item.Id] = ExcelCleanupTarget.ForTextRange(cell.Markup.Child(ContentSafetySpreadsheetNamespace, "v"), item);
         }
     }
 
     private static void InspectExcelTextNode(
-        Cell cell,
-        OpenXmlCompositeElement owner,
-        Text textNode,
+        ExcelGridCell cell,
+        OfficeXmlNode owner,
+        OfficeXmlNode textNode,
         string location,
         bool shared,
         OfficeContentSafetyBuilder builder,
         IDictionary<string, ExcelCleanupTarget>? targets,
         bool alreadyCharged = false) {
-        string text = textNode.Text ?? string.Empty;
+        string text = textNode.InnerText;
         if (text.Length == 0) return;
         IReadOnlyList<OfficeContentSafetyFinding> unicode = alreadyCharged
             ? builder.InspectChargedTextIntegrity(location, text, OfficeContentCleanupCapability.RemoveText)
@@ -330,22 +336,30 @@ public partial class ExcelDocument {
     }
 
     private static void InspectExcelRichText(
-        Cell cell,
-        OpenXmlCompositeElement owner,
+        ExcelGridCell cell,
+        OfficeXmlNode owner,
         string cellLocation,
         ExcelEffectiveCellStyle cellStyle,
         WorkbookPart workbookPart,
         OfficeContentSafetyBuilder builder,
         IDictionary<string, ExcelCleanupTarget>? targets) {
         int index = 0;
-        foreach (Run run in owner.Elements<Run>()) {
+        foreach (OfficeXmlNode run in owner.Children(ContentSafetySpreadsheetNamespace, "r")) {
             string text = run.InnerText;
             if (string.IsNullOrWhiteSpace(text)) continue;
             string location = cellLocation + "/RichRun[" + (++index).ToString(CultureInfo.InvariantCulture) + "]";
-            RunProperties? properties = run.RunProperties;
-            string? foregroundArgb = ExcelThemeColorResolver.Resolve(properties?.GetFirstChild<Color>(), workbookPart);
+            OfficeXmlNode properties = run.Child(ContentSafetySpreadsheetNamespace, "rPr");
+            OfficeXmlNode color = properties.Child(ContentSafetySpreadsheetNamespace, "color");
+            Color? spreadsheetColor = color.Exists ? new Color {
+                Rgb = color.Attribute("rgb"),
+                Theme = color.UInt32Attribute("theme"),
+                Indexed = color.UInt32Attribute("indexed"),
+                Tint = color.DoubleAttribute("tint"),
+                Auto = color.BooleanAttribute("auto")
+            } : null;
+            string? foregroundArgb = ExcelThemeColorResolver.Resolve(spreadsheetColor, workbookPart);
             bool transparent = foregroundArgb?.StartsWith("00", StringComparison.OrdinalIgnoreCase) == true;
-            double? fontSize = properties?.GetFirstChild<FontSize>()?.Val?.Value;
+            double? fontSize = properties.Child(ContentSafetySpreadsheetNamespace, "sz").DoubleAttribute("val");
             OfficeContentConcealmentKind? kind = null;
             string? evidence = null;
             if (fontSize.HasValue && fontSize.Value <= builder.Options.MaximumTinyFontSize.ToPoints()) {
@@ -364,9 +378,9 @@ public partial class ExcelDocument {
                 OfficeContentSafetyFinding finding = builder.Add(kind.Value, OfficeContentSafetyRisk.ContextDependent, location, evidence!, text, OfficeContentCleanupCapability.RemoveElement, inspectTextIntegrityEvidence: false);
                 if (targets != null) targets[finding.Id] = ExcelCleanupTarget.ForRichRun(cell, owner, run);
             }
-            Text? textNode = run.GetFirstChild<Text>();
-            if (textNode != null) {
-                bool shared = owner is SharedStringItem;
+            OfficeXmlNode textNode = run.Child(ContentSafetySpreadsheetNamespace, "t");
+            if (textNode.Exists) {
+                bool shared = owner.Is(ContentSafetySpreadsheetNamespace, "si");
                 IReadOnlyList<OfficeContentSafetyFinding> unicode = kind.HasValue
                     ? builder.InspectChargedTextIntegrity(location + "/Text", text, OfficeContentCleanupCapability.RemoveText)
                     : builder.InspectVisibleText(location + "/Text", text, OfficeContentCleanupCapability.RemoveText);
@@ -493,14 +507,14 @@ public partial class ExcelDocument {
     }
 
     private static void InspectExcelChargedTextNodes(
-        Cell cell,
-        OpenXmlCompositeElement owner,
+        ExcelGridCell cell,
+        OfficeXmlNode owner,
         string location,
         OfficeContentSafetyBuilder builder,
         IDictionary<string, ExcelCleanupTarget>? targets) {
-        bool shared = owner is SharedStringItem;
+        bool shared = owner.Is(ContentSafetySpreadsheetNamespace, "si");
         int index = 0;
-        foreach (Text textNode in owner.Descendants<Text>()) {
+        foreach (OfficeXmlNode textNode in owner.Descendants(ContentSafetySpreadsheetNamespace, "t")) {
             InspectExcelTextNode(cell, owner, textNode, location + "/Text[" + (++index).ToString(CultureInfo.InvariantCulture) + "]", shared, builder, targets, alreadyCharged: true);
         }
     }
@@ -532,12 +546,12 @@ public partial class ExcelDocument {
         }
     }
 
-    private static string GetExcelCellText(Cell cell, IReadOnlyList<SharedStringItem> sharedStrings) {
-        if (cell.InlineString != null) return cell.InlineString.InnerText;
-        if (cell.DataType?.Value == CellValues.SharedString &&
-            int.TryParse(cell.CellValue?.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) &&
+    private static string GetExcelCellText(ExcelGridCell cell, IReadOnlyList<SharedStringItem> sharedStrings) {
+        if (cell.InlineString.Exists) return cell.InlineString.InnerText;
+        if (cell.ValueType == ExcelCellValueType.SharedString &&
+            int.TryParse(cell.ValueText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) &&
             index >= 0 && index < sharedStrings.Count) return sharedStrings[index].InnerText;
-        return cell.CellValue?.Text ?? cell.InnerText ?? string.Empty;
+        return cell.ValueText ?? cell.Markup.InnerText;
     }
 
     private static int TryGetExcelColumnIndex(string reference) {
@@ -596,9 +610,9 @@ public partial class ExcelDocument {
                 ?? new Dictionary<uint, string>();
         }
 
-        internal ExcelEffectiveCellStyle Resolve(Cell cell, Row row, Column? column) {
-            uint styleIndex = cell.StyleIndex?.Value
-                ?? (row.CustomFormat?.Value == true ? row.StyleIndex?.Value : null)
+        internal ExcelEffectiveCellStyle Resolve(ExcelGridCell cell, ExcelGridRow row, Column? column) {
+            uint styleIndex = cell.StyleIndex
+                ?? (row.CustomFormat == true ? row.StyleIndex : null)
                 ?? column?.Style?.Value
                 ?? 0U;
             CellFormat? format = styleIndex < _formats.Length ? _formats[styleIndex] : null;
@@ -657,16 +671,18 @@ public partial class ExcelDocument {
     }
 
     private sealed class ExcelCleanupTarget : IEquatable<ExcelCleanupTarget> {
-        private readonly OpenXmlElement _element;
+        private readonly OfficeXmlNode _element;
         private readonly ExcelCleanupOperation _operation;
         private readonly string? _attribute;
-        private readonly Cell? _cell;
-        private readonly OpenXmlCompositeElement? _richOwner;
+        private readonly ExcelGridCell? _cell;
+        private readonly OfficeXmlNode _richOwner;
         private readonly int? _offset;
         private readonly int? _length;
         private readonly string? _expected;
         private readonly int _sequence;
-        private ExcelCleanupTarget(OpenXmlElement element, ExcelCleanupOperation operation, string? attribute = null, Cell? cell = null, OpenXmlCompositeElement? richOwner = null, int? offset = null, int? length = null, string? expected = null, int sequence = 0) {
+
+        private ExcelCleanupTarget(OfficeXmlNode element, ExcelCleanupOperation operation, string? attribute = null,
+            ExcelGridCell? cell = null, OfficeXmlNode richOwner = default, int? offset = null, int? length = null, string? expected = null, int sequence = 0) {
             _element = element;
             _operation = operation;
             _attribute = attribute;
@@ -677,84 +693,93 @@ public partial class ExcelDocument {
             _expected = expected;
             _sequence = sequence;
         }
-        internal static ExcelCleanupTarget ForCellPayload(Cell cell) => new ExcelCleanupTarget(cell, ExcelCleanupOperation.CellPayload);
-        internal static ExcelCleanupTarget ForElement(OpenXmlElement element) => new ExcelCleanupTarget(element, ExcelCleanupOperation.Element);
-        internal static ExcelCleanupTarget ForAttribute(OpenXmlElement element, string attribute) => new ExcelCleanupTarget(element, ExcelCleanupOperation.Attribute, attribute);
-        internal static ExcelCleanupTarget ForRichRun(Cell cell, OpenXmlCompositeElement owner, Run run) => new ExcelCleanupTarget(
-            run, ExcelCleanupOperation.RichRun, cell: cell, richOwner: owner,
-            sequence: owner.Elements<Run>().TakeWhile(item => !ReferenceEquals(item, run)).Count());
-        internal static ExcelCleanupTarget ForTextRange(OpenXmlLeafTextElement text, OfficeContentSafetyFinding finding) => new ExcelCleanupTarget(
+
+        internal static ExcelCleanupTarget ForCellPayload(ExcelGridCell cell) => new ExcelCleanupTarget(cell.Markup, ExcelCleanupOperation.CellPayload, cell: cell);
+        internal static ExcelCleanupTarget ForElement(OpenXmlElement element) => new ExcelCleanupTarget(OfficeXmlNode.FromSdk(element), ExcelCleanupOperation.Element);
+        internal static ExcelCleanupTarget ForAttribute(OpenXmlElement element, string attribute) => new ExcelCleanupTarget(OfficeXmlNode.FromSdk(element), ExcelCleanupOperation.Attribute, attribute);
+        internal static ExcelCleanupTarget ForRichRun(ExcelGridCell cell, OfficeXmlNode owner, OfficeXmlNode run) => new ExcelCleanupTarget(
+            run, ExcelCleanupOperation.RichRun, cell: cell, richOwner: owner, sequence: GetRunIndex(owner, run));
+        internal static ExcelCleanupTarget ForTextRange(OpenXmlLeafTextElement text, OfficeContentSafetyFinding finding) =>
+            ForTextRange(OfficeXmlNode.FromSdk(text), finding);
+        internal static ExcelCleanupTarget ForTextRange(OfficeXmlNode text, OfficeContentSafetyFinding finding) => new ExcelCleanupTarget(
             text, ExcelCleanupOperation.TextRange, offset: finding.SourceTextOffset, length: finding.SourceTextLength,
-            expected: text.Text.Substring(finding.SourceTextOffset!.Value, finding.SourceTextLength!.Value), sequence: finding.SourceTextOffset.Value);
-        internal static ExcelCleanupTarget ForSharedTextRange(Cell cell, OpenXmlCompositeElement owner, Text text, OfficeContentSafetyFinding finding) => new ExcelCleanupTarget(
+            expected: text.InnerText.Substring(finding.SourceTextOffset!.Value, finding.SourceTextLength!.Value), sequence: finding.SourceTextOffset.Value);
+        internal static ExcelCleanupTarget ForSharedTextRange(ExcelGridCell cell, OfficeXmlNode owner, OfficeXmlNode text, OfficeContentSafetyFinding finding) => new ExcelCleanupTarget(
             text, ExcelCleanupOperation.SharedTextRange, cell: cell, richOwner: owner, offset: finding.SourceTextOffset, length: finding.SourceTextLength,
-            expected: text.Text.Substring(finding.SourceTextOffset!.Value, finding.SourceTextLength!.Value),
-            sequence: checked(owner.Descendants<Text>().TakeWhile(item => !ReferenceEquals(item, text)).Count() * 1_000_000 + finding.SourceTextOffset.Value));
+            expected: text.InnerText.Substring(finding.SourceTextOffset!.Value, finding.SourceTextLength!.Value),
+            sequence: checked(owner.Descendants(ContentSafetySpreadsheetNamespace, "t").IndexOf(text) * 1_000_000 + finding.SourceTextOffset.Value));
+
         internal int Sequence => _sequence;
         internal int RemovalPriority => _operation is ExcelCleanupOperation.TextRange or ExcelCleanupOperation.SharedTextRange ? 2 :
             _operation == ExcelCleanupOperation.RichRun ? 1 : 0;
+
         internal void Remove() {
-            if (_operation == ExcelCleanupOperation.TextRange && _element is OpenXmlLeafTextElement text && _offset.HasValue && _length.HasValue) {
-                text.Text = RemoveVerifiedRange(text.Text, _offset.Value, _length.Value, _expected);
-                return;
-            }
-            if (_operation == ExcelCleanupOperation.SharedTextRange && _element is Text sourceText && _cell != null && _richOwner != null && _offset.HasValue && _length.HasValue) {
-                int textIndex = _richOwner.Descendants<Text>().TakeWhile(item => !ReferenceEquals(item, sourceText)).Count();
-                InlineString inline;
-                if (_cell.InlineString != null && _cell.DataType?.Value == CellValues.InlineString) {
-                    inline = _cell.InlineString;
-                } else {
-                    inline = new InlineString();
-                    foreach (OpenXmlElement child in _richOwner.ChildElements) inline.Append(child.CloneNode(true));
-                }
-                Text clonedText = inline.Descendants<Text>().ElementAt(textIndex);
-                clonedText.Text = RemoveVerifiedRange(clonedText.Text, _offset.Value, _length.Value, _expected);
-                _cell.InlineString = inline;
-                _cell.CellValue = null;
-                _cell.DataType = CellValues.InlineString;
-                return;
-            }
-            if (_operation == ExcelCleanupOperation.Element) { _element.Remove(); return; }
-            if (_operation == ExcelCleanupOperation.CellPayload && _element is Cell cell) {
-                cell.CellFormula = null;
-                cell.CellValue = null;
-                cell.InlineString = null;
-                cell.DataType = null;
-                return;
-            }
-            if (_operation == ExcelCleanupOperation.RichRun && _element is Run richRun && _cell != null && _richOwner != null) {
-                if (_richOwner is InlineString) {
-                    richRun.Remove();
-                } else {
-                    InlineString inline;
-                    if (_cell.InlineString != null && _cell.DataType?.Value == CellValues.InlineString) {
-                        inline = _cell.InlineString;
+            switch (_operation) {
+                case ExcelCleanupOperation.TextRange:
+                    RemoveRange(_element);
+                    break;
+                case ExcelCleanupOperation.SharedTextRange:
+                    int textIndex = _richOwner.Descendants(ContentSafetySpreadsheetNamespace, "t").IndexOf(_element);
+                    OfficeXmlNode inline = EnsurePrivateInlineString();
+                    RemoveRange(inline.Descendants(ContentSafetySpreadsheetNamespace, "t")[textIndex]);
+                    break;
+                case ExcelCleanupOperation.Element:
+                    _element.Remove();
+                    break;
+                case ExcelCleanupOperation.CellPayload:
+                    _cell!.CellFormula = null;
+                    _cell.ValueText = null;
+                    _cell.InlineString = default;
+                    _cell.ValueType = null;
+                    break;
+                case ExcelCleanupOperation.RichRun:
+                    if (_richOwner.Is(ContentSafetySpreadsheetNamespace, "is")) {
+                        _element.Remove();
                     } else {
-                        inline = new InlineString();
-                        foreach (OpenXmlElement child in _richOwner.ChildElements) inline.Append(child.CloneNode(true));
+                        int runIndex = GetRunIndex(_richOwner, _element);
+                        OfficeXmlNode privateInline = EnsurePrivateInlineString();
+                        privateInline.Children(ContentSafetySpreadsheetNamespace, "r").ToList()[runIndex].Remove();
                     }
-                    int runIndex = _richOwner.Elements<Run>().TakeWhile(item => !ReferenceEquals(item, richRun)).Count();
-                    inline.Elements<Run>().ElementAt(runIndex).Remove();
-                    _cell.InlineString = inline;
-                    _cell.CellValue = null;
-                    _cell.DataType = CellValues.InlineString;
-                }
-                return;
-            }
-            if (_operation == ExcelCleanupOperation.Attribute && _element is Xdr.NonVisualDrawingProperties properties) {
-                if (string.Equals(_attribute, "descr", StringComparison.Ordinal)) properties.Description = null;
-                else if (string.Equals(_attribute, "title", StringComparison.Ordinal)) properties.Title = null;
+                    break;
+                case ExcelCleanupOperation.Attribute:
+                    _element.RemoveAttribute(_attribute!);
+                    break;
             }
         }
+
+        private OfficeXmlNode EnsurePrivateInlineString() {
+            ExcelGridCell cell = _cell!;
+            if (cell.ValueType == ExcelCellValueType.InlineString && cell.InlineString.Exists) return cell.InlineString;
+            cell.ValueText = null;
+            cell.ValueType = ExcelCellValueType.InlineString;
+            cell.InlineString = default;
+            OfficeXmlNode inline = cell.GetOrCreateInlineString();
+            foreach (OfficeXmlNode child in _richOwner.Children()) inline.Append(child.Clone());
+            return inline;
+        }
+
+        private void RemoveRange(OfficeXmlNode text) {
+            text.SetInnerText(RemoveVerifiedRange(text.InnerText, _offset!.Value, _length!.Value, _expected));
+        }
+
+        private static int GetRunIndex(OfficeXmlNode owner, OfficeXmlNode target) {
+            int index = 0;
+            foreach (OfficeXmlNode run in owner.Children(ContentSafetySpreadsheetNamespace, "r")) {
+                if (run == target) return index;
+                index++;
+            }
+            throw new InvalidOperationException("The selected Excel rich-text run is not in its original text.");
+        }
+
         private static string RemoveVerifiedRange(string current, int offset, int length, string? expected) {
             if (offset > current.Length - length || !string.Equals(current.Substring(offset, length), expected, StringComparison.Ordinal)) {
                 throw new InvalidOperationException("The selected Unicode text range no longer matches the inspected Excel text node.");
             }
             return current.Remove(offset, length);
         }
-        public bool Equals(ExcelCleanupTarget? other) => other != null && ReferenceEquals(_element, other._element) && ReferenceEquals(_cell, other._cell) && ReferenceEquals(_richOwner, other._richOwner) && _operation == other._operation && string.Equals(_attribute, other._attribute, StringComparison.Ordinal) && _offset == other._offset && _length == other._length;
+        public bool Equals(ExcelCleanupTarget? other) => other != null && _element == other._element && ReferenceEquals(_cell, other._cell) && _richOwner == other._richOwner && _operation == other._operation && string.Equals(_attribute, other._attribute, StringComparison.Ordinal) && _offset == other._offset && _length == other._length;
         public override bool Equals(object? obj) => Equals(obj as ExcelCleanupTarget);
-        public override int GetHashCode() { unchecked { return (_element.GetHashCode() * 397) ^ ((_cell?.GetHashCode() ?? 0) * 131) ^ ((_richOwner?.GetHashCode() ?? 0) * 17) ^ ((int)_operation * 31) ^ (_attribute?.GetHashCode() ?? 0) ^ (_offset ?? 0); } }
+        public override int GetHashCode() { unchecked { return (_element.GetHashCode() * 397) ^ ((_cell?.GetHashCode() ?? 0) * 131) ^ (_richOwner.GetHashCode() * 17) ^ ((int)_operation * 31) ^ (_attribute?.GetHashCode() ?? 0) ^ (_offset ?? 0); } }
         private enum ExcelCleanupOperation { Element, CellPayload, Attribute, RichRun, TextRange, SharedTextRange }
     }
 }

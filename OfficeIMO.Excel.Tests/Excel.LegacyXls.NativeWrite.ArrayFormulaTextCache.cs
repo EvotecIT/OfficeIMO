@@ -1,6 +1,3 @@
-using OpenXmlCell = DocumentFormat.OpenXml.Spreadsheet.Cell;
-using OpenXmlCellValue = DocumentFormat.OpenXml.Spreadsheet.CellValue;
-using OpenXmlCellValues = DocumentFormat.OpenXml.Spreadsheet.CellValues;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -62,10 +59,10 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(2, 2).SetValue("2026-01-02T00:00:00");
 
                     foreach (string reference in new[] { "B1", "B2" }) {
-                        OpenXmlCell cell = sheet.WorksheetPart.Worksheet.Descendants<OpenXmlCell>()
-                            .Single(item => string.Equals(item.CellReference?.Value, reference, StringComparison.OrdinalIgnoreCase));
-                        cell.DataType = OpenXmlCellValues.Date;
-                        cell.CellValue = new OpenXmlCellValue("2026-01-02T00:00:00");
+                        ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                            .Single(item => string.Equals(item.Reference, reference, StringComparison.OrdinalIgnoreCase));
+                        cell.ValueType = ExcelCellValueType.Date;
+                        cell.ValueText = "2026-01-02T00:00:00";
                     }
 
                     document.Save(xlsOutputPath);
@@ -138,10 +135,10 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(2, 2).SetValue("#N/A");
 
                     foreach (string reference in new[] { "B1", "B2" }) {
-                        OpenXmlCell cell = sheet.WorksheetPart.Worksheet.Descendants<OpenXmlCell>()
-                            .Single(item => string.Equals(item.CellReference?.Value, reference, StringComparison.OrdinalIgnoreCase));
-                        cell.DataType = OpenXmlCellValues.Error;
-                        cell.CellValue = new OpenXmlCellValue("#N/A");
+                        ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                            .Single(item => string.Equals(item.Reference, reference, StringComparison.OrdinalIgnoreCase));
+                        cell.ValueType = ExcelCellValueType.Error;
+                        cell.ValueText = "#N/A";
                     }
 
                     document.Save(xlsOutputPath);

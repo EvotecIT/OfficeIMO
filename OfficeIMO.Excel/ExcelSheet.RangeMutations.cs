@@ -228,11 +228,11 @@ namespace OfficeIMO.Excel {
                 ValidateRangeMoveHyperlinks(source, destination, budget);
                 ValidateRangeMoveCommentVmlAnchors(source, destination, budget);
             }
-            foreach (Cell cell in InspectMutationPlanElements(EnumerateCellsWithEffectiveCoordinates(), budget)
+            foreach (ExcelGridCell cell in InspectMutationPlanElements(EnumerateCellsWithEffectiveCoordinates(), budget)
                 .Where(item => source.Contains(item.Row, item.Column))
                 .Select(item => item.Cell)) {
-                CellFormulaValues? type = cell.CellFormula?.FormulaType?.Value;
-                if (type == CellFormulaValues.Array || type == CellFormulaValues.DataTable) {
+                ExcelFormulaKind? type = cell.CellFormula?.FormulaType;
+                if (type == ExcelFormulaKind.Array || type == ExcelFormulaKind.DataTable) {
                     throw new InvalidOperationException("Range transfer cannot split array or data-table formulas.");
                 }
             }
@@ -276,21 +276,21 @@ namespace OfficeIMO.Excel {
             int columns = c2 - c1 + 1;
             MaterializeWorkbookSharedFormulasForStructuralEdit();
             NormalizeImplicitCellReferences();
-            List<(Cell Cell, int Row, int Column)> cells = WorksheetRoot.Descendants<Cell>()
+            List<(ExcelGridCell Cell, int Row, int Column)> cells = ExcelWorksheetScan.Cells(GetOrCreateSheetData())
                 .Select(cell => TryGetCellCoordinates(cell, out int row, out int column) ? (cell, row, column) : (cell, 0, 0))
                 .Where(item => item.Item2 > 0).ToList();
-            IEnumerable<(Cell Cell, int Row, int Column)> ordered = direction is ExcelCellShiftDirection.Right or ExcelCellShiftDirection.Down
+            IEnumerable<(ExcelGridCell Cell, int Row, int Column)> ordered = direction is ExcelCellShiftDirection.Right or ExcelCellShiftDirection.Down
                 ? cells.OrderByDescending(item => direction == ExcelCellShiftDirection.Right ? item.Column : item.Row)
                 : cells.OrderBy(item => direction == ExcelCellShiftDirection.Left ? item.Column : item.Row);
-            var changedRows = new HashSet<Row>();
-            foreach ((Cell cell, int row, int column) in ordered) {
+            var changedRows = new HashSet<ExcelGridRow>();
+            foreach ((ExcelGridCell cell, int row, int column) in ordered) {
                 cancellationToken.ThrowIfCancellationRequested();
-                Row? originalRow = cell.Ancestors<Row>().FirstOrDefault();
+                ExcelGridRow? originalRow = cell.Row;
                 bool changed = false;
                 bool inRowBand = row >= r1 && row <= r2;
                 bool inColumnBand = column >= c1 && column <= c2;
                 if (direction == ExcelCellShiftDirection.Right && inRowBand && column >= c1) {
-                    cell.CellReference = ExcelA1.CellReference(row, column + columns);
+                    cell.Reference = ExcelA1.CellReference(row, column + columns);
                     changed = true;
                 } else if (direction == ExcelCellShiftDirection.Down && inColumnBand && row >= r1) {
                     MoveCellTo(cell, row + rows, column);
@@ -301,7 +301,7 @@ namespace OfficeIMO.Excel {
                         RemoveCellWithValueMetadataCleanup(cell);
                         changed = true;
                     } else if (column > c2) {
-                        cell.CellReference = ExcelA1.CellReference(row, column - columns);
+                        cell.Reference = ExcelA1.CellReference(row, column - columns);
                         changed = true;
                     }
                 } else if (direction == ExcelCellShiftDirection.Up && inColumnBand) {
@@ -315,22 +315,22 @@ namespace OfficeIMO.Excel {
                 }
                 if (!changed) continue;
                 if (originalRow != null) changedRows.Add(originalRow);
-                Row? destinationRow = cell.Ancestors<Row>().FirstOrDefault();
+                ExcelGridRow? destinationRow = cell.Row;
                 if (destinationRow != null) changedRows.Add(destinationRow);
             }
-            foreach (Row row in changedRows) row.Spans = null;
-            foreach (Row row in WorksheetRoot.Descendants<Row>().Where(row => !row.Elements<Cell>().Any()).ToList()) row.Remove();
+            foreach (ExcelGridRow row in changedRows) row.Spans = null;
+            foreach (ExcelGridRow row in GetOrCreateSheetData().Rows.Where(row => !RowHasCells(row)).ToList()) row.Remove();
             _excelDocument.RewriteCellShiftReferences(this, affected, direction, inserting);
             RewriteDrawingCellShift(affected, direction, inserting);
             _excelDocument.CleanupCalculationArtifacts(save: false, ExcelCalculationCleanupPolicy.RequestFullCalculationOnOpen);
             ResetMutationCaches();
         }
 
-        private void MoveCellTo(Cell cell, int row, int column) {
+        private void MoveCellTo(ExcelGridCell cell, int row, int column) {
             cell.Remove();
-            cell.CellReference = ExcelA1.CellReference(row, column);
-            Cell target = GetCell(row, column);
-            target.InsertBeforeSelf(cell);
+            cell.Reference = ExcelA1.CellReference(row, column);
+            ExcelGridCell target = GetCell(row, column);
+            target.Row!.InsertBefore(cell, target);
             target.Remove();
         }
 
@@ -356,11 +356,11 @@ namespace OfficeIMO.Excel {
                 destinationRow + destinationRows - 1,
                 destinationColumn + destinationColumns - 1,
                 move);
-            var snapshots = WorksheetRoot.Descendants<Cell>()
+            var snapshots = ExcelWorksheetScan.Cells(GetOrCreateSheetData())
                 .Where(cell => TryGetCellCoordinates(cell, out int row, out int column) && source.Contains(row, column))
                 .Select(cell => {
                     TryGetCellCoordinates(cell, out int row, out int column);
-                    return (Row: row, Column: column, Cell: (Cell)cell.CloneNode(true));
+                    return (Row: row, Column: column, Cell: (ExcelGridCell)cell.Clone());
                 }).ToList();
             List<RangeTransferImageSnapshot> imageSnapshots = CaptureRangeTransferImageSnapshots(
                 Images.Where(image => !image.HasAbsoluteAnchor && source.Contains(image.RowIndex, image.ColumnIndex)),
@@ -395,14 +395,14 @@ namespace OfficeIMO.Excel {
                 int columnOffset = snapshot.Column - sc1;
                 int targetRow = destinationRow + (transpose ? columnOffset : rowOffset);
                 int targetColumn = destinationColumn + (transpose ? rowOffset : columnOffset);
-                Cell clone = snapshot.Cell;
-                clone.CellReference = ExcelA1.CellReference(targetRow, targetColumn);
+                ExcelGridCell clone = snapshot.Cell;
+                clone.Reference = ExcelA1.CellReference(targetRow, targetColumn);
                 if (clone.CellFormula != null) {
                     clone.CellFormula.Text = move
                         ? TranslateMovedFormula(clone.CellFormula.Text, source, destinationRow, destinationColumn, transpose)
                         : TranslateCopiedFormula(clone.CellFormula.Text, snapshot.Row, snapshot.Column, targetRow, targetColumn, transpose);
                     clone.CellFormula.CalculateCell = true;
-                    clone.CellValue = null;
+                    clone.ValueText = null;
                 }
                 PutClonedCell(targetRow, targetColumn, clone);
             }
@@ -703,9 +703,9 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void PutClonedCell(int row, int column, Cell clone) {
-            Cell target = GetCell(row, column);
-            target.InsertBeforeSelf(clone);
+        private void PutClonedCell(int row, int column, ExcelGridCell clone) {
+            ExcelGridCell target = GetCell(row, column);
+            target.Row!.InsertBefore(clone, target);
             target.Remove();
         }
 
@@ -715,7 +715,7 @@ namespace OfficeIMO.Excel {
             int r2,
             int c2,
             ExcelReference? preservedMetadataRange = null) {
-            foreach ((Cell cell, int row, int column) in WorksheetRoot.Descendants<Cell>()
+            foreach ((ExcelGridCell cell, int row, int column) in ExcelWorksheetScan.Cells(GetOrCreateSheetData())
                 .Select(cell => TryGetCellCoordinates(cell, out int row, out int column)
                     ? (Cell: cell, Row: row, Column: column)
                     : (Cell: cell, Row: 0, Column: 0))
@@ -726,7 +726,7 @@ namespace OfficeIMO.Excel {
                 }
                 cell.Remove();
             }
-            foreach (Row row in WorksheetRoot.Descendants<Row>().Where(row => !row.Elements<Cell>().Any()).ToList()) row.Remove();
+            foreach (ExcelGridRow row in GetOrCreateSheetData().Rows.Where(row => !RowHasCells(row)).ToList()) row.Remove();
         }
 
         private void PrepareRangeTransferDestinationMetadata(
@@ -739,7 +739,7 @@ namespace OfficeIMO.Excel {
             if (move) {
                 RemoveRangeTransferDestinationMetadata(source, r1, c1, r2, c2);
             }
-            foreach ((Cell cell, int row, int column) in WorksheetRoot.Descendants<Cell>()
+            foreach ((ExcelGridCell cell, int row, int column) in ExcelWorksheetScan.Cells(GetOrCreateSheetData())
                 .Select(cell => TryGetCellCoordinates(cell, out int row, out int column)
                     ? (Cell: cell, Row: row, Column: column)
                     : (Cell: cell, Row: 0, Column: 0))
@@ -751,9 +751,9 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool TryGetCellCoordinates(Cell cell, out int row, out int column) {
+        private static bool TryGetCellCoordinates(ExcelGridCell cell, out int row, out int column) {
             row = column = 0;
-            if (cell.CellReference?.Value is not string reference) return false;
+            if (cell.Reference is not string reference) return false;
             (row, column) = ExcelA1.ParseCellRef(reference);
             return row > 0 && column > 0;
         }

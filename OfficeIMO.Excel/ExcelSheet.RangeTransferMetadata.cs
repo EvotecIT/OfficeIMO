@@ -29,12 +29,12 @@ namespace OfficeIMO.Excel {
 
         private void RemoveProtectedRangeOverlap((int r1, int c1, int r2, int c2) bounds) =>
             RemoveMetadataReferenceOverlap(
-                WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "protectedRanges"),
+                WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "protectedRanges"),
                 "protectedRange", extended: false, bounds);
 
         private void RemoveIgnoredErrorOverlap((int r1, int c1, int r2, int c2) bounds) {
             RemoveMetadataReferenceOverlap(
-                WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "ignoredErrors"),
+                WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "ignoredErrors"),
                 "ignoredError", extended: false, bounds);
             foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(IgnoredErrors2010Extension, "ignoredErrors")) {
                 RemoveMetadataReferenceOverlap(group, "ignoredError", extended: true, bounds);
@@ -153,7 +153,7 @@ namespace OfficeIMO.Excel {
 
         private void CleanupEmptyMetadataExtensions() {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            foreach (OfficeXmlNode extensions in WorksheetGridRoot.Children(spreadsheet, "extLst").ToList()) {
+            foreach (OfficeXmlNode extensions in WorksheetMetadataRoot.Children(spreadsheet, "extLst").ToList()) {
                 bool removed = false;
                 foreach (OfficeXmlNode extension in extensions.Children(spreadsheet, "ext").ToList()) {
                     string? uri = extension.Attribute("uri");

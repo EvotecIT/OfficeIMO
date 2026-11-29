@@ -113,7 +113,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static ushort CountSelectedSheetTabs(IReadOnlyList<ExcelSheet> sheets) {
             int selectedCount = 0;
             foreach (ExcelSheet sheet in sheets) {
-                SheetView? sheetView = sheet.WorksheetPart.Worksheet!
+                SheetView? sheetView = sheet.WorksheetRoot!
                     .GetFirstChild<SheetViews>()?
                     .Elements<SheetView>()
                     .FirstOrDefault();
@@ -265,7 +265,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool TryGetSheetTabColorIndex(ExcelSheet sheet, LegacyXlsFontTable fontTable, out ushort colorIndex, out string? reason) {
             colorIndex = 0x7fff;
             reason = null;
-            TabColor? tabColor = sheet.WorksheetPart.Worksheet!
+            TabColor? tabColor = sheet.WorksheetRoot!
                 .GetFirstChild<SheetProperties>()
                 ?.TabColor;
             if (tabColor == null) {

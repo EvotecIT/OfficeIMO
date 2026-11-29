@@ -17,25 +17,25 @@ public sealed class ExcelTextJoinStorageTests {
         if (kind.EndsWith("cache", StringComparison.Ordinal)) sheet.CellFormulaWithTextCache(1, 1, "UNSUPPORTED()", "#N/A");
         else sheet.Cell(1, 1).SetValue("#N/A");
         sheet.Cell(1, 1).GetValue();
-        var source = sheet.WorksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
+        var source = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
         if (kind == "inline") {
-            source.CellValue = null;
-            source.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.InlineString;
-            source.InlineString = new DocumentFormat.OpenXml.Spreadsheet.InlineString(new DocumentFormat.OpenXml.Spreadsheet.Text("#N/A"));
+            source.ValueText = null;
+            source.ValueType = ExcelCellValueType.InlineString;
+            source.InlineString = ExcelGridMarkup.Parse(new DocumentFormat.OpenXml.Spreadsheet.InlineString(new DocumentFormat.OpenXml.Spreadsheet.Text("#N/A")).OuterXml);
         }
-        if (kind == "error-cache") source.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Error;
+        if (kind == "error-cache") source.ValueType = ExcelCellValueType.Error;
         sheet.Cell(1, 2).SetFormula("TEXTJOIN(\",\",FALSE,A1,\"tail\")");
         sheet.Cell(2, 2).SetFormula("CONCAT(A1,\"tail\")");
         sheet.Cell(3, 2).SetFormula("CONCATENATE(A1,\"tail\")");
         using var input = new MemoryStream(); document.Save(input); input.Position = 0;
         using var reopened = ExcelDocument.Load(input);
         Assert.True(reopened.Calculate() >= 3);
-        var cells = reopened.Sheets[0].WorksheetPart.Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>()
-            .Where(c => c.CellReference?.Value is "B1" or "B2" or "B3").ToArray();
+        var cells = ExcelWorksheetScan.Cells(reopened.Sheets[0].GetOrCreateSheetData())
+            .Where(c => c.Reference is "B1" or "B2" or "B3").ToArray();
         Assert.Equal(3, cells.Length);
         foreach (var cell in cells) {
-            Assert.Equal(kind == "error-cache" ? DocumentFormat.OpenXml.Spreadsheet.CellValues.Error : DocumentFormat.OpenXml.Spreadsheet.CellValues.String, cell.DataType!.Value);
-            Assert.Equal(kind == "error-cache" ? "#N/A" : cell.CellReference!.Value == "B1" ? "#N/A,tail" : "#N/Atail", cell.CellValue!.Text);
+            Assert.Equal(kind == "error-cache" ? ExcelCellValueType.Error : ExcelCellValueType.String, cell.ValueType!.Value);
+            Assert.Equal(kind == "error-cache" ? "#N/A" : cell.Reference! == "B1" ? "#N/A,tail" : "#N/Atail", cell.ValueText!);
         }
     }
 

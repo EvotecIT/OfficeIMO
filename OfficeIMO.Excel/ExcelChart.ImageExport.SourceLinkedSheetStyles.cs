@@ -1,11 +1,9 @@
 using System.Globalization;
-using S = DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel;
 
-// Source-linked number formats read the cell, row and column styles of the worksheet the chart's data comes from. The
-// cells belong to the SDK worksheet model while the workbook is held by the SDK, so they are read through its typed
-// properties here; reading them through the element handle would copy every cell's attributes on each lookup.
+// Source-linked number formats use the numeric styles of the source worksheet's cells, rows and columns.
 public sealed partial class ExcelChart {
     private sealed class SourceLinkedSheetStyles {
         internal readonly Dictionary<string, uint?> Cells = new(StringComparer.OrdinalIgnoreCase);
@@ -19,16 +17,16 @@ public sealed partial class ExcelChart {
 
     private static SourceLinkedSheetStyles? ReadSourceLinkedSheetStyles(ExcelSheet sheet, ref int remainingRecords) {
         var result = new SourceLinkedSheetStyles();
-        var worksheet = sheet.WorksheetPart.Worksheet;
-        if (worksheet == null) return null;
-        foreach (var columns in worksheet.Elements<S.Columns>()) {
+        ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
+        foreach (OfficeXmlNode columns in grid.Metadata.Children(Sml, "cols")) {
             if (--remainingRecords < 0) return null;
-            foreach (var column in columns.Elements<S.Column>()) {
+            foreach (OfficeXmlNode column in columns.Children(Sml, "col")) {
                 if (--remainingRecords < 0) return null;
-                if (column.Style == null) continue;
-                if (!TryStyleIndex(column.Style.InnerText, out uint style) ||
-                    !uint.TryParse(column.Min?.InnerText, NumberStyles.None, CultureInfo.InvariantCulture, out uint first) ||
-                    !uint.TryParse(column.Max?.InnerText, NumberStyles.None, CultureInfo.InvariantCulture, out uint last) ||
+                string? styleText = column.Attribute("style");
+                if (styleText == null) continue;
+                if (!TryStyleIndex(styleText, out uint style) ||
+                    !TryStyleIndex(column.Attribute("min"), out uint first) ||
+                    !TryStyleIndex(column.Attribute("max"), out uint last) ||
                     first == 0 || first > last || last > 16384 || last - first + 1 > remainingRecords) return null;
                 remainingRecords -= (int)(last - first + 1);
                 for (uint index = first; index <= last; index++) {
@@ -37,18 +35,16 @@ public sealed partial class ExcelChart {
                 }
             }
         }
-        var data = worksheet.GetFirstChild<S.SheetData>();
-        if (data == null) return null;
         int previousRow = 0;
-        foreach (var row in data.Elements<S.Row>()) {
+        foreach (ExcelGridRow row in grid.Rows) {
             if (--remainingRecords < 0) return null;
             int rowIndex;
-            if (row.RowIndex != null &&
-                !uint.TryParse(row.RowIndex.InnerText, NumberStyles.None, CultureInfo.InvariantCulture, out _)) {
-                if (row.HasChildren || row.StyleIndex != null || row.CustomFormat != null) return null;
-                continue;
-            }
-            if (row.RowIndex?.Value is uint declaredRow) {
+            string? referenceRow = row.Markup.Attribute("r");
+            if (referenceRow != null) {
+                if (!TryStyleIndex(referenceRow, out uint declaredRow)) {
+                    if (row.CompactCount != 0 || row.Markup.FirstChild.Exists || row.Markup.HasAttribute("s") || row.Markup.HasAttribute("customFormat")) return null;
+                    continue;
+                }
                 if (declaredRow == 0 || declaredRow > 1048576) return null;
                 rowIndex = (int)declaredRow;
             } else {
@@ -56,17 +52,20 @@ public sealed partial class ExcelChart {
                 rowIndex = previousRow + 1;
             }
             previousRow = rowIndex;
-            string? customFormat = row.CustomFormat?.InnerText;
+            string? customFormat = row.Markup.Attribute("customFormat");
             if (customFormat != null && customFormat != "true" && customFormat != "1" && customFormat != "false" && customFormat != "0") return null;
             if (customFormat == "true" || customFormat == "1") {
-                if (!TryStyleIndex(row.StyleIndex?.InnerText, out uint rowStyle) ||
+                if (!TryStyleIndex(row.Markup.Attribute("s"), out uint rowStyle) ||
                     result.Rows.ContainsKey(rowIndex)) return null;
                 result.Rows.Add(rowIndex, rowStyle);
             }
             int previousColumn = 0;
-            foreach (var cell in row.Elements<S.Cell>()) {
-                if (--remainingRecords < 0) return null;
-                string? reference = cell.CellReference?.Value;
+            int nextCompact = 0;
+            foreach (ExcelGridCell cell in row.MarkupCells) {
+                int preceding = row.CompactsBefore(cell);
+                if (!AddCompactStyles(row, preceding, rowIndex, result.Cells, ref nextCompact, ref previousColumn, ref remainingRecords)
+                    || --remainingRecords < 0) return null;
+                string? reference = cell.Reference;
                 if (reference == null) {
                     if (previousColumn >= 16384) return null;
                     previousColumn++;
@@ -77,15 +76,27 @@ public sealed partial class ExcelChart {
                     previousColumn = column;
                 }
                 uint? style = null;
-                if (cell.StyleIndex != null) {
-                    if (!TryStyleIndex(cell.StyleIndex.InnerText, out uint explicitStyle)) return null;
+                if (cell.Markup.Attribute("s") is string styleText) {
+                    if (!TryStyleIndex(styleText, out uint explicitStyle)) return null;
                     style = explicitStyle;
                 }
                 if (result.Cells.ContainsKey(reference)) return null;
                 result.Cells.Add(reference, style);
             }
+            if (!AddCompactStyles(row, row.CompactCount, rowIndex, result.Cells, ref nextCompact, ref previousColumn, ref remainingRecords)) return null;
         }
         return result;
+    }
+
+    private static bool AddCompactStyles(ExcelGridRow row, int end, int rowIndex, Dictionary<string, uint?> styles,
+        ref int next, ref int previousColumn, ref int remainingRecords) {
+        while (next < end) {
+            if (--remainingRecords < 0) return false;
+            ref ExcelStoredCell cell = ref row.CompactCellAt(next++);
+            previousColumn = cell.Column;
+            if (!styles.TryAdd(ExcelA1.CellReference(rowIndex, cell.Column), cell.HasStyle ? cell.Style : null)) return false;
+        }
+        return true;
     }
 
     private static bool TryStyleIndex(string? text, out uint style) =>

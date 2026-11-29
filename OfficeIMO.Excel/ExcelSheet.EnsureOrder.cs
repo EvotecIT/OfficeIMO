@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Ensures worksheet elements appear in schema order before saving.</summary>
         internal void EnsureWorksheetElementOrder(bool save = true) {
-            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
             int previous = -1;
             bool needsReorder = false;
             bool sawExtension = false;
@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static OfficeXmlNode InsertWorksheetElement(OfficeXmlNode worksheet, string name) {
+        internal static OfficeXmlNode InsertWorksheetElement(OfficeXmlNode worksheet, string name) {
             int rank = WorksheetElementRanks[name];
             OfficeXmlNode following = default;
             foreach (OfficeXmlNode child in worksheet.Children()) {

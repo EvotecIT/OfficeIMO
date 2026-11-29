@@ -120,9 +120,9 @@ namespace OfficeIMO.Excel {
             string altText,
             OpenXmlPart? reusableImagePart) {
             EnsureDynamicArrayCellWritable(row, column);
-            Cell cell = GetCell(row, column);
+            ExcelGridCell cell = GetCell(row, column);
             if (reusableImagePart == null
-                && cell.ValueMetaIndex != null
+                && cell.ValueMetadataIndex != null
                 && TryReplaceExclusiveInCellImage(
                     cell,
                     imageStream!,
@@ -202,14 +202,14 @@ namespace OfficeIMO.Excel {
             valueMetadata.Append(metadataBlock);
             valueMetadata.Count = (uint)valueMetadata.Elements<MetadataBlock>().Count();
             SetInCellImageCellValue(cell);
-            cell.ValueMetaIndex = valueMetadata.Count;
+            cell.ValueMetadataIndex = valueMetadata.Count;
             metadata.Save();
             return resolvedImagePart;
         }
 
         internal void PreflightInCellImages(ExcelDocument.InCellImageCopyContext context) {
             if (!TryCreateInCellImageLookup(out InCellImageLookup? lookup)) return;
-            foreach (Cell sourceCell in WorksheetRoot.Descendants<Cell>()) {
+            foreach (ExcelGridCell sourceCell in ExcelWorksheetScan.Cells(GetOrCreateSheetData())) {
                 if (!lookup!.TryResolve(sourceCell, out OpenXmlPart? imagePart, out _)
                     || imagePart == null) {
                     continue;
@@ -233,10 +233,10 @@ namespace OfficeIMO.Excel {
             ExcelDocument.InCellImageCopyContext context) {
             if (!TryCreateInCellImageLookup(out InCellImageLookup? lookup)) return;
             bool copied = false;
-            foreach (Cell sourceCell in WorksheetRoot.Descendants<Cell>()) {
+            foreach (ExcelGridCell sourceCell in ExcelWorksheetScan.Cells(GetOrCreateSheetData())) {
                 if (!lookup!.TryResolve(sourceCell, out OpenXmlPart? imagePart, out string altText)
                     || imagePart == null
-                    || sourceCell.CellReference?.Value is not string cellReference) {
+                    || sourceCell.Reference is not string cellReference) {
                     continue;
                 }
 
@@ -273,9 +273,9 @@ namespace OfficeIMO.Excel {
 
         internal IReadOnlyList<string> GetInCellImageCellReferences() {
             if (!TryCreateInCellImageLookup(out InCellImageLookup? lookup)) return Array.Empty<string>();
-            return WorksheetRoot.Descendants<Cell>()
+            return ExcelWorksheetScan.Cells(GetOrCreateSheetData())
                 .Where(cell => lookup!.TryResolve(cell, out _, out _))
-                .Select(cell => cell.CellReference?.Value ?? string.Empty)
+                .Select(cell => cell.Reference ?? string.Empty)
                 .Where(reference => reference.Length > 0)
                 .ToArray();
         }
@@ -290,7 +290,7 @@ namespace OfficeIMO.Excel {
                 }
                 var payloads = new Dictionary<OpenXmlPart, byte[]>();
                 long total = 0;
-                foreach (Cell cell in WorksheetRoot.Descendants<Cell>()) {
+                foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(GetOrCreateSheetData())) {
                     if (!lookup!.TryResolve(cell, out OpenXmlPart? imagePart, out string altText) || imagePart == null) continue;
                     bool sharedPayload = payloads.TryGetValue(imagePart, out byte[]? payload);
                     if (!sharedPayload) {
@@ -307,7 +307,7 @@ namespace OfficeIMO.Excel {
                         throw new InvalidOperationException($"In-cell image payloads exceed maximumTotalImageBytes ({maximumTotalImageBytes}).");
                     }
                     result.Add(new ExcelInCellImage(
-                        cell.CellReference?.Value ?? string.Empty,
+                        cell.Reference ?? string.Empty,
                         imagePart.ContentType,
                         altText,
                         sharedPayload ? (byte[])resolvedPayload.Clone() : resolvedPayload));
@@ -332,12 +332,12 @@ namespace OfficeIMO.Excel {
         public bool RemoveInCellImage(int row, int column) {
             bool removed = false;
             WriteLock(() => {
-                Cell? cell = TryGetExistingCell(row, column);
+                ExcelGridCell? cell = TryGetExistingCell(row, column);
                 if (cell == null || !TryResolveInCellImage(cell, out _, out _)) return;
                 if (!TryRemoveExclusiveInCellImage(cell)) ClearCellValueMetadataAttribute(cell);
-                cell.CellValue = null;
-                cell.DataType = null;
-                cell.InlineString = null;
+                cell.ValueText = null;
+                cell.ValueType = null;
+                cell.InlineString = default;
                 CompleteCellValueMutation(row, column);
                 WorksheetRoot.Save();
                 removed = true;
@@ -345,25 +345,25 @@ namespace OfficeIMO.Excel {
             return removed;
         }
 
-        private static bool HasCellValueMetadata(Cell cell) => cell.ValueMetaIndex != null;
+        private static bool HasCellValueMetadata(ExcelGridCell cell) => cell.ValueMetadataIndex != null;
 
-        private void ClearCellValueMetadata(Cell cell) {
-            if (cell.ValueMetaIndex == null) return;
+        private void ClearCellValueMetadata(ExcelGridCell cell) {
+            if (cell.ValueMetadataIndex == null) return;
             if (TryRemoveExclusiveInCellImage(cell)) return;
             ClearCellValueMetadataAttribute(cell);
         }
 
-        private static void ClearCellValueMetadataAttribute(Cell cell) {
-            cell.ValueMetaIndex = null;
-            cell.RemoveAttribute("vm", string.Empty);
+        private static void ClearCellValueMetadataAttribute(ExcelGridCell cell) {
+            cell.ValueMetadataIndex = null;
+            cell.ValueMetadataIndex = null;
         }
 
-        private void RemoveCellWithValueMetadataCleanup(Cell cell) {
+        private void RemoveCellWithValueMetadataCleanup(ExcelGridCell cell) {
             ClearCellValueMetadata(cell);
             cell.Remove();
         }
 
-        private bool TryResolveInCellImage(Cell cell, out OpenXmlPart? imagePart, out string altText) {
+        private bool TryResolveInCellImage(ExcelGridCell cell, out OpenXmlPart? imagePart, out string altText) {
             if (!TryCreateInCellImageLookup(out InCellImageLookup? lookup)) {
                 imagePart = null;
                 altText = string.Empty;
@@ -372,11 +372,11 @@ namespace OfficeIMO.Excel {
             return lookup!.TryResolve(cell, out imagePart, out altText);
         }
 
-        private static void SetInCellImageCellValue(Cell cell) {
-            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Error;
-            cell.CellValue = new CellValue("#VALUE!");
+        private static void SetInCellImageCellValue(ExcelGridCell cell) {
+            cell.ValueType = ExcelCellValueType.Error;
+            cell.ValueText = "#VALUE!";
             cell.CellFormula = null;
-            cell.InlineString = null;
+            cell.InlineString = default;
         }
 
         private static uint EnsureLocalImageStructure(Rich.RichValueStructures structures) {

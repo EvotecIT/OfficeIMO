@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 4).SetRichText(new[] { new ExcelRichTextRun("Replacement") { Bold = true } });
 
             Assert.Empty(sheet.GetInCellImages());
-            Assert.All(sheet.WorksheetPart.Worksheet.Descendants<Cell>(), cell => Assert.Null(cell.ValueMetaIndex));
+            Assert.All(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()), cell => Assert.Null(cell.ValueMetadataIndex));
             Assert.True(sheet.TryGetCellText(1, 2, out string? replacement));
             Assert.Equal("Replacement", replacement);
             Assert.Equal("1+1", Assert.Single(sheet.GetFormulaCells()).Formula);

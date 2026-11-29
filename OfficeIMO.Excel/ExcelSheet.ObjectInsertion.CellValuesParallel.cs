@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Collections.Concurrent;
 using System.Data;
 using System.Diagnostics;
@@ -37,18 +36,18 @@ namespace OfficeIMO.Excel {
         }
 
         private void ApplyCellUpdate(CellUpdate update) {
-            Cell cell = GetCell(update.Row, update.Column);
+            ExcelGridCell cell = GetCell(update.Row, update.Column);
             if (update.IsSharedString) {
                 int sharedStringIndex = _excelDocument.GetSharedStringIndex(update.Text);
-                cell.CellValue = new CellValue(SharedStringIndexText.Get(sharedStringIndex));
-                cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.SharedString;
+                cell.ValueText = SharedStringIndexText.Get(sharedStringIndex);
+                cell.ValueType = ExcelCellValueType.SharedString;
             } else {
-                cell.CellValue = new CellValue(update.DataType == ExcelCellValueType.String ? Utilities.ExcelSanitizer.EncodeXString(update.Text) : update.Text);
-                cell.DataType = update.DataType.ToOpenXml();
+                cell.ValueText = update.DataType == ExcelCellValueType.String ? Utilities.ExcelSanitizer.EncodeXString(update.Text) : update.Text;
+                cell.ValueType = update.DataType;
             }
         }
 
         private void ValidateWorksheetXml()
-            => WorksheetIntegrityValidator.Validate(_worksheetPart, EffectiveExecution, Name);
+            => WorksheetIntegrityValidator.Validate(this, EffectiveExecution);
     }
 }

@@ -63,10 +63,10 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 1).SetValue("Previous");
                 sheet.Cell(2, 2).SetFormula("123");
                 sheet.Cell(2, 2).SetNumberFormat("0.0000");
-                Cell inlineCell = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "A2");
-                inlineCell.CellValue = null;
-                inlineCell.DataType = CellValues.InlineString;
-                inlineCell.InlineString = new InlineString(new Text("Previous"));
+                ExcelGridCell inlineCell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "A2");
+                inlineCell.ValueText = null;
+                inlineCell.ValueType = ExcelCellValueType.InlineString;
+                inlineCell.InlineString = ExcelGridMarkup.Parse(new InlineString(new Text("Previous")).OuterXml);
             }
             var table = new DataTable("Data");
             table.Columns.Add("Missing", typeof(string));

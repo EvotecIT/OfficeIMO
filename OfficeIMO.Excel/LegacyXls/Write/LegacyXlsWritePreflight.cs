@@ -137,7 +137,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ThrowUnsupported(sheet, sortReason ?? "sort states");
             }
 
-            if (!LegacyXlsRichTextCellWriter.SupportsWorksheetCellTextRuns(workbookPart, worksheet, fontTable, out string? richTextReason)) {
+            if (!LegacyXlsRichTextCellWriter.SupportsWorksheetCellTextRuns(workbookPart, sheet.GetOrCreateSheetData(), fontTable, out string? richTextReason)) {
                 ThrowUnsupported(sheet, richTextReason ?? "rich-text cells");
             }
 

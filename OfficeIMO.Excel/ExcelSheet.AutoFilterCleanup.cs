@@ -36,7 +36,7 @@ namespace OfficeIMO.Excel {
                 DeferPartSave(tablePart);
             }
 
-            OfficeXmlNode worksheetAutoFilter = WorksheetGridRoot.Child(spreadsheet, "autoFilter");
+            OfficeXmlNode worksheetAutoFilter = WorksheetMetadataRoot.Child(spreadsheet, "autoFilter");
             if (worksheetAutoFilter.IsNone) return;
 
             string? worksheetRange = worksheetAutoFilter.Attribute("ref");

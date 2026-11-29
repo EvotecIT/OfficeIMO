@@ -68,18 +68,27 @@ namespace OfficeIMO.Excel.Tests {
         [InlineData("shared-string")]
         [InlineData("style")]
         [InlineData("formula")]
-        public void DataReader_BorrowedSdkValidatesOwnedCellReferences(string kind) {
+        public void DataReader_ValidatesLiveGridCellReferences(string kind) {
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetValue("Number");
             sheet.Cell(2, 1).SetValue(1);
             document.Save();
-            Worksheet worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet!;
-            worksheet.GetFirstChild<SheetData>()!.Elements<Row>().Last().Append(CreateSdkOwnershipCell(kind));
+            ExcelGridRow row = sheet.GetWorksheetGridIncludingPendingCells().Rows.Last();
+            var cell = new ExcelGridCell { Reference = "B2", ValueType = ExcelCellValueType.Number, ValueText = "999" };
+            if (kind == "shared-string") cell.ValueType = ExcelCellValueType.SharedString;
+            else if (kind == "style") cell.StyleIndex = 999U;
+            else if (kind == "formula") {
+                cell.CellFormula = new ExcelGridFormula { FormulaType = ExcelFormulaKind.Shared, SharedIndex = 999U };
+                cell.ValueText = null;
+            }
+            row.Append(cell);
+            sheet.MarkRequiresSavePreparation();
 
             Action open = () => {
                 using var reader = document.CreateDataReader(new ExcelReaderOptions { UseCachedFormulaResult = false });
- _ = reader.FieldCount;             };
+                _ = reader.FieldCount;
+            };
             if (kind == "formula") Assert.Throws<NotSupportedException>(open);
             else Assert.Throws<InvalidDataException>(open);
         }

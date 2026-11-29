@@ -18,8 +18,8 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
                     Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
-                    Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
-                    uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
                     CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
 
                     var themedFont = new Font(new Color { Theme = 4U, Tint = -0.4D });

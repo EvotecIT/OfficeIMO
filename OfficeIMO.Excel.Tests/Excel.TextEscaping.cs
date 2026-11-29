@@ -18,10 +18,11 @@ public class ExcelTextEscapingTests {
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Text");
             sheet.Cell(1, 1).SetValue("placeholder");
-            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
-            cell.CellValue = null;
-            cell.DataType = CellValues.InlineString;
-            cell.InlineString = new InlineString(new Text(invalid));
+            ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+            cell.ValueText = null;
+            cell.ValueType = ExcelCellValueType.InlineString;
+            var inline = cell.GetOrCreateInlineString();
+            inline.Append(inline.CreateElement(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "t")).SetInnerText(invalid);
             sheet.MarkRequiresSavePreparation();
 
             Exception? error = Record.Exception(() => document.Save(stream,
@@ -87,12 +88,13 @@ public class ExcelTextEscapingTests {
             sheet.Cell(1, 1).SetValue(value);
             sheet.Cell(1, 2).SetValue("inline");
             sheet.Cell(1, 3).SetValue("plain");
-            var cells = sheet.WorksheetPart.Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
-            cells["B1"].CellValue = null;
-            cells["B1"].DataType = CellValues.InlineString;
-            cells["B1"].InlineString = new InlineString(new Text(value));
-            cells["C1"].DataType = CellValues.String;
-            cells["C1"].CellValue = new CellValue(value);
+            var cells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
+            cells["B1"].ValueText = null;
+            cells["B1"].ValueType = ExcelCellValueType.InlineString;
+            var inline = cells["B1"].GetOrCreateInlineString();
+            inline.Append(inline.CreateElement(inline.NamespaceId, "t")).SetInnerText(value);
+            cells["C1"].ValueType = ExcelCellValueType.String;
+            cells["C1"].ValueText = value;
             sheet.MarkRequiresSavePreparation();
             document.Save(stream, new ExcelSaveOptions { DisableFastPackageWriter = standardWriter });
             Assert.Equal(standardWriter ? ExcelSavePackageWriter.StandardPackage : ExcelSavePackageWriter.SimplePackage,
@@ -146,14 +148,15 @@ public class ExcelTextEscapingTests {
             sheet.Cell(1, 2).SetValue("inline");
             sheet.Cell(1, 3).SetValue("plain");
             sheet.Cell(1, 4).SetValue("#DIV/0!");
-            var cells = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .ToDictionary(cell => cell.CellReference!.Value!);
-            cells["B1"].CellValue = null;
-            cells["B1"].DataType = CellValues.InlineString;
-            cells["B1"].InlineString = new InlineString(new Text(value));
-            cells["C1"].DataType = CellValues.String;
-            cells["C1"].CellValue = new CellValue(value);
-            cells["D1"].DataType = CellValues.Error;
+            var cells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .ToDictionary(cell => cell.Reference!);
+            cells["B1"].ValueText = null;
+            cells["B1"].ValueType = ExcelCellValueType.InlineString;
+            var inline = cells["B1"].GetOrCreateInlineString();
+            inline.Append(inline.CreateElement(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "t")).SetInnerText(value);
+            cells["C1"].ValueType = ExcelCellValueType.String;
+            cells["C1"].ValueText = value;
+            cells["D1"].ValueType = ExcelCellValueType.Error;
             sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "One" }, new[] { new ExcelChartSeries("Values", new[] { 1.0 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 3, Title = "Values" });
             sheet.MarkRequiresSavePreparation();
             document.Save(stream);
@@ -186,10 +189,12 @@ public class ExcelTextEscapingTests {
             for (int index = 0; index < 12; index++) {
                 var sheet = document.AddSheet("Text" + index);
                 sheet.Cell(1, 1).SetValue("Sheet" + index + "\r\nLine\rEnd");
-                var cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
-                cell.CellValue = null;
-                cell.DataType = CellValues.InlineString;
-                cell.InlineString = new InlineString(new Text("Sheet" + index + "\r\nLine\rEnd"));
+                var cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+                cell.ValueText = null;
+                cell.ValueType = ExcelCellValueType.InlineString;
+                var inline = cell.GetOrCreateInlineString();
+                inline.Append(inline.CreateElement(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "t"))
+                    .SetInnerText("Sheet" + index + "\r\nLine\rEnd");
                 sheet.MarkRequiresSavePreparation();
             }
             document.Save(stream, new ExcelSaveOptions { DisableFastPackageWriter = true });
@@ -233,15 +238,14 @@ public class ExcelTextEscapingTests {
 
         var changed = document["Changed"];
         changed.Cell(1, 1).SetValue("after\rvalue");
-        Cell changedCell = changed.WorksheetPart.Worksheet.Descendants<Cell>().Single();
-        changedCell.CellValue = null;
-        changedCell.DataType = CellValues.InlineString;
-        changedCell.InlineString = new InlineString(new Text("after\rvalue"));
+        ExcelGridCell changedCell = ExcelWorksheetScan.Cells(changed.GetOrCreateSheetData()).Single();
+        changedCell.ValueText = null;
+        changedCell.ValueType = ExcelCellValueType.InlineString;
+        var inline = changedCell.GetOrCreateInlineString();
+        inline.Append(inline.CreateElement(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "t")).SetInnerText("after\rvalue");
         changed.MarkRequiresSavePreparation();
-        var affected = ExcelDocument.CollectLoadedCarriageReturnParts(document.WorkbookPartRoot);
-
-        Assert.Contains(changed.WorksheetPart.Uri.OriginalString.TrimStart('/'), affected.Keys);
-        Assert.DoesNotContain(untouchedPart.Uri.OriginalString.TrimStart('/'), affected.Keys);
+        Assert.True(ExcelSheet.TryGetLoadedGrid(changed.WorksheetPart, out _));
+        Assert.False(ExcelSheet.TryGetLoadedGrid(untouchedPart, out _));
         Assert.False(untouchedPart.IsRootElementLoaded);
     }
 

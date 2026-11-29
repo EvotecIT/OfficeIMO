@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static void WriteWorksheetCalculationRecords(Stream stream, ExcelDocument document, ExcelSheet sheet) {
-            SheetCalculationProperties? properties = sheet.WorksheetPart.Worksheet?.GetFirstChild<SheetCalculationProperties>();
+            SheetCalculationProperties? properties = sheet.WorksheetRoot?.GetFirstChild<SheetCalculationProperties>();
             if (properties?.FullCalculationOnLoad?.Value == true || document.WorkbookRoot.CalculationProperties?.FullCalculationOnLoad?.Value == true
                 || document.WorkbookRoot.CalculationProperties?.ForceFullCalculation?.Value == true) {
                 WriteRecord(stream, 0x005e, BuildUInt16Payload(0));

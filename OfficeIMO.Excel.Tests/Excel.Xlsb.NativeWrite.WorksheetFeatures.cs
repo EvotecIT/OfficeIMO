@@ -16,13 +16,13 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).SetValue(3D);
-        Row row = sheet.WorksheetPart.Worksheet!.GetFirstChild<SheetData>()!.GetFirstChild<Row>()!;
+        ExcelGridRow row = Assert.Single(sheet.GetWorksheetGridIncludingPendingCells().Rows);
         const string spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         var extensionList = new OpenXmlUnknownElement("x", "extLst", spreadsheet);
         var extension = new OpenXmlUnknownElement("v", "payload", "urn:officeimo:xlsb-test");
         extension.Append(new Cell { CellReference = "B1", CellValue = new CellValue("4") });
         extensionList.Append(extension);
-        row.Append(extensionList);
+        row.Markup.Append(ExcelGridMarkup.Parse(extensionList.OuterXml));
 
         XlsbWriteCell cell = Assert.Single(XlsbWorksheetCellExtractor.ExtractNew(document, sheet));
 

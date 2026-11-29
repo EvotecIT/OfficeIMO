@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static OfficeXmlNode GetWorksheetDataValidationCollection(ExcelSheet sheet) =>
-            sheet.WorksheetGridRoot.Child(Spreadsheet, "dataValidations");
+            sheet.WorksheetMetadataRoot.Child(Spreadsheet, "dataValidations");
 
         private static bool SupportsDataValidationCollection(OfficeXmlNode validations, out string? reason) {
             reason = null;

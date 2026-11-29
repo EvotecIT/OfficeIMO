@@ -1,20 +1,20 @@
 using System.Text;
 using System.Xml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
-        private static bool TryAppendPlainInlineString(StringBuilder builder, InlineString inline) {
-            if (inline.HasAttributes || inline.NamespaceDeclarations.Any()
-                || inline.FirstChild is not Text text || text.NextSibling() != null
-                || text.NamespaceDeclarations.Any() || text.ExtendedAttributes.Any()
-                || text.MCAttributes != null) {
-                return false;
-            }
+        private static bool TryAppendPlainInlineString(StringBuilder builder, OfficeXmlNode inline) {
+            OfficeXmlNode text = inline.FirstChild;
+            if (inline.HasAttributes || !text.Is(OfficeXmlNamespaces.SpreadsheetML, "t") || text.NextSibling.Exists) return false;
 
-            string? space = text.Space?.InnerText;
-            if (space != null && space != "preserve" && space != "default") return false;
-            string value = text.Text ?? string.Empty;
+            string? space = text.Attribute(OfficeXmlNamespaces.Xml, "space");
+            foreach (OfficeXmlAttribute attribute in text.Attributes()) {
+                if (attribute.NamespaceUri != "http://www.w3.org/XML/1998/namespace" || attribute.LocalName != "space") return false;
+            }
+            if (space is not (null or "preserve" or "default")) return false;
+            string value = text.InnerText;
             // Keep XmlWriter's character validation; direct emission must not accept
             // malformed UTF-16 or XML control characters that OuterXml would reject.
             XmlConvert.VerifyXmlChars(value);

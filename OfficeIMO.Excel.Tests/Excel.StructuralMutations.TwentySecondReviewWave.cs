@@ -38,14 +38,14 @@ namespace OfficeIMO.Tests {
             stylesheet.CellStyles.Count = (uint)stylesheet.CellStyles.Count();
             first.ApplyNamedStyle("Alias", "B2:B2");
             second.ApplyNamedStyle("Alias", "C3:C3");
-            uint oldAppliedIndex = first.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "B2").StyleIndex!.Value;
+            uint oldAppliedIndex = ExcelWorksheetScan.Cells(first.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "B2").StyleIndex!.Value;
 
             Assert.Throws<InvalidOperationException>(() => first.DefineNamedStyle("Alias", 1, 1));
 
-            foreach (Cell applied in new[] {
-                first.WorksheetPart.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "B2"),
-                second.WorksheetPart.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "C3")
+            foreach (ExcelGridCell applied in new[] {
+                ExcelWorksheetScan.Cells(first.GetOrCreateSheetData()).Single(cell => cell.Reference == "B2"),
+                ExcelWorksheetScan.Cells(second.GetOrCreateSheetData()).Single(cell => cell.Reference == "C3")
             }) {
                 Assert.Equal(oldAppliedIndex, applied.StyleIndex!.Value);
                 CellFormat appliedFormat = stylesheet.CellFormats!.Elements<CellFormat>()

@@ -122,14 +122,14 @@ namespace OfficeIMO.Tests {
             ExcelSheet source = sourceDocument.AddSheet("Images");
             source.SetInCellImage(1, 1, TinyPng, altText: "Shared A");
             source.Cell(1, 2).SetValue("placeholder");
-            Cell first = source.WorksheetPart.Worksheet!.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "A1");
-            Cell second = source.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "B1");
-            second.CellValue = (CellValue?)first.CellValue?.CloneNode(true);
-            second.DataType = first.DataType?.Value;
-            second.ValueMetaIndex = first.ValueMetaIndex?.Value;
-            second.InlineString = null;
+            ExcelGridCell first = ExcelWorksheetScan.Cells(source.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "A1");
+            ExcelGridCell second = ExcelWorksheetScan.Cells(source.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "B1");
+            second.ValueText = first.ValueText;
+            second.ValueType = first.ValueType;
+            second.ValueMetadataIndex = first.ValueMetadataIndex;
+            second.InlineString = default;
             source.WorksheetPart.Worksheet.Save();
 
             AssertPackageImageCopyRejected(

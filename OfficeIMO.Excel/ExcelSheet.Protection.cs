@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets whether the worksheet is protected.
         /// </summary>
-        public bool IsProtected => WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetProtection").Exists;
+        public bool IsProtected => WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetProtection").Exists;
 
         /// <summary>
         /// Applies worksheet protection using the provided options.
@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel {
 
             WriteLock(() => {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-                OfficeXmlNode worksheet = WorksheetGridRoot;
+                OfficeXmlNode worksheet = WorksheetMetadataRoot;
                 OfficeXmlNode protection = worksheet.Child(spreadsheet, "sheetProtection");
                 if (protection.IsNone) {
                     protection = InsertWorksheetElement(worksheet, "sheetProtection");
@@ -62,7 +62,7 @@ namespace OfficeIMO.Excel {
         public void Unprotect() {
             WriteLock(() => {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-                OfficeXmlNode worksheet = WorksheetGridRoot;
+                OfficeXmlNode worksheet = WorksheetMetadataRoot;
                 worksheet.Child(spreadsheet, "sheetProtection").Remove();
                 worksheet.Child(spreadsheet, "protectedRanges").Remove();
             });

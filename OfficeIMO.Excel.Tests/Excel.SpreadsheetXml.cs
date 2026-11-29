@@ -51,7 +51,7 @@ public sealed class ExcelSpreadsheetXmlTests {
         Assert.Equal("C3*2", sheet.GetFormulaText(3, 6));
         Assert.Equal(99, sheet.Cell(3, 6).GetValue<double>());
         Assert.Equal("\"RC[-3]\"", sheet.GetFormulaText(3, 8));
-        Assert.Equal("#N/A", document.OpenXmlDocument.WorkbookPart!.WorksheetParts.First().Worksheet!.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single(cell => cell.CellReference == "G3").CellValue!.Text);
+        Assert.Equal("#N/A", sheet.TryGetExistingCell(3, 7)?.ValueText);
         sheet.Cell(4, 1).SetValue("Edited");
         using var saved = new MemoryStream(); document.Save(saved);
         using var reopened = ExcelDocument.Load(saved);
@@ -162,7 +162,7 @@ public sealed class ExcelSpreadsheetXmlTests {
         _ = document.ToBytes();
         Assert.Equal(evaluate, calls > 0);
         if (evaluate) Assert.Equal(5d, sheet.Cell(1, 1).GetValue<double>());
-        else Assert.Null(document.OpenXmlDocument.WorkbookPart!.WorksheetParts.First().Worksheet!.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single().CellValue);
+        else Assert.Null(sheet.TryGetExistingCell(1, 1)!.ValueText);
     }
 
     [Fact]

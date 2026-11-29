@@ -75,9 +75,7 @@ namespace OfficeIMO.Tests {
                 other,
                 sharedIndex: 71U,
                 anchorReference: "B2:B3");
-            Cell anchor = other.WorksheetPart.Worksheet
-                .Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "B2");
+            ExcelGridCell anchor = other.TryGetExistingCell(2, 2)!;
             anchor.CellFormula!.Text = "1+1";
 
             ExcelRowMutationPlan plan = data.PlanInsertRows(100);

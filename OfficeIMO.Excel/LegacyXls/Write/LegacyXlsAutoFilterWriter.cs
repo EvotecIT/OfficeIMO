@@ -125,7 +125,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool TryGetWorksheetAutoFilter(ExcelSheet sheet, out OfficeXmlNode autoFilter) {
-            autoFilter = sheet.WorksheetGridRoot.Child(Spreadsheet, "autoFilter");
+            autoFilter = sheet.WorksheetMetadataRoot.Child(Spreadsheet, "autoFilter");
             return autoFilter.Exists;
         }
 

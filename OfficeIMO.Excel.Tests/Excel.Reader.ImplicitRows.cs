@@ -167,11 +167,11 @@ public partial class Excel {
         var sheet = document.AddSheet("Data");
         sheet.Cell(10, 1).SetValue("First");
         sheet.Cell(10, 2).SetValue("Value");
-        var worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet;
-        var row = worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Row>().Single();
+        var grid = sheet.GetOrCreateSheetData();
+        var row = Assert.Single(grid.Rows);
         row.RowIndex = null;
-        row.Elements<DocumentFormat.OpenXml.Spreadsheet.Cell>().First().CellReference = null;
-        string before = worksheet.OuterXml;
+        row.Cells()[0].Reference = null;
+        byte[] before = grid.Root.OuterXmlPreservingMarkup();
 
         var cells = sheet.EnumerateCells().ToArray();
 
@@ -184,7 +184,7 @@ public partial class Excel {
         Assert.Equal(2, cell.Column);
         Assert.Equal("Value", cell.Value);
         Assert.Null(row.RowIndex);
-        Assert.Equal(before, worksheet.OuterXml);
+        Assert.Equal(before, grid.Root.OuterXmlPreservingMarkup());
     }
 
     [Theory]
@@ -199,18 +199,15 @@ public partial class Excel {
         sheet.Cell(6, 2).SetValue("Name");
         sheet.Cell(7, 1).SetValue(42);
         sheet.Cell(7, 2).SetValue("Alpha");
-        var worksheet = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet;
-        foreach (var row in worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Row>()) {
+        var grid = sheet.GetOrCreateSheetData();
+        foreach (var row in grid.Rows) {
             row.RowIndex = null;
-            if (omitFirstCellReference) row.Elements<DocumentFormat.OpenXml.Spreadsheet.Cell>().First().CellReference = null;
+            if (omitFirstCellReference) row.Cells()[0].Reference = null;
         }
         if (unsorted) {
-            var data = worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetData>()!;
-            var row = data.Elements<DocumentFormat.OpenXml.Spreadsheet.Row>().Last();
-            row.Remove();
-            data.PrependChild(row);
+            grid.InsertBefore(grid.Rows.Last(), grid.Rows[0]);
         }
-        string before = worksheet.OuterXml;
+        byte[] before = grid.Root.OuterXmlPreservingMarkup();
 
         var headers = sheet.GetHeaderMap();
 
@@ -218,20 +215,14 @@ public partial class Excel {
         Assert.Equal(1, headers["Id"]);
         Assert.Equal(2, headers["Name"]);
         Assert.Equal(headers, sheet.GetHeaderMap());
-        Assert.Equal(before, worksheet.OuterXml);
+        Assert.Equal(before, grid.Root.OuterXmlPreservingMarkup());
 
-        var headerRow = worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Row>().Single(row =>
-            row.Elements<DocumentFormat.OpenXml.Spreadsheet.Cell>().Any(cell => cell.CellReference?.Value == "B6"));
-        headerRow.Append(new DocumentFormat.OpenXml.Spreadsheet.Cell {
-            CellReference = "C6",
-            DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.String,
-            CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("Extra")
-        });
-        string updated = worksheet.OuterXml;
+        sheet.Cell(6, 3).SetValue("Extra");
+        byte[] updated = grid.Root.OuterXmlPreservingMarkup();
         var refreshed = sheet.GetHeaderMap();
         Assert.Equal(3, refreshed.Count);
         Assert.Equal(3, refreshed["Extra"]);
-        Assert.Equal(updated, worksheet.OuterXml);
+        Assert.Equal(updated, grid.Root.OuterXmlPreservingMarkup());
     }
 
     private sealed class ImplicitRowRecord {

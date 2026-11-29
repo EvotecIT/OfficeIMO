@@ -382,7 +382,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             foreach (ExcelSheet sheet in sheets) {
-                Worksheet? worksheet = sheet.WorksheetPart.Worksheet;
+                Worksheet? worksheet = sheet.WorksheetRoot;
                 if (worksheet == null) {
                     continue;
                 }
@@ -408,12 +408,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     }
                 }
 
-                SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
-                if (sheetData == null) {
-                    continue;
-                }
-
-                foreach (Cell cell in sheetData.Descendants<Cell>()) {
+                foreach (ExcelGridCell cell in ExcelWorksheetScan.FormulaCells(sheet.GetOrCreateSheetData())) {
                     yield return cell.CellFormula?.Text ?? string.Empty;
                 }
             }
@@ -520,7 +515,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             foreach (ExcelSheet sheet in sheets) {
-                Worksheet? worksheet = sheet.WorksheetPart.Worksheet;
+                Worksheet? worksheet = sheet.WorksheetRoot;
                 if (worksheet == null) {
                     continue;
                 }
@@ -540,12 +535,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     }
                 }
 
-                SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
-                if (sheetData == null) {
-                    continue;
-                }
-
-                foreach (Cell cell in sheetData.Descendants<Cell>()) {
+                foreach (ExcelGridCell cell in ExcelWorksheetScan.FormulaCells(sheet.GetOrCreateSheetData())) {
                     string formulaText = cell.CellFormula?.Text ?? string.Empty;
                     foreach ((int firstSheetIndex, int lastSheetIndex) in EnumerateFormulaSheetRanges(formulaText, sheets)) {
                         yield return (firstSheetIndex, lastSheetIndex);

@@ -100,8 +100,8 @@ namespace OfficeIMO.Tests {
             data.Cell(1, 1).SetValue(2d);
             calculations.Cell(1, 1).SetValue(4d);
             calculations.Cell(1, 1).SetFormula("Data!A1*2");
-            Cell formulaCell = calculations.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "A1");
+            ExcelGridCell formulaCell = ExcelWorksheetScan.Cells(calculations.GetOrCreateSheetData())
+                .Single(cell => cell.Reference == "A1");
             formulaCell.CellFormula!.CalculateCell = false;
             document.MarkFormulaSheetRecalculated(
                 calculations.WorksheetPart.Uri,

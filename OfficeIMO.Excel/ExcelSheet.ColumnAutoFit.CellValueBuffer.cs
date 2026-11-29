@@ -89,7 +89,7 @@ namespace OfficeIMO.Excel {
 
         private void AddDeclaredColumns(Dictionary<int, int> targets, List<int> columnsList) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            var declared = WorksheetGridRoot.Child(spreadsheet, "cols");
+            var declared = WorksheetMetadataRoot.Child(spreadsheet, "cols");
             foreach (var column in declared.Children(spreadsheet, "col")) {
                 uint max = Math.Min(column.UInt32Attribute("max") ?? 0, ExcelA1.MaxColumns);
                 for (uint index = column.UInt32Attribute("min") ?? 0; index <= max; index++) {

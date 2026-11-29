@@ -80,11 +80,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
         private static void ProjectBlankOrValueList(ExcelSheet sheet, string range, LegacyXlsAutoFilterCriteria criteria) {
             const int ns = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = sheet.WorksheetGridRoot;
+            OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
             OfficeXmlNode filter = worksheet.Child(ns, "autoFilter");
             if (filter.IsNone || !string.Equals(filter.Attribute("ref"), range, StringComparison.OrdinalIgnoreCase)) {
                 sheet.AddAutoFilterCore(range);
-                filter = sheet.WorksheetGridRoot.Child(ns, "autoFilter");
+                filter = sheet.WorksheetMetadataRoot.Child(ns, "autoFilter");
             }
             if (filter.IsNone) return;
 

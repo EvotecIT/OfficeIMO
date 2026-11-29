@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Xml;
@@ -10,22 +8,22 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private double GetDefaultRowHeightPoints() {
-            OfficeXmlNode format = WorksheetGridRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetFormatPr");
+            OfficeXmlNode format = WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetFormatPr");
             double height = ReadLayoutDouble(format, "defaultRowHeight") ?? 0D;
             return height > 0D ? height : 15D;
         }
 
         private double CalculateRowHeight(int rowIndex) {
             var worksheet = WorksheetRoot;
-            SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
+            ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
             if (sheetData == null) return 0;
 
-            Row? row = sheetData.Elements<Row>().FirstOrDefault(r => r.RowIndex != null && r.RowIndex.Value == (uint)rowIndex);
+            ExcelGridRow? row = sheetData.Rows.FirstOrDefault(r => r.RowIndex != null && r.RowIndex.Value == (uint)rowIndex);
             if (row == null) return 0;
             return CalculateRowHeight(row);
         }
 
-        private double CalculateRowHeight(Row row, AutoFitTextContext? textContext = null) {
+        private double CalculateRowHeight(ExcelGridRow row, AutoFitTextContext? textContext = null) {
             textContext ??= CreateAutoFitTextContext();
             double defaultHeight = GetDefaultRowHeightPoints();
             double maxHeight = defaultHeight; // Start with default as minimum
@@ -38,10 +36,10 @@ namespace OfficeIMO.Excel {
             if (mdw <= 0.0001f) return defaultHeight;
 
             // Helper to get available content width in pixels for a given cell's column span
-            double GetAvailableWidthPx(Cell c) {
+            double GetAvailableWidthPx(ExcelGridCell c) {
                 const double pixelPadding = 2.0; // both sides added by Excel grid
                                                  // Determine merged span width
-                string reference = c.CellReference?.Value ?? throw new InvalidOperationException("CellReference is null");
+                string reference = c.Reference ?? throw new InvalidOperationException("CellReference is null");
                 (int fromCol, int toCol) = GetCellMergeSpan(reference) ?? (GetColumnIndex(reference), GetColumnIndex(reference));
                 double totalPx = 0;
                 for (int col = fromCol; col <= toCol; col++) {
@@ -52,7 +50,7 @@ namespace OfficeIMO.Excel {
                 return contentPx;
             }
 
-            foreach (var cell in row.Elements<Cell>()) {
+            foreach (var cell in row.Cells()) {
                 string text = GetCellAutoFitText(cell, textContext);
                 if (string.IsNullOrWhiteSpace(text)) continue;
                 hasContent = true;
@@ -127,7 +125,7 @@ namespace OfficeIMO.Excel {
             return hasContent ? OfficeRounding.Round(maxHeight, 2) : 0;
         }
 
-        private void ApplyAutoFitWrapText(Cell cell, uint styleIndex) {
+        private void ApplyAutoFitWrapText(ExcelGridCell cell, uint styleIndex) {
             // Wrapping creates an explicit XF; start it from the inherited display style.
             if (cell.StyleIndex == null && styleIndex != 0U) cell.StyleIndex = styleIndex;
             ApplyWrapText(cell);
@@ -207,7 +205,7 @@ namespace OfficeIMO.Excel {
 
         private (int fromCol, int toCol)? GetCellMergeSpan(string reference) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode merges = WorksheetGridRoot.Child(spreadsheet, "mergeCells");
+            OfficeXmlNode merges = WorksheetMetadataRoot.Child(spreadsheet, "mergeCells");
             if (merges.IsNone || string.IsNullOrEmpty(reference)) return null;
             int selfCol = GetColumnIndex(reference);
             int selfRow = GetRowIndex(reference);
@@ -236,7 +234,7 @@ namespace OfficeIMO.Excel {
 
         private double GetColumnWidthUnits(int columnIndex) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
             foreach (OfficeXmlNode column in worksheet.Child(spreadsheet, "cols").Children(spreadsheet, "col")) {
                 if (ReadLayoutUInt32(column, "min") is not uint min || ReadLayoutUInt32(column, "max") is not uint max
                     || min > (uint)columnIndex || max < (uint)columnIndex) continue;
@@ -262,14 +260,14 @@ namespace OfficeIMO.Excel {
 
         private void SetRowHeightCore(int rowIndex, double height, bool roundToHundredths = true) {
             var worksheet = WorksheetRoot;
-            SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
+            ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
             if (sheetData == null) return;
-            Row? row = sheetData.Elements<Row>().FirstOrDefault(r => r.RowIndex != null && r.RowIndex.Value == (uint)rowIndex);
+            ExcelGridRow? row = sheetData.Rows.FirstOrDefault(r => r.RowIndex != null && r.RowIndex.Value == (uint)rowIndex);
             if (row == null) return;
             SetRowHeightCore(row, height, roundToHundredths);
         }
 
-        private static void SetRowHeightCore(Row row, double height, bool roundToHundredths = true) {
+        private static void SetRowHeightCore(ExcelGridRow row, double height, bool roundToHundredths = true) {
             height = NormalizeRowHeight(height);
             if (height > 0) {
                 row.Height = roundToHundredths ? OfficeRounding.Round(height, 2) : height;
@@ -286,7 +284,7 @@ namespace OfficeIMO.Excel {
             EnsureDefaultSheetView(WorksheetRoot);
             if (!customHeightSet) {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-                OfficeXmlNode sheetData = WorksheetGridRoot.Child(spreadsheet, "sheetData");
+                OfficeXmlNode sheetData = WorksheetGridRoot;
                 foreach (OfficeXmlNode row in sheetData.Children(spreadsheet, "row")) {
                     if (!ReadLayoutBoolean(row, "customHeight")) continue;
                     customHeightSet = true;
@@ -311,13 +309,13 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 _excelDocument.MaterializeDeferredDataSetImport();
                 var worksheet = WorksheetRoot;
-                SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
+                ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
                 if (sheetData == null) return;
-                var rows = sheetData.Elements<Row>().ToList();
+                var rows = sheetData.Rows.ToList();
                 if (rows.Count == 0) return;
                 var textContext = CreateAutoFitTextContext();
 
-                foreach (Row row in rows) {
+                foreach (ExcelGridRow row in rows) {
                     ct.ThrowIfCancellationRequested();
                     double height = CalculateRowHeight(row, textContext);
                     SetRowHeightCore(row, height);
@@ -348,8 +346,8 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLock(() => {
-                SheetData sheetData = GetOrCreateSheetData();
-                Row row = GetOrCreateRowElement(sheetData, rowIndex);
+                ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
+                ExcelGridRow row = GetOrCreateRowElement(sheetData, rowIndex);
                 row.Hidden = hidden ? true : DefaultRowsHidden ? false : (bool?)null;
             });
         }
@@ -391,8 +389,8 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLock(() => {
-                SheetData sheetData = GetOrCreateSheetData();
-                Row row = GetOrCreateRowElement(sheetData, rowIndex);
+                ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
+                ExcelGridRow row = GetOrCreateRowElement(sheetData, rowIndex);
                 SetRowHeightCore(row, height, roundToHundredths: roundToHundredths);
                 UpdateSheetFormat(customHeightSet: height > 0);
             });

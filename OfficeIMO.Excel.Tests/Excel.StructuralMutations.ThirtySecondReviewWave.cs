@@ -58,8 +58,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 2).SetValue(2);
             sheet.Cell(1, 4).SetFormula("=[@Amount]");
             sheet.AddTable("A1:B3", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-            string? FormulaAt(string reference) => sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(cell => string.Equals(cell.CellReference?.Value, reference, StringComparison.Ordinal))
+            string? FormulaAt(string reference) => ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(cell => string.Equals(cell.Reference, reference, StringComparison.Ordinal))
                 .CellFormula?.Text;
 
             sheet.SetTableSchema("Sales", new[] { "Net", "Fee" });

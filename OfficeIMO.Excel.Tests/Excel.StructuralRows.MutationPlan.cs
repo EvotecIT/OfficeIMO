@@ -502,10 +502,10 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(2, 3).SetValue(0);
-            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                .Single(candidate => candidate.CellReference?.Value == "C2");
-            cell.CellFormula = new CellFormula("1") {
-                FormulaType = CellFormulaValues.DataTable,
+            ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(candidate => candidate.Reference == "C2");
+            cell.CellFormula = new ExcelGridFormula("1") {
+                FormulaType = ExcelFormulaKind.DataTable,
                 Reference = "C2:C3",
                 R1 = "A2",
                 R2 = "B3"

@@ -94,11 +94,12 @@ namespace OfficeIMO.Excel {
         private OfficeXmlNode WorksheetRoot {
             get {
                 OfficeXmlNode root;
-                if (_hasLiveWorksheetPart) {
-                    root = _worksheetPart.Root;
-                } else {
+                if (!_hasLiveWorksheetPart) {
                     if (_packageWorksheetRoot.Exists) return _packageWorksheetRoot;
                     using Stream stream = OpenReaderWorksheetStream(_opt.CancellationToken);
+                    root = ExcelReaderPackage.ReadPartRoot(stream, _opt.CancellationToken, validateMarkup: true);
+                } else {
+                    using Stream stream = _worksheetPart.OpenWorksheetSnapshot();
                     root = ExcelReaderPackage.ReadPartRoot(stream, _opt.CancellationToken, validateMarkup: true);
                 }
                 if (!root.Is(SpreadsheetXml, "worksheet")) throw new InvalidOperationException("Worksheet is null.");
@@ -123,7 +124,7 @@ namespace OfficeIMO.Excel {
                 && length >= 0 && length <= int.MaxValue) {
                 return _partBufferReader.OpenPart(_worksheetPartName, int.MaxValue, ct);
             }
-            if (_hasLiveWorksheetPart) return _worksheetPart.OpenRead();
+            if (_hasLiveWorksheetPart) return _worksheetPart.OpenWorksheetSnapshot();
             throw new InvalidDataException($"Worksheet '{_sheetName}' has no readable worksheet part.");
         }
 
@@ -433,7 +434,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Converts a cell already loaded by a caller inspecting the live workbook.</summary>
-        internal object? ConvertLoadedCell(object cell) => ConvertCell(new ReaderCell(OfficeXmlNode.FromSdk(cell)));
+        internal object? ConvertLoadedCell(OfficeXmlNode cell) => ConvertCell(new ReaderCell(cell));
 
         private bool TryConvertCell(ReaderCell cell, out object? value) {
             value = null;

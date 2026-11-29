@@ -1441,8 +1441,8 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetFontFamily("Arial");
 
                 Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
-                Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
-                uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+                uint baseStyleIndex = cell.StyleIndex ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                 var duplicateFont = new Font(
                     new FontName { Val = "Arial" },
@@ -1467,8 +1467,8 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetFontFamily("Arial");
 
                 Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
-                Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
-                uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+                uint baseStyleIndex = cell.StyleIndex ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                 var metadataFont = new Font(new FontName { Val = "Arial" });
                 var scheme = new OpenXmlUnknownElement(string.Empty, "scheme", "http://schemas.openxmlformats.org/spreadsheetml/2006/main");
@@ -1494,8 +1494,8 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
                 Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
-                Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
-                uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+                uint baseStyleIndex = cell.StyleIndex ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                 var duplicateFill = new Fill(new PatternFill {
                     PatternType = PatternValues.Solid,
@@ -1523,8 +1523,8 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
                 Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
-                Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
-                uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+                uint baseStyleIndex = cell.StyleIndex ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                 var duplicateBorder = new Border(
                     new LeftBorder(new Color { Rgb = "FF123456" }) { Style = BorderStyleValues.Thin },
@@ -1549,8 +1549,8 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
                 Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
-                Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
-                uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+                uint baseStyleIndex = cell.StyleIndex ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                 var duplicateAlignmentFormat = (CellFormat)baseFormat.CloneNode(true);
                 duplicateAlignmentFormat.Append(
@@ -1571,8 +1571,8 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
                 Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
-                Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
-                uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
+                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
+                uint baseStyleIndex = cell.StyleIndex ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                 var duplicateProtectionFormat = (CellFormat)baseFormat.CloneNode(true);
                 duplicateProtectionFormat.Append(
@@ -1712,8 +1712,8 @@ namespace OfficeIMO.Tests {
                 });
                 stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
 
-                Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                    .Single(item => string.Equals(item.CellReference?.Value, "A1", StringComparison.OrdinalIgnoreCase));
+                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                    .Single(item => string.Equals(item.Reference, "A1", StringComparison.OrdinalIgnoreCase));
                 cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
                 stylesheet.Save();
                 sheet.WorksheetPart.Worksheet.Save();
@@ -1748,14 +1748,14 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NativeSave_BlocksInlinePhoneticTextCellsBeforeWriting() {
             AssertNativeXlsSaveNotSupported("phonetic cell text", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Inline phonetic text");
-                Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                    .Single(item => string.Equals(item.CellReference?.Value, "A1", StringComparison.OrdinalIgnoreCase));
-                cell.DataType = CellValues.InlineString;
-                cell.RemoveAllChildren<CellValue>();
-                cell.RemoveAllChildren<InlineString>();
-                cell.Append(new InlineString(
+                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                    .Single(item => string.Equals(item.Reference, "A1", StringComparison.OrdinalIgnoreCase));
+                cell.ValueType = ExcelCellValueType.InlineString;
+                cell.ValueText = null;
+                cell.InlineString = default;
+                cell.InlineString = ExcelGridMarkup.Parse(new InlineString(
                     new Text("Displayed"),
-                    new PhoneticProperties { FontId = 0U }));
+                    new PhoneticProperties { FontId = 0U }).OuterXml);
                 sheet.WorksheetPart.Worksheet.Save();
             });
         }
@@ -1772,12 +1772,12 @@ namespace OfficeIMO.Tests {
                         new PhoneticProperties { FontId = 0U }));
                 sharedStringPart.SharedStringTable.Save();
 
-                Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                    .Single(item => string.Equals(item.CellReference?.Value, "A1", StringComparison.OrdinalIgnoreCase));
-                cell.DataType = CellValues.SharedString;
-                cell.RemoveAllChildren<CellValue>();
-                cell.RemoveAllChildren<InlineString>();
-                cell.Append(new CellValue("0"));
+                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                    .Single(item => string.Equals(item.Reference, "A1", StringComparison.OrdinalIgnoreCase));
+                cell.ValueType = ExcelCellValueType.SharedString;
+                cell.ValueText = null;
+                cell.InlineString = default;
+                cell.ValueText = "0";
                 sheet.WorksheetPart.Worksheet.Save();
             });
         }
@@ -1786,12 +1786,12 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NativeSave_BlocksOversizedCellTextBeforeWriting() {
             AssertNativeXlsSaveNotSupported("cell text lengths outside BIFF8 limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Oversized text");
-                Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                    .Single(item => string.Equals(item.CellReference?.Value, "A1", StringComparison.OrdinalIgnoreCase));
-                cell.DataType = CellValues.InlineString;
-                cell.RemoveAllChildren<CellValue>();
-                cell.RemoveAllChildren<InlineString>();
-                cell.Append(new InlineString(new Text(new string('T', 32768))));
+                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                    .Single(item => string.Equals(item.Reference, "A1", StringComparison.OrdinalIgnoreCase));
+                cell.ValueType = ExcelCellValueType.InlineString;
+                cell.ValueText = null;
+                cell.InlineString = default;
+                cell.InlineString = ExcelGridMarkup.Parse(new InlineString(new Text(new string('T', 32768))).OuterXml);
                 sheet.WorksheetPart.Worksheet.Save();
             });
         }
@@ -1800,13 +1800,13 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NativeSave_BlocksOversizedCachedFormulaTextBeforeWriting() {
             AssertNativeXlsSaveNotSupported("cached formula text lengths outside BIFF8 limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Formula text");
-                Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>()
-                    .Single(item => string.Equals(item.CellReference?.Value, "A1", StringComparison.OrdinalIgnoreCase));
-                cell.DataType = CellValues.String;
-                cell.CellFormula = new CellFormula("1");
-                cell.RemoveAllChildren<CellValue>();
-                cell.RemoveAllChildren<InlineString>();
-                cell.Append(new CellValue(new string('F', 32768)));
+                ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                    .Single(item => string.Equals(item.Reference, "A1", StringComparison.OrdinalIgnoreCase));
+                cell.ValueType = ExcelCellValueType.String;
+                cell.CellFormula = new ExcelGridFormula("1");
+                cell.ValueText = null;
+                cell.InlineString = default;
+                cell.ValueText = new string('F', 32768);
                 sheet.WorksheetPart.Worksheet.Save();
             });
         }

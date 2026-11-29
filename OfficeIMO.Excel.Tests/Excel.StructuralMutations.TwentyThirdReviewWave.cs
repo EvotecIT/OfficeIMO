@@ -16,25 +16,26 @@ namespace OfficeIMO.Tests
             sheet.Cell(1, 2).SetValue("B");
             sheet.Cell(1, 3).SetValue("C");
             sheet.Cell(2, 1).SetValue("Keep");
-            Row changed = sheet.WorksheetPart.Worksheet.Descendants<Row>().Single(row => row.RowIndex?.Value == 1U);
-            Row unchanged = sheet.WorksheetPart.Worksheet.Descendants<Row>().Single(row => row.RowIndex?.Value == 2U);
-            changed.Spans = new ListValue<StringValue> { InnerText = "1:3" };
-            unchanged.Spans = new ListValue<StringValue> { InnerText = "1:1" };
+            ExcelWorksheetGrid grid = sheet.GetWorksheetGridIncludingPendingCells();
+            ExcelGridRow changed = grid.Rows.Single(row => row.RowIndex == 1U);
+            ExcelGridRow unchanged = grid.Rows.Single(row => row.RowIndex == 2U);
+            changed.Spans = "1:3";
+            unchanged.Spans = "1:1";
 
             sheet.InsertCells("B1:C1", ExcelCellShiftDirection.Right);
 
             Assert.Null(changed.Spans);
-            Assert.Equal("1:1", unchanged.Spans!.InnerText);
+            Assert.Equal("1:1", unchanged.Spans);
             Assert.Equal("B", sheet.Cell(1, 4).GetValue<string>());
             Assert.Equal("C", sheet.Cell(1, 5).GetValue<string>());
 
-            changed.Spans = new ListValue<StringValue> { InnerText = "1:5" };
+            changed.Spans = "1:5";
             sheet.DeleteCells("B1:C1", ExcelCellShiftDirection.Left);
 
             Assert.Null(changed.Spans);
             Assert.Equal("B", sheet.Cell(1, 2).GetValue<string>());
             Assert.Equal("C", sheet.Cell(1, 3).GetValue<string>());
-            Assert.Equal("1:1", unchanged.Spans!.InnerText);
+            Assert.Equal("1:1", unchanged.Spans);
         }
 
         [Fact]

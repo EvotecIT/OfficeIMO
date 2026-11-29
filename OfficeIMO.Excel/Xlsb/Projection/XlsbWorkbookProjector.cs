@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.Xlsb.Model;
 
 namespace OfficeIMO.Excel.Xlsb.Projection {
@@ -57,7 +58,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                     XlsbWorksheetTableProjector.Apply(targetSheet, sourceSheet);
                     relatedParts.ProjectWorksheetDrawing(targetSheet, sourceSheet);
                     targetSheet.EnsureWorksheetElementOrder();
-                    targetSheet.WorksheetPart.Worksheet?.Save();
+                    targetSheet.WorksheetRoot?.Save();
 
                     if (sourceSheet.State == 1 || sourceSheet.State == 2) {
                         targetSheet.ApplyImportedVisibility(hidden: true, veryHidden: sourceSheet.State == 2);
@@ -112,34 +113,33 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             System.Threading.CancellationToken cancellationToken) {
             foreach (XlsbCell cell in sourceSheet.Cells) {
                 cancellationToken.ThrowIfCancellationRequested();
-                DocumentFormat.OpenXml.Spreadsheet.InlineString? inline = CreateRichText(cell, stylesheet);
-                if (inline != null) targetSheet.SetImportedRichText(cell.Row, cell.Column, inline);
+                OfficeXmlNode inline = CreateRichText(cell, stylesheet);
+                if (inline.Exists) targetSheet.SetImportedRichText(cell.Row, cell.Column, inline);
             }
         }
 
         /// <summary>Builds the inline rich text projected for a cell with formatting runs, or null for other cells.</summary>
-        internal static DocumentFormat.OpenXml.Spreadsheet.InlineString? CreateRichText(XlsbCell cell, XlsbStylesheet? stylesheet) {
-            if (cell.TextRuns == null || cell.FormulaBytes != null || cell.Value is not string text) return null;
-            var inline = new DocumentFormat.OpenXml.Spreadsheet.InlineString();
-            if (cell.TextRuns[0].Start > 0) inline.Append(CreateRun(text.Substring(0, cell.TextRuns[0].Start), null));
+        internal static OfficeXmlNode CreateRichText(XlsbCell cell, XlsbStylesheet? stylesheet) {
+            if (cell.TextRuns == null || cell.FormulaBytes != null || cell.Value is not string text) return default;
+            OfficeXmlNode inline = ExcelGridMarkup.CreateInlineString();
+            if (cell.TextRuns[0].Start > 0) AppendRun(inline, text.Substring(0, cell.TextRuns[0].Start), null);
             for (int index = 0; index < cell.TextRuns.Length; index++) {
                 int start = cell.TextRuns[index].Start;
                 int end = index + 1 < cell.TextRuns.Length ? cell.TextRuns[index + 1].Start : text.Length;
                 ushort font = cell.TextRuns[index].Font;
                 XlsbFont? source = stylesheet != null && font < stylesheet.Fonts.Count ? stylesheet.Fonts[font] : null;
-                inline.Append(CreateRun(text.Substring(start, end - start),
-                    source == null ? null : XlsbStylesheetProjector.CreateRunProperties(source)));
+                AppendRun(inline, text.Substring(start, end - start), source);
             }
             return inline;
         }
 
-        private static DocumentFormat.OpenXml.Spreadsheet.Run CreateRun(string text, DocumentFormat.OpenXml.Spreadsheet.RunProperties? properties) {
-            var run = new DocumentFormat.OpenXml.Spreadsheet.Run();
-            if (properties != null) run.Append(properties);
-            run.Append(new DocumentFormat.OpenXml.Spreadsheet.Text(Utilities.ExcelSanitizer.EncodeXString(text)) {
-                Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve
-            });
-            return run;
+        private static void AppendRun(OfficeXmlNode inline, string text, XlsbFont? font) {
+            OfficeXmlNode run = inline.Append(inline.CreateElement(inline.NamespaceId, "r"));
+            if (font != null) {
+                var properties = XlsbStylesheetProjector.CreateRunProperties(font);
+                run.Append(ExcelGridMarkup.Parse(properties.OuterXml));
+            }
+            ExcelGridMarkup.AppendInlineText(run, text);
         }
 
         internal static void EnsureArrayProjectionBudget(XlsbWorkbook workbook, int maxCells,

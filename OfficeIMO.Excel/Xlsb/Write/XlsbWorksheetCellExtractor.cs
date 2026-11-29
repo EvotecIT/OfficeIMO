@@ -44,13 +44,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var visitedSourceCells = new HashSet<(int Row, int Column)>();
             var result = new List<XlsbWriteCell>();
             IReadOnlyDictionary<string, string> resolvedFormulaTexts = sheet.BuildResolvedFormulaTextMap();
-            OfficeXmlNode sheetData = XlsbWorksheetMarkup.Child(XlsbWorksheetMarkup.Root(sheet), "sheetData");
-            if (sheetData.IsNone) return result;
-
-            foreach (OfficeXmlNode row in WorksheetChildren(sheetData, "row")) {
-                uint sequentialRow = XlsbWorkbookMarkup.ReadUInt32(row, "r") ?? 0U;
+            ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
+            OfficeXmlNode sheetData = grid.Root;
+            foreach (ExcelGridRow row in grid.Rows) {
+                uint sequentialRow = row.RowIndex ?? 0U;
                 int sequentialColumn = 1;
-                foreach (OfficeXmlNode node in WorksheetChildren(row, "c")) {
+                foreach (ExcelGridCell source in row.Cells()) {
+                    OfficeXmlNode node = source.Markup;
                     var cell = new CellMarkup(node);
                     ParseCellReference(cell.Reference, sequentialRow, sequentialColumn, out int cellRow, out int cellColumn);
                     if (cellRow <= 0 || cellRow > 1_048_576 || cellColumn <= 0 || cellColumn > 16_384) {

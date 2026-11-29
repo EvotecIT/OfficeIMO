@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Packaging;
@@ -9,12 +11,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsRichTextCellWriter {
         internal static bool SupportsWorksheetCellTextRuns(
             WorkbookPart workbookPart,
-            Worksheet worksheet,
+            ExcelWorksheetGrid grid,
             LegacyXlsFontTable fontTable,
             out string? reason) {
             reason = null;
             SharedStringTable? sharedStringTable = workbookPart.SharedStringTablePart?.SharedStringTable;
-            foreach (Cell cell in worksheet.Descendants<Cell>()) {
+            foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(grid)) {
                 if (!TryGetCellRichTextRuns(cell, sharedStringTable, fontTable, out _, out _, out reason)) {
                     return false;
                 }
@@ -24,7 +26,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         internal static bool TryGetCellRichTextRuns(
-            Cell cell,
+            ExcelGridCell cell,
             SharedStringTable? sharedStringTable,
             LegacyXlsFontTable fontTable,
             out string? text,
@@ -34,33 +36,38 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             formattingRuns = Array.Empty<LegacyXlsTextFormattingRun>();
             reason = null;
 
-            if (cell.InlineString != null) {
-                return TryGetInlineStringRichTextRuns(cell.InlineString, fontTable, cell.CellReference?.Value, out text, out formattingRuns, out reason);
+            if (cell.InlineString.Exists) {
+                return TryGetInlineStringRichTextRuns(cell.InlineString, fontTable, cell.Reference, out text, out formattingRuns, out reason);
             }
 
-            if (cell.DataType?.Value == CellValues.SharedString
-                && TryGetSharedStringItem(sharedStringTable, cell.CellValue?.InnerText, out SharedStringItem? sharedStringItem)) {
-                return TryGetSharedStringRichTextRuns(sharedStringItem!, fontTable, cell.CellReference?.Value, out text, out formattingRuns, out reason);
+            if (cell.ValueType == ExcelCellValueType.SharedString
+                && TryGetSharedStringItem(sharedStringTable, cell.ValueText, out SharedStringItem? sharedStringItem)) {
+                return TryGetSharedStringRichTextRuns(sharedStringItem!, fontTable, cell.Reference, out text, out formattingRuns, out reason);
             }
 
             return true;
         }
 
         private static bool TryGetInlineStringRichTextRuns(
-            InlineString inlineString,
+            OfficeXmlNode inlineString,
             LegacyXlsFontTable fontTable,
             string? cellReference,
             out string? text,
             out IReadOnlyList<LegacyXlsTextFormattingRun> formattingRuns,
             out string? reason) {
-            if (inlineString.Elements<PhoneticRun>().Any() || inlineString.Elements<PhoneticProperties>().Any()) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            if (inlineString.Child(spreadsheet, "rPh").Exists || inlineString.Child(spreadsheet, "phoneticPr").Exists) {
                 text = null;
                 formattingRuns = Array.Empty<LegacyXlsTextFormattingRun>();
                 reason = BuildCellTextRunReason(cellReference, "phonetic cell text");
                 return false;
             }
-
-            return TryCollectRuns(inlineString.Elements<Run>(), fontTable, out text, out formattingRuns, out reason);
+            var runs = new List<Run>();
+            foreach (OfficeXmlNode run in inlineString.Children(spreadsheet, "r")) {
+                // The existing BIFF font writer still resolves the typed font properties.
+                runs.Add(new Run(Encoding.UTF8.GetString(run.OuterXmlPreservingMarkup())));
+            }
+            return TryCollectRuns(runs, fontTable, out text, out formattingRuns, out reason);
         }
 
         private static bool TryGetSharedStringRichTextRuns(

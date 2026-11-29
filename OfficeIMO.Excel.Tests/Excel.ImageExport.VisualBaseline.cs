@@ -1874,9 +1874,9 @@ namespace OfficeIMO.Tests
             uint fillId = (uint)stylesheet.Fills.Count();
             stylesheet.Fills.Count = fillId;
 
-            Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>()
-                .Single(item => string.Equals(item.CellReference?.Value, ExcelA1.CellReference(row, column), StringComparison.OrdinalIgnoreCase));
-            CellFormat baseFormat = stylesheet.CellFormats.Elements<CellFormat>().ElementAtOrDefault((int)(cell.StyleIndex?.Value ?? 0U)) ?? new CellFormat();
+            ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                .Single(item => string.Equals(item.Reference, ExcelA1.CellReference(row, column), StringComparison.OrdinalIgnoreCase));
+            CellFormat baseFormat = stylesheet.CellFormats.Elements<CellFormat>().ElementAtOrDefault((int)(cell.StyleIndex ?? 0U)) ?? new CellFormat();
             CellFormat format = (CellFormat)baseFormat.CloneNode(true);
             format.FillId = fillId - 1U;
             format.ApplyFill = true;

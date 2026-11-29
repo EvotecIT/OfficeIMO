@@ -48,7 +48,7 @@ namespace OfficeIMO.Excel {
             }
 
             return Locking.ExecuteWrite(EnsureLock(), () => {
-                Worksheet worksheet = targetSheet.WorksheetPart.Worksheet!;
+                Worksheet worksheet = targetSheet.WorksheetRoot;
                 WorksheetStyleCopyMap styleMap = needsStyles
                     ? MergeSourceWorkbookStyles(sourceDocument.WorkbookPartRoot, WorkbookPartRoot)
                     : WorksheetStyleCopyMap.Empty;
@@ -100,7 +100,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 RemapCopiedWorksheetDifferentialFormats(worksheet, styleMap.DifferentialFormats);
-                ApplyCopiedRowLayout(worksheet, layout.Rows, styleMap.CellFormats);
+                ApplyCopiedRowLayout(targetSheet.GetOrCreateSheetData(), layout.Rows, styleMap.CellFormats);
                 targetSheet.EnsureWorksheetElementOrder(save: false);
                 worksheet.Save();
                 return styleMap;
@@ -164,38 +164,16 @@ namespace OfficeIMO.Excel {
             return cellFormatMap.TryGetValue(styleIndex.Value, out uint mapped) ? mapped : styleIndex.Value;
         }
 
-        private static void ApplyCopiedRowLayout(Worksheet worksheet, IReadOnlyList<Row> sourceRows, IReadOnlyDictionary<uint, uint> cellFormatMap) {
-            if (sourceRows.Count == 0) {
-                return;
-            }
-
-            SheetData sheetData = worksheet.GetFirstChild<SheetData>() ?? worksheet.AppendChild(new SheetData());
-            Row? current = sheetData.GetFirstChild<Row>();
-            foreach (Row sourceRow in sourceRows.OrderBy(row => row.RowIndex!.Value)) {
-                uint rowIndex = sourceRow.RowIndex!.Value;
-                while (current != null && (current.RowIndex?.Value ?? 0U) < rowIndex) {
-                    current = current.NextSibling<Row>();
-                }
-
-                Row target;
-                if (current != null && current.RowIndex?.Value == rowIndex) {
-                    target = current;
-                } else {
-                    target = new Row { RowIndex = rowIndex };
-                    if (current != null) {
-                        sheetData.InsertBefore(target, current);
-                    } else {
-                        sheetData.Append(target);
+        private static void ApplyCopiedRowLayout(ExcelWorksheetGrid grid, IReadOnlyList<ExcelGridRow> sourceRows, IReadOnlyDictionary<uint, uint> cellFormatMap) {
+            foreach (ExcelGridRow sourceRow in sourceRows) {
+                if (sourceRow.RowIndex is not uint index || index == 0) continue;
+                ExcelGridRow target = grid.GetOrCreateRow(checked((int)index), out _);
+                foreach (OfficeXmlAttribute attribute in sourceRow.Markup.Attributes()) {
+                    if (attribute.NamespaceUri.Length == 0 && attribute.LocalName != "r") {
+                        target.Markup.SetAttribute(attribute.LocalName, attribute.Value);
                     }
                 }
-
-                foreach (OpenXmlAttribute attribute in sourceRow.GetAttributes()) {
-                    if (attribute.LocalName != "r") {
-                        target.SetAttribute(attribute);
-                    }
-                }
-
-                target.StyleIndex = MapCopiedStyleIndex(sourceRow.StyleIndex?.Value, cellFormatMap);
+                target.StyleIndex = MapCopiedStyleIndex(sourceRow.StyleIndex, cellFormatMap)?.Value;
             }
         }
 
@@ -205,43 +183,56 @@ namespace OfficeIMO.Excel {
                 foreach (OpenXmlElement child in part.Worksheet!.ChildElements) {
                     if (ValuesCopyLayoutElementTypes.Contains(child.GetType())) {
                         layout.Add(child.CloneNode(true));
-                    } else if (child is SheetData sheetData) {
-                        int previousRowIndex = 0;
-                        foreach (Row row in sheetData.Elements<Row>()) {
-                            int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(row), ref previousRowIndex);
-                            layout.AddRow(rowIndex > 0 ? (uint)rowIndex : null, row.GetAttributes());
-                        }
                     }
                 }
-
+                if (ExcelSheet.TryGetLoadedGrid(part, out ExcelWorksheetGrid grid)) {
+                    int previousRowIndex = 0;
+                    foreach (ExcelGridRow row in grid.Rows) {
+                        int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(row.Markup, ref previousRowIndex);
+                        layout.AddRow(rowIndex > 0 ? (uint)rowIndex : null, row.Markup.Attributes());
+                    }
+                    return layout;
+                }
+                // The part can have its metadata loaded without an attached grid.
+                // Read the row layout from its stream in that case.
+                ReadStreamedLayoutRows(part, layout, includeMetadata: false);
                 return layout;
             }
 
+            ReadStreamedLayoutRows(part, layout, includeMetadata: true);
+            return layout;
+        }
+
+        private static void ReadStreamedLayoutRows(WorksheetPart part, WorksheetLayoutSnapshot layout, bool includeMetadata) {
+            const string spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
             using OpenXmlReader reader = OpenXmlReader.Create(part);
-            int previousStreamedRowIndex = 0;
+            int previousRow = 0;
             bool hasCurrent = reader.Read();
             while (hasCurrent) {
-                if (reader.IsStartElement && reader.Depth == 1 && ValuesCopyLayoutElementTypes.Contains(reader.ElementType)) {
+                if (includeMetadata && reader.IsStartElement && reader.Depth == 1 && ValuesCopyLayoutElementTypes.Contains(reader.ElementType)) {
                     layout.Add(reader.LoadCurrentElement()!);
-                } else if (reader.IsStartElement && reader.Depth == 2 && reader.ElementType == typeof(Row)) {
-                    IReadOnlyList<OpenXmlAttribute> attributes = reader.Attributes;
-                    string? rowIndexText = attributes.FirstOrDefault(attribute => attribute.LocalName == "r" && string.IsNullOrEmpty(attribute.NamespaceUri)).Value;
-                    if (uint.TryParse(rowIndexText, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out uint rowIndex) && rowIndex > 0U) {
-                        previousStreamedRowIndex = checked((int)rowIndex);
-                        layout.AddRow(rowIndex, attributes);
-                    } else {
-                        // A row without its optional index takes it from its first cell or follows the previous row,
-                        // as the values reader does, so its layout lands on the row its values were written to.
-                        var row = (Row)reader.LoadCurrentElement()!;
-                        int resolved = ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(row), ref previousStreamedRowIndex);
-                        layout.AddRow(resolved > 0 ? (uint)resolved : null, row.GetAttributes());
+                } else if (reader.IsStartElement && reader.Depth == 2
+                    && reader.LocalName == "row" && reader.NamespaceUri == spreadsheet) {
+                    OfficeXmlAttribute[] attributes = reader.Attributes
+                        .Select(attribute => new OfficeXmlAttribute(attribute.NamespaceUri, attribute.LocalName, attribute.Value ?? string.Empty))
+                        .ToArray();
+                    string? index = attributes.FirstOrDefault(attribute => attribute.LocalName == "r" && attribute.NamespaceUri.Length == 0).Value;
+                    bool explicitIndex = int.TryParse(index, out int rowIndex) && rowIndex > 0;
+                    if (!explicitIndex) {
+                        // An omitted index follows the reader's rule: use a child reference, or the next row.
+                        while ((hasCurrent = reader.Read()) && reader.Depth > 2) {
+                            if (reader.IsStartElement && reader.Depth == 3 && reader.LocalName == "c" && reader.NamespaceUri == spreadsheet) {
+                                string? reference = reader.Attributes.FirstOrDefault(attribute => attribute.LocalName == "r" && attribute.NamespaceUri.Length == 0).Value;
+                                if (ExcelA1.TryParseCellReferenceFast(reference, out rowIndex, out _) && rowIndex > 0) break;
+                            }
+                        }
+                        if (rowIndex <= 0) rowIndex = checked(previousRow + 1);
                     }
+                    previousRow = rowIndex;
+                    layout.AddRow((uint)rowIndex, attributes);
                 }
-
                 hasCurrent = reader.Read();
             }
-
-            return layout;
         }
 
         /// <summary>
@@ -299,7 +290,7 @@ namespace OfficeIMO.Excel {
         private sealed class WorksheetLayoutSnapshot {
             internal List<OpenXmlElement> Elements { get; } = new List<OpenXmlElement>();
 
-            internal List<Row> Rows { get; } = new List<Row>();
+            internal List<ExcelGridRow> Rows { get; } = new List<ExcelGridRow>();
 
             internal bool UsesStyles { get; private set; }
 
@@ -313,20 +304,20 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            internal void AddRow(uint? rowIndex, IEnumerable<OpenXmlAttribute> attributes) {
+            internal void AddRow(uint? rowIndex, IEnumerable<OfficeXmlAttribute> attributes) {
                 if (!rowIndex.HasValue) {
                     return;
                 }
 
-                Row? layoutRow = null;
-                foreach (OpenXmlAttribute attribute in attributes) {
+                ExcelGridRow? layoutRow = null;
+                foreach (OfficeXmlAttribute attribute in attributes) {
                     if (!string.IsNullOrEmpty(attribute.NamespaceUri)
                         || Array.IndexOf(ValuesCopyRowLayoutAttributes, attribute.LocalName) < 0) {
                         continue;
                     }
 
-                    layoutRow ??= new Row { RowIndex = rowIndex.Value };
-                    layoutRow.SetAttribute(new OpenXmlAttribute(attribute.Prefix ?? string.Empty, attribute.LocalName, string.Empty, attribute.Value));
+                    layoutRow ??= new ExcelGridRow { RowIndex = rowIndex.Value };
+                    layoutRow.Markup.SetAttribute(attribute.LocalName, attribute.Value);
                     if (attribute.LocalName == "s") {
                         UsesStyles = true;
                     }

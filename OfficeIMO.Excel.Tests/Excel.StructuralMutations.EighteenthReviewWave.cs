@@ -61,33 +61,31 @@ namespace OfficeIMO.Tests {
             insertSheet.Cell(1, 2).SetValue("B");
             insertSheet.Cell(1, 3).SetValue("C");
             insertSheet.Cell(2, 1).SetValue("Unchanged");
-            Row[] insertRows = insertSheet.WorksheetPart.Worksheet!
-                .GetFirstChild<SheetData>()!.Elements<Row>().ToArray();
-            Row insertedRow = insertRows.Single(row => row.RowIndex!.Value == 1U);
-            Row unchangedRow = insertRows.Single(row => row.RowIndex!.Value == 2U);
-            insertedRow.Spans = new ListValue<StringValue> { InnerText = "1:3" };
-            unchangedRow.Spans = new ListValue<StringValue> { InnerText = "1:1" };
+            var insertRows = insertSheet.GetWorksheetGridIncludingPendingCells().Rows;
+            ExcelGridRow insertedRow = insertRows.Single(row => row.RowIndex == 1U);
+            ExcelGridRow unchangedRow = insertRows.Single(row => row.RowIndex == 2U);
+            insertedRow.Spans = "1:3";
+            unchangedRow.Spans = "1:1";
 
             insertSheet.InsertColumnsTransactional(2);
 
             Assert.Null(insertedRow.Spans);
-            Assert.Equal("1:1", unchangedRow.Spans!.InnerText);
+            Assert.Equal("1:1", unchangedRow.Spans);
             Assert.Equal(new[] { "A1", "C1", "D1" },
-                insertedRow.Elements<Cell>().Select(cell => cell.CellReference!.Value).ToArray());
+                insertedRow.Cells().Select(cell => cell.Reference).ToArray());
 
             ExcelSheet deleteSheet = document.AddSheet("Delete");
             deleteSheet.Cell(1, 1).SetValue("A");
             deleteSheet.Cell(1, 2).SetValue("B");
             deleteSheet.Cell(1, 3).SetValue("C");
-            Row deletedRow = Assert.Single(deleteSheet.WorksheetPart.Worksheet!
-                .GetFirstChild<SheetData>()!.Elements<Row>());
-            deletedRow.Spans = new ListValue<StringValue> { InnerText = "1:3" };
+            ExcelGridRow deletedRow = Assert.Single(deleteSheet.GetWorksheetGridIncludingPendingCells().Rows);
+            deletedRow.Spans = "1:3";
 
             deleteSheet.DeleteColumnsTransactional(1);
 
             Assert.Null(deletedRow.Spans);
             Assert.Equal(new[] { "A1", "B1" },
-                deletedRow.Elements<Cell>().Select(cell => cell.CellReference!.Value).ToArray());
+                deletedRow.Cells().Select(cell => cell.Reference).ToArray());
         }
 
         private static C.Formula AddChartsheetClassicFormula(

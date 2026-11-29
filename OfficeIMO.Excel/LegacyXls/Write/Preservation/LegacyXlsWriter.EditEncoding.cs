@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
 
@@ -54,7 +53,7 @@ internal static partial class LegacyXlsWriter {
         // styles needed by new cells or actual style edits; retain native indices
         // per cell, including distinct native XFs with identical projections.
         var requiredStyles = new HashSet<uint>(edits.Where(edit => edit.Cell != null && !PreservedStyle(edit).HasValue)
-            .Select(edit => edit.Cell!.StyleIndex?.Value ?? 0U));
+            .Select(edit => edit.Cell!.StyleIndex ?? 0U));
         // New sheets serialize their layout as well as their cells. Row/column
         // definitions can reference styles even when the sheet has no cells.
         if (structure != null) foreach (var binding in structure.Bindings.Where(binding => binding.Original == null)) {
@@ -80,7 +79,7 @@ internal static partial class LegacyXlsWriter {
                     throw new NotSupportedException("Native XLS cells require rows 1–65536 and columns 1–256.");
                 if (result.NativeFormulaCells.TryGetValue((edit.Sheet, edit.Address), out var native)) {
                     var retained = native.ToArray(); byte[] payload = (byte[])retained[0].Payload.Clone();
-                    WriteUInt16(payload, 4, PreservedStyle(edit) ?? styles.GetBiffStyleIndex(edit.Cell.StyleIndex?.Value));
+                    WriteUInt16(payload, 4, PreservedStyle(edit) ?? styles.GetBiffStyleIndex(edit.Cell.StyleIndex));
                     retained[0] = new BiffRecord(retained[0].Type, retained[0].Offset, payload);
                     result.Cells.Add((edit.Sheet, edit.Address), EncodePreservedFormulaCache(sheet, edit.Cell, retained, document.DateSystem, structure?.NameIndexes));
                     continue;
@@ -136,14 +135,14 @@ internal static partial class LegacyXlsWriter {
         BuildDbCellPayload(firstRow, firstCells, position);
 }
 
-internal sealed record LegacyXlsCellEdit(string Sheet, string Address, Cell? Cell, bool CacheOnly = false,
+internal sealed record LegacyXlsCellEdit(string Sheet, string Address, ExcelGridCell? Cell, bool CacheOnly = false,
     bool PreserveFormula = false, bool PreserveStyle = false);
 internal sealed record LegacyXlsPreservedString(string Text, IReadOnlyList<LegacyXlsTextFormattingRun> Runs);
 internal sealed class LegacyXlsEditEncoding {
     internal LegacyXlsEditEncoding(LegacyXlsExternSheetTable externs) { Externs = externs; }
     internal LegacyXlsExternSheetTable Externs { get; }
     internal Dictionary<(string Sheet, string Address), IReadOnlyList<BiffRecord>> NativeFormulaCells { get; } = new();
-    internal Dictionary<(string Sheet, string Address), Cell> FormulaCaches { get; } = new();
+    internal Dictionary<(string Sheet, string Address), ExcelGridCell> FormulaCaches { get; } = new();
     internal Dictionary<(string Sheet, string Address), IReadOnlyList<BiffRecord>> Cells { get; } = new();
     internal Dictionary<string, IReadOnlyList<BiffRecord>> NewWorksheets { get; } = new(StringComparer.Ordinal);
     internal List<LegacyXlsPreservedString> Strings { get; } = new();

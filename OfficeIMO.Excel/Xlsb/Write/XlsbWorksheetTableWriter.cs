@@ -336,7 +336,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             && string.Equals(style.ToString(), name, StringComparison.Ordinal);
 
         private static string CellText(ExcelSheet sheet, int row, int column) {
-            Cell? cell = sheet.TryGetExistingCell(row, column);
+            ExcelGridCell? cell = sheet.TryGetExistingCell(row, column);
             return cell == null ? string.Empty : sheet.GetCellText(cell);
         }
 

@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel {
         private bool HasAuthoredPageSetup() {
             return Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-                OfficeXmlNode worksheet = WorksheetGridRoot;
+                OfficeXmlNode worksheet = WorksheetMetadataRoot;
                 OfficeXmlNode pageSetup = worksheet.Child(spreadsheet, "pageSetup");
                 if (pageSetup.IsNone) return false;
                 return pageSetup.Attribute("orientation") != null || pageSetup.Attribute("fitToWidth") != null

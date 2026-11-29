@@ -144,7 +144,7 @@ namespace OfficeIMO.Tests {
             var part = reopened.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single();
             Assert.Equal("https://example.org", part.HyperlinkRelationships.Single().Uri.OriginalString);
             Assert.Equal(30D, part.Worksheet!.Descendants<Column>().Single().Width!.Value);
-            Cell link = part.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "A90");
+            ExcelGridCell link = saved.TryGetExistingCell(90, 1)!;
             var styles = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             uint fontId = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)link.StyleIndex!.Value).FontId!.Value;
             Assert.Equal("FF0563C1", styles.Fonts!.Elements<Font>().ElementAt((int)fontId).Color!.Rgb!.Value);
@@ -162,8 +162,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument reopened = ExcelDocument.Load(output);
             Assert.Empty(reopened.ValidateOpenXml());
-            Cell text = reopened.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
-                .Single(cell => cell.CellReference?.Value == "A101");
+            ExcelGridCell text = reopened.Sheets[0].TryGetExistingCell(101, 1)!;
             CellFormat format = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!
                 .Elements<CellFormat>().ElementAt((int)text.StyleIndex!.Value);
             Assert.True(format.Alignment!.WrapText!.Value);
@@ -200,8 +199,8 @@ namespace OfficeIMO.Tests {
 
         private static CellFormat FormatOf(ExcelDocument document, string reference) {
             var workbookPart = document.OpenXmlDocument.WorkbookPart!;
-            Cell cell = document.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>()
-                .Single(candidate => candidate.CellReference?.Value == reference);
+            ExcelGridCell cell = ExcelWorksheetScan.Cells(document.Sheets[0].GetOrCreateSheetData())
+                .Single(candidate => candidate.Reference == reference);
             return workbookPart.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>()
                 .ElementAt((int)cell.StyleIndex!.Value);
         }
@@ -301,9 +300,9 @@ namespace OfficeIMO.Tests {
             var part = reopened.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single();
             Assert.Equal("Sales", part.TableDefinitionParts.Single().Table!.Name!.Value);
             Assert.Single(part.DrawingsPart!.ChartParts);
-            Row[] rows = part.Worksheet!.Descendants<Row>().ToArray();
-            Assert.True(rows[149].CustomHeight!.Value);
-            Assert.True(rows[150].Hidden!.Value);
+            var rows = reopened.Sheets[0].GetOrCreateSheetData().Rows;
+            Assert.True(rows.Single(row => row.RowIndex == 150U).CustomHeight);
+            Assert.True(rows.Single(row => row.RowIndex == 151U).Hidden);
             ConditionalFormattingRule rule = part.Worksheet.Descendants<ConditionalFormattingRule>().Single();
             Assert.NotNull(reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.DifferentialFormats!
                 .Elements<DifferentialFormat>().ElementAt((int)rule.FormatId!.Value));

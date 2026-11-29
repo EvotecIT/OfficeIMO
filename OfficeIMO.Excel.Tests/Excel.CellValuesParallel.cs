@@ -203,13 +203,11 @@ namespace OfficeIMO.Tests {
                         }) { Count = 2 });
                 stylesPart.Stylesheet.Save();
 
-                var sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-                var templateRow = new Row { RowIndex = 1U };
-                templateRow.Append(
-                    new Cell { CellReference = "A1", StyleIndex = 1U },
-                    new Cell { CellReference = "B1", StyleIndex = 1U },
-                    new Cell { CellReference = "C1", StyleIndex = 1U });
-                sheetData.Append(templateRow);
+                ExcelGridRow templateRow = sheet.GetOrCreateSheetData().AppendRow();
+                templateRow.RowIndex = 1U;
+                foreach (string reference in new[] { "A1", "B1", "C1" }) {
+                    templateRow.AppendCell(reference).StyleIndex = 1U;
+                }
 
                 sheet.SetValues(new[] {
                     (2, 1, (object)new DateTime(2026, 5, 12)),
@@ -261,10 +259,9 @@ namespace OfficeIMO.Tests {
                         new CellFormat { FontId = 1U, ApplyFont = true }) { Count = 2 });
                 stylesPart.Stylesheet.Save();
 
-                var sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-                var styledRow = new Row { RowIndex = 1U };
-                styledRow.Append(new Cell { CellReference = "A1", StyleIndex = 1U });
-                sheetData.Append(styledRow);
+                ExcelGridRow styledRow = sheet.GetOrCreateSheetData().AppendRow();
+                styledRow.RowIndex = 1U;
+                styledRow.AppendCell("A1").StyleIndex = 1U;
 
                 sheet.SetValues(new[] {
                     (2, 1, (object)"Plain"),
@@ -276,6 +273,7 @@ namespace OfficeIMO.Tests {
             using (var spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
                 var cells = spreadsheet.WorkbookPart!.WorksheetParts.First().Worksheet.Descendants<Cell>().ToDictionary(c => c.CellReference!.Value!);
 
+                Assert.Equal(1U, cells["A1"].StyleIndex!.Value);
                 Assert.True(cells.ContainsKey("A2"));
                 Assert.True(cells.ContainsKey("A3"));
                 Assert.Null(cells["A2"].StyleIndex);

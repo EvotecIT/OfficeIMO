@@ -25,22 +25,22 @@ namespace OfficeIMO.Tests {
             if (styled) sheet.Range("D5:D5").SetNumberFormat("0.0000");
             sheet.Range("D5:D5").Clear(clearAll ? ExcelClearOptions.All : ExcelClearOptions.Values);
 
-            Cell cleared = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "D5");
-            Assert.Null(cleared.CellValue);
-            Assert.Null(cleared.DataType);
+            ExcelGridCell cleared = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "D5");
+            Assert.Null(cleared.ValueText);
+            Assert.Null(cleared.ValueType);
             bool retainStyle = styled && !clearAll;
             byte[] bytes = document.ToBytes(format);
             if (format == ExcelFileFormat.Xlsb) {
                 using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(bytes, writable: false));
                 ExcelSheet result = Assert.Single(reopened.Sheets);
-                Cell[] cells = result.WorksheetPart.Worksheet.Descendants<Cell>().ToArray();
+                ExcelGridCell[] cells = ExcelWorksheetScan.Cells(result.GetOrCreateSheetData()).ToArray();
                 Assert.Equal(retainStyle ? 2 : 1, cells.Length);
                 Assert.True(result.TryGetCellText(1, 1, out string kept));
                 Assert.Equal("Keep", kept);
                 if (retainStyle) {
-                    Cell blank = cells.Single(cell => cell.CellReference?.Value == "D5");
-                    Assert.Null(blank.CellValue);
-                    Assert.Null(blank.DataType);
+                    ExcelGridCell blank = cells.Single(cell => cell.Reference == "D5");
+                    Assert.Null(blank.ValueText);
+                    Assert.Null(blank.ValueType);
                     Assert.Equal("0.0000", result.Cell(5, 4).GetStyle().NumberFormatCode);
                 }
                 // XLSB retains authored worksheet geometry independently of cells.
@@ -81,21 +81,21 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetValue("Keep");
             sheet.Cell(5, 4).SetValue(string.Empty);
-            Cell source = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "D5");
-            source.RemoveAllChildren();
-            source.DataType = storage == "InlineString" ? CellValues.InlineString
-                : storage == "SharedString" ? CellValues.SharedString : CellValues.String;
+            ExcelGridCell source = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "D5");
+            ExcelGridMarkup.ClearChildren(source.Markup);
+            source.ValueType = storage == "InlineString" ? ExcelCellValueType.InlineString
+                : storage == "SharedString" ? ExcelCellValueType.SharedString : ExcelCellValueType.String;
             if (storage == "InlineString") {
-                source.InlineString = new InlineString(new Text(string.Empty));
+                source.InlineString = ExcelGridMarkup.Parse(new InlineString(new Text(string.Empty)).OuterXml);
             } else if (storage == "SharedString") {
                 SharedStringTablePart part = document.WorkbookPartRoot!.SharedStringTablePart
                     ?? document.WorkbookPartRoot.AddNewPart<SharedStringTablePart>();
                 part.SharedStringTable ??= new SharedStringTable();
                 int index = part.SharedStringTable.Elements<SharedStringItem>().Count();
                 part.SharedStringTable.Append(new SharedStringItem(new Text(string.Empty)));
-                source.CellValue = new CellValue(index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                source.ValueText = index.ToString(System.Globalization.CultureInfo.InvariantCulture);
             } else {
-                source.CellValue = new CellValue(string.Empty);
+                source.ValueText = string.Empty;
             }
             byte[] xls = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
             using LegacyXlsLoadResult loaded = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(xls, writable: false));

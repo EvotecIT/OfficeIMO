@@ -103,7 +103,7 @@ namespace OfficeIMO.Excel {
 
         private OfficeXmlNode GetOrCreateSheetFormatProperties() {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = WorksheetGridRoot;
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
             OfficeXmlNode sheetFormat = worksheet.Child(spreadsheet, "sheetFormatPr");
             if (sheetFormat.Exists) return sheetFormat;
 

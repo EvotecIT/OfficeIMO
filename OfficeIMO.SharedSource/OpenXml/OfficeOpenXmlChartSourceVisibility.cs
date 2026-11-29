@@ -67,24 +67,31 @@ namespace OfficeIMO.OpenXml.Internal {
         private readonly uint[] _rows;
         private readonly int[] _columnPrefix = new int[16385];
 
-        internal OfficeOpenXmlChartHiddenCells(S.Worksheet worksheet) {
+        internal OfficeOpenXmlChartHiddenCells(S.Worksheet worksheet)
+            : this(OfficeXmlNode.FromSdk(worksheet), OfficeXmlNode.FromSdk(worksheet.GetFirstChild<S.SheetData>())) {
+        }
+
+        internal OfficeOpenXmlChartHiddenCells(OfficeXmlNode worksheet, OfficeXmlNode sheetData) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
             // Attribute text is read leniently, so malformed or numerous plain row records cost nothing and never throw.
-            _rowsHiddenByDefault = IsTrue(worksheet.GetFirstChild<S.SheetFormatProperties>()?.ZeroHeight);
+            _rowsHiddenByDefault = IsTrue(worksheet.Child(ns, "sheetFormatPr").Attribute("zeroHeight"));
             var rows = new List<uint>();
-            foreach (S.Row row in worksheet.GetFirstChild<S.SheetData>()?.Elements<S.Row>() ?? Enumerable.Empty<S.Row>()) {
-                if (IsTrue(row.Hidden) == _rowsHiddenByDefault) continue;
-                if (uint.TryParse(row.RowIndex?.InnerText, NumberStyles.None, CultureInfo.InvariantCulture, out uint index)) rows.Add(index);
+            foreach (OfficeXmlNode row in sheetData.Children(ns, "row")) {
+                if (IsTrue(row.Attribute("hidden")) == _rowsHiddenByDefault) continue;
+                if (uint.TryParse(row.Attribute("r"), NumberStyles.None, CultureInfo.InvariantCulture, out uint index)) rows.Add(index);
             }
             rows.Sort();
             _rows = rows.Distinct().ToArray();
             var columnDelta = new int[16386];
-            foreach (S.Column column in worksheet.Elements<S.Columns>().SelectMany(columns => columns.Elements<S.Column>())) {
-                if (!IsTrue(column.Hidden) ||
-                    !uint.TryParse(column.Min?.InnerText, NumberStyles.None, CultureInfo.InvariantCulture, out uint minimum) ||
-                    !uint.TryParse(column.Max?.InnerText, NumberStyles.None, CultureInfo.InvariantCulture, out uint maximum) ||
-                    minimum < 1 || minimum > maximum || minimum > 16384) continue;
-                columnDelta[minimum]++;
-                columnDelta[Math.Min(maximum, 16384U) + 1]--;
+            foreach (OfficeXmlNode columns in worksheet.Children(ns, "cols")) {
+                foreach (OfficeXmlNode column in columns.Children(ns, "col")) {
+                    if (!IsTrue(column.Attribute("hidden")) ||
+                        !uint.TryParse(column.Attribute("min"), NumberStyles.None, CultureInfo.InvariantCulture, out uint minimum) ||
+                        !uint.TryParse(column.Attribute("max"), NumberStyles.None, CultureInfo.InvariantCulture, out uint maximum) ||
+                        minimum < 1 || minimum > maximum || minimum > 16384) continue;
+                    columnDelta[minimum]++;
+                    columnDelta[Math.Min(maximum, 16384U) + 1]--;
+                }
             }
             int depth = 0;
             for (int column = 1; column < _columnPrefix.Length; column++) {
@@ -93,7 +100,7 @@ namespace OfficeIMO.OpenXml.Internal {
             }
         }
 
-        private static bool IsTrue(DocumentFormat.OpenXml.BooleanValue? value) => value?.InnerText is "1" or "true";
+        private static bool IsTrue(string? value) => value is "1" or "true";
 
         /// <summary>Whether any row or column of the worksheet is hidden.</summary>
         internal bool HasHiddenCells => _rowsHiddenByDefault || _rows.Length > 0 || _columnPrefix[16384] > 0;

@@ -1145,10 +1145,8 @@ namespace OfficeIMO.Tests {
                         }) { Count = 1U });
                 stylesPart.Stylesheet.Save();
 
-                var wsPart = sheet.WorksheetPart;
-                var cell = wsPart.Worksheet.Descendants<Cell>().Single();
+                var cell = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetWorksheetGridIncludingPendingCells()));
                 cell.StyleIndex = 42U;
-                wsPart.Worksheet.Save();
 
                 doc.Save(savePath);
             }

@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using Color = OfficeIMO.OfficeColor;
 using SpreadsheetColor = DocumentFormat.OpenXml.Spreadsheet.Color;
 
@@ -13,7 +14,14 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Projects rich-run colors, preserving unmodified native roles and interpreting native literals as ARGB.</summary>
         internal static Color? FromSpreadsheetColor(SpreadsheetColor? color, string? resolvedArgb) {
-            if (color?.Theme?.Value is uint index && (color.Tint?.Value ?? 0D) == 0D) {
+            return FromSpreadsheetColor(color?.Theme?.Value, color?.Tint?.Value, resolvedArgb ?? color?.Rgb?.Value);
+        }
+
+        internal static Color? FromSpreadsheetColor(OfficeXmlNode color) =>
+            FromSpreadsheetColor(color.UInt32Attribute("theme"), color.DoubleAttribute("tint"), color.Attribute("rgb"));
+
+        private static Color? FromSpreadsheetColor(uint? theme, double? tint, string? argb) {
+            if (theme is uint index && (tint ?? 0D) == 0D) {
                 Color? role = index switch {
                     0U => Color.Background, 1U => Color.Text, 3U => Color.TextMuted,
                     4U => Color.Accent1, 5U => Color.Accent2, 6U => Color.Accent3,
@@ -21,7 +29,6 @@ namespace OfficeIMO.Excel {
                 };
                 if (role.HasValue) return role;
             }
-            string? argb = resolvedArgb ?? color?.Rgb?.Value;
             if (string.IsNullOrWhiteSpace(argb)) return null;
             argb = argb!.TrimStart('#');
             return Color.ParseHex(argb.Length == 8 ? argb.Substring(2) + argb.Substring(0, 2) : argb);

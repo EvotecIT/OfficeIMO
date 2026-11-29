@@ -16,7 +16,7 @@ public sealed class ExcelCustomIndexedColorTests {
             .SetBorder(ExcelCellBorders.Bottom, ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("778899"));
         var workbook = document.OpenXmlDocument.WorkbookPart!;
         var styles = workbook.WorkbookStylesPart!.Stylesheet!;
-        var cell = workbook.WorksheetParts.Single().Worksheet.Descendants<Cell>().Single();
+        ExcelGridCell cell = sheet.TryGetExistingCell(1, 1)!;
         var format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
         styles.Fonts!.Elements<Font>().ElementAt((int)format.FontId!.Value).Color = new Color { Indexed = 0U };
         styles.Fills!.Elements<Fill>().ElementAt((int)format.FillId!.Value).PatternFill!.ForegroundColor = new ForegroundColor { Indexed = 1U };
@@ -59,7 +59,7 @@ public sealed class ExcelCustomIndexedColorTests {
         sheet.Cell(1, 1).SetColor(global::OfficeIMO.OfficeColor.Parse("112233"));
         var workbook = document.OpenXmlDocument.WorkbookPart!;
         var styles = workbook.WorkbookStylesPart!.Stylesheet!;
-        Cell cell = workbook.WorksheetParts.Single().Worksheet.Descendants<Cell>().Single();
+        ExcelGridCell cell = sheet.TryGetExistingCell(1, 1)!;
         CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
         styles.Fonts!.Elements<Font>().ElementAt((int)format.FontId!.Value).Color = new Color { Indexed = 2U };
         styles.Colors = new Colors(new IndexedColors(new RgbColor { Rgb = "FF000000" },

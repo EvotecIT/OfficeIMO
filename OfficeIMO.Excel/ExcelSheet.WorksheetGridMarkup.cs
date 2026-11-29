@@ -106,7 +106,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (_worksheetGridMarkupSnapshot != null) Volatile.Write(ref _worksheetGridMarkupSnapshot, null);
-            return read(sheet.WorksheetGridRoot);
+            return read(sheet.WorksheetMetadataRoot);
         }
 
         private OfficeXmlNode GetDeferredWorksheetGridMarkup(OfficeOpcPackage package, byte[] bytes, string partName) {

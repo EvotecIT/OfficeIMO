@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         internal void CleanupTableArtifacts() {
             var worksheet = ExcelPartRef.WorksheetForMetadata(this);
-            OfficeXmlNode worksheetRoot = WorksheetGridRoot;
+            OfficeXmlNode worksheetRoot = WorksheetMetadataRoot;
             var usedIds = new HashSet<uint>();
             var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (ExcelPartRef other in WorkbookTableParts(worksheet)) {

@@ -1,18 +1,14 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private AutoFitMeasurementPlan BuildAutoFitMeasurementPlanForAllColumns(CancellationToken ct) {
-            var worksheet = WorksheetRoot;
-            SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
-            if (sheetData == null) {
-                return new AutoFitMeasurementPlan(Array.Empty<int>(), new List<AutoFitMeasurement>());
-            }
+            ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
 
             var columnsList = new List<int>();
             var targetColumns = new Dictionary<int, int>();
@@ -22,11 +18,11 @@ namespace OfficeIMO.Excel {
             var simpleTextMaxLengths = new Dictionary<(int TargetIndex, uint StyleIndex), int>();
             var textContext = CreateAutoFitTextContext();
 
-            foreach (var row in sheetData.Elements<Row>()) {
+            foreach (var row in sheetData.Rows) {
                 ct.ThrowIfCancellationRequested();
 
-                foreach (var cell in row.Elements<Cell>()) {
-                    string? reference = cell.CellReference?.Value;
+                foreach (var cell in row.Cells()) {
+                    string? reference = cell.Reference;
                     if (string.IsNullOrEmpty(reference)) {
                         continue;
                     }
@@ -42,17 +38,16 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var columns = worksheet.GetFirstChild<Columns>();
-            if (columns != null) {
-                foreach (var column in columns.Elements<Column>()) {
-                    uint min = column.Min?.Value ?? 0;
-                    uint max = column.Max?.Value ?? 0;
-                    for (uint i = min; i <= max; i++) {
-                        int columnIndex = (int)i;
-                        if (!targetColumns.ContainsKey(columnIndex)) {
-                            targetColumns[columnIndex] = columnsList.Count;
-                            columnsList.Add(columnIndex);
-                        }
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode column in sheetData.Metadata.Child(ns, "cols").Children(ns, "col")) {
+                uint min = column.UInt32Attribute("min") ?? 0;
+                uint max = Math.Min(column.UInt32Attribute("max") ?? 0, (uint)ExcelA1.MaxColumns);
+                if (min == 0U) continue;
+                for (uint i = min; i <= max; i++) {
+                    int columnIndex = (int)i;
+                    if (!targetColumns.ContainsKey(columnIndex)) {
+                        targetColumns[columnIndex] = columnsList.Count;
+                        columnsList.Add(columnIndex);
                     }
                 }
             }
@@ -61,11 +56,10 @@ namespace OfficeIMO.Excel {
         }
 
         private AutoFitMeasurementPlan BuildAutoFitMeasurementPlan(IReadOnlyList<int> columnsList, CancellationToken ct) {
-            var worksheet = WorksheetRoot;
-            SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
-            if (sheetData == null || columnsList.Count == 0) {
+            if (columnsList.Count == 0) {
                 return new AutoFitMeasurementPlan(columnsList, new List<AutoFitMeasurement>());
             }
+            ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
 
             var targetColumns = new Dictionary<int, int>(columnsList.Count);
             for (int i = 0; i < columnsList.Count; i++) {
@@ -77,11 +71,11 @@ namespace OfficeIMO.Excel {
             var sharedStringMeasurements = new HashSet<(int TargetIndex, uint StyleIndex, int SharedStringId)>();
             var simpleTextMaxLengths = new Dictionary<(int TargetIndex, uint StyleIndex), int>();
             var textContext = CreateAutoFitTextContext();
-            foreach (var row in sheetData.Elements<Row>()) {
+            foreach (var row in sheetData.Rows) {
                 ct.ThrowIfCancellationRequested();
 
-                foreach (var cell in row.Elements<Cell>()) {
-                    string? reference = cell.CellReference?.Value;
+                foreach (var cell in row.Cells()) {
+                    string? reference = cell.Reference;
                     if (string.IsNullOrEmpty(reference)) {
                         continue;
                     }
@@ -99,7 +93,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void AddAutoFitMeasurement(
-            Cell cell,
+            ExcelGridCell cell,
             int targetIndex,
             AutoFitTextContext textContext,
             HashSet<AutoFitMeasurementKey> uniqueMeasurements,
@@ -107,17 +101,17 @@ namespace OfficeIMO.Excel {
             Dictionary<(int TargetIndex, uint StyleIndex), int> simpleTextMaxLengths,
             List<AutoFitMeasurement> measurements) {
             uint styleIndex = GetCellDisplayStyleIndex(cell);
-            var sdkDataType = cell.DataType?.Value;
-            ExcelCellValueType? dataType = sdkDataType == DocumentFormat.OpenXml.Spreadsheet.CellValues.Number
-                ? ExcelCellValueType.Number : sdkDataType.ToOfficeEnum();
+            var sdkDataType = cell.ValueType;
+            ExcelCellValueType? dataType = sdkDataType == ExcelCellValueType.Number
+                ? ExcelCellValueType.Number : sdkDataType;
             if (dataType == ExcelCellValueType.SharedString && TryGetSharedStringIndex(cell, out int sharedStringId)
                 && !sharedStringMeasurements.Add((targetIndex, styleIndex, sharedStringId))) {
                 return;
             }
 
-            string raw = cell.CellValue?.InnerText ?? string.Empty;
+            string raw = cell.ValueText ?? string.Empty;
             string? richText = dataType == ExcelCellValueType.SharedString ? GetCachedSharedStringText(cell, textContext)
-                : dataType == ExcelCellValueType.InlineString ? GetInlineStringText(cell.InlineString) : null;
+                : dataType == ExcelCellValueType.InlineString ? ReadInlineCellText(cell.InlineString) : null;
             if (!TryPrepareAutoFitMeasurement(dataType, raw, richText, styleIndex, targetIndex, textContext, simpleTextMaxLengths, out string text)) {
                 return;
             }

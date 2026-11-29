@@ -20,8 +20,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 1).SetValue("Second");
             sheet.Cell(1, 1).SetBold();
             Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-            Worksheet worksheet = document.OpenXmlDocument.WorkbookPart.WorksheetParts.Single().Worksheet;
-            Cell[] cells = worksheet.Descendants<Cell>().ToArray();
+            ExcelGridCell[] cells = { sheet.TryGetExistingCell(1, 1)!, sheet.TryGetExistingCell(2, 1)! };
             var expected = new List<CellFormat>();
             for (int index = 0; index < cells.Length; index++) {
                 var format = (CellFormat)styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cells[0].StyleIndex!.Value).CloneNode(true);

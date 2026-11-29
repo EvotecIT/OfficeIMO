@@ -99,8 +99,8 @@ public sealed class ExcelLegacyNativePreservationTests {
     [Fact]
     public void Shared_string_format_edits_are_encoded_without_reindexing_original_strings() {
         using var document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(Fixture)));
-        var cell = document.Sheets[0].WorksheetPart.Worksheet!.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().First(item => item.CellReference?.Value == "A1");
-        int index = int.Parse(cell.CellValue!.Text, System.Globalization.CultureInfo.InvariantCulture);
+        var cell = ExcelWorksheetScan.Cells(document.Sheets[0].GetOrCreateSheetData()).First(item => item.Reference == "A1");
+        int index = int.Parse(cell.ValueText!, System.Globalization.CultureInfo.InvariantCulture);
         var item = document.WorkbookPartRoot.SharedStringTablePart!.SharedStringTable!.Elements<DocumentFormat.OpenXml.Spreadsheet.SharedStringItem>().ElementAt(index);
         string text = item.InnerText; item.RemoveAllChildren();
         item.Append(new DocumentFormat.OpenXml.Spreadsheet.Run(new DocumentFormat.OpenXml.Spreadsheet.RunProperties(new DocumentFormat.OpenXml.Spreadsheet.Bold()), new DocumentFormat.OpenXml.Spreadsheet.Text(text)));

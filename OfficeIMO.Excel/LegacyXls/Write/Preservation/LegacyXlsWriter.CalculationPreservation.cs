@@ -9,7 +9,7 @@ internal static partial class LegacyXlsWriter {
             || document.WorkbookRoot.Elements<CalculationProperties>().Count() > 1)
             throw new NotSupportedException("Native XLS cannot encode " + (reason ?? "duplicate calculation properties") + ".");
         foreach (var sheet in document.Sheets)
-            if (sheet.WorksheetPart.Worksheet!.Elements<SheetCalculationProperties>().Any(properties => !LegacyXlsWritePreflight.SupportsWorksheetCalculationProperties(properties)))
+            if (sheet.WorksheetRoot.Elements<SheetCalculationProperties>().Any(properties => !LegacyXlsWritePreflight.SupportsWorksheetCalculationProperties(properties)))
                 throw new NotSupportedException("Native XLS cannot encode the worksheet calculation properties.");
         using var globals = new MemoryStream(); using var worksheets = new MemoryStream();
         WriteWorkbookCalculationSettingsRecords(globals, document); WriteWorksheetCalculationSettingsRecords(worksheets, document);

@@ -97,7 +97,7 @@ namespace OfficeIMO.Tests {
                 TablePart[] tableParts = worksheetPart.Worksheet.GetFirstChild<TableParts>()!.Elements<TablePart>().ToArray();
                 Assert.Equal(3, tableParts.Length);
                 Assert.Equal(3U, worksheetPart.Worksheet.GetFirstChild<TableParts>()!.Count!.Value);
-                Table[] tables = tableParts.Select(part => ((TableDefinitionPart)worksheetPart.GetPartById(part.Id!.Value!)).Table).ToArray();
+                Table[] tables = tableParts.Select(part => ((TableDefinitionPart)worksheetPart.GetPartById(part.Id!.Value!)).Table!).ToArray();
                 Assert.Equal(new[] { "First", "Second", "Third" }, tables.Select(table => table.Name!.Value).ToArray());
                 Assert.Equal(3, tables.Select(table => table.Id!.Value).Distinct().Count());
                 Assert.Equal("Amount", tables[2].TableColumns!.Elements<TableColumn>().ElementAt(1).Name!.Value);
