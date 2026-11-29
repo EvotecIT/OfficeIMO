@@ -516,6 +516,27 @@ public partial class PdfDocumentReadResultTests {
     }
 
     [Fact]
+    public void ToMarkdown_PreservesInlineEmphasisAlongsideLinksWhenRequested() {
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) })
+            .Paragraph(paragraph => {
+                paragraph.AddText("Read the ");
+                paragraph.AddText("release notes").SetBold();
+                paragraph.AddText(" and the ");
+                paragraph.AddText("known issues").SetItalic();
+                paragraph.AddText(" on the ");
+                paragraph.AddLink("project page", "https://officeimo.com/pdf");
+                paragraph.AddText(".");
+            })
+            .ToBytes();
+        PdfDocumentReadResult read = PdfDocumentReadResult.Load(pdf);
+
+        Assert.Equal("Read the release notes and the known issues on the [project page](https://officeimo.com/pdf).",
+            read.ExtractMarkdown(new PdfLogicalMarkdownOptions { IncludeLinkAnnotations = true }));
+        Assert.Equal("Read the **release notes** and the *known issues* on the [project page](https://officeimo.com/pdf).",
+            read.ExtractMarkdown(new PdfLogicalMarkdownOptions { IncludeLinkAnnotations = true, IncludeInlineEmphasis = true }));
+    }
+
+    [Fact]
     public void ToMarkdown_ListsAContentsEntryLinkToAnotherFileOnce() {
         PdfDocument document = PdfDocument.Create().TableOfContents(new PdfTableOfContentsOptions { MaximumLevel = 1 });
         foreach (string title in new[] { "Overview", "Methods", "Results" }) {
