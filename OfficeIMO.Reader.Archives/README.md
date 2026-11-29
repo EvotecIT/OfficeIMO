@@ -97,7 +97,7 @@ foreach (string warning in chunks.SelectMany(chunk => chunk.Warnings ?? Array.Em
 | Single compressed file | `.gz`, `.zst`, `.xz`, `.lz` | gzip uses its stored name; the others are named after the input without the suffix |
 | Windows Installer | `.msi` | Only with `ReaderArchiveOptions.ReadInstallerPackages`; members are named by their installed path |
 
-The format is chosen from the content, so a renamed archive still reads. RAR is not read yet.
+Once a source reaches this handler, its format is chosen from the content, so an archive with another archive's extension still reads. An archive named as a different document type reaches the handler only with `ReaderOptions.DetectionMode = PreferContent`. A OneNote package named `.cab` is read as a notebook when the OneNote handler is registered. RAR is not read yet.
 
 - Warning chunks for skipped or failed entries.
 - Path and stream dispatch, including non-seekable stream support.

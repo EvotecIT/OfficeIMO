@@ -113,7 +113,7 @@ Each step is one PR with interop fixtures produced by the reference tools throug
 1. Zstandard decoder with `ArchiveCorruptionException`: frames, skippable frames, dictionaries, window limits.
 2. ZIP encrypted-member reading: traditional ZipCrypto (APPNOTE) and WinZip AES (AE-1 and AE-2), password supplied through options.
 3. TAR wrappers as each codec lands: `.tar.zst`, `.tar.xz`, `.tar.lz` now, `.tar.lz4` with step 6, `.tar.br` (by name or explicit format) with step 7, and `.tar.bz2` after the decision, read alongside `.tar.gz`, written once the encoder exists; content-sniffed single-stream detection in the extractor.
-4. `OfficeIMO.Reader.Archives` becomes `OfficeIMO.Reader.Archives` for 4.0: 7z, CAB and RAR stored entries read automatically like ZIP, TAR and gzip, MSI opt-in, nested archives of any supported kind through the same path and limits.
+4. `OfficeIMO.Reader.Zip` becomes `OfficeIMO.Reader.Archives` for 4.0: 7z and CAB read automatically like ZIP, TAR and gzip, MSI opt-in, RAR stored entries once the RAR reader lands, nested archives of any supported kind through the same path and limits.
 5. xz and lzip readers over the existing LZMA/LZMA2 decoders: checks, delta filter, multi-stream and padding (`XzArchive`, `LzipArchive`).
 6. LZ4 frame and block decoder, then encoder.
 7. Managed Brotli decoder in Core on every target, taking WOFF2 and CSV off the .NET 8 requirement.
