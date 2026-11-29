@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel {
                         ? frozenColumns > 0 ? new[] { "topRight", "bottomLeft", "bottomRight" } : new[] { "bottomLeft" }
                         : new[] { "topRight" };
                     string? activePane = pane.Attribute("activePane");
-                    if (activePane != "topLeft" && !frozenPanes.Contains(activePane)) {
+                    if (!frozenPanes.Contains(activePane)) {
                         pane.SetAttribute("activePane", frozenPanes[frozenPanes.Length - 1]);
                     }
                 }
