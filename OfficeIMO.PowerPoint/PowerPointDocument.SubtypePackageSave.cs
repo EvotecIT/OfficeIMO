@@ -10,9 +10,12 @@ public sealed partial class PowerPointDocument {
     // and type catalog in those output files use the order in which the relationship graph is copied.
     private static IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart> ApplySubtypeCloneRelationships(
         OfficeOpcEditablePackage package, IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart>? output,
-        string mainPart, string? destinationContentType) {
+        string mainPart, string? destinationContentType, IReadOnlyList<string>? unreferenced) {
         var parts = output?.ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.OrdinalIgnoreCase) ??
             new Dictionary<string, OfficeOpcEditablePackage.OutputPart>(StringComparer.OrdinalIgnoreCase);
+        if (unreferenced != null) {
+            foreach (string name in unreferenced) parts[name] = default;
+        }
         string savedMain = parts.TryGetValue(mainPart, out OfficeOpcEditablePackage.OutputPart renamed)
             ? renamed.Name! : mainPart;
         var seen = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);

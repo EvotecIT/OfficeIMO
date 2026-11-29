@@ -289,6 +289,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
             Assert.False(presentation.HasVbaProject);
             Assert.False(presentation.IsSdkLoaded);
             presentation.SaveCopy(path);
+            Assert.False(presentation.IsSdkLoaded);
 
             using var saved = OfficeOpcPackage.Open(File.OpenRead(path));
             Assert.False(saved.PartExists(vba));

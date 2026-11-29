@@ -99,6 +99,7 @@ public sealed class PowerPointEmbeddedPayloadTests {
         Assert.Equal(256, payload.Length);
         Assert.Equal(29, payload.ReadByte());
         using var package = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
+        Assert.False(package.PartExists("/ppt/embeddings/orphan.bin"));
         OfficeOpcRelationship layout = Assert.Single(package.GetRelationships(Slide), link =>
             link.Type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slideLayout");
         Assert.Equal(layout.TargetPartName, layout.Target);
@@ -154,7 +155,7 @@ public sealed class PowerPointEmbeddedPayloadTests {
     }
 
     private static byte[] CreateInterleavedFixture(bool template = false) {
-        byte[] fixture = CreateFixture(256, includeOrphan: !template);
+        byte[] fixture = CreateFixture(256);
         using var bytes = new MemoryStream();
         bytes.Write(fixture, 0, fixture.Length);
         bytes.Position = 0;
@@ -260,7 +261,7 @@ public sealed class PowerPointEmbeddedPayloadTests {
         }
     }
 
-    private static byte[] CreateFixture(int length, bool incompressible = false, bool includeOrphan = true) {
+    private static byte[] CreateFixture(int length, bool incompressible = false) {
         using var presentation = PowerPointDocument.Create();
         presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         using var package = OfficeOpcEditablePackage.Open(new MemoryStream(presentation.ToBytes(), writable: false));
@@ -270,7 +271,7 @@ public sealed class PowerPointEmbeddedPayloadTests {
         data[0] = 29;
         package.CreateBinaryPart(PackagePart, "application/octet-stream", data);
         package.AddRelationship(Slide, RelationshipType, PackagePart, id: PayloadId);
-        if (includeOrphan) package.CreateBinaryPart("/ppt/embeddings/orphan.bin", "application/octet-stream", new byte[] { 1 });
+        package.CreateBinaryPart("/ppt/embeddings/orphan.bin", "application/octet-stream", new byte[] { 1 });
         OfficeXmlTree xml = package.GetXml(Slide);
         int list = xml.CreateElement(OfficeXmlNamespaces.PresentationML, "extLst");
         xml.Append(xml.Root, list);

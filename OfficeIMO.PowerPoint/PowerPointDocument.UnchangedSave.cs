@@ -63,7 +63,9 @@ namespace OfficeIMO.PowerPoint {
                 bool projectOutput = !keepsSubtype || stripVba;
                 if (stripVba && destinationContentType == null) return false;
                 bool validateSubtype = projectOutput || !IsLoadedStandardPresentation;
-                if (validateSubtype && !CanSaveCurrentSubtype(editable, keepsSubtype ? null : values.MainPart, requireTransitionalTypes)) return false;
+                List<string>? unreferenced = null;
+                if (validateSubtype && !TryFindUnreferencedSubtypeParts(editable, keepsSubtype ? null : values.MainPart,
+                    out unreferenced, requireTransitionalTypes)) return false;
                 PackageSaveProjection? projection = null;
                 if (projectOutput && !TryPlanPackageSaveProjection(editable, values.MainPart, keepsSubtype ? null : destinationContentType,
                     stripVba, out projection)) return false;
@@ -91,8 +93,9 @@ namespace OfficeIMO.PowerPoint {
 #endif
                     IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart>? parts =
                         projection == null ? null : CreatePackageSaveProjection(editable, projection);
-                    if (_useSubtypeCloneRelationships && validateSubtype) {
-                        parts = ApplySubtypeCloneRelationships(editable, parts, values.MainPart, keepsSubtype ? null : destinationContentType);
+                    if (validateSubtype && (_useSubtypeCloneRelationships || unreferenced != null)) {
+                        parts = ApplySubtypeCloneRelationships(editable, parts, values.MainPart,
+                            keepsSubtype ? null : destinationContentType, unreferenced);
                     }
                     if (_strictSource) parts = CreateStrictSaveProjection(editable, parts);
                     editable.Save(saved, parts);
