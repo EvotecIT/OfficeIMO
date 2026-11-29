@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.OpenXml.Internal;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 
@@ -847,8 +848,7 @@ namespace OfficeIMO.PowerPoint {
 
             string embeddedRelId = chartPart.GetIdOfPart(embedded);
             populateChart(chartPart, embeddedRelId);
-            OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartThemeWriter.Apply(chartPart,
-                AuthoringTheme);
+            OfficeOpenXmlChartThemeWriter.Apply(OfficeXmlNode.FromSdk(chartPart.ChartSpace), AuthoringTheme);
 
             string name = GenerateUniqueName("Chart");
             GraphicFrame frame = new(

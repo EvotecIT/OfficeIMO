@@ -2,8 +2,6 @@ using static OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartTextReader;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using A = DocumentFormat.OpenXml.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal;
 
@@ -351,8 +349,4 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
 
     private static bool Flag(OfficeXmlNode labels, string localName, bool? inherited) =>
         labels.Child(NsC, localName) is { IsNone: false } flag ? flag.BoolVal() != false : inherited ?? false;
-
-    // SDK callers
-    internal static LabelLayout ReadLabels(C.Chart chart, A.ColorScheme? scheme = null) =>
-        ReadLabels(OfficeXmlNode.FromSdk(chart), OfficeXmlNode.FromSdk(scheme));
 }
