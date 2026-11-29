@@ -263,12 +263,18 @@ public static partial class OfficeConverter {
     }
 
     private static OfficeConversionCapability SelectRoute(OfficeConversionOptions settings) {
+        var route = FindRoute(settings);
+        if (route != null) return route;
+        if (settings.RouteId != null)
+            throw new ArgumentException("The explicit conversion route must match the source and target filenames.");
+        throw new NotSupportedException("No unique executable route matches the input and output. Register the owning adapter or choose RouteId for ambiguous formats.");
+    }
+
+    private static OfficeConversionCapability? FindRoute(OfficeConversionOptions settings) {
         if (settings.RouteId is { } requested) {
             OfficeConversionCapability? exact = Routes.SingleOrDefault(route => string.Equals(route.Id, requested, StringComparison.OrdinalIgnoreCase));
-            if (exact == null || !HasSourceExtension(exact, OfficeConversionCapabilityCatalog.GetSourceExtension(settings.SourceName))
-                || !string.Equals(exact.TargetExtension, Path.GetExtension(settings.TargetName), StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("The explicit conversion route must match the source and target filenames.");
-            return exact;
+            return exact != null && HasSourceExtension(exact, OfficeConversionCapabilityCatalog.GetSourceExtension(settings.SourceName))
+                && string.Equals(exact.TargetExtension, Path.GetExtension(settings.TargetName), StringComparison.OrdinalIgnoreCase) ? exact : null;
         }
         string source = OfficeConversionCapabilityCatalog.GetSourceExtension(settings.SourceName), target = Path.GetExtension(settings.TargetName ?? string.Empty);
         IReadOnlyList<OfficeConversionCapability> routes = Routes;
@@ -283,8 +289,7 @@ public static partial class OfficeConverter {
             matchCount++;
         }
 
-        return matchCount == 1 ? single!
-            : throw new NotSupportedException("No unique executable route matches the input and output. Register the owning adapter or choose RouteId for ambiguous formats.");
+        return matchCount == 1 ? single : null;
     }
 
     private static PdfExportProfile ExportProfile(OfficeConversionProfile profile) => profile switch {

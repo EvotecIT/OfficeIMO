@@ -7,6 +7,15 @@ public sealed partial class OfficeWorkflowRunner {
     private static (byte[] Bytes, OfficeWorkflowConversionEvidence Evidence) ConvertTier1(ValidatedRequest request,
         byte[] input, CancellationToken token, bool emitHtmlTaggedStructure,
         IReadOnlyDictionary<string, byte[]>? htmlResourceSnapshots) {
+        using var source = new MemoryStream(input, false);
+        using var output = new OfficeWorkflowBoundedMemoryStream(request.Limits.MaximumOutputBytes);
+        var evidence = ConvertTier1(request, source, output, token, emitHtmlTaggedStructure, htmlResourceSnapshots);
+        return (output.ToArray(), evidence);
+    }
+
+    private static OfficeWorkflowConversionEvidence ConvertTier1(ValidatedRequest request,
+        Stream source, Stream output, CancellationToken token, bool emitHtmlTaggedStructure = true,
+        IReadOnlyDictionary<string, byte[]>? htmlResourceSnapshots = null) {
         OfficeWorkflow.RegisterConversions();
         OfficeConversionOptions options = request.UnifiedConversionOptions?.Clone() ?? new();
         options.RouteId = request.Route!.Id;
@@ -26,12 +35,10 @@ public sealed partial class OfficeWorkflowRunner {
         }
         options.ResourceDirectory = Path.GetDirectoryName(Path.GetFullPath(request.InputPath));
         options.ResourceSnapshots = htmlResourceSnapshots ?? (request.InputStream == null ? null : new Dictionary<string, byte[]>());
-        using var source = new MemoryStream(input, false);
-        using var output = new OfficeWorkflowBoundedMemoryStream(request.Limits.MaximumOutputBytes);
         try {
             OfficeConversionReport report = OfficeConverter.ConvertAsync(source, OfficeConverter.FormatForExtension(Path.GetExtension(options.SourceName)),
                 output, OfficeConverter.FormatForExtension(request.Route.TargetExtension), options, token).GetAwaiter().GetResult();
-            return (output.ToArray(), new OfficeWorkflowConversionEvidence(report));
+            return new OfficeWorkflowConversionEvidence(report);
         } catch (OfficeConversionException error) {
             throw new WorkflowConversionFailureException(error, new OfficeWorkflowConversionEvidence(error.Report), importDiagnosticSources: new HashSet<string>(new[] { "Word", "Excel", "PowerPoint" }));
         }

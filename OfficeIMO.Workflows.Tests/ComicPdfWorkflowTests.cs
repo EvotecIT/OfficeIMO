@@ -62,6 +62,52 @@ public sealed class ComicPdfWorkflowTests {
             directory.Delete(recursive: true);
         }
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DiskBackedCbtFailurePreservesExistingOutputAndRemovesStage(bool cancelAtPublication) {
+        using var cancellation = new CancellationTokenSource();
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("officeimo-cbt-publication-");
+        try {
+            string source = Path.Combine(directory.FullName, "harbour.cbt");
+            string output = Path.Combine(directory.FullName, "harbour.cbz");
+            byte[] tar = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour.cbt"));
+            if (!cancelAtPublication) {
+                int header = Enumerable.Range(1, tar.Length / 512 - 1).Select(block => block * 512)
+                    .Single(offset => tar.AsSpan(offset, 9).SequenceEqual("page2.png"u8));
+                tar.AsSpan(header + 148, 6).Fill((byte)'0');
+            }
+            File.WriteAllBytes(source, tar);
+            byte[] original = [4, 2, 7];
+            File.WriteAllBytes(output, original);
+
+            OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {
+                Operation = OfficeWorkflowOperation.Convert, InputPath = source, OutputPath = output,
+                ConversionRouteId = "ebook-cbt-cbz", ConflictPolicy = OfficePublicationPolicy.Replace
+            }, progress: cancelAtPublication ? new CancelComicPublication(cancellation) : null,
+                cancellationToken: cancellation.Token);
+
+            if (cancelAtPublication) {
+                Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+                Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ConversionOutputReopened);
+            } else {
+                Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
+                Assert.Contains("TAR header checksum", result.Summary, StringComparison.Ordinal);
+            }
+            Assert.Equal(original, File.ReadAllBytes(output));
+            Assert.Empty(directory.GetFiles(".*.tmp"));
+        } finally {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    private sealed class CancelComicPublication(CancellationTokenSource cancellation) : IProgress<OfficeWorkflowProgress> {
+        public void Report(OfficeWorkflowProgress value) {
+            if (value.Stage == "publish") cancellation.Cancel();
+        }
+    }
+
     [Fact]
     public async Task CompressedRarComicFailsWithTheEntryAndCodecDiagnosticBeforePublishingPdf() {
         string source = Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour-compressed.cbr");
