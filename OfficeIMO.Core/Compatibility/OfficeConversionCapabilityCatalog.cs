@@ -258,8 +258,9 @@ public static partial class OfficeConversionCapabilityCatalog {
         "odt-pdf", "ods-pdf", "odp-pdf", "email-pdf", "epub-pdf", "markdown-docx", "html-docx", "rtf-docx",
         "docx-epub", "markdown-epub", "html-epub", "docx-odt", "odt-docx", "xlsx-ods", "ods-xlsx", "pptx-odp", "odp-pptx",
         "csv-xlsx", "xlsx-csv",
-        "ebook-cb7-epub", "ebook-cb7-pdf", "ebook-cb7-html", "ebook-cb7-markdown",
-        "ebook-cbr-epub", "ebook-cbr-pdf", "ebook-cbr-html", "ebook-cbr-markdown",
+        "ebook-cb7-epub", "ebook-cb7-pdf", "ebook-cb7-html", "ebook-cb7-markdown", "ebook-cb7-cbz",
+        "ebook-cbr-epub", "ebook-cbr-pdf", "ebook-cbr-html", "ebook-cbr-markdown", "ebook-cbr-cbz",
+        "ebook-cbt-epub", "ebook-cbt-pdf", "ebook-cbt-html", "ebook-cbt-markdown", "ebook-cbt-cbz",
         "ebook-cbz-epub", "ebook-cbz-pdf", "ebook-cbz-html", "ebook-cbz-markdown",
         "ebook-fb2-epub", "ebook-fb2-pdf", "ebook-fb2-html", "ebook-fb2-markdown",
         "ebook-mobi-epub", "ebook-mobi-pdf", "ebook-mobi-html", "ebook-mobi-markdown"
@@ -420,6 +421,13 @@ public static partial class OfficeConversionCapabilityCatalog {
         Route("ebook-cbr-html", "Comic book RAR 5 (stored)", "HTML", OfficeConversionInputKind.File, new[] { ".cbr" }, ".html", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported Comic book RAR 5 (stored) content with a fidelity report.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("ebook-cb7-markdown", "Comic book 7z", "Markdown", OfficeConversionInputKind.File, new[] { ".cb7" }, ".md", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported Comic book 7z content with a fidelity report.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("ebook-cbr-markdown", "Comic book RAR 5 (stored)", "Markdown", OfficeConversionInputKind.File, new[] { ".cbr" }, ".md", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported Comic book RAR 5 (stored) content with a fidelity report.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
+        Route("ebook-cbt-epub", "Comic book TAR", "EPUB", OfficeConversionInputKind.File, new[] { ".cbt" }, ".epub", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert a TAR comic into a fixed-layout EPUB with its cover and bookmarks.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
+        Route("ebook-cbt-pdf", "Comic book TAR", "PDF", OfficeConversionInputKind.File, new[] { ".cbt" }, ".pdf", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert a TAR comic into a PDF using each source page's canvas.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
+        Route("ebook-cbt-html", "Comic book TAR", "HTML", OfficeConversionInputKind.File, new[] { ".cbt" }, ".html", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Export a TAR comic as standalone HTML with its ordered images and bookmarks.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
+        Route("ebook-cbt-markdown", "Comic book TAR", "Markdown", OfficeConversionInputKind.File, new[] { ".cbt" }, ".md", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Export a TAR comic as Markdown with its ordered images and publication metadata.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
+        Route("ebook-cbt-cbz", "Comic book TAR", "Comic book ZIP", OfficeConversionInputKind.File, new[] { ".cbt" }, ".cbz", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Export a TAR comic as CBZ with the original page bytes and valid ComicInfo metadata.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
+        Route("ebook-cb7-cbz", "Comic book 7z", "Comic book ZIP", OfficeConversionInputKind.File, new[] { ".cb7" }, ".cbz", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Export a supported 7z comic as CBZ with the original page bytes and valid ComicInfo metadata.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
+        Route("ebook-cbr-cbz", "Comic book RAR 5 (stored)", "Comic book ZIP", OfficeConversionInputKind.File, new[] { ".cbr" }, ".cbz", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Export a supported stored RAR 5 comic as CBZ with the original page bytes and valid ComicInfo metadata.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
         Route("djvu-pdf", "DjVu", "PDF", OfficeConversionInputKind.File, new[] { ".djvu", ".djv" }, ".pdf", "OfficeIMO.DjVu.Pdf", "DjVuDocument.Load(stream).SaveAsPdf(output, options)", "Convert scanned pages with source physical size, stored searchable text and navigation, with explicit fidelity reports.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
         Route("xps-pdf", "XPS/OpenXPS", "PDF", OfficeConversionInputKind.File, new[] { ".xps", ".oxps" }, ".pdf", "OfficeIMO.Xps.Pdf", "XpsDocument.Load(stream).SaveAsPdf(output, options)", "Preserve supported native page paint, searchable Unicode, reading order and navigation in PDF.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
         Route("ebook-fb2-epub", "FictionBook 2", "EPUB", OfficeConversionInputKind.File, new[] { ".fb2", ".fb2.zip" }, ".epub", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported FictionBook 2 content with a fidelity report.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
@@ -760,7 +768,7 @@ public static partial class OfficeConversionCapabilityCatalog {
     private static (OfficeConversionTextFormattingKind Kind, string Contract) GetTextFormattingContract(
         string source,
         string target) {
-        if (source is "Comic book ZIP" or "Comic book 7z" or "Comic book RAR 5 (stored)") {
+        if (source is "Comic book ZIP" or "Comic book TAR" or "Comic book 7z" or "Comic book RAR 5 (stored)") {
             return (OfficeConversionTextFormattingKind.FlattenedRaster,
                 "Preserves lettering as part of the raster pages in every output.");
         }
