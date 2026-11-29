@@ -6,7 +6,7 @@ namespace OfficeIMO.Email.Store;
 
 internal sealed partial class OlmStoreReader {
     private EmailDocument ProjectItem(XElement item, OutlookItemKind kind, string id,
-        string folderId, string location) {
+        string folderId, string entryPath, string location) {
         var document = new EmailDocument {
             Format = EmailFileFormat.Unknown,
             OutlookItemKind = kind,
@@ -15,7 +15,7 @@ internal sealed partial class OlmStoreReader {
         document.Properties["EmailStore:Format"] = EmailStoreFormat.Olm.ToString();
         document.Properties["EmailStore:ItemId"] = id;
         document.Properties["EmailStore:FolderId"] = folderId;
-        document.Properties["Olm:EntryPath"] = location.Substring(0, location.LastIndexOf('#'));
+        document.Properties["Olm:EntryPath"] = entryPath;
         document.Properties["Olm:ElementName"] = item.Name.LocalName;
         PreserveScalarProperties(document, item);
         ApplyCategories(document, item);
