@@ -54,7 +54,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // The SDK has fixed content types for these parts. Files with other part kinds use the existing clone path.
-        private static bool MatchesSubtypeSavePart(string relationship, string type) {
+        internal static bool MatchesSubtypeSavePart(string relationship, string type) {
             const string r = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
             const string ppt = "application/vnd.openxmlformats-officedocument.presentationml.";
             const string drawing = "application/vnd.openxmlformats-officedocument.drawingml.";
