@@ -19,7 +19,7 @@ namespace OfficeIMO.Archives {
                     if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
                     var entry = selected[index] = Entries[ordinal];
                     if (!entry.CanRead) continue;
-                    var key = (entry.CabinetName, Format == ArchiveFormat.Zip ? ordinal : entry.FolderOrdinal!.Value);
+                    var key = (entry.CabinetName, Format == ArchiveFormat.Zip || HasIndependentMembers ? ordinal : entry.FolderOrdinal ?? -ordinal - 1);
                     if (!groups.TryGetValue(key, out var group)) groups.Add(key, group = new List<ArchiveInspectionEntry>());
                     group.Add(entry);
                 }
@@ -32,8 +32,10 @@ namespace OfficeIMO.Archives {
                     for (int index = 0; index < indexes.Length; index++) indexes[index] = group[index].Ordinal;
                     try {
                         if (Format == ArchiveFormat.Zip) VerifyZipMember(indexes[0], Stream.Null, cancellationToken);
+                        else if (_tar != null) CopyTarMember(indexes[0], Stream.Null, cancellationToken);
+                        else if (_rar5 != null) { using var member = OpenRar5Member(indexes[0], cancellationToken); }
                         else { using var batch = ReadMembers(indexes, long.MaxValue, cancellationToken); }
-                        foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Verified, null, null));
+                        foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Verified, null, null, VerifiedChecks(entry)));
                     } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
                         foreach (var entry in group) outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid, "ARCHIVE_INTEGRITY", error.Message));
                     } catch (ArchivePasswordException error) {
@@ -45,6 +47,22 @@ namespace OfficeIMO.Archives {
                 cancellationToken.ThrowIfCancellationRequested();
                 return new ArchiveVerificationResult(Array.AsReadOnly(result), ResourceUsage);
             }
+        }
+        private ArchiveIntegrityChecks VerifiedChecks(ArchiveInspectionEntry entry) {
+            const ArchiveIntegrityChecks structure = ArchiveIntegrityChecks.Structure;
+            const ArchiveIntegrityChecks checksum = ArchiveIntegrityChecks.Checksum;
+            if (Format == ArchiveFormat.Zip) {
+                ZipMemberScheme scheme = ZipEncryption.Describe(_zipRecords![entry.Ordinal]);
+                return structure | (scheme.ChecksCrc ? checksum : ArchiveIntegrityChecks.None)
+                    | (scheme.Cipher == ZipCipher.WinZipAes ? ArchiveIntegrityChecks.Authentication : ArchiveIntegrityChecks.None);
+            }
+            if (_tar != null)
+                return _tar.Checksummed ? structure | checksum : structure;
+            if (_sevenZip != null)
+                return _sevenZip.HasMemberChecksum(entry.Ordinal) ? structure | checksum : structure;
+            if (_rar5 != null)
+                return _rar5.HasMemberChecksum(entry.Ordinal) ? structure | checksum : structure;
+            return entry.FolderChecksumFrameCount > 0 ? structure | checksum : structure;
         }
     }
 }

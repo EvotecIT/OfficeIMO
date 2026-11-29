@@ -50,7 +50,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             Worksheet worksheet = sheet.WorksheetRoot
                 ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
+            ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
             ValidateWorksheetChildren(worksheet, sheet.Name);
+            EnsureOnlyAttributes(grid.Root, sheet.Name);
 
             List<XlsbCellRange> merges = ReadMergedRanges(worksheet, sheet.Name);
             byte[] dimension = CreateDimensionPayload(worksheet.GetFirstChild<SheetDimension>(), cells, merges, sheet.Name);
@@ -58,7 +60,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             AppendPaneRecord(prefix, worksheet.GetFirstChild<SheetViews>(), sheet.Name);
             AppendFormatRecord(prefix, worksheet.GetFirstChild<SheetFormatProperties>(), sheet.Name);
             AppendColumnRecords(prefix, worksheet.GetFirstChild<Columns>(), cellFormatCount, sheet.Name);
-            Dictionary<int, byte[]> rows = CreateRowProperties(sheet.GetOrCreateSheetData(), cellFormatCount, sheet.Name);
+            Dictionary<int, byte[]> rows = CreateRowProperties(grid, cellFormatCount, sheet.Name);
             List<XlsbGeneratedRecord> suffix = CreateMergeRecords(merges);
             return new XlsbWorksheetGeometryPlan(dimension, prefix, rows, suffix);
         }
@@ -82,8 +84,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             EnsureOnlyAttributes(worksheet, sheetName);
             SheetDimension? dimension = worksheet.GetFirstChild<SheetDimension>();
             if (dimension != null) EnsureOnlyAttributes(dimension, sheetName, "ref");
-            SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
-            if (sheetData != null) EnsureOnlyAttributes(sheetData, sheetName);
         }
 
         private static byte[] CreateDimensionPayload(
@@ -389,11 +389,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         private static Dictionary<int, byte[]> CreateRowProperties(
-            ExcelWorksheetGrid? sheetData,
+            ExcelWorksheetGrid sheetData,
             int cellFormatCount,
             string sheetName) {
             var result = new Dictionary<int, byte[]>();
-            if (sheetData == null) return result;
             foreach (ExcelGridRow row in sheetData.Rows) {
                 EnsureOnlyAttributes(row.Markup, sheetName,
                     "r", "spans", "s", "customFormat", "ht", "hidden", "customHeight", "outlineLevel", "collapsed");

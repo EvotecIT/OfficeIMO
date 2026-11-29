@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
@@ -56,10 +55,5 @@ namespace OfficeIMO.OpenXml.Internal {
                 default: return false;
             }
         }
-
-        // SDK callers
-        internal static string? DescribeProjection(OpenXmlElement group) => DescribeProjection(OfficeXmlNode.FromSdk(group));
-
-        internal static bool TryReadKind(OpenXmlElement group, out OfficeChartType kind) => TryReadKind(OfficeXmlNode.FromSdk(group), out kind);
     }
 }

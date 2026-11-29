@@ -7,9 +7,8 @@ using OfficeIMO.Epub;
 namespace OfficeIMO.Comic;
 
 public static partial class ComicReader {
-    private static XElement? ReadMetadata(IReadOnlyList<ArchiveEntryData> entries, string format, List<OfficeDiagnostic> diagnostics,
+    internal static XElement? ReadMetadata(ArchiveEntryData? entry, string format, List<OfficeDiagnostic> diagnostics,
         CancellationToken token) {
-        ArchiveEntryData? entry = entries.FirstOrDefault(item => IsComicInfo(item.RelativePath));
         if (entry == null) return null;
         const int maximumMetadataBytes = 256 * 1024;
         if (entry.Length > maximumMetadataBytes) {

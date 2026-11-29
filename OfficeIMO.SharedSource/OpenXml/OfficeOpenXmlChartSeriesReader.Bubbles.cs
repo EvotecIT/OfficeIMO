@@ -2,8 +2,6 @@ using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using A = DocumentFormat.OpenXml.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartSeriesReader {
@@ -219,13 +217,5 @@ namespace OfficeIMO.OpenXml.Internal {
             values = parsed;
             return true;
         }
-
-        // SDK callers
-        internal static Result? ReadBubbles(IEnumerable<C.BubbleChartSeries> elements,
-            A.ColorScheme? colorScheme, int maximumPoints, bool forDataUpdate = false,
-            bool validatePlot = true, ProjectionBudget? projectionBudget = null, int maximumPointOverrides = 1_000_000,
-            SourceVisibility? visibility = null) =>
-            ReadBubbles(elements.Select(element => OfficeXmlNode.FromSdk(element)), OfficeXmlNode.FromSdk(colorScheme), maximumPoints,
-                forDataUpdate, validatePlot, projectionBudget, maximumPointOverrides, visibility);
     }
 }

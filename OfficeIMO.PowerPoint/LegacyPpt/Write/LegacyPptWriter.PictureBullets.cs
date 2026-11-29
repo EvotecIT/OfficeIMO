@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Security.Cryptography;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
@@ -220,15 +221,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             var byHash = new Dictionary<string,
                 List<LegacyPptWriterPictureBulletEntry>>(
                 StringComparer.Ordinal);
-            foreach (LegacyPptPartView ownerPart in EnumeratePictureBulletParts(
-                         view.Presentation)) {
-                // Only presentation markup carries picture bullets; custom XML and other payloads stay unread, as the typed
-                // SDK lookup never parsed them.
-                if (!LegacyPptPackageView.IsPresentationMarkup(ownerPart.ContentType)) continue;
-                OfficeXmlNode root = ownerPart.Root;
+            foreach (LegacyPptPackageParts.Part part in view.PresentationParts) {
+                LegacyPptPartView ownerPart = part.View;
+                OfficeXmlNode root = part.ReadRoot();
                 if (root.IsNone) continue;
                 OfficeXmlNode liveRoot = default;
                 foreach (OfficeXmlNode bullet in root.SchemaDescendants(A, "buBlip")) {
+                    if (!IsTypedPictureBullet(bullet, root)) continue;
                     if (!TryReadPictureBullet(ownerPart, bullet,
                             entries, byHash,
                             out LegacyPptWriterPictureBulletEntry? entry,
@@ -272,24 +271,34 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return found.Is(A, "buBlip") ? found : default;
         }
 
-        // Every part reachable from the presentation once, each part's targets taken last relationship first.
-        private static IEnumerable<LegacyPptPartView>
-            EnumeratePictureBulletParts(LegacyPptPartView root) {
-            var pending = new Stack<LegacyPptPartView>();
-            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            pending.Push(root);
-            while (pending.Count > 0) {
-                LegacyPptPartView part = pending.Pop();
-                if (!visited.Add(part.Name)) continue;
-                yield return part;
-                foreach (LegacyPptRelationshipView relationship in part.Relationships) {
-                    // Custom XML and parts of unknown relationship types are opaque to the typed SDK reads, whatever
-                    // content type they declare.
-                    if (!relationship.TargetPart.IsNone && LegacyPptPackageView.IsTypedRelationship(relationship)) {
-                        pending.Push(relationship.TargetPart);
-                    }
+        private static bool IsTypedPictureBullet(OfficeXmlNode bullet, OfficeXmlNode root) {
+            OfficeXmlNode properties = bullet.Parent;
+            if (properties.NamespaceId != A) return false;
+            OfficeXmlNode container = properties.Parent;
+            if (properties.LocalName == "pPr") {
+                if (!container.Is(A, "p")) return false;
+                container = container.Parent;
+                if (container.LocalName is not ("txBody" or "txPr" or "rich" or "t")) return false;
+            } else {
+                if (properties.LocalName is not ("defPPr" or "lvl1pPr" or "lvl2pPr" or "lvl3pPr" or
+                    "lvl4pPr" or "lvl5pPr" or "lvl6pPr" or "lvl7pPr" or "lvl8pPr" or "lvl9pPr")) return false;
+                if (!container.Is(A, "lstStyle") && !(container.NamespaceId == P && container.LocalName is
+                    ("titleStyle" or "bodyStyle" or "otherStyle" or "defaultTextStyle"))) return false;
+            }
+
+            for (OfficeXmlNode ancestor = container; ancestor != root; ancestor = ancestor.Parent) {
+                // NoProcess leaves compatibility branches and unknown markup in the part. These elements
+                // are not schema paths to drawing text bodies and paragraph styles.
+                if (ancestor.NamespaceId == P) {
+                    if (ancestor.LocalName is not ("cSld" or "spTree" or "sp" or "grpSp" or "txBody" or "txStyles" or
+                        "titleStyle" or "bodyStyle" or "otherStyle" or "defaultTextStyle" or "graphicFrame")) return false;
+                } else if (ancestor.NamespaceId is not (A or OfficeXmlNamespaces.Chart or OfficeXmlNamespaces.ChartDrawing
+                    or OfficeXmlNamespaces.Diagram or OfficeXmlNamespaces.SpreadsheetDrawing) &&
+                    (ancestor.IsNone || !string.Equals(ancestor.NamespaceUri, root.NamespaceUri, StringComparison.Ordinal))) {
+                    return false;
                 }
             }
+            return true;
         }
 
         private static bool TryReadPictureBullet(LegacyPptPartView ownerPart,

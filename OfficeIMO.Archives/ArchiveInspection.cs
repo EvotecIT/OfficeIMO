@@ -1,3 +1,5 @@
+using OfficeIMO.Archives.Rar5;
+using OfficeIMO.Archives.SevenZip;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.Cabinet;
 
@@ -5,6 +7,11 @@ namespace OfficeIMO.Archives;
 
 /// <summary>An immutable passive inventory with serialized, bounded member reads. Dispose releases its input and decoder indexes.</summary>
 public sealed partial class ArchiveInspection : IDisposable {
+    private Stream? _snapshot;
+    private SevenZipArchive? _sevenZip;
+    private Rar5Archive? _rar5;
+    private bool HasIndependentMembers => _tar != null || _rar5 != null;
+
     private readonly object _gate = new();
     private readonly ArchiveLimits _limits;
     private readonly int _directoryRecords;
@@ -13,17 +20,15 @@ public sealed partial class ArchiveInspection : IDisposable {
     private MemoryStream? _databaseSource;
     private long _readBytes;
     private bool _disposed;
+    private long _retiredContainerWork;
 
-    internal ArchiveInspection(byte[] input, ArchiveLimits limits, int directoryRecords, CancellationToken token) {
+    internal ArchiveInspection(byte[] input, ArchiveLimits limits, int directoryRecords, CancellationToken token, ArchiveFormat format) {
         _limits = limits; _directoryRecords = directoryRecords; InputLength = input.LongLength;
-        using var source = new MemoryStream(input, writable: false);
-        Format = ArchiveExtractor.Detect(source, token);
-        RejectUninventoried(Format);
+        Format = format;
         StorageStreams = Array.Empty<ArchiveStorageStream>();
         try {
             var budget = new OfficeCabinetDirectoryBudget(directoryRecords);
-            if (Format == ArchiveFormat.Zip) Entries = ReadZipInventory(new MemoryStream(input, writable: false), token);
-            else if (Format == ArchiveFormat.Cab) {
+            if (Format == ArchiveFormat.Cab) {
                 var cabinet = OfficeCabinetArchiveReader.Inspect(input, limits.Expanded, limits.Entry, limits.Entries, budget, token);
                 _limits.Operation.AdmitEntries(cabinet.Members.Count);
                 _cabinets.Add(string.Empty, cabinet);
@@ -39,21 +44,33 @@ public sealed partial class ArchiveInspection : IDisposable {
         catch { Dispose(); throw; }
     }
 
-    internal static void RejectUninventoried(ArchiveFormat format) {
-        if (format == ArchiveFormat.SevenZip)
-            throw new NotSupportedException("Use ArchiveReader.ListSevenZip, ArchiveReader.ReadSevenZip or ArchiveExtractor.Extract for 7z archives.");
-        if (format == ArchiveFormat.Rar5)
-            throw new NotSupportedException("Use ArchiveReader.ListRar5, ArchiveReader.ReadRar5 or ArchiveExtractor.Extract for RAR5 archives.");
-        if (format == ArchiveFormat.Tar || StreamCodecs.Of(format) != StreamCodec.None)
-            throw new NotSupportedException("TAR and single compressed files are not inventoried by ArchiveInspector; use ArchiveReader.ListTar, ArchiveReader.ReadTar or ArchiveExtractor.Extract.");
-    }
+    internal static bool UsesStreamInventory(ArchiveFormat format) =>
+        format is not (ArchiveFormat.Cab or ArchiveFormat.Msi);
 
-    /// <summary>Takes ownership of an immutable, seekable ZIP snapshot without rematerializing its bytes.</summary>
-    internal ArchiveInspection(Stream zipSnapshot, ArchiveLimits limits, int directoryRecords, CancellationToken token) {
-        _limits = limits; _directoryRecords = directoryRecords; InputLength = zipSnapshot.Length;
-        Format = ArchiveFormat.Zip; StorageStreams = Array.Empty<ArchiveStorageStream>();
-        try { Entries = ReadZipInventory(zipSnapshot, token); token.ThrowIfCancellationRequested(); }
-        catch { Dispose(); throw; }
+    /// <summary>Takes ownership of an immutable, seekable snapshot without rematerializing its bytes.</summary>
+    internal ArchiveInspection(Stream snapshot, ArchiveLimits limits, int directoryRecords, CancellationToken token,
+        ArchiveFormat format = ArchiveFormat.Zip, string? sourceName = null, bool boundDeclaredTarMembers = true) {
+        _limits = limits; _directoryRecords = directoryRecords; InputLength = snapshot.Length;
+        Format = format; StorageStreams = Array.Empty<ArchiveStorageStream>();
+        _snapshot = snapshot;
+        try {
+            if (format == ArchiveFormat.Zip) Entries = ReadZipInventory(snapshot, token);
+            else if (format == ArchiveFormat.SevenZip) {
+                _sevenZip = SevenZipArchive.Open(snapshot, limits, token, validatePaths: false);
+                Entries = ReadSevenZipInventory(_sevenZip, token);
+            } else if (format == ArchiveFormat.Rar5) {
+                _rar5 = Rar5Archive.Open(snapshot, limits, token);
+                Entries = ReadRar5Inventory(_rar5, token);
+            } else {
+                _tar = TarSource.OpenContent(snapshot, limits, token);
+                _tarWorkBytes = _tar.DecodeWork;
+                StreamCodec codec = StreamCodecs.Of(format);
+                if (codec == StreamCodec.None && !_tar.IsTar) throw new NotSupportedException("A TAR archive is required.");
+                Format = _tar.IsTar ? StreamCodecs.TarFormat(codec) : format;
+                Entries = ReadTarInventory(_tar, codec, sourceName, boundDeclaredTarMembers, token);
+            }
+            token.ThrowIfCancellationRequested();
+        } catch { Dispose(); throw; }
     }
 
     /// <summary>Snapshot of cumulative resource charges for this inspection and related containers.</summary>
@@ -72,7 +89,8 @@ public sealed partial class ArchiveInspection : IDisposable {
     public long ReadBytes { get { lock (_gate) return _readBytes; } }
     /// <summary>Cumulative CAB frame or ZIP processing work charged across member reads, including failed attempts after charging.
     /// Units bound frame setup and processing rather than exact CPU time or expanded payload size.</summary>
-    public long DecompressionWorkBytes { get { lock (_gate) return _limits.DecompressionWork.ConsumedBytes + _zipWorkBytes; } }
+    public long DecompressionWorkBytes { get { lock (_gate) return _limits.DecompressionWork.ConsumedBytes + _zipWorkBytes + _tarWorkBytes
+        + (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + _retiredContainerWork; } }
 
     /// <summary>Returns a read-only stream containing one complete length-validated member. Every nonzero CAB frame checksum
     /// in its containing folder is checked; absent checksums do not establish authenticity. The source ordinal selects duplicate names
@@ -90,6 +108,9 @@ public sealed partial class ArchiveInspection : IDisposable {
             if (entry.Diagnostic != null && entry.Diagnostic.Code != ZipArchiveContent.PasswordRequired)
                 throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
             if (Format == ArchiveFormat.Zip) return OpenZipMember(ordinal, cancellationToken);
+            if (_tar != null) return OpenTarMember(ordinal, cancellationToken);
+            if (_rar5 != null) return OpenRar5Member(ordinal, cancellationToken);
+            if (_sevenZip != null) return OpenSevenZipMember(ordinal, cancellationToken);
             var cabinet = ReserveCabinetRead(entry, out long remaining);
             try {
                 byte[] payload = cabinet.ReadMember(entry.CabinetOrdinal!.Value, remaining, _limits.DecompressionWork, cancellationToken);
@@ -138,7 +159,10 @@ public sealed partial class ArchiveInspection : IDisposable {
             if (_disposed) return;
             _disposed = true; _database?.Dispose(); _databaseSource?.Dispose();
             _database = null; _databaseSource = null; _cabinets.Clear();
-            _zipSource?.Dispose(); _zipSource = null; _zipRecords = null;
+            _tar?.Dispose(); _tar = null; _tarOffsets = null;
+            _retiredContainerWork = (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0);
+            _sevenZip = null; _rar5 = null;
+            (_snapshot ?? _zipSource)?.Dispose(); _snapshot = null; _zipSource = null; _zipRecords = null;
         }
     }
     private void ThrowIfDisposed() { if (_disposed) throw new ObjectDisposedException(nameof(ArchiveInspection)); }

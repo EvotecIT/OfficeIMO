@@ -36,17 +36,20 @@ internal sealed class XzDecoder {
     private XzDecodeResult DecodeAll() {
         int streams = 0, blocks = 0;
         XzCheck check = XzCheck.None;
+        bool checksummed = true;
         long end = _source.Length;
         if (_source.Position == end) throw Corrupt(0, "the xz stream header");
         while (_source.Position < end) {
             _settings.CancellationToken.ThrowIfCancellationRequested();
             if (streams > 0 && SkipStreamPadding()) break;
+            long before = _total;
             check = DecodeStream(ref blocks);
+            if (_total > before && check == XzCheck.None) checksummed = false;
             streams++;
         }
         // The last read can take long enough for cancellation to arrive; report it rather than success.
         _settings.CancellationToken.ThrowIfCancellationRequested();
-        return new XzDecodeResult(streams, blocks, check, _total);
+        return new XzDecodeResult(streams, blocks, check, _total, _total != 0 && checksummed);
     }
 
     /// <summary>Skips null stream padding, which must come in multiples of four bytes. Returns true at the end of input.</summary>
@@ -156,6 +159,7 @@ internal sealed class XzDecoder {
         for (int filter = 0; filter < filterCount; filter++) {
             long filterOffset = blockOffset + position;
             long id = ReadVarint(_buffer, ref position, headerSize - 4, blockOffset, "a filter ID");
+            if (id >= 1L << 62) throw Corrupt(filterOffset, "a filter ID below the reserved range");
             long propertiesSize = ReadVarint(_buffer, ref position, headerSize - 4, blockOffset, "the filter properties size");
             if (propertiesSize > headerSize - 4 - position) throw Corrupt(filterOffset, "filter properties inside the block header");
             bool last = filter == filterCount - 1;
@@ -351,12 +355,18 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
         _settings.CancellationToken.ThrowIfCancellationRequested();
         // Decode work and expansion were charged as the bytes were decoded; publishing selects them.
         _settings.Select?.Invoke(count);
-        if (_deltaDistances.Length > 0) {
-            // out[i] = in[i] + out[i - distance], with each history starting as zeros. The decoder still needs its own
-            // bytes as LZMA history, so the filtered bytes go to a separate buffer.
-            if (_filtered.Length < count) _filtered = new byte[count];
-            for (int index = 0; index < count; index++) {
-                if ((index & 0xFFFF) == 0xFFFF) _settings.CancellationToken.ThrowIfCancellationRequested();
+        if (_deltaDistances.Length == 0) {
+            Publish(buffer, offset, count);
+            return;
+        }
+
+        // Keep the decoder's history intact and filter through a fixed-size working buffer.
+        const int FilterBufferSize = 64 * 1024;
+        if (_filtered.Length == 0) _filtered = new byte[FilterBufferSize];
+        while (count > 0) {
+            _settings.CancellationToken.ThrowIfCancellationRequested();
+            int chunk = Math.Min(count, _filtered.Length);
+            for (int index = 0; index < chunk; index++) {
                 byte value = buffer[offset + index];
                 int at = _deltaPosition & 0xFF;
                 for (int filter = _deltaDistances.Length - 1; filter >= 0; filter--) {
@@ -367,9 +377,13 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
                 _deltaPosition++;
                 _filtered[index] = value;
             }
-            buffer = _filtered;
-            offset = 0;
+            Publish(_filtered, 0, chunk);
+            offset += chunk;
+            count -= chunk;
         }
+    }
+
+    private void Publish(byte[] buffer, int offset, int count) {
         switch (_check) {
             case XzCheck.Crc32:
                 _crc32 = OfficePngCrc32.Append(_crc32, buffer, offset, count);
@@ -409,17 +423,19 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
 }
 
 internal readonly struct XzDecodeResult {
-    internal XzDecodeResult(int streams, int blocks, XzCheck check, long length) {
+    internal XzDecodeResult(int streams, int blocks, XzCheck check, long length, bool checksummed) {
         Streams = streams;
         Blocks = blocks;
         Check = check;
         Length = length;
+        Checksummed = checksummed;
     }
 
     internal int Streams { get; }
     internal int Blocks { get; }
     internal XzCheck Check { get; }
     internal long Length { get; }
+    internal bool Checksummed { get; }
 }
 
 /// <summary>Limits and accounting shared by the single-stream decoders.</summary>

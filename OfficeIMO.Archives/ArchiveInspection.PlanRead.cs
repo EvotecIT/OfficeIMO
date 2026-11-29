@@ -31,6 +31,21 @@ namespace OfficeIMO.Archives {
                         decoded = checked(decoded + entry.Length);
                         compressed = checked(compressed + entry.CompressedLength!.Value);
                         work = checked(work + ZipArchiveContent.Work(_zipRecords![ordinal]));
+                    } else if (_tar != null) {
+                        decoded = checked(decoded + TarReadExpansion(entry));
+                        compressed = checked(compressed + (entry.CompressedLength ?? 0));
+                        work = checked(work + entry.Length);
+                    } else if (_rar5 != null) {
+                        decoded = checked(decoded + entry.Length);
+                        compressed = checked(compressed + (entry.CompressedLength ?? 0));
+                        if (!entry.IsDirectory) work = checked(work + _rar5.ReadWork(ordinal));
+                    } else if (_sevenZip != null) {
+                        if (entry.FolderOrdinal is int folder && folders.Add((string.Empty, folder))) {
+                            var sourceFolder = _sevenZip.Folder(folder);
+                            decoded = checked(decoded + sourceFolder.Size);
+                            compressed = checked(compressed + sourceFolder.PackedSize);
+                            work = checked(work + sourceFolder.MinimumWork);
+                        }
                     } else {
                         string cabinet = entry.CabinetName == null ? string.Empty : entry.CabinetName.Substring(1);
                         if (!folders.Add((cabinet, entry.FolderOrdinal!.Value))) continue;
@@ -42,7 +57,8 @@ namespace OfficeIMO.Archives {
                     }
                 }
                 cancellationToken.ThrowIfCancellationRequested();
-                return new ArchiveReadPlan(entries, selected, decoded, compressed, work, folders.Count, frames);
+                return new ArchiveReadPlan(entries, selected, decoded, compressed, work,
+                    _sevenZip == null ? folders.Count : 0, frames, _sevenZip == null ? 0 : folders.Count);
             }
         }
     }

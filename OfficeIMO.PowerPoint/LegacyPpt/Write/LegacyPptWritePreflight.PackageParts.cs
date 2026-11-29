@@ -50,62 +50,23 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             LegacyPptPackageView.PackageRelationshipType
         };
 
-        // Further relationship types that load as typed parts in a presentation package, which the binary writer has no
-        // contract for.
-        private static readonly HashSet<string> OtherTypedRelationshipTypes = new(StringComparer.Ordinal) {
-            RelationshipPrefix + "customXml",
-            RelationshipPrefix + "customXmlProps",
-            RelationshipPrefix + "font",
-            RelationshipPrefix + "tags",
-            RelationshipPrefix + "vmlDrawing",
-            RelationshipPrefix + "control",
-            RelationshipPrefix + "slideUpdateInfo",
-            RelationshipPrefix + "chartUserShapes",
-            RelationshipPrefix + "printerSettings",
-            RelationshipPrefix + "customProperty",
-            DigitalSignatureOriginType,
-            DigitalSignatureType,
-            OfficeRelationshipPrefix + "2006/relationships/ui/extensibility",
-            OfficeRelationshipPrefix + "2007/relationships/ui/extensibility",
-            OfficeRelationshipPrefix + "2006/relationships/ui/userCustomization",
-            OfficeRelationshipPrefix + "2006/relationships/legacyDocTextInfo",
-            OfficeRelationshipPrefix + "2006/relationships/activeXControlBinary",
-            OfficeRelationshipPrefix + "2007/relationships/hdphoto",
-            OfficeRelationshipPrefix + "2011/relationships/webextensiontaskpanes",
-            OfficeRelationshipPrefix + "2011/relationships/webextension",
-            OfficeRelationshipPrefix + "2017/06/relationships/model3d",
-            OfficeRelationshipPrefix + "2020/02/relationships/classificationlabels"
-        };
-
-        /// <summary>A part reached through the package relationships, with the relationship type that first reached it.</summary>
-        private readonly struct PackagePart {
-            internal PackagePart(LegacyPptPartView part, string relationshipType) {
-                Part = part;
-                RelationshipType = relationshipType;
-            }
-
-            internal LegacyPptPartView Part { get; }
-            internal string RelationshipType { get; }
+        private readonly record struct PackagePart(LegacyPptPackageParts.Part Entry) {
+            internal LegacyPptPartView Part => Entry.View;
             internal string Name => Part.Name;
             internal string ContentType => Part.ContentType ?? string.Empty;
+            internal bool IsExtended => Entry.IsExtension;
+            internal bool IsHandled => HandledRelationshipTypes.Contains(Entry.RelationshipType) &&
+                (Entry.RelationshipType != LegacyPptPackageView.CommentsRelationshipType || LegacyPptPackageFingerprint.IsSlideComments(Part));
 
             internal bool HasType(string relationshipType) =>
-                string.Equals(RelationshipType, relationshipType, StringComparison.Ordinal);
-
-            /// <summary>
-            /// An untyped extension part: one whose relationship type no typed part claims, or one stored where untyped
-            /// parts are added (<c>udata/data…</c>) whatever relationship type it was given.
-            /// </summary>
-            internal bool IsExtended =>
-                !HandledRelationshipTypes.Contains(RelationshipType)
-                && !OtherTypedRelationshipTypes.Contains(RelationshipType)
-                || Name.IndexOf("/udata/data", StringComparison.OrdinalIgnoreCase) >= 0;
+                string.Equals(Entry.RelationshipType, relationshipType, StringComparison.Ordinal);
         }
 
         private static void AddPackagePartFindings(
             LegacyPptPackageView view, PowerPointDocument presentation,
             ICollection<LegacyPptWriteFinding> findings) {
-            PackagePart[] parts = EnumeratePackageParts(view).ToArray();
+            PackagePart[] parts = view.PackageParts.Select(part => new PackagePart(part)).ToArray();
+            foreach (PackagePart part in parts) _ = part.Entry.ReadRoot();
 
             if (parts.Any(IsCustomXmlPart)) {
                 findings.Add(new LegacyPptWriteFinding(
@@ -151,32 +112,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             AddExternalRelationshipFindings(view, parts, findings);
         }
 
-        /// <summary>
-        /// The parts reachable from the package relationships through part relationships: internal relationships other
-        /// than hyperlinks and audio, video or media references, each part once.
-        /// </summary>
-        private static IEnumerable<PackagePart> EnumeratePackageParts(
-            LegacyPptPackageView view) {
-            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var pending = new Stack<PackagePart>();
-            foreach (LegacyPptRelationshipView relationship in view.PackageRelationships) {
-                if (IsPartRelationship(relationship)) {
-                    pending.Push(new PackagePart(relationship.TargetPart, NormalizedType(relationship)));
-                }
-            }
-
-            while (pending.Count > 0) {
-                PackagePart part = pending.Pop();
-                if (!visited.Add(part.Name)) continue;
-                yield return part;
-                foreach (LegacyPptRelationshipView relationship in part.Part.Relationships) {
-                    if (IsPartRelationship(relationship)) {
-                        pending.Push(new PackagePart(relationship.TargetPart, NormalizedType(relationship)));
-                    }
-                }
-            }
-        }
-
         private static bool IsPartRelationship(LegacyPptRelationshipView relationship) =>
             !relationship.IsExternal
             && !relationship.TargetPart.IsNone
@@ -184,9 +119,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             && !relationship.IsType(LegacyPptPackageView.AudioRelationshipType)
             && !relationship.IsType(LegacyPptPackageView.VideoRelationshipType)
             && !relationship.IsType(LegacyPptPackageView.MediaRelationshipType);
-
-        private static string NormalizedType(LegacyPptRelationshipView relationship) =>
-            OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type);
 
         private static bool IsCustomXmlPart(PackagePart part) =>
             part.HasType(RelationshipPrefix + "customXml")
@@ -241,7 +173,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             PackagePart[] typed = parts
                 .Where(part => !part.IsExtended
-                    && !HandledRelationshipTypes.Contains(part.RelationshipType)
+                    && !part.IsHandled
                     && !IsCustomXmlPart(part)
                     && !IsActiveXPart(part)
                     && !IsWebExtensionPart(part)

@@ -66,10 +66,9 @@ namespace OfficeIMO.Excel {
             Worksheet worksheet = (Worksheet)grid.Metadata.SdkElement!;
             var metadata = new ExcelPartBuffer();
             try {
-                if (ExcelWorksheetMetadataScan.HasCarriageReturnText(worksheet)) {
-                    Utilities.ExcelXmlPartWriter.WritePreservingLineEndings(metadata, worksheet.WriteTo);
-                } else if (standalone) {
-                    Utilities.ExcelXmlPartWriter.WritePreservingLineEndings(metadata, worksheet.WriteTo, standalone: true);
+                bool preserveLineEndings = ExcelWorksheetMetadataScan.HasCarriageReturnText(worksheet);
+                if (preserveLineEndings || standalone) {
+                    Utilities.ExcelXmlPartWriter.WritePreservingLineEndings(metadata, worksheet.WriteTo, standalone && !preserveLineEndings);
                 } else {
                     worksheet.Save(metadata);
                 }
