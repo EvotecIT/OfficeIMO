@@ -30,7 +30,11 @@ namespace OfficeIMO.Excel {
             if (retainLoadedRoot && part.IsRootElementLoaded && part.Stylesheet is Stylesheet loaded) {
                 // The attached package may have handed this root to a caller or a running style batch.
                 // Reload its XML in place. The batch still owns the single serialization of this part.
-                loaded.InnerXml = ReadStylesheetContents(bytes);
+                var replacement = new Stylesheet(ReadStylesheetRoot(bytes));
+                var children = replacement.ChildElements.ToArray();
+                replacement.RemoveAllChildren();
+                loaded.RemoveAllChildren();
+                loaded.Append(children);
                 ExcelSheet.SaveStylesheet(part);
                 return;
             }
@@ -39,17 +43,16 @@ namespace OfficeIMO.Excel {
             part.FeedData(input);
         }
 
-        private static string ReadStylesheetContents(byte[] bytes) {
-            // ReadInnerXml would add inherited namespace declarations to every top-level style table.
-            // The loaded root already has those bindings, so use its children's original byte range.
+        private static string ReadStylesheetRoot(byte[] bytes) {
+            // Load the complete root, with its namespace context, before replacing the borrowed root's contents.
             var reader = new OfficeXmlPullReader(bytes, bytes.Length, processMarkupCompatibility: false);
             while (reader.Read()) {
                 if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != 1) continue;
-                if (reader.IsEmptyElement) return string.Empty;
-                int start = reader.MarkupEnd;
+                int start = reader.MarkupStart;
+                if (reader.IsEmptyElement) return Encoding.UTF8.GetString(bytes, start, reader.MarkupEnd - start);
                 while (reader.Read()) {
                     if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == 1)
-                        return Encoding.UTF8.GetString(bytes, start, reader.MarkupStart - start);
+                        return Encoding.UTF8.GetString(bytes, start, reader.MarkupEnd - start);
                 }
             }
             throw new InvalidDataException("The Excel stylesheet has no root element.");
