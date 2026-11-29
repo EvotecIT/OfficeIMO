@@ -27,6 +27,7 @@ namespace OfficeIMO.PowerPoint {
             }
             byte[] posterBytes;
             if (poster == null) {
+                posterFormat = OfficeImageFormat.Png;
                 posterBytes = CreateGeneratedMediaPosterPng(kind);
             } else {
                 if (poster.CanSeek) poster.Position = 0;

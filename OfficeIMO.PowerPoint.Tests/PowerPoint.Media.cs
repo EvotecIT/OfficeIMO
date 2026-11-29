@@ -22,7 +22,8 @@ namespace OfficeIMO.Tests {
                     if (sdkAlreadyOpen) _ = presentation.OpenXmlDocument;
                     using MemoryStream videoStream = new(new byte[] { 0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50 });
 
-                    PowerPointMedia media = slide.AddVideo(videoStream, "video/mp4", ".mp4");
+                    PowerPointMedia media = slide.AddVideo(videoStream, "video/mp4", ".mp4",
+                        posterImageType: OfficeImageFormat.Jpeg);
 
                     Assert.Equal(PowerPointMediaKind.Video, media.Kind);
                     Assert.Equal(PowerPointShapeContentType.Media, media.ShapeContentType);
@@ -38,6 +39,10 @@ namespace OfficeIMO.Tests {
                     SlidePart slidePart = document.PresentationPart!.SlideParts.Single();
                     Assert.Single(slidePart.DataPartReferenceRelationships.OfType<VideoReferenceRelationship>());
                     Assert.Single(slidePart.DataPartReferenceRelationships.OfType<MediaReferenceRelationship>());
+                    ImagePart poster = Assert.Single(slidePart.ImageParts);
+                    Assert.Equal("image/png", poster.ContentType);
+                    using var image = new BinaryReader(poster.GetStream(FileMode.Open, FileAccess.Read));
+                    Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, image.ReadBytes(8));
 
                     Picture picture = slidePart.Slide.Descendants<Picture>().Single();
                     ApplicationNonVisualDrawingProperties appProperties =

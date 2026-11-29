@@ -692,26 +692,32 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { presentation.Slides[1], presentation.Slides[0] }, heldMixed.Slides);
         }
 
-        [Fact]
-        public void SlideRemovalPrunesRepeatedShowSlideListsThroughCompatibility() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void SlideRemovalPrunesRepeatedShowSlideListsThroughCompatibility(bool removeFirstEntry) {
             using var source = PowerPointDocument.Create();
             PowerPointSlide removed = source.AddSlide();
             PowerPointSlide kept = source.AddSlide();
-            PowerPointCustomShow show = source.AddCustomShow("Repeated lists", new[] { kept });
+            PowerPointCustomShow show = source.AddCustomShow("Repeated lists", new[] { removeFirstEntry ? removed : kept });
             PresentationPart main = source.OpenXmlDocument.PresentationPart!;
-            string removedRelationship = main.GetIdOfPart(removed.SlidePart);
-            GetSdkShow(source, show).Append(new SlideList(new SlideListEntry { Id = removedRelationship }));
+            string secondRelationship = main.GetIdOfPart((removeFirstEntry ? kept : removed).SlidePart);
+            GetSdkShow(source, show).Append(new SlideList(new SlideListEntry { Id = secondRelationship }));
 
             using var presentation = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
             Assert.False(presentation.IsSdkLoaded);
             presentation.RemoveSlide(0);
-
             Assert.True(presentation.IsSdkLoaded);
-            PowerPointCustomShow retained = Assert.Single(presentation.CustomShows);
-            Assert.Equal(new[] { presentation.Slides[0] }, retained.Slides);
-            CustomShow saved = GetSdkShow(presentation, retained);
-            Assert.Equal(2, saved.Elements<SlideList>().Count());
-            Assert.Empty(saved.Elements<SlideList>().Last().Elements<SlideListEntry>());
+
+            using var bytes = new MemoryStream(presentation.ToBytes(), writable: false);
+            using var package = PresentationDocument.Open(bytes, false);
+            PresentationPart savedMain = package.PresentationPart!;
+            CustomShow saved = Assert.Single(savedMain.Presentation!.CustomShowList!.Elements<CustomShow>());
+            SlideList[] lists = saved.Elements<SlideList>().ToArray();
+            Assert.Equal(2, lists.Length);
+            Assert.Empty(lists[removeFirstEntry ? 0 : 1].Elements<SlideListEntry>());
+            SlideListEntry entry = Assert.Single(lists[removeFirstEntry ? 1 : 0].Elements<SlideListEntry>());
+            Assert.Equal(savedMain.GetIdOfPart(Assert.Single(savedMain.SlideParts)), entry.Id!.Value);
         }
 
         [Fact]

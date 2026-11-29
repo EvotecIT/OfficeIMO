@@ -110,11 +110,14 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode common = actionList.Parent;
             OfficeXmlNode owner = common.Parent;
             action.Remove();
-            if (actionList.Is(TimingNamespace, "childTnLst") && actionList.FirstChild.IsNone &&
-                common.Is(TimingNamespace, "cTn") && owner.Is(TimingNamespace, "par") &&
-                owner.FirstChild == common && owner.LastChild == common &&
-                HasOnlyTimelineOwnerChildren(common, actionList)) {
-                owner.Remove();
+            if (actionList.Is(TimingNamespace, "childTnLst") && actionList.FirstChild.IsNone) {
+                if (common.Is(TimingNamespace, "cTn") && owner.Is(TimingNamespace, "par") &&
+                    owner.FirstChild == common && owner.LastChild == common &&
+                    HasOnlyTimelineOwnerChildren(common, actionList)) {
+                    owner.Remove();
+                } else {
+                    actionList.Remove();
+                }
             }
             part.MarkEdited();
             return true;

@@ -380,6 +380,7 @@ namespace OfficeIMO.Tests {
             using var package = PresentationDocument.Open(saved, false);
             Timing result = package.PresentationPart!.SlideParts.Single().Slide!.Timing!;
             Assert.Empty(result.Descendants<AnimateMotion>());
+            Assert.Empty(Assert.Single(result.Descendants<SequenceTimeNode>()).Descendants<ChildTimeNodeList>());
             Assert.Equal("play", Assert.Single(result.Descendants<Command>()).GetAttribute("cmd", "").Value);
         }
 

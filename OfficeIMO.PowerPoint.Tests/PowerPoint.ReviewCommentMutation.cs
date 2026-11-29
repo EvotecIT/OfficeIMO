@@ -677,6 +677,26 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void AddingAClassicCommentAfterRemovingTheLastOneStaysOnThePackagePath() {
+            using var original = PowerPointDocument.Create();
+            PowerPointSlide first = original.AddSlide();
+            original.AddClassicComment(first, new PowerPointCommentAuthor("First reviewer"), "First comment");
+            using var presentation = PowerPointDocument.Load(new MemoryStream(original.ToBytes(), writable: false));
+            PowerPointSlide slide = Assert.Single(presentation.Slides);
+
+            Assert.Single(presentation.GetClassicComments(slide)).Remove();
+            PowerPointClassicComment added = presentation.AddClassicComment(slide,
+                new PowerPointCommentAuthor("Second reviewer"), "Second comment");
+
+            Assert.False(presentation.IsSdkLoaded);
+            Assert.Equal("Second comment", added.Text);
+            using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
+            PowerPointClassicComment reopened = Assert.Single(saved.GetClassicComments(Assert.Single(saved.Slides)));
+            Assert.Equal("Second comment", reopened.Text);
+            Assert.Equal("Second reviewer", reopened.Author.Name);
+        }
+
+        [Fact]
         public void RemovingTheLastClassicCommentDoesNotDeleteAPartThatAnotherSlideOwns() {
             const string commentType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "comments";
             using var original = PowerPointDocument.Create();

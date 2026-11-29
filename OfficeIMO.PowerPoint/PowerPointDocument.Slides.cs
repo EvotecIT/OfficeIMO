@@ -140,7 +140,7 @@ namespace OfficeIMO.PowerPoint {
                 entry.Remove();
             }
             foreach (CustomShow show in affectedShows) {
-                if (show.SlideList is not { } slides || slides.ChildElements.Count != 0) continue;
+                if (show.SlideList == null || show.Elements<SlideList>().Any(slides => slides.ChildElements.Count != 0)) continue;
                 if (show.Id?.Value is uint id) RemoveCustomShowLinks(id);
                 show.Remove();
             }

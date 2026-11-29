@@ -68,8 +68,8 @@ namespace OfficeIMO.PowerPoint {
                     }
                 }
                 if (!foundSlide || targetLinks == null ||
-                    package.CountParts(ClassicAuthorContentType) != (authorsPart == null ? 0 : 1) ||
-                    package.CountParts(ClassicCommentContentType) != linkedParts.Count) return null;
+                    package.CountParts(ClassicAuthorContentType, includeDeleted: false) != (authorsPart == null ? 0 : 1) ||
+                    package.CountParts(ClassicCommentContentType, includeDeleted: false) != linkedParts.Count) return null;
                 if (authorsPart == null) newAuthorsRelId = ReservePackageMutationRelationshipId(mainLinks!);
                 if (commentPart == null) {
                     newCommentsRelId = ReservePackageMutationRelationshipId(targetLinks);
