@@ -1,5 +1,4 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Projection;
 using OfficeIMO.Excel.Xlsb.Styles;
@@ -17,13 +16,13 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private const int BrtBeginConditionalFormattings = 1135;
 
         private readonly XlsbWorksheetFeatureReader _owner;
-        private ConditionalFormatting? _collection;
+        private OfficeXmlNode _collection;
         private int _declaredRules;
-        private ConditionalFormattingRule? _rule;
-        private OpenXmlCompositeElement? _visual;
+        private OfficeXmlNode _rule;
+        private OfficeXmlNode _visual;
         private int _visualEnd;
-        private readonly List<ConditionalFormatValueObject> _values = new List<ConditionalFormatValueObject>();
-        private readonly List<DocumentFormat.OpenXml.Spreadsheet.Color> _colors = new List<DocumentFormat.OpenXml.Spreadsheet.Color>();
+        private readonly List<OfficeXmlNode> _values = new List<OfficeXmlNode>();
+        private readonly List<OfficeXmlNode> _colors = new List<OfficeXmlNode>();
         private bool _unprojected;
         private int _futureDepth;
         private XlsbRecord? _unprojectedRecord;
@@ -31,7 +30,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         internal XlsbWorksheetConditionalFormattingReader(XlsbWorksheetFeatureReader owner) => _owner = owner;
 
         internal bool TryRead(XlsbRecord record) {
-            if (_collection == null) {
+            if (_collection.IsNone) {
                 if (record.Type == BrtBeginConditionalFormattings) {
                     // Office 2010 rules share priorities and rule links with these collections; keep them as one unit.
                     _owner.Sheet.HasUnprojectedConditionalFormatting = true;
@@ -48,39 +47,39 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             }
             switch (record.Type) {
                 case W.BrtBeginCFRule:
-                    if (_rule != null) throw Invalid("a nested BrtBeginCFRule record");
+                    if (_rule.Exists) throw Invalid("a nested BrtBeginCFRule record");
                     _rule = ReadRule(record);
                     return true;
                 case W.BrtEndCFRule:
-                    if (_rule == null || _visual != null) throw Invalid("an unmatched BrtEndCFRule record");
-                    if (IsVisual(_rule) && !_rule.HasChildren) MarkUnprojected(record);
+                    if (_rule.IsNone || _visual.Exists) throw Invalid("an unmatched BrtEndCFRule record");
+                    if (IsVisual(_rule) && _rule.FirstChild.IsNone) MarkUnprojected(record);
                     _collection.Append(_rule);
-                    _rule = null;
+                    _rule = default;
                     return true;
                 case W.BrtBeginColorScale:
                 case W.BrtBeginDatabar:
                 case W.BrtBeginIconSet:
-                    if (_rule == null || _visual != null || _rule.HasChildren) throw Invalid("a misplaced color scale, data bar or icon set");
+                    if (_rule.IsNone || _visual.Exists || _rule.FirstChild.Exists) throw Invalid("a misplaced color scale, data bar or icon set");
                     BeginVisual(record);
                     return true;
                 case W.BrtCFVO:
-                    if (_visual == null) throw Invalid("a BrtCFVO record outside a color scale, data bar or icon set");
+                    if (_visual.IsNone) throw Invalid("a BrtCFVO record outside a color scale, data bar or icon set");
                     _values.Add(ReadValueObject(record));
                     return true;
                 case W.BrtColor:
-                    if (_visual == null) throw Invalid("a BrtColor record outside a color scale or data bar");
-                    var color = new DocumentFormat.OpenXml.Spreadsheet.Color();
-                    XlsbStylesheetProjector.ApplyColor(color, XlsbStylesheetReader.ReadColor(new XlsbBinaryCursor(record.Data)));
+                    if (_visual.IsNone) throw Invalid("a BrtColor record outside a color scale or data bar");
+                    OfficeXmlNode color = XlsbWorksheetMarkup.Create(_visual, "color");
+                    XlsbStylesheetMarkup.WriteColor(color, XlsbStylesheetReader.ReadColor(new XlsbBinaryCursor(record.Data)));
                     _colors.Add(color);
                     return true;
                 case W.BrtEndColorScale:
                 case W.BrtEndDatabar:
                 case W.BrtEndIconSet:
-                    if (_visual == null || record.Type != _visualEnd) throw Invalid("an unmatched color scale, data bar or icon set end record");
+                    if (_visual.IsNone || record.Type != _visualEnd) throw Invalid("an unmatched color scale, data bar or icon set end record");
                     EndVisual(record);
                     return true;
                 case W.BrtEndConditionalFormatting:
-                    if (_rule != null) throw Invalid("a conditional formatting collection that ends inside a rule");
+                    if (_rule.Exists) throw Invalid("a conditional formatting collection that ends inside a rule");
                     EndCollection(record);
                     return true;
                 case BrtFrtBegin:
@@ -95,7 +94,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         }
 
         internal void Complete() {
-            if (_collection != null) throw Invalid("an unterminated conditional formatting collection");
+            if (_collection.Exists) throw Invalid("an unterminated conditional formatting collection");
         }
 
         private void BeginCollection(XlsbRecord record) {
@@ -103,20 +102,17 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             _declaredRules = BitConverter.ToInt32(record.Data, 0);
             bool pivot = BitConverter.ToUInt32(record.Data, 4) != 0;
             int offset = 8;
-            _collection = new ConditionalFormatting {
-                SequenceOfReferences = new ListValue<StringValue> {
-                    InnerText = XlsbWorksheetFeatureReader.ReadSqRfX(record.Data, ref offset, _owner.PartName)
-                }
-            };
-            if (pivot) _collection.Pivot = true;
+            _collection = _owner.CreateFeature("conditionalFormatting");
+            _collection.SetAttribute("sqref", XlsbWorksheetFeatureReader.ReadSqRfX(record.Data, ref offset, _owner.PartName));
+            if (pivot) _collection.SetBooleanAttribute("pivot", true);
             _unprojected = false;
             _unprojectedRecord = null;
         }
 
         private void EndCollection(XlsbRecord record) {
-            ConditionalFormatting collection = _collection!;
-            _collection = null;
-            if (!_unprojected && collection.Elements<ConditionalFormattingRule>().Count() != _declaredRules) MarkUnprojected(record);
+            OfficeXmlNode collection = _collection;
+            _collection = default;
+            if (!_unprojected && collection.Children(OfficeXmlNamespaces.SpreadsheetML, "cfRule").Count != _declaredRules) MarkUnprojected(record);
             if (_unprojected) {
                 _owner.Sheet.HasUnprojectedConditionalFormatting = true;
                 XlsbRecord source = _unprojectedRecord ?? record;
@@ -132,7 +128,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             _owner.Sheet.AddFeatureElement(collection);
         }
 
-        private ConditionalFormattingRule ReadRule(XlsbRecord record) {
+        private OfficeXmlNode ReadRule(XlsbRecord record) {
             var cursor = new XlsbBinaryCursor(record.Data);
             try {
                 uint type = cursor.ReadUInt32();
@@ -157,16 +153,16 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 }
                 if (offset != record.Data.Length) throw Invalid("a BrtBeginCFRule record with trailing data");
 
-                var rule = new ConditionalFormattingRule();
+                OfficeXmlNode rule = XlsbWorksheetMarkup.Create(_collection, "cfRule");
                 bool projected = Project(rule, type, template, parameter, flags, text, formulaSizes);
-                if (differentialFormat != 0xFFFFFFFFU && !IsVisual(rule)) rule.FormatId = differentialFormat;
-                rule.Priority = priority;
-                if ((flags & 0x0002) != 0) rule.StopIfTrue = true;
+                if (differentialFormat != 0xFFFFFFFFU && !IsVisual(rule)) rule.SetUInt32Attribute("dxfId", differentialFormat);
+                rule.SetInt32Attribute("priority", priority);
+                if ((flags & 0x0002) != 0) rule.SetBooleanAttribute("stopIfTrue", true);
                 // rgce3 of a visual rule has no SpreadsheetML equivalent.
                 if (!projected || formulas.Any(formula => formula == null) || formulaSizes[2] != 0) {
                     MarkUnprojected(record);
                 } else {
-                    foreach (string? formula in formulas) rule.Append(new Formula(formula!));
+                    foreach (string? formula in formulas) XlsbWorksheetMarkup.Append(rule, "formula").SetInnerText(formula!);
                 }
                 return rule;
             } catch (EndOfStreamException exception) {
@@ -175,92 +171,91 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         }
 
         // Applies the type-specific attributes; false when the type/template pair or its formulas have no projection.
-        private static bool Project(ConditionalFormattingRule rule, uint type, uint template, uint parameter, ushort flags, string? text, uint[] sizes) {
+        private static bool Project(OfficeXmlNode rule, uint type, uint template, uint parameter, ushort flags, string? text, uint[] sizes) {
             int formulas = sizes.Take(2).Count(size => size != 0);
             switch (type) {
                 case W.TypeCellIs when template == W.TemplateExpression && parameter >= 1 && parameter <= 8:
-                    rule.Type = ConditionalFormatValues.CellIs;
-                    rule.Operator = W.CellOperators[parameter - 1];
+                    rule.SetAttribute("type", "cellIs");
+                    rule.SetAttribute("operator", W.CellOperators[parameter - 1]);
                     return formulas == (parameter <= 2 ? 2 : 1);
                 case W.TypeExpression:
                     return ProjectExpression(rule, template, parameter, flags, text, formulas);
                 case W.TypeFilter when template == W.TemplateFilter:
-                    rule.Type = ConditionalFormatValues.Top10;
-                    if ((flags & 0x0010) != 0) rule.Percent = true;
-                    if ((flags & 0x0008) != 0) rule.Bottom = true;
-                    rule.Rank = parameter;
+                    rule.SetAttribute("type", "top10");
+                    if ((flags & 0x0010) != 0) rule.SetBooleanAttribute("percent", true);
+                    if ((flags & 0x0008) != 0) rule.SetBooleanAttribute("bottom", true);
+                    rule.SetUInt32Attribute("rank", parameter);
                     return formulas == 0;
                 case W.TypeGradient when template == W.TemplateGradient:
-                    rule.Type = ConditionalFormatValues.ColorScale;
+                    rule.SetAttribute("type", "colorScale");
                     return formulas == 0;
                 case W.TypeDataBar when template == W.TemplateDataBar:
-                    rule.Type = ConditionalFormatValues.DataBar;
+                    rule.SetAttribute("type", "dataBar");
                     return formulas == 0;
                 case W.TypeMultiState when template == W.TemplateMultiState:
-                    rule.Type = ConditionalFormatValues.IconSet;
+                    rule.SetAttribute("type", "iconSet");
                     return formulas == 0;
                 default:
                     return false;
             }
         }
 
-        private static bool ProjectExpression(ConditionalFormattingRule rule, uint template, uint parameter, ushort flags, string? text, int formulas) {
+        private static bool ProjectExpression(OfficeXmlNode rule, uint template, uint parameter, ushort flags, string? text, int formulas) {
             switch (template) {
                 case W.TemplateFormula:
-                    rule.Type = ConditionalFormatValues.Expression;
+                    rule.SetAttribute("type", "expression");
                     return formulas == 1;
                 case W.TemplateContainsText when parameter < 4 && !string.IsNullOrEmpty(text):
-                    rule.Type = W.TextOperators[parameter].Type;
-                    rule.Operator = W.TextOperators[parameter].Operator;
-                    rule.Text = text;
+                    rule.SetAttribute("type", W.TextOperators[parameter].Type);
+                    rule.SetAttribute("operator", W.TextOperators[parameter].Operator);
+                    rule.SetAttribute("text", text);
                     return formulas == 1;
                 case W.TemplateContainsBlanks:
-                    rule.Type = ConditionalFormatValues.ContainsBlanks;
+                    rule.SetAttribute("type", "containsBlanks");
                     return formulas == 1;
                 case W.TemplateContainsNoBlanks:
-                    rule.Type = ConditionalFormatValues.NotContainsBlanks;
+                    rule.SetAttribute("type", "notContainsBlanks");
                     return formulas == 1;
                 case W.TemplateContainsErrors:
-                    rule.Type = ConditionalFormatValues.ContainsErrors;
+                    rule.SetAttribute("type", "containsErrors");
                     return formulas == 1;
                 case W.TemplateContainsNoErrors:
-                    rule.Type = ConditionalFormatValues.NotContainsErrors;
+                    rule.SetAttribute("type", "notContainsErrors");
                     return formulas == 1;
                 case W.TemplateUniqueValues:
-                    rule.Type = ConditionalFormatValues.UniqueValues;
+                    rule.SetAttribute("type", "uniqueValues");
                     return formulas == 0;
                 case W.TemplateDuplicateValues:
-                    rule.Type = ConditionalFormatValues.DuplicateValues;
+                    rule.SetAttribute("type", "duplicateValues");
                     return formulas == 0;
                 case W.TemplateAboveAverage:
                 case W.TemplateBelowAverage:
                 case W.TemplateEqualAboveAverage:
                 case W.TemplateEqualBelowAverage:
-                    rule.Type = ConditionalFormatValues.AboveAverage;
-                    if (template is W.TemplateBelowAverage or W.TemplateEqualBelowAverage) rule.AboveAverage = false;
-                    if (template is W.TemplateEqualAboveAverage or W.TemplateEqualBelowAverage) rule.EqualAverage = true;
+                    rule.SetAttribute("type", "aboveAverage");
+                    if (template is W.TemplateBelowAverage or W.TemplateEqualBelowAverage) rule.SetBooleanAttribute("aboveAverage", false);
+                    if (template is W.TemplateEqualAboveAverage or W.TemplateEqualBelowAverage) rule.SetBooleanAttribute("equalAverage", true);
                     if (parameter > 3) return false;
-                    if (parameter != 0) rule.StdDev = (int)parameter;
+                    if (parameter != 0) rule.SetInt32Attribute("stdDev", (int)parameter);
                     return formulas == 0;
                 default:
                     int period = Array.FindIndex(W.TimePeriods, item => item.Template == template);
                     if (period < 0 || W.TimePeriods[period].Parameter != parameter) return false;
-                    rule.Type = ConditionalFormatValues.TimePeriod;
-                    rule.TimePeriod = W.TimePeriods[period].Period;
+                    rule.SetAttribute("type", "timePeriod");
+                    rule.SetAttribute("timePeriod", W.TimePeriods[period].Period);
                     return formulas == 1;
             }
         }
 
         // The top-left cell of the first range; CFParsedFormula PtgRefN offsets are relative to it.
         private (int Row, int Column) Anchor() {
-            string first = _collection!.SequenceOfReferences!.InnerText!.Split(' ')[0];
+            string first = _collection.Attribute("sqref")!.Split(' ')[0];
             Write.XlsbPayloadWriter.TryParseRange(first, out int row, out int column, out _, out _);
             return (row - 1, column - 1);
         }
 
-        private static bool IsVisual(ConditionalFormattingRule rule) {
-            ConditionalFormatValues? type = rule.Type?.Value;
-            return type == ConditionalFormatValues.ColorScale || type == ConditionalFormatValues.DataBar || type == ConditionalFormatValues.IconSet;
+        private static bool IsVisual(OfficeXmlNode rule) {
+            return rule.Attribute("type") is "colorScale" or "dataBar" or "iconSet";
         }
 
         private void BeginVisual(XlsbRecord record) {
@@ -268,15 +263,15 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             _colors.Clear();
             switch (record.Type) {
                 case W.BrtBeginColorScale:
-                    _visual = new ColorScale();
+                    _visual = XlsbWorksheetMarkup.Create(_rule, "colorScale");
                     _visualEnd = W.BrtEndColorScale;
                     break;
                 case W.BrtBeginDatabar: {
                     if (record.Data.Length < 3) throw Invalid("a truncated BrtBeginDatabar record");
-                    var dataBar = new DataBar();
-                    if (record.Data[0] != 10) dataBar.MinLength = record.Data[0];
-                    if (record.Data[1] != 90) dataBar.MaxLength = record.Data[1];
-                    if (record.Data[2] == 0) dataBar.ShowValue = false;
+                    OfficeXmlNode dataBar = XlsbWorksheetMarkup.Create(_rule, "dataBar");
+                    if (record.Data[0] != 10) dataBar.SetUInt32Attribute("minLength", record.Data[0]);
+                    if (record.Data[1] != 90) dataBar.SetUInt32Attribute("maxLength", record.Data[1]);
+                    if (record.Data[2] == 0) dataBar.SetBooleanAttribute("showValue", false);
                     _visual = dataBar;
                     _visualEnd = W.BrtEndDatabar;
                     break;
@@ -285,11 +280,11 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     if (record.Data.Length < 6) throw Invalid("a truncated BrtBeginIconSet record");
                     uint set = BitConverter.ToUInt32(record.Data, 0);
                     ushort flags = BitConverter.ToUInt16(record.Data, 4);
-                    var iconSet = new IconSet();
-                    if (set < W.IconSets.Length) iconSet.IconSetValue = W.IconSets[set];
+                    OfficeXmlNode iconSet = XlsbWorksheetMarkup.Create(_rule, "iconSet");
+                    if (set < W.IconSets.Length) iconSet.SetAttribute("iconSet", W.IconSets[set]);
                     else MarkUnprojected(record);
-                    if ((flags & 0x0002) != 0) iconSet.ShowValue = false;
-                    if ((flags & 0x0004) != 0) iconSet.Reverse = true;
+                    if ((flags & 0x0002) != 0) iconSet.SetBooleanAttribute("showValue", false);
+                    if ((flags & 0x0004) != 0) iconSet.SetBooleanAttribute("reverse", true);
                     _visual = iconSet;
                     _visualEnd = W.BrtEndIconSet;
                     break;
@@ -298,28 +293,23 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         }
 
         private void EndVisual(XlsbRecord record) {
-            OpenXmlCompositeElement visual = _visual!;
-            _visual = null;
-            bool valid = visual switch {
-                ColorScale => _values.Count is 2 or 3 && _colors.Count == _values.Count,
-                DataBar => _values.Count == 2 && _colors.Count == 1,
+            OfficeXmlNode visual = _visual;
+            _visual = default;
+            bool valid = visual.LocalName switch {
+                "colorScale" => _values.Count is 2 or 3 && _colors.Count == _values.Count,
+                "dataBar" => _values.Count == 2 && _colors.Count == 1,
                 _ => _values.Count is >= 3 and <= 5 && _colors.Count == 0,
             };
-            ConditionalFormatValues? expected = visual switch {
-                ColorScale => ConditionalFormatValues.ColorScale,
-                DataBar => ConditionalFormatValues.DataBar,
-                _ => ConditionalFormatValues.IconSet,
-            };
-            if (!valid || _rule!.Type?.Value != expected) {
+            if (!valid || _rule.Attribute("type") != visual.LocalName) {
                 MarkUnprojected(record);
                 return;
             }
-            foreach (ConditionalFormatValueObject value in _values) visual.Append(value);
-            foreach (DocumentFormat.OpenXml.Spreadsheet.Color color in _colors) visual.Append(color);
+            foreach (OfficeXmlNode value in _values) visual.Append(value);
+            foreach (OfficeXmlNode color in _colors) visual.Append(color);
             _rule.Append(visual);
         }
 
-        private ConditionalFormatValueObject ReadValueObject(XlsbRecord record) {
+        private OfficeXmlNode ReadValueObject(XlsbRecord record) {
             var cursor = new XlsbBinaryCursor(record.Data);
             try {
                 uint type = cursor.ReadUInt32();
@@ -335,15 +325,15 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     if (formula == null) MarkUnprojected(record);
                 }
                 int index = Array.FindIndex(W.ValueObjectTypes, item => item.Value == type);
-                var value = new ConditionalFormatValueObject();
+                OfficeXmlNode value = XlsbWorksheetMarkup.Create(_visual, "cfvo");
                 if (index < 0) {
                     MarkUnprojected(record);
                     return value;
                 }
-                value.Type = W.ValueObjectTypes[index].Type;
-                if (formula != null) value.Val = formula;
-                else if (type is 1 or 4 or 5) value.Val = InvariantNumberText.GetExact(number);
-                if (_visual is IconSet && !greaterOrEqual) value.GreaterThanOrEqual = false;
+                value.SetAttribute("type", W.ValueObjectTypes[index].Type);
+                if (formula != null) value.SetAttribute("val", formula);
+                else if (type is 1 or 4 or 5) value.SetAttribute("val", InvariantNumberText.GetExact(number));
+                if (_visual.LocalName == "iconSet" && !greaterOrEqual) value.SetBooleanAttribute("gte", false);
                 return value;
             } catch (EndOfStreamException exception) {
                 throw new InvalidDataException($"The BrtCFVO record at offset {record.Offset} in '{_owner.PartName}' is truncated.", exception);

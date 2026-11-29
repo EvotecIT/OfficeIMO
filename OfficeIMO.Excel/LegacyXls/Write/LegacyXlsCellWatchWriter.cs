@@ -1,5 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsCellWatchWriter {
@@ -7,8 +7,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal static bool SupportsWorksheetCellWatches(ExcelSheet sheet, out string? reason) {
             reason = null;
-            CellWatches? cellWatches = GetWorksheetCellWatchesCollection(sheet);
-            if (cellWatches == null) {
+            OfficeXmlNode cellWatches = GetWorksheetCellWatchesCollection(sheet);
+            if (cellWatches.IsNone) {
                 return true;
             }
 
@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            foreach (CellWatch cellWatch in cellWatches.Elements<CellWatch>()) {
+            foreach (OfficeXmlNode cellWatch in cellWatches.Children(OfficeXmlNamespaces.SpreadsheetML, "cellWatch")) {
                 if (!TryCreatePayload(cellWatch, out _, out reason)) {
                     return false;
                 }
@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal static IReadOnlyList<byte[]> CreateCellWatchPayloads(ExcelSheet sheet) {
             var payloads = new List<byte[]>();
-            foreach (CellWatch cellWatch in GetWorksheetCellWatches(sheet)) {
+            foreach (OfficeXmlNode cellWatch in GetWorksheetCellWatches(sheet)) {
                 if (TryCreatePayload(cellWatch, out byte[]? payload, out _)) {
                     payloads.Add(payload!);
                 }
@@ -37,27 +37,25 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return payloads;
         }
 
-        private static IReadOnlyList<CellWatch> GetWorksheetCellWatches(ExcelSheet sheet) {
-            CellWatches? cellWatches = GetWorksheetCellWatchesCollection(sheet);
-            return cellWatches == null
-                ? Array.Empty<CellWatch>()
-                : cellWatches.Elements<CellWatch>().ToArray();
+        private static OfficeXmlNode.ChildList GetWorksheetCellWatches(ExcelSheet sheet) {
+            OfficeXmlNode cellWatches = GetWorksheetCellWatchesCollection(sheet);
+            return cellWatches.Children(OfficeXmlNamespaces.SpreadsheetML, "cellWatch");
         }
 
-        private static CellWatches? GetWorksheetCellWatchesCollection(ExcelSheet sheet) {
-            return sheet.WorksheetPart.Worksheet?.Elements<CellWatches>().FirstOrDefault();
+        private static OfficeXmlNode GetWorksheetCellWatchesCollection(ExcelSheet sheet) {
+            return ExcelPartRef.Worksheet(sheet).Root.Child(OfficeXmlNamespaces.SpreadsheetML, "cellWatches");
         }
 
-        private static bool TryCreatePayload(CellWatch cellWatch, out byte[]? payload, out string? reason) {
+        private static bool TryCreatePayload(OfficeXmlNode cellWatch, out byte[]? payload, out string? reason) {
             payload = null;
             reason = null;
 
-            if (cellWatch.HasChildren || !SupportsKnownAttributes(cellWatch)) {
+            if (cellWatch.FirstChild.Exists || !SupportsKnownAttributes(cellWatch)) {
                 reason = "cell watches with unsupported metadata";
                 return false;
             }
 
-            string? reference = cellWatch.CellReference?.Value;
+            string? reference = cellWatch.Attribute("r");
             if (string.IsNullOrWhiteSpace(reference)) {
                 reason = "cell watches without references";
                 return false;
@@ -83,8 +81,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsKnownAttributes(OpenXmlElement element) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
+        private static bool SupportsKnownAttributes(OfficeXmlNode element) {
+            foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri) || attribute.LocalName != "r") {
                     return false;
                 }
@@ -93,12 +91,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsCellWatchesCollection(CellWatches cellWatches) {
-            if (cellWatches.ChildElements.Any(child => child is not CellWatch)) {
+        private static bool SupportsCellWatchesCollection(OfficeXmlNode cellWatches) {
+            if (cellWatches.Children().Count != cellWatches.Children(OfficeXmlNamespaces.SpreadsheetML, "cellWatch").Count
+                || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(cellWatches)) {
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in cellWatches.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in cellWatches.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }

@@ -1,6 +1,7 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Xlsb.Projection;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
     /// <summary>
@@ -34,84 +35,86 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             TemplateEqualAboveAverage = 0x1D, TemplateEqualBelowAverage = 0x1E;
 
         /// <summary>CFOper (MS-XLSB 2.5.15) values 1 through 8, in order.</summary>
-        internal static readonly ConditionalFormattingOperatorValues[] CellOperators = {
-            ConditionalFormattingOperatorValues.Between,
-            ConditionalFormattingOperatorValues.NotBetween,
-            ConditionalFormattingOperatorValues.Equal,
-            ConditionalFormattingOperatorValues.NotEqual,
-            ConditionalFormattingOperatorValues.GreaterThan,
-            ConditionalFormattingOperatorValues.LessThan,
-            ConditionalFormattingOperatorValues.GreaterThanOrEqual,
-            ConditionalFormattingOperatorValues.LessThanOrEqual,
+        internal static readonly string[] CellOperators = {
+            "between",
+            "notBetween",
+            "equal",
+            "notEqual",
+            "greaterThan",
+            "lessThan",
+            "greaterThanOrEqual",
+            "lessThanOrEqual",
         };
 
         /// <summary>CFTextOper (MS-XLSB 2.5.17) values 0 through 3 with their SpreadsheetML rule type and operator.</summary>
-        internal static readonly (ConditionalFormatValues Type, ConditionalFormattingOperatorValues Operator)[] TextOperators = {
-            (ConditionalFormatValues.ContainsText, ConditionalFormattingOperatorValues.ContainsText),
-            (ConditionalFormatValues.NotContainsText, ConditionalFormattingOperatorValues.NotContains),
-            (ConditionalFormatValues.BeginsWith, ConditionalFormattingOperatorValues.BeginsWith),
-            (ConditionalFormatValues.EndsWith, ConditionalFormattingOperatorValues.EndsWith),
+        internal static readonly (string Type, string Operator)[] TextOperators = {
+            ("containsText", "containsText"),
+            ("notContainsText", "notContains"),
+            ("beginsWith", "beginsWith"),
+            ("endsWith", "endsWith"),
         };
 
         /// <summary>Time periods with their CFTemp template (0x0F through 0x18) and CFDateOper (MS-XLSB 2.5.12) parameter.</summary>
-        internal static readonly (TimePeriodValues Period, uint Template, uint Parameter)[] TimePeriods = {
-            (TimePeriodValues.Today, 0x0F, 0),
-            (TimePeriodValues.Tomorrow, 0x10, 6),
-            (TimePeriodValues.Yesterday, 0x11, 1),
-            (TimePeriodValues.Last7Days, 0x12, 2),
-            (TimePeriodValues.LastMonth, 0x13, 5),
-            (TimePeriodValues.NextMonth, 0x14, 8),
-            (TimePeriodValues.ThisWeek, 0x15, 3),
-            (TimePeriodValues.NextWeek, 0x16, 7),
-            (TimePeriodValues.LastWeek, 0x17, 4),
-            (TimePeriodValues.ThisMonth, 0x18, 9),
+        internal static readonly (string Period, uint Template, uint Parameter)[] TimePeriods = {
+            ("today", 0x0F, 0),
+            ("tomorrow", 0x10, 6),
+            ("yesterday", 0x11, 1),
+            ("last7Days", 0x12, 2),
+            ("lastMonth", 0x13, 5),
+            ("nextMonth", 0x14, 8),
+            ("thisWeek", 0x15, 3),
+            ("nextWeek", 0x16, 7),
+            ("lastWeek", 0x17, 4),
+            ("thisMonth", 0x18, 9),
         };
 
         /// <summary>CFVOtype (MS-XLSB 2.5.19) values with their SpreadsheetML cfvo type.</summary>
-        internal static readonly (ConditionalFormatValueObjectValues Type, uint Value)[] ValueObjectTypes = {
-            (ConditionalFormatValueObjectValues.Number, 1),
-            (ConditionalFormatValueObjectValues.Min, 2),
-            (ConditionalFormatValueObjectValues.Max, 3),
-            (ConditionalFormatValueObjectValues.Percent, 4),
-            (ConditionalFormatValueObjectValues.Percentile, 5),
-            (ConditionalFormatValueObjectValues.Formula, 7),
+        internal static readonly (string Type, uint Value)[] ValueObjectTypes = {
+            ("num", 1),
+            ("min", 2),
+            ("max", 3),
+            ("percent", 4),
+            ("percentile", 5),
+            ("formula", 7),
         };
 
         /// <summary>KPISets (MS-XLSB 2.5.86) in value order, starting at 0.</summary>
-        internal static readonly IconSetValues[] IconSets = {
-            IconSetValues.ThreeArrows, IconSetValues.ThreeArrowsGray, IconSetValues.ThreeFlags, IconSetValues.ThreeTrafficLights1,
-            IconSetValues.ThreeTrafficLights2, IconSetValues.ThreeSigns, IconSetValues.ThreeSymbols, IconSetValues.ThreeSymbols2,
-            IconSetValues.FourArrows, IconSetValues.FourArrowsGray, IconSetValues.FourRedToBlack, IconSetValues.FourRating,
-            IconSetValues.FourTrafficLights, IconSetValues.FiveArrows, IconSetValues.FiveArrowsGray, IconSetValues.FiveRating,
-            IconSetValues.FiveQuarters,
+        internal static readonly string[] IconSets = {
+            "3Arrows", "3ArrowsGray", "3Flags", "3TrafficLights1",
+            "3TrafficLights2", "3Signs", "3Symbols", "3Symbols2",
+            "4Arrows", "4ArrowsGray", "4RedToBlack", "4Rating",
+            "4TrafficLights", "5Arrows", "5ArrowsGray", "5Rating",
+            "5Quarters",
         };
 
         internal static void Append(XlsbWorksheetFeatureRecords records, XlsbWorksheetFeatureContext context) =>
             records.ConditionalFormatting.AddRange(Create(context));
 
         internal static IReadOnlyList<XlsbGeneratedRecord> Create(XlsbWorksheetFeatureContext context) {
-            ConditionalFormatting[] collections = context.Worksheet.Elements<ConditionalFormatting>().ToArray();
+            OfficeXmlNode[] collections = context.WorksheetMarkup.Children(OfficeXmlNamespaces.SpreadsheetML, "conditionalFormatting").ToList().ToArray();
             if (collections.Length == 0) return Array.Empty<XlsbGeneratedRecord>();
             string sheetName = context.Sheet.Name;
-            uint differentialFormatCount = (uint)(context.Document.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet?.DifferentialFormats?
-                .Elements<DifferentialFormat>().Count() ?? 0);
+            ExcelPartRef styles = ExcelPartRef.Workbook(context.Document).WorkbookStyles;
+            uint differentialFormatCount = (uint)XlsbWorksheetMarkup.Child(styles.Root, "dxfs")
+                .Children(OfficeXmlNamespaces.SpreadsheetML, "dxf").Count;
             var priorities = new HashSet<int>();
             var result = new List<XlsbGeneratedRecord>();
-            foreach (ConditionalFormatting collection in collections) {
-                if (XlsbOpenXmlAttributeValidator.FindUnsupported(collection, new[] { "sqref", "pivot" }) != null
-                    || collection.ChildElements.Any(child => child is not ConditionalFormattingRule)) {
+            foreach (OfficeXmlNode collection in collections) {
+                OfficeXmlNode[] rules = collection.Children(OfficeXmlNamespaces.SpreadsheetML, "cfRule").ToList().ToArray();
+                if (XlsbWorkbookMarkup.UnsupportedAttribute(collection, new[] { "sqref", "pivot" }) != null
+                    || collection.Children().Count != rules.Length
+                    || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(collection)) {
                     throw Refuse(sheetName, "Office 2010 extension or unknown conditional formatting content");
                 }
-                ConditionalFormattingRule[] rules = collection.Elements<ConditionalFormattingRule>().ToArray();
                 if (rules.Length == 0) continue;
                 using (var begin = new MemoryStream()) {
                     XlsbPayloadWriter.WriteUInt32(begin, (uint)rules.Length);
-                    XlsbPayloadWriter.WriteUInt32(begin, collection.Pivot?.Value == true ? 1U : 0U);
-                    XlsbPayloadWriter.WriteSqRfX(begin, collection.SequenceOfReferences?.InnerText, sheetName, "conditional formatting", MaximumRanges);
+                    XlsbPayloadWriter.WriteUInt32(begin, XlsbWorkbookMarkup.ReadBoolean(collection, "pivot") == true ? 1U : 0U);
+                    XlsbPayloadWriter.WriteSqRfX(begin, collection.Attribute("sqref"), sheetName, "conditional formatting", MaximumRanges);
                     result.Add(new XlsbGeneratedRecord(BrtBeginConditionalFormatting, begin.ToArray()));
                 }
-                foreach (ConditionalFormattingRule rule in rules) {
-                    int priority = rule.Priority?.Value ?? 0;
+                foreach (OfficeXmlNode rule in rules) {
+                    int priority = XlsbWorkbookMarkup.ReadInt32(rule, "priority") ?? 0;
                     if (priority <= 0 || !priorities.Add(priority)) {
                         throw Refuse(sheetName, $"a rule priority of {priority}; priorities must be positive and unique on the worksheet");
                     }
@@ -122,62 +125,71 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return result;
         }
 
-        private static void AppendRule(List<XlsbGeneratedRecord> result, ConditionalFormattingRule rule, XlsbWorksheetFeatureContext context,
+        private static void AppendRule(List<XlsbGeneratedRecord> result, OfficeXmlNode rule, XlsbWorksheetFeatureContext context,
             uint differentialFormatCount) {
             string sheetName = context.Sheet.Name;
-            if (rule.ChildElements.Any(child => child is not Formula and not ColorScale and not DataBar and not IconSet)) {
+            if (rule.Children().ToList().Any(child => child.NamespaceId != OfficeXmlNamespaces.SpreadsheetML
+                || child.LocalName is not ("formula" or "colorScale" or "dataBar" or "iconSet"))) {
                 throw Refuse(sheetName, "a rule with Office 2010 extensions (x14), which native XLSB generation does not write");
             }
-            ConditionalFormatValues type = rule.Type?.Value
+            string type = rule.Attribute("type")
                 ?? throw Refuse(sheetName, "a rule without a type");
-            string[] formulas = rule.Elements<Formula>().Select(formula => formula.Text ?? string.Empty).ToArray();
+            var formulas = new List<string>();
+            foreach (OfficeXmlNode formula in rule.Children(OfficeXmlNamespaces.SpreadsheetML, "formula")) {
+                if (ExcelBinaryMarkup.HasUnsupportedFormulaContent(formula)) {
+                    throw Refuse(sheetName, "a formula with unsupported markup");
+                }
+                formulas.Add(formula.InnerText);
+            }
             var allowed = new List<string> { "type", "priority", "stopIfTrue", "dxfId" };
             uint iType, template, parameter = 0;
             bool above = false, bottom = false, percent = false;
             string? text = null;
             int formulaCount;
-            OpenXmlCompositeElement? visual = null;
+            OfficeXmlNode visual = default;
 
-            if (type == ConditionalFormatValues.CellIs) {
-                ConditionalFormattingOperatorValues op = rule.Operator?.Value ?? throw Refuse(sheetName, "a cellIs rule without an operator");
+            if (type == "cellIs") {
+                string op = rule.Attribute("operator") ?? throw Refuse(sheetName, "a cellIs rule without an operator");
                 int index = Array.IndexOf(CellOperators, op);
-                if (index < 0) throw Refuse(sheetName, $"the cellIs operator '{rule.Operator!.InnerText}'");
+                if (index < 0) throw Refuse(sheetName, $"the cellIs operator '{op}'");
                 (iType, template, parameter) = (TypeCellIs, TemplateExpression, (uint)index + 1);
-                formulaCount = op == ConditionalFormattingOperatorValues.Between || op == ConditionalFormattingOperatorValues.NotBetween ? 2 : 1;
+                formulaCount = op == "between" || op == "notBetween" ? 2 : 1;
                 allowed.Add("operator");
-            } else if (type == ConditionalFormatValues.Expression) {
+            } else if (type == "expression") {
                 (iType, template, formulaCount) = (TypeExpression, TemplateFormula, 1);
             } else if (TextOperators.Any(item => item.Type == type)) {
                 int index = Array.FindIndex(TextOperators, item => item.Type == type);
-                if (rule.Operator != null && rule.Operator.Value != TextOperators[index].Operator) {
-                    throw Refuse(sheetName, $"a {rule.Type!.InnerText} rule with operator '{rule.Operator.InnerText}'");
+                if (rule.Attribute("operator") is string textOperator && textOperator != TextOperators[index].Operator) {
+                    throw Refuse(sheetName, $"a {type} rule with operator '{textOperator}'");
                 }
-                text = rule.Text?.Value;
+                text = rule.Attribute("text");
                 if (string.IsNullOrEmpty(text) || text!.Length > 255) throw Refuse(sheetName, "a text rule whose text is empty or longer than 255 characters");
                 (iType, template, parameter, formulaCount) = (TypeExpression, TemplateContainsText, (uint)index, 1);
                 allowed.Add("operator");
                 allowed.Add("text");
-            } else if (type == ConditionalFormatValues.ContainsBlanks) {
+            } else if (type == "containsBlanks") {
                 (iType, template, formulaCount) = (TypeExpression, TemplateContainsBlanks, 1);
-            } else if (type == ConditionalFormatValues.NotContainsBlanks) {
+            } else if (type == "notContainsBlanks") {
                 (iType, template, formulaCount) = (TypeExpression, TemplateContainsNoBlanks, 1);
-            } else if (type == ConditionalFormatValues.ContainsErrors) {
+            } else if (type == "containsErrors") {
                 (iType, template, formulaCount) = (TypeExpression, TemplateContainsErrors, 1);
-            } else if (type == ConditionalFormatValues.NotContainsErrors) {
+            } else if (type == "notContainsErrors") {
                 (iType, template, formulaCount) = (TypeExpression, TemplateContainsNoErrors, 1);
-            } else if (type == ConditionalFormatValues.TimePeriod) {
-                TimePeriodValues period = rule.TimePeriod?.Value ?? throw Refuse(sheetName, "a timePeriod rule without a period");
-                var entry = TimePeriods.First(item => item.Period == period);
+            } else if (type == "timePeriod") {
+                string period = rule.Attribute("timePeriod") ?? throw Refuse(sheetName, "a timePeriod rule without a period");
+                int periodIndex = Array.FindIndex(TimePeriods, item => item.Period == period);
+                if (periodIndex < 0) throw Refuse(sheetName, $"the time period '{period}'");
+                var entry = TimePeriods[periodIndex];
                 (iType, template, parameter, formulaCount) = (TypeExpression, entry.Template, entry.Parameter, 1);
                 allowed.Add("timePeriod");
-            } else if (type == ConditionalFormatValues.UniqueValues) {
+            } else if (type == "uniqueValues") {
                 (iType, template, formulaCount) = (TypeExpression, TemplateUniqueValues, 0);
-            } else if (type == ConditionalFormatValues.DuplicateValues) {
+            } else if (type == "duplicateValues") {
                 (iType, template, formulaCount) = (TypeExpression, TemplateDuplicateValues, 0);
-            } else if (type == ConditionalFormatValues.AboveAverage) {
-                above = rule.AboveAverage?.Value ?? true;
-                bool equal = rule.EqualAverage?.Value ?? false;
-                int deviations = rule.StdDev?.Value ?? 0;
+            } else if (type == "aboveAverage") {
+                above = XlsbWorkbookMarkup.ReadBoolean(rule, "aboveAverage") ?? true;
+                bool equal = XlsbWorkbookMarkup.ReadBoolean(rule, "equalAverage") ?? false;
+                int deviations = XlsbWorkbookMarkup.ReadInt32(rule, "stdDev") ?? 0;
                 if (deviations < 0 || deviations > 3) throw Refuse(sheetName, $"an average rule with {deviations} standard deviations; XLSB allows 0 to 3");
                 if (equal && deviations != 0) {
                     throw Refuse(sheetName, "an average rule that combines equalAverage with standard deviations, which XLSB cannot express");
@@ -187,49 +199,49 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     : above ? TemplateAboveAverage : TemplateBelowAverage;
                 (iType, parameter, formulaCount) = (TypeExpression, (uint)deviations, 0);
                 allowed.AddRange(new[] { "aboveAverage", "equalAverage", "stdDev" });
-            } else if (type == ConditionalFormatValues.Top10) {
-                uint rank = rule.Rank?.Value ?? 10U;
-                percent = rule.Percent?.Value ?? false;
-                bottom = rule.Bottom?.Value ?? false;
+            } else if (type == "top10") {
+                uint rank = XlsbWorkbookMarkup.ReadUInt32(rule, "rank") ?? 10U;
+                percent = XlsbWorkbookMarkup.ReadBoolean(rule, "percent") ?? false;
+                bottom = XlsbWorkbookMarkup.ReadBoolean(rule, "bottom") ?? false;
                 if (percent ? rank > 100U : rank < 1U || rank > 1000U) {
                     throw Refuse(sheetName, $"a top/bottom rank of {rank}; XLSB allows 0 to 100 percent or 1 to 1000 items");
                 }
                 (iType, template, parameter, formulaCount) = (TypeFilter, TemplateFilter, rank, 0);
                 allowed.AddRange(new[] { "rank", "percent", "bottom" });
-            } else if (type == ConditionalFormatValues.ColorScale) {
+            } else if (type == "colorScale") {
                 (iType, template, formulaCount) = (TypeGradient, TemplateGradient, 0);
-                visual = rule.GetFirstChild<ColorScale>();
-            } else if (type == ConditionalFormatValues.DataBar) {
+                visual = XlsbWorksheetMarkup.Child(rule, "colorScale");
+            } else if (type == "dataBar") {
                 (iType, template, formulaCount) = (TypeDataBar, TemplateDataBar, 0);
-                visual = rule.GetFirstChild<DataBar>();
-            } else if (type == ConditionalFormatValues.IconSet) {
+                visual = XlsbWorksheetMarkup.Child(rule, "dataBar");
+            } else if (type == "iconSet") {
                 (iType, template, formulaCount) = (TypeMultiState, TemplateMultiState, 0);
-                visual = rule.GetFirstChild<IconSet>();
+                visual = XlsbWorksheetMarkup.Child(rule, "iconSet");
             } else {
-                throw Refuse(sheetName, $"the rule type '{rule.Type!.InnerText}'");
+                throw Refuse(sheetName, $"the rule type '{type}'");
             }
 
-            if (XlsbOpenXmlAttributeValidator.FindUnsupported(rule, allowed) is OpenXmlAttribute attribute) {
-                throw Refuse(sheetName, $"the '{attribute.LocalName}' attribute on a {rule.Type!.InnerText} rule");
+            if (XlsbWorkbookMarkup.UnsupportedAttribute(rule, allowed.ToArray()) is string attribute) {
+                throw Refuse(sheetName, $"the '{attribute}' attribute on a {type} rule");
             }
             bool isVisual = iType is TypeGradient or TypeDataBar or TypeMultiState;
-            int visualChildren = rule.ChildElements.Count(child => child is ColorScale or DataBar or IconSet);
-            if (isVisual ? visual == null || visualChildren != 1 : visualChildren != 0) {
-                throw Refuse(sheetName, $"a {rule.Type!.InnerText} rule with mismatched color scale, data bar or icon set content");
+            int visualChildren = rule.Children().ToList().Count(child => child.LocalName is "colorScale" or "dataBar" or "iconSet");
+            if (isVisual ? visual.IsNone || visualChildren != 1 : visualChildren != 0) {
+                throw Refuse(sheetName, $"a {type} rule with mismatched color scale, data bar or icon set content");
             }
-            if (formulas.Length != formulaCount) {
-                throw Refuse(sheetName, $"a {rule.Type!.InnerText} rule with {formulas.Length} formulas; XLSB stores {formulaCount}");
+            if (formulas.Count != formulaCount) {
+                throw Refuse(sheetName, $"a {type} rule with {formulas.Count} formulas; XLSB stores {formulaCount}");
             }
-            bool stopIfTrue = rule.StopIfTrue?.Value ?? false;
-            uint differentialFormat = rule.FormatId?.Value ?? NoDifferentialFormat;
+            bool stopIfTrue = XlsbWorkbookMarkup.ReadBoolean(rule, "stopIfTrue") ?? false;
+            uint differentialFormat = XlsbWorkbookMarkup.ReadUInt32(rule, "dxfId") ?? NoDifferentialFormat;
             if (isVisual) {
-                if (stopIfTrue) throw Refuse(sheetName, $"stopIfTrue on a {rule.Type!.InnerText} rule");
-                if (rule.FormatId != null) throw Refuse(sheetName, $"a differential format on a {rule.Type!.InnerText} rule");
+                if (stopIfTrue) throw Refuse(sheetName, $"stopIfTrue on a {type} rule");
+                if (rule.HasAttribute("dxfId")) throw Refuse(sheetName, $"a differential format on a {type} rule");
             } else if (differentialFormat != NoDifferentialFormat && differentialFormat >= differentialFormatCount) {
                 throw Refuse(sheetName, $"a rule that refers to missing differential format {differentialFormat}");
             }
 
-            (int Row, int Column) anchor = FindAnchor(context.Sheet.Name, ((ConditionalFormatting)rule.Parent!).SequenceOfReferences?.InnerText);
+            (int Row, int Column) anchor = FindAnchor(context.Sheet.Name, rule.Parent.Attribute("sqref"));
             byte[][] encoded = formulas
                 .Select(formula => EncodeRuleFormula(context, formula, anchor))
                 .ToArray();
@@ -237,7 +249,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbPayloadWriter.WriteUInt32(payload, iType);
                 XlsbPayloadWriter.WriteUInt32(payload, template);
                 XlsbPayloadWriter.WriteUInt32(payload, differentialFormat);
-                XlsbPayloadWriter.WriteInt32(payload, rule.Priority!.Value);
+                XlsbPayloadWriter.WriteInt32(payload, XlsbWorkbookMarkup.ReadInt32(rule, "priority")!.Value);
                 XlsbPayloadWriter.WriteUInt32(payload, parameter);
                 XlsbPayloadWriter.WriteUInt32(payload, 0); // reserved1
                 XlsbPayloadWriter.WriteUInt32(payload, 0); // reserved2
@@ -256,83 +268,83 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 result.Add(new XlsbGeneratedRecord(BrtBeginCFRule, payload.ToArray()));
             }
 
-            switch (visual) {
-                case ColorScale colorScale: AppendColorScale(result, colorScale, context); break;
-                case DataBar dataBar: AppendDataBar(result, dataBar, context); break;
-                case IconSet iconSet: AppendIconSet(result, iconSet, context); break;
+            switch (visual.LocalName) {
+                case "colorScale": AppendColorScale(result, visual, context); break;
+                case "dataBar": AppendDataBar(result, visual, context); break;
+                case "iconSet": AppendIconSet(result, visual, context); break;
             }
             result.Add(new XlsbGeneratedRecord(BrtEndCFRule, Array.Empty<byte>()));
         }
 
-        private static void AppendColorScale(List<XlsbGeneratedRecord> result, ColorScale colorScale, XlsbWorksheetFeatureContext context) {
-            ConditionalFormatValueObject[] values = colorScale.Elements<ConditionalFormatValueObject>().ToArray();
-            DocumentFormat.OpenXml.Spreadsheet.Color[] colors = colorScale.Elements<DocumentFormat.OpenXml.Spreadsheet.Color>().ToArray();
-            if (XlsbOpenXmlAttributeValidator.FindUnsupported(colorScale, Array.Empty<string>()) != null || values.Length + colors.Length != colorScale.ChildElements.Count
+        private static void AppendColorScale(List<XlsbGeneratedRecord> result, OfficeXmlNode colorScale, XlsbWorksheetFeatureContext context) {
+            OfficeXmlNode[] values = colorScale.Children(OfficeXmlNamespaces.SpreadsheetML, "cfvo").ToList().ToArray();
+            OfficeXmlNode[] colors = colorScale.Children(OfficeXmlNamespaces.SpreadsheetML, "color").ToList().ToArray();
+            if (XlsbWorkbookMarkup.UnsupportedAttribute(colorScale, Array.Empty<string>()) != null || values.Length + colors.Length != colorScale.Children().Count
                 || values.Length is < 2 or > 3 || colors.Length != values.Length) {
                 throw Refuse(context.Sheet.Name, "a color scale that is not two or three value objects with one color each");
             }
             result.Add(new XlsbGeneratedRecord(BrtBeginColorScale, Array.Empty<byte>()));
-            foreach (ConditionalFormatValueObject value in values) result.Add(CreateValueObject(value, iconSet: false, context));
-            foreach (DocumentFormat.OpenXml.Spreadsheet.Color color in colors) result.Add(CreateColor(color, context.Sheet.Name));
+            foreach (OfficeXmlNode value in values) result.Add(CreateValueObject(value, iconSet: false, context));
+            foreach (OfficeXmlNode color in colors) result.Add(CreateColor(color, context.Sheet.Name));
             result.Add(new XlsbGeneratedRecord(BrtEndColorScale, Array.Empty<byte>()));
         }
 
-        private static void AppendDataBar(List<XlsbGeneratedRecord> result, DataBar dataBar, XlsbWorksheetFeatureContext context) {
-            ConditionalFormatValueObject[] values = dataBar.Elements<ConditionalFormatValueObject>().ToArray();
-            DocumentFormat.OpenXml.Spreadsheet.Color[] colors = dataBar.Elements<DocumentFormat.OpenXml.Spreadsheet.Color>().ToArray();
-            if (XlsbOpenXmlAttributeValidator.FindUnsupported(dataBar, new[] { "minLength", "maxLength", "showValue" }) != null
-                || values.Length != 2 || colors.Length != 1 || dataBar.ChildElements.Count != 3) {
+        private static void AppendDataBar(List<XlsbGeneratedRecord> result, OfficeXmlNode dataBar, XlsbWorksheetFeatureContext context) {
+            OfficeXmlNode[] values = dataBar.Children(OfficeXmlNamespaces.SpreadsheetML, "cfvo").ToList().ToArray();
+            OfficeXmlNode[] colors = dataBar.Children(OfficeXmlNamespaces.SpreadsheetML, "color").ToList().ToArray();
+            if (XlsbWorkbookMarkup.UnsupportedAttribute(dataBar, new[] { "minLength", "maxLength", "showValue" }) != null
+                || values.Length != 2 || colors.Length != 1 || dataBar.Children().Count != 3) {
                 throw Refuse(context.Sheet.Name, "a data bar that is not two value objects and one color");
             }
-            uint minimum = dataBar.MinLength?.Value ?? 10U;
-            uint maximum = dataBar.MaxLength?.Value ?? 90U;
+            uint minimum = XlsbWorkbookMarkup.ReadUInt32(dataBar, "minLength") ?? 10U;
+            uint maximum = XlsbWorkbookMarkup.ReadUInt32(dataBar, "maxLength") ?? 90U;
             if (minimum > maximum || maximum > 100U) throw Refuse(context.Sheet.Name, $"data bar lengths {minimum} to {maximum}");
             result.Add(new XlsbGeneratedRecord(BrtBeginDatabar, new[] {
-                (byte)minimum, (byte)maximum, dataBar.ShowValue?.Value == false ? (byte)0 : (byte)1
+                (byte)minimum, (byte)maximum, XlsbWorkbookMarkup.ReadBoolean(dataBar, "showValue") == false ? (byte)0 : (byte)1
             }));
-            foreach (ConditionalFormatValueObject value in values) result.Add(CreateValueObject(value, iconSet: false, context));
+            foreach (OfficeXmlNode value in values) result.Add(CreateValueObject(value, iconSet: false, context));
             result.Add(CreateColor(colors[0], context.Sheet.Name));
             result.Add(new XlsbGeneratedRecord(BrtEndDatabar, Array.Empty<byte>()));
         }
 
-        private static void AppendIconSet(List<XlsbGeneratedRecord> result, IconSet iconSet, XlsbWorksheetFeatureContext context) {
-            ConditionalFormatValueObject[] values = iconSet.Elements<ConditionalFormatValueObject>().ToArray();
-            IconSetValues set = iconSet.IconSetValue?.Value ?? IconSetValues.ThreeTrafficLights1;
+        private static void AppendIconSet(List<XlsbGeneratedRecord> result, OfficeXmlNode iconSet, XlsbWorksheetFeatureContext context) {
+            OfficeXmlNode[] values = iconSet.Children(OfficeXmlNamespaces.SpreadsheetML, "cfvo").ToList().ToArray();
+            string set = iconSet.Attribute("iconSet") ?? "3TrafficLights1";
             int kpi = Array.IndexOf(IconSets, set);
             int expected = kpi < 0 ? -1 : kpi < 8 ? 3 : kpi < 13 ? 4 : 5;
-            if (XlsbOpenXmlAttributeValidator.FindUnsupported(iconSet, new[] { "iconSet", "showValue", "reverse", "percent" }) != null
-                || iconSet.Percent?.Value == false || values.Length != expected || iconSet.ChildElements.Count != values.Length) {
+            if (XlsbWorkbookMarkup.UnsupportedAttribute(iconSet, new[] { "iconSet", "showValue", "reverse", "percent" }) != null
+                || XlsbWorkbookMarkup.ReadBoolean(iconSet, "percent") == false || values.Length != expected || iconSet.Children().Count != values.Length) {
                 throw Refuse(context.Sheet.Name, "an icon set that does not match a built-in icon set and its value objects");
             }
             ushort flags = 0;
-            if (iconSet.ShowValue?.Value == false) flags |= 0x0002; // fIcon: only the icon is shown.
-            if (iconSet.Reverse?.Value == true) flags |= 0x0004;    // fReverse
+            if (XlsbWorkbookMarkup.ReadBoolean(iconSet, "showValue") == false) flags |= 0x0002; // fIcon: only the icon is shown.
+            if (XlsbWorkbookMarkup.ReadBoolean(iconSet, "reverse") == true) flags |= 0x0004;    // fReverse
             using (var payload = new MemoryStream(6)) {
                 XlsbPayloadWriter.WriteUInt32(payload, (uint)kpi);
                 XlsbPayloadWriter.WriteUInt16(payload, flags);
                 result.Add(new XlsbGeneratedRecord(BrtBeginIconSet, payload.ToArray()));
             }
-            foreach (ConditionalFormatValueObject value in values) result.Add(CreateValueObject(value, iconSet: true, context));
+            foreach (OfficeXmlNode value in values) result.Add(CreateValueObject(value, iconSet: true, context));
             result.Add(new XlsbGeneratedRecord(BrtEndIconSet, Array.Empty<byte>()));
         }
 
-        private static XlsbGeneratedRecord CreateValueObject(ConditionalFormatValueObject value, bool iconSet, XlsbWorksheetFeatureContext context) {
+        private static XlsbGeneratedRecord CreateValueObject(OfficeXmlNode value, bool iconSet, XlsbWorksheetFeatureContext context) {
             string sheetName = context.Sheet.Name;
-            if (value.HasChildren || XlsbOpenXmlAttributeValidator.FindUnsupported(value, iconSet ? new[] { "type", "val", "gte" } : new[] { "type", "val" }) != null) {
+            if (value.FirstChild.Exists || XlsbWorkbookMarkup.UnsupportedAttribute(value, iconSet ? new[] { "type", "val", "gte" } : new[] { "type", "val" }) != null) {
                 throw Refuse(sheetName, "a conditional formatting value object with extensions");
             }
-            ConditionalFormatValueObjectValues kind = value.Type?.Value ?? throw Refuse(sheetName, "a value object without a type");
+            string kind = value.Attribute("type") ?? throw Refuse(sheetName, "a value object without a type");
             int index = Array.FindIndex(ValueObjectTypes, item => item.Type == kind);
-            if (index < 0) throw Refuse(sheetName, $"the value object type '{value.Type!.InnerText}'");
+            if (index < 0) throw Refuse(sheetName, $"the value object type '{kind}'");
             uint type = ValueObjectTypes[index].Value;
             double number = 0D;
             byte[]? formula = null;
-            string? text = value.Val?.Value;
+            string? text = value.Attribute("val");
             if (type == 7) {
                 if (string.IsNullOrEmpty(text)) throw Refuse(sheetName, "a formula value object without a formula");
                 formula = EncodeValueObjectFormula(context, text!);
             } else if (type is 1 or 4 or 5) {
-                if (string.IsNullOrEmpty(text)) throw Refuse(sheetName, $"a '{value.Type!.InnerText}' value object without a value");
+                if (string.IsNullOrEmpty(text)) throw Refuse(sheetName, $"a '{kind}' value object without a value");
                 if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParseFinite(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number)) {
                     formula = EncodeValueObjectFormula(context, text!);
                 } else if (type != 1 && (number < 0D || number > 100D)) {
@@ -344,7 +356,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbPayloadWriter.WriteDouble(payload, number == 0D ? 0D : number); // an Xnum has no negative zero
             // fSaveGTE and fGTE only apply to icon sets; other value objects store zero, as Excel does.
             XlsbPayloadWriter.WriteUInt32(payload, iconSet ? 1U : 0U);
-            XlsbPayloadWriter.WriteUInt32(payload, iconSet && value.GreaterThanOrEqual?.Value != false ? 1U : 0U);
+            XlsbPayloadWriter.WriteUInt32(payload, iconSet && XlsbWorkbookMarkup.ReadBoolean(value, "gte") != false ? 1U : 0U);
             if (formula == null) {
                 XlsbPayloadWriter.WriteUInt32(payload, 0U);
             } else {
@@ -406,8 +418,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return (row - 1, column - 1);
         }
 
-        private static XlsbGeneratedRecord CreateColor(DocumentFormat.OpenXml.Spreadsheet.Color color, string sheetName) {
-            if (color.HasChildren || XlsbOpenXmlAttributeValidator.FindUnsupported(color, new[] { "auto", "indexed", "rgb", "theme", "tint" }) != null) {
+        private static XlsbGeneratedRecord CreateColor(OfficeXmlNode color, string sheetName) {
+            if (color.FirstChild.Exists || XlsbWorkbookMarkup.UnsupportedAttribute(color, new[] { "auto", "indexed", "rgb", "theme", "tint" }) != null) {
                 throw Refuse(sheetName, "a conditional formatting color with extensions");
             }
             using var payload = new MemoryStream(8);
