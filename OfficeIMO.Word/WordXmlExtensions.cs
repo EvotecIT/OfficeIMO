@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Xml;
+using System.Xml.Linq;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
@@ -39,17 +40,29 @@ namespace OfficeIMO.Word {
         }
 
         private static XmlReaderSettings ParagraphReaderSettings() => new() {
-            DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, IgnoreWhitespace = true
+            DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null
         };
 
         private static string NormalizeMarkup(XmlReader reader) {
+            XElement root = XElement.Load(reader, LoadOptions.PreserveWhitespace);
+            foreach (XText text in root.DescendantNodes().OfType<XText>().Where(IsFormattingWhitespace).ToList()) {
+                text.Remove();
+            }
+
             using var output = new StringWriter(CultureInfo.InvariantCulture);
             using (XmlWriter writer = XmlWriter.Create(output, new XmlWriterSettings { OmitXmlDeclaration = true, NewLineHandling = NewLineHandling.Entitize })) {
-                reader.MoveToContent();
-                writer.WriteNode(reader, defattr: false);
+                root.WriteTo(writer);
             }
-            while (reader.Read()) { }
             return output.ToString();
+        }
+
+        private static bool IsFormattingWhitespace(XText text) {
+            if (text is XCData || !text.Value.All(character => character is ' ' or '\t' or '\r' or '\n')) return false;
+            XElement parent = text.Parent!;
+            // WordprocessingML, DrawingML and math use t for text. Word also stores field and revision text in leaves.
+            if (parent.Name.LocalName is "t" or "instrText" or "delText" or "delInstrText") return false;
+            return parent.AncestorsAndSelf().Select(element => (string?)element.Attribute(XNamespace.Xml + "space"))
+                .FirstOrDefault(space => space != null) != "preserve";
         }
     }
 }

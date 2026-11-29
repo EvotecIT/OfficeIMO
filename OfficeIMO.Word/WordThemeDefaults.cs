@@ -216,12 +216,11 @@ namespace OfficeIMO.Word {
             OfficeXmlNode headerCell = Add(header, "tcPr");
             AddBorder(Add(headerCell, "tcBorders"), "bottom", table.HeaderRule.IsVisible ? "single" : "nil",
                 Hex(table.HeaderRule.Color, theme), EighthPoints(table.HeaderRule.Width.ToPoints()));
-            AddShading(headerCell, Hex(table.HeaderFill, theme), includeAutomaticForeground: true);
+            AddShading(headerCell, Hex(table.HeaderFill, theme));
             if (table.Banding) {
                 OfficeXmlNode band = Add(style, "tblStylePr");
                 band.SetAttribute(W, "type", "band2Horz");
-                AddShading(Add(band, "tcPr"), Hex(theme.IsDark ? OfficeTheme.Modern.TableStyle.BandFill : table.BandFill, theme),
-                    includeAutomaticForeground: false);
+                AddShading(Add(band, "tcPr"), Hex(theme.IsDark ? OfficeTheme.Modern.TableStyle.BandFill : table.BandFill, theme));
             }
             return style;
         }
@@ -239,9 +238,9 @@ namespace OfficeIMO.Word {
             margin.SetAttribute(W, "type", "dxa");
         }
 
-        private static void AddShading(OfficeXmlNode cell, string fill, bool includeAutomaticForeground) {
+        private static void AddShading(OfficeXmlNode cell, string fill) {
             OfficeXmlNode shading = Add(cell, "shd", "clear");
-            if (includeAutomaticForeground) shading.SetAttribute(W, "color", "auto");
+            shading.SetAttribute(W, "color", "auto");
             shading.SetAttribute(W, "fill", fill);
         }
     }

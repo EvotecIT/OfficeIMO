@@ -150,6 +150,11 @@ internal static class WordDefaultPackage {
 
     private static void AddStyleMarkup(OfficeXmlNode owner, byte[] markup) {
         OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, owner.Tree!.Namespaces);
-        owner.Append(new OfficeXmlNode(tree, tree.Root));
+        OfficeXmlNode style = owner.Append(new OfficeXmlNode(tree, tree.Root));
+        const int xmlns = OfficeXmlNamespaces.Xmlns;
+        string? inheritedWordNamespace = owner.Attribute(xmlns, "w");
+        if (inheritedWordNamespace != null && style.Attribute(xmlns, "w") == inheritedWordNamespace) {
+            style.RemoveAttribute(xmlns, "w");
+        }
     }
 }

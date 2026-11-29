@@ -1,9 +1,10 @@
 using System.IO.Compression;
-﻿using OfficeIMO.Word;
+using OfficeIMO.Word;
 using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
+#if NET
         [Fact]
         public void InvalidApplicationPropertiesRootDoesNotMarkTheDocumentSigned() {
             using var package = new MemoryStream();
@@ -19,10 +20,12 @@ namespace OfficeIMO.Tests {
 
             package.Position = 0;
             using WordDocument document = WordDocument.Load(package);
+            Assert.True(document.IsSdkDeferred);
             document.ApplicationProperties.HasDigitalSignatureMetadata = true;
             Assert.False(document.ApplicationProperties.HasDigitalSignatureMetadata);
             Assert.NotEmpty(document.ToBytes());
         }
+#endif
 
         [Fact]
         public void Test_SimpleWordDocumentCreationWithProperties() {

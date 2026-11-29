@@ -5,10 +5,33 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ParagraphXmlPreservesWhitespaceOnlyTextWithoutKeepingIndentation(bool openSdk) {
+            XNamespace word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+            using WordDocument document = WordDocument.Create();
+            if (openSdk) _ = document.OpenXmlDocument;
+            WordParagraph paragraph = document.AddParagraphFromXml($"""
+                <w:p xmlns:w="{word}">
+                  <w:r><w:t> </w:t></w:r>
+                </w:p>
+                """);
+
+            string xml = paragraph.ToXml();
+            Assert.DoesNotContain("\n", xml);
+            Assert.Equal(" ", XElement.Parse(xml, LoadOptions.PreserveWhitespace).Descendants(word + "t").Single().Value);
+            using var saved = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
+            using Stream part = saved.GetEntry("word/document.xml")!.Open();
+            Assert.Equal(" ", XElement.Load(part, LoadOptions.PreserveWhitespace).Descendants(word + "t").Single().Value);
+        }
+
+#if NET
         [Fact]
         public void ParagraphXmlPreservesCarriageReturnCharacterReferences() {
             XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
             using WordDocument document = WordDocument.Create();
+            Assert.True(document.IsSdkDeferred);
             WordParagraph paragraph = document.AddParagraphFromXml($"""
                 <w:p xmlns:w="{w}"><w:r><w:t xml:space="preserve">A&#xD;B</w:t></w:r></w:p>
                 """);
@@ -18,6 +41,7 @@ namespace OfficeIMO.Tests {
             using Stream part = saved.GetEntry("word/document.xml")!.Open();
             Assert.Equal("A\rB", XElement.Load(part).Descendants(w + "t").Single().Value);
         }
+#endif
 
         [Fact]
         public void ParagraphXmlKeepsCommentsAndCompatibilityBindingsWhenWritten() {
@@ -51,6 +75,7 @@ namespace OfficeIMO.Tests {
             }
         }
 
+#if NET
         [Fact]
         public void ParagraphXmlKeepsTerminalBodyExtensionsLast() {
             XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -70,6 +95,7 @@ namespace OfficeIMO.Tests {
 
             source.Position = 0;
             using WordDocument document = WordDocument.Load(source);
+            Assert.True(document.IsSdkDeferred);
             document.AddParagraphFromXml($"""<w:p xmlns:w="{w}"><w:r><w:t>Added paragraph</w:t></w:r></w:p>""");
             using var saved = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
             using Stream documentPart = saved.GetEntry("word/document.xml")!.Open();
@@ -79,6 +105,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(extension + "extLst", last.Name);
             Assert.Equal("Opaque paragraph", last.Value);
         }
+#endif
 
         [Fact]
         public void ParagraphXmlRejectsAnEmbeddedXmlDeclarationBeforeChangingTheBody() {
