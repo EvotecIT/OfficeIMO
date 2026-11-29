@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel {
                     needsReorder = true;
                     break;
                 }
-                previous = rank;
+                if (rank >= 0) previous = rank;
             }
             if (!needsReorder) return;
 
@@ -45,32 +45,26 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var segment = new List<OfficeXmlNode>();
-            foreach (OfficeXmlNode child in worksheet.Children().ToList()) {
-                if (GetWorksheetElementRank(child) >= 0) {
-                    segment.Add(child);
-                } else {
-                    // Unknown elements and compatibility wrappers keep their position relative to their neighbors.
-                    SortWorksheetSegment(worksheet, segment, child);
-                }
-            }
-            SortWorksheetSegment(worksheet, segment, default);
+            SortRankedWorksheetElements(worksheet);
             if (save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
         }
 
-        private static void SortWorksheetSegment(OfficeXmlNode worksheet, List<OfficeXmlNode> segment, OfficeXmlNode following) {
-            int previous = -1;
-            foreach (OfficeXmlNode child in segment) {
-                int rank = GetWorksheetElementRank(child);
-                if (rank < previous) {
-                    OfficeXmlNode[] sorted = segment.OrderBy(GetWorksheetElementRank).ToArray();
-                    foreach (OfficeXmlNode element in segment) element.Remove();
-                    foreach (OfficeXmlNode element in sorted) worksheet.InsertBefore(element, following);
-                    break;
-                }
-                previous = rank;
+        private static void SortRankedWorksheetElements(OfficeXmlNode worksheet) {
+            var children = worksheet.Children().ToList().Select(node => (Node: node, Rank: GetWorksheetElementRank(node))).ToArray();
+            OfficeXmlNode[] ranked = children.Where(child => child.Rank >= 0).Select(child => child.Node).ToArray();
+            OfficeXmlNode[] sorted = children.Where(child => child.Rank >= 0).OrderBy(child => child.Rank)
+                .Select(child => child.Node).ToArray();
+            if (ranked.SequenceEqual(sorted)) return;
+
+            // The unranked nodes stay attached and retain their slots. Known elements and
+            // ranked compatibility wrappers can cross those slots to restore schema order.
+            foreach (OfficeXmlNode node in ranked) node.Remove();
+            OfficeXmlNode following = default;
+            int remaining = sorted.Length;
+            for (int index = children.Length - 1; index >= 0; index--) {
+                var child = children[index];
+                following = child.Rank < 0 ? child.Node : worksheet.InsertBefore(sorted[--remaining], following);
             }
-            segment.Clear();
         }
 
         private static OfficeXmlNode InsertWorksheetElement(OfficeXmlNode worksheet, string name) {
@@ -88,11 +82,47 @@ namespace OfficeIMO.Excel {
         private static bool IsWorksheetExtensionList(OfficeXmlNode node) =>
             node.Is(OfficeXmlNamespaces.SpreadsheetML, "extLst");
 
-        private static int GetWorksheetElementRank(OfficeXmlNode child) {
+        private static int GetWorksheetElementRank(OfficeXmlNode child, int compatibilityDepth = 0) {
+            const int mc = OfficeXmlNamespaces.MarkupCompatibility;
+            if (child.Is(mc, "AlternateContent")) {
+                if (compatibilityDepth == 32) return -1;
+                OfficeXmlNode branch = GetWorksheetCompatibilityBranch(child);
+                foreach (OfficeXmlNode element in branch.Children()) {
+                    int branchRank = GetWorksheetElementRank(element, compatibilityDepth + 1);
+                    if (branchRank >= 0) return branchRank;
+                }
+                return -1;
+            }
+
+            if (compatibilityDepth > 0 && IsWorksheetExtensionList(child)) return WorksheetElementRanks.Count;
             string name = child.LocalName;
             bool knownNamespace = name == "sparklineGroups" ? child.Is(Spreadsheet2010Namespace, name)
                 : child.NamespaceId == OfficeXmlNamespaces.SpreadsheetML;
             return knownNamespace && WorksheetElementRanks.TryGetValue(name, out int rank) ? rank : -1;
+        }
+
+        private static OfficeXmlNode GetWorksheetCompatibilityBranch(OfficeXmlNode wrapper) {
+            const int mc = OfficeXmlNamespaces.MarkupCompatibility;
+            foreach (OfficeXmlNode choice in wrapper.Children(mc, "Choice")) {
+                string? requires = choice.Attribute("Requires");
+                if (string.IsNullOrWhiteSpace(requires)) continue;
+                string[] prefixes = requires!.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                if (prefixes.Length > 0 && prefixes.All(prefix => IsWorksheetCompatibilityNamespace(choice, prefix))) {
+                    return choice;
+                }
+            }
+            return wrapper.Child(mc, "Fallback");
+        }
+
+        private static bool IsWorksheetCompatibilityNamespace(OfficeXmlNode choice, string prefix) {
+            for (OfficeXmlNode scope = choice; scope.Exists; scope = scope.Parent) {
+                if (scope.Attribute(OfficeXmlNamespaces.Xmlns, prefix) is not string uri) continue;
+                return OfficeXmlNamespaces.TryGetKnownId(uri, out int id) && OfficeXmlNamespaces.IsEcma376(id)
+                    || uri is Spreadsheet2010Namespace
+                        or "http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac"
+                        or "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main";
+            }
+            return false;
         }
     }
 }
