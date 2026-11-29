@@ -24,7 +24,7 @@ namespace OfficeIMO.Word {
         internal static WordComment Create(WordDocument document, string author, string initials, Action<WordParagraph> content) {
             WordComment comment = Create(document, author, initials, new[] { OfficeXmlNode.None.CreateElement(W, "p") });
             try {
-                content(WordParagraph.Wrap(document, comment._comment.WChild("p")));
+                content(WordParagraph.Wrap(document, comment.CommentNode.WChild("p")));
             } catch {
                 comment.Remove();
                 throw;
@@ -157,7 +157,7 @@ namespace OfficeIMO.Word {
             pending.Push(this);
             while (pending.Count > 0) {
                 WordComment comment = pending.Pop();
-                if (!seen.Add(comment._comment)) continue;
+                if (!seen.Add(comment.CommentNode)) continue;
                 thread.Add(comment);
                 if (comment.ParaId is { } id)
                     foreach (WordComment reply in replies[id]) pending.Push(reply);
@@ -194,7 +194,7 @@ namespace OfficeIMO.Word {
             int position = PositionInComments(GetCommentRoot(_document, extended: false, create: false));
             if (position < 0) return _commentEx;
             OfficeXmlNode[] extensions = ReadExtensions(_document);
-            _commentEx = FindCommentExForComment(_comment, extensions, IndexCommentExByParagraphId(extensions), position);
+            _commentEx = FindCommentExForComment(CommentNode, extensions, IndexCommentExByParagraphId(extensions), position);
             return _commentEx;
         }
 
@@ -210,7 +210,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode extension = FindCommentEx();
             if (!extension.IsNone) return extension;
 
-            string? id = GetCommentParagraphId(_comment);
+            string? id = GetCommentParagraphId(CommentNode);
             if (id == null) throw new InvalidOperationException("The comment has no stable paragraph identity.");
             extension = AppendCommentExtension(extensions);
             SetMetadata(extension, "paraId", id);

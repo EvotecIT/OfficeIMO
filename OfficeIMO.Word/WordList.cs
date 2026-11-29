@@ -65,7 +65,7 @@ public partial class WordList : WordElement {
     }
 
     /// <summary>Gets the list's editable numbering definition.</summary>
-    public WordListNumbering Numbering => new(GetAbstractNum(), _document._ownedModel);
+    public WordListNumbering Numbering => new(GetAbstractNum(), _document);
 
     /// <summary>Gets or sets whether the numbering symbols are bold.</summary>
     public bool Bold {

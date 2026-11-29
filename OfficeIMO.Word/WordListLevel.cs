@@ -137,27 +137,34 @@ namespace OfficeIMO.Word {
         /// Initializes a new instance of the <see cref="WordListLevel"/> class over an existing <c>w:lvl</c> element.
         /// </summary>
         /// <param name="level">The list level element.</param>
-        /// <param name="model">The owned package to mark when numbering changes, if present.</param>
-        internal WordListLevel(OfficeXmlNode level, WordPackageModel? model = null) {
+        /// <param name="definition">The numbering definition that owns the level.</param>
+        internal WordListLevel(OfficeXmlNode level, WordListNumbering definition) {
             if (level.IsNone) throw new ArgumentNullException(nameof(level));
-            Node = level;
-            Model = model;
+            Attach(definition, level);
         }
 
-        /// <summary>
-        /// The <c>w:lvl</c> element: in a small tree of its own until the level is added to a list, then the element
-        /// the numbering part holds.
-        /// </summary>
-        internal OfficeXmlNode Node { get; set; }
+        private OfficeXmlNode _node;
+        private WordListNumbering? _definition;
+        private string? _index;
 
-        internal WordPackageModel? Model { get; set; }
+        internal OfficeXmlNode Node => _definition is { } definition ? definition.ResolveLevel(_node, _index) : _node;
+        private WordPackageModel? Model => _definition?.Model;
+
+        internal void Attach(WordListNumbering definition, OfficeXmlNode level) {
+            _definition = definition;
+            _node = level;
+            _index = level.Attribute(W, "ilvl");
+        }
 
         /// <summary>Gets the zero-based list level index.</summary>
         public int LevelIndex => OfficeXmlViewValues.ParseInt32(Node.Attribute(W, "ilvl")) ?? 0;
 
         /// <summary>Sets the zero-based list level index.</summary>
-        internal void SetLevelIndex(int levelIndex) =>
-            SetAttribute(Node, "ilvl", levelIndex.ToString(CultureInfo.InvariantCulture));
+        internal void SetLevelIndex(int levelIndex) {
+            string index = levelIndex.ToString(CultureInfo.InvariantCulture);
+            SetAttribute(Node, "ilvl", index);
+            _index = index;
+        }
 
         /// <summary>The level's w:start, added with a value of 1 when missing.</summary>
         private OfficeXmlNode GetStartNumberingValueElement() {
@@ -364,15 +371,19 @@ namespace OfficeIMO.Word {
         /// Removes this level from the list.
         /// </summary>
         public void Remove() {
-            OfficeXmlNode numbering = Node.AncestorOrSelf(W, "numbering");
-            Node.Remove();
+            OfficeXmlNode node = Node;
+            OfficeXmlNode numbering = node.AncestorOrSelf(W, "numbering");
+            node.Remove();
             WordListNumbering.NotifyChanged(numbering, Model);
+            _node = node;
+            _definition = null;
         }
 
         /// <summary>Puts <paramref name="replacement"/> where this level is, and removes this level.</summary>
         internal void ReplaceWith(WordListLevel replacement) {
-            replacement.Node = Node.InsertAfterSelf(replacement.Node);
-            replacement.Model = Model;
+            OfficeXmlNode added = Node.InsertAfterSelf(replacement.Node);
+            if (_definition is { } definition) replacement.Attach(definition, added);
+            else replacement._node = added;
             Remove();
         }
 
@@ -382,7 +393,7 @@ namespace OfficeIMO.Word {
         /// <param name="simplifiedListNumbers"></param>
         /// <exception cref="ArgumentOutOfRangeException"></exception>
         public WordListLevel(WordListLevelKind simplifiedListNumbers) {
-            Node = CreateLevel(simplifiedListNumbers);
+            _node = CreateLevel(simplifiedListNumbers);
         }
 
         /// <summary>

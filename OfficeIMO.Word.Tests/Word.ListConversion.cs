@@ -35,10 +35,16 @@ namespace OfficeIMO.Tests {
             var filePath = Path.Combine(_directoryWithFiles, "ConvertNumberedToBullet.docx");
             int indent;
             using (var document = WordDocument.Create(filePath)) {
+                document.AddList(WordListStyle.Bulleted).AddItem("Separate list");
                 var list = document.AddList(WordListStyle.Numbered);
                 list.AddItem("One");
                 list.AddItem("Two");
                 indent = checked((int)(list.Numbering.Levels.First().IndentationLeft.ToTwips()));
+                document.Save();
+            }
+
+            using (var document = WordDocument.Load(filePath)) {
+                var list = document.Lists.Last();
                 list.ConvertToBulleted();
                 Assert.Equal(NumberFormatValues.Bullet, list.Numbering.Levels.First().ReadOpenXmlLevel().NumberingFormat!.Val!.Value);
                 Assert.Equal(indent, checked((int)(list.Numbering.Levels.First().IndentationLeft.ToTwips())));
@@ -48,7 +54,7 @@ namespace OfficeIMO.Tests {
             using (var document = WordDocument.Load(filePath)) {
                 var paragraph = document.Paragraphs.FirstOrDefault();
                 Assert.NotNull(paragraph);
-                var list = document.Lists.First();
+                var list = document.Lists.Last();
                 Assert.Equal(new[] { "One", "Two" }, list.ListItems.Select(i => i.Text).ToArray());
                 Assert.NotNull(list.Numbering);
                 Assert.Equal(NumberFormatValues.Bullet, list.Numbering!.Levels.First().ReadOpenXmlLevel().NumberingFormat!.Val!.Value);

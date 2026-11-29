@@ -100,13 +100,21 @@ public partial class WordDocument {
         if (name != null) {
             tree = model.Package.GetXml(name);
         } else {
-            name = "/docProps/core.xml";
-            for (int suffix = 1; model.Package.PartExists(name); suffix++) {
-                name = "/docProps/core" + suffix.ToString(CultureInfo.InvariantCulture) + ".xml";
-            }
-            tree = model.Package.CreateXmlPart(name, "application/vnd.openxmlformats-package.core-properties+xml",
-                OfficeXmlNamespaces.CoreProperties, "coreProperties");
-            model.Package.AddRelationship(null, OfficeOpcPackage.CorePropertiesRelationshipType, name.TrimStart('/'));
+            const string contentType = "application/vnd.openxmlformats-package.core-properties+xml";
+            const string extension = "psmdcp";
+            name = "/package/services/metadata/core-properties/" + Guid.NewGuid().ToString("N") + "." + extension;
+            model.Package.AddDefaultContentType(extension, contentType);
+            // Keep the core-properties part's package spelling and declarations when the title first creates it.
+            const string markup = "\uFEFF<?xml version=\"1.0\" encoding=\"utf-8\"?><coreProperties"
+                + " xmlns:dc=\"http://purl.org/dc/elements/1.1/\""
+                + " xmlns:dcterms=\"http://purl.org/dc/terms/\""
+                + " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""
+                + " xmlns=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\"></coreProperties>";
+            model.Package.CreateBinaryPart(name, null, System.Text.Encoding.UTF8.GetBytes(markup));
+            tree = model.Package.GetXml(name);
+            if (model.Package.GetContentType(name) != contentType) model.Package.SetOverride(name, contentType);
+            model.Package.AddRelationship(null, OfficeOpcPackage.CorePropertiesRelationshipType, name,
+                id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
         }
         return new OfficeXmlNode(tree, tree.Root);
     }

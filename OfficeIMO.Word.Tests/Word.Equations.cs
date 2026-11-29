@@ -29,6 +29,20 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void RetainedEquationStaysEditableWhenItsParagraphRangeIsCreated() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddEquation(SharedMath.Identifier("x")).Paragraph;
+            WordEquation equation = Assert.IsType<WordEquation>(paragraph.Equation);
+
+            _ = paragraph.IsFirstRun;
+            _ = paragraph.GetRange();
+            equation.Text = "y";
+
+            using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Equal("y", Assert.Single(reopened.Equations).Text);
+        }
+
+        [Fact]
         public void Test_CreatingWordDocumentWithExponentEquation() {
             var filePath = Path.Combine(_directoryWithFiles, "CreatedWithExponentEquation.docx");
             using (var document = WordDocument.Create(filePath)) {

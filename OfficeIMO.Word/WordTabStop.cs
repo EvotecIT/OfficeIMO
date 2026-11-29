@@ -8,11 +8,27 @@ namespace OfficeIMO.Word {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private readonly WordParagraph _paragraph;
         private OfficeXmlNode _tabStop;
+        private OfficeXmlNode _tabs;
+        private string? _position;
+
+        private OfficeXmlNode TabStop {
+            get {
+                if (_tabs.IsNone) return _tabStop;
+                OfficeXmlNode tabs = _paragraph.TabStopCollection;
+                if (tabs == _tabs) return _tabStop;
+                foreach (OfficeXmlNode tab in tabs.Children(W, "tab")) {
+                    if (tab.Attribute(W, "pos") != _position) continue;
+                    _tabs = tabs;
+                    return _tabStop = tab;
+                }
+                throw new InvalidOperationException("Tab stop is no longer present in the paragraph.");
+            }
+        }
 
         /// <summary>Gets or sets the alignment type for the tab stop.</summary>
         public WordTabAlignment Alignment {
             get {
-                string? token = _tabStop.Attribute(W, "val");
+                string? token = TabStop.Attribute(W, "val");
                 if (token == null) return WordTabAlignment.Left;
                 if (WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTabAlignment value)) return value;
                 throw new FormatException($"Invalid Word tab alignment '{token}'.");
@@ -23,7 +39,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the leader character displayed before the tab stop.</summary>
         public WordTabLeader Leader {
             get {
-                string? token = _tabStop.Attribute(W, "leader");
+                string? token = TabStop.Attribute(W, "leader");
                 if (token == null) return WordTabLeader.None;
                 if (WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTabLeader value)) return value;
                 throw new FormatException($"Invalid Word tab leader '{token}'.");
@@ -35,7 +51,7 @@ namespace OfficeIMO.Word {
         /// <remarks>Lengths round to signed Int32 twips. Midpoint ties round away from zero. An unset native position reads as zero.</remarks>
         public OfficeLength Position {
             get {
-                string? position = _tabStop.Attribute(W, "pos");
+                string? position = TabStop.Attribute(W, "pos");
                 return position == null ? OfficeLength.Zero : OfficeLength.Emus(int.Parse(position, CultureInfo.InvariantCulture) * 635L);
             }
             set => SetAttribute("pos", checked((int)value.ToTwips()).ToString(CultureInfo.InvariantCulture));
@@ -50,6 +66,8 @@ namespace OfficeIMO.Word {
         internal WordTabStop(WordParagraph wordParagraph, OfficeXmlNode tab) {
             _paragraph = wordParagraph;
             _tabStop = tab;
+            _tabs = tab.Parent;
+            _position = tab.Attribute(W, "pos");
         }
 
         internal WordTabStop AddTab(OfficeLength position, WordTabAlignment alignment, WordTabLeader leader) {
@@ -62,6 +80,8 @@ namespace OfficeIMO.Word {
             tab.SetAttribute(W, "leader", leaderToken);
             tab.SetAttribute(W, "pos", nativePosition.ToString(CultureInfo.InvariantCulture));
             _tabStop = WordParagraph.InsertBeforeTerminalExtension(tabs, tab);
+            _tabs = tabs;
+            _position = tab.Attribute(W, "pos");
             return this;
         }
 
@@ -77,8 +97,10 @@ namespace OfficeIMO.Word {
         }
 
         private void SetAttribute(string name, string value) {
-            _paragraph.MarkInlineEdit(_tabStop);
-            _tabStop.SetAttribute(W, name, value);
+            OfficeXmlNode tab = TabStop;
+            _paragraph.MarkInlineEdit(tab);
+            tab.SetAttribute(W, name, value);
+            if (name == "pos") _position = value;
         }
 
         /// <summary>

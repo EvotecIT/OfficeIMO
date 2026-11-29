@@ -39,23 +39,34 @@ namespace OfficeIMO.Word {
         private readonly WordDocument _document;
         private readonly OfficeXmlNode _paragraphNode;
         private readonly OfficeXmlNode _activeRunNode;
+        private readonly OfficeXmlNode _elementNode;
 
-        internal OfficeXmlNode ElementNode { get; }
+        internal OfficeXmlNode ElementNode => ReadNode(_elementNode);
+        private OfficeXmlNode ParagraphElement => ReadNode(_paragraphNode);
+
+        private OfficeXmlNode ReadNode(OfficeXmlNode node) {
+            if (!_document.IsDisposed || node.Tree is not { } source || _document.DisposedReadModel is not { } copy)
+                return node;
+            OfficeXmlTree? target = _document.GetDisposedWordTree(copy, source);
+            return target == null || ReferenceEquals(target, source)
+                ? node : new OfficeXmlNode(target, _document.DisposedCopyNode(source, node.Node));
+        }
+
         internal Hyperlink _hyperlink => (Hyperlink)ElementNode.SdkElement!;
         internal Run? _run => RunNode.SdkElement as Run;
         internal RunProperties? _runProperties => PropertiesNode.SdkElement as RunProperties;
         internal OfficeXmlNode PropertiesNode => RunNode.WChild("rPr");
 
         /// <summary>Gets the paragraph containing this hyperlink.</summary>
-        public WordParagraph Paragraph => _authoringParagraph ?? WordParagraph.WrapHyperlink(_document, _paragraphNode, ElementNode);
+        public WordParagraph Paragraph => _authoringParagraph ?? WordParagraph.WrapHyperlink(_document, ParagraphElement, ElementNode);
 
         /// <summary>Gets editable formatted text runs belonging to this hyperlink.</summary>
         public IReadOnlyList<WordParagraph> Runs => ElementNode.ContentDescendants(WordXml.W, "r")
-            .Select(run => WordParagraph.WrapHyperlink(_document, _paragraphNode, ElementNode, run)).ToArray();
+            .Select(run => WordParagraph.WrapHyperlink(_document, ParagraphElement, ElementNode, run)).ToArray();
 
         /// <summary>Gets or sets the URI of the hyperlink.</summary>
         public Uri? Uri {
-            get => WordPackageView.PartContaining(_document, _paragraphNode)?.HyperlinkUri(Id, out _);
+            get => WordPackageView.PartContaining(_document, ParagraphElement)?.HyperlinkUri(Id, out _);
             set {
                 if (value != null) Id = AddRelationship(value);
             }
@@ -70,11 +81,17 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private OfficeXmlNode RunNode => !_activeRunNode.IsNone && _activeRunNode.AncestorOrSelf(WordXml.W, "hyperlink") == ElementNode
-            ? _activeRunNode : ElementNode.ContentDescendants(WordXml.W, "r").FirstOrDefault();
+        private OfficeXmlNode RunNode {
+            get {
+                OfficeXmlNode activeRun = ReadNode(_activeRunNode);
+                OfficeXmlNode link = ElementNode;
+                return !activeRun.IsNone && activeRun.AncestorOrSelf(WordXml.W, "hyperlink") == link
+                    ? activeRun : link.ContentDescendants(WordXml.W, "r").FirstOrDefault();
+            }
+        }
 
         private string AddRelationship(Uri uri) {
-            WordPartView owner = WordPackageView.PartContaining(_document, _paragraphNode)
+            WordPartView owner = WordPackageView.PartContaining(_document, ParagraphElement)
                 ?? throw new InvalidOperationException("Unable to resolve hyperlink relationship owner.");
             return owner.AddHyperlinkRelationship(uri.OriginalString, isExternal: true);
         }
@@ -256,8 +273,9 @@ namespace OfficeIMO.Word {
         internal WordHyperLink(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode hyperlink, OfficeXmlNode activeRun = default) {
             _document = document;
             _paragraphNode = paragraph;
-            ElementNode = hyperlink;
+            _elementNode = hyperlink;
             _activeRunNode = activeRun;
+            if (hyperlink.Tree != null && document._ownedModel is { } model) model.ParagraphsHandedOut = true;
         }
 
         internal static IEnumerable<WordHyperLink> EnumerateParagraphLinks(WordDocument document, OfficeXmlNode paragraph) {
@@ -282,7 +300,11 @@ namespace OfficeIMO.Word {
         /// <param name="includingParagraph"></param>
         public void RemoveHyperLink(bool includingParagraph = true) {
             string? id = Id;
-            if (!string.IsNullOrEmpty(id) && WordPackageView.PartContaining(_document, _paragraphNode) is { } part) {
+            OfficeXmlNode paragraph = ParagraphElement;
+            WordPartView? part = string.IsNullOrEmpty(id) ? null : WordPackageView.PartContaining(_document, paragraph);
+            ElementNode.Remove();
+            // Relationships belong to an entire part. Retained compatibility markup can share the same ID.
+            if (part != null && !part.Root.DescendantElements().Any(node => node.Attribute(WordXml.R, "id") == id)) {
                 if (part.SdkPart is OpenXmlPart sdkPart) {
                     if (FindHyperlinkRelationship(sdkPart, id) is { } relationship) sdkPart.DeleteReferenceRelationship(relationship);
                 } else if (part.HyperlinkTarget(id) != null) {
@@ -294,9 +316,8 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            ElementNode.Remove();
-            if (includingParagraph && !_paragraphNode.Elements().Any(child => !child.Is(WordXml.W, "pPr")))
-                _paragraphNode.Remove();
+            if (includingParagraph && !paragraph.Elements().Any(child => !child.Is(WordXml.W, "pPr")))
+                paragraph.Remove();
             MarkChanged();
         }
 

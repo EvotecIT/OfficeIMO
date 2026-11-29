@@ -19,8 +19,8 @@ namespace OfficeIMO.Word {
             get {
                 List<WordListLevel> levels = new List<WordListLevel>();
                 // Levels are children of the definition; nothing below them holds a w:lvl.
-                foreach (OfficeXmlNode level in _abstractNum.Children(W, "lvl")) {
-                    levels.Add(new WordListLevel(level, _model));
+                foreach (OfficeXmlNode level in Definition.Children(W, "lvl")) {
+                    levels.Add(new WordListLevel(level, this));
                 }
                 return levels;
             }
@@ -29,15 +29,42 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// The abstract number, which is the parent of the levels.
         /// </summary>
-        private readonly OfficeXmlNode _abstractNum;
-        private readonly WordPackageModel? _model;
+        private OfficeXmlNode _abstractNum;
+        private OfficeXmlNode _numbering;
+        private readonly string? _identity;
+        private readonly WordDocument _document;
+
+        internal WordPackageModel? Model => _document._ownedModel;
+
+        private OfficeXmlNode Definition {
+            get {
+                OfficeXmlNode numbering = _document.GetNumberingNode(create: false);
+                if (numbering == _numbering && _abstractNum.Parent == numbering) return _abstractNum;
+                foreach (OfficeXmlNode definition in numbering.Children(W, "abstractNum")) {
+                    if (definition.Attribute(W, "abstractNumId") != _identity) continue;
+                    _abstractNum = definition;
+                    _numbering = numbering;
+                    return definition;
+                }
+                throw new InvalidOperationException("Abstract numbering definition is no longer present.");
+            }
+        }
+
+        internal OfficeXmlNode ResolveLevel(OfficeXmlNode previous, string? index) {
+            OfficeXmlNode definition = Definition;
+            if (previous.Tree == definition.Tree && previous.Parent == definition) return previous;
+            foreach (OfficeXmlNode level in definition.Children(W, "lvl")) {
+                if (level.Attribute(W, "ilvl") == index) return level;
+            }
+            throw new InvalidOperationException("Numbering level is no longer present.");
+        }
 
         /// <summary>
         /// Gets the abstract numbering identifier.
         /// </summary>
         public int AbstractNumberId {
             get {
-                string? value = _abstractNum.Attribute(W, "abstractNumId");
+                string? value = _identity;
                 if (value == null) {
                     throw new InvalidOperationException("Abstract numbering identifier is missing.");
                 }
@@ -54,7 +81,7 @@ namespace OfficeIMO.Word {
         private int GetNextLevelIndex {
             get {
                 OfficeXmlNode lastLevel = default;
-                foreach (OfficeXmlNode level in _abstractNum.Children(W, "lvl")) lastLevel = level;
+                foreach (OfficeXmlNode level in Definition.Children(W, "lvl")) lastLevel = level;
                 if (lastLevel.IsNone) {
                     return 0;
                 }
@@ -67,10 +94,12 @@ namespace OfficeIMO.Word {
         /// Initializes a new instance based on the provided <c>w:abstractNum</c> definition.
         /// </summary>
         /// <param name="abstractNum">Numbering definition to wrap.</param>
-        /// <param name="model">The owned package to mark when numbering changes, if present.</param>
-        internal WordListNumbering(OfficeXmlNode abstractNum, WordPackageModel? model = null) {
+        /// <param name="document">The document containing that definition.</param>
+        internal WordListNumbering(OfficeXmlNode abstractNum, WordDocument document) {
             _abstractNum = abstractNum;
-            _model = model;
+            _numbering = abstractNum.Parent;
+            _identity = abstractNum.Attribute(W, "abstractNumId");
+            _document = document;
         }
 
         /// <summary>
@@ -90,7 +119,7 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode abstractNum = numbering.CreateElement(W, "abstractNum");
             abstractNum.SetAttribute(W, "abstractNumId", newId.ToString(CultureInfo.InvariantCulture));
-            return new WordListNumbering(WordParagraph.InsertBeforeTerminalExtension(numbering, abstractNum), document._ownedModel);
+            return new WordListNumbering(WordParagraph.InsertBeforeTerminalExtension(numbering, abstractNum), document);
         }
 
         /// <summary>
@@ -109,7 +138,7 @@ namespace OfficeIMO.Word {
 
             foreach (OfficeXmlNode abstractNum in numbering.Children(W, "abstractNum")) {
                 if (OfficeXmlViewValues.ParseInt32(abstractNum.Attribute(W, "abstractNumId")) == abstractNumberId) {
-                    return new WordListNumbering(abstractNum, document._ownedModel);
+                    return new WordListNumbering(abstractNum, document);
                 }
             }
             return null;
@@ -129,8 +158,7 @@ namespace OfficeIMO.Word {
             // The placeholder %CurrentLevel in the level text stands for the level's own number.
             levelText.SetAttribute(W, "val", (levelText.Attribute(W, "val") ?? string.Empty)
                 .Replace("%CurrentLevel", "%" + (levelIndex + 1).ToString(CultureInfo.InvariantCulture)));
-            wordListLevel.Node = Append(wordListLevel.Node, levelIndex);
-            wordListLevel.Model = _model;
+            wordListLevel.Attach(this, Append(wordListLevel.Node, levelIndex));
             return wordListLevel;
         }
 
@@ -146,8 +174,9 @@ namespace OfficeIMO.Word {
 
         private OfficeXmlNode Append(OfficeXmlNode level, int levelIndex) {
             level.SetAttribute(W, "ilvl", levelIndex.ToString(CultureInfo.InvariantCulture));
-            OfficeXmlNode added = WordParagraph.InsertBeforeTerminalExtension(_abstractNum, level);
-            NotifyChanged(_abstractNum.Parent, _model);
+            OfficeXmlNode definition = Definition;
+            OfficeXmlNode added = WordParagraph.InsertBeforeTerminalExtension(definition, level);
+            NotifyChanged(definition.Parent, Model);
             return added;
         }
 
@@ -155,8 +184,9 @@ namespace OfficeIMO.Word {
         /// Removes all levels to reset the numbering and start from scratch.
         /// </summary>
         public void RemoveAllLevels() {
-            _abstractNum.RemoveChildren(W, "lvl");
-            NotifyChanged(_abstractNum.Parent, _model);
+            OfficeXmlNode definition = Definition;
+            definition.RemoveChildren(W, "lvl");
+            NotifyChanged(definition.Parent, Model);
         }
         internal static void NotifyChanged(OfficeXmlNode numbering, WordPackageModel? model) {
             if (numbering.IsNone) return;

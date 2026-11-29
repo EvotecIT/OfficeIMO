@@ -14,18 +14,21 @@ namespace OfficeIMO.Word {
 
         private WordComment(WordDocument document, OfficeXmlNode comment, OfficeXmlNode extension) {
             _document = document;
+            Id = comment.WAttr("id");
+            _commentsRoot = comment.Parent;
             _comment = comment;
             _commentEx = extension;
         }
 
         private List<WordParagraph> ReadParagraphs() {
-            if (_comment.Tree is { } tree) {
-                List<WordParagraph> owned = WordOwnedParagraphs.CollectStory(_document, tree, _comment.Node);
+            OfficeXmlNode comment = CommentNode;
+            if (comment.Tree is { } tree) {
+                List<WordParagraph> owned = WordOwnedParagraphs.CollectStory(_document, tree, comment.Node);
                 if (owned.Count > 0) return owned;
             }
 
             var paragraphs = new List<WordParagraph>();
-            foreach (OfficeXmlNode node in _comment.Children(W, "p")) {
+            foreach (OfficeXmlNode node in comment.Children(W, "p")) {
                 WordParagraph paragraph = WordParagraph.Wrap(_document, node);
                 List<WordParagraph> runs = paragraph.GetRuns().ToList();
                 if (runs.Count > 0) paragraphs.AddRange(runs);
@@ -144,7 +147,7 @@ namespace OfficeIMO.Word {
             string? id = comment.ParaId;
             if (string.IsNullOrWhiteSpace(id)) {
                 id = identities.NextParagraphId();
-                SetParagraphId(comment._comment.WChild("p"), id);
+                SetParagraphId(comment.CommentNode.WChild("p"), id);
             }
 
             OfficeXmlNode extension = comment.FindCommentEx();

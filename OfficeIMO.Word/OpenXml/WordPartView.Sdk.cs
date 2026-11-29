@@ -34,7 +34,7 @@ internal sealed partial class WordPackageView {
             relationships.Add(new WordPartRelationship(relationship.Id, relationship.RelationshipType, relationship.Uri.OriginalString, isExternal: true));
         }
         foreach (HyperlinkRelationship relationship in owner.HyperlinkRelationships) {
-            relationships.Add(new WordPartRelationship(relationship.Id, HyperlinkRelationshipType, relationship.Uri.OriginalString, relationship.IsExternal));
+            relationships.Add(new WordPartRelationship(relationship.Id, HyperlinkRelationshipType, relationship.Uri.OriginalString, relationship.IsExternal, relationship.Uri));
         }
         return relationships;
     }

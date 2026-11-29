@@ -23,7 +23,7 @@ public partial class WordList : WordElement {
             }
         }
 
-        if (_abstractNumLookup.Parent == numbering && _abstractNumLookup.WInt32("abstractNumId") == _abstractId)
+        if (_abstractNumLookup.Tree == numbering.Tree && _abstractNumLookup.Parent == numbering && _abstractNumLookup.WInt32("abstractNumId") == _abstractId)
             return _abstractNumLookup;
 
         _abstractNumLookup = default;
@@ -261,6 +261,7 @@ public partial class WordList : WordElement {
     private void ReplaceAbstractNum(OfficeXmlNode newAbstract) {
         OfficeXmlNode oldAbstract = GetAbstractNum();
         if (oldAbstract.IsNone) return;
+        newAbstract.SetAttribute(WList, "abstractNumId", oldAbstract.WAttr("abstractNumId"));
 
         List<OfficeXmlNode> oldLevels = oldAbstract.Children(WList, "lvl").ToList();
         List<OfficeXmlNode> newLevels = newAbstract.Children(WList, "lvl").ToList();

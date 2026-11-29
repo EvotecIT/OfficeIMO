@@ -434,8 +434,16 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Equal(2, document.Paragraphs[0]._paragraph.Elements<Hyperlink>().Count());
+                var links = document.HyperLinks;
+                Assert.Equal(2, links.Count);
+                links[1].Remove(includingParagraph: false);
                 document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                var link = Assert.Single(document.HyperLinks);
+                Assert.Equal(new Uri("https://google.com"), link.Uri);
+                Assert.Equal("Google", link.Text);
             }
         }
 

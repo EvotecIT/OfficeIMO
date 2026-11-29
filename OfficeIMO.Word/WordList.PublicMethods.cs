@@ -415,7 +415,8 @@ namespace OfficeIMO.Word {
             }
 
             var newLevel = CreateBulletLevel(symbol, fontFamily, color, fontSize);
-            return new WordListLevel(this.Numbering.AddLevel(newLevel), _document._ownedModel);
+            WordListNumbering numbering = Numbering;
+            return new WordListLevel(numbering.AddLevel(newLevel), numbering);
         }
 
         /// <summary>

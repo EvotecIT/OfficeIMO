@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Text;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
-using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Markdown;
 using OmdListItem = OfficeIMO.Markdown.ListItem;
 using OmdTableCell = OfficeIMO.Markdown.TableCell;
@@ -881,7 +880,7 @@ namespace OfficeIMO.Word.Markdown {
                 return true;
             }
 
-            OfficeXmlNode visibleRun = run.VisibleRunNode();
+            OfficeXmlNode visibleRun = run.VisibleRunNode;
             if (visibleRun.IsNone) visibleRun = run.RunNode();
             return visibleRun.ModelDescendants("br").Any(br => br.WAttr("type") == "page");
         }

@@ -30,9 +30,10 @@ namespace OfficeIMO.Word {
 
         private readonly WordDocument _document;
         private readonly BookmarkStart? _anchor;
-        private Paragraph _startParagraph;
+        private WordParagraph? _paragraphView;
+        private Paragraph _startParagraph = null!;
         private int _start;
-        private Paragraph _endParagraph;
+        private Paragraph _endParagraph = null!;
         private int _end;
         private int _version;
         // Fields open at each paragraph start, recorded by the search that found this range or filled on first use.
@@ -48,6 +49,14 @@ namespace OfficeIMO.Word {
             _end = end;
             _anchor = anchor;
             _version = document.RangeEdits.Count;
+        }
+
+        internal WordRange(WordParagraph paragraph, int start, int end) {
+            _document = paragraph._document;
+            _paragraphView = paragraph;
+            _start = start;
+            _end = end;
+            _version = _document.RangeEdits.Count;
         }
 
         /// <summary>Gets the visible text of the range. Paragraph breaks inside the range are returned as <c>\n</c>.</summary>
@@ -248,6 +257,11 @@ namespace OfficeIMO.Word {
         }
 
         internal void Sync() {
+            if (_paragraphView is { } paragraph) {
+                _startParagraph = _endParagraph = paragraph._paragraph;
+                _paragraphView = null;
+            }
+
             List<WordRangeEdit> edits = _document.RangeEdits;
             for (; _version < edits.Count; _version++) {
                 WordRangeEdit edit = edits[_version];

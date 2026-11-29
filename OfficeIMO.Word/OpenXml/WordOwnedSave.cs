@@ -227,6 +227,8 @@ internal static class WordOwnedSave {
             if (relationships.AttributeEquals(child, OfficeXmlNamespaces.None, "TargetMode", "External")) continue;
             if (!relationships.TryGetAttribute(child, OfficeXmlNamespaces.None, "Target", out string target)
                 || !target.StartsWith(prefix, StringComparison.Ordinal)) continue;
+            if (target.EndsWith(".psmdcp", StringComparison.OrdinalIgnoreCase)
+                && relationships.AttributeEquals(child, OfficeXmlNamespaces.None, "Type", OfficeOpcPackage.CorePropertiesRelationshipType)) continue;
             relationships.SetAttribute(child, OfficeXmlNamespaces.None, "Target", prefix.Length == 1 ? target.TrimStart('/') : target.Substring(strip));
             model.MarkChanged();
         }

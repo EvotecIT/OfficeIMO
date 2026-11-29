@@ -23,6 +23,7 @@ public partial class WordComment {
 
     internal void AppendTo(OfficeXmlNode comments, OfficeXmlNode commentsEx) {
         _comment = WordParagraph.InsertBeforeTerminalExtension(comments, _comment);
+        _commentsRoot = comments;
         _commentEx = WordParagraph.InsertBeforeTerminalExtension(commentsEx, _commentEx);
     }
 }

@@ -10,26 +10,55 @@ namespace OfficeIMO.Word {
         private readonly WordDocument _document;
         private OfficeXmlNode _comment;
         private OfficeXmlNode _commentEx;
+        private OfficeXmlNode _commentsRoot;
+
+        private OfficeXmlNode CommentNode {
+            get {
+                if (_commentsRoot.IsNone || _document.IsDisposed) return _comment;
+                OfficeXmlNode root = GetCommentRoot(_document, extended: false, create: false);
+                if (root == _commentsRoot) return _comment;
+
+                int position = 0;
+                foreach (OfficeXmlNode candidate in root.Children(W, "comment")) {
+                    if (candidate.WAttr("id") == Id) {
+                        _commentsRoot = root;
+                        _comment = candidate;
+                        OfficeXmlNode[] extensions = ReadExtensions(_document);
+                        _commentEx = FindCommentExForComment(candidate, extensions, IndexCommentExByParagraphId(extensions), position);
+                        return _comment;
+                    }
+                    position++;
+                }
+                throw new InvalidOperationException("Comment is no longer present in the document.");
+            }
+        }
+
+        private OfficeXmlNode CommentExtensionNode {
+            get {
+                _ = CommentNode;
+                return _commentEx;
+            }
+        }
 
         /// <summary>
         /// ID of a comment
         /// </summary>
-        public string? Id => _comment.WAttr("id");
+        public string? Id { get; }
 
         /// <summary>
         /// Identifier used to link threaded replies.
         /// </summary>
-        public string? ParaId => _commentEx.Attr(WordXml.W15, "paraId") ?? GetCommentParagraphId(_comment);
+        public string? ParaId => CommentExtensionNode.Attr(WordXml.W15, "paraId") ?? GetCommentParagraphId(CommentNode);
 
         /// <summary>
         /// Identifier of parent comment if this comment is a reply.
         /// </summary>
-        public string? ParentParaId => _commentEx.Attr(WordXml.W15, "paraIdParent");
+        public string? ParentParaId => CommentExtensionNode.Attr(WordXml.W15, "paraIdParent");
 
         /// <summary>
         /// Whether the comment is marked resolved. A null value means the document has no resolved-state metadata for this comment.
         /// </summary>
-        public bool? IsResolved => WordXml.ParseOnOff(_commentEx.Attr(WordXml.W15, "done"));
+        public bool? IsResolved => WordXml.ParseOnOff(CommentExtensionNode.Attr(WordXml.W15, "done"));
 
         /// <summary>
         /// Parent comment instance if available.
@@ -64,7 +93,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public string? Initials {
             get {
-                return _comment.WAttr("initials");
+                return CommentNode.WAttr("initials");
             }
             set {
                 WriteAttribute("initials", value);
@@ -76,7 +105,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public string? Author {
             get {
-                return _comment.WAttr("author");
+                return CommentNode.WAttr("author");
             }
             set {
                 WriteAttribute("author", value);
@@ -87,11 +116,11 @@ namespace OfficeIMO.Word {
         /// DateTime when the comment was created
         /// </summary>
         public DateTime? DateTime {
-            get => ReadDate(_comment);
+            get => ReadDate(CommentNode);
             set => WriteAttribute("date", value.HasValue ? XmlConvert.ToString(value.Value, XmlDateTimeSerializationMode.RoundtripKind) : null);
         }
         private void WriteAttribute(string name, string? value) {
-            _comment.SetAttribute(W, name, value);
+            CommentNode.SetAttribute(W, name, value);
             _document._ownedModel?.MarkChanged();
         }
     }

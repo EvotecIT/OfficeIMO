@@ -977,9 +977,6 @@ internal static class WordConverterNodes {
 
     // ---- Word.Markdown ---
 
-    /// <summary>The run a run view shows when a field narrowed it to its visible children, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode VisibleRunNode(this WordParagraph run) => Wrap(run._visibleRun);
-
     /// <summary>
     /// The identifier of the first default style of the <c>w:type</c> token <paramref name="type"/>, as
     /// <see cref="WordStyleCatalog.DefaultStyleId"/> reads it.

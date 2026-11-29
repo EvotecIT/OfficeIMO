@@ -32,11 +32,13 @@ namespace OfficeIMO.Word {
         public List<WordTabStop> TabStops {
             get {
                 var result = new List<WordTabStop>();
-                OfficeXmlNode tabs = ParagraphPropertiesNode.Child(W, "tabs");
+                OfficeXmlNode tabs = TabStopCollection;
                 foreach (OfficeXmlNode stop in tabs.Children(W, "tab")) result.Add(new WordTabStop(this, stop));
                 return result;
             }
         }
+
+        internal OfficeXmlNode TabStopCollection => ParagraphPropertiesNode.Child(W, "tabs");
 
         internal OfficeXmlNode EditTabStopCollection() =>
             EditParagraphProperties().GetOrAddChild(W, "tabs", WPPrView.Order);

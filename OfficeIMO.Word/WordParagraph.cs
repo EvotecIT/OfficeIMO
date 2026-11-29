@@ -193,33 +193,21 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets a value indicating whether this run is the last run within its parent container.
         /// </summary>
-        public bool IsLastRun {
-            get {
-                if (_run is not null) {
-                    var parent = _run.Parent;
-                    if (parent != null) {
-                        var runs = parent.ChildElements.OfType<Run>();
-                        return runs.LastOrDefault() == _run;
-                    }
-                }
-                return false;
-            }
-        }
+        public bool IsLastRun => IsBoundaryRun(first: false);
 
-        /// <summary>
-        /// Gets a value indicating whether this run is the first run within its parent container.
-        /// </summary>
-        public bool IsFirstRun {
-            get {
-                if (_run is not null) {
-                    var parent = _run.Parent;
-                    if (parent != null) {
-                        var runs = parent.ChildElements.OfType<Run>();
-                        return runs.FirstOrDefault() == _run;
-                    }
-                }
-                return false;
+        /// <summary>Gets a value indicating whether this run is the first run within its parent container.</summary>
+        public bool IsFirstRun => IsBoundaryRun(first: true);
+
+        private bool IsBoundaryRun(bool first) {
+            OfficeXmlNode run = InlineRunNode;
+            if (run.IsNone || run.Parent.IsNone) return false;
+            OfficeXmlNode last = default;
+            foreach (OfficeXmlNode sibling in run.Parent.Children(WordXml.W, "r")) {
+                if (!sibling.IsModelElement()) continue;
+                if (first) return sibling == run;
+                last = sibling;
             }
+            return last == run;
         }
 
         internal RunProperties? _runProperties {
