@@ -27,6 +27,7 @@ namespace OfficeIMO.Excel {
         internal OfficeXmlNode Root { get; }
 
         internal bool Changed => _tree.IsChanged;
+        internal int Version => _tree.Version;
 
         internal static ExcelStylesheet Parse(byte[] bytes,
             OfficeOpenXmlFileFormatVersion compatibilityVersion = OfficeOpenXmlFileFormatVersion.Office2007) {
@@ -64,10 +65,14 @@ namespace OfficeIMO.Excel {
 
         internal byte[] Write() {
             using var output = new MemoryStream();
+            Write(output);
+            return output.ToArray();
+        }
+
+        internal void Write(Stream output) {
             var writer = new OfficeXmlUtf8Writer { Target = output };
             _tree.WriteTo(writer, spaceBeforeEmptyElementClose: true);
             writer.Flush();
-            return output.ToArray();
         }
 
         internal OfficeXmlNode GetOrAddCollection(string name) {
@@ -96,7 +101,14 @@ namespace OfficeIMO.Excel {
             StyleChildren(root, name).FirstOrDefault();
 
         /// <summary>Enumerates style indexes without counting any entry from an unselected compatibility branch.</summary>
-        internal static IEnumerable<OfficeXmlNode> StyleChildren(OfficeXmlNode parent, string name) {
+        internal static IEnumerable<OfficeXmlNode> StyleChildren(OfficeXmlNode parent, string name) =>
+            StyleChildren(parent, name, CompatibilityVersion(parent));
+
+        private static OfficeOpenXmlFileFormatVersion CompatibilityVersion(OfficeXmlNode node) =>
+            node.Tree is { } tree && CompatibilityTargets.TryGetValue(tree, out CompatibilityTarget? target)
+                ? target.Version : OfficeOpenXmlFileFormatVersion.Office2007;
+
+        private static IEnumerable<OfficeXmlNode> StyleChildren(OfficeXmlNode parent, string name, OfficeOpenXmlFileFormatVersion version) {
             foreach (OfficeXmlNode child in parent.Children()) {
                 if (child.NamespaceId == Spreadsheet) {
                     if (child.LocalName == name) yield return child;
@@ -105,24 +117,22 @@ namespace OfficeIMO.Excel {
 
                 OfficeXmlNode wrapper;
                 if (child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
-                    wrapper = SelectBranch(child);
+                    wrapper = SelectBranch(child, version);
                 } else {
                     wrapper = ProcessesContent(child) ? child : default;
                 }
 
                 if (wrapper.IsNone) continue;
-                foreach (OfficeXmlNode entry in StyleChildren(wrapper, name)) yield return entry;
+                foreach (OfficeXmlNode entry in StyleChildren(wrapper, name, version)) yield return entry;
             }
         }
 
-        private static OfficeXmlNode SelectBranch(OfficeXmlNode alternative) {
+        private static OfficeXmlNode SelectBranch(OfficeXmlNode alternative, OfficeOpenXmlFileFormatVersion version) {
             foreach (OfficeXmlNode branch in alternative.Children()) {
                 if (branch.Is(OfficeXmlNamespaces.MarkupCompatibility, "Fallback")) return branch;
                 if (!branch.Is(OfficeXmlNamespaces.MarkupCompatibility, "Choice")) continue;
                 string? requires = branch.Attribute("Requires");
                 if (string.IsNullOrWhiteSpace(requires)) continue;
-                OfficeOpenXmlFileFormatVersion version = branch.Tree is { } tree && CompatibilityTargets.TryGetValue(tree, out CompatibilityTarget? target)
-                    ? target.Version : OfficeOpenXmlFileFormatVersion.Office2007;
                 if (Tokens(requires!).All(prefix => IsUnderstoodStyleNamespace(ResolvePrefix(branch, prefix), version))) return branch;
             }
             return default;
@@ -196,18 +206,20 @@ namespace OfficeIMO.Excel {
         }
 
         internal uint DeriveCustomNumberFormat(uint baseStyle, string code) {
+            uint id = CustomNumberFormatId(code);
             EnsureStylePrimitives();
-            return DeriveNumberFormatCore(baseStyle, CustomNumberFormatId(code));
+            return DeriveNumberFormatCore(baseStyle, id);
         }
 
         internal uint DeclareCustomNumberFormat(string code, uint minimumId) {
+            uint id = CustomNumberFormatId(code, minimumId);
             EnsureStylePrimitives();
-            return CustomNumberFormatId(code, minimumId);
+            return id;
         }
 
         private uint CustomNumberFormatId(string code, uint minimumId = 0) {
             ExcelTextValidation.ThrowIfUnpairedSurrogate(code, nameof(code), "Number format");
-            OfficeXmlNode table = GetOrAddCollection("numFmts");
+            OfficeXmlNode table = StyleCollection(Root, "numFmts");
             uint highestId = 0;
             uint count = 0;
             foreach (OfficeXmlNode item in StyleChildren(table, "numFmt")) {
@@ -217,7 +229,7 @@ namespace OfficeIMO.Excel {
                 highestId = Math.Max(highestId, id);
             }
             uint newId = count == 0 ? 164U : Math.Max(minimumId, checked(highestId + 1U));
-            AppendNumberFormat(table, newId, code, count + 1U);
+            AppendNumberFormat(table.Exists ? table : GetOrAddCollection("numFmts"), newId, code, count + 1U);
             return newId;
         }
 

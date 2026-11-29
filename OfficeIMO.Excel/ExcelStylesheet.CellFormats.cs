@@ -16,8 +16,44 @@ internal sealed partial class ExcelStylesheet {
     private readonly Dictionary<(uint, ExcelStyleOperation), uint> _cellStyleOperations = new();
     private readonly Dictionary<(OfficeXmlNode, string), StyleEntries> _styleEntries = new();
     private bool _cellStylePrimitivesEnsured;
+    private bool _stableCellIndexes;
+
+    internal void EnsureStableCellStyleIndexes() {
+        if (_stableCellIndexes) return;
+        VerifyStableStyleIndexes("fonts", "font");
+        VerifyStableStyleIndexes("fills", "fill");
+        VerifyStableStyleIndexes("borders", "border");
+        VerifyStableStyleIndexes("cellXfs", "xf");
+        _stableCellIndexes = true;
+    }
+
+    private void VerifyStableStyleIndexes(string collection, string entry) {
+        OfficeXmlNode table = StyleCollection(Root, collection);
+        bool conditionalTable = HasCompatibilityStyleChildren(Root);
+        bool conditionalEntries = HasCompatibilityStyleChildren(table);
+        if (!conditionalTable && !conditionalEntries) return;
+        int count = conditionalEntries ? StyleChildren(table, entry).Count() : 0;
+        for (int ordinal = (int)OfficeOpenXmlFileFormatVersion.Office2007;
+                ordinal <= (int)OfficeOpenXmlFileFormatVersion.Microsoft365; ordinal++) {
+            var version = (OfficeOpenXmlFileFormatVersion)ordinal;
+            OfficeXmlNode candidate = conditionalTable ? StyleChildren(Root, collection, version).FirstOrDefault() : table;
+            if (candidate != table || conditionalEntries && StyleChildren(candidate, entry, version).Count() != count) {
+                throw new NotSupportedException("Cannot append Excel cell styles while the " + collection
+                    + " collection has different index positions across its markup-compatibility branches.");
+            }
+        }
+    }
+
+    private static bool HasCompatibilityStyleChildren(OfficeXmlNode parent) {
+        foreach (OfficeXmlNode child in parent.Children()) {
+            if (child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) return true;
+            if (child.NamespaceId != Spreadsheet && ProcessesContent(child) && HasCompatibilityStyleChildren(child)) return true;
+        }
+        return false;
+    }
 
     internal uint ApplyCellStyle(uint baseStyle, ExcelStyleOperation operation) {
+        EnsureStableCellStyleIndexes();
         if (_cellStyleOperations.TryGetValue((baseStyle, operation), out uint known)) return known;
         uint result = ApplyCellStyleCore(baseStyle, operation);
         _cellStyleOperations[(baseStyle, operation)] = result;

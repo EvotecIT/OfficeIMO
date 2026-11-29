@@ -104,7 +104,7 @@ namespace OfficeIMO.Excel {
                     // An appended entry uses fixed colors. A target entry may keep references that resolve alike.
                     string? boundKey = _sourceColors.StyleKeyKeepingReferencesResolvedAlike(copied, _targetColors);
                     _sourceColors.NormalizeStyleColors(copied);
-                    map[sourceIndex++] = AppendOrReuse(target, targetIndex, copied, BuildEntryKey(copied), boundKey);
+                    map[sourceIndex++] = AppendOrReuse(target, targetIndex, entry, copied, BuildEntryKey(copied), boundKey);
                 }
 
                 return (targetIndex, map);
@@ -130,14 +130,14 @@ namespace OfficeIMO.Excel {
                         RemapStyleReference(copied, "xfId", styleFormatMap);
                     }
 
-                    map[sourceIndex++] = AppendOrReuse(target, index, copied, references.BuildKey(copied, styleFormats));
+                    map[sourceIndex++] = AppendOrReuse(target, index, format, copied, references.BuildKey(copied, styleFormats));
                 }
 
                 return (index, map);
             }
 
             /// <summary>Returns the first target entry with either key, or appends the prepared entry.</summary>
-            private static uint AppendOrReuse(OfficeXmlNode target, StyleEntryIndex index, OfficeXmlNode entry, string key, string? boundKey = null) {
+            private static uint AppendOrReuse(OfficeXmlNode target, StyleEntryIndex index, OfficeXmlNode source, OfficeXmlNode entry, string key, string? boundKey = null) {
                 bool found = index.TryFind(key, out uint existing);
                 if (boundKey != null && index.TryFind(boundKey, out uint bound) && (!found || bound < existing)) {
                     existing = bound;
@@ -148,7 +148,7 @@ namespace OfficeIMO.Excel {
                     return existing;
                 }
 
-                AppendStyleEntry(target, entry, index.Count + 1U);
+                AppendStyleEntry(target, source, entry, index.Count + 1U);
                 return index.Add(key);
             }
 
@@ -321,7 +321,7 @@ namespace OfficeIMO.Excel {
                     OfficeXmlNode formats = _stylesheet.GetOrAddCollection("numFmts");
                     OfficeXmlNode copied = CopyStyleEntry(sourceFormat, formats);
                     copied.SetUInt32Attribute("numFmtId", id);
-                    AppendStyleEntry(formats, copied, ++_listedEntryCount);
+                    AppendStyleEntry(formats, sourceFormat, copied, ++_listedEntryCount);
                 }
 
                 return id;
@@ -383,23 +383,23 @@ namespace OfficeIMO.Excel {
         private static OfficeXmlNode CopyStyleEntry(OfficeXmlNode entry, OfficeXmlNode target) {
             byte[] xml = entry.OuterXmlPreservingMarkup();
             OfficeXmlTree fragment = OfficeXmlTree.Parse(xml, xml.Length, target.Tree!.Namespaces);
-            var copy = new OfficeXmlNode(fragment, fragment.Root);
-            // A standalone fragment declares inherited prefixes. The destination already provides matching
-            // bindings, so keep only the declarations needed to carry the source entry across.
+            return new OfficeXmlNode(fragment, fragment.Root);
+        }
+
+        private static void AppendStyleEntry(OfficeXmlNode target, OfficeXmlNode source, OfficeXmlNode entry, uint count) {
+            // The standalone fragment declared inherited prefixes for comparison. Remove only declarations
+            // the target supplies, once the original bindings have been used to find an existing style.
+            OfficeXmlTree fragment = entry.Tree!;
             for (int index = fragment.AttributeCountOf(fragment.Root) - 1; index >= 0; index--) {
                 fragment.GetAttributeAt(fragment.Root, index, out int ns, out string name, out string uri);
-                if (ns != OfficeXmlNamespaces.Xmlns || entry.Attribute(ns, name) != null) continue;
+                if (ns != OfficeXmlNamespaces.Xmlns || source.Attribute(ns, name) != null) continue;
                 for (OfficeXmlNode scope = target; scope.Exists; scope = scope.Parent) {
                     string? binding = scope.Attribute(ns, name);
                     if (binding == null) continue;
-                    if (binding == uri) copy.RemoveAttribute(ns, name);
+                    if (binding == uri) entry.RemoveAttribute(ns, name);
                     break;
                 }
             }
-            return copy;
-        }
-
-        private static void AppendStyleEntry(OfficeXmlNode target, OfficeXmlNode entry, uint count) {
             target.InsertFragment(entry.Tree!, ExcelStylesheet.TerminalExtension(target), default);
             target.SetUInt32Attribute("count", count);
         }

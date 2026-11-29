@@ -349,7 +349,9 @@ namespace OfficeIMO.Excel {
                             StringComparison.OrdinalIgnoreCase))) {
                     AddExtendedPartGraph(workbookPart, connectionPart);
                 }
-                snapshot._restore.Add(ExcelDocument.CaptureWorkbookStylesForRollback(workbookPart));
+                snapshot._restore.Add(ExcelDocument.CaptureWorkbookStylesForRollback(
+                    workbookPart, maximumCharacters - characters, maximumCharacters, out long styleCharacters));
+                characters = checked(characters + styleCharacters);
                 AddXmlRoot(workbookPart.SharedStringTablePart?.SharedStringTable, static xml => new SharedStringTable(xml), value => workbookPart.SharedStringTablePart!.SharedStringTable = value);
                 CellMetadataPart? cellMetadataPart = workbookPart.CellMetadataPart;
                 if (cellMetadataPart != null) {

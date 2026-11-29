@@ -126,6 +126,50 @@ public sealed class ExcelStylesheetTransactionTests {
     }
 
     [Fact]
+    public void CellStylesRefuseAnIndexThatIsMissingFromAnotherRecognisedBranch() {
+        using MemoryStream input = CreateWorkbook(styles => {
+            var excel2010 = XNamespace.Get("http://schemas.microsoft.com/office/spreadsheetml/2009/9/main");
+            styles.SetAttributeValue(XNamespace.Xmlns + "x14", excel2010.NamespaceName);
+            XElement formats = styles.Element(Spreadsheet + "cellXfs")!;
+            formats.ReplaceWith(new XElement(Compatibility + "AlternateContent",
+                new XElement(Compatibility + "Choice", new XAttribute("Requires", "x14"), new XElement(formats)),
+                new XElement(Compatibility + "Fallback", new XElement(formats))));
+        });
+        using ExcelDocument document = OpenUnprocessed(input);
+        Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+        string original = styles.OuterXml;
+        ExcelCell cell = document.Sheets[0].Cell(1, 1);
+
+        Assert.Throws<NotSupportedException>(() => cell.SetBold());
+        Assert.Equal(original, styles.OuterXml);
+        Assert.Equal(0U, cell.GetStyle().StyleIndex);
+    }
+
+    [Fact]
+    public void BatchKeepsBorrowedStylesCurrentAndPreservesDirectEdits() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).SetValue("Styled");
+        var workbook = document.OpenXmlDocument.WorkbookPart!;
+        Stylesheet styles = workbook.WorkbookStylesPart!.Stylesheet!;
+        Font normal = styles.Fonts!.Elements<Font>().First();
+
+        sheet.Batch(target => {
+            target.Cell(1, 1).SetBold();
+            uint index = target.Cell(1, 1).GetStyle().StyleIndex;
+            CellFormat styled = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)index);
+            Assert.NotNull(styles.Fonts.Elements<Font>().ElementAt((int)styled.FontId!.Value).Bold);
+            normal.FontName = new FontName { Val = "Consolas" };
+        });
+
+        using var input = new MemoryStream(document.ToBytes());
+        using ExcelDocument reopened = OpenUnprocessed(input);
+        Assert.True(reopened.Sheets[0].Cell(1, 1).GetStyle().Bold);
+        Assert.Equal("Consolas", reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!
+            .Fonts!.Elements<Font>().First().FontName!.Val!.Value);
+    }
+
+    [Fact]
     public void UnloadedStylesheetRespectsTheOpenXmlCharacterLimit() {
         using MemoryStream input = CreateWorkbook(styles => styles.Add(new XComment(new string('a', 20_000))));
         using ExcelDocument document = OpenUnprocessed(input, maxCharacters: 8192);

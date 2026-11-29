@@ -46,7 +46,8 @@ namespace OfficeIMO.Excel {
         private static Dictionary<int, uint> BuildRowStyleIndexMap(Worksheet worksheet) {
             var rowStyles = new Dictionary<int, uint>();
             foreach (Row row in worksheet.Descendants<Row>()) {
-                if (ReadCopiedStyleIndex(row.StyleIndex) is uint style
+                if (OfficeXmlViewValues.ParseBoolean(row.CustomFormat?.InnerText) != false
+                    && ReadCopiedStyleIndex(row.StyleIndex) is uint style
                     && ReadCopiedStyleIndex(row.RowIndex) is uint index && index >= 1U && index <= 1048576U
                     && !rowStyles.ContainsKey((int)index)) {
                     rowStyles.Add((int)index, style);
