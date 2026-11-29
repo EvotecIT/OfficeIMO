@@ -23,11 +23,45 @@ public partial class WordTableOfContent {
         }
 
         for (int index = 0; index < paragraphs.Count; index++) {
-            int? start = FindTocOrIndexComplexFieldStart(paragraphs[index]);
-            if (start.HasValue && FindComplexFieldEnd(paragraphs, index, start.Value) is { } end)
-                return WrapComplexField(document, body, paragraphs, index, start.Value, end);
+            OfficeXmlNode paragraph = paragraphs[index];
+            if (FindTocOrIndexComplexFieldStart(paragraph) is { } start &&
+                IsDirectRunMarker(paragraph, start.Marker) &&
+                FindComplexFieldEnd(paragraphs, index, start.Child, start.Marker) is { } end &&
+                IsDirectRunMarker(paragraphs[end.Paragraph], end.Marker) &&
+                IsContiguousParagraphRange(paragraphs, index, end.Paragraph) &&
+                !ContainsAlternateFieldBoundary(paragraphs, index, end.Paragraph, start.Marker, end.Marker))
+                return WrapComplexField(document, body, paragraphs, index, start, end);
         }
         return null;
+    }
+
+    private static bool IsDirectRunMarker(OfficeXmlNode paragraph, OfficeXmlNode marker) {
+        OfficeXmlNode run = marker.Parent;
+        return run.Is(TocNamespace, "r") && run.Parent == paragraph;
+    }
+
+    // A non-paragraph body block can carry content and boundaries that the paragraph splitter cannot move safely.
+    private static bool IsContiguousParagraphRange(IReadOnlyList<OfficeXmlNode> paragraphs, int first, int last) {
+        for (int index = first; index < last; index++) {
+            if (paragraphs[index].NextSibling != paragraphs[index + 1]) return false;
+        }
+        return true;
+    }
+
+    private static bool ContainsAlternateFieldBoundary(IReadOnlyList<OfficeXmlNode> paragraphs, int first, int last,
+        OfficeXmlNode begin, OfficeXmlNode end) {
+        bool inField = false;
+        for (int index = first; index <= last; index++) {
+            foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(paragraphs[index], reserveInactiveCompatibilityIds: true)) {
+                if (node == end) return false;
+                if (node == begin) inField = true;
+                // Another reader may take a branch that closes or opens its field at a different marker.
+                if (inField && node.Is(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent") &&
+                    WordFieldInventory.EnumerateFieldContent(node, reserveInactiveCompatibilityIds: true)
+                        .Any(marker => IsRawFieldMarker(marker, "begin") || IsRawFieldMarker(marker, "end"))) return true;
+            }
+        }
+        return false;
     }
 
     private static WordTableOfContent? WrapSimpleField(WordDocument document, OfficeXmlNode body, OfficeXmlNode paragraph, int index) {
@@ -37,7 +71,7 @@ public partial class WordTableOfContent {
         if (prefix.Exists) index = FindSimpleTocOrIndexFieldChildIndex(paragraph) ?? index;
 
         OfficeXmlNode content = control.Child(TocNamespace, "sdtContent");
-        OfficeXmlNode field = SplitFieldTail(paragraph, index, complex: false);
+        OfficeXmlNode field = SplitFieldTail(paragraph, index);
         if (field.IsNone) {
             paragraph.Remove();
             field = paragraph;
@@ -47,17 +81,16 @@ public partial class WordTableOfContent {
     }
 
     private static WordTableOfContent? WrapComplexField(WordDocument document, OfficeXmlNode body, List<OfficeXmlNode> paragraphs,
-        int index, int start, (int Paragraph, int Child) end) {
+        int index, (int Child, OfficeXmlNode Marker) start, (int Paragraph, OfficeXmlNode Marker) end) {
         OfficeXmlNode paragraph = paragraphs[index];
         int position = GetChildPosition(body, paragraph);
         OfficeXmlNode control = CreateImportedControl(document, body);
-        OfficeXmlNode prefix = SplitFieldStartPrefix(paragraph, start);
-        if (prefix.Exists) end = FindComplexFieldEnd(paragraphs, index, 0) ?? end;
-
+        OfficeXmlNode prefix = SplitFieldStartPrefix(paragraph, start.Child, start.Marker);
         OfficeXmlNode content = control.Child(TocNamespace, "sdtContent");
         for (int current = index; current <= end.Paragraph; current++) {
             OfficeXmlNode source = paragraphs[current];
-            OfficeXmlNode field = current == end.Paragraph ? SplitFieldTail(source, end.Child, complex: true) : default;
+            OfficeXmlNode field = current == end.Paragraph
+                ? SplitFieldTail(source, GetChildPosition(source, end.Marker.Parent), end.Marker) : default;
             if (field.IsNone) {
                 source.Remove();
                 field = source;
@@ -98,20 +131,20 @@ public partial class WordTableOfContent {
         return control;
     }
 
-    private static int? FindTocOrIndexComplexFieldStart(OfficeXmlNode paragraph) {
+    private static (int Child, OfficeXmlNode Marker)? FindTocOrIndexComplexFieldStart(OfficeXmlNode paragraph) {
         const int W = TocNamespace;
-        var fieldStarts = new Stack<(int Index, System.Text.StringBuilder Instruction)>();
+        var fieldStarts = new Stack<(int Index, OfficeXmlNode Marker, System.Text.StringBuilder Instruction)>();
         int index = 0;
         foreach (OfficeXmlNode child in paragraph.Children()) {
             foreach (OfficeXmlNode element in WordFieldInventory.EnumerateFieldContent(child)) {
                 if (IsRawFieldMarker(element, "begin")) {
-                    fieldStarts.Push((index, new System.Text.StringBuilder()));
+                    fieldStarts.Push((index, element, new System.Text.StringBuilder()));
                 } else if (IsRawFieldMarker(element, "end") && fieldStarts.Count > 0) {
                     fieldStarts.Pop();
                 } else if (element.Is(W, "instrText") && fieldStarts.Count > 0) {
                     var current = fieldStarts.Peek();
                     current.Instruction.Append(element.InnerText);
-                    if (IsRawTocOrIndexInstruction(current.Instruction.ToString())) return current.Index;
+                    if (IsRawTocOrIndexInstruction(current.Instruction.ToString())) return (current.Index, current.Marker);
                 }
             }
             index++;
@@ -124,24 +157,28 @@ public partial class WordTableOfContent {
         int index = 0;
         foreach (OfficeXmlNode child in paragraph.Children()) {
             if (child.Is(W, "fldSimple") && IsRawTocOrIndexInstruction(child.Attribute(W, "instr"))) return index;
-            foreach (OfficeXmlNode element in WordFieldInventory.EnumerateFieldContent(child)) {
-                if (element.Is(W, "fldSimple") && IsRawTocOrIndexInstruction(element.Attribute(W, "instr"))) return index;
-            }
+            // A nested simple field cannot be separated from its carrier without moving unrelated markup.
             index++;
         }
         return null;
     }
 
-    private static (int Paragraph, int Child)? FindComplexFieldEnd(IReadOnlyList<OfficeXmlNode> paragraphs, int start, int firstChild) {
+    private static (int Paragraph, OfficeXmlNode Marker)? FindComplexFieldEnd(IReadOnlyList<OfficeXmlNode> paragraphs,
+        int start, int firstChild, OfficeXmlNode beginMarker) {
         int depth = 0;
+        bool started = false;
         for (int row = start; row < paragraphs.Count; row++) {
             int index = -1;
             foreach (OfficeXmlNode child in paragraphs[row].Children()) {
                 index++;
                 if (row == start && index < firstChild) continue;
                 foreach (OfficeXmlNode element in WordFieldInventory.EnumerateFieldContent(child)) {
+                    if (!started) {
+                        if (element != beginMarker) continue;
+                        started = true;
+                    }
                     if (IsRawFieldMarker(element, "begin")) depth++;
-                    else if (depth > 0 && IsRawFieldMarker(element, "end") && --depth == 0) return (row, index);
+                    else if (depth > 0 && IsRawFieldMarker(element, "end") && --depth == 0) return (row, element);
                 }
             }
         }
@@ -154,15 +191,15 @@ public partial class WordTableOfContent {
     private static bool IsRawFieldMarker(OfficeXmlNode node, string type) =>
         node.Is(TocNamespace, "fldChar") && node.Attribute(TocNamespace, "fldCharType") == type;
 
-    private static OfficeXmlNode SplitFieldStartPrefix(OfficeXmlNode paragraph, int index) {
+    private static OfficeXmlNode SplitFieldStartPrefix(OfficeXmlNode paragraph, int index, OfficeXmlNode beginMarker = default) {
         const int W = TocNamespace;
         var children = paragraph.Children().ToList();
         OfficeXmlNode field = children[index];
         OfficeXmlNode sameRun = default;
-        if (field.Is(W, "r")) {
+        if (beginMarker.Exists) {
             OfficeXmlNode candidate = paragraph.CreateElement(W, "r");
             foreach (OfficeXmlNode child in field.Children()) {
-                if (IsRawFieldMarker(child, "begin")) break;
+                if (child == beginMarker) break;
                 candidate.Append(child.Clone());
             }
             if (HasRawFieldContent(candidate)) sameRun = candidate;
@@ -176,46 +213,50 @@ public partial class WordTableOfContent {
             children[i].Remove();
         }
         if (sameRun.Exists) prefix.Append(sameRun);
-        if (field.Is(W, "r")) {
+        if (beginMarker.Exists) {
             OfficeXmlNode child = field.FirstChild;
-            while (child.Exists && !IsRawFieldMarker(child, "begin")) {
+            while (child.Exists && child != beginMarker) {
                 OfficeXmlNode next = child.NextSibling;
-                child.Remove();
+                if (!child.Is(W, "rPr")) child.Remove();
                 child = next;
             }
         }
         return prefix;
     }
 
-    private static OfficeXmlNode SplitFieldTail(OfficeXmlNode paragraph, int index, bool complex) {
+    private static OfficeXmlNode SplitFieldTail(OfficeXmlNode paragraph, int index, OfficeXmlNode endMarker = default) {
         const int W = TocNamespace;
         var children = paragraph.Children().ToList();
-        OfficeXmlNode last = children[index];
-        if (!(children.Skip(index + 1).Any(HasRawFieldContent) || complex && HasRawFieldContentAfterEnd(last)))
-            return default;
+        bool hasRunSuffix = endMarker.Exists && endMarker.NextSibling.Exists &&
+            HasContentFrom(endMarker.NextSibling);
+        if (!hasRunSuffix && !children.Skip(index + 1).Any(HasRawFieldContent)) return default;
 
         OfficeXmlNode field = CreateSplitParagraph(paragraph);
         for (int i = 0; i <= index; i++) {
             OfficeXmlNode child = children[i];
             if (child.Is(W, "pPr")) continue;
-            if (complex && i == index && child.Is(W, "r")) {
+            if (i == index && hasRunSuffix) {
                 OfficeXmlNode run = AppendTocChild(field, "r");
-                bool foundEnd = false;
-                foreach (OfficeXmlNode runChild in child.Children().ToList()) {
+                for (OfficeXmlNode runChild = child.FirstChild; runChild.Exists;) {
+                    OfficeXmlNode next = runChild.NextSibling;
                     run.Append(runChild.Clone());
-                    runChild.Remove();
-                    if (IsRawFieldMarker(runChild, "end")) {
-                        foundEnd = true;
-                        break;
-                    }
+                    if (!runChild.Is(W, "rPr")) runChild.Remove();
+                    if (runChild == endMarker) break;
+                    runChild = next;
                 }
-                if (foundEnd && HasRawFieldContent(child)) continue;
             } else {
                 field.Append(child.Clone());
+                child.Remove();
             }
-            child.Remove();
         }
         return field;
+    }
+
+    private static bool HasContentFrom(OfficeXmlNode first) {
+        for (OfficeXmlNode node = first; node.Exists; node = node.NextSibling) {
+            if (HasRawFieldContent(node)) return true;
+        }
+        return false;
     }
 
     private static OfficeXmlNode CreateSplitParagraph(OfficeXmlNode paragraph) {
@@ -226,7 +267,7 @@ public partial class WordTableOfContent {
     }
 
     private static bool HasRawFieldContent(OfficeXmlNode element) =>
-        element.IsExtensionMarkup() || ContainsOpaqueRunContent(element) ||
+        IsRawFieldContent(element) || element.IsExtensionMarkup() || ContainsOpaqueRunContent(element) ||
         WordFieldInventory.EnumerateFieldContent(element).Any(IsRawFieldContent);
 
     private static bool ContainsOpaqueRunContent(OfficeXmlNode element) {
@@ -236,22 +277,7 @@ public partial class WordTableOfContent {
         return false;
     }
 
-    private static bool HasRawFieldContentAfterEnd(OfficeXmlNode element) {
-        bool afterDirectEnd = false;
-        foreach (OfficeXmlNode child in element.Children()) {
-            if (afterDirectEnd && child.IsExtensionMarkup()) return true;
-            if (IsRawFieldMarker(child, "end")) afterDirectEnd = true;
-        }
-
-        bool afterEnd = false;
-        foreach (OfficeXmlNode child in WordFieldInventory.EnumerateFieldContent(element)) {
-            if (afterEnd && IsRawFieldContent(child)) return true;
-            if (IsRawFieldMarker(child, "end")) afterEnd = true;
-        }
-        return false;
-    }
-
     private static bool IsRawFieldContent(OfficeXmlNode node) => node.NamespaceId == TocNamespace &&
-        (node.LocalName is "fldSimple" or "instrText" or "drawing" or "pict" ||
+        (node.LocalName is "fldSimple" or "instrText" or "drawing" or "pict" or "bookmarkStart" or "bookmarkEnd" or "fldChar" ||
          node.LocalName == "t" && !string.IsNullOrWhiteSpace(node.InnerText));
 }

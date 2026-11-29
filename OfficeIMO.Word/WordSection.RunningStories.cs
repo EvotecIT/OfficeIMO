@@ -123,7 +123,7 @@ public partial class WordSection {
             "doNotValidateAgainstSchema" or "saveInvalidXml" or "ignoreMixedContent" or "alwaysShowPlaceholderText" or
             "doNotDemarcateInvalidXml" or "saveXmlDataOnly" or "useXSLTWhenSaving" or "saveThroughXslt" or "showXMLTags" or
             "alwaysMergeEmptyNamespace" or "updateFields" or "hdrShapeDefaults" or "footnotePr" or "endnotePr" or "compat" or
-            "docVars" or "rsids" or "attachedSchema" or "themeFontLang" or "clrSchemeMapping" or "doNotIncludeSubdocsInStats" or
+            "docVars" or "rsids" or "uiCompat97To2003" or "attachedSchema" or "themeFontLang" or "clrSchemeMapping" or "doNotIncludeSubdocsInStats" or
             "doNotAutoCompressPictures" or "forceUpgrade" or "captions" or "readModeInkLockDown" or "smartTagType" or
             "schemaLibrary" or "shapeDefaults" or "doNotEmbedSmartTags" or "decimalSymbol" or "listSeparator" ||
         node.Is(OfficeXmlNamespaces.Math, "mathPr") ||
