@@ -1,7 +1,6 @@
 using OfficeIMO;
 using PSWriteOffice.Foundation;
 using System.Management.Automation;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using PSWriteOffice.Services.Word;
 

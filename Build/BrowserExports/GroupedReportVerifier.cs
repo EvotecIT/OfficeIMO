@@ -2,8 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Pdf;
 
 /// <summary>Read grouped captures independently, including numeric/null totals and native finite formulas.</summary>
@@ -16,15 +14,13 @@ internal static class GroupedReportVerifier {
 
     private static object VerifyWorkbook(string path, JsonElement contract) {
         WorkbookVerifier.Verify(path);
-        using var package = SpreadsheetDocument.Open(path, false);
-        WorkbookPart book = package.WorkbookPart!;
-        var sheet = book.Workbook!.Sheets!.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().Single();
-        Require(sheet.State is null || sheet.State.Value == SheetStateValues.Visible, "The grouped report has hidden data.");
-        var part = (WorksheetPart)book.GetPartById(sheet.Id!.Value!);
-        using var stream = part.GetStream(FileMode.Open, FileAccess.Read);
-        var xml = XDocument.Load(stream);
-        Require(!part.TableDefinitionParts.Any() && !xml.Descendants(Sheet + "autoFilter").Any(), "Grouped summaries were placed inside a table/autofilter.");
-        string[] shared = book.SharedStringTablePart?.SharedStringTable?.Elements<SharedStringItem>().Select(item => item.InnerText).ToArray() ?? [];
+        using var package = new WorkbookMarkup(path);
+        var sheet = package.Sheets.Single();
+        Require((string?)sheet.Attribute("state") is null or "visible", "The grouped report has hidden data.");
+        var part = package.Worksheet(sheet);
+        var xml = WorkbookMarkup.Read(part);
+        Require(!package.Parts(part, "table").Any() && !xml.Descendants(Sheet + "autoFilter").Any(), "Grouped summaries were placed inside a table/autofilter.");
+        string[] shared = package.SharedStrings;
         var cells = xml.Descendants(Sheet + "c").ToDictionary(cell => cell.Attribute("r")!.Value, StringComparer.Ordinal);
         string Text(XElement cell) => (string?)cell.Attribute("t") == "s" ? shared[int.Parse(cell.Element(Sheet + "v")!.Value, CultureInfo.InvariantCulture)]
             : (string?)cell.Attribute("t") == "inlineStr" ? string.Concat(cell.Descendants(Sheet + "t").Select(text => text.Value)) : cell.Element(Sheet + "v")?.Value ?? "";

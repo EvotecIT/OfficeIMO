@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.PowerPoint;
@@ -52,7 +53,9 @@ public sealed class AddOfficePowerPointListCommand : PowerPointTextPlacementCmdl
                 var placed = CreatePlacedTextBox(string.Empty);
                 box = placed.Box;
                 fixedScope = placed.Scope;
-                box.TextBody!.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Paragraph>();
+                box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody")
+                    .RemoveChildren(OfficeXmlNamespaces.DrawingML, "p");
+                box.OwnerPartRef.MarkEdited();
             } else {
                 body = scope!.CreateTextBody();
                 box = body.Box;

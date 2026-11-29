@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.IWork;
 using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
@@ -38,11 +37,11 @@ internal static class NativePagesParagraphEditingSmoke {
         converted.RequireCompleteEditableReconstruction();
         using var bytes = new MemoryStream(); converted.Value.Save(bytes); bytes.Position = 0;
         using var saved = WordDocument.Load(bytes);
-        using var xml = WordprocessingDocument.Open(new MemoryStream(bytes.ToArray()), false);
-        var paragraphs = xml.MainDocumentPart!.Document!.Body!.Elements<DocumentFormat.OpenXml.Wordprocessing.Paragraph>()
-            .Select(item => string.Concat(item.Descendants<DocumentFormat.OpenXml.Wordprocessing.Run>().SelectMany(run => run.ChildElements)
-                .Select(node => node switch { DocumentFormat.OpenXml.Wordprocessing.TabChar => "\t",
-                    DocumentFormat.OpenXml.Wordprocessing.Text text => text.Text, _ => "" })));
+        using var package = new SmokeOpenXmlPackage(bytes);
+        var w = SmokeOpenXmlPackage.Word;
+        var paragraphs = package.Body.Elements(w + "p")
+            .Select(paragraph => string.Concat(paragraph.Descendants(w + "r").SelectMany(run => run.Elements())
+                .Select(node => node.Name == w + "tab" ? "\t" : node.Name == w + "t" ? node.Value : "")));
         Require(!saved.ValidateDocument().Any() && pages.Paragraphs.SequenceEqual(paragraphs), "Saved DOCX lost edited body content.");
     }
     private static IWorkSourceDocument Open(string name) => IWorkSourceDocument.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, name)));

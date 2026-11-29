@@ -1,5 +1,4 @@
 using System.Management.Automation;
-using DocumentFormat.OpenXml.Office2010.Excel;
 using OfficeIMO.Excel;
 using OfficeIMO;
 using PSWriteOffice.Foundation;

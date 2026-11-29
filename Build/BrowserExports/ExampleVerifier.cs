@@ -1,8 +1,6 @@
 using System.Text;
 using System.Text.Json;
 using System.Globalization;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using HtmlTinkerX;
 using Microsoft.Playwright;
 using OfficeIMO.Excel;
@@ -84,21 +82,25 @@ internal static class ExampleVerifier {
     private static byte[] Csv(string text) => new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(text)).ToArray();
 
     private static void VerifyLatencyStyle(string path) {
-        using var package = SpreadsheetDocument.Open(path, false);
-        WorkbookPart book = package.WorkbookPart!;
-        Cell high = book.WorksheetParts.Single().Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "C2");
-        Cell ordinary = book.WorksheetParts.Single().Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "C3");
-        WorkbookVerifier.Require((high.DataType is null || high.DataType.Value == CellValues.Number) &&
-            double.TryParse(high.CellValue?.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double highValue) && highValue == 21 &&
-            (ordinary.DataType is null || ordinary.DataType.Value == CellValues.Number) &&
-            double.TryParse(ordinary.CellValue?.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double ordinaryValue) && ordinaryValue == 12.5, "Renamed latency must stay numeric.");
-        Stylesheet styles = book.WorkbookStylesPart!.Stylesheet!;
-        CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)high.StyleIndex!.Value);
-        Fill fill = styles.Fills!.Elements<Fill>().ElementAt((int)format.FillId!.Value);
-        Font font = styles.Fonts!.Elements<Font>().ElementAt((int)format.FontId!.Value);
-        WorkbookVerifier.Require(fill.Descendants<ForegroundColor>().Single().Rgb?.Value == "FFFCE4D6" && font.Color?.Rgb?.Value == "FF9C0006" && font.Bold is not null && font.Bold.Val?.Value != false,
+        using var package = new WorkbookMarkup(path);
+        var s = WorkbookMarkup.Sheet;
+        var cells = WorkbookMarkup.Read(package.Worksheet(package.Sheets.Single())).Descendants(s + "c");
+        var high = cells.Single(cell => (string?)cell.Attribute("r") == "C2");
+        var ordinary = cells.Single(cell => (string?)cell.Attribute("r") == "C3");
+        WorkbookVerifier.Require((string?)high.Attribute("t") is null or "n" &&
+            double.TryParse(high.Element(s + "v")?.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double highValue) && highValue == 21 &&
+            (string?)ordinary.Attribute("t") is null or "n" &&
+            double.TryParse(ordinary.Element(s + "v")?.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double ordinaryValue) && ordinaryValue == 12.5, "Renamed latency must stay numeric.");
+        var styles = package.Styles;
+        var format = styles.Element(s + "cellXfs")!.Elements(s + "xf").ElementAt((int)high.Attribute("s")!);
+        var fill = styles.Element(s + "fills")!.Elements(s + "fill").ElementAt((int)format.Attribute("fillId")!);
+        var font = styles.Element(s + "fonts")!.Elements(s + "font").ElementAt((int)format.Attribute("fontId")!);
+        WorkbookVerifier.Require((string?)fill.Descendants(s + "fgColor").Single().Attribute("rgb") == "FFFCE4D6" &&
+            (string?)font.Element(s + "color")?.Attribute("rgb") == "FF9C0006" &&
+            font.Element(s + "b") is { } bold && (string?)bold.Attribute("val") is null or "1" or "true",
             "Renamed latency lost its high-value highlight.");
-        WorkbookVerifier.Require(styles.NumberingFormats!.Elements<NumberingFormat>().Any(number => number.NumberFormatId!.Value == format.NumberFormatId!.Value && number.FormatCode!.Value == "0.00"),
+        WorkbookVerifier.Require(styles.Element(s + "numFmts")!.Elements(s + "numFmt").Any(number =>
+            (uint?)number.Attribute("numFmtId") == (uint)format.Attribute("numFmtId")! && (string?)number.Attribute("formatCode") == "0.00"),
             "Renamed latency lost its numeric format.");
     }
 }

@@ -2,7 +2,6 @@ using PSWriteOffice.Foundation;
 using System.Collections;
 using System.Globalization;
 using System.Management.Automation;
-using DocumentFormat.OpenXml.Drawing.Charts;
 using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
@@ -219,7 +218,7 @@ public sealed class AddOfficeWordChartCommand : PSCmdlet
         OfficeChartData source = PSWriteOffice.Services.OfficeChartDataBuilder.Build(items.ToArray(), Category, Value, Type);
         WordDocument document = Paragraph?._document ?? Document ?? WordDslContext.Require(this).Document;
         var series = source.Series.Select((item, index) => new OfficeSeries(item.Name, item.Values, item.XValues,
-            OfficeColor.ParseHex(WordRunColor.Create(ResolveSeriesColor(index), document).Val!.Value!))).ToArray();
+            OfficeColor.ParseHex(WordRunColor.Resolve(ResolveSeriesColor(index), document).ToRgbHex()))).ToArray();
         chart.SetData(Type, new OfficeChartData(source.Categories, series));
     }
 

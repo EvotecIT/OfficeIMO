@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.PowerPoint;
 using OfficeIMO.IWork;
 using OfficeIMO.PowerPoint.IWork;
 
@@ -43,9 +43,10 @@ internal static class NativeKeynoteParagraphEditingSmoke {
             && deck.Slides[2].Images[0].Geometry!.WidthPoints == 600, "Keynote text edit changed image frames.");
         using var converted = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), IWorkDocumentKind.Keynote).ToPowerPointResult(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction(); using var bytes = new MemoryStream(); converted.Value.Save(bytes);
-        using var xml = PresentationDocument.Open(new MemoryStream(bytes.ToArray()), false);
-        var paragraphs = xml.PresentationPart!.SlideParts.SelectMany(part => part.Slide!.Descendants<DocumentFormat.OpenXml.Drawing.Paragraph>())
-            .Select(item => item.InnerText).ToArray();
+        bytes.Position = 0;
+        using var slides = PowerPointSlideReader.Open(bytes);
+        var paragraphs = slides.ReadSlides(includeNotes: false).SelectMany(slide => slide.Shapes)
+            .SelectMany(shape => shape.Paragraphs).Select(paragraph => paragraph.Text).ToArray();
         Require(new[] { "Edited PNG — image behind text", "Edited alpha PNG", finalTitle, "100% alpha" }
             .All(text => paragraphs.Any(paragraph => paragraph.Contains(text, StringComparison.Ordinal))), "Saved PPTX lost edited or untouched text.");
     }

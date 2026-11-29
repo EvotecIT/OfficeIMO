@@ -1,9 +1,7 @@
 using System.Security.Cryptography;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.IWork;
 using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
-using W = DocumentFormat.OpenXml.Wordprocessing;
 
 internal static class NativePagesMixedFontListSmoke {
     internal static void Run() {
@@ -73,25 +71,23 @@ internal static class NativePagesMixedFontListSmoke {
         using var reopened = WordDocument.Load(new MemoryStream(output.ToArray()));
         Require(!reopened.ValidateDocument().Any() && WordDocumentTraversal.BuildListIndices(reopened).Values
             .Select(item => item.Index).SequenceEqual(items.Select(item => item.ListNumber!.Value)), "Saved DOCX lost counters or validity.");
-        output.Position = 0; using var package = WordprocessingDocument.Open(output, false);
-        var numbered = package.MainDocumentPart!.Document!.Body!.Elements<W.Paragraph>()
-            .Where(item => item.ParagraphProperties?.NumberingProperties != null).ToArray();
+        using var package = new SmokeOpenXmlPackage(output);
+        var w = SmokeOpenXmlPackage.Word;
+        var numbered = package.Body.Elements(w + "p").Where(item => item.Element(w + "pPr")?.Element(w + "numPr") != null).ToArray();
         Require(numbered.Length == items.Length, "Saved DOCX lost numbered paragraphs.");
         for (int index = 0; index < items.Length; index++) {
-            Require(numbered[index].Elements<W.Run>().Where(run => run.InnerText.Length > 0)
-                .Select(run => run.RunProperties!.RunFonts!.Ascii!.Value).SequenceEqual(items[index].Runs.Select(run => run.Style.FontName)),
+            Require(numbered[index].Elements(w + "r").Where(run => SmokeOpenXmlPackage.Text(run).Length > 0)
+                .Select(run => (string?)run.Element(w + "rPr")?.Element(w + "rFonts")?.Attribute(w + "ascii"))
+                .SequenceEqual(items[index].Runs.Select(run => run.Style.FontName)),
                 "Saved DOCX lost explicit run font families.");
-            int numberId = numbered[index].ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value;
-            var numbering = package.MainDocumentPart.NumberingDefinitionsPart!.Numbering!;
-            int abstractId = numbering.Elements<W.NumberingInstance>().Single(value => value.NumberID!.Value == numberId)
-                .AbstractNumId!.Val!.Value;
-            var level = numbering.Elements<W.AbstractNum>().Single(value => value.AbstractNumberId!.Value == abstractId)
-                .Elements<W.Level>().Single(value => value.LevelIndex!.Value == items[index].ListLevel);
-            Require(level.NumberingSymbolRunProperties!.FontSize!.Val!.Value
-                == (items[index].Runs[0].Style.FontSizePoints!.Value * 2).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            var properties = numbered[index].Element(w + "pPr")!;
+            int numberId = (int)properties.Element(w + "numPr")!.Element(w + "numId")!.Attribute(w + "val")!;
+            var level = package.NumberingLevel(numberId, items[index].ListLevel);
+            var markerSize = (string?)level.Element(w + "rPr")?.Element(w + "sz")?.Attribute(w + "val");
+            Require(markerSize == (items[index].Runs[0].Style.FontSizePoints!.Value * 2)
+                .ToString(System.Globalization.CultureInfo.InvariantCulture),
                 "Saved DOCX marker size differs from the first character run.");
-            Require(numbered[index].ParagraphProperties!.ParagraphMarkRunProperties!.GetFirstChild<W.FontSize>()!.Val!.Value
-                == level.NumberingSymbolRunProperties.FontSize.Val.Value,
+            Require((string?)properties.Element(w + "rPr")?.Element(w + "sz")?.Attribute(w + "val") == markerSize,
                 "Paragraph-mark size would rescale markers on Pages import.");
         }
     }

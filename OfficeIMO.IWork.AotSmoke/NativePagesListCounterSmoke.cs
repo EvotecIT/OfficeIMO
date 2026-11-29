@@ -2,8 +2,6 @@ using System.Security.Cryptography;
 using OfficeIMO.IWork;
 using OfficeIMO.Word.IWork;
 using OfficeIMO.Word;
-using DocumentFormat.OpenXml.Packaging;
-using W = DocumentFormat.OpenXml.Wordprocessing;
 
 internal static class NativePagesListCounterSmoke {
     internal static void Run() {
@@ -32,29 +30,29 @@ internal static class NativePagesListCounterSmoke {
                     .Select(paragraph => paragraph.ListNumber!.Value)),
                 "Saved DOCX changed evaluated list counters.");
         }
-        using var document = WordprocessingDocument.Open(saved, false);
-        var paragraphs = document.MainDocumentPart!.Document!.Body!.Elements<W.Paragraph>().ToArray();
-        Require(paragraphs.Select(paragraph => paragraph.InnerText).SequenceEqual(source.Select(paragraph => paragraph.Text)),
+        using var package = new SmokeOpenXmlPackage(saved);
+        var w = SmokeOpenXmlPackage.Word;
+        var paragraphs = package.Body.Elements(w + "p").ToArray();
+        Require(paragraphs.Select(SmokeOpenXmlPackage.Text).SequenceEqual(source.Select(paragraph => paragraph.Text)),
             "Saved DOCX changed native list text or paragraph order.");
-        var numbering = document.MainDocumentPart.NumberingDefinitionsPart!.Numbering!;
         for (int index = 0; index < paragraphs.Length; index++) {
             if (source[index].ListLevel < 0) continue;
-            var properties = paragraphs[index].ParagraphProperties!;
+            var properties = paragraphs[index].Element(w + "pPr")!;
+            var numbering = properties.Element(w + "numPr")!;
+            var indentation = properties.Element(w + "ind")!;
             int level = source[index].ListLevel;
-            Require(properties.NumberingProperties!.NumberingLevelReference!.Val!.Value == level
-                && properties.Indentation!.Left!.Value == (level == 0 ? "330" : "690")
-                && properties.Indentation.Hanging!.Value == "330", "DOCX list level or hanging geometry differs.");
-            Require(properties.ParagraphMarkRunProperties!.GetFirstChild<W.FontSize>()!.Val!.Value == "24"
-                && paragraphs[index].Elements<W.Run>().All(run => run.RunProperties!.FontSize!.Val!.Value == "24"),
+            Require((int?)numbering.Element(w + "ilvl")?.Attribute(w + "val") == level
+                && (string?)indentation.Attribute(w + "left") == (level == 0 ? "330" : "690")
+                && (string?)indentation.Attribute(w + "hanging") == "330", "DOCX list level or hanging geometry differs.");
+            Require((string?)properties.Element(w + "rPr")?.Element(w + "sz")?.Attribute(w + "val") == "24"
+                && paragraphs[index].Elements(w + "r").All(run =>
+                    (string?)run.Element(w + "rPr")?.Element(w + "sz")?.Attribute(w + "val") == "24"),
                 "DOCX leading run or paragraph mark changed the 12-point body size used for marker scaling.");
-            int id = properties.NumberingProperties.NumberingId!.Val!.Value;
-            int abstractId = numbering.Elements<W.NumberingInstance>().Single(number => number.NumberID!.Value == id)
-                .AbstractNumId!.Val!.Value;
-            W.Level marker = numbering.Elements<W.AbstractNum>().Single(number => number.AbstractNumberId!.Value == abstractId)
-                .Elements<W.Level>().Single(item => item.LevelIndex!.Value == level);
-            var font = marker.GetFirstChild<W.NumberingSymbolRunProperties>()!;
-            Require(font.GetFirstChild<W.FontSize>()!.Val!.Value == "22"
-                && font.GetFirstChild<W.RunFonts>()!.Ascii!.Value == "Calibri", "DOCX changed native marker font declarations.");
+            int id = (int)numbering.Element(w + "numId")!.Attribute(w + "val")!;
+            var font = package.NumberingLevel(id, level).Element(w + "rPr")!;
+            Require((string?)font.Element(w + "sz")?.Attribute(w + "val") == "22"
+                && (string?)font.Element(w + "rFonts")?.Attribute(w + "ascii") == "Calibri",
+                "DOCX changed native marker font declarations.");
         }
         Require(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))) == expectedHash, "List conversion changed source bytes.");
     }

@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Management.Automation;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using PSWriteOffice.Services;
 using PSWriteOffice.Services.Text;
@@ -115,19 +114,19 @@ internal static class WordTextRunService
             return;
         }
 
-        if (value == VerticalPositionValues.Superscript)
+        if (value == WordVerticalTextPosition.Superscript)
         {
             run.SetSuperscript();
             return;
         }
 
-        if (value == VerticalPositionValues.Subscript)
+        if (value == WordVerticalTextPosition.Subscript)
         {
             run.SetSubscript();
         }
     }
 
-    private static VerticalPositionValues? ResolveBaseline(string? baseline)
+    private static WordVerticalTextPosition? ResolveBaseline(string? baseline)
     {
         if (string.IsNullOrWhiteSpace(baseline))
         {
@@ -142,10 +141,10 @@ internal static class WordTextRunService
             case "superscript":
             case "super":
             case "sup":
-                return VerticalPositionValues.Superscript;
+                return WordVerticalTextPosition.Superscript;
             case "subscript":
             case "sub":
-                return VerticalPositionValues.Subscript;
+                return WordVerticalTextPosition.Subscript;
             default:
                 throw new PSArgumentException($"Unsupported Word baseline '{baseline}'.", nameof(baseline));
         }

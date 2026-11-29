@@ -2,8 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Pdf;
 
 /// <summary>Independent reads of the workbench's sixteen typed fields and its repeated-ID PDF download.</summary>
@@ -15,12 +13,12 @@ internal static class ReportEngineWideVerifier {
     }
     private static object Workbook(string path, JsonElement contract) {
         WorkbookVerifier.Verify(path);
-        using var package = SpreadsheetDocument.Open(path, false); var book = package.WorkbookPart!;
-        var sheets = book.Workbook!.Sheets!.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().ToArray();
+        using var package = new WorkbookMarkup(path);
+        var sheets = package.Sheets;
         Require(sheets.Length == 3, "Wide workbook lost its context, detail or overview sheet.");
-        var detail = (WorksheetPart)book.GetPartById(sheets[1].Id!.Value!);
-        using var stream = detail.GetStream(); var xml = XDocument.Load(stream);
-        string[] shared = book.SharedStringTablePart?.SharedStringTable?.Elements<SharedStringItem>().Select(item => item.InnerText).ToArray() ?? [];
+        var detail = package.Worksheet(sheets[1]);
+        var xml = WorkbookMarkup.Read(detail);
+        string[] shared = package.SharedStrings;
         string Text(XElement? cell) => cell is null ? "" : (string?)cell.Attribute("t") == "s" ? shared[int.Parse(cell.Element(Sheet + "v")!.Value, CultureInfo.InvariantCulture)]
             : (string?)cell.Attribute("t") == "inlineStr" ? string.Concat(cell.Descendants(Sheet + "t").Select(text => text.Value)) : cell.Element(Sheet + "v")?.Value ?? "";
         var columns = contract.GetProperty("columns").EnumerateArray().ToArray(); var rows = contract.GetProperty("rows").EnumerateArray().ToArray();

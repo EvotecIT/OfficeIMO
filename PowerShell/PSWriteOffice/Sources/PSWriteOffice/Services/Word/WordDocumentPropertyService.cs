@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Management.Automation;
-using DocumentFormat.OpenXml.CustomProperties;
 using OfficeIMO.Word;
 using PSWriteOffice.Models.Word;
 

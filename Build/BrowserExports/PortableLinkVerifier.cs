@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 
@@ -11,13 +9,13 @@ internal static class PortableLinkVerifier {
     internal static object Verify(string path) {
         if (path.EndsWith(".xlsx", StringComparison.Ordinal)) {
             WorkbookVerifier.Verify(path);
-            using var sdk = SpreadsheetDocument.Open(path, false);
-            var part = sdk.WorkbookPart!.WorksheetParts.Single();
-            var links = part.Worksheet!.Descendants<Hyperlink>().ToArray();
-            WorkbookVerifier.Require(links.Select(l => l.Reference!.Value).SequenceEqual(new[] { "A4", "B4", "A5" }), "Portable XLSX link coordinates differ.");
-            WorkbookVerifier.Require(part.HyperlinkRelationships.Single(r => r.Id == links[0].Id!.Value).Uri.AbsoluteUri == Target &&
-                part.HyperlinkRelationships.Single(r => r.Id == links[1].Id!.Value).Uri.AbsoluteUri == "mailto:report@example.com", "Portable XLSX targets differ.");
-            WorkbookVerifier.Require(links[0].Tooltip!.Value == "Report _x005F_x0041_ <value> 🧪", "Literal XLSX tooltip escape differs.");
+            using var package = new WorkbookMarkup(path);
+            var part = package.Worksheet(package.Sheets.Single());
+            var links = WorkbookMarkup.Read(part).Descendants(WorkbookMarkup.Sheet + "hyperlink").ToArray();
+            WorkbookVerifier.Require(links.Select(l => (string?)l.Attribute("ref")).SequenceEqual(new[] { "A4", "B4", "A5" }), "Portable XLSX link coordinates differ.");
+            WorkbookVerifier.Require(WorkbookMarkup.ExternalHyperlink(part, links[0]) == Target &&
+                WorkbookMarkup.ExternalHyperlink(part, links[1]) == "mailto:report@example.com", "Portable XLSX targets differ.");
+            WorkbookVerifier.Require((string?)links[0].Attribute("tooltip") == "Report _x005F_x0041_ <value> 🧪", "Literal XLSX tooltip escape differs.");
             using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { A1Range = "A4:B4", HasHeaderRow = false });
             WorkbookVerifier.Require(reader.Read() && Convert.ToDouble(reader.GetValue(0)) == 12.5 &&
                 reader.GetValue(1) is DateTime date && date == new DateTime(2026, 10, 8), "Linked XLSX numeric/date values differ.");
