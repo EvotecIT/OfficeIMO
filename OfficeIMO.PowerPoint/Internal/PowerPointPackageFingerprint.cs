@@ -11,8 +11,8 @@ namespace OfficeIMO.PowerPoint {
         private const int MaximumPartCount = 100000;
         private const int MaximumPartDepth = 256;
         private const int MaximumRelationshipCount = 1000000;
-        private const long MaximumNormalizedXmlBytes = 64L * 1024 * 1024;
-        private const long MaximumContentBytes = 512L * 1024 * 1024;
+        internal const long MaximumNormalizedXmlBytes = 64L * 1024 * 1024;
+        internal const long MaximumContentBytes = 512L * 1024 * 1024;
 
         internal static string Create(PresentationDocument document,
             Action<OpenXmlPart, OpenXmlElement>? normalizeRoot = null,
@@ -273,7 +273,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private sealed class FingerprintWriter : IDisposable {
+        internal sealed class FingerprintWriter : IDisposable {
             private readonly IncrementalHash _hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             private readonly byte[] _buffer = new byte[81920];
             private readonly char[] _charBuffer = new char[16384];
@@ -307,16 +307,23 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
-            internal void Append(Stream stream) {
-                long declaredLength = stream.CanSeek ? stream.Length - stream.Position : -1L;
+            internal void Append(Stream stream, long? sourceLength = null) {
+                long declaredLength = sourceLength ?? (stream.CanSeek ? stream.Length - stream.Position : -1L);
                 AppendLength(declaredLength);
                 bool precharged = declaredLength >= 0L;
                 if (precharged) Consume(declaredLength);
+                long remaining = declaredLength;
                 int read;
                 while ((read = stream.Read(_buffer, 0, _buffer.Length)) > 0) {
-                    if (!precharged) Consume(read);
+                    if (precharged) {
+                        remaining -= read;
+                        if (remaining < 0) throw new InvalidDataException("The presentation part exceeds its declared length.");
+                    } else {
+                        Consume(read);
+                    }
                     _hash.AppendData(_buffer, 0, read);
                 }
+                if (precharged && remaining != 0) throw new InvalidDataException("The presentation part ends before its declared length.");
             }
 
             internal void AppendXml(OpenXmlElement element, long maximumXmlBytes) {
@@ -410,7 +417,7 @@ namespace OfficeIMO.PowerPoint {
             public override void SetLength(long value) => throw new NotSupportedException();
         }
 
-        private sealed class FingerprintLimitExceededException : IOException {
+        internal sealed class FingerprintLimitExceededException : IOException {
             internal FingerprintLimitExceededException(string message) : base(message) { }
         }
     }

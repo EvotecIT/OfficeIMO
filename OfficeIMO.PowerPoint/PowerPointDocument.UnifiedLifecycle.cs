@@ -92,9 +92,11 @@ public sealed partial class PowerPointDocument {
     /// The package as it is now, edits included, copied without saving the document, so readers can work on it through
     /// the Open XML layer whichever model holds the document.
     /// </summary>
-    internal byte[] CapturePackageBytes() {
+    internal byte[] CapturePackageBytes() => CapturePackageBytes(processMarkupCompatibility: true);
+
+    private byte[] CapturePackageBytes(bool processMarkupCompatibility) {
         using var package = new MemoryStream();
-        CapturePackage(package, processMarkupCompatibility: true);
+        CapturePackage(package, processMarkupCompatibility);
         return package.ToArray();
     }
 
@@ -112,7 +114,9 @@ public sealed partial class PowerPointDocument {
             // A read-only SDK package keeps edits only in its loaded parts; the parts that were edited are written into the
             // copy, as edits made without the SDK are. Untouched parts keep their stored markup.
             using (var clone = (PresentationDocument)SdkDocument.Clone(package, true)) {
-                if (_sdkEditedParts != null) CopyEditedParts(SdkDocument, clone, _sdkEditedParts, new HashSet<OpenXmlPart>());
+                if (processMarkupCompatibility || _sdkEditedParts != null) {
+                    CopyEditedParts(SdkDocument, clone, _sdkEditedParts, processMarkupCompatibility, new HashSet<OpenXmlPart>());
+                }
                 CopyPackageReferenceRelationships(SdkDocument, clone);
             }
         } else {
@@ -223,6 +227,12 @@ public sealed partial class PowerPointDocument {
         DocumentFormat.OpenXml.Packaging.MarkupCompatibilityProcessSettings settings, long maximumCharactersInPart) {
         if (settings.ProcessMode == DocumentFormat.OpenXml.Packaging.MarkupCompatibilityProcessMode.NoProcess) return;
         package.Position = start;
+        HashSet<string> markupParts;
+        using (var view = LegacyPpt.Internal.LegacyPptPackageView.Open(package, leaveOpen: true)) {
+            markupParts = new HashSet<string>(view.PackageParts
+                .Where(part => part.Definition.Markup).Select(part => part.View.Name), StringComparer.OrdinalIgnoreCase);
+        }
+        package.Position = start;
         // The part limit applies before processing drops a branch, as it does when the document reads the part.
         var openSettings = new OpenSettings { MarkupCompatibilityProcessSettings = settings, MaxCharactersInPart = maximumCharactersInPart };
         using (PresentationDocument copy = PresentationDocument.Open(package, true, openSettings)) {
@@ -231,23 +241,12 @@ public sealed partial class PowerPointDocument {
             byte[]? coreBytes = corePart == null ? null : ReadPartBytes(corePart);
             var seen = new HashSet<OpenXmlPart>();
             var pending = new Stack<OpenXmlPartContainer>();
-            // The presentation's own markup, the parts the binary writer reads; package-level parts such as ribbon
-            // customizations and payloads such as custom XML stay as stored.
-            if (copy.PresentationPart is { } presentationPart) {
-                LoadForMarkupCompatibility(presentationPart);
-                pending.Push(presentationPart);
-            }
-            // The document properties the binary property sets are written from.
-            if (copy.ExtendedFilePropertiesPart is { } application) LoadForMarkupCompatibility(application);
-            if (copy.CustomFilePropertiesPart is { } custom) LoadForMarkupCompatibility(custom);
+            pending.Push(copy);
             while (pending.Count > 0) {
                 foreach (IdPartPair pair in pending.Pop().Parts) {
                     OpenXmlPart part = pair.OpenXmlPart;
                     if (!seen.Add(part)) continue;
-                    // Custom XML and parts of unknown relationship types are opaque, whatever content type they declare.
-                    if (part is CustomXmlPart or ExtendedPart) continue;
-                    if (!OfficeIMO.PowerPoint.LegacyPpt.Internal.LegacyPptPackageView.IsPresentationMarkup(part.ContentType)) continue;
-                    LoadForMarkupCompatibility(part);
+                    if (markupParts.Contains(part.Uri.OriginalString)) LoadForMarkupCompatibility(part);
                     pending.Push(part);
                 }
             }
@@ -271,14 +270,15 @@ public sealed partial class PowerPointDocument {
 
     // Writes the content of each edited part into the same part of the copy.
     private static void CopyEditedParts(DocumentFormat.OpenXml.Packaging.OpenXmlPartContainer source, DocumentFormat.OpenXml.Packaging.OpenXmlPartContainer target,
-        HashSet<string> edited, HashSet<DocumentFormat.OpenXml.Packaging.OpenXmlPart> seen) {
+        HashSet<string>? edited, bool includeLoadedParts, HashSet<DocumentFormat.OpenXml.Packaging.OpenXmlPart> seen) {
         foreach (DocumentFormat.OpenXml.Packaging.IdPartPair pair in source.Parts) {
             if (!seen.Add(pair.OpenXmlPart) || !target.TryGetPartById(pair.RelationshipId, out DocumentFormat.OpenXml.Packaging.OpenXmlPart? copy)) continue;
-            if (edited.Contains(pair.OpenXmlPart.Uri.OriginalString) && pair.OpenXmlPart.IsRootElementLoaded && pair.OpenXmlPart.RootElement is { } root) {
+            if (pair.OpenXmlPart.IsRootElementLoaded && (includeLoadedParts || edited?.Contains(pair.OpenXmlPart.Uri.OriginalString) == true) &&
+                pair.OpenXmlPart.RootElement is { } root) {
                 using var content = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.OuterXml), writable: false);
                 copy.FeedData(content);
             }
-            CopyEditedParts(pair.OpenXmlPart, copy, edited, seen);
+            CopyEditedParts(pair.OpenXmlPart, copy, edited, includeLoadedParts, seen);
         }
     }
 

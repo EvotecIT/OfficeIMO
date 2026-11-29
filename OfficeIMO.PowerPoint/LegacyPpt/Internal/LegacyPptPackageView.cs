@@ -36,6 +36,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
 
         private readonly OfficeOpcEditablePackage _package;
         private readonly Dictionary<string, IReadOnlyList<LegacyPptRelationshipView>> _relationships = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, long> _sourceLengths = new(OfficeAsciiIgnoreCaseComparer.Instance);
+        private IReadOnlyList<LegacyPptPackageParts.Part>? _parts;
+        private IReadOnlyList<LegacyPptPackageParts.Part>? _presentationParts;
 
         private LegacyPptPackageView(OfficeOpcEditablePackage package) {
             _package = package;
@@ -71,7 +74,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         /// <summary>Reads a package from its bytes.</summary>
         internal static LegacyPptPackageView Open(byte[] packageBytes) {
             ArgumentNullException.ThrowIfNull(packageBytes);
-            OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(new MemoryStream(packageBytes, writable: false));
+            return Open(new MemoryStream(packageBytes, writable: false));
+        }
+
+        internal static LegacyPptPackageView Open(Stream source, bool leaveOpen = false) {
+            OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: leaveOpen);
             try {
                 return new LegacyPptPackageView(package);
             } catch {
@@ -82,6 +89,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
 
         /// <summary>The presentation part, or none when the package has no main part.</summary>
         internal LegacyPptPartView Presentation { get; }
+
+        internal IReadOnlyList<LegacyPptPackageParts.Part> PackageParts => _parts ??= LegacyPptPackageParts.Collect(this, presentationOnly: false);
+
+        internal IReadOnlyList<LegacyPptPackageParts.Part> PresentationParts =>
+            _presentationParts ??= LegacyPptPackageParts.Collect(this, presentationOnly: true);
 
         /// <summary>The part with this name, or none.</summary>
         internal LegacyPptPartView Part(string? partName) =>
@@ -170,15 +182,16 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
 
         internal OfficeXmlNode RootOf(string partName) {
             if (!IsXml(partName)) return default;
-            if (_document is { ConfiguredPartCharacterLimit: > 0 and long limit }) EnsureWithinCharacterLimit(partName, limit);
+            long? length = SourceLengthOf(partName);
+            if (_document is { ConfiguredPartCharacterLimit: > 0 and long limit } && length is long storedLength && storedLength > limit)
+                EnsureWithinCharacterLimit(partName, storedLength, limit);
             OfficeXmlTree tree = _package.GetXml(partName);
             return new OfficeXmlNode(tree, tree.Root);
         }
 
         // The copy honours the document's part size limit, counted in characters as reading the part through the document
         // counts it: the stored length decides only when no character count could fit in it.
-        private void EnsureWithinCharacterLimit(string partName, long limit) {
-            if (!_package.TryGetStoredLength(partName, out long storedLength) || storedLength <= limit) return;
+        private void EnsureWithinCharacterLimit(string partName, long storedLength, long limit) {
             // UTF-32 takes four bytes a character, the widest encoding an XML reader accepts.
             if (storedLength <= (limit >= (long.MaxValue - 4) / 4 ? long.MaxValue : limit * 4 + 4)) {
                 byte[] bytes = _package.ReadPartBytes(partName);
@@ -205,34 +218,20 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             return count;
         }
 
-        /// <summary>
-        /// Whether a content type is presentation markup the binary writer reads: PresentationML, DrawingML, themes and
-        /// Office drawing extensions. Custom XML, ribbon customizations and other payloads are not.
-        /// </summary>
-        internal static bool IsPresentationMarkup(string? contentType) =>
-            contentType != null
-            && (contentType.StartsWith("application/vnd.openxmlformats-officedocument.presentationml.", StringComparison.OrdinalIgnoreCase)
-                || contentType.StartsWith("application/vnd.openxmlformats-officedocument.drawingml.", StringComparison.OrdinalIgnoreCase)
-                || contentType.StartsWith("application/vnd.openxmlformats-officedocument.theme", StringComparison.OrdinalIgnoreCase)
-                || contentType.StartsWith("application/vnd.ms-office.drawingml.", StringComparison.OrdinalIgnoreCase)
-                || contentType.StartsWith("application/vnd.ms-powerpoint.", StringComparison.OrdinalIgnoreCase));
-
-        /// <summary>
-        /// Whether a relationship leads to a part the SDK reads as typed markup: an Open XML or Office relationship other
-        /// than custom XML. Parts of unknown relationship types and custom XML are opaque payloads.
-        /// </summary>
-        internal static bool IsTypedRelationship(LegacyPptRelationshipView relationship) {
-            string type = OfficeXmlNamespaces.NormalizeRelationshipType(relationship.Type);
-            if (type.EndsWith("/customXml", StringComparison.Ordinal)) return false;
-            return type.StartsWith("http://schemas.openxmlformats.org/officeDocument/2006/relationships/", StringComparison.Ordinal)
-                || type.StartsWith("http://schemas.microsoft.com/office/", StringComparison.Ordinal);
-        }
-
         internal string? ContentTypeOf(string partName) => _package.GetContentType(partName);
 
         internal byte[] BytesOf(string partName) => _package.ReadPartBytes(partName);
 
+        internal Stream OpenContent(string partName) => _package.OpenPartContentStream(partName, default);
+
         internal bool TryGetStoredLength(string partName, out long length) => _package.TryGetStoredLength(partName, out length);
+
+        internal long? SourceLengthOf(string partName) {
+            if (_sourceLengths.TryGetValue(partName, out long length)) return length;
+            if (!_package.TryGetStoredLength(partName, out length)) return null;
+            _sourceLengths.Add(partName, length);
+            return length;
+        }
 
         private bool IsXml(string partName) {
             string? contentType = _package.GetContentType(partName);
@@ -309,6 +308,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
 
         /// <summary>The part's bytes as the package holds them.</summary>
         internal byte[] GetBytes() => _package == null ? Array.Empty<byte>() : _package.BytesOf(Name);
+
+        internal Stream OpenContent() => _package!.OpenContent(Name);
+
+        internal long? SourceLength => _package?.SourceLengthOf(Name);
 
         /// <summary>
         /// The part's bytes, refusing a part stored larger than <paramref name="maxBytes"/> before it is read.
