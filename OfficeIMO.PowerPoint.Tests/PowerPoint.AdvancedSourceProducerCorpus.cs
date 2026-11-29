@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Security.Cryptography;
 using System.IO.Compression;
 using System.Xml.Linq;
@@ -421,14 +422,10 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
 
     private static Dictionary<string, string> CaptureBar3DWorkbookShell(
         PowerPointDocument presentation) {
-        ChartPart chartPart = GetBar3DChartPart(presentation);
-        EmbeddedPackagePart package = Assert.Single(
-            chartPart.GetPartsOfType<EmbeddedPackagePart>());
-        using var packageBytes = new MemoryStream();
-        using (Stream stream = package.GetStream(FileMode.Open,
-                   FileAccess.Read))
-            stream.CopyTo(packageBytes);
-        packageBytes.Position = 0;
+        var workbook = GetBar3DChart(presentation).ChartPartRef.RelatedPart(
+            OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "package");
+        Assert.False(workbook.IsNone);
+        using Stream packageBytes = workbook.OpenContentStream(CancellationToken.None);
         using var archive = new ZipArchive(packageBytes, ZipArchiveMode.Read,
             leaveOpen: false);
         string[] preservedEntries = {
@@ -449,8 +446,8 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
 
     private static string[] GetPersistedSmartArtNodeTextsByHorizontalPosition(
         PowerPointDocument presentation) {
-        DiagramPersistLayoutPart drawingPart = Assert.Single(presentation
-            .OpenXmlDocument.PresentationPart!.SlideParts
+        using var snapshot = PresentationDocument.Open(new MemoryStream(presentation.CapturePackageBytes(), writable: false), false);
+        DiagramPersistLayoutPart drawingPart = Assert.Single(snapshot.PresentationPart!.SlideParts
             .SelectMany(slidePart =>
                 slidePart.GetPartsOfType<DiagramPersistLayoutPart>()));
         XDocument drawing;
@@ -475,10 +472,8 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
 
     private static void AssertMicrosoftPowerPointProducer(
         PowerPointDocument presentation) {
-        string? application = presentation.OpenXmlDocument
-            .ExtendedFilePropertiesPart?.Properties?.Application?.Text;
-        string? version = presentation.OpenXmlDocument
-            .ExtendedFilePropertiesPart?.Properties?.ApplicationVersion?.Text;
+        string application = presentation.ApplicationProperties.Application;
+        string version = presentation.ApplicationProperties.ApplicationVersion;
         Assert.Equal("Microsoft Office PowerPoint", application);
         Assert.StartsWith("16.", version, StringComparison.Ordinal);
         Assert.Equal(

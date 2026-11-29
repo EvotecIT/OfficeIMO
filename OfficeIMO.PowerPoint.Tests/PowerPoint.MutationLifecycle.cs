@@ -474,34 +474,40 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             using var input = new MemoryStream(original, writable: false);
-            PowerPointMedia media = slide.AddAudio(input, "audio/wav",
-                ".wav");
-            MediaDataPart sharedPart = Assert.IsType<MediaDataPart>(slide
-                .SlidePart.DataPartReferenceRelationships.Single(
-                    relationship => relationship.Id ==
-                        media.MediaReferenceId).DataPart);
-            SlideMasterPart master = slide.SlidePart.SlideLayoutPart!
-                .SlideMasterPart!;
-            AudioReferenceRelationship masterRelationship = master
-                .AddAudioReferenceRelationship(sharedPart,
-                    "rIdMasterMedia");
-            master.SlideMaster!.CommonSlideData!.ShapeTree!.Append(
-                CreateSoundedShape(202U, "Master media consumer",
-                    masterRelationship.Id, "Shared master media"));
-            master.SlideMaster.Save();
+            PowerPointMedia frame = slide.AddAudio(input, "audio/wav", ".wav");
+            string mediaId = frame.MediaReferenceId!;
+            using var fixture = new MemoryStream();
+            fixture.Write(presentation.ToBytes());
+            fixture.Position = 0;
+            const string MasterRelationshipId = "rIdMasterMedia";
+            using (var package = PresentationDocument.Open(fixture, true)) {
+                SlidePart source = Assert.Single(package.PresentationPart!.SlideParts);
+                MediaDataPart shared = Assert.IsType<MediaDataPart>(source.DataPartReferenceRelationships.Single(
+                    relationship => relationship.Id == mediaId).DataPart);
+                SlideMasterPart master = source.SlideLayoutPart!.SlideMasterPart!;
+                master.AddAudioReferenceRelationship(shared, MasterRelationshipId);
+                master.SlideMaster!.CommonSlideData!.ShapeTree!.Append(CreateSoundedShape(
+                    202U, "Master media consumer", MasterRelationshipId, "Shared master media"));
+            }
 
-            using var updated = new MemoryStream(replacement,
-                writable: false);
+            fixture.Position = 0;
+            using var loaded = PowerPointDocument.Load(fixture);
+            PowerPointMedia media = Assert.Single(loaded.Slides[0].Media);
+            using var updated = new MemoryStream(replacement, writable: false);
             media.UpdateData(updated);
 
             Assert.Equal(replacement, media.GetData());
-            using Stream masterData = masterRelationship.DataPart.GetStream(
-                FileMode.Open, FileAccess.Read);
+            byte[] saved = loaded.ToBytes();
+            Assert.False(loaded.IsSdkLoaded);
+            using var result = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+            SlideMasterPart checkedMaster = Assert.Single(result.PresentationPart!.SlideMasterParts);
+            using Stream masterData = checkedMaster.DataPartReferenceRelationships.Single(
+                relationship => relationship.Id == MasterRelationshipId).DataPart.GetStream(FileMode.Open, FileAccess.Read);
             using var copied = new MemoryStream();
             masterData.CopyTo(copied);
             Assert.Equal(original, copied.ToArray());
-            Assert.Equal(2, presentation.OpenXmlDocument.DataParts.Count());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Equal(2, result.DataParts.Count());
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(result));
         }
 
         [Fact]

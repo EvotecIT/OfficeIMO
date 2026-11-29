@@ -1,7 +1,5 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint.OpenXml;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
@@ -800,12 +798,9 @@ namespace OfficeIMO.PowerPoint {
             PowerPointPartRef owner = PartRef;
             string chartId = string.Empty;
             string workbookId = string.Empty;
-            PowerPointChartPart? storage = OwnerDocument?.TryAddPackageChartStorage(owner, workbookBytes,
-                out chartId, out workbookId);
-            if (storage == null) {
-                storage = AddSdkChartStorage(workbookBytes, out chartId, out workbookId);
-                owner = PartRef;
-            }
+            PowerPointChartPart storage = OwnerDocument?.TryAddPackageChartStorage(owner, workbookBytes,
+                out chartId, out workbookId)
+                ?? throw new InvalidOperationException("The chart could not be added to the slide.");
 
             OfficeXmlNode frame = default;
             try {
@@ -847,62 +842,5 @@ namespace OfficeIMO.PowerPoint {
             graphic.AppendNew(OfficeXmlNamespaces.Chart, "chart").SetAttribute(OfficeXmlNamespaces.Relationships, "id", chartId);
             return tree.InsertBefore(frame, FindTerminalPresentationExtension(tree));
         }
-
-        private PowerPointChartPart AddSdkChartStorage(byte[] workbookBytes, out string chartRelId, out string embeddedRelId) {
-            string chartPartUri = PowerPointPartFactory.GetIndexedPartUri(
-                SlidePart.OpenXmlPackage,
-                "ppt/charts",
-                "chart",
-                ".xml",
-                allowBaseWithoutIndex: false);
-            ChartPart chartPart = PowerPointPartFactory.CreatePart<ChartPart>(
-                SlidePart,
-                contentType: null,
-                chartPartUri);
-            chartRelId = SlidePart.GetIdOfPart(chartPart);
-
-            // Embed workbook + styles/colors exactly like the template
-            string stylePartUri = PowerPointPartFactory.GetIndexedPartUri(
-                SlidePart.OpenXmlPackage,
-                "ppt/charts",
-                "style",
-                ".xml",
-                allowBaseWithoutIndex: false);
-            ChartStylePart stylePart = PowerPointPartFactory.CreatePart<ChartStylePart>(
-                chartPart,
-                contentType: null,
-                stylePartUri);
-            using (var style = new MemoryStream(PowerPointUtils.DefaultChartStyle, writable: false)) stylePart.FeedData(style);
-            string colorStylePartUri = PowerPointPartFactory.GetIndexedPartUri(
-                SlidePart.OpenXmlPackage,
-                "ppt/charts",
-                "colors",
-                ".xml",
-                allowBaseWithoutIndex: false);
-            ChartColorStylePart colorStylePart = PowerPointPartFactory.CreatePart<ChartColorStylePart>(
-                chartPart,
-                contentType: null,
-                colorStylePartUri);
-            using (var colors = new MemoryStream(PowerPointUtils.DefaultChartColorStyle, writable: false)) colorStylePart.FeedData(colors);
-
-            string embeddedPartUri = PowerPointPartFactory.GetIndexedPartUri(
-                SlidePart.OpenXmlPackage,
-                "ppt/embeddings",
-                "Microsoft_Excel_Worksheet",
-                ".xlsx",
-                allowBaseWithoutIndex: false);
-            EmbeddedPackagePart embedded = PowerPointPartFactory.CreatePart<EmbeddedPackagePart>(
-                chartPart,
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                embeddedPartUri);
-            using (var ms = new MemoryStream(workbookBytes)) {
-                embedded.FeedData(ms);
-            }
-
-            embeddedRelId = chartPart.GetIdOfPart(embedded);
-            chartPart.ChartSpace = new C.ChartSpace();
-            return new PowerPointChartPart(PowerPointPartRef.FromSdk(chartPart), PartRef);
-        }
-
     }
 }

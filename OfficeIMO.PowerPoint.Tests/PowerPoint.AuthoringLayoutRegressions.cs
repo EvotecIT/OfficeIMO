@@ -44,6 +44,8 @@ public sealed class PowerPointAuthoringLayoutRegressions {
         using var document = PowerPointDocument.Load(bytes);
         var slide = document.AddSlide(0, layoutIndex);
         var title = slide.AddTitle(empty ? string.Empty : "Inserted title");
+        var chart = slide.AddChart(OfficeChartType.Column, new OfficeIMO.Drawing.OfficeChartData(new[] { "Q1" },
+            new[] { new OfficeIMO.OfficeSeries("Revenue", new[] { 12D }) }));
         var shape = (P.Shape)title.Element;
         var placeholder = shape.NonVisualShapeProperties!.ApplicationNonVisualDrawingProperties!.PlaceholderShape!;
         Assert.Equal(type, title.PlaceholderType);
@@ -54,8 +56,6 @@ public sealed class PowerPointAuthoringLayoutRegressions {
         Assert.All(shape.Descendants<A.RunProperties>(), run => { Assert.Null(run.FontSize); Assert.Empty(run.Elements<A.SolidFill>()); });
         Assert.All(shape.Descendants<A.EndParagraphRunProperties>(), end => { Assert.Null(end.FontSize); Assert.Empty(end.GetAttributes()); });
         Assert.Equal(empty ? string.Empty : "Inserted title", title.Text);
-        var chart = slide.AddChart(OfficeChartType.Column, new OfficeIMO.Drawing.OfficeChartData(new[] { "Q1" },
-            new[] { new OfficeIMO.OfficeSeries("Revenue", new[] { 12D }) }));
         Assert.True(chart.Top.ToPoints() > top + height);
         using var saved = new MemoryStream(); document.Save(saved);
     }

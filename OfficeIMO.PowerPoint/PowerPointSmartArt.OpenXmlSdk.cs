@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.PowerPoint.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
@@ -76,7 +77,7 @@ namespace OfficeIMO.PowerPoint {
             var part = (OpenXmlPart)(OpenSdkPart(drawingPart)
                 ?? throw new InvalidOperationException("The SmartArt cached drawing part was not found."));
             var group = new GroupShape(System.Text.Encoding.UTF8.GetString(groupMarkup));
-            return (PowerPointGroupShape)new PowerPointGroupShape(group, part).AttachTo(slide, part);
+            return (PowerPointGroupShape)new PowerPointGroupShape(PowerPointPartRef.FromSdk(part), OfficeXmlNode.FromSdk(group)).AttachTo(slide, part);
         }
     }
 }

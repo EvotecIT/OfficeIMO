@@ -15,6 +15,14 @@ namespace OfficeIMO.PowerPoint {
         internal OfficeXmlTree? PackageTree { get; private set; }
         internal int PackageNode { get; private set; }
 
+        private OfficeXmlNode _boundElement;
+        private PowerPointPartRef _boundRelationshipOwner;
+
+        internal PowerPointShape(PowerPointPartRef part, OfficeXmlNode element) {
+            _boundElement = element;
+            _boundRelationshipOwner = part;
+        }
+
         // A shape of a slide whose SDK part is not open: it reads and edits its element in the slide's package tree, and
         // anything it does not do there opens the SDK and binds the shape to the same element there.
         internal PowerPointShape(PowerPointSlide slide, OfficeXmlTree tree, int node) {

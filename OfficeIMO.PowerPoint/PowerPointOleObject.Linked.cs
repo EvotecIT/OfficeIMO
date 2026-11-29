@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
@@ -48,15 +47,9 @@ namespace OfficeIMO.PowerPoint {
             string id = OleElement.Attribute(OfficeXmlNamespaces.Relationships, "id")
                 ?? throw new InvalidOperationException("The OLE object has no relationship.");
             PowerPointPartRef owner = OwnerPartRef;
-            if (!owner.IsSdk && owner.Document?.TryUpdatePackageOleLink(owner.Name, id, uri) == true) {
-                AuthoredLinkTarget = uri;
-                return this;
+            if (owner.Document?.TryUpdatePackageOleLink(owner.Name, id, uri) != true) {
+                throw new InvalidOperationException("The linked OLE object could not be edited.");
             }
-            ExternalRelationship relationship = _slidePart.ExternalRelationships
-                .FirstOrDefault(item => item.Id == id)
-                ?? throw new InvalidOperationException("The OLE object is embedded rather than linked.");
-            _slidePart.DeleteExternalRelationship(id);
-            _slidePart.AddExternalRelationship(relationship.RelationshipType, uri, id);
             AuthoredLinkTarget = uri;
             return this;
         }

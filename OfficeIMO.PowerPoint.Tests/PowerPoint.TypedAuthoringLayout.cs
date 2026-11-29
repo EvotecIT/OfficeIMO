@@ -142,9 +142,9 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
         var slide = document.AddSlide();
         var table = slide.AddTable(Rows, new OfficeTableOptions());
         table.SetColumnWidthsByRatio(1D, 3D);
-        var native = table.Element;
+        var native = table.XmlElement;
         Chart(slide);
-        Assert.Same(native, table.Element);
+        Assert.Equal(native, table.XmlElement);
         Assert.InRange(table.GetColumnWidth(1).ToEmus() / (double)table.GetColumnWidth(0).ToEmus(), 2.999, 3.001);
         Assert.InRange(Enumerable.Range(0, table.ColumnCount).Sum(column => table.GetColumnWidth(column).ToEmus()), table.Width.ToEmus() - 1, table.Width.ToEmus());
     }

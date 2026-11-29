@@ -1,10 +1,7 @@
 using OfficeIMO.Core.Internal.OpenXml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
-using P = DocumentFormat.OpenXml.Presentation;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
@@ -15,35 +12,10 @@ namespace OfficeIMO.PowerPoint {
             "application/vnd.openxmlformats-officedocument.oleObject";
         internal const int MaximumStorageBytes = 64 * 1024 * 1024;
 
-        private readonly SlidePart? _initialSlidePart;
-        // An embedded object read from the package belongs to its slide's part once the SDK opens.
-        private SlidePart _slidePart => _initialSlidePart ?? OwnerSlide!.SlidePart;
-
         internal PowerPointOleObject(PowerPointSlide slide, OfficeXmlTree tree, int node) : base(slide, tree, node) {
         }
 
-        internal PowerPointOleObject(P.GraphicFrame frame,
-            SlidePart slidePart) : base(frame) {
-            _initialSlidePart = slidePart
-                ?? throw new ArgumentNullException(nameof(slidePart));
-        }
-
-        private P.OleObject OleObject =>
-            ((P.GraphicFrame)Element).Graphic?.GraphicData?
-                .GetFirstChild<P.OleObject>()
-            ?? throw new InvalidOperationException(
-                "The graphic frame has no OLE object definition.");
-
-        internal EmbeddedObjectPart EmbeddedPart {
-            get {
-                string relationshipId = OleObject.Id?.Value
-                    ?? throw new InvalidOperationException(
-                        "The OLE object has no embedded-part relationship.");
-                return _slidePart.GetPartById(relationshipId) as
-                    EmbeddedObjectPart
-                    ?? throw new InvalidOperationException(
-                        "The OLE relationship does not target an embedded-object part.");
-            }
+        internal PowerPointOleObject(PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
         }
 
         /// <summary>Gets or sets the OLE programmatic class identifier.</summary>
@@ -139,58 +111,8 @@ namespace OfficeIMO.PowerPoint {
                     ?? "The embedded object is not an OLE compound storage.");
             }
             PowerPointPartRef owner = OwnerPartRef;
-            if (!owner.IsSdk && owner.Document?.TryUpdatePackageOleStorage(owner, EmbeddedPartRef, OleElement, storageBytes) == true) return;
-
-            using var source = new MemoryStream(storageBytes,
-                writable: false);
-            EmbeddedObjectPart embeddedPart = EmbeddedPart;
-            if (IsSharedOutsideThisFrame(embeddedPart)) {
-                ReplaceSharedEmbeddedPart(embeddedPart, source);
-                return;
-            }
-            embeddedPart.FeedData(source);
-        }
-
-        private bool IsSharedOutsideThisFrame(
-            EmbeddedObjectPart embeddedPart) {
-            int localConsumers = _slidePart.RootElement?
-                .Descendants<P.OleObject>()
-                .Count(candidate => {
-                    string? relationshipId = candidate.Id?.Value;
-                    return relationshipId != null
-                        && relationshipId.Length != 0
-                        && _slidePart.TryGetPartById(relationshipId,
-                            out OpenXmlPart? target)
-                        && ReferenceEquals(target, embeddedPart);
-                }) ?? 0;
-            if (localConsumers > 1) return true;
-            return embeddedPart.GetParentParts().Any(parent =>
-                !ReferenceEquals(parent, _slidePart));
-        }
-
-        private void ReplaceSharedEmbeddedPart(EmbeddedObjectPart original,
-            Stream replacement) {
-            string originalRelationshipId = OleObject.Id?.Value
-                ?? throw new InvalidOperationException(
-                    "The OLE object has no embedded-part relationship.");
-            EmbeddedObjectPart detached = _slidePart
-                .AddEmbeddedObjectPart(original.ContentType);
-            try {
-                detached.FeedData(replacement);
-            } catch {
-                if (_slidePart.Parts.Any(pair =>
-                        ReferenceEquals(pair.OpenXmlPart, detached))) {
-                    _slidePart.DeletePart(detached);
-                }
-                throw;
-            }
-            OleObject.Id = _slidePart.GetIdOfPart(detached);
-            bool originalRelationshipStillUsed = _slidePart.RootElement?
-                .Descendants<P.OleObject>().Any(candidate => string.Equals(
-                    candidate.Id?.Value, originalRelationshipId,
-                    StringComparison.Ordinal)) == true;
-            if (!originalRelationshipStillUsed) {
-                _slidePart.DeletePart(originalRelationshipId);
+            if (owner.Document?.TryUpdatePackageOleStorage(owner, EmbeddedPartRef, OleElement, storageBytes) != true) {
+                throw new InvalidOperationException("The embedded OLE object could not be edited.");
             }
         }
 

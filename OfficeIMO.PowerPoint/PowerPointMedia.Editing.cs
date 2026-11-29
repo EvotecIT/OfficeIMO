@@ -42,12 +42,9 @@ namespace OfficeIMO.PowerPoint {
             get {
                 string? id = MediaReferenceId;
                 if (string.IsNullOrWhiteSpace(id)) return PowerPointMediaSourceKind.Broken;
-                if (TryGetPackageElement(out _, out _)) {
-                    if (!GetPackageMediaPart().IsNone) return PowerPointMediaSourceKind.Embedded;
-                    return TryGetPackageMediaLink(id!, out _)
-                        ? PowerPointMediaSourceKind.Linked : PowerPointMediaSourceKind.Broken;
-                }
-                return GetSdkMediaSourceKind(id!);
+                if (!EmbeddedMediaPart.IsNone) return PowerPointMediaSourceKind.Embedded;
+                return TryGetPackageMediaLink(id!, out _)
+                    ? PowerPointMediaSourceKind.Linked : PowerPointMediaSourceKind.Broken;
             }
         }
 
@@ -74,22 +71,21 @@ namespace OfficeIMO.PowerPoint {
                 "A linked media URI must be absolute.", nameof(uri));
             string id = MediaReferenceId ?? throw new InvalidOperationException("The media frame has no file relationship.");
             PowerPointPartRef part = SlidePartRef;
-            if (!part.IsSdk && part.Document is { EditablePackage: { } package } document) {
-                if (!TryGetPackageMediaLink(id, out _)) throw new InvalidOperationException("The media frame is embedded rather than linked.");
-                OfficeXmlTree relationships = package.GetRelationships(part.Name);
-                OfficeXmlNode root = new(relationships, relationships.Root);
-                foreach (OfficeXmlNode relationshipNode in root.Children(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
-                    if (relationshipNode.Attribute("Id") != id) continue;
-                    relationshipNode.SetAttribute("Target", PowerPointHyperlinkResolver.TargetText(uri));
-                    document.RecordAuthoredMediaUri(part.Name, id, uri);
-                    part.MarkEdited();
-                    document.InvalidatePackageRelationships();
-                    return this;
-                }
-                throw new InvalidOperationException("The media frame has no file relationship.");
+            if (part.Document is not { EditablePackage: { } package } document) {
+                throw new InvalidOperationException("The linked media frame could not be edited.");
             }
-            UpdateSdkMediaLink(id, uri);
-            return this;
+            if (!TryGetPackageMediaLink(id, out _)) throw new InvalidOperationException("The media frame is embedded rather than linked.");
+            OfficeXmlTree relationships = package.GetRelationships(part.Name);
+            OfficeXmlNode root = new(relationships, relationships.Root);
+            foreach (OfficeXmlNode relationshipNode in root.Children(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
+                if (relationshipNode.Attribute("Id") != id) continue;
+                relationshipNode.SetAttribute("Target", PowerPointHyperlinkResolver.TargetText(uri));
+                document.RecordAuthoredMediaUri(part.Name, id, uri);
+                part.MarkEdited();
+                document.InvalidatePackageRelationships();
+                return this;
+            }
+            throw new InvalidOperationException("The media frame has no file relationship.");
         }
 
         /// <summary>Reads typed playback metadata from the native timing and media nodes.</summary>

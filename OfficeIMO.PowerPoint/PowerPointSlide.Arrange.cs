@@ -332,20 +332,19 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal static PowerPointShape? CreateShapeFromElement(OpenXmlElement element, OpenXmlPartContainer ownerPart) {
+            PowerPointPartRef part = PowerPointPartRef.FromSdk(ownerPart);
+            OfficeXmlNode node = OfficeXmlNode.FromSdk(element);
             switch (element) {
                 case Shape s:
                     return s.TextBody != null ? new PowerPointTextBox(s, ownerPart) : new PowerPointAutoShape(s, ownerPart);
-                case ConnectionShape c:
-                    return new PowerPointConnectionShape(c, ownerPart);
-                case Picture p:
-                    if (ownerPart is SlidePart slidePart) {
-                        return PowerPointMedia.TryGetMediaKind(p, out PowerPointMediaKind kind)
-                            ? new PowerPointMedia(p, slidePart, kind)
-                            : new PowerPointImage(p, slidePart);
-                    }
-                    return new PowerPointImage(p, ownerPart);
-                case GroupShape g:
-                    return new PowerPointGroupShape(g, ownerPart);
+                case ConnectionShape:
+                    return new PowerPointConnectionShape(part, node);
+                case Picture:
+                    return ownerPart is SlidePart && PowerPointMedia.ReadKind(node) is { } kind
+                        ? new PowerPointMedia(part, node, kind)
+                        : new PowerPointImage(part, node);
+                case GroupShape:
+                    return new PowerPointGroupShape(part, node);
                 case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<A.Table>() != null:
                     return new PowerPointTable(g, ownerPart);
                 case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<C.ChartReference>() != null:
@@ -353,8 +352,8 @@ namespace OfficeIMO.PowerPoint {
                 case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<Dgm.RelationshipIds>() != null && ownerPart is SlidePart smartArtSlidePart:
                     return new PowerPointSmartArt(g, smartArtSlidePart);
                 case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<OleObject>() != null
-                                         && ownerPart is SlidePart oleSlidePart:
-                    return new PowerPointOleObject(g, oleSlidePart);
+                                         && ownerPart is SlidePart:
+                    return new PowerPointOleObject(part, node);
                 default:
                     return null;
             }

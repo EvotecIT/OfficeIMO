@@ -566,29 +566,34 @@ namespace OfficeIMO.Tests {
                 writable: false);
             PowerPointOleObject first = slide.AddOleObject(source,
                 "Package");
-            PowerPointOleObject second = Assert.IsType<PowerPointOleObject>(
-                first.Duplicate(OfficeIMO.OfficeLength.Emus(12700L), OfficeIMO.OfficeLength.Emus(12700L)));
-            P.OleObject firstDefinition = ((P.GraphicFrame)first.Element)
-                .Graphic!.GraphicData!.GetFirstChild<P.OleObject>()!;
-            P.OleObject secondDefinition = ((P.GraphicFrame)second.Element)
-                .Graphic!.GraphicData!.GetFirstChild<P.OleObject>()!;
-            string secondRelationshipId = secondDefinition.Id!.Value!;
-            secondDefinition.Id = firstDefinition.Id!.Value!;
-            slide.SlidePart.DeletePart(secondRelationshipId);
-            Assert.Single(slide.SlidePart
-                .GetPartsOfType<EmbeddedObjectPart>());
+            first.Duplicate(OfficeLength.Emus(12700L), OfficeLength.Emus(12700L));
+            using var fixture = new MemoryStream();
+            fixture.Write(presentation.ToBytes());
+            fixture.Position = 0;
+            using (PresentationDocument input = PresentationDocument.Open(fixture, true)) {
+                SlidePart part = Assert.Single(input.PresentationPart!.SlideParts);
+                P.OleObject[] objects = part.Slide!.Descendants<P.OleObject>().ToArray();
+                string removed = objects[1].Id!.Value!;
+                objects[1].Id = objects[0].Id!.Value!;
+                part.DeletePart(removed);
+                Assert.Single(part.EmbeddedObjectParts);
+            }
 
-            using var replacement = new MemoryStream(replacementStorage,
-                writable: false);
-            second.UpdateData(replacement);
+            fixture.Position = 0;
+            using var loaded = PowerPointDocument.Load(fixture);
+            PowerPointOleObject[] frames = loaded.Slides[0].OleObjects.ToArray();
+            using var replacement = new MemoryStream(replacementStorage, writable: false);
+            frames[1].UpdateData(replacement);
 
-            Assert.Equal(originalStorage, first.GetData());
-            Assert.Equal(replacementStorage, second.GetData());
-            Assert.NotEqual(firstDefinition.Id!.Value,
-                secondDefinition.Id!.Value);
-            Assert.Equal(2, slide.SlidePart
-                .GetPartsOfType<EmbeddedObjectPart>().Count());
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Equal(originalStorage, frames[0].GetData());
+            Assert.Equal(replacementStorage, frames[1].GetData());
+            byte[] saved = loaded.ToBytes();
+            Assert.False(loaded.IsSdkLoaded);
+            using var checkedPackage = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+            SlidePart checkedSlide = Assert.Single(checkedPackage.PresentationPart!.SlideParts);
+            Assert.Equal(2, checkedSlide.EmbeddedObjectParts.Count());
+            Assert.Equal(2, checkedSlide.Slide!.Descendants<P.OleObject>().Select(frame => frame.Id!.Value).Distinct().Count());
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(checkedPackage));
         }
 
         [Fact]
@@ -607,23 +612,25 @@ namespace OfficeIMO.Tests {
                 writable: false);
             using var secondSource = new MemoryStream(originalStorage,
                 writable: false);
-            PowerPointOleObject first = firstSlide.AddOleObject(firstSource,
-                "Package");
-            PowerPointOleObject second = secondSlide.AddOleObject(
-                secondSource, "Package");
-            P.OleObject secondDefinition = ((P.GraphicFrame)second.Element)
-                .Graphic!.GraphicData!.GetFirstChild<P.OleObject>()!;
-            string secondOriginalRelationshipId = secondDefinition.Id!
-                .Value!;
-            secondSlide.SlidePart.DeletePart(
-                secondOriginalRelationshipId);
+            firstSlide.AddOleObject(firstSource, "Package");
+            secondSlide.AddOleObject(secondSource, "Package");
             const string SharedRelationshipId = "rIdSharedOle";
-            secondSlide.SlidePart.AddPart(first.EmbeddedPart,
-                SharedRelationshipId);
-            secondDefinition.Id = SharedRelationshipId;
-            Assert.Equal(2, first.EmbeddedPart.GetParentParts().Count());
 
-            using PowerPointDocument reloaded = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
+            using var fixture = new MemoryStream();
+            fixture.Write(presentation.ToBytes());
+            fixture.Position = 0;
+            using (PresentationDocument input = PresentationDocument.Open(fixture, true)) {
+                SlidePart[] parts = input.PresentationPart!.SlideParts.ToArray();
+                EmbeddedObjectPart shared = Assert.Single(parts[0].EmbeddedObjectParts);
+                P.OleObject target = Assert.Single(parts[1].Slide!.Descendants<P.OleObject>());
+                parts[1].DeletePart(target.Id!.Value!);
+                parts[1].AddPart(shared, SharedRelationshipId);
+                target.Id = SharedRelationshipId;
+                Assert.Equal(2, shared.GetParentParts().Count());
+            }
+
+            fixture.Position = 0;
+            using PowerPointDocument reloaded = PowerPointDocument.Load(fixture);
             PowerPointOleObject reloadedFirst = Assert.Single(reloaded.Slides[0].OleObjects);
             PowerPointOleObject reloadedSecond = Assert.Single(reloaded.Slides[1].OleObjects);
             using var replacement = new MemoryStream(replacementStorage, writable: false);

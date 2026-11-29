@@ -1,6 +1,8 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint {
@@ -9,19 +11,15 @@ namespace OfficeIMO.PowerPoint {
     /// helpers that shape members not yet on the element handle use.
     /// </summary>
     public abstract partial class PowerPointShape {
-        private OpenXmlElement? _element;
-        private OpenXmlPart? _relationshipOwnerPart;
-
-        internal PowerPointShape(OpenXmlElement element, OpenXmlPartContainer? ownerPart = null) {
-            _element = element;
-            RelationshipOwnerPart = ownerPart as OpenXmlPart;
+        internal PowerPointShape(OpenXmlElement element, OpenXmlPartContainer? ownerPart = null)
+            : this(PowerPointPartRef.FromSdk(ownerPart as OpenXmlPart), OfficeXmlNode.FromSdk(element)) {
         }
 
-        internal OpenXmlElement Element => _element ?? BindSdkElement();
+        internal OpenXmlElement Element => _boundElement.SdkElement as OpenXmlElement ?? BindSdkElement();
 
         /// <summary>Binds a package-backed shape to its SDK element now, while the slide the SDK opened is unchanged.</summary>
         internal void BindSdk() {
-            if (_element != null || PackageTree == null) return;
+            if (_boundElement.Exists || PackageTree == null) return;
             try {
                 BindSdkElement();
             } catch (InvalidOperationException) {
@@ -29,18 +27,18 @@ namespace OfficeIMO.PowerPoint {
             }
         }
         internal OpenXmlPart? RelationshipOwnerPart {
-            get => _relationshipOwnerPart ?? (PackageTree == null ? null : !PackagePart.IsNone ? PackagePartForSdk() : OwnerSlide?.SlidePart);
-            private set => _relationshipOwnerPart = value;
+            get => _boundRelationshipOwner.SdkPart as OpenXmlPart ?? (PackageTree == null ? null : !PackagePart.IsNone ? PackagePartForSdk() : OwnerSlide?.SlidePart);
+            private set => _boundRelationshipOwner = PowerPointPartRef.FromSdk(value);
         }
 
         /// <summary>Whether the shape works on its slide's package tree rather than an SDK element.</summary>
-        internal bool IsPackageBacked => _element == null;
+        internal bool IsPackageBacked => _boundElement.IsNone;
 
         private OpenXmlElement BindSdkElement() {
             OpenXmlElement element = !PackagePart.IsNone
                 ? (OpenXmlElement)PowerPointSlide.BindPackageNode(PackagePart, PackageTree!, PackageNode)
                 : PowerPointSlide.BindPackageElement(OwnerSlide!, PackageTree!, PackageNode);
-            _element = element;
+            _boundElement = OfficeXmlNode.FromSdk(element);
             return element;
         }
 

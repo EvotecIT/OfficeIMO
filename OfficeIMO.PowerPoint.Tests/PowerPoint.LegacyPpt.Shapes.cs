@@ -1,3 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
@@ -357,17 +360,17 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             uint nextShapeId = 2;
 
-            P.GroupShape group = Assert.IsType<P.GroupShape>(
-                PowerPointDocument.CreateLegacyOpenXmlShape(
-                    OfficeIMO.PowerPoint.OpenXml.PowerPointPartRef.FromSdk(slide.SlidePart),
-                    OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(slide.SlidePart.Slide!.CommonSlideData!.ShapeTree!),
-                    source, ref nextShapeId).SdkElement);
-            A.TransformGroup projected = group.GroupShapeProperties!.TransformGroup!;
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            PowerPointPartRef part = slide.PartRef;
+            OfficeXmlNode group = PowerPointDocument.CreateLegacyOpenXmlShape(part,
+                part.Root.Child(p, "cSld").Child(p, "spTree"), source, ref nextShapeId);
+            Assert.True(group.Is(p, "grpSp"));
+            OfficeXmlNode projected = group.Child(p, "grpSpPr").Child(a, "xfrm");
 
-            Assert.Equal(15 * 60000, projected.Rotation!.Value);
-            Assert.True(projected.HorizontalFlip!.Value);
-            Assert.Null(projected.VerticalFlip);
-            var wrapper = new PowerPointGroupShape(group, slide.SlidePart);
+            Assert.Equal(15 * 60000, projected.Int32Attribute("rot"));
+            Assert.True(projected.BooleanAttribute("flipH"));
+            Assert.Null(projected.BooleanAttribute("flipV"));
+            var wrapper = new PowerPointGroupShape(slide, group.Tree!, group.Node);
             Assert.Equal(15D, wrapper.Rotation);
             wrapper.Rotation = 20D;
             wrapper.VerticalFlip = true;

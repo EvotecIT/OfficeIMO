@@ -1,3 +1,4 @@
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -138,13 +139,16 @@ public sealed class PowerPointCreationThemeTests {
         original.Save(stream);
         stream.Position = 0;
         using var loaded = PowerPointDocument.Load(stream);
-        string before = loaded.OpenXmlDocument.PresentationPart!.SlideMasterParts.First().SlideMaster.OuterXml;
-        string theme = loaded.OpenXmlDocument.PresentationPart.SlideMasterParts.First().ThemePart!.Theme.OuterXml;
+        PowerPointPartRef master = loaded.SlideMasters[0].PartRef;
+        PowerPointPartRef themePart = master.RelatedPart(PowerPointPartRef.ThemeRelationshipType);
+        byte[] before = master.Root.OuterXml();
+        byte[] theme = themePart.Root.OuterXml();
         _ = loaded.LayoutTheme;
         loaded.AddSlide().AddChart(OfficeChartType.Column, Data());
         Assert.False(loaded.OwnsLayoutTheme);
-        Assert.Equal(before, loaded.OpenXmlDocument.PresentationPart.SlideMasterParts.First().SlideMaster.OuterXml);
-        Assert.Equal(theme, loaded.OpenXmlDocument.PresentationPart.SlideMasterParts.First().ThemePart!.Theme.OuterXml);
+        Assert.Equal(before, master.Root.OuterXml());
+        Assert.Equal(theme, themePart.Root.OuterXml());
+        Assert.False(loaded.IsSdkLoaded);
     }
 
     [Fact]
@@ -218,11 +222,7 @@ public sealed class PowerPointCreationThemeTests {
     [Fact]
     public void ChartCreationAndDataUpdatesUseTheSlidesOwnMasterTheme() {
         using var document = PowerPointDocument.Create();
-        using var source = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = CustomTheme });
-        var part = document.OpenXmlDocument.PresentationPart!;
-        var master = part.AddPart(source.OpenXmlDocument.PresentationPart!.SlideMasterParts.First());
-        part.Presentation.SlideMasterIdList!.Append(new DocumentFormat.OpenXml.Presentation.SlideMasterId {
-            Id = 2147483649U, RelationshipId = part.GetIdOfPart(master) });
+        document.AddSlideMaster("Additional slide master");
         var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
             new OfficeSeries("Revenue", new[] { 12D, 17D }, null, OfficeColor.Accent1) });
         document.ApplyTheme(CustomTheme.WithName("Second master"), 1);

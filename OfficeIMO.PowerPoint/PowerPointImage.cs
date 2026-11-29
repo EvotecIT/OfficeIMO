@@ -1,29 +1,20 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents an image placed on a slide.
     /// </summary>
     public partial class PowerPointImage : PowerPointShape {
-        private readonly SlidePart? _initialSlidePart;
-
         internal PowerPointImage(PowerPointSlide slide, OfficeXmlTree tree, int node) : base(slide, tree, node) {
         }
 
         internal PowerPointImage(OpenXml.PowerPointPartRef part, OfficeXmlTree tree, int node) : base(part, tree, node) {
         }
 
-        internal PowerPointImage(Picture picture, OpenXmlPartContainer ownerPart)
-            : base(picture, ownerPart ?? throw new ArgumentNullException(nameof(ownerPart))) {
-            _initialSlidePart = ownerPart as SlidePart;
+        internal PowerPointImage(PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
         }
-
-        internal SlidePart SlidePart => Element.Ancestors<Slide>().FirstOrDefault()?.SlidePart ?? _initialSlidePart
-            ?? throw new InvalidOperationException("This picture is not owned by a slide part.");
 
         /// <summary>
         ///     Gets the MIME content type of the underlying image.

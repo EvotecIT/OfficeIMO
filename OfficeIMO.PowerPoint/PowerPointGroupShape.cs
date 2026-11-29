@@ -1,13 +1,13 @@
 using OfficeIMO.Core.Internal.OpenXml;
-using DocumentFormat.OpenXml.Presentation;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.PowerPoint.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents a grouped set of shapes.
     /// </summary>
     public class PowerPointGroupShape : PowerPointShape {
-        internal PowerPointGroupShape(GroupShape groupShape, OpenXmlPartContainer? ownerPart = null) : base(groupShape, ownerPart) {
+        internal PowerPointGroupShape(PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
         }
 
         internal PowerPointGroupShape(PowerPointSlide slide, OfficeXmlTree tree, int node) : base(slide, tree, node) {
