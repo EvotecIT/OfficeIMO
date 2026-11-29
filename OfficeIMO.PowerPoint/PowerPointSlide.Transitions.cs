@@ -13,30 +13,38 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointSlideTransition Transition {
             get => GetOwnedTransitionValue(GetTransitionNode());
             set {
-                PowerPointPartRef part = PartRef.ForMovingXmlNodes();
+                PowerPointPartRef part = PartRef;
                 OfficeXmlNode root = part.Root;
                 OfficeXmlNode previous = GetTransitionNode(root);
+                string[] soundIds = GetTransitionSoundRelationshipIds();
+                OfficeXmlNode alternate = previous.Parent.Parent;
+                bool wrapped = alternate.Is(TransitionCompatibilityNamespace, "AlternateContent");
+                if (wrapped && (alternate.Parent != root || !IsPlainMorphAlternate(alternate, previous))) {
+                    EditSelectedTransition(root, previous, value);
+                    part.MarkEdited();
+                    RemoveUnusedSlideSounds(soundIds);
+                    return;
+                }
                 PowerPointSlideTransitionSpeed? speed = ReadTransitionSpeed(previous);
                 double? duration = ReadTransitionSeconds(previous.Attribute(P14Namespace, "dur"));
                 bool? advanceOnClick = previous.BooleanAttribute("advClick");
                 double? advanceAfter = ReadTransitionSeconds(previous.Attribute("advTm"));
-                OfficeXmlNode sound = previous.Child(TransitionPresentationNamespace, "sndAc").Clone();
-                string[] soundIds = GetTransitionSoundRelationshipIds();
+                OfficeXmlNode sound = previous.Child(TransitionPresentationNamespace, "sndAc");
 
-                root.Child(TransitionPresentationNamespace, "transition").Remove();
-                GetTransitionAlternate(root).Remove();
+                if (wrapped) alternate.RemoveKeepingLeadingMarkup();
+                else if (previous.Exists) previous.RemoveKeepingLeadingMarkup();
 
                 if (value == PowerPointSlideTransition.Morph) {
                     WriteMorphTransition(root);
                 } else if (value != PowerPointSlideTransition.None) {
-                    OfficeXmlNode transition = root.GetOrAddChild(TransitionPresentationNamespace, "transition", PSlideView.Order);
+                    OfficeXmlNode transition = CreateDirectTransition(root);
                     OfficeXmlNode effect = CreateClassicTransition(transition, value);
                     if (effect.IsNone) effect = CreatePowerPoint2010Transition(transition, value);
                     if (effect.Exists) transition.Append(effect);
                 }
 
                 foreach (OfficeXmlNode transition in GetTransitionNodes(root)) {
-                    if (sound.Exists) transition.Append(sound.Clone());
+                    if (sound.Exists) transition.Append(sound.Clone(preserveMarkup: true));
                     WriteTransitionSpeed(transition, speed);
                     WriteTransitionDuration(transition, duration);
                     transition.SetBooleanAttribute("advClick", advanceOnClick);
@@ -49,6 +57,18 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static PowerPointSlideTransition GetOwnedTransitionValue(OfficeXmlNode transition) {
+            PowerPointSlideTransition direct = ReadTransitionEffect(transition);
+            if (direct != PowerPointSlideTransition.None || transition.Child(TransitionCompatibilityNamespace, "AlternateContent").IsNone)
+                return direct;
+            foreach (OfficeXmlNode scope in SelectedTransitionScopes(transition)) {
+                if (scope == transition) continue;
+                PowerPointSlideTransition value = ReadTransitionEffect(scope);
+                if (value != PowerPointSlideTransition.None) return value;
+            }
+            return PowerPointSlideTransition.None;
+        }
+
+        private static PowerPointSlideTransition ReadTransitionEffect(OfficeXmlNode transition) {
             if (transition.IsNone) return PowerPointSlideTransition.None;
             if (ReadClassicTransition(transition) is { } classic) return classic;
             if (transition.Child(P14Namespace, "flash").Exists) return PowerPointSlideTransition.Flash;
@@ -194,15 +214,18 @@ namespace OfficeIMO.PowerPoint {
 
         private static IEnumerable<OfficeXmlNode> GetAlternateTransitionNodes(OfficeXmlNode alternate) {
             OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(alternate, SupportedTransitionNamespaces);
-            OfficeXmlNode transition = branch.Child(TransitionPresentationNamespace, "transition");
-            if (transition.IsNone) yield break;
-            yield return transition;
-            if (branch.Is(TransitionCompatibilityNamespace, "Choice") &&
-                GetOwnedTransitionValue(transition) == PowerPointSlideTransition.Morph) {
-                // Morph's Fade fallback carries the same playback settings for older PowerPoint releases.
-                OfficeXmlNode fallback = alternate.Child(TransitionCompatibilityNamespace, "Fallback")
-                    .Child(TransitionPresentationNamespace, "transition");
-                if (fallback.Child(TransitionPresentationNamespace, "fade").Exists) yield return fallback;
+            foreach (OfficeXmlNode scope in SelectedTransitionScopes(branch)) {
+                OfficeXmlNode transition = scope.Child(TransitionPresentationNamespace, "transition");
+                if (transition.IsNone) continue;
+                yield return transition;
+                if (scope.Is(TransitionCompatibilityNamespace, "Choice") &&
+                    GetOwnedTransitionValue(transition) == PowerPointSlideTransition.Morph) {
+                    // Morph's Fade fallback carries the same playback settings for older PowerPoint releases.
+                    OfficeXmlNode fallback = scope.Parent.Child(TransitionCompatibilityNamespace, "Fallback")
+                        .Child(TransitionPresentationNamespace, "transition");
+                    if (fallback.Child(TransitionPresentationNamespace, "fade").Exists) yield return fallback;
+                }
+                yield break;
             }
         }
 
@@ -214,22 +237,27 @@ namespace OfficeIMO.PowerPoint {
             // A detached compatibility branch has no slide type information in the SDK.
             OfficeXmlNode transition = choice.Append(slide.CreateElement(TransitionPresentationNamespace, "transition"));
             transition.DeclareNamespace("p159", P159Namespace);
-            OfficeXmlNode morph = transition.Append(transition.CreateElement(P159Namespace, "morph", "p159"));
-            morph.DeclareNamespace("p159", P159Namespace);
-            morph.SetAttribute("option", "byObject");
+            transition.Append(CreateMorphEffect(transition));
 
             OfficeXmlNode fallback = alternate.Append(alternate.CreateElement(TransitionCompatibilityNamespace, "Fallback"));
             OfficeXmlNode alternative = fallback.Append(slide.CreateElement(TransitionPresentationNamespace, "transition"));
             alternative.Append(alternative.CreateElement(TransitionPresentationNamespace, "fade"));
 
+            slide.InsertBefore(alternate, TransitionInsertionPoint(slide));
+        }
+
+        private static OfficeXmlNode CreateDirectTransition(OfficeXmlNode slide) =>
+            slide.InsertBefore(slide.CreateElement(TransitionPresentationNamespace, "transition"), TransitionInsertionPoint(slide));
+
+        private static OfficeXmlNode TransitionInsertionPoint(OfficeXmlNode slide) {
             OfficeXmlNode before = slide.Child(TransitionPresentationNamespace, "timing");
-            if (before.IsNone) before = slide.Child(TransitionPresentationNamespace, "extLst");
+            if (before.IsNone) before = FindTerminalPresentationExtension(slide);
             if (before.IsNone) {
                 OfficeXmlNode after = slide.Child(TransitionPresentationNamespace, "clrMapOvr");
                 if (after.IsNone) after = slide.Child(TransitionPresentationNamespace, "cSld");
                 before = after.NextNode();
             }
-            slide.InsertBefore(alternate, before);
+            return before;
         }
 
         private static void EnsureTransitionNamespace(OfficeXmlNode node, string prefix, string uri) {

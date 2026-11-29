@@ -168,7 +168,7 @@ namespace OfficeIMO.PowerPoint {
         private static IReadOnlyList<OfficeXmlNode> GetOrCreateTransitionNodes(OfficeXmlNode root) {
             List<OfficeXmlNode> existing = GetTransitionNodes(root).ToList();
             if (existing.Count != 0) return existing;
-            return new[] { root.GetOrAddChild(TransitionPresentationNamespace, "transition", PSlideView.Order) };
+            return new[] { CreateDirectTransition(root) };
         }
     }
 }

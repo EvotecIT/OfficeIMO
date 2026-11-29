@@ -194,6 +194,66 @@ namespace OfficeIMO.Tests {
             Assert.Equal(wave, reopened.Slides[0].GetTransitionSoundBytes());
         }
 
+        [Theory]
+        [InlineData(PowerPointSlideTransition.None)]
+        [InlineData(PowerPointSlideTransition.PushRight)]
+        [InlineData(PowerPointSlideTransition.Morph)]
+        public void TransitionEditsOnlyTheSelectedBranchAndKeepsTerminalExtensions(PowerPointSlideTransition value) {
+            using var source = PowerPointDocument.Create();
+            PowerPointSlide slide = source.AddSlide();
+            slide.Transition = PowerPointSlideTransition.Fade;
+            slide.TransitionAdvanceOnClick = false;
+            string part = slide.PartRef.Name;
+            using var package = OfficeOpcEditablePackage.Open(new MemoryStream(source.ToBytes()));
+            XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+            XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            XNamespace p159 = "http://schemas.microsoft.com/office/powerpoint/2015/09/main";
+            XElement root = XElement.Parse(Encoding.UTF8.GetString(package.ReadPartBytes(part)));
+            XElement previous = root.Element(p + "transition")!;
+            var decoy = new XElement(p + "transition", new XElement(p + "wipe"));
+            var choice = new XElement(mc + "Choice", new XAttribute("Requires", "future"),
+                new XAttribute(XNamespace.Xmlns + "future", "urn:officeimo:transition-producer"), new XElement(decoy));
+            previous.ReplaceWith(new XElement(mc + "AlternateContent", choice, new XElement(mc + "Fallback",
+                new XComment("before the selected transition"), previous)));
+            var terminal = new XElement(mc + "AlternateContent", new XElement(mc + "Choice",
+                new XAttribute("Requires", "future"), new XAttribute(XNamespace.Xmlns + "future", "urn:officeimo:transition-producer")),
+                new XElement(mc + "Fallback", new XElement(p + "extLst", new XElement(p + "ext",
+                    new XAttribute("uri", "urn:officeimo:extension-decoy"), new XElement(decoy)))));
+            root.Add(terminal);
+            byte[] markup = Encoding.UTF8.GetBytes(root.ToString(SaveOptions.DisableFormatting));
+            XElement originalTerminal = XElement.Parse(Encoding.UTF8.GetString(markup)).Elements(mc + "AlternateContent").Last();
+            package.ReplacePart(part, markup, markup.Length);
+            using var input = new MemoryStream();
+            package.Save(input);
+            input.Position = 0;
+
+            using var document = PowerPointDocument.Load(input);
+            PowerPointSlide actual = Assert.Single(document.Slides);
+            Assert.Equal(PowerPointSlideTransition.Fade, actual.Transition);
+            actual.Transition = value;
+            Assert.Equal(value, actual.Transition);
+            Assert.False(document.IsSdkLoaded);
+
+            using var saved = OfficeOpcEditablePackage.Open(new MemoryStream(document.ToBytes()));
+            XElement persisted = XElement.Parse(Encoding.UTF8.GetString(saved.ReadPartBytes(part)));
+            XElement[] alternates = persisted.Elements(mc + "AlternateContent").ToArray();
+            Assert.Equal(2, alternates.Length);
+            Assert.True(XNode.DeepEquals(choice, alternates[0].Element(mc + "Choice")));
+            XElement selected = alternates[0].Element(mc + "Fallback")!;
+            Assert.Equal("before the selected transition", Assert.Single(selected.Nodes().OfType<XComment>()).Value);
+            XElement? transition = selected.Element(p + "transition");
+            if (value == PowerPointSlideTransition.None) {
+                Assert.Null(transition);
+            } else {
+                Assert.Equal("0", (string?)transition!.Attribute("advClick"));
+                if (value == PowerPointSlideTransition.Morph) Assert.Single(transition.Descendants(p159 + "morph"));
+                else Assert.NotNull(transition.Element(p + "push"));
+            }
+            Assert.Same(alternates[1], persisted.Elements().Last());
+            Assert.True(XNode.DeepEquals(originalTerminal, alternates[1]),
+                $"The terminal extension changed from {originalTerminal} to {alternates[1]}.");
+        }
+
         [Fact]
         public void TransitionSoundStreamsInputsOverTheOwnedBufferLimit() {
             const int length = (int)PowerPointMedia.MaximumBufferedPayloadBytes + 1;
