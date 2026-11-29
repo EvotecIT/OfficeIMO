@@ -12,6 +12,9 @@ internal static class ExcelDrawingMarkup {
     internal static IEnumerable<OfficeXmlNode> Children(OfficeXmlNode parent) =>
         Walk(parent, descend: false, includeIgnoredMarkup: false);
 
+    internal static bool IsWorksheetPicture(OfficeXmlNode node) =>
+        node.Is(OfficeXmlNamespaces.SpreadsheetML, "picture");
+
     // Walks live markup without flattening the selected branch or writing back to the part.
     private static IEnumerable<OfficeXmlNode> Walk(OfficeXmlNode parent, bool descend, bool includeIgnoredMarkup) {
         var pending = new Stack<OfficeXmlNode>();

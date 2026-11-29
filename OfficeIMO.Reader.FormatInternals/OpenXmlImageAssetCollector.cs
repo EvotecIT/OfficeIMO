@@ -12,6 +12,7 @@ internal static class OpenXmlImageAssetCollector {
     internal static IReadOnlyList<OfficeDocumentAsset> CollectPowerPoint(
         PresentationDocument document, string sourceName, ReaderOptions opt, bool includeNotes,
         bool includeHiddenShapes, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
         var images = new ReaderImageAssets(sourceName, ReaderInputKind.PowerPoint, opt);
         PresentationPart? presentationPart = document.PresentationPart;
         if (presentationPart?.Presentation?.SlideIdList == null) return images.Results;

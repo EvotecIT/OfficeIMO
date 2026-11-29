@@ -6,10 +6,6 @@ namespace OfficeIMO.Excel;
 
 public partial class ExcelDocument {
     private const int S = OfficeXmlNamespaces.SpreadsheetML;
-    private static readonly OfficeXmlChildOrder DefaultFontChildOrder = new(
-        new[] { S, S, S, S, S, S, S, S, S, S, S, S, S, S, S },
-        new[] { "b", "i", "strike", "condense", "extend", "outline", "shadow", "u", "vertAlign",
-            "sz", "color", "name", "family", "charset", "scheme" });
 
     internal void SetWorkbookDefaultFont(string? family, double? size, bool? bold, bool? italic) {
         EnsureWorkbookThemeAndStyles();
@@ -23,6 +19,13 @@ public partial class ExcelDocument {
     }
 
     private static OfficeXmlNode FontProperty(OfficeXmlNode font, string name) {
-        return font.GetOrAddChild(S, name, DefaultFontChildOrder);
+        return font.GetOrAddChild(S, name, DefaultFontMarkup.ChildOrder);
+    }
+
+    private static class DefaultFontMarkup {
+        internal static readonly OfficeXmlChildOrder ChildOrder = new(
+            new[] { S, S, S, S, S, S, S, S, S, S, S, S, S, S, S },
+            new[] { "b", "i", "strike", "condense", "extend", "outline", "shadow", "u", "vertAlign",
+                "sz", "color", "name", "family", "charset", "scheme" });
     }
 }

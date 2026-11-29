@@ -44,17 +44,17 @@ public static partial class WordOpenDocumentConversionExtensions {
             }
 
             OfficeXmlNode body = NoteChild(main.Root, "body");
+            var firstFootnotes = new HashSet<long>();
+            var firstEndnotes = new HashSet<long>();
             foreach (OfficeXmlNode run in NoteDescendants(body, "r")) {
                 // The inspection snapshot exposes only the first reference of each kind in a run.
-                int extraFootnotes = IndexAnchors(FootnoteAnchors, run, "footnoteReference");
-                int extraEndnotes = IndexAnchors(EndnoteAnchors, run, "endnoteReference");
-                UnsupportedFootnotes += extraFootnotes;
-                UnsupportedEndnotes += extraEndnotes;
+                (int extraFootnotes, int omittedFootnotes) = IndexAnchors(FootnoteAnchors, firstFootnotes, run, "footnoteReference");
+                (int extraEndnotes, int omittedEndnotes) = IndexAnchors(EndnoteAnchors, firstEndnotes, run, "endnoteReference");
+                UnsupportedFootnotes += omittedFootnotes;
+                UnsupportedEndnotes += omittedEndnotes;
                 SeenWordFootnotes += extraFootnotes;
                 SeenWordEndnotes += extraEndnotes;
             }
-            UnsupportedFootnotes += FootnoteAnchors.Values.Sum(anchors => anchors.Distinct().Count() - 1);
-            UnsupportedEndnotes += EndnoteAnchors.Values.Sum(anchors => anchors.Distinct().Count() - 1);
             Footnotes = main.FirstPart(WordPackageView.FootnotesRelationshipType)?.Root ?? default;
             Endnotes = main.FirstPart(WordPackageView.EndnotesRelationshipType)?.Root ?? default;
             Settings = main.FirstPart(WordPackageView.SettingsRelationshipType)?.Root ?? default;
@@ -64,15 +64,19 @@ public static partial class WordOpenDocumentConversionExtensions {
             UnreferencedEndnoteDefinitions = IndexBodies(EndnoteBodies, EndnoteAnchors, Endnotes, "endnote");
         }
 
-        private static int IndexAnchors(SortedDictionary<long, List<OfficeXmlNode>> index, OfficeXmlNode run, string name) {
+        private static (int Extra, int Omitted) IndexAnchors(SortedDictionary<long, List<OfficeXmlNode>> index,
+            HashSet<long> firstReferences, OfficeXmlNode run, string name) {
             int count = 0;
+            bool duplicateFirst = false;
             foreach (OfficeXmlNode reference in NoteChildren(run, name)) {
                 count++;
                 if (NoteId(reference) is not long id) continue;
+                if (count == 1) duplicateFirst = !firstReferences.Add(id);
                 if (!index.TryGetValue(id, out List<OfficeXmlNode>? anchors)) index.Add(id, anchors = new());
                 anchors.Add(run);
             }
-            return Math.Max(0, count - 1);
+            int extra = Math.Max(0, count - 1);
+            return (extra, extra + (duplicateFirst ? 1 : 0));
         }
 
         private static int IndexBodies(SortedDictionary<long, OfficeXmlNode> index,

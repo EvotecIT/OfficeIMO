@@ -10,6 +10,7 @@ internal static class ExcelImageAssets {
 
     internal static IReadOnlyList<OfficeDocumentAsset> Collect(ExcelDocument document, string sourceName,
         ReaderOptions options, string? sheetNameFilter, string? a1Range, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
         var images = new ReaderImageAssets(sourceName, ReaderInputKind.Excel, options);
         ExcelPartRef workbook = ExcelPartRef.Workbook(document);
         OfficeXmlNode root = workbook.Root;
@@ -87,7 +88,7 @@ internal static class ExcelImageAssets {
         var placements = new List<Placement>();
         foreach (OfficeXmlNode node in ExcelDrawingMarkup.Descendants(root)) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!IsDrawingImageReference(node, id)) continue;
+            if (!IsImageReference(node, id)) continue;
             images.CheckPlacementCount(placements.Count + 1, id);
             OfficeXmlNode picture = node.AncestorOrSelf(Pic, "pic");
             OfficeXmlNode properties = ExcelDrawingMarkup.Child(ExcelDrawingMarkup.Child(picture, Pic, "nvPicPr"), Pic, "cNvPr");
@@ -100,13 +101,14 @@ internal static class ExcelImageAssets {
         // This scan only distinguishes ignored placements from relationship-only assets.
         foreach (OfficeXmlNode node in ExcelDrawingMarkup.Descendants(root, includeIgnoredMarkup: true)) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (IsDrawingImageReference(node, id) || node.Is(Svg, "svgBlip") && node.Attribute(R, "embed") == id) return true;
+            if (IsImageReference(node, id) || node.Is(Svg, "svgBlip") && node.Attribute(R, "embed") == id) return true;
         }
         return false;
     }
 
-    private static bool IsDrawingImageReference(OfficeXmlNode node, string id) =>
-        node.Is(A, "blip") && (node.Attribute(R, "embed") == id || node.Attribute(R, "link") == id);
+    private static bool IsImageReference(OfficeXmlNode node, string id) =>
+        node.Is(A, "blip") && (node.Attribute(R, "embed") == id || node.Attribute(R, "link") == id) ||
+        ExcelDrawingMarkup.IsWorksheetPicture(node) && node.Attribute(R, "id") == id;
 
     private static int? ReadMarker(OfficeXmlNode from, string name) =>
         ExcelDrawingMarkup.Child(from, Xdr, name).InnerText is string text &&

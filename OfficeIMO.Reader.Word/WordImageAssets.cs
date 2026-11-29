@@ -10,6 +10,7 @@ internal static class WordImageAssets {
 
     internal static IReadOnlyList<OfficeDocumentAsset> Collect(WordDocument document, string sourceName,
         ReaderOptions options, bool includeNotes, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
         var images = new ReaderImageAssets(sourceName, ReaderInputKind.Word, options);
         if (WordPackageView.For(document).Main is WordPartView main) {
             var visited = new HashSet<WordPartView>();
