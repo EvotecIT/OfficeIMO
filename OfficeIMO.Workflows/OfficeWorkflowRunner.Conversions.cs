@@ -56,6 +56,8 @@ public sealed partial class OfficeWorkflowRunner {
         ValidatedRequest request,
         List<OfficeWorkflowDiagnostic> diagnostics,
         CancellationToken cancellationToken) {
+        if (request.Registration is null && OfficeWorkflow.IsDiskBackedComicRoute(request.Route?.Id))
+            return ConvertDiskBackedComic(request, diagnostics, cancellationToken);
         byte[] input = OfficeWorkflowInputReader.ReadAllBytes(
             request.InputPath,
             request.Limits.MaximumInputBytes,

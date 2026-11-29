@@ -65,6 +65,23 @@ independent input identities, private package hashes, executed runtimes and
 remaining acceptance gaps. The [verified-copy benchmark](../../OfficeIMO.Archives.Benchmarks/README.md#verified-member-copying)
 is opt-in and checks equal payload hashes before reporting allocations or time.
 
+## Large CBT repack evidence
+
+The large CBT fixture uses David Revoy's
+[Pepper & Carrot Book 1 print PDF](https://www.peppercarrot.com/extras/print/2020-08-13_B0A_inside_72pages_8.5x11_final.pdf)
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The source PDF
+SHA-256 is `3779797879ce88fd0e974f52c965bcc360f0be628a53168c85b0e7db2c011167`.
+Poppler rasterized the pages at 170 DPI. Python's `tarfile` wrote a 170,967,040-byte
+USTAR file with 73 PNG pages in reverse physical order and a root `ComicInfo.xml`
+declaring the cover. The art and archives stay in scratch and are excluded from packages.
+
+The CLI, `ComicWriter`, `OfficeConverter` and `OfficeWorkflowRunner` produced the
+same CBZ bytes. Python's ZIP reader checked every member CRC, compared the SHA-256
+of every page and `ComicInfo.xml` with the TAR members, and checked natural order
+and the cover index. A damaged final page, CLI interruption during capture and
+.NET cancellation at the publication guard each preserved an existing destination
+and removed temporary staging.
+
 ## Large ZIP input evidence
 
 The package consumer also provides an opt-in allocation probe. It creates a ZIP
