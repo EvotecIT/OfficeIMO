@@ -53,9 +53,10 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             }
         }
         if (latticeRulings.Count > 0) {
-            foreach (PdfStructuredTable lattice in TableDetector.RecoverRulingLatticeTables(nativeLines, latticeRulings, context)) {
+            List<PdfStructuredTable> lattices = TableDetector.RecoverRulingLatticeTables(nativeLines, latticeRulings, context);
+            foreach (PdfStructuredTable lattice in lattices) {
                 context.ConsumeWork();
-                ReconcileLattice(tables, lattice, context);
+                ReconcileLattice(tables, lattice, allowAdjacentProse: lattices.Count == 1, context);
             }
         }
         result.Capacity = tables.Count;
@@ -181,7 +182,8 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
     /// A drawn grid outranks tables inferred from text alignment: those sharing its runs give way to it.
     /// A grid that overlaps a closed-grid table or another grid is left out instead.
     /// </summary>
-    private static void ReconcileLattice(List<PdfStructuredTable> tables, PdfStructuredTable lattice, PdfUnderstandingPageContext context) {
+    private static void ReconcileLattice(List<PdfStructuredTable> tables, PdfStructuredTable lattice,
+        bool allowAdjacentProse, PdfUnderstandingPageContext context) {
         var latticeRuns = new HashSet<PdfTextSpan>();
         foreach (PdfTextSpan run in lattice.SourceRuns) {
             context.ConsumeWork();
@@ -212,13 +214,14 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             // A text table that carries on past the grid with rows of its own (ruled header rows, unruled body
             // rows) would lose them if the grid replaced it.
             int outsideRows = 0;
+            bool[]? columnsWithGridText = null;
             foreach (TextLayoutEngine.TextLine line in table.SourceLines) {
                 context.ConsumeWork();
-                // Disjoint text alongside the grid does not extend it unless the text table splits
-                // that line into cells of its own. Keep those cells when the grid covers only some columns.
-                if (line.Y <= lattice.YTop && line.Y >= lattice.YBottom &&
+                // A standalone grid may inherit a column with prose beside it. Lines spanning columns or
+                // filling an unruled column still protect the text table, as do lines on pages with rival grids.
+                if (allowAdjacentProse && line.Y <= lattice.YTop && line.Y >= lattice.YBottom &&
                     (line.XEnd <= left || line.XStart >= right) &&
-                    !HasColumnBoundaryWithinLine(table, line)) continue;
+                    IsDisjointLineInGridColumn(table, line, latticeRuns, context, ref columnsWithGridText)) continue;
                 bool owned = false;
                 foreach (PdfTextSpan run in line.Spans) {
                     if (latticeRuns.Contains(run)) { owned = true; break; }
@@ -230,12 +233,26 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         tables.Add(lattice);
     }
 
-    private static bool HasColumnBoundaryWithinLine(PdfStructuredTable table, TextLayoutEngine.TextLine line) {
-        for (int index = 1; index < table.Columns.Count; index++) {
-            double boundary = table.Columns[index].From;
-            if (boundary > line.XStart && boundary < line.XEnd) return true;
+    private static bool IsDisjointLineInGridColumn(PdfStructuredTable table, TextLayoutEngine.TextLine line,
+        HashSet<PdfTextSpan> latticeRuns, PdfUnderstandingPageContext context, ref bool[]? columnsWithGridText) {
+        List<PdfStructuredTableColumn> columns = table.Columns;
+        int column = FindColumnStartingAtOrBefore(columns, line.XStart);
+        if (column + 1 < columns.Count && columns[column + 1].From < line.XEnd) return false;
+
+        if (columnsWithGridText is null) {
+            columnsWithGridText = new bool[columns.Count];
+            foreach (PdfTextSpan run in table.SourceRuns) {
+                context.ConsumeWork();
+                if (latticeRuns.Contains(run)) columnsWithGridText[FindColumnStartingAtOrBefore(columns, run.X)] = true;
+            }
         }
-        return false;
+        return columnsWithGridText[column];
+    }
+
+    private static int FindColumnStartingAtOrBefore(List<PdfStructuredTableColumn> columns, double x) {
+        int column = 0;
+        while (column + 1 < columns.Count && columns[column + 1].From <= x) column++;
+        return column;
     }
 
     private static bool HasEquivalentGridProjection(PdfStructuredTable table, PdfStructuredTable ruled, int ruledRunCount,

@@ -112,8 +112,10 @@ public sealed class PdfRuleLatticeTableTests {
         Assert.Equal(labels, table.Rows.Select(row => row.ToArray()));
     }
 
-    [Fact]
-    public void PartialGridKeepsRowsPopulatingOnlyTheUnruledColumns() {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PartialGridKeepsRowsPopulatingOnlyTheUnruledColumns(bool multipleValuesOutsideGrid) {
         string[][] rows = {
             new[] { "ID", "Qty", "Rate", "Tax" },
             new[] { "01", "21", "31", "41" },
@@ -123,6 +125,10 @@ public sealed class PdfRuleLatticeTableTests {
             new[] { "05", "25", "35", "45" }
         };
         double[] x = { 78, 158, 278, 358 };
+        if (!multipleValuesOutsideGrid) {
+            rows = rows.Select(static row => new[] { row[0], row[1], row[3] }).ToArray();
+            x = new[] { 78D, 158D, 278D };
+        }
         double[] y = Rows(700, 8, 8, rows.Length - 1);
         var content = new StringBuilder();
         for (int row = 0; row < rows.Length; row++) {
