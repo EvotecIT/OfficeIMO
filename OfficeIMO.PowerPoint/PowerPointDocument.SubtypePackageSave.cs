@@ -10,7 +10,7 @@ public sealed partial class PowerPointDocument {
     // and type catalog in those output files use the order in which the relationship graph is copied.
     private static IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart> ApplySubtypeCloneRelationships(
         OfficeOpcEditablePackage package, IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart>? output,
-        string mainPart, string? destinationContentType, IReadOnlyList<string>? unreferenced) {
+        string mainPart, string? destinationContentType, IReadOnlyList<string>? unreferenced, bool retypeMainAfterClone) {
         var parts = output?.ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.OrdinalIgnoreCase) ??
             new Dictionary<string, OfficeOpcEditablePackage.OutputPart>(StringComparer.OrdinalIgnoreCase);
         if (unreferenced != null) {
@@ -29,7 +29,8 @@ public sealed partial class PowerPointDocument {
             string? owner = pending.Pop();
             if (owner != null) {
                 if (!seen.Add(PartIdentity(owner)) || !TryOutputName(owner, out string? saved)) continue;
-                string? type = owner == mainPart && destinationContentType != null ? destinationContentType : package.GetContentType(owner);
+                string? type = owner == mainPart && !retypeMainAfterClone && destinationContentType != null
+                    ? destinationContentType : package.GetContentType(owner);
                 if (type != null) RecordContentType(saved!, type);
             }
 
@@ -67,6 +68,11 @@ public sealed partial class PowerPointDocument {
         }
 
         if (hasRelationships) defaults["rels"] = OfficeOpcEditablePackage.RelationshipContentType;
+        if (retypeMainAfterClone && destinationContentType != null) {
+            // The inferred subtype changes after copying the package, leaving the original extension default in place.
+            overrides.RemoveAll(entry => entry.Part == savedMain);
+            overrides.Add((savedMain, destinationContentType));
+        }
         const int contentTypes = OfficeXmlNamespaces.ContentTypes;
         OfficeXmlTree catalog = OfficeXmlTree.Create(package.Namespaces, contentTypes, "Types");
         foreach ((string extension, string type) in defaults) {

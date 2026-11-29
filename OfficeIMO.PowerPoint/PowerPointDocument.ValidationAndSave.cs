@@ -249,10 +249,9 @@ namespace OfficeIMO.PowerPoint {
                 ? _loadedDocumentType == type
                 : IsLoadedStandardPresentation;
             // With no requested type a projection can infer a macro subtype from a VBA project.
-            bool keepsVbaProject = preserveVbaProject && destinationType.HasValue;
             string? destinationContentType = destinationType.HasValue || !preserveVbaProject
                 ? PresentationContentTypeForSave(destinationType ?? PowerPointPackageType.Presentation) : null;
-            if (TryCreateOwnedPackageBytes(keepsSubtype, destinationContentType, keepsVbaProject, out byte[] unchangedPackageBytes)) {
+            if (TryCreateOwnedPackageBytes(keepsSubtype, destinationContentType, preserveVbaProject, out byte[] unchangedPackageBytes)) {
                 return unchangedPackageBytes;
             }
             PersistFooterDefinitions();

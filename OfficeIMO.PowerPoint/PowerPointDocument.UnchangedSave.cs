@@ -28,8 +28,7 @@ namespace OfficeIMO.PowerPoint {
         private bool TryCreateOwnedPackageBytes(bool keepsSubtype, string? destinationContentType, bool preserveVbaProject, out byte[] bytes,
             bool requireTransitionalTypes = false) {
             bytes = Array.Empty<byte>();
-            if (!_sdkDeferred || IsSdkLoaded || !keepsSubtype && destinationContentType == null
-                || _packageStream is not { CanRead: true, CanSeek: true } packageStream) {
+            if (!_sdkDeferred || IsSdkLoaded || _packageStream is not { CanRead: true, CanSeek: true } packageStream) {
                 return false;
             }
 
@@ -47,6 +46,14 @@ namespace OfficeIMO.PowerPoint {
                 if (loaded == null) package.Dispose();
             }
 
+            bool inferSubtype = destinationContentType == null;
+            if (inferSubtype) {
+                PowerPointPackageType inferred = preserveVbaProject && values.HasVbaProject
+                    ? PowerPointPackageType.MacroEnabledPresentation : PowerPointPackageType.Presentation;
+                keepsSubtype = _loadedDocumentType == inferred;
+                destinationContentType = PresentationContentTypeForSave(inferred);
+            }
+
             if (_authoredFooterDefinitions || values.HasFooterDefinitions) {
                 PersistFooterDefinitions();
                 RefreshFooterFields();
@@ -61,7 +68,6 @@ namespace OfficeIMO.PowerPoint {
             try {
                 bool stripVba = values.HasVbaProject && !preserveVbaProject;
                 bool projectOutput = !keepsSubtype || stripVba;
-                if (stripVba && destinationContentType == null) return false;
                 bool validateSubtype = projectOutput || !IsLoadedStandardPresentation;
                 List<string>? unreferenced = null;
                 if (validateSubtype && !TryFindUnreferencedSubtypeParts(editable, keepsSubtype ? null : values.MainPart,
@@ -93,9 +99,9 @@ namespace OfficeIMO.PowerPoint {
 #endif
                     IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart>? parts =
                         projection == null ? null : CreatePackageSaveProjection(editable, projection);
-                    if (validateSubtype && (_useSubtypeCloneRelationships || unreferenced != null)) {
+                    if (validateSubtype && (inferSubtype || _useSubtypeCloneRelationships || unreferenced != null)) {
                         parts = ApplySubtypeCloneRelationships(editable, parts, values.MainPart,
-                            keepsSubtype ? null : destinationContentType, unreferenced);
+                            keepsSubtype ? null : destinationContentType, unreferenced, retypeMainAfterClone: inferSubtype);
                     }
                     if (_strictSource) parts = CreateStrictSaveProjection(editable, parts);
                     editable.Save(saved, parts);
@@ -277,7 +283,11 @@ namespace OfficeIMO.PowerPoint {
             bool hasVbaProject = false;
             bool pendingRelationships = parsed?.GetParsedXml(OfficeOpcPartNames.GetRelationshipsPartName(main)) != null;
             foreach ((string type, string? target, bool external) in MainRelationships(package, parsed, pendingRelationships, main)) {
-                if (string.Equals(type, VbaProjectRelationshipType, StringComparison.Ordinal)) hasVbaProject = true;
+                if (!external && string.Equals(type, VbaProjectRelationshipType, StringComparison.Ordinal)) {
+                    if (target == null || !(parsed?.PartExists(target) ?? package.PartExists(target)) ||
+                        (parsed?.GetContentType(target) ?? package.GetContentType(target)) != VbaProjectContentType) return false;
+                    hasVbaProject = true;
+                }
                 if (external || !string.Equals(type, OfficeOpcPackage.SlideRelationshipType, StringComparison.Ordinal)
                     || target is not { } slide || !slideParts.Add(OfficeOpcPackage.GetPartIdentity(slide))) {
                     continue;
