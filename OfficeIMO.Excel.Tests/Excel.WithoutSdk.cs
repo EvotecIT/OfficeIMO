@@ -747,8 +747,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal((new DateTime(2024, 1, 2) - new DateTime(1904, 1, 1)).TotalDays, serial);
         }
 
-        [Fact]
-        public void APlainWorksheetCanBeCopiedWithinItsOwnedPackage() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void APlainWorksheetCanBeCopiedWithinItsOwnedPackage(bool utf16SharedStrings) {
             using var original = new MemoryStream();
             using (var workbook = ExcelDocument.Create(original)) {
                 ExcelSheet sheet = workbook.AddSheet("Data");
@@ -761,9 +763,10 @@ namespace OfficeIMO.Tests {
             byte[] source = original.ToArray();
             const string stringsPath = "xl/sharedStrings.xml";
             XDocument strings = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(source, stringsPath)));
-            strings.Root!.SetAttributeValue("count", 1);
+            strings.Root!.SetAttributeValue("count", utf16SharedStrings ? " 1 " : "1");
             string? uniqueCount = (string?)strings.Root.Attribute("uniqueCount");
-            source = WithEntry(source, stringsPath, strings.ToString(SaveOptions.DisableFormatting));
+            source = WithEntry(source, stringsPath, strings.ToString(SaveOptions.DisableFormatting),
+                utf16SharedStrings ? Encoding.Unicode : null);
 
             using var document = ExcelDocument.Load(new MemoryStream(source));
             ExcelSheet copied = document.CopyWorksheet("Data", "Copy");
@@ -772,7 +775,8 @@ namespace OfficeIMO.Tests {
             Assert.True(document.IsSdkDeferred);
             Assert.Empty(document.OpenXmlSdkFallbacks);
 
-            XElement savedStrings = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(saved.ToArray(), stringsPath))).Root!;
+            using var savedStringsStream = new MemoryStream(EntryBytes(saved.ToArray(), stringsPath));
+            XElement savedStrings = XDocument.Load(savedStringsStream).Root!;
             Assert.Equal(2U, (uint)savedStrings.Attribute("count")!);
             Assert.Equal(uniqueCount, (string?)savedStrings.Attribute("uniqueCount"));
             saved.Position = 0;
@@ -1045,14 +1049,14 @@ namespace OfficeIMO.Tests {
             return ContentOf(archive.GetEntry(name) ?? throw new InvalidOperationException(name + " is missing."));
         }
 
-        private static byte[] WithEntry(byte[] package, string name, string xml) {
+        private static byte[] WithEntry(byte[] package, string name, string xml, Encoding? encoding = null) {
             using var stream = new MemoryStream();
             stream.Write(package, 0, package.Length);
             using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
                 ZipArchiveEntry? entry = archive.GetEntry(name);
                 Assert.NotNull(entry);
                 entry!.Delete();
-                using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
+                using var writer = new StreamWriter(archive.CreateEntry(name).Open(), encoding ?? new UTF8Encoding(false));
                 writer.Write(xml);
             }
             return stream.ToArray();

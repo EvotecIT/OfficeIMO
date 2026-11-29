@@ -55,8 +55,19 @@ internal static partial class OfficeArchiveSafety {
     }
 
     /// <summary>Checks the local header and bounded compressed range even when a member is excluded.</summary>
-    internal static long ValidateEntryPayload(Stream source, ZipCentralDirectoryRecord record) {
-        if (!HasSupportedZipFlags(record.Flags, record.CompressionMethod))
+    internal static long ValidateEntryPayload(Stream source, ZipCentralDirectoryRecord record) =>
+        ValidateEntryPayload(source, record, encrypted: false);
+
+    /// <summary>Checks the local header and bounded payload range. With <paramref name="encrypted"/> the caller has
+    /// already accepted the member's encryption flags and method and checks the payload length against the
+    /// encryption overhead itself.</summary>
+    internal static long ValidateEntryPayload(Stream source, ZipCentralDirectoryRecord record, bool encrypted) =>
+        ValidateEntryPayload(source, record, encrypted, out _);
+
+    /// <summary>As <see cref="ValidateEntryPayload(Stream, ZipCentralDirectoryRecord, bool)"/>, also returning the local
+    /// header's validated extra field, which encrypted members compare with the central one.</summary>
+    internal static long ValidateEntryPayload(Stream source, ZipCentralDirectoryRecord record, bool encrypted, out byte[] localExtra) {
+        if (!encrypted && !HasSupportedZipFlags(record.Flags, record.CompressionMethod))
             throw new InvalidDataException("ZIP entry uses unsupported compression flags.");
         long offset = record.LocalHeaderOffset;
         long bound = record.PayloadUpperBound;
@@ -79,7 +90,7 @@ internal static partial class OfficeArchiveSafety {
         ReadExactlyAt(source, offset + 30, name, name.Length);
         for (int index = 0; index < name.Length; index++)
             if (name[index] != record.NameBytes[index]) throw new InvalidDataException("ZIP local and central names disagree.");
-        ValidateLocalIntegrity(source, header, offset, payload, bound, record.Crc32, record.CompressedSize, record.UncompressedSize, record.UsesZip64);
+        localExtra = ValidateLocalIntegrity(source, header, offset, payload, bound, record.Crc32, record.CompressedSize, record.UncompressedSize, record.UsesZip64, encrypted);
         return payload;
     }
 
@@ -88,9 +99,9 @@ internal static partial class OfficeArchiveSafety {
         return true;
     }
 
-    private static void ValidateLocalIntegrity(Stream source, byte[] header, long offset, long payload, long bound,
-        uint checksum, long compressedSize, long expandedSize, bool centralZip64) {
-        if (ReadZipUInt16(header, 8) == 0 && compressedSize != expandedSize)
+    private static byte[] ValidateLocalIntegrity(Stream source, byte[] header, long offset, long payload, long bound,
+        uint checksum, long compressedSize, long expandedSize, bool centralZip64, bool encrypted = false) {
+        if (!encrypted && ReadZipUInt16(header, 8) == 0 && compressedSize != expandedSize)
             throw new InvalidDataException("A stored ZIP member has inconsistent compressed and expanded sizes.");
         var extra = new byte[ReadZipUInt16(header, 28)];
         ReadExactlyAt(source, offset + 30 + ReadZipUInt16(header, 26), extra, extra.Length);
@@ -103,6 +114,7 @@ internal static partial class OfficeArchiveSafety {
                 || local.Compressed != (ulong)compressedSize || local.Expanded != (ulong)expandedSize)
                 throw new InvalidDataException("ZIP local and central checksums or sizes disagree.");
         } else ValidateZipDataDescriptor(source, payload + compressedSize, bound, checksum, compressedSize, expandedSize, centralZip64 || zip64Offset >= 0);
+        return extra;
     }
 
     /// <summary>Opens the bounded raw compressed range without a declared-size decoded-output clamp.</summary>

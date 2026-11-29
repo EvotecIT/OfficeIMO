@@ -235,6 +235,8 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         CaptureForEdit(part, partName);
         part.DeletedContentType = GetContentType(part.Name);
         part.Deleted = true;
+        // Parsed XML may still have handles. Binary callers receive copies, so release the deleted payload immediately.
+        if (part.Tree == null) ReturnContent(part);
         RemoveOverride(part.Name);
     }
 

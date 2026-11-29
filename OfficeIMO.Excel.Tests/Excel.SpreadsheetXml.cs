@@ -210,7 +210,7 @@ public sealed class ExcelSpreadsheetXmlTests {
             using (var reader = new StreamReader(entry.Open())) text = reader.ReadToEnd();
             entry.Delete();
             using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
-            writer.Write(text.Replace("sharedStrings.xml", fileName, StringComparison.Ordinal));
+            writer.Write(text.Replace("sharedStrings.xml", fileName));
         }
     }
 

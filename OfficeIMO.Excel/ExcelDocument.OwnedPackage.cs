@@ -25,9 +25,10 @@ namespace OfficeIMO.Excel {
 
         private byte[]? GetOwnedWorkbookSnapshot(long? limit = null) {
             byte[]? snapshot = Volatile.Read(ref _ownedWorkbookSnapshot);
-            if (snapshot != null) return snapshot;
+            if (snapshot != null) return CheckOwnedSnapshotLength(snapshot, limit);
             lock (_deferredOpenGate) {
-                if (_ownedWorkbookSnapshot != null || _editableWorkbookPackage == null) return _ownedWorkbookSnapshot;
+                if (_ownedWorkbookSnapshot != null) return CheckOwnedSnapshotLength(_ownedWorkbookSnapshot, limit);
+                if (_editableWorkbookPackage == null) return null;
                 int capacity = (int)Math.Min(64 * 1024, limit ?? 64 * 1024);
                 using var output = new LimitedMemoryStream(capacity, limit);
                 _editableWorkbookPackage.Save(output);
@@ -35,6 +36,12 @@ namespace OfficeIMO.Excel {
                 Volatile.Write(ref _ownedWorkbookSnapshot, snapshot);
                 return snapshot;
             }
+        }
+
+        private static byte[] CheckOwnedSnapshotLength(byte[] snapshot, long? limit) {
+            if (limit is { } maximum && snapshot.LongLength > maximum)
+                throw CreatePackageMaterializationLimitException($"The Excel package exceeds the {maximum}-byte in-memory limit.");
+            return snapshot;
         }
 
         private OfficeOpcEditablePackage GetEditableWorkbookPackage() =>

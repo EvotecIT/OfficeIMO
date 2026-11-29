@@ -1,4 +1,3 @@
-using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -68,20 +67,9 @@ namespace OfficeIMO.Excel {
         private static void AddCopiedSharedStringReferences(OfficeOpcEditablePackage package, string workbookPartName, int count) {
             string partName = package.GetRelatedPartName(workbookPartName, SharedStringsRelationshipType)
                 ?? throw new InvalidDataException("A shared string table is missing.");
-            using OfficePooledBytes bytes = package.ReadPart(partName, serializeParsedXml: true);
-            var reader = new OfficeXmlPullReader(bytes.Array, bytes.Length, processMarkupCompatibility: false);
-            while (reader.Read()) {
-                if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
-                if (!reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "sst")
-                    || !reader.TryGetAttribute(OfficeXmlNamespaces.None, "count", out string text)
-                    || !uint.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out uint previous)) return;
-
-                var edits = new ExcelPartEdits();
-                edits.SetAttribute(reader, "count", checked(previous + (uint)count).ToString(CultureInfo.InvariantCulture));
-                byte[] updated = edits.Apply(bytes.Array, bytes.Length, out int length);
-                package.ReplacePart(partName, updated, length);
-                return;
-            }
+            OfficeXmlNode strings = ReadPartRoot(package, partName);
+            if (strings.Is(OfficeXmlNamespaces.SpreadsheetML, "sst") && strings.UInt32Attribute("count") is uint previous)
+                strings.SetUInt32Attribute("count", checked(previous + (uint)count));
         }
     }
 }

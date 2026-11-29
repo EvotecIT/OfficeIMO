@@ -66,6 +66,21 @@ test("drawing capture finishes before an earlier element's queued microtask", as
   assert.match(pdf.pages[0].content, /31 32 m\n33 34 l/);
 });
 
+test("drawing capture owns Node buffer pixels before writing an earlier image", async () => {
+  const data = Buffer.from([255, 0, 0]);
+  const first = { kind: "image", x: 0, y: 0, width: 10, height: 10, get image() {
+    queueMicrotask(() => data.set([0, 0, 255]));
+    return { format: "rgb", width: 1, height: 1, data: Uint8Array.of(10, 20, 30) };
+  } };
+  const second = { kind: "image", x: 10, y: 0, width: 10, height: 10, image: { format: "rgb", width: 1, height: 1, data } };
+  const drawingBlock = block([first, second]);
+  drawingBlock.drawing.version = 2;
+  const pdf = await inspectPdf(await writePdfDocument([drawingBlock], options));
+  assert.deepEqual([...data], [0, 0, 255]);
+  const images = [...pdf.objects.values()].filter(object => /\/Subtype \/Image/.test(object.body));
+  assert.deepEqual(images.map(image => [...image.stream]), [[10, 20, 30], [255, 0, 0]]);
+});
+
 test("drawing capture rejects over-budget arrays before visiting their records", async () => {
   let reads = 0;
   const command = { get op() { reads++; return "move"; }, x: 0, y: 0 };

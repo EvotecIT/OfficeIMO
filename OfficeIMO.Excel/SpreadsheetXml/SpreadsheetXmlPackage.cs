@@ -10,7 +10,7 @@ internal sealed class SpreadsheetXmlPackage : IDisposable {
     private readonly OfficeOpcPackage _package;
     private readonly List<OfficePooledBytes> _parts = new();
     private readonly SpreadsheetXmlSnapshotPreflight _preflight;
-    private readonly HashSet<string> _validatedNonXmlMembers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _validatedNonXmlMembers = new(OfficeAsciiIgnoreCaseComparer.Instance);
 
     internal SpreadsheetXmlPackage(OfficeOpcPackage package, SpreadsheetXmlSnapshotPreflight preflight) {
         _package = package;

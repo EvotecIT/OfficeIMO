@@ -11,6 +11,8 @@ export interface PdfDocumentOptions extends Omit<PdfOptions<never>, "columns" | 
   "headerPresentation" | "footerPresentation" | "alternateRowColor" | "columnWidths" | "wideTable" | "formatValue" | "formatRuns"> {
   /** Named paragraph appearance and keep rules, copied before the block source is consumed. No style inheritance. */
   readonly paragraphStyles?: Readonly<Record<string, PdfParagraphStyle>>;
+  /** PDF document information title when it differs from the visible title. */
+  readonly metadataTitle?: string;
 }
 /** A table's own columns, repeated headings, presentation and numeric totals. */
 export type PdfTableOptions<T = never> = Pick<PdfOptions<T>, "columns" | "includeHeader" | "headerRows" | "footer" |
@@ -140,4 +142,4 @@ export interface PdfVectorBlock {
   readonly caption?: PdfCaption;
 }
 /** Blocks are consumed once in order; each table owns its row source until that table completes. */
-export type PdfDocumentBlock = PdfParagraphBlock | PdfGroupBlock | PdfTableBlock | PdfGroupedTableBlock | PdfPageBreakBlock | PdfImageBlock | PdfVectorBlock | PdfDrawingBlock | PdfListBlock | PdfSectionBlock;
+export type PdfDocumentBlock<DrawingVersion extends 1 | 2 = 1> = PdfParagraphBlock | PdfGroupBlock | PdfTableBlock | PdfGroupedTableBlock | PdfPageBreakBlock | PdfImageBlock | PdfVectorBlock | PdfDrawingBlock<DrawingVersion> | PdfListBlock | PdfSectionBlock;

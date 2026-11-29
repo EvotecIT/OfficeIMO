@@ -37,12 +37,13 @@ export class PdfWriteSession {
     const { options } = this.settings, { objects, fonts, pages } = this;
     await pages.finish();
     for (const font of fonts.resources) await font.write(objects, options.compression !== false);
-    await objects.object(this.resources, "<< /Font " + fonts.dictionary() + pages.xobjects() + " >>");
+    await objects.object(this.resources, "<< /Font " + fonts.dictionary() + pages.xobjects() + pages.graphicsStates() + " >>");
     await objects.object(this.parent, "<< /Type /Pages /Count " + pages.references.length + " /Kids [" + pages.references.map(id => id + " 0 R").join(" ") + "] >>");
     if (this.structure) await this.structure.finish();
     await this.outlines.finish();
     await objects.object(this.root, "<< /Type /Catalog /Pages " + this.parent + " 0 R" + (this.structure?.catalogDictionary ?? "") + this.outlines.catalogDictionary + " >>");
-    await objects.object(this.info, "<< /Producer (OfficeIMO.js)" + (options.title === undefined ? "" : " /Title <feff" + unicodeHex(options.title) + ">") + " >>");
+    const title = options.metadataTitle ?? options.title;
+    await objects.object(this.info, "<< /Producer (OfficeIMO.js)" + (title === undefined ? "" : " /Title <feff" + unicodeHex(title) + ">") + " >>");
     await objects.finish(this.root, this.info);
   }
 }
