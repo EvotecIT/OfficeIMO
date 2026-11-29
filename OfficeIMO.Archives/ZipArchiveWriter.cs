@@ -36,7 +36,6 @@ public sealed partial class ZipArchiveWriter : IDisposable {
     private const ushort MadeBy = (3 << 8) | 63;
     private const uint FileAttributes = 0x81A40000; // Unix regular file, rw-r--r--
     private const uint DirectoryAttributes = 0x41ED0010; // Unix directory, rwxr-xr-x, plus the MS-DOS directory bit
-    private static readonly DateTimeOffset DosEpoch = new(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     private readonly CountingStream _sink;
     private readonly Stream _destination;
@@ -321,14 +320,8 @@ public sealed partial class ZipArchiveWriter : IDisposable {
         return flags;
     }
 
-    private (ushort Time, ushort Date) Dos(DateTimeOffset? lastWriteTime) {
-        DateTime value = (_options.Resolve(lastWriteTime) ?? DosEpoch).UtcDateTime;
-        if (value < DosEpoch.UtcDateTime) value = DosEpoch.UtcDateTime;
-        var latest = new DateTime(2107, 12, 31, 23, 59, 58, DateTimeKind.Utc);
-        if (value > latest) value = latest;
-        return ((ushort)(value.Hour << 11 | value.Minute << 5 | value.Second / 2),
-            (ushort)((value.Year - 1980) << 9 | value.Month << 5 | value.Day));
-    }
+    private (ushort Time, ushort Date) Dos(DateTimeOffset? lastWriteTime) =>
+        ArchiveTimestamp.WriteDos(_options.Resolve(lastWriteTime));
 
     private void ThrowIfUnavailable() {
         if (_disposed) throw new ObjectDisposedException(nameof(ZipArchiveWriter));
