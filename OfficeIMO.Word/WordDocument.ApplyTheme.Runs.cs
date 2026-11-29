@@ -42,15 +42,15 @@ public partial class WordDocument {
         if (!run.Elements<SymbolChar>().Any()) {
             RunFonts targetFonts = preserveFont ? FreezeThemeFontReferences(fonts) :
                 (RunFonts)(appearance.StyleRunProperties?.RunFonts is { } roleFonts && role != ThemeTextRole.Table && role != ThemeTextRole.TableHeader
-                    ? roleFonts.CloneNode(true) : WordThemeDefaults.BodyFonts());
+                    ? roleFonts.CloneNode(true) : WordThemeDefaults.AddBodyFonts(OfficeXmlNode.FromSdk(new StyleRunProperties())).SdkElement!);
             targetFonts.Hint = fonts.Hint;
-            WordThemeDefaults.SetVisualChild(properties, targetFonts);
+            SetThemeVisualChild(properties, targetFonts);
         }
         StyleRunProperties visual = appearance.StyleRunProperties!;
-        WordThemeDefaults.SetVisualChild(properties, visual.FontSize!);
-        WordThemeDefaults.SetVisualChild(properties, visual.FontSizeComplexScript!);
+        SetThemeVisualChild(properties, visual.FontSize!);
+        SetThemeVisualChild(properties, visual.FontSizeComplexScript!);
         bool link = run.Ancestors<Hyperlink>().Any() || characterStyles.Any(style => style.StyleId?.Value is "Hyperlink" or "FollowedHyperlink");
-        WordThemeDefaults.SetVisualChild(properties, link ? new Color { Val = theme.TextStyle.LinkColor.Resolve(theme).ToRgbHex() } : visual.Color!);
+        SetThemeVisualChild(properties, link ? new Color { Val = theme.TextStyle.LinkColor.Resolve(theme).ToRgbHex() } : visual.Color!);
 
         AppliedThemeBold ownership = run.Annotation<AppliedThemeBold>() ?? new AppliedThemeBold();
         ownership.Latin = ApplyThemeRoleBold(properties, visual.Bold, ownership.Latin, characterStyles, paragraphStyles, tableSources, defaults, role);
@@ -87,11 +87,11 @@ public partial class WordDocument {
             if (table.HasValue) enabled = table.Value;
             if (paragraph.HasValue) enabled = paragraph.Value;
             if (character == true) enabled = !enabled;
-            WordThemeDefaults.SetVisualChild(properties, new T { Val = enabled });
+            SetThemeVisualChild(properties, new T { Val = enabled });
             return null;
         }
         if (appearance == null) return null;
-        WordThemeDefaults.SetVisualChild(properties, appearance);
+        SetThemeVisualChild(properties, appearance);
         return appearance.Val?.Value ?? true;
 
         static bool? Read(OpenXmlCompositeElement? source) =>

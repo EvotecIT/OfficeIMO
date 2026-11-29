@@ -241,7 +241,7 @@ internal static partial class WordRunFormatting {
         return ApplyWordThemeTransforms(resolvedColor.Value, tint, shade).ToRgbHex();
     }
 
-    private static OfficeColor ApplyWordThemeTransforms(OfficeColor color, string? tint, string? shade) {
+    internal static OfficeColor ApplyWordThemeTransforms(OfficeColor color, string? tint, string? shade) {
         OfficeColor transformed = color;
         if (TryParseHexByte(shade, out int shadeValue)) {
             double amount = Math.Max(0D, Math.Min(255D, shadeValue)) / 255D;

@@ -1,11 +1,38 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 using Style = DocumentFormat.OpenXml.Wordprocessing.Style;
 
 namespace OfficeIMO.Word {
     // Generates the style definitions part.
     public partial class WordDocument {
-        private static readonly Lazy<Styles> BuiltInStyleDefinitions = new(CreateBuiltInStyleDefinitions);
+        internal OfficeXmlNode GetStyleDefinitionsRoot(bool create = false) {
+            if (create && FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document's styles cannot be changed.");
+            if (_ownedModel is { } model) return model.StylesRoot(create);
+
+            MainDocumentPart? main = _wordprocessingDocumentValue?.MainDocumentPart;
+            StyleDefinitionsPart? part = main?.StyleDefinitionsPart;
+            if (create) {
+                if (main == null) throw new InvalidOperationException("The document has no main part.");
+                part ??= main.AddNewPart<StyleDefinitionsPart>();
+                part.Styles ??= new Styles();
+            }
+            return OfficeXmlNode.FromSdk(part?.Styles);
+        }
+
+        internal OfficeXmlNode GetStyleNumberingRoot(bool create) {
+            if (_ownedModel is { } model) return model.NumberingRoot(create);
+
+            MainDocumentPart? main = _wordprocessingDocumentValue?.MainDocumentPart;
+            NumberingDefinitionsPart? part = main?.NumberingDefinitionsPart;
+            if (create) {
+                if (main == null) throw new InvalidOperationException("The document has no main part.");
+                part ??= main.AddNewPart<NumberingDefinitionsPart>();
+                part.Numbering ??= new Numbering();
+            }
+            return OfficeXmlNode.FromSdk(part?.Numbering);
+        }
+
         private static void AddTableStyles(Styles styles, bool overrideExisting) {
             var listOfTableStyles = global::OfficeIMO.Internal.EnumCompat.GetValues<WordTableStyle>();
             foreach (var style in listOfTableStyles) {
@@ -125,74 +152,9 @@ namespace OfficeIMO.Word {
             }
         }
 
-        /// <summary>Replaces only the creation-owned table style in a document-specific catalog clone.</summary>
-        private static void ReplaceCreationTableStyle(Styles styles, OfficeTheme theme) {
-            if (!styles.Elements<Style>().Any(style =>
-                string.Equals(style.StyleId?.Value, WordThemeDefaults.TableStyleId, StringComparison.Ordinal))) return;
-            foreach (Style existing in styles.Elements<Style>().Where(style =>
-                string.Equals(style.StyleId?.Value, WordThemeDefaults.TableStyleId, StringComparison.Ordinal)).ToList()) {
-                existing.Remove();
-            }
-            styles.Append(WordThemeDefaults.CreateTableStyle(theme));
-        }
-
-        // Generates content of styleDefinitionsPart1.
-        private static void GenerateStyleDefinitionsPart1Content(StyleDefinitionsPart styleDefinitionsPart1) {
-            styleDefinitionsPart1.Styles = (Styles)BuiltInStyleDefinitions.Value.CloneNode(true);
-        }
-
-        private static Styles CreateBuiltInStyleDefinitions() {
-            Styles styles1 = new Styles() { MCAttributes = new MarkupCompatibilityAttributes() { Ignorable = "w14 w15 w16se w16cid w16 w16cex w16sdtdh" } };
-            styles1.AddNamespaceDeclaration("mc", "http://schemas.openxmlformats.org/markup-compatibility/2006");
-            styles1.AddNamespaceDeclaration("r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
-            styles1.AddNamespaceDeclaration("w", "http://schemas.openxmlformats.org/wordprocessingml/2006/main");
-            styles1.AddNamespaceDeclaration("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
-            styles1.AddNamespaceDeclaration("w15", "http://schemas.microsoft.com/office/word/2012/wordml");
-            styles1.AddNamespaceDeclaration("w16cex", "http://schemas.microsoft.com/office/word/2018/wordml/cex");
-            styles1.AddNamespaceDeclaration("w16cid", "http://schemas.microsoft.com/office/word/2016/wordml/cid");
-            styles1.AddNamespaceDeclaration("w16", "http://schemas.microsoft.com/office/word/2018/wordml");
-            styles1.AddNamespaceDeclaration("w16sdtdh", "http://schemas.microsoft.com/office/word/2020/wordml/sdtdatahash");
-            styles1.AddNamespaceDeclaration("w16se", "http://schemas.microsoft.com/office/word/2015/wordml/symex");
-
-            var docDefaults1 = GenerateDocDefaults();
-            LatentStyles latentStyles1 = GenerateLatentStyles();
-
-            styles1.Append(docDefaults1);
-            styles1.Append(latentStyles1);
-            // Word's native baseline has one default table style; decorative presets remain lazy.
-            styles1.Append(WordTableStyles.GetStyleDefinition(WordTableStyle.TableNormal));
-
-            // TODO: load all styles to document, probably we should load those in use
-            var listOfStyles = global::OfficeIMO.Internal.EnumCompat.GetValues<WordParagraphStyles>();
-            foreach (var style in listOfStyles) {
-                var styleDef = WordParagraphStyle.GetOpenXmlStyleDefinition(style);
-                if (styleDef != null) {
-                    styles1.Append(styleDef);
-                }
-            }
-            // TODO: load only needed character styles
-            var listOfCharStyles = global::OfficeIMO.Internal.EnumCompat.GetValues<WordCharacterStyles>();
-            foreach (var style in listOfCharStyles) {
-                styles1.Append(WordCharacterStyle.GetStyleDefinition(style));
-            }
-
-            // TODO: load only when needed
-            styles1.Append(GenerateStyleNoList());
-            styles1.Append(GenerateStyleHeader());
-            styles1.Append(GenerateStyleHeaderChar());
-            styles1.Append(GenerateStyleFooter());
-            styles1.Append(GenerateStyleFooterChar());
-            styles1.Append(GenerateStyleFootnoteText());
-            styles1.Append(GenerateStyleFootNoteTextChar());
-            styles1.Append(GenerateStyleFootNoteReference());
-            styles1.Append(GenerateStyleEndNoteText());
-            styles1.Append(GenerateStyleEndNoteTextChar());
-            styles1.Append(GenerateStyleEndNoteReference());
-            foreach (Style tableOfContentStyle in WordTableOfContentStyles.Create()) {
-                styles1.Append(tableOfContentStyle);
-            }
-
-            return styles1;
+        private static void GenerateStyleDefinitionsPart1Content(StyleDefinitionsPart part) {
+            using var content = new MemoryStream(WordDefaultPackage.DefaultStylesMarkup, writable: false);
+            part.FeedData(content);
         }
 
         private static Style GenerateStyleNoList() => WordEmbeddedMarkup.CreateDefaultStyleElement("NoList", xml => new Style(xml));

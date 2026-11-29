@@ -42,7 +42,9 @@ internal sealed partial class OfficeXmlTree {
 
         int scope = writer.ScopeMark;
         bool selfClosing = (record.Flags & SelfClosing) != 0;
-        bool hasChildren = record.FirstChild != NoNode;
+        byte[]? fragmentTail = null;
+        _fragmentTrailingMarkup?.TryGetValue(node, out fragmentTail);
+        bool hasChildren = record.FirstChild != NoNode || fragmentTail != null;
         string prefix;
         if (sourced && (record.Flags & StartTagChanged) == 0) {
             PushDeclarations(writer, node);
@@ -76,9 +78,13 @@ internal sealed partial class OfficeXmlTree {
                 ref Span childSpan = ref _spans[child];
                 writer.WriteRaw(_source!, childSpan.GapStart, childSpan.StartTagStart - childSpan.GapStart);
             }
+            if (_fragmentLeadingMarkup?.TryGetValue(child, out byte[]? fragmentLead) == true) {
+                writer.WriteRaw(fragmentLead, 0, fragmentLead.Length);
+            }
             WriteNode(writer, child);
         }
 
+        if (fragmentTail != null) writer.WriteRaw(fragmentTail, 0, fragmentTail.Length);
         if (sourced && !selfClosing) {
             writer.WriteRaw(_source!, span.TrailingGapStart, span.EndTagStart - span.TrailingGapStart);
             writer.WriteRaw(_source!, span.EndTagStart, span.EndTagEnd - span.EndTagStart);

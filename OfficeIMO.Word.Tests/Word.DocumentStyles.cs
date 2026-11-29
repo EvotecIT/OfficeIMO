@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Xml.Linq;
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Validation;
@@ -22,6 +24,101 @@ public partial class Word {
         shading.SetAttribute(WordXml.W, "color", "FF0000");
 
         Assert.Equal(OfficeColor.Parse(color), region.FillColor);
+    }
+
+    [Fact]
+    public void StyleImportUsesLivePackageAfterEnumeratingRequestedIds() {
+        using WordDocument source = WordDocument.Create();
+        source.Styles.AddParagraphStyle("ImportAfterEnumeration");
+        using WordDocument target = WordDocument.Create();
+
+        target.Styles.Import(source, styleIds: GetRequestedIds());
+
+        Assert.True(target.Styles.Contains("ImportAfterEnumeration"));
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(target.ToBytes()));
+        Assert.True(reopened.Styles.Contains("ImportAfterEnumeration"));
+
+        IEnumerable<string> GetRequestedIds() {
+            _ = target.OpenXmlDocument;
+            yield return "ImportAfterEnumeration";
+        }
+    }
+
+    [Fact]
+    public void StyleRemovalReachesTypedCompatibilityContentAndLeavesOpaqueMarkupIntact() {
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+        XNamespace other = "urn:officeimo:style-extension";
+        byte[] input;
+        using (WordDocument author = WordDocument.Create()) {
+            author.Styles.AddCharacterStyle("Drop");
+            author.AddParagraphFromXml($"""
+                <w:p xmlns:w="{w}" xmlns:mc="{mc}" xmlns:x="{other}">
+                  <mc:AlternateContent><mc:Choice Requires="x">
+                    <w:r><w:rPr><w:rStyle w:val="Drop"/></w:rPr><w:t>Text</w:t></w:r>
+                    <x:container><w:r><w:rPr><w:rStyle w:val="Drop"/></w:rPr><w:t>Text</w:t></w:r></x:container>
+                  </mc:Choice><mc:Fallback><w:r><w:rPr><w:rStyle w:val="Drop"/></w:rPr><w:t>Text</w:t></w:r></mc:Fallback></mc:AlternateContent>
+                </w:p>
+                """);
+            input = author.ToBytes();
+        }
+
+        using WordDocument document = WordDocument.Load(new MemoryStream(input));
+        Assert.True(document.Styles.Remove("Drop"));
+        using var archive = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
+        using Stream part = archive.GetEntry("word/document.xml")!.Open();
+        XElement alternate = XElement.Load(part).Descendants(mc + "AlternateContent").Single();
+        Assert.Null(alternate.Element(mc + "Choice")!.Element(w + "r")!.Element(w + "rPr")!.Element(w + "rStyle"));
+        Assert.Null(alternate.Element(mc + "Fallback")!.Element(w + "r")!.Element(w + "rPr")!.Element(w + "rStyle"));
+        Assert.Equal("Drop", (string?)alternate.Descendants(other + "container").Single()
+            .Descendants(w + "rStyle").Single().Attribute(w + "val"));
+    }
+
+    [Fact]
+    public void DocumentStyles_ImportIgnoresExtensionDefinitionsAndKeepsExtensionLast() {
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        XNamespace extension = "urn:officeimo:style-extension-test";
+        using var sourceBytes = Package("Imported", "SourceGhost");
+        using var targetBytes = Package(null, "TargetGhost");
+        using WordDocument source = WordDocument.Load(sourceBytes, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using WordDocument target = WordDocument.Load(targetBytes);
+
+        Assert.Throws<KeyNotFoundException>(() => target.Styles.Import(source, styleIds: new[] { "SourceGhost" }));
+        WordStyleImportReport report = target.Styles.Import(source, styleIds: new[] { "Imported" });
+        Assert.Equal("Imported", Assert.Single(report.Added));
+        Assert.Empty(source.OpenXmlSdkFallbacks);
+        Assert.Empty(target.OpenXmlSdkFallbacks);
+        using var saved = new MemoryStream(target.ToBytes());
+        using var archive = new ZipArchive(saved, ZipArchiveMode.Read);
+        using Stream part = archive.GetEntry("word/styles.xml")!.Open();
+        XElement styles = XElement.Load(part);
+        Assert.Equal(extension + "extLst", styles.Elements().Last().Name);
+        Assert.Equal("TargetGhost", (string?)styles.Elements().Last().Element(w + "style")!.Attribute(w + "styleId"));
+        Assert.Single(styles.Elements(w + "style"), style => (string?)style.Attribute(w + "styleId") == "Imported");
+
+        Assert.True(target.Styles.Remove("Imported"));
+        Assert.False(target.Styles.Contains("Imported"));
+        Assert.Empty(target.OpenXmlSdkFallbacks);
+
+        MemoryStream Package(string? visible, string hidden) {
+            var bytes = new MemoryStream();
+            using (var doc = WordDocument.Create()) doc.Save(bytes);
+            using (var zip = new ZipArchive(bytes, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry entry = zip.GetEntry("word/styles.xml")!;
+                XElement styles;
+                using (Stream input = entry.Open()) styles = XElement.Load(input);
+                if (visible != null) styles.Add(Style(visible));
+                styles.Add(new XElement(extension + "extLst", Style(hidden)));
+                entry.Delete();
+                using Stream output = zip.CreateEntry("word/styles.xml").Open();
+                styles.Save(output);
+            }
+            bytes.Position = 0;
+            return bytes;
+        }
+
+        XElement Style(string id) => new(w + "style", new XAttribute(w + "type", "paragraph"),
+            new XAttribute(w + "styleId", id), new XElement(w + "name", new XAttribute(w + "val", id)));
     }
 
     [Fact]

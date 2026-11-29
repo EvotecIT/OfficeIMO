@@ -39,6 +39,12 @@ namespace OfficeIMO.Tests {
 
             document.ApplicationProperties.HasDigitalSignatureMetadata = false;
             Assert.False(document.ValidateSignatures(SecurityProvider).SignatureInfo.HasApplicationSignatureMetadata);
+
+            document.ApplicationProperties.HasDigitalSignatureMetadata = true;
+            document.ApplicationProperties.Application = new string('x', 8192);
+            WordSignatureValidationReport report = document.ValidateSignatures(SecurityProvider,
+                new WordSignatureValidationOptions { MaxPartBytes = 4096 });
+            Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "signature-resource-limit-exceeded");
         }
 
         [Fact]

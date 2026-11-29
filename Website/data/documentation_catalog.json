@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "format": "officeimo.documentation-catalog",
   "repository": {
-    "projectCount": 389,
+    "projectCount": 403,
     "productionComponentCount": 184,
     "testProjectCount": 75,
     "benchmarkProjectCount": 49,
-    "validationProjectCount": 82,
+    "validationProjectCount": 96,
     "apiReferenceCount": 129,
     "conceptualPageCount": 213,
-    "conceptualWordCount": 122823
+    "conceptualWordCount": 122962
   },
   "categories": [
     {
@@ -361,10 +361,10 @@
       "name": "OfficeIMO.Archives",
       "packageId": "OfficeIMO.Archives",
       "category": "Foundations and integrations",
-      "description": "Bounded ZIP reading and traversal, Cabinet and Windows Installer inspection and member reads, 7z, stored RAR5, TAR and gzip reading, deterministic ZIP, TAR and gzip creation, and managed payload extraction.",
+      "description": "Bounded ZIP reading and traversal, including ZipCrypto and WinZip AES encrypted members, Cabinet and Windows Installer inspection and member reads, 7z and stored RAR5 reading, TAR reading plain or wrapped in gzip, Zstandard, xz or lzip, managed Zstandard, xz and lzip decompression, deterministic ZIP, TAR and gzip creation, and managed payload extraction.",
       "kind": "package",
       "projectPath": "OfficeIMO.Archives/OfficeIMO.Archives.csproj",
-      "sourceFileCount": 79,
+      "sourceFileCount": 94,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/archives/",
       "apiUrl": "/api/archives/",
@@ -611,7 +611,7 @@
       "description": "Shared zero-dependency document, security, drawing, color, image, and font primitives for OfficeIMO projects.",
       "kind": "package",
       "projectPath": "OfficeIMO.Core/OfficeIMO.Core.csproj",
-      "sourceFileCount": 1503,
+      "sourceFileCount": 1505,
       "referencingTestProjectCount": 13,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/core/",
@@ -832,7 +832,7 @@
       "description": "Managed email and Outlook data engine for EML, MSG/OFT, TNEF, ICS, vCard, Mbox, PST/OST, OLM, EMLX, Maildir, and Offline Address Book artifacts.",
       "kind": "package",
       "projectPath": "OfficeIMO.Email/OfficeIMO.Email.csproj",
-      "sourceFileCount": 476,
+      "sourceFileCount": 482,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/email/",
       "apiUrl": "/api/email/",
@@ -927,7 +927,7 @@
       "description": "Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft Excel XLS, XLSX, XLSB, XLSM, and XLTX workbooks without Microsoft Office; legacy XLT templates are supported for classification and import.",
       "kind": "package",
       "projectPath": "OfficeIMO.Excel/OfficeIMO.Excel.csproj",
-      "sourceFileCount": 1517,
+      "sourceFileCount": 1535,
       "referencingTestProjectCount": 13,
       "docsUrl": "/docs/excel/",
       "apiUrl": "/api/excel/",
@@ -2133,7 +2133,7 @@
       "description": "First-party PDF builder, reader, editor, renderer, and signature workflow for .NET.",
       "kind": "package",
       "projectPath": "OfficeIMO.Pdf/OfficeIMO.Pdf.csproj",
-      "sourceFileCount": 1822,
+      "sourceFileCount": 1823,
       "referencingTestProjectCount": 15,
       "docsUrl": "/docs/pdf/",
       "apiUrl": "/api/pdf/",
@@ -2266,7 +2266,7 @@
       "description": "Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft PowerPoint PPT, PPTX, PPTM, POT, PPS, and related presentations without Microsoft Office.",
       "kind": "package",
       "projectPath": "OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj",
-      "sourceFileCount": 622,
+      "sourceFileCount": 633,
       "referencingTestProjectCount": 9,
       "docsUrl": "/docs/powerpoint/",
       "apiUrl": "/api/powerpoint/",
@@ -2480,6 +2480,25 @@
       "docsUrl": "/docs/reader/",
       "apiUrl": "/api/reader-all/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.All",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net8.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Reader.Archives",
+      "packageId": "OfficeIMO.Reader.Archives",
+      "category": "Extraction and ingestion",
+      "description": "Archive adapter for OfficeIMO.Reader modular ingestion: ZIP, 7z, CAB, TAR plain or compressed, single compressed files and optional MSI packages, with nested archives.",
+      "kind": "package",
+      "projectPath": "OfficeIMO.Reader.Archives/OfficeIMO.Reader.Archives.csproj",
+      "sourceFileCount": 6,
+      "referencingTestProjectCount": 3,
+      "docsUrl": "/docs/reader/",
+      "apiUrl": "/api/reader-zip/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Archives",
       "targetFrameworks": [
         "netstandard2.0",
         "net8.0",
@@ -3132,25 +3151,6 @@
       ]
     },
     {
-      "name": "OfficeIMO.Reader.Zip",
-      "packageId": "OfficeIMO.Reader.Zip",
-      "category": "Extraction and ingestion",
-      "description": "ZIP adapter for OfficeIMO.Reader modular ingestion.",
-      "kind": "package",
-      "projectPath": "OfficeIMO.Reader.Zip/OfficeIMO.Reader.Zip.csproj",
-      "sourceFileCount": 5,
-      "referencingTestProjectCount": 3,
-      "docsUrl": "/docs/reader/",
-      "apiUrl": "/api/reader-zip/",
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Zip",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net8.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
       "name": "OfficeIMO.Rtf",
       "packageId": "OfficeIMO.Rtf",
       "category": "Publishing and conversion",
@@ -3341,7 +3341,6 @@
       "apiUrl": null,
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Tool",
       "targetFrameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -3390,7 +3389,7 @@
       "description": "Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft Word DOC, DOCX, DOCM, DOT, DOTX, and DOTM documents without Microsoft Office.",
       "kind": "package",
       "projectPath": "OfficeIMO.Word/OfficeIMO.Word.csproj",
-      "sourceFileCount": 770,
+      "sourceFileCount": 771,
       "referencingTestProjectCount": 14,
       "docsUrl": "/docs/word/",
       "apiUrl": "/api/word/",

@@ -100,9 +100,12 @@ namespace OfficeIMO.Word {
                     using var original = new WordSignatureParts(source, options.MaxPackageParts, options.MaxPartBytes);
                     WordSignatureParts.Part? origin = original.Origin;
                     if (origin == null || !origin.XmlSignatureParts.Any()) {
-                        Func<bool>? readCurrentApplicationMetadata = _wordprocessingDocumentValue != null
-                            ? () => ReadCurrentApplicationSignatureMetadata(options.MaxPartBytes)
-                            : null;
+                        Func<bool>? readCurrentApplicationMetadata = null;
+                        if (_ownedModel?.PendingApplicationProperties is { } pending) {
+                            readCurrentApplicationMetadata = () => ReadCurrentApplicationSignatureMetadata(pending, options.MaxPartBytes);
+                        } else if (_wordprocessingDocumentValue != null) {
+                            readCurrentApplicationMetadata = () => ReadCurrentApplicationSignatureMetadata(options.MaxPartBytes);
+                        }
                         return WordSignatureValidationReport.From(WordSignatureInspector.Inspect(original, options,
                             verifyDigests: false, readCurrentApplicationMetadata: readCurrentApplicationMetadata));
                     }
@@ -154,6 +157,19 @@ namespace OfficeIMO.Word {
                         false, null, null, false, Array.Empty<WordSignaturePartInfo>(),
                         new[] { exception.Message }, Array.Empty<string>(), inspectionResourceLimitExceeded: true)),
                     "signature-resource-limit-exceeded", exception.Message);
+            }
+        }
+
+        private static bool ReadCurrentApplicationSignatureMetadata(OfficeXmlTree properties, long maxPartBytes) {
+            try {
+                // Check the size of the live part as it would be saved without buffering the serialized XML.
+                using var output = new SignatureValidationPartWriteStream(Stream.Null, maxPartBytes);
+                var writer = new OfficeXmlUtf8Writer { Target = output };
+                properties.WriteTo(writer);
+                writer.Flush();
+                return properties.FindChild(properties.Root, OfficeXmlNamespaces.ExtendedProperties, "DigSig") != OfficeXmlTree.NoNode;
+            } catch (SignatureValidationSnapshotResourceException exception) {
+                throw new OfficePackageSignatureResourceLimitException(exception.Message);
             }
         }
 

@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Xml.Linq;
 using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
@@ -43,6 +45,67 @@ public partial class Word {
         Assert.All(paragraph.Descendants<Color>().Where(color => color.ThemeColor != null), color => Assert.Equal("123456", color.Val!.Value));
         Assert.Equal("123456", paragraph.ParagraphProperties!.ParagraphBorders!.BottomBorder!.Color!.Value);
         Assert.Empty(new OpenXmlValidator().Validate(reopened._wordprocessingDocument));
+    }
+
+    [Fact]
+    public void DocumentTheme_IgnoresMatchingExtensionColorsAndInsertsBeforeTheExtensionList() {
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XNamespace extension = "urn:officeimo:theme-extension-test";
+        using var source = new MemoryStream();
+        using (WordDocument original = WordDocument.Create()) original.Save(source);
+        using (var archive = new ZipArchive(source, ZipArchiveMode.Update, leaveOpen: true)) {
+            ZipArchiveEntry part = archive.GetEntry("word/theme/theme1.xml")!;
+            XElement root;
+            using (Stream input = part.Open()) root = XElement.Load(input);
+            XElement scheme = root.Element(a + "themeElements")!.Element(a + "clrScheme")!;
+            scheme.Element(a + "accent6")!.Remove();
+            scheme.Element(a + "extLst")?.Remove();
+            scheme.Add(new XElement(a + "extLst", new XElement(a + "ext", new XAttribute("uri", extension.NamespaceName),
+                new XElement(extension + "colors", new XElement(a + "accent6",
+                    new XElement(a + "srgbClr", new XAttribute("val", "AABBCC")))))));
+            part.Delete();
+            using Stream output = archive.CreateEntry("word/theme/theme1.xml").Open();
+            root.Save(output);
+        }
+        source.Position = 0;
+        using WordDocument document = WordDocument.Load(source);
+        Assert.Null(document.Theme.GetColor(WordThemeColor.Accent6));
+        document.Theme.SetColor(WordThemeColor.Accent6, OfficeColor.Parse("123456"));
+        using var saved = new MemoryStream(document.ToBytes());
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+
+        using var result = new ZipArchive(saved, ZipArchiveMode.Read);
+        using Stream theme = result.GetEntry("word/theme/theme1.xml")!.Open();
+        XElement written = XElement.Load(theme).Element(a + "themeElements")!.Element(a + "clrScheme")!;
+        Assert.Equal("123456", (string?)written.Element(a + "accent6")?.Element(a + "srgbClr")?.Attribute("val"));
+        XElement extensions = written.Elements().Last();
+        Assert.Equal(a + "extLst", extensions.Name);
+        Assert.Equal("AABBCC", (string?)extensions.Descendants(a + "srgbClr").Single().Attribute("val"));
+    }
+
+    [Fact]
+    public void DocumentTheme_FallbacksSurviveAddingALibraryStyle() {
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        using WordDocument document = WordDocument.Create();
+        WordTableStyle additional = Enum.GetValues(typeof(WordTableStyle)).Cast<WordTableStyle>()
+            .First(style => style != WordTableStyle.OfficeIMOModern && !document.Styles.Contains(WordTableStyles.GetStyleId(style)));
+
+        document.Theme.SetColor(WordThemeColor.Accent1, OfficeColor.Parse("123456"));
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        string before = ReadHeadingColor(document.ToBytes());
+
+        document.AddTable(2, 2, additional);
+
+        Assert.Equal(before, ReadHeadingColor(document.ToBytes()));
+
+        string ReadHeadingColor(byte[] bytes) {
+            using var stream = new MemoryStream(bytes);
+            using var package = new ZipArchive(stream, ZipArchiveMode.Read);
+            using Stream part = package.GetEntry("word/styles.xml")!.Open();
+            XElement style = XElement.Load(part).Elements(w + "style")
+                .Single(element => (string?)element.Attribute(w + "styleId") == "Heading7");
+            return (string)style.Descendants(w + "color").Single().Attribute(w + "val")!;
+        }
     }
 
     [Fact]

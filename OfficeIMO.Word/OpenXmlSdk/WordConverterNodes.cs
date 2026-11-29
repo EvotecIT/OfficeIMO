@@ -1014,7 +1014,7 @@ internal static class WordConverterNodes {
 
     /// <summary>
     /// A detached <c>w:style</c> holding the theme's table body or header text defaults, as
-    /// <see cref="WordThemeDefaults.CreateTableTextStyle"/> builds it.
+    /// <see cref="WordThemeDefaults.CreateTableTextStyle(OfficeTheme, bool)"/> builds it.
     /// </summary>
     internal static OfficeXmlNode CreateTableTextStyleNode(OfficeTheme theme, bool header) =>
         Wrap(WordThemeDefaults.CreateTableTextStyle(theme, header));
@@ -1024,7 +1024,7 @@ internal static class WordConverterNodes {
 
     /// <summary>
     /// Replaces the children of <paramref name="target"/> named as <paramref name="value"/> with a copy of it, in schema
-    /// order, as <see cref="WordThemeDefaults.SetVisualChild"/>.
+    /// order, as <see cref="WordThemeDefaults.SetVisualChild(OpenXmlCompositeElement, OpenXmlElement)"/>.
     /// </summary>
     internal static void SetVisualChild(OfficeXmlNode target, OfficeXmlNode value) =>
         WordThemeDefaults.SetVisualChild((OpenXmlCompositeElement)target.SdkElement!, (OpenXmlElement)value.SdkElement!);

@@ -99,13 +99,13 @@ internal sealed partial class SevenZipArchive {
     internal IReadOnlyList<SevenZipArchiveEntry> List() =>
         Array.AsReadOnly(_members.Select(member => member.Entry).ToArray());
 
-    internal void Read(Action<string, byte[], int, int> consume, CancellationToken token) {
+    internal void Read(Action<string, byte[], int, int> consume, CancellationToken token, Func<SevenZipArchiveEntry, bool>? select = null) {
         var groups = new List<Member>?[_folders.Length];
         var empty = new List<Member>();
         long selectedBytes = 0;
         foreach (Member member in _members) {
             token.ThrowIfCancellationRequested();
-            if (member.Entry.Kind == ArchiveEntryKind.Directory || !_limits.Select(member.Entry.RelativePath)) continue;
+            if (member.Entry.Kind == ArchiveEntryKind.Directory || !(select?.Invoke(member.Entry) ?? _limits.Select(member.Entry.RelativePath))) continue;
             if (member.Entry.Kind != ArchiveEntryKind.File)
                 throw new NotSupportedException("A selected 7z member is a link or special file: " + member.Entry.Name);
             ArchiveLimits.Add(ref selectedBytes, member.Entry.Length, _limits.Expanded,
