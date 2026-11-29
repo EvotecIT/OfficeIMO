@@ -12,16 +12,31 @@ namespace OfficeIMO.Word {
         private readonly bool _isDrawing;
         internal OfficeXmlNode ShapeDrawingNode => _isDrawing ? _occurrence.Node : default;
         internal OfficeXmlNode VmlShapeNode => _isDrawing ? default : _occurrence.Node;
-        internal OfficeXmlNode DrawingShapeNode => WordStoryContent.Descendants(ShapeDrawingNode)
-            .FirstOrDefault(node => node.Is(WordXml.Wps, "wsp"));
+        private readonly OfficeXmlNode _selectedShape;
+        private readonly OfficeXmlNode _selectionDrawing;
+        private readonly int _shapeIndex;
+
+        internal OfficeXmlNode DrawingShapeNode {
+            get {
+                OfficeXmlNode drawing = ShapeDrawingNode;
+                if (!_selectedShape.IsNone && drawing == _selectionDrawing) return _selectedShape;
+                return ShapesIn(drawing).Skip(_shapeIndex).FirstOrDefault();
+            }
+        }
         internal OfficeXmlNode ShapeRunNode => _wordParagraph.InlineRunNode;
 
-        internal WordShape(WordParagraph paragraph, OfficeXmlNode occurrence) {
+        internal WordShape(WordParagraph paragraph, OfficeXmlNode occurrence, OfficeXmlNode selectedShape = default) {
             _document = paragraph._document;
             _wordParagraph = paragraph;
             _isDrawing = occurrence.IsW("drawing");
             _occurrence = new WordDrawingOccurrence(paragraph, occurrence);
+            _selectedShape = selectedShape;
+            _selectionDrawing = occurrence;
+            _shapeIndex = selectedShape.IsNone ? 0 : ShapesIn(occurrence).TakeWhile(node => node != selectedShape).Count();
         }
+
+        private static IEnumerable<OfficeXmlNode> ShapesIn(OfficeXmlNode drawing) =>
+            WordStoryContent.Descendants(drawing).Where(node => node.Is(WordXml.Wps, "wsp"));
 
         internal WordShape(WordDocument document, WordParagraph paragraph, OfficeLength width, OfficeLength height, string fillColor = "#FFFFFF")
             : this(paragraph, AddVmlGeometry(paragraph, "rect", "Rectangle", width, height, EnsureHashPrefix(fillColor))) { }
