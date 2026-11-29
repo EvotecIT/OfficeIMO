@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -67,9 +68,33 @@ namespace OfficeIMO.Excel {
         private static void AddCopiedSharedStringReferences(OfficeOpcEditablePackage package, string workbookPartName, int count) {
             string partName = package.GetRelatedPartName(workbookPartName, SharedStringsRelationshipType)
                 ?? throw new InvalidDataException("A shared string table is missing.");
-            OfficeXmlNode strings = ReadPartRoot(package, partName);
-            if (strings.Is(OfficeXmlNamespaces.SpreadsheetML, "sst") && strings.UInt32Attribute("count") is uint previous)
-                strings.SetUInt32Attribute("count", checked(previous + (uint)count));
+            using OfficePooledBytes bytes = package.ReadPart(partName, serializeParsedXml: true);
+            var reader = new OfficeXmlPullReader(bytes.Array, bytes.Length, processMarkupCompatibility: false);
+            while (reader.Read()) {
+                if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
+                if (!reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "sst")
+                    || !reader.TryGetAttribute(OfficeXmlNamespaces.None, "count", out string text)
+                    || OfficeXmlViewValues.ParseUInt32(text) is not uint previous) return;
+
+                uint total = checked(previous + (uint)count);
+                if (reader.Transcoded) {
+                    // The reader's byte offsets belong to its UTF-8 buffer. Serialize the updated XML before replacing the part.
+                    OfficeXmlTree tree = OfficeXmlTree.Parse(bytes.Array, bytes.Length, package.Namespaces);
+                    tree.SetAttribute(tree.Root, OfficeXmlNamespaces.None, "count", total.ToString(CultureInfo.InvariantCulture));
+                    using var content = new MemoryStream();
+                    var writer = new OfficeXmlUtf8Writer { Target = content };
+                    tree.WriteTo(writer);
+                    writer.Flush();
+                    byte[] rewritten = content.ToArray();
+                    package.ReplacePart(partName, rewritten, rewritten.Length);
+                } else {
+                    var edits = new ExcelPartEdits();
+                    edits.SetAttribute(reader, "count", total.ToString(CultureInfo.InvariantCulture));
+                    byte[] updated = edits.Apply(bytes.Array, bytes.Length, out int length);
+                    package.ReplacePart(partName, updated, length);
+                }
+                return;
+            }
         }
     }
 }
