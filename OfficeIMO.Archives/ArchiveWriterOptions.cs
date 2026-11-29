@@ -12,6 +12,8 @@ public abstract class ArchiveWriterOptions {
     /// <summary>When true, the directory helpers record each file's last write time. Defaults to false so that
     /// checkout and copy times do not change the archive bytes.</summary>
     public bool PreserveFileTimes { get; set; }
+    /// <summary>Records source file execute bits when creating from a directory on supported .NET Unix hosts.</summary>
+    public bool PreserveUnixExecutePermissions { get; set; }
     /// <summary>Maximum path segments per member. Defaults to 64, the extraction default.</summary>
     public int MaxPathDepth { get; set; } = 64;
     /// <summary>Maximum characters per member path. Defaults to 1024, the extraction default.</summary>

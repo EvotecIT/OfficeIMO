@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>Creates passive ZIP/CAB/MSI inventories and bounded whole-member reads without filesystem extraction or installer execution.</summary>
+/// <summary>Creates bounded archive inventories and verifies complete member reads without extracting files or executing installer actions.</summary>
 public static class ArchiveInspector {
     private const long MaximumInMemorySnapshotBytes = 64L * 1024 * 1024;
     /// <summary>Snapshots one package and indexes its authored members without decoding their payloads. ZIP input above 64 MiB uses private temporary storage.</summary>
@@ -13,7 +13,7 @@ public static class ArchiveInspector {
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
         using var source = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return Open(source, options, cancellationToken);
+        return Open(source, options, cancellationToken, Path.GetFileName(packagePath));
     }
 
     /// <summary>Snapshots a readable seekable stream from its beginning, restores its original position on success or failure,
@@ -23,7 +23,11 @@ public static class ArchiveInspector {
     /// <exception cref="InvalidDataException">The input is malformed or inconsistent.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported container or metadata profile.</exception>
     public static ArchiveInspection Open(Stream source, ArchiveInspectionOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) =>
+        Open(source, options, cancellationToken, null);
+
+    private static ArchiveInspection Open(Stream source, ArchiveInspectionOptions? options, CancellationToken cancellationToken,
+        string? sourceName) {
         ArgumentNullException.ThrowIfNull(source);
         if (!source.CanRead) throw new ArgumentException("Inspection requires a readable stream.", nameof(source));
         var requested = options ?? new ArchiveInspectionOptions();
@@ -39,14 +43,14 @@ public static class ArchiveInspector {
             limits.Operation.AdmitInput(length);
             source.Position = 0;
             ArchiveFormat format = ArchiveExtractor.Detect(source, cancellationToken);
-            ArchiveInspection.RejectUninventoried(format);
             source.Position = 0;
-            if (format == ArchiveFormat.Zip && length > MaximumInMemorySnapshotBytes) {
-                Stream snapshot = ArchiveTemporaryFile.Create();
+            if (ArchiveInspection.UsesStreamInventory(format)) {
+                Stream snapshot = length > MaximumInMemorySnapshotBytes
+                    ? ArchiveTemporaryFile.Create() : new MemoryStream((int)length);
                 try {
                     CopySnapshot(source, snapshot, length, cancellationToken);
                     snapshot.Position = 0;
-                    inspection = new ArchiveInspection(snapshot, limits, directoryRecords, cancellationToken);
+                    inspection = new ArchiveInspection(snapshot, limits, directoryRecords, cancellationToken, format, sourceName);
                     return inspection;
                 } catch { snapshot.Dispose(); throw; }
             }
@@ -60,7 +64,7 @@ public static class ArchiveInspector {
                 offset += read;
             }
             cancellationToken.ThrowIfCancellationRequested();
-            inspection = new ArchiveInspection(data, limits, directoryRecords, cancellationToken);
+            inspection = new ArchiveInspection(data, limits, directoryRecords, cancellationToken, format);
             return inspection;
         } finally {
             try { source.Position = originalPosition; }
@@ -80,10 +84,20 @@ public static class ArchiveInspector {
         return new ArchiveInspection(input, limits, options.MaxDirectoryRecords, token);
     }
 
-    private static ArchiveLimits CreateLimits(ArchiveInspectionOptions requested) {
+    /// <summary>Indexes a stream-backed container without making a second copy of its immutable snapshot.</summary>
+    internal static ArchiveInspection OpenArchiveSnapshot(Stream snapshot, ArchiveFormat format, ArchiveInspectionOptions options,
+        CancellationToken token, string? sourceName) {
+        var limits = CreateLimits(options);
+        ArchiveLimits.Check(snapshot.Length, limits.Input, nameof(options.MaxInputBytes));
+        limits.Operation.AdmitInput(snapshot.Length);
+        Stream input = new SeekableReadWindowStream(snapshot, 0, snapshot.Length, preserveSourcePosition: true);
+        return new ArchiveInspection(input, limits, options.MaxDirectoryRecords, token, format, sourceName, boundDeclaredTarMembers: false);
+    }
+
+    internal static ArchiveLimits CreateLimits(ArchiveInspectionOptions requested) {
         var limits = new ArchiveLimits(new ArchiveExtractionOptions {
             OperationBudget = requested.OperationBudget, ZipLegacyCodePage = requested.ZipLegacyCodePage, ZipPassword = requested.ZipPassword,
-            MaxInputBytes = requested.MaxInputBytes, MaxEntryCount = requested.MaxEntryCount,
+            MaxInputBytes = requested.MaxInputBytes, MaxEntryCount = requested.MaxEntryCount, MaxWindowBytes = requested.MaxWindowBytes,
             MaxCabinetCount = requested.MaxCabinetCount, MaxEntryBytes = requested.MaxEntryBytes,
             MaxExpandedBytes = requested.MaxExpandedBytes, MaxDecompressionWorkBytes = requested.MaxDecompressionWorkBytes,
             MaxMetadataBytes = requested.MaxMetadataBytes, MaxTableRows = requested.MaxTableRows,
@@ -124,8 +138,9 @@ public static class ArchiveInspector {
             }
             token.ThrowIfCancellationRequested();
             snapshot.Position = 0;
-            if (ArchiveExtractor.Detect(snapshot, token) == ArchiveFormat.Zip) {
-                var inspection = new ArchiveInspection(snapshot, limits, directoryRecords, token);
+            ArchiveFormat format = ArchiveExtractor.Detect(snapshot, token);
+            if (ArchiveInspection.UsesStreamInventory(format)) {
+                var inspection = new ArchiveInspection(snapshot, limits, directoryRecords, token, format);
                 snapshot = null;
                 return inspection;
             }
@@ -133,7 +148,7 @@ public static class ArchiveInspector {
             snapshot.Position = 0;
             using var bytes = new MemoryStream((int)snapshot.Length);
             CopySnapshot(snapshot, bytes, snapshot.Length, token);
-            return new ArchiveInspection(bytes.GetBuffer(), limits, directoryRecords, token);
+            return new ArchiveInspection(bytes.GetBuffer(), limits, directoryRecords, token, format);
         } finally { snapshot?.Dispose(); }
     }
 

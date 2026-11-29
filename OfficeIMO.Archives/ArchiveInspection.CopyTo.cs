@@ -22,7 +22,11 @@ namespace OfficeIMO.Archives {
                 ArchiveLimits.Check(entry.Length, _limits.TemporaryBytes, nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
                 using var spool = ArchiveTemporaryFile.Create();
                 if (Format == ArchiveFormat.Zip) VerifyZipMember(ordinal, spool, cancellationToken);
-                else {
+                else if (_tar != null) CopyTarMember(ordinal, spool, cancellationToken);
+                else if (_sevenZip != null || _rar5 != null) {
+                    using Stream member = OpenRead(ordinal, cancellationToken);
+                    Copy(member, spool, cancellationToken);
+                } else {
                     var cabinet = ReserveCabinetRead(entry, out long remaining);
                     try {
                         cabinet.CopyMemberTo(entry.CabinetOrdinal!.Value, spool, remaining,

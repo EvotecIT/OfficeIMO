@@ -47,7 +47,8 @@ public static partial class ArchiveReader {
         if (ArchiveExtractor.Detect(source, token) != ArchiveFormat.Zip) throw new NotSupportedException("A ZIP archive is required.");
         if (!inputAdmitted) limits.Operation.AdmitInput(source.Length);
         var files = new List<ArchiveEntryData>();
-        ZipArchiveContent.Read(source, limits, (path, payload, length) => {
+        ZipArchiveContent.Read(source, limits, (path, payload, record) => {
+            long length = record.UncompressedSize;
             ArchiveLimits.Check(length, Math.Min(limits.Entry, int.MaxValue), nameof(ArchiveReadOptions.MaxEntryBytes));
             // Above the default entry ceiling, grow with bytes actually decoded from the member.
             byte[] content = length <= ArchiveReadOptions.DefaultMaxEntryBytes

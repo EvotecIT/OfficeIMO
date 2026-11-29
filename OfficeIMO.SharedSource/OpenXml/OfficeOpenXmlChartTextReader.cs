@@ -1,8 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
-using A = DocumentFormat.OpenXml.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.OpenXml.Internal;
 
@@ -215,12 +213,4 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
         private static bool IsThemeFontToken(string? typeface) =>
             !string.IsNullOrEmpty(typeface)
             && typeface![0] == '+';
-
-    // SDK callers
-    internal OfficeOpenXmlChartTextReader(A.FontScheme? scheme) : this(OfficeXmlNode.FromSdk(scheme)) { }
-    internal static bool HasUncachedFormulaTitle(C.Chart chart) => HasUncachedFormulaTitle(OfficeXmlNode.FromSdk(chart));
-    internal bool TryReadSharedTextStyle(C.Chart chart, out OfficeChartStyle? style) => TryReadSharedTextStyle(OfficeXmlNode.FromSdk(chart), out style);
-    internal static string? ReadChartDefaultTypeface(C.Chart chart) => ReadChartDefaultTypeface(OfficeXmlNode.FromSdk(chart));
-    internal bool TryReadAxisTitleTypeface(C.Chart chart, string? chartDefaultTypeface, out string? axisTitleFont) =>
-        TryReadAxisTitleTypeface(OfficeXmlNode.FromSdk(chart), chartDefaultTypeface, out axisTitleFont);
 }
