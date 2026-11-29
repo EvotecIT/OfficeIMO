@@ -45,6 +45,7 @@ namespace OfficeIMO.Excel {
                     } finally {
                         _deferredWorkbook = null;
                         _deferredPackageBytes = null;
+                        _legacyXlsDeferredPreservation = null;
                         this._spreadSheetDocumentValue = null!;
                     }
                 }
@@ -130,6 +131,7 @@ namespace OfficeIMO.Excel {
                     } finally {
                         _deferredWorkbook = null;
                         _deferredPackageBytes = null;
+                        _legacyXlsDeferredPreservation = null;
                         this._spreadSheetDocumentValue = null!;
                     }
                 }
