@@ -351,6 +351,34 @@ public sealed class ContentSafetyContracts {
     }
 
     [Fact]
+    public void WordInspectionSkipsHiddenTextFromAnInactiveCompatibilityBranch() {
+        const string documentXml = """
+            <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+                        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                        xmlns:future="urn:officeimo:test:future">
+              <w:body>
+                <w:p><w:r>
+                  <w:rPr><w:vanish/></w:rPr>
+                  <mc:AlternateContent>
+                    <mc:Choice Requires="future"><w:t>Inactive hidden text</w:t></mc:Choice>
+                    <mc:Fallback/>
+                  </mc:AlternateContent>
+                </w:r></w:p>
+              </w:body>
+            </w:document>
+            """;
+        using var input = new MemoryStream();
+        using (WordprocessingDocument package = WordprocessingDocument.Create(
+            input, DocumentFormat.OpenXml.WordprocessingDocumentType.Document, true)) {
+            using var markup = new MemoryStream(Encoding.UTF8.GetBytes(documentXml), writable: false);
+            package.AddMainDocumentPart().FeedData(markup);
+        }
+
+        OfficeContentSafetyReport report = WordDocument.InspectContentSafety(input.ToArray());
+        Assert.Empty(report.Findings);
+    }
+
+    [Fact]
     public void WordCleanupRemovesOnlySelectedRunAndReopens() {
         byte[] document = CreateWordSafetyFixture();
         OfficeContentSafetyReport report = WordDocument.InspectContentSafety(document);

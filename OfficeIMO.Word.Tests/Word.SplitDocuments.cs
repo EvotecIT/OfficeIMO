@@ -7,6 +7,45 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
+        public void Test_SplitByHeadingRetainsAnEquationPreambleAndSectionMarkup() {
+            const string documentXml = """
+                <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+                            xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">
+                  <w:body>
+                    <w:p><m:oMath><m:r><m:t>x+1</m:t></m:r></m:oMath></w:p>
+                    <w:p><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:r><w:t>Heading</w:t></w:r></w:p>
+                    <w:sectPr><!--retain section comment--><?preserve section?></w:sectPr>
+                  </w:body>
+                </w:document>
+                """;
+            using var input = new MemoryStream();
+            using (WordprocessingDocument package = WordprocessingDocument.Create(input, WordprocessingDocumentType.Document, true)) {
+                using var markup = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(documentXml), writable: false);
+                package.AddMainDocumentPart().FeedData(markup);
+            }
+            input.Position = 0;
+            using WordDocument source = WordDocument.Load(input);
+            source.DocumentVariables["Draft"] = "Pending";
+            IReadOnlyList<WordDocument> pieces = source.SplitByHeading();
+            try {
+                Assert.True(source.IsSdkDeferred);
+                Assert.Equal(2, pieces.Count);
+                Assert.Equal("Pending", pieces[0].DocumentVariables["Draft"]);
+                using var bytes = new MemoryStream(pieces[0].ToBytes(), writable: false);
+                using var zip = new System.IO.Compression.ZipArchive(bytes, System.IO.Compression.ZipArchiveMode.Read);
+                using Stream part = zip.GetEntry("word/document.xml")!.Open();
+                var body = System.Xml.Linq.XDocument.Load(part).Root!.Elements().Single();
+                var math = System.Xml.Linq.XName.Get("t", "http://schemas.openxmlformats.org/officeDocument/2006/math");
+                Assert.Equal("x+1", Assert.Single(body.Descendants(math)).Value);
+                var section = body.Elements().Single(element => element.Name.LocalName == "sectPr");
+                Assert.Contains(section.Nodes().OfType<System.Xml.Linq.XComment>(), node => node.Value == "retain section comment");
+                Assert.Contains(section.Nodes().OfType<System.Xml.Linq.XProcessingInstruction>(), node => node.Target == "preserve");
+            } finally {
+                foreach (WordDocument piece in pieces) piece.Dispose();
+            }
+        }
+
+        [Fact]
         public void Test_SplitBySectionKeepsInheritedHeadersAndOnlyUsedParts() {
             string imagePath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
             using var source = WordDocument.Create();

@@ -87,8 +87,8 @@ namespace OfficeIMO.Word {
         private static bool HasContent(OfficeXmlNode element) =>
             element.Is(W, "tbl") || element.Is(W, "altChunk") ||
             WordStoryContent.Descendants(element).Any(node =>
-                node.NamespaceId == W && (node.LocalName is "altChunk" or "drawing" or "pict" or "object" ||
-                    (node.LocalName is "t" or "instrText" or "delText" or "delInstrText") && !string.IsNullOrWhiteSpace(node.InnerText)));
+                node.NamespaceId == W && node.LocalName is "altChunk" or "drawing" or "pict" or "object" ||
+                WordStoryContent.IsText(node) && !string.IsNullOrWhiteSpace(node.InnerText));
 
         private static WordDocument CreatePiece(byte[] package, int start, int end) {
             using var source = new MemoryStream(package, writable: false);
@@ -129,11 +129,8 @@ namespace OfficeIMO.Word {
             int lastSection = SectionOf(end);
 
             OfficeXmlNode closing = sections[lastSection].Properties;
-            if (sections[lastSection].End == end && closing.Parent.Is(W, "pPr")) {
-                closing.Remove();
-            } else if (closing.Exists) {
-                closing = closing.Clone();
-            }
+            // The original occurrence is leaving this piece. Move every node in its section properties.
+            if (closing.Exists) closing.Remove();
 
             OfficeXmlNode first = firstSection == lastSection ? closing : sections[firstSection].Properties;
             if (first.Exists) InheritHeadersAndFooters(first, sections.Take(firstSection).Select(section => section.Properties));
@@ -142,7 +139,7 @@ namespace OfficeIMO.Word {
                 if (i < start || i > end) content[i].Remove();
             }
 
-            if (finalSection.Exists) finalSection.Remove();
+            if (finalSection.Exists && finalSection != closing) finalSection.Remove();
             if (closing.Exists) InsertBeforeExtension(body, closing);
         }
 
@@ -247,9 +244,13 @@ namespace OfficeIMO.Word {
                 .Select(node => node.WAttr("name")).OfType<string>(), StringComparer.Ordinal);
             foreach (OfficeXmlNode link in stories.SelectMany(story => StoryElements(story, "hyperlink")).ToList()) {
                 if (link.Attribute(WordXml.R, "id") == null && link.WAttr("anchor") is string anchor && !bookmarkNames.Contains(anchor)) {
-                    foreach (OfficeXmlNode child in link.Elements().ToList()) {
-                        child.Remove();
-                        link.Parent.InsertBefore(child, link);
+                    OfficeXmlTree tree = link.Tree!;
+                    int parent = tree.ParentOf(link.Node);
+                    for (int child = tree.FirstChildOf(link.Node); child != OfficeXmlTree.NoNode;) {
+                        int next = tree.NextSiblingOf(child);
+                        tree.Remove(child);
+                        tree.InsertBefore(parent, child, link.Node);
+                        child = next;
                     }
                     link.Remove();
                 }
@@ -417,9 +418,12 @@ namespace OfficeIMO.Word {
                         } else if (element.LocalName == "numId" && element.WInt32("val") is int numberId && numberId > 0 &&
                             usedNumbers.Add(numberId) && instances.TryGetValue(numberId, out OfficeXmlNode instance)) {
                             pendingElements.Enqueue(instance);
-                            if (instance.WChild("abstractNumId").WInt32("val") is int abstractId && usedAbstracts.Add(abstractId) &&
-                                abstracts.TryGetValue(abstractId, out OfficeXmlNode definition)) {
-                                pendingElements.Enqueue(definition);
+                            // Definitions referenced by inactive branches must survive with those branches.
+                            foreach (OfficeXmlNode reference in instance.DescendantElements(W, "abstractNumId")) {
+                                if (reference.WInt32("val") is int abstractId && usedAbstracts.Add(abstractId) &&
+                                    abstracts.TryGetValue(abstractId, out OfficeXmlNode definition)) {
+                                    pendingElements.Enqueue(definition);
+                                }
                             }
                         }
                     }

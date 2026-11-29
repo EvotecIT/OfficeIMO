@@ -1,5 +1,5 @@
-using OfficeIMO.Core.Internal.OpenXml;
-using OfficeIMO.Word.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
 using System.Text;
 using System.Xml.Linq;
 
@@ -319,90 +319,73 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordFeatureReport InspectFeatures() {
             var features = new List<WordFeatureFinding>();
-            // Some public content collections still enter the compatibility layer. Read those before
-            // retaining any package part handles so all package facts come from the same document state.
-            int paragraphs = Paragraphs.Count;
-            int tables = TablesIncludingNestedTables.Count;
-            int sections = Sections.Count;
-            int images = Images.Count;
-            int fields = Fields.Count;
-            int bookmarks = Bookmarks.Count;
-            int variables = DocumentVariables.Count;
-            int bibliography = BibliographySources.Count;
-            int footnotes = FootNotes.Count;
-            int endnotes = EndNotes.Count;
-            int contentControls = StructuredDocumentTags.Count;
-            int textBoxes = TextBoxes.Count;
-            int shapes = Shapes.Count;
-            int charts = Charts.Count;
-            int smartArt = SmartArts.Count;
-            int equations = Equations.Count;
-
-            WordPartView mainPart = WordPackageView.For(this).Main ?? throw new InvalidOperationException("MainDocumentPart is missing.");
-            OfficeXmlNode document = mainPart.RootNamed(WordXml.W, "document");
-            if (document.IsNone) throw new InvalidOperationException("Document is missing.");
-            var allParts = EnumerateFeatureParts(mainPart);
+            MainDocumentPart mainPart = _wordprocessingDocument.MainDocumentPart ?? throw new InvalidOperationException("MainDocumentPart is missing.");
+            var document = mainPart.Document ?? throw new InvalidOperationException("Document is missing.");
+            var allParts = EnumerateWordPartsAndRoot(mainPart).ToList();
             var bibliographyDetails = DescribeBibliographyParts(allParts);
 
-            Add(features, "Content", "Paragraphs", OfficeFeatureSupportLevel.Editable, paragraphs, null,
+            Add(features, "Content", "Paragraphs", OfficeFeatureSupportLevel.Editable, Paragraphs.Count, null,
                 "Paragraphs, runs, common formatting, styles, lists, bookmarks, fields, and hyperlinks can be authored and inspected.");
-            Add(features, "Content", "Tables", OfficeFeatureSupportLevel.Editable, tables, null,
+            Add(features, "Content", "Tables", OfficeFeatureSupportLevel.Editable, TablesIncludingNestedTables.Count, null,
                 "Tables, rows, cells, borders, widths, merges, and nested table structures can be authored and inspected.");
-            Add(features, "Content", "Sections", OfficeFeatureSupportLevel.Editable, sections, null,
+            Add(features, "Content", "Sections", OfficeFeatureSupportLevel.Editable, Sections.Count, null,
                 "Sections, page settings, margins, columns, headers, and footers can be authored and inspected.");
-            Add(features, "Media", "Images", OfficeFeatureSupportLevel.PartiallyEditable, images, null,
+            Add(features, "Media", "Images", OfficeFeatureSupportLevel.PartiallyEditable, Images.Count, null,
                 "Images can be inserted and inspected in common document/header/footer scenarios; advanced drawing behaviors remain partial.");
             IReadOnlyList<WordFieldInfo> fieldInventory = InspectFields();
             WordReviewInfo reviewInfo = InspectReview();
-            Add(features, "Content", "Fields", OfficeFeatureSupportLevel.PartiallyEditable, Math.Max(fields, fieldInventory.Count), null,
+            Add(features, "Content", "Fields", OfficeFeatureSupportLevel.PartiallyEditable, Math.Max(Fields.Count, fieldInventory.Count), null,
                 "Common field codes can be authored, updated, and inventoried with InspectFields(); full Word field evaluation remains partial.",
                 DescribeFieldInventory(fieldInventory));
-            Add(features, "Content", "Bookmarks", OfficeFeatureSupportLevel.Editable, bookmarks, null,
+            Add(features, "Content", "Bookmarks", OfficeFeatureSupportLevel.Editable, Bookmarks.Count, null,
                 "Bookmarks can be authored, inspected, and used as hyperlink anchors.");
-            Add(features, "Content", "Document variables", OfficeFeatureSupportLevel.Editable, variables, null,
+            Add(features, "Content", "Document variables", OfficeFeatureSupportLevel.Editable, DocumentVariables.Count, null,
                 "Document variables can be authored, inspected, updated, and removed.");
-            Add(features, "References", "Bibliography sources", OfficeFeatureSupportLevel.Editable, Math.Max(bibliography, bibliographyDetails.Count), null,
+            Add(features, "References", "Bibliography sources", OfficeFeatureSupportLevel.Editable, Math.Max(BibliographySources.Count, bibliographyDetails.Count), null,
                 "Bibliography sources can be authored, loaded, and used by citation and bibliography fields.",
                 bibliographyDetails);
-            var references = WordFieldInventory.EnumerateFieldContent(document.WChild("body"))
-                .Where(node => node.NamespaceId == WordXml.W && node.LocalName is "footnoteReference" or "endnoteReference")
-                .ToLookup(node => node.LocalName, StringComparer.Ordinal);
-            var footnoteReferences = references["footnoteReference"];
-            var endnoteReferences = references["endnoteReference"];
-            int footnoteReferenceCount = footnoteReferences.Count();
-            int endnoteReferenceCount = endnoteReferences.Count();
-            int footnoteDefinitions = CountNoteDefinitions(mainPart, WordPackageView.FootnotesRelationshipType, "footnotes", "footnote");
-            int endnoteDefinitions = CountNoteDefinitions(mainPart, WordPackageView.EndnotesRelationshipType, "endnotes", "endnote");
-            int repeatedFootnoteReferences = footnoteReferenceCount - CountDistinctNoteIds(footnoteReferences);
-            int repeatedEndnoteReferences = endnoteReferenceCount - CountDistinctNoteIds(endnoteReferences);
+            FootnoteReference[] footnoteReferences = document.Body?.Descendants<FootnoteReference>().ToArray()
+                ?? Array.Empty<FootnoteReference>();
+            EndnoteReference[] endnoteReferences = document.Body?.Descendants<EndnoteReference>().ToArray()
+                ?? Array.Empty<EndnoteReference>();
+            int footnoteDefinitions = mainPart.FootnotesPart?.Footnotes?.Elements<Footnote>().Count(note =>
+                note.Type?.Value != FootnoteEndnoteValues.Separator &&
+                note.Type?.Value != FootnoteEndnoteValues.ContinuationSeparator) ?? 0;
+            int endnoteDefinitions = mainPart.EndnotesPart?.Endnotes?.Elements<Endnote>().Count(note =>
+                note.Type?.Value != FootnoteEndnoteValues.Separator &&
+                note.Type?.Value != FootnoteEndnoteValues.ContinuationSeparator) ?? 0;
+            int repeatedFootnoteReferences = footnoteReferences.Length - CountDistinctNoteIds(footnoteReferences
+                .Where(reference => reference.Id != null).Select(reference => reference.Id!.Value));
+            int repeatedEndnoteReferences = endnoteReferences.Length - CountDistinctNoteIds(endnoteReferences
+                .Where(reference => reference.Id != null).Select(reference => reference.Id!.Value));
             Add(features, "Content", "Footnotes", OfficeFeatureSupportLevel.PartiallyEditable,
-                Math.Max(Math.Max(footnotes, footnoteReferenceCount),
+                Math.Max(Math.Max(FootNotes.Count, footnoteReferences.Length),
                     footnoteDefinitions + repeatedFootnoteReferences), null,
                 "Footnotes can be authored, inspected, and removed; advanced note numbering and cross-format workflows remain partial.");
             Add(features, "Content", "Endnotes", OfficeFeatureSupportLevel.PartiallyEditable,
-                Math.Max(Math.Max(endnotes, endnoteReferenceCount),
+                Math.Max(Math.Max(EndNotes.Count, endnoteReferences.Length),
                     endnoteDefinitions + repeatedEndnoteReferences), null,
                 "Endnotes can be authored, inspected, and removed; advanced note numbering and cross-format workflows remain partial.");
-            Add(features, "Content", "External hyperlinks", OfficeFeatureSupportLevel.PartiallyEditable, CountExternalHyperlinks(allParts), null,
+            Add(features, "Content", "External hyperlinks", OfficeFeatureSupportLevel.PartiallyEditable, CountExternalHyperlinks(), null,
                 "External hyperlinks can be authored and edited; the report exposes external relationships for round-trip review.",
-                DescribeExternalRelationships(allParts));
-            Add(features, "Content", "Content controls", OfficeFeatureSupportLevel.PartiallyEditable, contentControls, null,
+                DescribeExternalRelationships(EnumerateWordPartsAndRoot(mainPart)));
+            Add(features, "Content", "Content controls", OfficeFeatureSupportLevel.PartiallyEditable, StructuredDocumentTags.Count, null,
                 "Common content controls such as check boxes, combo boxes, dropdown lists, date pickers, picture controls, and repeating sections are editable; the full SDT surface remains partial.");
-            Add(features, "Content", "Text boxes", OfficeFeatureSupportLevel.PartiallyEditable, textBoxes, null,
+            Add(features, "Content", "Text boxes", OfficeFeatureSupportLevel.PartiallyEditable, TextBoxes.Count, null,
                 "Text boxes can be authored and inspected in common scenarios; advanced layout behaviors remain partial.");
-            Add(features, "Content", "Shapes", OfficeFeatureSupportLevel.PartiallyEditable, shapes, null,
+            Add(features, "Content", "Shapes", OfficeFeatureSupportLevel.PartiallyEditable, Shapes.Count, null,
                 "Basic shapes can be authored and inspected; complex drawing behaviors remain partial.");
-            var chartDetails = DescribePartsByRelationship(allParts, WordXmlRelationshipPrefix + "chart");
-            Add(features, "Visualization", "Charts", OfficeFeatureSupportLevel.PartiallyEditable, Math.Max(charts, chartDetails.Count), null,
+            var chartDetails = DescribePartsByType<ChartPart>(allParts);
+            Add(features, "Visualization", "Charts", OfficeFeatureSupportLevel.PartiallyEditable, Math.Max(Charts.Count, chartDetails.Count), null,
                 "Common chart authoring is supported; advanced chart editing remains partial.",
                 chartDetails);
-            var smartArtDataDetails = DescribePartsByRelationship(allParts, WordXmlRelationshipPrefix + "diagramData");
+            var smartArtDataDetails = DescribePartsByType<DiagramDataPart>(allParts);
             var smartArtDetails = DescribeDiagramParts(allParts);
-            Add(features, "Visualization", "SmartArt", OfficeFeatureSupportLevel.Preserved, Math.Max(smartArt, smartArtDataDetails.Count), null,
+            Add(features, "Visualization", "SmartArt", OfficeFeatureSupportLevel.Preserved, Math.Max(SmartArts.Count, smartArtDataDetails.Count), null,
                 "SmartArt diagrams are detected with related diagram package parts and should be treated as preserve-only advanced drawing content.",
                 smartArtDetails);
             var equationDetails = DescribeElementsByLocalName(allParts, "oMath");
-            Add(features, "Math", "Equations", OfficeFeatureSupportLevel.PartiallyEditable, Math.Max(equations, CountElementsByLocalName(allParts, "oMath")), null,
+            Add(features, "Math", "Equations", OfficeFeatureSupportLevel.PartiallyEditable, Math.Max(Equations.Count, CountElementsByLocalName(allParts, "oMath")), null,
                 "Equations can be discovered across document parts; rich equation authoring and editing remains partial.",
                 equationDetails);
             Add(features, "Review", "Comments", OfficeFeatureSupportLevel.PartiallyEditable, reviewInfo.CommentCount, null,
@@ -413,7 +396,7 @@ namespace OfficeIMO.Word {
                 "Inserted, deleted, move, and common formatting revisions can be inspected through InspectReview(); accept/reject operations remain broader but less granular.",
                 DescribeReviewRevisions(reviewInfo));
 
-            int protectionCount = CountDescendantsByLocalName(mainPart.FirstPart(WordPackageView.SettingsRelationshipType)?.RootNamed(WordXml.W, "settings") ?? default, "documentProtection");
+            int protectionCount = CountDescendantsByLocalName(mainPart.DocumentSettingsPart?.Settings, "documentProtection");
             Add(features, "Protection", "Document protection", OfficeFeatureSupportLevel.PartiallyEditable, protectionCount, null,
                 "Document protection metadata can be inspected through settings; complete protection workflows remain partial.");
 
@@ -424,7 +407,7 @@ namespace OfficeIMO.Word {
             var legacyDocCompoundDetails = LegacyDocCompoundFeatures
                 .Select(feature => $"{feature.Kind}: {feature.DetailCode}; Entry={feature.EntryPath ?? string.Empty}; Entries={feature.EntryCount}; Bytes={feature.TotalBytes}")
                 .ToArray();
-            var altChunkDetails = DescribePartsByRelationship(allParts, WordXmlRelationshipPrefix + "aFChunk");
+            var altChunkDetails = DescribePartsByType<AlternativeFormatImportPart>(allParts);
             var externalImageDetails = DescribeExternalRelationshipsByType(allParts, "relationships/image");
             var attachedTemplateDetails = DescribeExternalRelationshipsByType(allParts, "attachedTemplate");
             var contentControlDataBindingDetails = DescribeContentControlDataBindings(allParts);
@@ -441,7 +424,7 @@ namespace OfficeIMO.Word {
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(detail => detail, StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            var embeddedPackageDetails = DescribePartsByRelationship(allParts, WordXmlRelationshipPrefix + "package")
+            var embeddedPackageDetails = DescribePartsByType<EmbeddedPackagePart>(allParts)
                 .Concat(DescribePartsByUri(allParts, "/embeddings/"))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(detail => detail, StringComparer.OrdinalIgnoreCase)
@@ -509,62 +492,44 @@ namespace OfficeIMO.Word {
             features.Add(new WordFeatureFinding(category, name, supportLevel, count, scope, note, details));
         }
 
-        private const string WordXmlRelationshipPrefix = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
-
-        private sealed class FeaturePart {
-            internal FeaturePart(WordPartView part, string relationshipType) {
-                Part = part;
-                RelationshipType = relationshipType;
-            }
-
-            internal WordPartView Part { get; }
-            internal string RelationshipType { get; }
-            internal string PartName => Part.PartName;
-            internal string ContentType => Part.ContentType ?? string.Empty;
+        private int CountExternalHyperlinks() {
+            return EnumerateWordPartsAndRoot(_wordprocessingDocument.MainDocumentPart!)
+                .SelectMany(part => part.HyperlinkRelationships)
+                .Count(relationship => relationship.IsExternal);
         }
 
-        private static List<FeaturePart> EnumerateFeatureParts(WordPartView main) {
-            var parts = new List<FeaturePart>();
-            var pending = new Stack<FeaturePart>();
-            var visited = new HashSet<WordPartView>();
-            pending.Push(new FeaturePart(main, WordXmlRelationshipPrefix + "officeDocument"));
-            while (pending.Count != 0) {
-                FeaturePart entry = pending.Pop();
-                if (!visited.Add(entry.Part)) continue;
-                parts.Add(entry);
-                IReadOnlyList<WordPartRelationship> relationships = entry.Part.Relationships;
-                for (int index = relationships.Count - 1; index >= 0; index--) {
-                    WordPartRelationship relationship = relationships[index];
-                    if (relationship.IsExternal) continue;
-                    WordPartView? child = entry.Part.GetPartById(relationship.Id);
-                    if (child != null && !visited.Contains(child)) pending.Push(new FeaturePart(child, relationship.Type));
+        private static IEnumerable<OpenXmlPart> EnumerateWordPartsAndRoot(OpenXmlPart root) {
+            yield return root;
+
+            foreach (var part in EnumerateWordParts(root)) {
+                yield return part;
+            }
+        }
+
+        private static IEnumerable<OpenXmlPart> EnumerateWordParts(OpenXmlPartContainer container) {
+            foreach (var pair in container.Parts) {
+                var part = pair.OpenXmlPart;
+                yield return part;
+
+                foreach (var child in EnumerateWordParts(part)) {
+                    yield return child;
                 }
             }
-            return parts;
         }
 
-        private static int CountExternalHyperlinks(IEnumerable<FeaturePart> parts) => parts.Sum(entry =>
-            entry.Part.Relationships.Count(relationship => relationship.IsExternal &&
-                relationship.Type == WordPackageView.HyperlinkRelationshipType));
-
-        private static int CountNoteDefinitions(WordPartView main, string relationshipType, string rootName, string noteName) {
-            OfficeXmlNode root = main.FirstPart(relationshipType)?.RootNamed(WordXml.W, rootName) ?? default;
-            return root.WElements(noteName).Count(note => note.WAttr("type") is not ("separator" or "continuationSeparator"));
-        }
-
-        private static List<string> DescribePartsByUri(IEnumerable<FeaturePart> parts, string uriFragment) {
+        private static List<string> DescribePartsByUri(IEnumerable<OpenXmlPart> parts, string uriFragment) {
             return parts
-                .Where(part => part.PartName.IndexOf(uriFragment, StringComparison.OrdinalIgnoreCase) >= 0)
+                .Where(part => part.Uri.OriginalString.IndexOf(uriFragment, StringComparison.OrdinalIgnoreCase) >= 0)
                 .Select(DescribePart)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(detail => detail, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
 
-        private static List<string> DescribePartsByUriOrContentType(IEnumerable<FeaturePart> parts, string fragment) {
+        private static List<string> DescribePartsByUriOrContentType(IEnumerable<OpenXmlPart> parts, string fragment) {
             return parts
                 .Where(part =>
-                    part.PartName.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0
+                    part.Uri.OriginalString.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0
                     || part.ContentType.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0)
                 .Select(DescribePart)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -572,19 +537,26 @@ namespace OfficeIMO.Word {
                 .ToList();
         }
 
-        private static List<string> DescribePartsByRelationship(IEnumerable<FeaturePart> parts, params string[] types) {
+        private static List<string> DescribePartsByType<TPart>(IEnumerable<OpenXmlPart> parts)
+            where TPart : OpenXmlPart {
             return parts
-                .Where(part => types.Contains(part.RelationshipType, StringComparer.Ordinal))
+                .OfType<TPart>()
                 .Select(DescribePart)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(detail => detail, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
 
-        private static List<string> DescribeDiagramParts(IEnumerable<FeaturePart> parts) =>
-            DescribePartsByRelationship(parts, WordXmlRelationshipPrefix + "diagramData", WordXmlRelationshipPrefix + "diagramLayout",
-                WordXmlRelationshipPrefix + "diagramColors", WordXmlRelationshipPrefix + "diagramQuickStyle",
-                "http://schemas.microsoft.com/office/2007/relationships/diagramDrawing");
+        private static List<string> DescribeDiagramParts(IEnumerable<OpenXmlPart> parts) {
+            return DescribePartsByType<DiagramDataPart>(parts)
+                .Concat(DescribePartsByType<DiagramLayoutDefinitionPart>(parts))
+                .Concat(DescribePartsByType<DiagramColorsPart>(parts))
+                .Concat(DescribePartsByType<DiagramStylePart>(parts))
+                .Concat(DescribePartsByType<DiagramPersistLayoutPart>(parts))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(detail => detail, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
 
         private static List<string> DescribeFieldInventory(IReadOnlyList<WordFieldInfo> fields) {
             if (fields.Count == 0) {
@@ -798,24 +770,24 @@ namespace OfficeIMO.Word {
             return details;
         }
 
-        private static List<string> DescribeElementsByLocalName(IEnumerable<FeaturePart> parts, string localName) {
+        private static List<string> DescribeElementsByLocalName(IEnumerable<OpenXmlPart> parts, string localName) {
             return parts
                 .Select(part => new {
                     Part = part,
                     Count = CountDescendantsByLocalName(part, localName)
                 })
                 .Where(item => item.Count > 0)
-                .Select(item => $"{item.Part.PartName}: {item.Count} {localName} element(s)")
+                .Select(item => $"{item.Part.Uri}: {item.Count} {localName} element(s)")
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(detail => detail, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
 
-        private static int CountElementsByLocalName(IEnumerable<FeaturePart> parts, string localName) {
+        private static int CountElementsByLocalName(IEnumerable<OpenXmlPart> parts, string localName) {
             return parts.Sum(part => CountDescendantsByLocalName(part, localName));
         }
 
-        private static List<string> DescribeBibliographyParts(IEnumerable<FeaturePart> parts) {
+        private static List<string> DescribeBibliographyParts(IEnumerable<OpenXmlPart> parts) {
             return parts
                 .Where(IsBibliographyPart)
                 .Select(DescribePart)
@@ -824,84 +796,91 @@ namespace OfficeIMO.Word {
                 .ToList();
         }
 
-        private static bool IsBibliographyPart(FeaturePart part) {
-            if (part.PartName.IndexOf("bibliography", StringComparison.OrdinalIgnoreCase) >= 0
+        private static bool IsBibliographyPart(OpenXmlPart part) {
+            if (part.Uri.OriginalString.IndexOf("bibliography", StringComparison.OrdinalIgnoreCase) >= 0
                 || part.ContentType.IndexOf("bibliography", StringComparison.OrdinalIgnoreCase) >= 0) {
                 return true;
             }
 
-            if (part.RelationshipType != WordXmlRelationshipPrefix + "customXml") return false;
+            if (part is not CustomXmlPart) {
+                return false;
+            }
+
             try {
-                using Stream stream = part.Part.OpenRead();
+                using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
                 XDocument document = XDocument.Load(stream);
                 XElement? root = document.Root;
                 return root != null
                     && string.Equals(root.Name.LocalName, "Sources", StringComparison.OrdinalIgnoreCase)
                     && root.Name.NamespaceName.IndexOf("bibliography", StringComparison.OrdinalIgnoreCase) >= 0;
-            } catch (System.Xml.XmlException) {
+            } catch {
                 return false;
             }
         }
 
-        private static List<string> DescribeContentControlDataBindings(IEnumerable<FeaturePart> parts) {
+        private static List<string> DescribeContentControlDataBindings(IEnumerable<OpenXmlPart> parts) {
             return parts
-                .SelectMany(part => WordFieldInventory.EnumerateFieldContent(ReadFeatureMarkup(part))
-                    .Where(binding => binding.Is(WordXml.W, "dataBinding") && binding.Parent.Is(WordXml.W, "sdtPr"))
+                // A styles part streamed without any element of that name holds no data binding and is not loaded.
+                .Where(part => part is not StylesPart stylesPart || WordStyleDefinitionsReader.TryCountDescendantsByLocalName(stylesPart, "dataBinding") != 0)
+                .SelectMany(part => (part.RootElement?.Descendants<DataBinding>() ?? Enumerable.Empty<DataBinding>())
                     .Select(binding => DescribeContentControlDataBinding(part, binding)))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(detail => detail, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
 
-        private static string DescribeContentControlDataBinding(FeaturePart part, OfficeXmlNode binding) {
-            string storeItemId = binding.WAttr("storeItemID") ?? "(no store item id)";
-            string xpath = binding.WAttr("xpath") ?? "(no xpath)";
-            return $"{part.PartName}: storeItemId={storeItemId}, xpath={xpath}";
+        private static string DescribeContentControlDataBinding(OpenXmlPart part, DataBinding binding) {
+            string storeItemId = binding.StoreItemId?.Value ?? "(no store item id)";
+            string xpath = binding.XPath?.Value ?? "(no xpath)";
+            return $"{part.Uri}: storeItemId={storeItemId}, xpath={xpath}";
         }
 
-        private static List<string> DescribeExternalRelationships(IEnumerable<FeaturePart> parts) {
+        private static List<string> DescribeExternalRelationships(IEnumerable<OpenXmlPart> parts) {
             return parts
-                .SelectMany(entry => entry.Part.Relationships.Where(relationship => relationship.IsExternal)
-                    .Select(relationship => $"{entry.PartName}: {relationship.Id} -> {WordPackageView.UriText(relationship.Target ?? string.Empty)}"))
+                .SelectMany(part =>
+                    part.ExternalRelationships.Select(relationship =>
+                        $"{part.Uri}: {relationship.Id} -> {relationship.Uri}")
+                    .Concat(part.HyperlinkRelationships
+                        .Where(relationship => relationship.IsExternal)
+                        .Select(relationship => $"{part.Uri}: {relationship.Id} -> {relationship.Uri}")))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(detail => detail, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
 
-        private static List<string> DescribeExternalRelationshipsByType(IEnumerable<FeaturePart> parts, string relationshipTypeFragment) {
+        private static List<string> DescribeExternalRelationshipsByType(IEnumerable<OpenXmlPart> parts, string relationshipTypeFragment) {
             return parts
-                .SelectMany(entry => entry.Part.Relationships
-                    .Where(relationship => relationship.IsExternal && relationship.Type != WordPackageView.HyperlinkRelationshipType &&
-                        relationship.Type.IndexOf(relationshipTypeFragment, StringComparison.OrdinalIgnoreCase) >= 0)
-                    .Select(relationship => $"{entry.PartName}: {relationship.Id} ({relationship.Type}) -> {WordPackageView.UriText(relationship.Target ?? string.Empty)}"))
+                .SelectMany(part => part.ExternalRelationships
+                    .Where(relationship => relationship.RelationshipType.IndexOf(relationshipTypeFragment, StringComparison.OrdinalIgnoreCase) >= 0)
+                    .Select(relationship => $"{part.Uri}: {relationship.Id} ({relationship.RelationshipType}) -> {relationship.Uri}"))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(detail => detail, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
 
-        private static string DescribePart(FeaturePart part) => $"{part.PartName} ({part.ContentType})";
-
-        private static OfficeXmlNode ReadFeatureMarkup(FeaturePart entry) {
-            // Custom XML and imported or embedded payloads are opaque to feature inspection.
-            if (entry.RelationshipType is WordXmlRelationshipPrefix + "customXml" or WordXmlRelationshipPrefix + "aFChunk"
-                or WordXmlRelationshipPrefix + "package" or WordXmlRelationshipPrefix + "oleObject") return default;
-            return entry.ContentType.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) ? entry.Part.Root : default;
+        private static string DescribePart(OpenXmlPart part) {
+            return $"{part.Uri} ({part.ContentType})";
         }
 
-        private static int CountDescendantsByLocalName(FeaturePart part, string localName) =>
-            CountDescendantsByLocalName(ReadFeatureMarkup(part), localName);
+        // A styles part that was never loaded is searched from its stream rather than loaded for the search.
+        private static int CountDescendantsByLocalName(OpenXmlPart part, string localName) =>
+            part is StylesPart stylesPart && WordStyleDefinitionsReader.TryCountDescendantsByLocalName(stylesPart, localName) is long count
+                ? (int)count
+                : CountDescendantsByLocalName(part.RootElement, localName);
 
-        private static int CountDescendantsByLocalName(OfficeXmlNode root, string localName) =>
-            WordFieldInventory.EnumerateFieldContent(root)
-                .Count(element => string.Equals(element.LocalName, localName, StringComparison.OrdinalIgnoreCase));
+        private static int CountDescendantsByLocalName(DocumentFormat.OpenXml.OpenXmlElement? root, string localName) {
+            if (root == null) return 0;
+            return root.Descendants().Count(element => string.Equals(element.LocalName, localName, StringComparison.OrdinalIgnoreCase));
+        }
 
-        private static int CountDistinctNoteIds(IEnumerable<OfficeXmlNode> references) {
-            var ids = new HashSet<long>();
-            foreach (OfficeXmlNode reference in references) {
-                string? id = reference.WAttr("id");
-                if (id != null) ids.Add(System.Xml.XmlConvert.ToInt64(id));
+        private static int CountDistinctNoteIds(IEnumerable<long> ids) {
+            long[] ordered = ids.ToArray();
+            Array.Sort(ordered);
+            int distinct = 0;
+            for (int index = 0; index < ordered.Length; index++) {
+                if (index == 0 || ordered[index] != ordered[index - 1]) distinct++;
             }
-            return ids.Count;
+            return distinct;
         }
     }
 }

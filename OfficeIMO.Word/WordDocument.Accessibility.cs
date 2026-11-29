@@ -12,7 +12,7 @@ public partial class WordDocument {
     /// <summary>Inspects the document body against an accessibility policy: alternative text, headings, tables, links, contrast, floating objects, spacing, title and language.</summary>
     public OfficeAccessibilityReport InspectAccessibility(WordAccessibilityOptions? options = null) {
         options ??= new WordAccessibilityOptions();
-        bool missingTitle = options.RequireDocumentTitle && string.IsNullOrWhiteSpace(Properties.Title);
+        bool missingTitle = options.RequireDocumentTitle && string.IsNullOrWhiteSpace(ReadAccessibilityTitle());
         OfficeXmlNode document = GetAccessibilityDocumentRoot();
         OfficeXmlNode body = document.WChild("body");
         OfficeXmlNode styles = GetStyleDefinitionsRoot();
@@ -46,8 +46,8 @@ public partial class WordDocument {
     /// <summary>Applies the selected safe fixes (title, language, table header rows) and returns a fresh inspection with default options.</summary>
     public OfficeAccessibilityReport FixAccessibility(WordAccessibilityFixOptions options) {
         ArgumentNullException.ThrowIfNull(options);
-        if (!string.IsNullOrWhiteSpace(options.Title) && string.IsNullOrWhiteSpace(Properties.Title)) {
-            Properties.Title = options.Title!.Trim();
+        if (!string.IsNullOrWhiteSpace(options.Title) && string.IsNullOrWhiteSpace(ReadAccessibilityTitle())) {
+            WriteAccessibilityTitle(options.Title!.Trim());
         }
         OfficeXmlNode document = GetAccessibilityDocumentRoot();
         OfficeXmlNode styles = GetStyleDefinitionsRoot();
@@ -68,6 +68,47 @@ public partial class WordDocument {
         }
 
         return InspectAccessibility();
+    }
+
+    private static readonly string[] AccessibilityCorePropertiesRelationship = { OfficeOpcPackage.CorePropertiesRelationshipType };
+
+    private string? ReadAccessibilityTitle() {
+        if (_ownedModel is not { } model) return Properties.Title;
+        return GetAccessibilityCoreProperties(model, create: false).Child(OfficeXmlNamespaces.DublinCore, "title").InnerText;
+    }
+
+    private void WriteAccessibilityTitle(string title) {
+        if (_ownedModel is not { } model) {
+            Properties.Title = title;
+            return;
+        }
+        if (IsOwnedReadOnly) throw new IOException("Cannot modify readonly container");
+        OfficeXmlNode properties = GetAccessibilityCoreProperties(model, create: true);
+        OfficeXmlNode element = properties.Child(OfficeXmlNamespaces.DublinCore, "title");
+        if (element.IsNone) {
+            OfficeXmlNode terminalExtension = properties.Elements().FirstOrDefault(child => child.LocalName == "extLst");
+            element = properties.InsertBefore(properties.CreateElement(OfficeXmlNamespaces.DublinCore, "title"), terminalExtension);
+        }
+        element.SetInnerText(title);
+        model.MarkChanged();
+    }
+
+    private static OfficeXmlNode GetAccessibilityCoreProperties(WordPackageModel model, bool create) {
+        string? name = WordOwnedSave.RelatedParts(model, sourcePart: null, AccessibilityCorePropertiesRelationship).FirstOrDefault();
+        if (name == null && !create) return default;
+        OfficeXmlTree tree;
+        if (name != null) {
+            tree = model.Package.GetXml(name);
+        } else {
+            name = "/docProps/core.xml";
+            for (int suffix = 1; model.Package.PartExists(name); suffix++) {
+                name = "/docProps/core" + suffix.ToString(CultureInfo.InvariantCulture) + ".xml";
+            }
+            tree = model.Package.CreateXmlPart(name, "application/vnd.openxmlformats-package.core-properties+xml",
+                OfficeXmlNamespaces.CoreProperties, "coreProperties");
+            model.Package.AddRelationship(null, OfficeOpcPackage.CorePropertiesRelationshipType, name.TrimStart('/'));
+        }
+        return new OfficeXmlNode(tree, tree.Root);
     }
 
     private OfficeXmlNode GetAccessibilityDocumentRoot() {

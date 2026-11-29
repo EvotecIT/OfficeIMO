@@ -166,7 +166,8 @@ public partial class WordDocument {
         foreach (OfficeXmlNode run in WordStoryContent.Descendants(root)) {
             if (!run.Is(WordXml.W, "r")) continue;
             builder.CancellationToken.ThrowIfCancellationRequested();
-            string text = run.InnerText;
+            string text = string.Concat(WordStoryContent.Descendants(run)
+                .Where(WordStoryContent.IsText).Select(node => node.InnerText));
             if (text.Length == 0) continue;
             string location = rootLocation + "/Run[" + (++runIndex).ToString(CultureInfo.InvariantCulture) + "]";
             OfficeContentConcealmentKind? kind = null;

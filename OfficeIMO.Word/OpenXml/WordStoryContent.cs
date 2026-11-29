@@ -2,6 +2,11 @@ namespace OfficeIMO.Word.OpenXml;
 
 /// <summary>Walks the Word markup that a story exposes for editing or inspection.</summary>
 internal static class WordStoryContent {
+    /// <summary>Whether the element carries story text, including field instructions and equation text.</summary>
+    internal static bool IsText(OfficeXmlNode node) => node.NamespaceId == WordXml.W
+        ? node.LocalName is "t" or "instrText" or "delText" or "delInstrText"
+        : node.NamespaceId is WordXml.M or WordXml.A && node.LocalName == "t";
+
     /// <summary>Yields recognized descendants in document order, leaving extension lists and inactive branches opaque.</summary>
     internal static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode root) {
         if (root.LocalName == "extLst") yield break;

@@ -67,6 +67,26 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_FixAccessibility_PersistsTitleWhileTheSdkStaysDeferred() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Accessible text.");
+
+            Assert.Contains(document.InspectAccessibility().Findings,
+                finding => finding.Code == OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle);
+            Assert.True(document.IsSdkDeferred);
+
+            OfficeAccessibilityReport report = document.FixAccessibility(new WordAccessibilityFixOptions {
+                Title = "Accessible title"
+            });
+            Assert.DoesNotContain(report.Findings, finding => finding.Code == OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle);
+            Assert.True(document.IsSdkDeferred);
+
+            using var bytes = new MemoryStream(document.ToBytes(), writable: false);
+            using var reopened = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(bytes, false);
+            Assert.Equal("Accessible title", reopened.PackageProperties.Title);
+        }
+
+        [Fact]
         public void Test_InspectAccessibility_ReportsMissingLanguageAndHeadingsInLongDocument() {
             using WordDocument document = WordDocument.Create();
             document.Properties.Title = "Notes";
