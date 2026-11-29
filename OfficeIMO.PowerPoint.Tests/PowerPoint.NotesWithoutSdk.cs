@@ -11,8 +11,10 @@ namespace OfficeIMO.Tests;
 /// Speaker notes are created, rewritten and read without the SDK, writing the same notes slides as through it.
 /// </summary>
 public class PowerPointNotesWithoutSdkTests {
-    [Fact]
-    public void ExistingNotesRecoverTheirSlideMasterAndThemeLinks() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExistingNotesRecoverTheirSlideMasterAndThemeLinks(bool emptyNotes) {
         using var source = new MemoryStream();
         using (var presentation = PowerPointDocument.Create()) {
             presentation.AddSlide().Notes.Text = "Original notes";
@@ -23,6 +25,10 @@ public class PowerPointNotesWithoutSdkTests {
         using (var fixture = PresentationDocument.Open(source, true)) {
             var presentation = fixture.PresentationPart!;
             NotesSlidePart notes = Assert.Single(presentation.SlideParts).NotesSlidePart!;
+            if (emptyNotes) {
+                using var empty = new MemoryStream();
+                notes.FeedData(empty);
+            }
             Assert.True(notes.DeletePart(notes.SlidePart!));
             Assert.True(notes.DeletePart(notes.NotesMasterPart!));
             NotesMasterPart master = presentation.NotesMasterPart!;
@@ -32,7 +38,7 @@ public class PowerPointNotesWithoutSdkTests {
 
         using var subject = PowerPointDocument.Load(new MemoryStream(source.ToArray()));
         PowerPointNotes speakerNotes = Assert.Single(subject.Slides).Notes;
-        Assert.Equal("Original notes", speakerNotes.Text);
+        Assert.Equal(emptyNotes ? string.Empty : "Original notes", speakerNotes.Text);
         speakerNotes.Text = "Updated notes";
         byte[] saved = subject.ToBytes();
         Assert.False(subject.IsSdkLoaded);

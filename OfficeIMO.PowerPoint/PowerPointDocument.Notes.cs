@@ -24,9 +24,12 @@ namespace OfficeIMO.PowerPoint {
         private OfficeXmlTree? TryRepairPackageNotes(string slidePart) {
             if (EditablePackage is not { } package) return null;
             string? notes = FirstRelated(package, slidePart, PowerPointPartRef.NotesSlideRelationshipType, out _);
-            if (notes == null || GetPackageXml(notes) is not { } content ||
-                !content.IsElement(content.Root, OfficeXmlNamespaces.PresentationML, "notes") ||
+            if (notes == null || package.GetContentType(notes) != NotesSlideContentType ||
                 PackageSlideList.ReadPresentation(package) is not { } slides) return null;
+            OfficeXmlTree? content = GetPackageXml(notes);
+            bool emptyNotes = content == null && package.TryGetBinaryLength(notes, out long size) && size == 0;
+            if (!emptyNotes && (content == null || !content.IsElement(content.Root, OfficeXmlNamespaces.PresentationML, "notes")))
+                return null;
 
             string? master = FirstRelated(package, slides.Main, NotesMasterRelationshipType, out string? masterId);
             if (master == null && HasRelationshipOfType(package, slides.Main, NotesMasterRelationshipType)) return null;
@@ -49,6 +52,13 @@ namespace OfficeIMO.PowerPoint {
             if (needsSlide) package.AddRelationship(notes, PowerPointPartRef.SlideRelationshipType, slidePart, id: NewRelationshipId());
             if (needsMaster) package.AddRelationship(notes, NotesMasterRelationshipType, master!, id: NewRelationshipId());
             EnsureNotesMasterId(slides.Presentation, masterId!);
+            if (emptyNotes) {
+                OfficeXmlTree blank = OfficeXmlTree.Create(package.Namespaces, OfficeXmlNamespaces.PresentationML, "notes", 32);
+                WriteBlankNotes(blank);
+                byte[] markup = blank.WriteFragment(blank.Root);
+                package.ReplacePart(notes, markup, markup.Length);
+                content = package.GetXml(notes);
+            }
             edit.Commit();
             InvalidatePackageRelationships();
             MarkPackageEdited();
