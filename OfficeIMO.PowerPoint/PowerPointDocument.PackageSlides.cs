@@ -35,11 +35,23 @@ namespace OfficeIMO.PowerPoint {
             }
             if (_pendingPackage == null) {
                 stream.Position = 0;
-                _pendingPackage = OfficeOpcEditablePackage.Open(stream, leaveOpen: true,
-                    maximumPartXmlCharacters: _deferredOpenSettings?.MaxCharactersInPart ?? 0);
+                _pendingPackage = OpenModelPackage(stream);
                 _pendingSource = stream;
             }
             return _pendingPackage;
+        }
+
+        private OfficeOpcEditablePackage OpenModelPackage(Stream source) {
+            OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: true,
+                maximumPartXmlCharacters: _deferredOpenSettings?.MaxCharactersInPart ?? 0);
+            try {
+                if (!IsLoadedStandardPresentation && _loadedPackage?.HasInterleavedParts == true)
+                    AssemblePackagePieces(package, default);
+                return package;
+            } catch {
+                package.Dispose();
+                throw;
+            }
         }
 
         // Whether notes were added without the SDK, so a save counts notes the loaded package had no content type for.

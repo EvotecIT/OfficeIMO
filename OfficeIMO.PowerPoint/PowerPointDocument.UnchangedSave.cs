@@ -56,8 +56,7 @@ namespace OfficeIMO.PowerPoint {
             // Slide edits made without the SDK are saved with the properties, in one write.
             OfficeOpcEditablePackage? pending = _pendingPackage;
             packageStream.Position = 0;
-            OfficeOpcEditablePackage editable = pending ?? OfficeOpcEditablePackage.Open(packageStream, leaveOpen: true,
-                maximumPartXmlCharacters: _deferredOpenSettings?.MaxCharactersInPart ?? 0);
+            OfficeOpcEditablePackage editable = pending ?? OpenModelPackage(packageStream);
             bool kept = false;
             try {
                 bool stripVba = values.HasVbaProject && !preserveVbaProject;

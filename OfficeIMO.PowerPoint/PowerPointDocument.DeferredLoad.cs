@@ -116,7 +116,8 @@ namespace OfficeIMO.PowerPoint {
                 }
                 // The document keeps the package it checked, so reads and saves of the bytes as loaded don't open it again.
                 loaded = package;
-                useCloneRelationships = extendedRoot || options.OpenSettings is { } settings &&
+                useCloneRelationships = extendedRoot || sourceExtension != ".pptx" && package.HasInterleavedParts ||
+                    options.OpenSettings is { } settings &&
                     (settings.CompatibilityLevel != OfficeOpenXmlCompatibilityLevel.Version30 ||
                      settings.MarkupCompatibilityTargetVersion != OfficeOpenXmlFileFormatVersion.Office2007);
                 return true;
@@ -155,7 +156,7 @@ namespace OfficeIMO.PowerPoint {
                 : PresentationExtension(contentType);
             if (extension == null) return null;
             bool validateRoot = extension != ".pptx";
-            if (validateRoot && (package.HasInterleavedParts || !CanDeferSubtypeRelationships(package, relationships, out extendedRoot))) return null;
+            if (validateRoot && !CanDeferSubtypeRelationships(package, relationships, out extendedRoot)) return null;
             EnforceLoadPartCharacterLimit(package, main, maximumCharactersInPart);
             string? application = package.GetRelatedPartName(null, ExtendedPropertiesRelationshipType);
             // The signature check reads the conventional properties part even when nothing relates to it.
