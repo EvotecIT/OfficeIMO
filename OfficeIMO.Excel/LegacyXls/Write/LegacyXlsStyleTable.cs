@@ -168,7 +168,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return biffNumberFormatId;
             }
 
-            if (string.IsNullOrWhiteSpace(formatCode)) {
+            if (formatCode == null || string.IsNullOrWhiteSpace(formatCode)) {
                 throw new NotSupportedException($"Native XLS saving cannot resolve custom number format id {numberFormatId} for Open XML style index {openXmlStyleIndex}.");
             }
 

@@ -260,7 +260,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             string? rgb = color.Attribute("rgb");
-            if (!string.IsNullOrWhiteSpace(rgb)) {
+            if (rgb != null && !string.IsNullOrWhiteSpace(rgb)) {
                 string? argb = NormalizeArgb(rgb);
                 if (argb != null && color.ReadDoubleAttribute("tint") is double tint) {
                     argb = Utilities.ExcelThemeColorResolver.ApplySpreadsheetTint(argb, tint);
