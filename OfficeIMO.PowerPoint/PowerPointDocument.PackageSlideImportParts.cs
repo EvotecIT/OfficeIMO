@@ -8,7 +8,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint;
 
 public sealed partial class PowerPointDocument {
-    private sealed class PackageSlideImportParts {
+    private sealed partial class PackageSlideImportParts {
         private const string NotesMasterRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster";
 
         private readonly OfficeOpcEditablePackage _target;
@@ -36,7 +36,7 @@ public sealed partial class PowerPointDocument {
         internal bool TryPlanSlide(PackageSlideImportSource entry, IReadOnlyDictionary<string, string> slides, List<CopiedSlidePart> copies) {
             string part = slides[PartIdentity(entry.Source)];
             var relationships = new List<CopiedPartRelationship> {
-                new(entry.LayoutRelationship, SlideLayoutRelationshipType, entry.Layout, false)
+                new(entry.LayoutRelationship, SlideLayoutRelationshipType, entry.Layout!, false)
             };
             var references = new List<CopiedPartRelationship>();
             var hyperlinks = new List<CopiedPartRelationship>();
@@ -56,13 +56,7 @@ public sealed partial class PowerPointDocument {
                 if (edge.TargetPartName is not { } related || _source.GetPartName(related) is not { } original ||
                     _source.GetContentType(original) is not { } contentType) return false;
                 if (IsMediaReferenceType(edge.Type)) {
-                    string identity = PartIdentity(original);
-                    if (!_media.TryGetValue(identity, out string? cloned)) {
-                        cloned = Allocate("/media/mediadata", DefaultReplacementMediaExtension(contentType), contentType, allowUnnumbered: true);
-                        _media.Add(identity, cloned);
-                        copies.Add(new CopiedSlidePart(cloned, contentType, _source.ReadPartBytes(original), Array.Empty<CopiedPartRelationship>()));
-                    }
-                    dataReferences.Add(new CopiedPartRelationship(edge.Id, edge.Type, cloned, false));
+                    dataReferences.Add(PlanMediaReference(edge, original, contentType, copies));
                     continue;
                 }
                 if (edge.Type == PowerPointPartRef.SlideRelationshipType) {
@@ -79,6 +73,17 @@ public sealed partial class PowerPointDocument {
             if (notes is { } note && !TryPlanNotes(part, note, slides, copies, relationships)) return false;
             copies.Add(new CopiedSlidePart(part, SlideContentType, _source.ReadPartBytes(entry.Source), relationships));
             return true;
+        }
+
+        private CopiedPartRelationship PlanMediaReference(OfficeOpcRelationship edge, string source, string contentType,
+            List<CopiedSlidePart> copies) {
+            string identity = PartIdentity(source);
+            if (!_media.TryGetValue(identity, out string? cloned)) {
+                cloned = Allocate("/media/mediadata", DefaultReplacementMediaExtension(contentType), contentType, allowUnnumbered: true);
+                _media.Add(identity, cloned);
+                copies.Add(new CopiedSlidePart(cloned, contentType, _source.ReadPartBytes(source), Array.Empty<CopiedPartRelationship>()));
+            }
+            return new CopiedPartRelationship(edge.Id, edge.Type, cloned, false);
         }
 
         private static bool CopyReference(OfficeOpcRelationship edge, List<CopiedPartRelationship> references,
@@ -102,10 +107,7 @@ public sealed partial class PowerPointDocument {
             OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, _source.Namespaces);
             var root = new OfficeXmlNode(tree, tree.Root);
             if (!root.Is(OfficeXmlNamespaces.PresentationML, "notes")) return false;
-            foreach (string localName in SlideActionMarkup.Names) {
-                if (root.ContentDescendants(OfficeXmlNamespaces.DrawingML, localName).Any(action => IsCustomShowActionValue(action.Attribute("action"))))
-                    return false;
-            }
+            if (ContainsCustomShowAction(root)) return false;
             var links = new List<CopiedPartRelationship>();
             copies.Add(new CopiedSlidePart(part, NotesSlideContentType, markup, links));
             var references = new List<CopiedPartRelationship>();
@@ -148,6 +150,8 @@ public sealed partial class PowerPointDocument {
                 };
                 if (extension.Length < 2) return false;
                 part = Allocate("/ppt/media/image", extension, type, allowUnnumbered: true);
+            } else if (edge.Type == MasterThemeRelationship && type == MasterThemeContentType) {
+                part = Allocate(PartDirectory(owner) + "theme/theme", ".xml", type);
             } else if (TryGetDuplicatedPartStem(owner, edge.Type, out string stem, out string suffix) &&
                 edge.Type is not NotesSlideRelationshipType) {
                 bool unnumbered = suffix == ".bin" || edge.Type is PowerPointChartPart.ChartStyleRelationshipType or ChartColorStyleRelationship;

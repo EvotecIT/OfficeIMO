@@ -288,6 +288,30 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ImportingAnUnmatchedLayoutCarriesItsMasterAndTheme() {
+            using var source = PowerPointDocument.Create();
+            PowerPointSlideLayout layout = source.SlideMasters[0].AddLayout("Imported package layout");
+            layout.AddPlaceholder(PowerPointPlaceholderType.Title,
+                new PowerPointLayoutBox(OfficeLength.Points(30), OfficeLength.Points(15), OfficeLength.Points(640), OfficeLength.Points(40)));
+            var authored = source.AddSlide(layout);
+            authored.AddTextBox("Imported text").BindToPlaceholder(PowerPointPlaceholderType.Title);
+            using var destination = PowerPointDocument.Create();
+
+            PowerPointSlide imported = destination.ImportSlide(source, 0);
+            byte[] saved = destination.ToBytes();
+
+            Assert.False(source.IsSdkLoaded);
+            Assert.False(destination.IsSdkLoaded);
+            Assert.Equal("Imported package layout", imported.SlideLayoutName);
+            using var package = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+            SlidePart slide = Assert.Single(package.PresentationPart!.SlideParts);
+            SlideMasterPart master = slide.SlideLayoutPart!.SlideMasterPart!;
+            Assert.NotNull(master.ThemePart);
+            Assert.Equal(2, package.PresentationPart.SlideMasterParts.Count());
+            Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365).Validate(package));
+        }
+
+        [Fact]
         public void CanImportSlideFromReadOnlyPresentation() {
             string sourcePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             string targetPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");

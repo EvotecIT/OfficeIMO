@@ -420,7 +420,10 @@ namespace OfficeIMO.PowerPoint.OpenXml {
                     }
                 }
             }
-            string id = package.AddRelationship(current._name, SlideRelationshipType, OfficeOpcPartNames.GetRelativeTarget(current._name!, target.Name));
+            bool rooted = current._document?.UsesRootedAuthoringTargets == true;
+            string relationshipTarget = rooted ? target.Name : OfficeOpcPartNames.GetRelativeTarget(current._name!, target.Name);
+            string id = package.AddRelationship(current._name, SlideRelationshipType, relationshipTarget,
+                id: rooted ? PowerPointDocument.NewRelationshipId() : null);
             current.MarkRelationshipsEdited();
             return id;
         }

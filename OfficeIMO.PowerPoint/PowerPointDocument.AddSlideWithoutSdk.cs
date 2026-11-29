@@ -23,6 +23,8 @@ namespace OfficeIMO.PowerPoint {
         // prevents the next slide from being added. The caller can finish an unsupported batch through the SDK.
         private bool _rootedAuthoringTargets;
 
+        internal bool UsesRootedAuthoringTargets => _rootedAuthoringTargets;
+
         private List<PowerPointSlide>? TryAddPackageSlides(int count, int masterIndex, int layoutIndex,
             bool useBatchRelationshipIds, CancellationToken cancellationToken) {
             if (GetPackage(edit: true) is not { } package) return null;
