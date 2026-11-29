@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Xml;
 #if NET8_0_OR_GREATER
 using OfficeIMO.SharedSource.Packaging;
 #endif
@@ -22,6 +23,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     private readonly DateTime _modified;
     private OfficeXmlTree? _contentTypes;
     private bool _poolTrees;
+    private long _maximumPartXmlCharacters;
     // Part identity to its Override element, built on first use.
     private Dictionary<string, int>? _overrides;
     // The catalog's change count when the override index last matched it; any other edit rebuilds the index.
@@ -42,10 +44,18 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     /// <param name="leaveOpen">Whether disposing the package leaves <paramref name="source"/> open.</param>
     /// <param name="poolTrees">Parse parts into storage rented from the array pool, returned when the package is
     /// disposed. Trees from such a package must not be used after it is disposed.</param>
-    internal static OfficeOpcEditablePackage Open(Stream source, bool leaveOpen = false, bool poolTrees = false) {
+    internal static OfficeOpcEditablePackage Open(Stream source, bool leaveOpen = false, bool poolTrees = false) =>
+        Open(source, maximumPartXmlCharacters: 0, leaveOpen, poolTrees);
+
+    /// <summary>Opens an editable package with a character limit on stored XML parts.</summary>
+    internal static OfficeOpcEditablePackage Open(Stream source, long maximumPartXmlCharacters, bool leaveOpen = false,
+        bool poolTrees = false) {
         OfficeZipPackageReader zip = OfficeZipPackageReader.Open(source, leaveOpen);
         try {
-            var package = new OfficeOpcEditablePackage(zip, DateTime.Now) { _poolTrees = poolTrees };
+            var package = new OfficeOpcEditablePackage(zip, DateTime.Now) {
+                _poolTrees = poolTrees,
+                _maximumPartXmlCharacters = maximumPartXmlCharacters
+            };
             for (int index = 0; index < zip.Count; index++) {
                 string member = zip.GetName(index);
                 string identity = Identity("/" + member);
@@ -101,7 +111,9 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         reader = default!;
         content = default;
         Part? part = Find(partName);
-        if (part == null || part.Tree != null || part.Content != null || !part.FromSource || !_zip!.TryRead(part.Member, out content)) return false;
+        if (part == null || part.Tree != null || part.Content != null || !part.FromSource) return false;
+        ValidateStoredXmlLength(part);
+        if (!_zip!.TryRead(part.Member, out content)) return false;
         try {
             reader = new OfficeXmlPullReader(content.Array, content.Length, Namespaces, processMarkupCompatibility);
         } catch {
@@ -128,10 +140,26 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             part.StagedContent = null;
             return part.Tree;
         }
+        ValidateStoredXmlLength(part);
         if (!_zip!.TryRead(part.Member, out OfficePooledBytes content)) throw new InvalidDataException("The package has no part '" + partName + "'.");
         part.Source = content;
         part.Tree = Parse(content.Array, content.Length);
         return part.Tree;
+    }
+
+    private void ValidateStoredXmlLength(Part part) {
+        if (_maximumPartXmlCharacters <= 0 || part.Name.Equals(ContentTypesPartName, StringComparison.OrdinalIgnoreCase) ||
+            OfficeOpcPartNames.GetRelationshipSourceDirectory(part.Name) != null ||
+            !_zip!.TryGetLength(part.Member, out long length) || length <= _maximumPartXmlCharacters) return;
+
+        // A part within the byte limit cannot exceed the character limit. Larger Unicode parts need an exact count.
+        using Stream source = _zip.OpenMemberStream(part.Member, CancellationToken.None);
+        using XmlReader reader = XmlReader.Create(source, new XmlReaderSettings {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            MaxCharactersInDocument = _maximumPartXmlCharacters
+        });
+        while (reader.Read()) { }
     }
 
     private OfficeXmlTree Parse(byte[] data, int length) =>

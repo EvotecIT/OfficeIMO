@@ -584,7 +584,7 @@ namespace OfficeIMO.PowerPoint {
                 _loadedPackage = loadedPackage,
                 _loadedWithSignatureCarrier = hasSignatureCarrier,
                 _strictSource = strict,
-                _rootedAuthoringTargets = strict,
+                _rootedAuthoringTargets = strict || options.OpenSettings?.MaxCharactersInPart > 0,
                 _deferredSlideCount = slideCount,
                 _packageStream = packageStream,
                 _sourceStream = associatedStream,

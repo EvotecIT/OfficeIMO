@@ -417,7 +417,7 @@ public class PowerPointUnchangedSaveTests {
     }
 
     [Fact]
-    public void TheSdkOpensWithTheSettingsAsTheyWereAtLoad() {
+    public void ACharacterLimitedPresentationUsesTheSettingsAsTheyWereAtLoad() {
         byte[] source = CreateDeckWithStaleProperties();
         var settings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 10_000_000 };
         using var presentation = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { OpenSettings = settings });
@@ -426,6 +426,12 @@ public class PowerPointUnchangedSaveTests {
         settings.MaxCharactersInPart = 1;
 
         Assert.Equal(2, presentation.Slides.Count);
+        presentation.Slides[0].TextBoxes.Single().Text = "Edited within the limit";
+        byte[] saved = presentation.ToBytes();
+
+        Assert.False(presentation.IsSdkLoaded);
+        using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
+        Assert.Contains(reopened.Slides[0].TextBoxes, box => box.Text == "Edited within the limit");
     }
 
     [Fact]

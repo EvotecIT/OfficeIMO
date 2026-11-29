@@ -30,13 +30,13 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         private OfficeOpcEditablePackage? GetPackage(bool edit) {
             if (_disposed || !_sdkDeferred || IsSdkLoaded || edit && _accessMode != DocumentAccessMode.ReadWrite
-                || _deferredOpenSettings?.MaxCharactersInPart > 0
                 || _packageStream is not { CanRead: true, CanSeek: true } stream) {
                 return null;
             }
             if (_pendingPackage == null) {
                 stream.Position = 0;
-                _pendingPackage = OfficeOpcEditablePackage.Open(stream, leaveOpen: true);
+                _pendingPackage = OfficeOpcEditablePackage.Open(stream, leaveOpen: true,
+                    maximumPartXmlCharacters: _deferredOpenSettings?.MaxCharactersInPart ?? 0);
                 _pendingSource = stream;
             }
             return _pendingPackage;
