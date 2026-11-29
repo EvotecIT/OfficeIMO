@@ -6,6 +6,45 @@ namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailTnefTests {
     [Theory]
+    [InlineData("array")]
+    [InlineData("stream")]
+    [InlineData("async-stream")]
+    public async Task RetainedTnefSourceAndAttributeAreIndependentOfMutableInputAndContent(string route) {
+        byte[] expected = new byte[] { 1, 2, 3 };
+        var message = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "Retained attribute" };
+        message.Attachments.Add(new EmailAttachment { FileName = "data.bin", Content = expected, Length = expected.Length });
+        byte[] original = new EmailDocumentWriter().ToBytes(message, EmailFileFormat.Tnef);
+        byte[] input = (byte[])original.Clone();
+        var reader = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true));
+        using var stream = new MemoryStream(input, writable: false) { Position = 2 };
+        using EmailReadResult result = route switch {
+            "array" => reader.ReadDocument(input),
+            "stream" => reader.ReadDocument(stream),
+            "async-stream" => await reader.ReadDocumentAsync(stream),
+            _ => throw new ArgumentOutOfRangeException(nameof(route))
+        };
+        Assert.Equal(2L, stream.Position);
+        stream.Dispose();
+
+        EmailAttachment attachment = Assert.Single(result.Document.Attachments);
+        TnefAttribute raw = Assert.Single(attachment.TnefAttributes, attribute => attribute.Tag == TnefConstants.AttachData);
+        byte[] retained = Assert.IsType<byte[]>(result.Document.RawSource);
+        Array.Clear(input, 0, input.Length);
+        Assert.Equal(original, retained);
+
+        byte[] attachmentContent = Assert.IsType<byte[]>(attachment.Content);
+        attachmentContent[0] = 4;
+        byte[] returnedAttribute = raw.Data;
+        returnedAttribute[1] = 5;
+        Assert.Equal(original, retained);
+        Array.Clear(retained, 0, retained.Length);
+
+        Assert.Equal(expected, raw.Data);
+        Assert.Equal(new byte[] { 4, 2, 3 }, attachment.Content);
+        Assert.True(raw.ChecksumIsValid);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void BlocksUnmanagedRawTnefAttributesBeforeMsgConversion(bool attachmentAttribute) {
