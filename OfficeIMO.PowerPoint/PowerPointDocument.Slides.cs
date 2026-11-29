@@ -387,13 +387,15 @@ namespace OfficeIMO.PowerPoint {
             IReadOnlyList<PowerPointSlide> sourceSlides = sourcePresentation.Slides;
             if (indices.Any(index => index < 0 || index >= sourceSlides.Count))
                 throw new ArgumentOutOfRangeException(nameof(sourceIndices));
-            int targetIndex = insertAt ?? LoadedSlides.Count;
-            if (targetIndex < 0 || targetIndex > LoadedSlides.Count)
+            int targetCount = Slides.Count;
+            int targetIndex = insertAt ?? targetCount;
+            if (targetIndex < 0 || targetIndex > targetCount)
                 throw new ArgumentOutOfRangeException(nameof(insertAt));
             if (indices.Length == 0) return Array.Empty<PowerPointSlide>();
             if (ReferenceEquals(sourcePresentation, this) && indices.Length == 1)
                 return new[] { DuplicateSlide(indices[0], insertAt) };
             PowerPointSlide[] requestedSources = indices.Select(index => sourceSlides[index]).ToArray();
+            if (TryImportPackageSlides(sourcePresentation, requestedSources, targetIndex, includeLinkedSlides) is { } owned) return owned;
             var sourceByPart = sourceSlides.ToDictionary(slide =>
                 slide.SlidePart);
 

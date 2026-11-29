@@ -254,6 +254,8 @@ namespace OfficeIMO.Tests {
                 Assert.Same(destination.Slides[offset + 1], imported[1]);
             } else importedFirst = destination.ImportSlide(source, 0);
 
+            Assert.False(source.IsSdkLoaded);
+            Assert.False(destination.IsSdkLoaded);
             Assert.Equal(offset + 2, destination.Slides.Count);
             PowerPointSlide importedSecond = destination.Slides[offset + 1];
             A.HyperlinkOnClick firstLink = importedFirst.SlidePart.Slide!

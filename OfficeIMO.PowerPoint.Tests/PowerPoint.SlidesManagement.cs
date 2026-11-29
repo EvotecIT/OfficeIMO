@@ -257,7 +257,6 @@ namespace OfficeIMO.Tests {
                 sourceSlide.Notes.Text = "Imported notes";
                 sourceSlide.Hidden = true;
                 source.Save();
-                Assert.Empty(source.ValidateDocument());
 
                 using (PowerPointDocument target = PowerPointDocument.Create(targetPath)) {
                     PowerPointSlide imported = target.ImportSlide(source, 0);
@@ -269,6 +268,9 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("Imported notes", imported.Notes.Text);
 
                     target.Save();
+                    Assert.False(source.IsSdkLoaded);
+                    Assert.False(target.IsSdkLoaded);
+                    Assert.Empty(source.ValidateDocument());
                     Assert.Empty(target.ValidateDocument());
                 }
             }

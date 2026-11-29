@@ -1,0 +1,176 @@
+using System.Globalization;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
+
+namespace OfficeIMO.PowerPoint;
+
+public sealed partial class PowerPointDocument {
+    private sealed class PackageSlideImportParts {
+        private const string NotesMasterRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster";
+
+        private readonly OfficeOpcEditablePackage _target;
+        private readonly OfficeOpcEditablePackage _source;
+        private readonly HashSet<string> _reserved = new(OfficeAsciiIgnoreCaseComparer.Instance);
+        private readonly Dictionary<string, int> _sequences = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, string> _media = new(OfficeAsciiIgnoreCaseComparer.Instance);
+
+        internal PackageSlideImportParts(OfficeOpcEditablePackage target, OfficeOpcEditablePackage source) {
+            _target = target;
+            _source = source;
+        }
+
+        internal string Allocate(string stem, string extension, string contentType, bool allowUnnumbered = false) {
+            if (!_sequences.TryGetValue(contentType, out int next)) next = _target.CountParts(contentType, includeDeleted: false);
+            string part;
+            do {
+                next++;
+                part = stem + (allowUnnumbered && next == 1 ? string.Empty : next.ToString(CultureInfo.InvariantCulture)) + extension;
+            } while (_target.PartExists(part) || _target.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(part)) || !_reserved.Add(PartIdentity(part)));
+            _sequences[contentType] = next;
+            return part;
+        }
+
+        internal bool TryPlanSlide(PackageSlideImportSource entry, IReadOnlyDictionary<string, string> slides, List<CopiedSlidePart> copies) {
+            string part = slides[PartIdentity(entry.Source)];
+            var relationships = new List<CopiedPartRelationship> {
+                new(entry.LayoutRelationship, SlideLayoutRelationshipType, entry.Layout, false)
+            };
+            var references = new List<CopiedPartRelationship>();
+            var hyperlinks = new List<CopiedPartRelationship>();
+            var dataReferences = new List<CopiedPartRelationship>();
+            OfficeOpcRelationship? notes = null;
+            foreach (OfficeOpcRelationship edge in entry.Relationships) {
+                if (edge.Type == SlideLayoutRelationshipType && !edge.IsExternal) {
+                    if (edge.Id != entry.LayoutRelationship) return false;
+                    continue;
+                }
+                if (edge.Type == NotesSlideRelationshipType && !edge.IsExternal) {
+                    if (notes != null) return false;
+                    notes = edge;
+                    continue;
+                }
+                if (CopyReference(edge, references, hyperlinks)) continue;
+                if (edge.TargetPartName is not { } related || _source.GetPartName(related) is not { } original ||
+                    _source.GetContentType(original) is not { } contentType) return false;
+                if (IsMediaReferenceType(edge.Type)) {
+                    string identity = PartIdentity(original);
+                    if (!_media.TryGetValue(identity, out string? cloned)) {
+                        cloned = Allocate("/media/mediadata", DefaultReplacementMediaExtension(contentType), contentType, allowUnnumbered: true);
+                        _media.Add(identity, cloned);
+                        copies.Add(new CopiedSlidePart(cloned, contentType, _source.ReadPartBytes(original), Array.Empty<CopiedPartRelationship>()));
+                    }
+                    dataReferences.Add(new CopiedPartRelationship(edge.Id, edge.Type, cloned, false));
+                    continue;
+                }
+                if (edge.Type == PowerPointPartRef.SlideRelationshipType) {
+                    if (!slides.TryGetValue(PartIdentity(original), out string? imported)) return false;
+                    relationships.Add(new CopiedPartRelationship(edge.Id, edge.Type, imported, false));
+                    continue;
+                }
+                if (!TryPlanSlideChild(part, edge, original, contentType, copies, 0, out CopiedPartRelationship link)) return false;
+                relationships.Add(link);
+            }
+            relationships.AddRange(references);
+            relationships.AddRange(hyperlinks);
+            relationships.AddRange(dataReferences);
+            if (notes is { } note && !TryPlanNotes(part, note, slides, copies, relationships)) return false;
+            copies.Add(new CopiedSlidePart(part, SlideContentType, _source.ReadPartBytes(entry.Source), relationships));
+            return true;
+        }
+
+        private static bool CopyReference(OfficeOpcRelationship edge, List<CopiedPartRelationship> references,
+            List<CopiedPartRelationship> hyperlinks) {
+            var link = new CopiedPartRelationship(edge.Id, edge.Type, edge.Target, edge.IsExternal);
+            if (edge.Type == HyperlinkRelationshipType) hyperlinks.Add(link);
+            else if (edge.IsExternal) references.Add(link);
+            else return false;
+            return true;
+        }
+
+        private bool TryPlanNotes(string slide, OfficeOpcRelationship note, IReadOnlyDictionary<string, string> slides,
+            List<CopiedSlidePart> copies, List<CopiedPartRelationship> related) {
+            if (note.TargetPartName is not { } source || _source.GetContentType(source) != NotesSlideContentType ||
+                !TryGetDuplicatedPartStem(slide, NotesSlideRelationshipType, out string stem, out string suffix) ||
+                ReadEditablePackageRelationships(_source, source, strictXml: true) is not { } sourceLinks ||
+                PackageSlideList.ReadPresentation(_target) is not { } presentation ||
+                FirstRelated(_target, presentation.Main, NotesMasterRelationship, out _) is not { } notesMaster) return false;
+            string part = Allocate(stem, suffix, NotesSlideContentType);
+            byte[] markup = _source.ReadPartBytes(source);
+            OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, _source.Namespaces);
+            var root = new OfficeXmlNode(tree, tree.Root);
+            if (!root.Is(OfficeXmlNamespaces.PresentationML, "notes")) return false;
+            foreach (string localName in SlideActionMarkup.Names) {
+                if (root.ContentDescendants(OfficeXmlNamespaces.DrawingML, localName).Any(action => IsCustomShowActionValue(action.Attribute("action"))))
+                    return false;
+            }
+            var links = new List<CopiedPartRelationship>();
+            copies.Add(new CopiedSlidePart(part, NotesSlideContentType, markup, links));
+            var references = new List<CopiedPartRelationship>();
+            var hyperlinks = new List<CopiedPartRelationship>();
+            foreach (OfficeOpcRelationship link in sourceLinks) {
+                if (CopyReference(link, references, hyperlinks) || link.Type == NotesMasterRelationship) continue;
+                if (link.TargetPartName is not { } original || _source.GetContentType(original) is not { } contentType) return false;
+                if (link.Type == PowerPointPartRef.SlideRelationshipType) {
+                    if (!slides.TryGetValue(PartIdentity(original), out string? destination)) return false;
+                    links.Add(new CopiedPartRelationship(link.Id, link.Type, destination, false));
+                } else {
+                    if (!TryPlanSlideChild(part, link, original, contentType, copies, 0, out CopiedPartRelationship copy)) return false;
+                    links.Add(copy);
+                }
+            }
+            links.AddRange(references);
+            links.AddRange(hyperlinks);
+            links.Add(new CopiedPartRelationship(NewRelationshipId(), NotesMasterRelationship, notesMaster, false));
+            long cursor = 1;
+            string id = ReserveSlideRelationshipId(new HashSet<string>(related.Select(link => link.Id), StringComparer.Ordinal), ref cursor);
+            related.Add(new CopiedPartRelationship(id, NotesSlideRelationshipType, part, false));
+            return true;
+        }
+
+        private bool TryPlanSlideChild(string owner, OfficeOpcRelationship edge, string original, string type,
+            List<CopiedSlidePart> copies, int depth, out CopiedPartRelationship copy) {
+            copy = default;
+            if (depth >= MaxPartCloneDepth ||
+                ReadEditablePackageRelationships(_source, original, strictXml: true) is not { } sourceLinks) return false;
+
+            string part;
+            if (edge.Type == ImageRelationshipType && type.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) {
+                string extension = type switch {
+                    "image/x-emf" => ".emf",
+                    "image/x-wmf" => ".wmf",
+                    "image/x-pcx" => ".pcx",
+                    "image/x-icon" => ".ico",
+                    "image/jp2" => ".jp2",
+                    _ => OfficeImageInfo.GetDefaultExtension(OfficeImageInfo.FromMimeType(type))
+                };
+                if (extension.Length < 2) return false;
+                part = Allocate("/ppt/media/image", extension, type, allowUnnumbered: true);
+            } else if (TryGetDuplicatedPartStem(owner, edge.Type, out string stem, out string suffix) &&
+                edge.Type is not NotesSlideRelationshipType) {
+                bool unnumbered = suffix == ".bin" || edge.Type is PowerPointChartPart.ChartStyleRelationshipType or ChartColorStyleRelationship;
+                part = Allocate(stem, suffix, type, allowUnnumbered: unnumbered);
+            } else {
+                return false;
+            }
+            var relationships = new List<CopiedPartRelationship>();
+            copies.Add(new CopiedSlidePart(part, type, _source.ReadPartBytes(original), relationships));
+            var hyperlinks = new List<CopiedPartRelationship>();
+            foreach (OfficeOpcRelationship link in sourceLinks) {
+                CopyReference(link, relationships, hyperlinks);
+            }
+            relationships.AddRange(hyperlinks);
+            foreach (OfficeOpcRelationship link in sourceLinks) {
+                if (link.IsExternal || link.Type == HyperlinkRelationshipType) continue;
+                if (link.TargetPartName is not { } child || _source.GetContentType(child) is not { } childType ||
+                    !TryPlanSlideChild(part, link, child, childType, copies, depth + 1, out CopiedPartRelationship connection)) return false;
+                relationships.Add(connection);
+            }
+            copy = new CopiedPartRelationship(edge.Id, edge.Type, part, false);
+            return true;
+        }
+
+    }
+}
