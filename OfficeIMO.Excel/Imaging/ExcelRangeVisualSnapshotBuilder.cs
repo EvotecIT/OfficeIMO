@@ -182,6 +182,7 @@ namespace OfficeIMO.Excel {
                     rows.Max(row => row.Index),
                     columns.Max(column => column.Index))
                 : new Dictionary<string, ExcelHyperlinkInfo>(StringComparer.OrdinalIgnoreCase);
+            Func<int, int, ExcelCellStyleInfo> readStyle = sheet.CaptureCellStyleReader();
             foreach (ExcelVisualRow row in rows) {
                 cancellationToken.ThrowIfCancellationRequested();
                 foreach (ExcelVisualColumn column in columns) {
@@ -199,7 +200,7 @@ namespace OfficeIMO.Excel {
                         height = mergeSize.Height;
                     }
 
-                    ExcelCellStyleInfo style = sheet.GetCellStyle(row.Index, column.Index);
+                    ExcelCellStyleInfo style = readStyle(row.Index, column.Index);
                     if (tableHeaderStyles.TryGetValue(ExcelA1.CellReference(row.Index, column.Index), out ExcelTableHeaderVisualStyle tableHeaderStyle)) {
                         style = ExcelTableHeaderVisualStyleResolver.Apply(style, tableHeaderStyle);
                     }
@@ -234,7 +235,7 @@ namespace OfficeIMO.Excel {
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            AddIntersectingMergeOriginCells(geometry, sheet, options, firstRow, firstColumn, lastRow, lastColumn, merges, boundedMergeGeometry, fullMergeGeometry, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex, hyperlinkMap, cells);
+            AddIntersectingMergeOriginCells(geometry, sheet, options, firstRow, firstColumn, lastRow, lastColumn, merges, boundedMergeGeometry, fullMergeGeometry, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex, hyperlinkMap, cells, readStyle);
 
             ExcelConditionalVisualState conditionalVisuals = options.IncludeConditionalFormatting
                 ? ExcelConditionalVisualEvaluator.Evaluate(sheet, cells, range, options.ConditionalFormattingDate ?? DateTime.Today, diagnostics)
@@ -244,7 +245,7 @@ namespace OfficeIMO.Excel {
                 cells = ApplyConditionalCellFormats(cells, conditionalVisuals.CellFormats);
             }
             ApplyMergedCellBorders(cells, merges, boundedMergeGeometry, firstRow, firstColumn, lastRow, lastColumn,
-                sheet, rowsByIndex, columnsByIndex, diagnostics, cancellationToken);
+                sheet, rowsByIndex, columnsByIndex, diagnostics, readStyle, cancellationToken);
 
             List<ExcelVisualSparkline> sparklines = BuildSparklines(sheet, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, diagnostics);
             cancellationToken.ThrowIfCancellationRequested();
@@ -357,7 +358,8 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<int, ExcelVisualColumn> columnsByIndex,
             IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
             IReadOnlyDictionary<string, ExcelHyperlinkInfo> hyperlinkMap,
-            List<ExcelVisualCell> cells) {
+            List<ExcelVisualCell> cells,
+            Func<int, int, ExcelCellStyleInfo> readStyle) {
             foreach (ExcelMergedRangeInfo merge in merges) {
                 if (!boundedMergeGeometry.Contains(MergeGeometryKey(merge))) {
                     continue;
@@ -413,7 +415,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                ExcelCellStyleInfo style = sheet.GetCellStyle(merge.StartRow, merge.StartColumn);
+                ExcelCellStyleInfo style = readStyle(merge.StartRow, merge.StartColumn);
                 ExcelCellData valueData = sheet.GetCellValueSnapshot(merge.StartRow, merge.StartColumn);
                 ApplyNumericFormatColor(style, valueData);
                 string rawText = sheet.TryGetCellText(merge.StartRow, merge.StartColumn, out string cellText)

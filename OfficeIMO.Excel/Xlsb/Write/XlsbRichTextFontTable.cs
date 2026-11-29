@@ -9,14 +9,12 @@ internal sealed class XlsbRichTextFontTable {
     private static readonly string[] RunFontProperties = {
         "b", "i", "strike", "condense", "extend", "outline", "shadow", "u", "vertAlign"
     };
-    private readonly OfficeXmlNode _stylesheet;
     private readonly List<OfficeXmlNode> _baseFonts;
     private readonly List<OfficeXmlNode> _cellFormats;
     private readonly Dictionary<string, ushort> _fontIndexes = new(StringComparer.Ordinal);
     private readonly List<OfficeXmlNode> _addedFonts = new();
 
     internal XlsbRichTextFontTable(OfficeXmlNode stylesheet, XlsbCellTextRuns textRuns) {
-        _stylesheet = stylesheet;
         _baseFonts = stylesheet.Child(Spreadsheet, "fonts").Children(Spreadsheet, "font").ToList();
         _cellFormats = stylesheet.Child(Spreadsheet, "cellXfs").Children(Spreadsheet, "xf").ToList();
         TextRuns = textRuns;
@@ -78,8 +76,9 @@ internal sealed class XlsbRichTextFontTable {
 
     // CT_RPrElt carries the CT_Font properties under run names; emit them in CT_Font's sequence. A run that omits
     // the typeface or size keeps the cell font's, as a missing ExcelRichTextRun font or size inherits it.
-    private OfficeXmlNode CreateFont(OfficeXmlNode properties, OfficeXmlNode cellFont) {
-        OfficeXmlNode font = _stylesheet.CreateElement(Spreadsheet, "font");
+    private static OfficeXmlNode CreateFont(OfficeXmlNode properties, OfficeXmlNode cellFont) {
+        // A repeated run can resolve to an existing font. Keep its candidate out of the retained stylesheet tree.
+        OfficeXmlNode font = OfficeXmlNode.None.CreateElement(Spreadsheet, "font");
         foreach (string name in RunFontProperties) CopyProperty(font, properties.Child(Spreadsheet, name));
         OfficeXmlNode size = properties.Child(Spreadsheet, "sz");
         CopyProperty(font, size.Exists ? size : cellFont.Child(Spreadsheet, "sz"));
@@ -108,7 +107,7 @@ internal sealed class XlsbRichTextFontTable {
     }
 
     private static void CopyProperty(OfficeXmlNode font, OfficeXmlNode property) {
-        if (property.Exists) font.Append(property.Clone());
+        if (property.Exists) font.Append(property);
     }
 
     private static string FontKey(OfficeXmlNode font) => Encoding.UTF8.GetString(font.OuterXml());

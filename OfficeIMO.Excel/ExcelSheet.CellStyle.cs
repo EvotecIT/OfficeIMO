@@ -46,7 +46,19 @@ namespace OfficeIMO.Excel {
 
         internal ExcelCellStyleInfo GetCellStyleByIndex(uint styleIndex) {
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
+            return GetCellStyleByIndex(styleIndex, workbook, ExcelDocument.ReadWorkbookStyles(workbook));
+        }
+
+        /// <summary>Reads the stylesheet once for a render pass while giving each cell its own mutable visual style.</summary>
+        internal Func<int, int, ExcelCellStyleInfo> CaptureCellStyleReader() {
+            ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(workbook);
+            return (row, column) => TryGetExistingCell(row, column) is { } cell
+                ? GetCellStyleByIndex(cell.StyleIndex?.Value ?? 0U, workbook, stylesheet)
+                : new ExcelCellStyleInfo();
+        }
+
+        private static ExcelCellStyleInfo GetCellStyleByIndex(uint styleIndex, ExcelPartRef workbook, OfficeXmlNode stylesheet) {
             if (stylesheet.IsNone) return new ExcelCellStyleInfo { StyleIndex = styleIndex };
 
             OfficeXmlNode format = StyleEntry(stylesheet, "cellXfs", "xf", styleIndex);
