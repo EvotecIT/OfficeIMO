@@ -143,14 +143,16 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
 
             slide.SetTransitionSound(input, "Forward only");
+            input.Dispose();
 
-            Assert.True(presentation.IsSdkLoaded);
-            Assert.Equal(wave, slide.GetTransitionSoundBytes());
+            using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+            Assert.False(presentation.IsSdkLoaded);
+            Assert.Equal(wave, reopened.Slides[0].GetTransitionSoundBytes());
         }
 
         [Fact]
         public void TransitionSoundStreamsInputsOverTheOwnedBufferLimit() {
-            const int length = PowerPointDocument.MaximumBufferedTransitionSoundBytes + 1;
+            const int length = (int)PowerPointMedia.MaximumBufferedPayloadBytes + 1;
             byte[] wave = new byte[length];
             wave[0] = 21;
             wave[length - 1] = 42;
@@ -159,9 +161,11 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
 
             slide.SetTransitionSound(input, "Large sound");
+            input.Dispose();
 
-            Assert.True(presentation.IsSdkLoaded);
-            byte[] saved = Assert.IsType<byte[]>(slide.GetTransitionSoundBytes());
+            using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+            Assert.False(presentation.IsSdkLoaded);
+            byte[] saved = Assert.IsType<byte[]>(reopened.Slides[0].GetTransitionSoundBytes());
             Assert.Equal(length, saved.Length);
             Assert.Equal(21, saved[0]);
             Assert.Equal(42, saved[saved.Length - 1]);
