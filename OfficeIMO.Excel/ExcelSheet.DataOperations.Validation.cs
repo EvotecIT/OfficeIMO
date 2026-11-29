@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -165,7 +164,7 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        private void AppendDataValidation(Func<OfficeXmlNode, OfficeXmlNode> create) {
+        internal void AppendDataValidation(Func<OfficeXmlNode, OfficeXmlNode> create) {
             using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
             WriteLockWorksheetPreparationOnly(() => {
                 OfficeXmlNode worksheet = WorksheetGridRoot;
@@ -182,9 +181,6 @@ namespace OfficeIMO.Excel {
                 validations.SetUInt32Attribute("count", count + 1U);
             });
         }
-
-        internal void AppendLegacyDataValidation(DataValidation dataValidation) =>
-            AppendDataValidation(_ => OfficeXmlNode.FromSdk(dataValidation));
 
         private static uint CountDataValidations(OfficeXmlNode container) {
             uint count = 0U;

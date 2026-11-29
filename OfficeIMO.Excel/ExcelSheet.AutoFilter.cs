@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -200,16 +198,16 @@ namespace OfficeIMO.Excel {
             string range,
             uint columnId,
             bool matchAll,
-            IReadOnlyList<(FilterOperatorValues Operator, string Value)> conditions) {
+            IReadOnlyList<(string Operator, string Value)> conditions) {
             MaterializeDeferredAutoFilterWorkbook();
             if (string.IsNullOrWhiteSpace(range)) throw new ArgumentNullException(nameof(range));
             if (conditions == null || conditions.Count == 0) throw new ArgumentException("At least one condition is required.", nameof(conditions));
             ReplaceAutoFilterCriteria(range, columnId, column => {
                 OfficeXmlNode conditionsNode = column.Append(column.CreateElement(FilterNamespace, "customFilters"));
                 conditionsNode.SetBooleanAttribute("and", matchAll);
-                foreach ((FilterOperatorValues filterOperator, string value) in conditions) {
+                foreach ((string filterOperator, string value) in conditions) {
                     OfficeXmlNode condition = conditionsNode.Append(conditionsNode.CreateElement(FilterNamespace, "customFilter"));
-                    condition.SetAttribute("operator", ((IEnumValue)filterOperator).Value);
+                    condition.SetAttribute("operator", filterOperator);
                     condition.SetAttribute("val", value);
                 }
             });

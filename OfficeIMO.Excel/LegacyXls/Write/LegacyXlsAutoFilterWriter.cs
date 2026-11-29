@@ -1,10 +1,12 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using System.Xml;
 using System.Globalization;
 using System.Text;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsAutoFilterWriter {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const byte ComparisonLessThan = 0x01;
         private const byte ComparisonEqual = 0x02;
         private const byte ComparisonLessThanOrEqual = 0x03;
@@ -24,11 +26,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal static bool SupportsWorksheetAutoFilter(ExcelSheet sheet, out string? reason) {
             reason = null;
-            if (!TryGetWorksheetAutoFilter(sheet, out AutoFilter? autoFilter)) {
+            if (!TryGetWorksheetAutoFilter(sheet, out OfficeXmlNode filter)) {
                 return true;
             }
 
-            AutoFilter filter = autoFilter!;
             if (!TryGetAutoFilterRange(filter, out AutoFilterRange range, out reason)) {
                 return false;
             }
@@ -38,7 +39,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (filter.Elements<SortState>().Any()) {
+            if (filter.Child(Spreadsheet, "sortState").Exists) {
                 reason = "AutoFilter sort metadata";
                 return false;
             }
@@ -48,8 +49,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            foreach (FilterColumn filterColumn in filter.Elements<FilterColumn>()) {
-                if ((filterColumn.ColumnId?.Value ?? 0U) >= range.DropDownCount) {
+            foreach (OfficeXmlNode filterColumn in filter.Children(Spreadsheet, "filterColumn")) {
+                if ((ReadUInt32(filterColumn, "colId") ?? 0U) >= range.DropDownCount) {
                     reason = "AutoFilter column IDs outside the filter range";
                     return false;
                 }
@@ -77,8 +78,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         internal static IReadOnlyList<byte[]> CreateDefinedNamePayloads(IReadOnlyList<ExcelSheet> sheets) {
             var payloads = new List<byte[]>();
             for (int i = 0; i < sheets.Count; i++) {
-                if (!TryGetWorksheetAutoFilter(sheets[i], out AutoFilter? autoFilter)
-                    || !TryGetAutoFilterRange(autoFilter!, out AutoFilterRange range, out _)) {
+                if (!TryGetWorksheetAutoFilter(sheets[i], out OfficeXmlNode autoFilter)
+                    || !TryGetAutoFilterRange(autoFilter, out AutoFilterRange range, out _)) {
                     continue;
                 }
 
@@ -96,8 +97,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal static bool TryCreateAutoFilterInfoPayload(ExcelSheet sheet, out byte[]? payload) {
             payload = null;
-            if (!TryGetWorksheetAutoFilter(sheet, out AutoFilter? autoFilter)
-                || !TryGetAutoFilterRange(autoFilter!, out AutoFilterRange range, out _)) {
+            if (!TryGetWorksheetAutoFilter(sheet, out OfficeXmlNode autoFilter)
+                || !TryGetAutoFilterRange(autoFilter, out AutoFilterRange range, out _)) {
                 return false;
             }
 
@@ -108,13 +109,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         internal static IReadOnlyList<byte[]> CreateCriteriaPayloads(ExcelSheet sheet, ExcelDateSystem dateSystem) {
-            if (!TryGetWorksheetAutoFilter(sheet, out AutoFilter? autoFilter)
-                || !TryGetAutoFilterRange(autoFilter!, out AutoFilterRange range, out _)) {
+            if (!TryGetWorksheetAutoFilter(sheet, out OfficeXmlNode autoFilter)
+                || !TryGetAutoFilterRange(autoFilter, out AutoFilterRange range, out _)) {
                 return Array.Empty<byte[]>();
             }
 
             var payloads = new List<byte[]>();
-            foreach (FilterColumn filterColumn in autoFilter!.Elements<FilterColumn>()) {
+            foreach (OfficeXmlNode filterColumn in autoFilter.Children(Spreadsheet, "filterColumn")) {
                 if (TryCreateCriteriaPayload(filterColumn, range.DropDownCount, dateSystem, out byte[]? payload)) {
                     payloads.Add(payload!);
                 }
@@ -123,15 +124,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return payloads;
         }
 
-        private static bool TryGetWorksheetAutoFilter(ExcelSheet sheet, out AutoFilter? autoFilter) {
-            autoFilter = sheet.WorksheetPart.Worksheet?.Elements<AutoFilter>().FirstOrDefault();
-            return autoFilter != null;
+        private static bool TryGetWorksheetAutoFilter(ExcelSheet sheet, out OfficeXmlNode autoFilter) {
+            autoFilter = sheet.WorksheetGridRoot.Child(Spreadsheet, "autoFilter");
+            return autoFilter.Exists;
         }
 
-        private static bool TryGetAutoFilterRange(AutoFilter autoFilter, out AutoFilterRange range, out string? reason) {
+        private static bool TryGetAutoFilterRange(OfficeXmlNode autoFilter, out AutoFilterRange range, out string? reason) {
             range = default;
             reason = null;
-            string? reference = autoFilter.Reference?.Value;
+            string? reference = autoFilter.Attribute("ref");
             if (string.IsNullOrWhiteSpace(reference)) {
                 reason = "AutoFilter without a range";
                 return false;
@@ -163,19 +164,19 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
-        private static bool SupportsFilterColumn(FilterColumn filterColumn, out string? reason) {
+        private static bool SupportsFilterColumn(OfficeXmlNode filterColumn, out string? reason) {
             reason = null;
             if (!SupportsFilterColumnMetadata(filterColumn)) {
                 reason = "AutoFilter column metadata";
                 return false;
             }
 
-            if (filterColumn.ColumnId?.Value == null || filterColumn.ColumnId.Value > 255U) {
+            if (ReadUInt32(filterColumn, "colId") is not uint columnId || columnId > 255U) {
                 reason = "AutoFilter column IDs outside BIFF8 limits";
                 return false;
             }
 
-            if (filterColumn.HiddenButton?.Value == true || filterColumn.ShowButton?.Value == false) {
+            if (ReadBoolean(filterColumn, "hiddenButton") == true || ReadBoolean(filterColumn, "showButton") == false) {
                 reason = "AutoFilter dropdown control metadata";
                 return false;
             }
@@ -195,15 +196,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (filterColumn.GetFirstChild<Filters>() is Filters filters) {
+            OfficeXmlNode filters = filterColumn.Child(Spreadsheet, "filters");
+            if (filters.Exists) {
                 return SupportsFilters(filters, out reason);
             }
 
-            if (filterColumn.GetFirstChild<CustomFilters>() is CustomFilters customFilters) {
+            OfficeXmlNode customFilters = filterColumn.Child(Spreadsheet, "customFilters");
+            if (customFilters.Exists) {
                 return SupportsCustomFilters(customFilters, out reason);
             }
 
-            if (filterColumn.GetFirstChild<Top10>() is Top10 top10) {
+            OfficeXmlNode top10 = filterColumn.Child(Spreadsheet, "top10");
+            if (top10.Exists) {
                 return SupportsTop10(top10, out reason);
             }
 
@@ -211,16 +215,43 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return false;
         }
 
-        private static bool HasExtensionMetadata(OpenXmlElement element) {
-            return element.Elements<ExtensionList>().Any(extensionList => extensionList.Elements<Extension>().Any());
+        private static bool HasExtensionMetadata(OfficeXmlNode element) {
+            foreach (OfficeXmlNode list in element.Children(Spreadsheet, "extLst")) {
+                if (list.Child(Spreadsheet, "ext").Exists) return true;
+            }
+            return false;
         }
 
-        private static bool SupportsAutoFilterMetadata(AutoFilter autoFilter) {
-            if (autoFilter.ChildElements.Any(child => child is not FilterColumn && child is not SortState && child is not ExtensionList)) {
+        private static bool HasOnlyChildren(OfficeXmlNode element, params string[] names) {
+            foreach (OfficeXmlNode child in element.Children()) {
+                if (child.NamespaceId != Spreadsheet || Array.IndexOf(names, child.LocalName) < 0) return false;
+            }
+            return true;
+        }
+
+        private static List<string> GetFilterValues(OfficeXmlNode filters) {
+            var values = new List<string>();
+            foreach (OfficeXmlNode filter in filters.Children(Spreadsheet, "filter")) {
+                if (filter.Attribute("val") is string value) values.Add(value);
+            }
+            return values;
+        }
+
+        private static bool? ReadBoolean(OfficeXmlNode element, string name) =>
+            element.Attribute(name) is string value ? XmlConvert.ToBoolean(value) : null;
+
+        private static uint? ReadUInt32(OfficeXmlNode element, string name) =>
+            element.Attribute(name) is string value ? XmlConvert.ToUInt32(value) : null;
+
+        private static double? ReadDouble(OfficeXmlNode element, string name) =>
+            element.Attribute(name) is string value ? XmlConvert.ToDouble(value) : null;
+
+        private static bool SupportsAutoFilterMetadata(OfficeXmlNode autoFilter) {
+            if (!HasOnlyChildren(autoFilter, "filterColumn", "sortState", "extLst")) {
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in autoFilter.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in autoFilter.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -233,19 +264,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsFilterColumnMetadata(FilterColumn filterColumn) {
-            if (filterColumn.ChildElements.Any(child =>
-                    child is not Filters
-                    && child is not CustomFilters
-                    && child is not Top10
-                    && child is not DynamicFilter
-                    && child is not ColorFilter
-                    && child is not IconFilter
-                    && child is not ExtensionList)) {
+        private static bool SupportsFilterColumnMetadata(OfficeXmlNode filterColumn) {
+            if (!HasOnlyChildren(filterColumn, "filters", "customFilters", "top10", "dynamicFilter", "colorFilter", "iconFilter", "extLst")) {
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in filterColumn.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in filterColumn.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -263,22 +287,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsFilters(Filters filters, out string? reason) {
+        private static bool SupportsFilters(OfficeXmlNode filters, out string? reason) {
             reason = null;
             if (!SupportsFiltersMetadata(filters)) {
                 reason = "AutoFilter criteria metadata";
                 return false;
             }
 
-            List<string> values = filters.Elements<Filter>()
-                .Select(filter => filter.Val?.Value)
-                .Where(value => value != null)
-                .Select(value => value!)
-                .ToList();
-            List<DateGroupItem> dateGroups = filters.Elements<DateGroupItem>().ToList();
+            List<string> values = GetFilterValues(filters);
+            List<OfficeXmlNode> dateGroups = filters.Children(Spreadsheet, "dateGroupItem").ToList();
             if (dateGroups.Count > 0) {
                 if (dateGroups.Count != 1
-                    || filters.Blank?.Value == true
+                    || ReadBoolean(filters, "blank") == true
                     || values.Count > 0
                     || !LegacyXlsAutoFilterDateGroupRange.TryCreate(dateGroups[0], out _, out _)) {
                     reason = "AutoFilter date-group criteria";
@@ -288,7 +308,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            if (filters.Blank?.Value == true && values.Count > 1) {
+            if (ReadBoolean(filters, "blank") == true && values.Count > 1) {
                 reason = "AutoFilter blank criteria combined with more than one value";
                 return false;
             }
@@ -307,12 +327,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsFiltersMetadata(Filters filters) {
-            if (filters.ChildElements.Any(child => child is not Filter && child is not DateGroupItem)) {
+        private static bool SupportsFiltersMetadata(OfficeXmlNode filters) {
+            if (!HasOnlyChildren(filters, "filter", "dateGroupItem")) {
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in filters.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in filters.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -325,14 +345,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsCustomFilters(CustomFilters customFilters, out string? reason) {
+        private static bool SupportsCustomFilters(OfficeXmlNode customFilters, out string? reason) {
             reason = null;
             if (!SupportsCustomFiltersMetadata(customFilters)) {
                 reason = "AutoFilter criteria metadata";
                 return false;
             }
 
-            List<CustomFilter> conditions = customFilters.Elements<CustomFilter>().ToList();
+            List<OfficeXmlNode> conditions = customFilters.Children(Spreadsheet, "customFilter").ToList();
             if (conditions.Count == 0) {
                 return true;
             }
@@ -342,13 +362,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            foreach (CustomFilter condition in conditions) {
-                if (!TryGetComparison(condition.Operator?.Value ?? FilterOperatorValues.Equal, out _)) {
+            foreach (OfficeXmlNode condition in conditions) {
+                if (!TryGetComparison(condition.Attribute("operator") ?? "equal", out _)) {
                     reason = "AutoFilter custom filter operators outside BIFF8 limits";
                     return false;
                 }
 
-                string value = condition.Val?.Value ?? string.Empty;
+                string value = condition.Attribute("val") ?? string.Empty;
                 if (!IsProjectedNonBlankCondition(condition) && !SupportsDoperString(value, out reason)) {
                     return false;
                 }
@@ -357,12 +377,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsCustomFiltersMetadata(CustomFilters customFilters) {
-            if (customFilters.ChildElements.Any(child => child is not CustomFilter)) {
+        private static bool SupportsCustomFiltersMetadata(OfficeXmlNode customFilters) {
+            if (!HasOnlyChildren(customFilters, "customFilter")) {
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in customFilters.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in customFilters.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -372,12 +392,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
-            foreach (CustomFilter condition in customFilters.Elements<CustomFilter>()) {
-                if (condition.HasChildren) {
+            foreach (OfficeXmlNode condition in customFilters.Children(Spreadsheet, "customFilter")) {
+                if (condition.FirstChild.Exists) {
                     return false;
                 }
 
-                foreach (OpenXmlAttribute attribute in condition.GetAttributes()) {
+                foreach (OfficeXmlAttribute attribute in condition.Attributes()) {
                     if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                         return false;
                     }
@@ -395,14 +415,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsTop10(Top10 top10, out string? reason) {
+        private static bool SupportsTop10(OfficeXmlNode top10, out string? reason) {
             reason = null;
             if (!SupportsTop10Metadata(top10)) {
                 reason = "AutoFilter criteria metadata";
                 return false;
             }
 
-            double value = top10.Val?.Value ?? 10d;
+            double value = ReadDouble(top10, "val") ?? 10d;
             double rounded = Math.Round(value);
             if (Math.Abs(value - rounded) > double.Epsilon || rounded < 1d || rounded > 500d) {
                 reason = "AutoFilter top/bottom values outside BIFF8 limits";
@@ -412,12 +432,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsTop10Metadata(Top10 top10) {
-            if (top10.HasChildren) {
+        private static bool SupportsTop10Metadata(OfficeXmlNode top10) {
+            if (top10.FirstChild.Exists) {
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in top10.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in top10.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -435,24 +455,27 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool TryCreateCriteriaPayload(FilterColumn filterColumn, ushort dropDownCount, ExcelDateSystem dateSystem, out byte[]? payload) {
+        private static bool TryCreateCriteriaPayload(OfficeXmlNode filterColumn, ushort dropDownCount, ExcelDateSystem dateSystem, out byte[]? payload) {
             payload = null;
-            uint columnId = filterColumn.ColumnId?.Value ?? 0U;
+            uint columnId = ReadUInt32(filterColumn, "colId") ?? 0U;
             if (columnId >= dropDownCount || columnId > 255U) {
                 return false;
             }
 
-            if (filterColumn.GetFirstChild<Filters>() is Filters filters) {
+            OfficeXmlNode filters = filterColumn.Child(Spreadsheet, "filters");
+            if (filters.Exists) {
                 payload = BuildFiltersPayload(checked((ushort)columnId), filters, dateSystem);
                 return payload != null;
             }
 
-            if (filterColumn.GetFirstChild<CustomFilters>() is CustomFilters customFilters) {
+            OfficeXmlNode customFilters = filterColumn.Child(Spreadsheet, "customFilters");
+            if (customFilters.Exists) {
                 payload = BuildCustomFiltersPayload(checked((ushort)columnId), customFilters);
                 return payload != null;
             }
 
-            if (filterColumn.GetFirstChild<Top10>() is Top10 top10) {
+            OfficeXmlNode top10 = filterColumn.Child(Spreadsheet, "top10");
+            if (top10.Exists) {
                 payload = BuildTop10Payload(checked((ushort)columnId), top10);
                 return payload != null;
             }
@@ -460,12 +483,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return false;
         }
 
-        private static byte[]? BuildFiltersPayload(ushort columnId, Filters filters, ExcelDateSystem dateSystem) {
-            DateGroupItem? dateGroup = filters.Elements<DateGroupItem>().FirstOrDefault();
-            if (dateGroup != null) {
-                if (filters.Elements<DateGroupItem>().Skip(1).Any()
-                    || filters.Blank?.Value == true
-                    || filters.Elements<Filter>().Any()
+        private static byte[]? BuildFiltersPayload(ushort columnId, OfficeXmlNode filters, ExcelDateSystem dateSystem) {
+            OfficeXmlNode dateGroup = filters.Child(Spreadsheet, "dateGroupItem");
+            if (dateGroup.Exists) {
+                if (dateGroup.NextSiblingNamed(Spreadsheet, "dateGroupItem").Exists
+                    || ReadBoolean(filters, "blank") == true
+                    || filters.Child(Spreadsheet, "filter").Exists
                     || !LegacyXlsAutoFilterDateGroupRange.TryCreate(dateGroup, out DateTime start, out DateTime end)) {
                     return null;
                 }
@@ -478,13 +501,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return dateGroupStream.ToArray();
             }
 
-            List<string> values = filters.Elements<Filter>()
-                .Select(filter => filter.Val?.Value)
-                .Where(value => value != null)
-                .Select(value => value!)
-                .ToList();
+            List<string> values = GetFilterValues(filters);
 
-            if (filters.Blank?.Value == true && values.Count == 0) {
+            if (ReadBoolean(filters, "blank") == true && values.Count == 0) {
                 using var blankStream = new MemoryStream();
                 WriteUInt16(blankStream, columnId);
                 WriteUInt16(blankStream, 0x0004);
@@ -493,7 +512,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return blankStream.ToArray();
             }
 
-            if (filters.Blank?.Value == true && values.Count == 1) {
+            if (ReadBoolean(filters, "blank") == true && values.Count == 1) {
                 using var blankOrValueStream = new MemoryStream();
                 WriteUInt16(blankOrValueStream, columnId);
                 WriteUInt16(blankOrValueStream, 0x0005);
@@ -524,8 +543,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return stream.ToArray();
         }
 
-        private static byte[]? BuildCustomFiltersPayload(ushort columnId, CustomFilters customFilters) {
-            List<CustomFilter> conditions = customFilters.Elements<CustomFilter>().ToList();
+        private static byte[]? BuildCustomFiltersPayload(ushort columnId, OfficeXmlNode customFilters) {
+            List<OfficeXmlNode> conditions = customFilters.Children(Spreadsheet, "customFilter").ToList();
             if (conditions.Count == 0 || conditions.Count > 2) {
                 return null;
             }
@@ -544,15 +563,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             using var stream = new MemoryStream();
             WriteUInt16(stream, columnId);
             ushort flags = hasString ? (ushort)0x0004 : (ushort)0;
-            if (conditions.Count == 2 && customFilters.And?.Value != true) {
+            if (conditions.Count == 2 && ReadBoolean(customFilters, "and") != true) {
                 flags |= 0x0001;
             }
 
             long flagsPosition = stream.Position;
             WriteUInt16(stream, flags);
-            foreach (CustomFilter condition in conditions) {
-                string value = condition.Val?.Value ?? string.Empty;
-                byte comparison = TryGetComparison(condition.Operator?.Value ?? FilterOperatorValues.Equal, out byte mappedComparison)
+            foreach (OfficeXmlNode condition in conditions) {
+                string value = condition.Attribute("val") ?? string.Empty;
+                byte comparison = TryGetComparison(condition.Attribute("operator") ?? "equal", out byte mappedComparison)
                     ? mappedComparison
                     : ComparisonEqual;
                 if (TryParseInvariantDouble(value, out double number)) {
@@ -580,19 +599,19 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return stream.ToArray();
         }
 
-        private static byte[]? BuildTop10Payload(ushort columnId, Top10 top10) {
-            double value = top10.Val?.Value ?? 10d;
+        private static byte[]? BuildTop10Payload(ushort columnId, OfficeXmlNode top10) {
+            double value = ReadDouble(top10, "val") ?? 10d;
             ushort rounded = checked((ushort)Math.Round(value));
             if (rounded < 1 || rounded > 500) {
                 return null;
             }
 
             ushort flags = (ushort)(0x0010 | ((rounded & 0x01ff) << 7));
-            if (top10.Top?.Value != false) {
+            if (ReadBoolean(top10, "top") != false) {
                 flags |= 0x0020;
             }
 
-            if (top10.Percent?.Value == true) {
+            if (ReadBoolean(top10, "percent") == true) {
                 flags |= 0x0040;
             }
 
@@ -604,44 +623,44 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return stream.ToArray();
         }
 
-        private static int CountPrimaryFilterChildren(FilterColumn filterColumn) {
+        private static int CountPrimaryFilterChildren(OfficeXmlNode filterColumn) {
             int count = 0;
-            count += filterColumn.Elements<Filters>().Count();
-            count += filterColumn.Elements<CustomFilters>().Count();
-            count += filterColumn.Elements<Top10>().Count();
-            count += filterColumn.Elements<DynamicFilter>().Count();
-            count += filterColumn.Elements<ColorFilter>().Count();
-            count += filterColumn.Elements<IconFilter>().Count();
+            count += filterColumn.Children(Spreadsheet, "filters").Count;
+            count += filterColumn.Children(Spreadsheet, "customFilters").Count;
+            count += filterColumn.Children(Spreadsheet, "top10").Count;
+            count += filterColumn.Children(Spreadsheet, "dynamicFilter").Count;
+            count += filterColumn.Children(Spreadsheet, "colorFilter").Count;
+            count += filterColumn.Children(Spreadsheet, "iconFilter").Count;
             return count;
         }
 
-        private static bool TryGetComparison(FilterOperatorValues value, out byte comparison) {
-            if (value == FilterOperatorValues.LessThan) {
+        private static bool TryGetComparison(string value, out byte comparison) {
+            if (value == "lessThan") {
                 comparison = ComparisonLessThan;
                 return true;
             }
 
-            if (value == FilterOperatorValues.Equal) {
+            if (value == "equal") {
                 comparison = ComparisonEqual;
                 return true;
             }
 
-            if (value == FilterOperatorValues.LessThanOrEqual) {
+            if (value == "lessThanOrEqual") {
                 comparison = ComparisonLessThanOrEqual;
                 return true;
             }
 
-            if (value == FilterOperatorValues.GreaterThan) {
+            if (value == "greaterThan") {
                 comparison = ComparisonGreaterThan;
                 return true;
             }
 
-            if (value == FilterOperatorValues.NotEqual) {
+            if (value == "notEqual") {
                 comparison = ComparisonNotEqual;
                 return true;
             }
 
-            if (value == FilterOperatorValues.GreaterThanOrEqual) {
+            if (value == "greaterThanOrEqual") {
                 comparison = ComparisonGreaterThanOrEqual;
                 return true;
             }
@@ -661,9 +680,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool IsProjectedNonBlankCondition(CustomFilter condition) {
-            return condition.Operator?.Value == FilterOperatorValues.NotEqual
-                && string.Equals(condition.Val?.Value, " ", StringComparison.Ordinal);
+        private static bool IsProjectedNonBlankCondition(OfficeXmlNode condition) {
+            return condition.Attribute("operator") == "notEqual"
+                && string.Equals(condition.Attribute("val"), " ", StringComparison.Ordinal);
         }
 
         private static bool SupportsDoperString(string value, out string? reason) {

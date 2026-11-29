@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
-
 namespace OfficeIMO.Excel.Xlsb.Biff12;
 
 /// <summary>Maps AutoFilter criteria between SpreadsheetML values and their BIFF12 record codes.</summary>
@@ -19,53 +17,53 @@ internal static class XlsbAutoFilterCriteria {
     internal const byte StringValue = 0x06;
 
     // BrtCustomFilter grbitSgn 1..6 (2.4.348).
-    private static readonly FilterOperatorValues[] Operators = {
-        FilterOperatorValues.LessThan, FilterOperatorValues.Equal, FilterOperatorValues.LessThanOrEqual,
-        FilterOperatorValues.GreaterThan, FilterOperatorValues.NotEqual, FilterOperatorValues.GreaterThanOrEqual
+    private static readonly string[] Operators = {
+        "lessThan", "equal", "lessThanOrEqual",
+        "greaterThan", "notEqual", "greaterThanOrEqual"
     };
 
     // BrtDynamicFilter cft (2.4.362): 0..2, then 0x08..0x27 in this order.
-    private static readonly DynamicFilterValues[] DynamicTypes = {
-        DynamicFilterValues.Null, DynamicFilterValues.AboveAverage, DynamicFilterValues.BelowAverage,
-        DynamicFilterValues.Tomorrow, DynamicFilterValues.Today, DynamicFilterValues.Yesterday,
-        DynamicFilterValues.NextWeek, DynamicFilterValues.ThisWeek, DynamicFilterValues.LastWeek,
-        DynamicFilterValues.NextMonth, DynamicFilterValues.ThisMonth, DynamicFilterValues.LastMonth,
-        DynamicFilterValues.NextQuarter, DynamicFilterValues.ThisQuarter, DynamicFilterValues.LastQuarter,
-        DynamicFilterValues.NextYear, DynamicFilterValues.ThisYear, DynamicFilterValues.LastYear,
-        DynamicFilterValues.YearToDate,
-        DynamicFilterValues.Quarter1, DynamicFilterValues.Quarter2, DynamicFilterValues.Quarter3, DynamicFilterValues.Quarter4,
-        DynamicFilterValues.January, DynamicFilterValues.February, DynamicFilterValues.March, DynamicFilterValues.April,
-        DynamicFilterValues.May, DynamicFilterValues.June, DynamicFilterValues.July, DynamicFilterValues.August,
-        DynamicFilterValues.September, DynamicFilterValues.October, DynamicFilterValues.November, DynamicFilterValues.December
+    private static readonly string[] DynamicTypes = {
+        "null", "aboveAverage", "belowAverage",
+        "tomorrow", "today", "yesterday",
+        "nextWeek", "thisWeek", "lastWeek",
+        "nextMonth", "thisMonth", "lastMonth",
+        "nextQuarter", "thisQuarter", "lastQuarter",
+        "nextYear", "thisYear", "lastYear",
+        "yearToDate",
+        "Q1", "Q2", "Q3", "Q4",
+        "M1", "M2", "M3", "M4",
+        "M5", "M6", "M7", "M8",
+        "M9", "M10", "M11", "M12"
     };
 
     // KPISets (2.5.86) 0..0x10.
-    private static readonly IconSetValues[] IconSets = {
-        IconSetValues.ThreeArrows, IconSetValues.ThreeArrowsGray, IconSetValues.ThreeFlags,
-        IconSetValues.ThreeTrafficLights1, IconSetValues.ThreeTrafficLights2, IconSetValues.ThreeSigns,
-        IconSetValues.ThreeSymbols, IconSetValues.ThreeSymbols2, IconSetValues.FourArrows, IconSetValues.FourArrowsGray,
-        IconSetValues.FourRedToBlack, IconSetValues.FourRating, IconSetValues.FourTrafficLights, IconSetValues.FiveArrows,
-        IconSetValues.FiveArrowsGray, IconSetValues.FiveRating, IconSetValues.FiveQuarters
+    private static readonly string[] IconSets = {
+        "3Arrows", "3ArrowsGray", "3Flags",
+        "3TrafficLights1", "3TrafficLights2", "3Signs",
+        "3Symbols", "3Symbols2", "4Arrows", "4ArrowsGray",
+        "4RedToBlack", "4Rating", "4TrafficLights", "5Arrows",
+        "5ArrowsGray", "5Rating", "5Quarters"
     };
 
-    internal static bool TryGetOperator(byte code, out FilterOperatorValues value) {
-        value = FilterOperatorValues.Equal;
+    internal static bool TryGetOperator(byte code, out string value) {
+        value = "equal";
         if (code < 1 || code > Operators.Length) return false;
         value = Operators[code - 1];
         return true;
     }
 
-    internal static byte GetOperatorCode(FilterOperatorValues value) => checked((byte)(Array.IndexOf(Operators, value) + 1));
+    internal static byte GetOperatorCode(string value) => checked((byte)(Array.IndexOf(Operators, value) + 1));
 
-    internal static bool TryGetDynamicType(uint code, out DynamicFilterValues value) {
-        value = DynamicFilterValues.Null;
+    internal static bool TryGetDynamicType(uint code, out string value) {
+        value = "null";
         long index = code <= 2 ? code : code >= 0x08 ? code - 5 : -1;
         if (index < 0 || index >= DynamicTypes.Length) return false;
         value = DynamicTypes[index];
         return true;
     }
 
-    internal static bool TryGetDynamicCode(DynamicFilterValues value, out uint code) {
+    internal static bool TryGetDynamicCode(string value, out uint code) {
         int index = Array.IndexOf(DynamicTypes, value);
         code = index <= 2 ? (uint)Math.Max(index, 0) : checked((uint)(index + 5));
         return index >= 0;
@@ -77,8 +75,8 @@ internal static class XlsbAutoFilterCriteria {
     /// <summary>Dynamic types whose BrtDynamicFilter carries a computed date range (xNumValue and xNumValueMax).</summary>
     internal static bool IsDateRange(uint code) => code >= 0x08 && code <= 0x17;
 
-    internal static bool TryGetIconSet(uint code, out IconSetValues value, out int iconCount) {
-        value = IconSetValues.ThreeArrows;
+    internal static bool TryGetIconSet(uint code, out string value, out int iconCount) {
+        value = "3Arrows";
         iconCount = 0;
         if (code >= IconSets.Length) return false;
         value = IconSets[code];
@@ -86,7 +84,7 @@ internal static class XlsbAutoFilterCriteria {
         return true;
     }
 
-    internal static bool TryGetIconSetCode(IconSetValues value, out uint code, out int iconCount) {
+    internal static bool TryGetIconSetCode(string value, out uint code, out int iconCount) {
         int index = Array.IndexOf(IconSets, value);
         code = index < 0 ? 0 : (uint)index;
         iconCount = index <= 7 ? 3 : index <= 12 ? 4 : 5;

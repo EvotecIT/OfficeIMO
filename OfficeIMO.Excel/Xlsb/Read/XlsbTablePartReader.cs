@@ -170,7 +170,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         if (autoFilter == null || filterColumn != null || inFilters || table!.GetFirstChild<AutoFilter>() != null) {
                             throw Invalid("contains an unmatched AutoFilter end record");
                         }
-                        table.Append(XlsbWorksheetAutoFilterProjector.Create(autoFilter));
+                        XlsbWorksheetAutoFilterProjector.Append(OfficeXmlNode.FromSdk(table), autoFilter);
                         autoFilter = null;
                         break;
                     case XlsbWorksheetTableWriter.BrtBeginListCols when table != null && !sawColumns:

@@ -1,20 +1,19 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
+using System.Xml;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsAutoFilterDateGroupRange {
-        internal static bool TryCreate(DateGroupItem item, out DateTime start, out DateTime end) {
+        internal static bool TryCreate(OfficeXmlNode item, out DateTime start, out DateTime end) {
             start = default;
             end = default;
 
-            if (!SupportsMetadata(item) || item.DateTimeGrouping?.Value == null) {
+            if (!SupportsMetadata(item) || item.Attribute("dateTimeGrouping") is not string grouping) {
                 return false;
             }
 
-            DateTimeGroupingValues grouping = item.DateTimeGrouping.Value;
             try {
-                if (grouping == DateTimeGroupingValues.Year) {
-                    if (!TryGetYear(item, out int year)) {
+                if (grouping == "year") {
+                    if (!TryGetUInt16(item, "year", out int year)) {
                         return false;
                     }
 
@@ -23,8 +22,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return true;
                 }
 
-                if (grouping == DateTimeGroupingValues.Month) {
-                    if (!TryGetYear(item, out int year) || !TryGetMonth(item, out int month)) {
+                if (grouping == "month") {
+                    if (!TryGetUInt16(item, "year", out int year) || !TryGetUInt16(item, "month", out int month)) {
                         return false;
                     }
 
@@ -33,8 +32,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return true;
                 }
 
-                if (grouping == DateTimeGroupingValues.Day) {
-                    if (!TryGetYear(item, out int year) || !TryGetMonth(item, out int month) || !TryGetDay(item, out int day)) {
+                if (grouping == "day") {
+                    if (!TryGetUInt16(item, "year", out int year) || !TryGetUInt16(item, "month", out int month) || !TryGetUInt16(item, "day", out int day)) {
                         return false;
                     }
 
@@ -43,8 +42,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return true;
                 }
 
-                if (grouping == DateTimeGroupingValues.Hour) {
-                    if (!TryGetDate(item, out DateTime date) || !TryGetHour(item, out int hour)) {
+                if (grouping == "hour") {
+                    if (!TryGetDate(item, out DateTime date) || !TryGetUInt16(item, "hour", out int hour)) {
                         return false;
                     }
 
@@ -53,8 +52,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return true;
                 }
 
-                if (grouping == DateTimeGroupingValues.Minute) {
-                    if (!TryGetDate(item, out DateTime date) || !TryGetHour(item, out int hour) || !TryGetMinute(item, out int minute)) {
+                if (grouping == "minute") {
+                    if (!TryGetDate(item, out DateTime date) || !TryGetUInt16(item, "hour", out int hour) || !TryGetUInt16(item, "minute", out int minute)) {
                         return false;
                     }
 
@@ -63,11 +62,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return true;
                 }
 
-                if (grouping == DateTimeGroupingValues.Second) {
+                if (grouping == "second") {
                     if (!TryGetDate(item, out DateTime date)
-                        || !TryGetHour(item, out int hour)
-                        || !TryGetMinute(item, out int minute)
-                        || !TryGetSecond(item, out int second)) {
+                        || !TryGetUInt16(item, "hour", out int hour)
+                        || !TryGetUInt16(item, "minute", out int minute)
+                        || !TryGetUInt16(item, "second", out int second)) {
                         return false;
                     }
 
@@ -82,12 +81,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return false;
         }
 
-        private static bool SupportsMetadata(DateGroupItem item) {
-            if (item.HasChildren) {
+        private static bool SupportsMetadata(OfficeXmlNode item) {
+            if (item.FirstChild.Exists) {
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in item.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in item.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -109,9 +108,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool TryGetDate(DateGroupItem item, out DateTime date) {
+        private static bool TryGetDate(OfficeXmlNode item, out DateTime date) {
             date = default;
-            if (!TryGetYear(item, out int year) || !TryGetMonth(item, out int month) || !TryGetDay(item, out int day)) {
+            if (!TryGetUInt16(item, "year", out int year) || !TryGetUInt16(item, "month", out int month) || !TryGetUInt16(item, "day", out int day)) {
                 return false;
             }
 
@@ -123,37 +122,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
-        private static bool TryGetYear(DateGroupItem item, out int value) {
-            return TryGetUInt16(item.Year, out value);
-        }
-
-        private static bool TryGetMonth(DateGroupItem item, out int value) {
-            return TryGetUInt16(item.Month, out value);
-        }
-
-        private static bool TryGetDay(DateGroupItem item, out int value) {
-            return TryGetUInt16(item.Day, out value);
-        }
-
-        private static bool TryGetHour(DateGroupItem item, out int value) {
-            return TryGetUInt16(item.Hour, out value);
-        }
-
-        private static bool TryGetMinute(DateGroupItem item, out int value) {
-            return TryGetUInt16(item.Minute, out value);
-        }
-
-        private static bool TryGetSecond(DateGroupItem item, out int value) {
-            return TryGetUInt16(item.Second, out value);
-        }
-
-        private static bool TryGetUInt16(UInt16Value? source, out int value) {
+        private static bool TryGetUInt16(OfficeXmlNode item, string name, out int value) {
             value = 0;
-            if (source == null) {
-                return false;
-            }
-
-            value = source.Value;
+            if (item.Attribute(name) is not string source) return false;
+            value = XmlConvert.ToUInt16(source);
             return true;
         }
     }

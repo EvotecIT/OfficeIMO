@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Projection {
@@ -33,11 +33,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         }
 
         private static void ProjectWholeNumber(ExcelSheet sheet, LegacyXlsDataValidation validation) {
-            ProjectFormulaBackedValidation(sheet, validation, DataValidationValues.Whole);
+            ProjectFormulaBackedValidation(sheet, validation, "whole");
         }
 
         private static void ProjectDecimal(ExcelSheet sheet, LegacyXlsDataValidation validation) {
-            ProjectFormulaBackedValidation(sheet, validation, DataValidationValues.Decimal);
+            ProjectFormulaBackedValidation(sheet, validation, "decimal");
         }
 
         private static void ProjectList(ExcelSheet sheet, LegacyXlsDataValidation validation) {
@@ -67,26 +67,24 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 formula = sourceName.StartsWith("=", StringComparison.Ordinal) ? sourceName : "=" + sourceName;
             }
 
-            DataValidation openXmlValidation = CreateOpenXmlValidation(validation, range, DataValidationValues.List, null);
-            openXmlValidation.Append(new Formula1(formula));
-            sheet.AppendLegacyDataValidation(openXmlValidation);
+            AppendValidation(sheet, validation, range, "list", null, formula);
         }
 
         private static void ProjectDate(ExcelSheet sheet, LegacyXlsDataValidation validation) {
             ProjectFormulaBackedValidation(
                 sheet,
                 validation,
-                DataValidationValues.Date,
+                "date",
                 validation.Formula1,
                 validation.Formula2);
         }
 
         private static void ProjectTime(ExcelSheet sheet, LegacyXlsDataValidation validation) {
-            ProjectFormulaBackedValidation(sheet, validation, DataValidationValues.Time);
+            ProjectFormulaBackedValidation(sheet, validation, "time");
         }
 
         private static void ProjectTextLength(ExcelSheet sheet, LegacyXlsDataValidation validation) {
-            ProjectFormulaBackedValidation(sheet, validation, DataValidationValues.TextLength);
+            ProjectFormulaBackedValidation(sheet, validation, "textLength");
         }
 
         private static void ProjectCustom(ExcelSheet sheet, LegacyXlsDataValidation validation) {
@@ -95,21 +93,18 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             }
 
             string range = ToRange(validation);
-            DataValidation openXmlValidation = CreateOpenXmlValidation(validation, range, DataValidationValues.Custom, null);
-            openXmlValidation.Append(new Formula1(validation.Formula1));
-            sheet.AppendLegacyDataValidation(openXmlValidation);
+            AppendValidation(sheet, validation, range, "custom", null, validation.Formula1);
         }
 
         private static void ProjectAnyValue(ExcelSheet sheet, LegacyXlsDataValidation validation) {
             string range = ToRange(validation);
-            DataValidation openXmlValidation = CreateOpenXmlValidation(validation, range, DataValidationValues.None, null);
-            sheet.AppendLegacyDataValidation(openXmlValidation);
+            AppendValidation(sheet, validation, range, "none", null, null);
         }
 
         private static void ProjectFormulaBackedValidation(
             ExcelSheet sheet,
             LegacyXlsDataValidation validation,
-            DataValidationValues type,
+            string type,
             string? formula1 = null,
             string? formula2 = null) {
             formula1 ??= validation.Formula1;
@@ -119,80 +114,77 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             }
 
             string range = ToRange(validation);
-            DataValidation openXmlValidation = CreateOpenXmlValidation(validation, range, type, ToDataValidationOperator(validation.Operator));
-            openXmlValidation.Append(new Formula1(formula1));
-            if (!string.IsNullOrWhiteSpace(formula2)) {
-                openXmlValidation.Append(new Formula2(formula2!));
-            }
-
-            sheet.AppendLegacyDataValidation(openXmlValidation);
+            AppendValidation(sheet, validation, range, type, ToDataValidationOperator(validation.Operator), formula1, formula2);
         }
 
-        private static DataValidation CreateOpenXmlValidation(
+        private static void AppendValidation(
+            ExcelSheet sheet,
             LegacyXlsDataValidation validation,
             string range,
-            DataValidationValues type,
-            DataValidationOperatorValues? @operator) {
-            var openXmlValidation = new DataValidation {
-                Type = type,
-                AllowBlank = validation.AllowBlank,
-                Operator = @operator,
-                SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = range }
-            };
+            string type,
+            string? @operator,
+            string? formula1,
+            string? formula2 = null) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            sheet.AppendDataValidation(parent => {
+                OfficeXmlNode node = parent.CreateElement(ns, "dataValidation");
+                node.SetAttribute("type", type);
+                node.SetBooleanAttribute("allowBlank", validation.AllowBlank);
+                node.SetAttribute("operator", @operator);
+                node.SetAttribute("sqref", range);
 
-            if (validation.ShowInputMessage
-                && (!string.IsNullOrWhiteSpace(validation.PromptTitle) || !string.IsNullOrWhiteSpace(validation.Prompt))) {
-                openXmlValidation.ShowInputMessage = true;
-                openXmlValidation.PromptTitle = validation.PromptTitle;
-                openXmlValidation.Prompt = validation.Prompt;
-            }
+                if (validation.ShowInputMessage
+                    && (!string.IsNullOrWhiteSpace(validation.PromptTitle) || !string.IsNullOrWhiteSpace(validation.Prompt))) {
+                    node.SetBooleanAttribute("showInputMessage", true);
+                    node.SetAttribute("promptTitle", validation.PromptTitle);
+                    node.SetAttribute("prompt", validation.Prompt);
+                }
+                if (validation.ShowErrorMessage
+                    && (!string.IsNullOrWhiteSpace(validation.ErrorTitle) || !string.IsNullOrWhiteSpace(validation.Error))) {
+                    node.SetBooleanAttribute("showErrorMessage", true);
+                    node.SetAttribute("errorTitle", validation.ErrorTitle);
+                    node.SetAttribute("error", validation.Error);
+                }
 
-            if (validation.ShowErrorMessage
-                && (!string.IsNullOrWhiteSpace(validation.ErrorTitle) || !string.IsNullOrWhiteSpace(validation.Error))) {
-                openXmlValidation.ShowErrorMessage = true;
-                openXmlValidation.ErrorTitle = validation.ErrorTitle;
-                openXmlValidation.Error = validation.Error;
-            }
+                node.SetBooleanAttribute("showInputMessage", validation.ShowInputMessage);
+                node.SetBooleanAttribute("showErrorMessage", validation.ShowErrorMessage);
+                node.SetAttribute("promptTitle", validation.PromptTitle);
+                node.SetAttribute("prompt", validation.Prompt);
+                node.SetAttribute("errorTitle", validation.ErrorTitle);
+                node.SetAttribute("error", validation.Error);
+                if (validation.ErrorStyle != LegacyXlsDataValidationErrorStyle.Stop) {
+                    node.SetAttribute("errorStyle", ToDataValidationErrorStyle(validation.ErrorStyle));
+                }
+                if (validation.SuppressDropDown) node.SetBooleanAttribute("showDropDown", true);
 
-            openXmlValidation.ShowInputMessage = validation.ShowInputMessage;
-            openXmlValidation.ShowErrorMessage = validation.ShowErrorMessage;
-            openXmlValidation.PromptTitle = validation.PromptTitle;
-            openXmlValidation.Prompt = validation.Prompt;
-            openXmlValidation.ErrorTitle = validation.ErrorTitle;
-            openXmlValidation.Error = validation.Error;
-            if (validation.ErrorStyle != LegacyXlsDataValidationErrorStyle.Stop) {
-                openXmlValidation.ErrorStyle = ToDataValidationErrorStyle(validation.ErrorStyle);
-            }
-
-            if (validation.SuppressDropDown) {
-                openXmlValidation.ShowDropDown = true;
-            }
-
-            return openXmlValidation;
+                if (formula1 != null) node.Append(node.CreateElement(ns, "formula1")).SetInnerText(formula1);
+                if (!string.IsNullOrWhiteSpace(formula2)) node.Append(node.CreateElement(ns, "formula2")).SetInnerText(formula2!);
+                return node;
+            });
         }
 
         private static string ToRange(LegacyXlsDataValidation validation) {
             return string.Join(" ", validation.Ranges);
         }
 
-        private static DataValidationOperatorValues ToDataValidationOperator(LegacyXlsDataValidationOperator @operator) {
+        private static string ToDataValidationOperator(LegacyXlsDataValidationOperator @operator) {
             return @operator switch {
-                LegacyXlsDataValidationOperator.Between => DataValidationOperatorValues.Between,
-                LegacyXlsDataValidationOperator.NotBetween => DataValidationOperatorValues.NotBetween,
-                LegacyXlsDataValidationOperator.Equal => DataValidationOperatorValues.Equal,
-                LegacyXlsDataValidationOperator.NotEqual => DataValidationOperatorValues.NotEqual,
-                LegacyXlsDataValidationOperator.GreaterThan => DataValidationOperatorValues.GreaterThan,
-                LegacyXlsDataValidationOperator.LessThan => DataValidationOperatorValues.LessThan,
-                LegacyXlsDataValidationOperator.GreaterThanOrEqual => DataValidationOperatorValues.GreaterThanOrEqual,
-                _ => DataValidationOperatorValues.LessThanOrEqual
+                LegacyXlsDataValidationOperator.Between => "between",
+                LegacyXlsDataValidationOperator.NotBetween => "notBetween",
+                LegacyXlsDataValidationOperator.Equal => "equal",
+                LegacyXlsDataValidationOperator.NotEqual => "notEqual",
+                LegacyXlsDataValidationOperator.GreaterThan => "greaterThan",
+                LegacyXlsDataValidationOperator.LessThan => "lessThan",
+                LegacyXlsDataValidationOperator.GreaterThanOrEqual => "greaterThanOrEqual",
+                _ => "lessThanOrEqual"
             };
         }
 
-        private static DataValidationErrorStyleValues ToDataValidationErrorStyle(LegacyXlsDataValidationErrorStyle errorStyle) {
+        private static string ToDataValidationErrorStyle(LegacyXlsDataValidationErrorStyle errorStyle) {
             return errorStyle switch {
-                LegacyXlsDataValidationErrorStyle.Warning => DataValidationErrorStyleValues.Warning,
-                LegacyXlsDataValidationErrorStyle.Information => DataValidationErrorStyleValues.Information,
-                _ => DataValidationErrorStyleValues.Stop
+                LegacyXlsDataValidationErrorStyle.Warning => "warning",
+                LegacyXlsDataValidationErrorStyle.Information => "information",
+                _ => "stop"
             };
         }
     }

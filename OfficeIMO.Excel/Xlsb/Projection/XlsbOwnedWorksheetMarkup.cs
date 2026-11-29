@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             XlsbWorksheetGeometryMarkup.WriteBeforeGrid(worksheet, source, tabSelected);
             XlsbWorksheetMarkup.Append(worksheet, "sheetData");
             if (source.Protection != null) XlsbWorksheetProtectionProjector.Apply(worksheet, source.Protection);
-            if (source.AutoFilter != null) WriteFilter(worksheet, source.AutoFilter);
+            if (source.AutoFilter != null) XlsbWorksheetAutoFilterProjector.Append(worksheet, source.AutoFilter);
             XlsbWorksheetGeometryMarkup.WriteMerges(worksheet, source.MergedRanges);
 
             WriteFeatures(worksheet, source, "conditionalFormatting", "dataValidations");
@@ -42,24 +42,6 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             XlsbPackageRelationship drawing = source.Relationships[drawingId];
             related.Link(partName, XlsbPackagePartReader.ResolveTarget(source.PartName!, drawing.Target), drawing.Type, drawingId);
             XlsbWorksheetMarkup.Append(chartsheet, "drawing").SetAttribute(Relationships, "id", drawingId);
-        }
-
-        private static void WriteFilter(OfficeXmlNode worksheet, XlsbAutoFilter source) {
-            OfficeXmlNode filter = XlsbWorksheetMarkup.Append(worksheet, "autoFilter");
-            filter.SetAttribute("ref", source.Range.ToA1Reference());
-            foreach (XlsbAutoFilterColumn sourceColumn in source.Columns) {
-                if (sourceColumn.HasUnsupportedContent) continue;
-                OfficeXmlNode column = XlsbWorksheetMarkup.Append(filter, "filterColumn");
-                column.SetUInt32Attribute("colId", sourceColumn.ColumnId);
-                if (sourceColumn.CriterionMarkup is { Exists: true } criterion) {
-                    column.Append(criterion);
-                } else {
-                    OfficeXmlNode values = XlsbWorksheetMarkup.Append(column, "filters");
-                    values.SetBooleanAttribute("blank", sourceColumn.IncludeBlank);
-                    foreach (string value in sourceColumn.Values)
-                        XlsbWorksheetMarkup.Append(values, "filter").SetAttribute("val", value);
-                }
-            }
         }
 
         private static void WriteHyperlinks(OfficeOpcEditablePackage package, string partName, OfficeXmlNode worksheet,

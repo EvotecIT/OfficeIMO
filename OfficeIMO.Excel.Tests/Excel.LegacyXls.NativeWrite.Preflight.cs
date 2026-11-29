@@ -675,6 +675,25 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyXls_NativeSave_RejectsMalformedDataValidationFlag() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Input");
+            sheet.Cell(1, 1).SetValue("Count");
+            sheet.Cell(2, 1).SetValue(5d);
+
+            var validation = new DataValidation(new Formula1("1"), new Formula2("10")) {
+                Type = DataValidationValues.Whole,
+                Operator = DataValidationOperatorValues.Between,
+                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2" }
+            };
+            validation.SetAttribute(new OpenXmlAttribute("showErrorMessage", string.Empty, "yes"));
+            sheet.WorksheetPart.Worksheet.Append(new DataValidations(validation) { Count = 1U });
+
+            Assert.Throws<FormatException>(() =>
+                document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+        }
+
+        [Fact]
         public void LegacyXls_NativeSave_BlocksDataValidationFormula1UnsupportedMetadataBeforeWriting() {
             AssertNativeXlsSaveNotSupported("data validation formula metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Amount");
