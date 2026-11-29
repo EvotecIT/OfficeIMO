@@ -20,6 +20,9 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointSmartArt(PowerPointSlide slide, OfficeXmlTree tree, int node) : base(slide, tree, node) {
         }
 
+        internal PowerPointSmartArt(PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
+        }
+
         /// <summary>
         ///     Gets the number of editable SmartArt nodes.
         /// </summary>

@@ -349,8 +349,8 @@ namespace OfficeIMO.PowerPoint {
                     return new PowerPointTable(g, ownerPart);
                 case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<C.ChartReference>() != null:
                     return new PowerPointChart(g, ownerPart);
-                case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<Dgm.RelationshipIds>() != null && ownerPart is SlidePart smartArtSlidePart:
-                    return new PowerPointSmartArt(g, smartArtSlidePart);
+                case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<Dgm.RelationshipIds>() != null && ownerPart is SlidePart:
+                    return new PowerPointSmartArt(part, node);
                 case GraphicFrame g when g.Graphic?.GraphicData?.GetFirstChild<OleObject>() != null
                                          && ownerPart is SlidePart:
                     return new PowerPointOleObject(part, node);
