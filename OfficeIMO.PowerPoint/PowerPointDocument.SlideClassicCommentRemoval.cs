@@ -9,8 +9,9 @@ public sealed partial class PowerPointDocument {
         ClassicCommentPartDeletion? DeleteAuthorPart);
 
     private bool TryPlanSlideClassicCommentRemoval(OfficeOpcEditablePackage package, PackageSlideList slides, string removedSlide,
-        out SlideClassicCommentRemoval? plan) {
+        out SlideClassicCommentRemoval? plan, out bool hasModernComments) {
         plan = null;
+        hasModernComments = false;
         string relationshipPart = OfficeOpcPartNames.GetRelationshipsPartName(removedSlide);
         if (!package.PartExists(relationshipPart)) return true;
         OfficeXmlTree relationships = package.GetXml(relationshipPart);
@@ -19,6 +20,10 @@ public sealed partial class PowerPointDocument {
         for (int node = relationships.FindChild(relationships.Root, rel, "Relationship"); node != OfficeXmlTree.NoNode;
              node = relationships.FindNextSibling(node, rel, "Relationship")) {
             string? type = relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Type");
+            if (type == ModernReviewCommentsRelationship) {
+                hasModernComments = true;
+                continue;
+            }
             if (type?.EndsWith("/comments", StringComparison.OrdinalIgnoreCase) != true) continue;
             if (type != ClassicCommentsRelationship) return false;
             hasClassic = true;

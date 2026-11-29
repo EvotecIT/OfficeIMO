@@ -135,7 +135,11 @@ namespace OfficeIMO.PowerPoint {
                 foreach (string part in Reachable(package, slidePart, null, null)) {
                     if (!kept.Contains(part)) removed.Add(part);
                 }
-                if (!TryPlanSlideClassicCommentRemoval(package, slides, slide, out SlideClassicCommentRemoval? classicComments)) return false;
+                if (!TryPlanSlideClassicCommentRemoval(package, slides, slide, out SlideClassicCommentRemoval? classicComments,
+                    out bool hasModernComments)) return false;
+                IReadOnlyList<string>? removedModernAuthors = null;
+                if (hasModernComments && !TryPlanSlideModernCommentRemoval(package, slides, slide, out removedModernAuthors))
+                    return false;
                 if (!PowerPointTreeSections.TryPlan(presentation, package.Namespaces.GetId(PowerPointTreeSections.P14Namespace), ids, out PowerPointTreeSections.Plan? sections)) return false;
 
                 if (!TryPlanPackageSlideCustomShows(package, slides, relationship, out SlideCustomShowPruning? customShows)) return false;
@@ -161,6 +165,9 @@ namespace OfficeIMO.PowerPoint {
                 // The model searches for new slide relationship ids from the start again after a removal.
                 _slideRelationshipSearchStart = 1;
                 PackageSlidesChanged(slide);
+                if (removedModernAuthors != null) {
+                    foreach (string author in removedModernAuthors) RemoveModernCommentAuthorIfUnused(author);
+                }
                 _pendingEdits = true;
                 return true;
             } catch (Exception exception) when (exception is XmlException or InvalidDataException) {

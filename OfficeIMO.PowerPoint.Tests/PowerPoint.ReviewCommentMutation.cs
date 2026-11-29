@@ -1097,6 +1097,7 @@ namespace OfficeIMO.Tests {
 
             presentation.RemoveSlide(0);
 
+            Assert.False(presentation.IsSdkLoaded);
             Assert.Throws<InvalidOperationException>(() => removedClassic.Text = "Detached");
             Assert.Throws<InvalidOperationException>(() => modern.Status =
                 PowerPointModernCommentStatus.Resolved);
