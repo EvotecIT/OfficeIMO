@@ -56,6 +56,32 @@ public sealed class ComicReaderTests {
     }
 
     [Fact]
+    public void StrictCbzExportReportsHiddenMembersBeforeChangingTheDestination() {
+        using var source = new MemoryStream();
+        using (Stream fixture = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour.cbz")))
+            fixture.CopyTo(source);
+        string[] hiddenPaths = { ".page3.png", "__MACOSX/cover.png" };
+        source.Position = 0;
+        using (var zip = new ZipArchive(source, ZipArchiveMode.Update, leaveOpen: true)) {
+            foreach (string path in hiddenPaths) {
+                using Stream page = zip.GetEntry("cover.png")!.Open();
+                using Stream entry = zip.CreateEntry(path).Open();
+                page.CopyTo(entry);
+            }
+        }
+        source.Position = 0;
+        using var output = new MemoryStream();
+        output.WriteByte(42);
+        output.Position = 0;
+
+        var error = Assert.Throws<OfficeConversionException>(() => ComicWriter.ExportCbz(source, "harbour.cbz", output, failOnLoss: true));
+
+        Assert.Equal(hiddenPaths, error.Report.Diagnostics.Where(diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission)
+            .Select(diagnostic => diagnostic.Location).OrderBy(path => path, StringComparer.Ordinal));
+        Assert.Equal(new byte[] { 42 }, output.ToArray());
+    }
+
+    [Fact]
     public void Rar4NamedCbrRetainsTheUnsupportedVersionDiagnostic() {
         using Stream source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "legacy.rar"));
         var error = Assert.Throws<NotSupportedException>(() => ComicReader.Import(source, "legacy.cbr"));

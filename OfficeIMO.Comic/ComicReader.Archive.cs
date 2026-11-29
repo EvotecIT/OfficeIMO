@@ -5,7 +5,8 @@ namespace OfficeIMO.Comic;
 
 public static partial class ComicReader {
     internal static (string Format, ArchiveEntryData[] Pages, ArchiveEntryData? ComicInfo) ReadArchive(Stream source,
-        string sourceName, long maximumInputBytes, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
+        string sourceName, long maximumInputBytes, List<OfficeDiagnostic> diagnostics, CancellationToken token,
+        bool reportHiddenMembers = false) {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         if (maximumInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maximumInputBytes));
@@ -13,10 +14,10 @@ public static partial class ComicReader {
         var omitted = new List<string>();
         ArchiveReadOptions options = ArchiveOptions(maximumInputBytes);
         options.IncludeFile = path => {
-            if (path.StartsWith("__MACOSX/", StringComparison.OrdinalIgnoreCase) ||
-                Path.GetFileName(path).StartsWith(".", StringComparison.Ordinal)) return false;
-            if (IsComicInfo(path) || OfficeImageReader.IsKnownImageExtension(path)) return true;
-            omitted.Add(path);
+            bool hidden = path.StartsWith("__MACOSX/", StringComparison.OrdinalIgnoreCase) ||
+                Path.GetFileName(path).StartsWith(".", StringComparison.Ordinal);
+            if (!hidden && (IsComicInfo(path) || OfficeImageReader.IsKnownImageExtension(path))) return true;
+            if (!hidden || reportHiddenMembers) omitted.Add(path);
             return false;
         };
         (ArchiveFormat container, IReadOnlyList<ArchiveEntryData> entries) = IsCbt(sourceName)
@@ -31,7 +32,7 @@ public static partial class ComicReader {
             _ => "CBZ"
         };
         foreach (string path in omitted)
-            diagnostics.Add(Loss(format + "_MEMBER_OMITTED", "The archive member is not a supported comic page or ComicInfo.", path));
+            diagnostics.Add(Loss(format + "_MEMBER_OMITTED", "The archive member falls outside the supported comic content profile.", path));
 
         ArchiveEntryData[] pages = entries.Where(entry => !IsComicInfo(entry.RelativePath))
             .OrderBy(entry => entry.RelativePath, ComicPageOrder.Instance).ToArray();

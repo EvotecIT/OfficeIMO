@@ -31,7 +31,8 @@ officeimo convert comic.cbr comic.epub
 officeimo convert comic.cbt comic.cbz
 ```
 
-In .NET, call `ComicWriter.ExportCbz(source, "comic.cbt", destination)`. The returned
-report records omitted members. Set `failOnLoss: true` to require a lossless export.
+In .NET, call `ComicWriter.ExportCbz(source, "comic.cbt", destination)`. The report
+identifies omitted files, including files whose names start with `.` and files
+under `__MACOSX/`. Set `failOnLoss: true` to reject reported omissions before writing.
 
 [Supported features and limits](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Comic/SUPPORT.md)
