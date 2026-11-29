@@ -224,7 +224,8 @@ internal static partial class DocumentReaderEngine {
         CancellationToken cancellationToken) {
         ReaderOptions effective = NormalizeOptions(options);
         // A registered extension decides on its own unless content is preferred.
-        if (effective.DetectionMode != ReaderDetectionMode.PreferContent && CanReadNestedSource(sourceName)) return false;
+        if (effective.DetectionMode != ReaderDetectionMode.PreferContent && CanReadNestedSource(sourceName)
+            && !MayBeCabinetNotebook(TryGetExtension(sourceName))) return false;
         return TryResolveStreamHandler(stream, sourceName, effective, cancellationToken, out ReaderHandlerDescriptor handler, out _) &&
                string.Equals(handler.Id, handlerId, StringComparison.Ordinal);
     }
@@ -1082,6 +1083,7 @@ internal static partial class DocumentReaderEngine {
             ".yml" or ".yaml" => "application/yaml",
             ".toml" => "application/toml",
             ".cb7" => "application/x-7z-compressed",
+            ".cbt" => "application/x-tar",
             ".cbr" => "application/vnd.rar",
             ".odt" => "application/vnd.oasis.opendocument.text",
             ".ods" => "application/vnd.oasis.opendocument.spreadsheet",

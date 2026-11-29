@@ -27,6 +27,29 @@ internal readonly struct PdfLogicalInlineSegment {
 internal static class PdfLogicalInlineText {
     private const double VerticalTolerance = 2D;
 
+    /// <summary>Projects styles only when the source runs still describe the reflowed text exactly.</summary>
+    internal static List<PdfLogicalInlineSegment>? SegmentAligned(string text, IReadOnlyList<PdfLogicalTextBlock> lines,
+        IReadOnlyList<PdfLogicalTextRun>? bodyRuns = null) {
+        List<PdfLogicalInlineSegment> segments;
+        if (bodyRuns is null) {
+            segments = Segment(lines, Array.Empty<PdfLogicalLinkAnnotation>());
+        } else {
+            segments = new List<PdfLogicalInlineSegment>(bodyRuns.Count);
+            foreach (PdfLogicalTextRun run in bodyRuns) {
+                segments.Add(new PdfLogicalInlineSegment(run.Text, run, null));
+            }
+        }
+        int offset = 0;
+        foreach (PdfLogicalInlineSegment segment in segments) {
+            if (segment.Text.Length > text.Length - offset ||
+                string.CompareOrdinal(text, offset, segment.Text, 0, segment.Text.Length) != 0) {
+                return null;
+            }
+            offset += segment.Text.Length;
+        }
+        return offset == text.Length ? segments : null;
+    }
+
     internal static bool Overlaps(PdfLogicalLinkAnnotation link, PdfLogicalTextBlock line) {
         bool yOverlaps = line.BaselineY >= link.Y1 - VerticalTolerance && line.BaselineY <= link.Y2 + VerticalTolerance;
         bool xOverlaps = Math.Min(link.X2, line.XEnd) - Math.Max(link.X1, line.XStart) > VerticalTolerance;

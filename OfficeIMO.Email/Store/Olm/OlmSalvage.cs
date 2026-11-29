@@ -126,7 +126,8 @@ internal sealed class OlmSalvage {
             }
             entries.Add(new ZipEntry(record.Name, record.Flags, record.CompressionMethod,
                 record.Crc32, record.CompressedSize, record.UncompressedSize, record.LocalHeaderOffset, dataOffset: null,
-                nameTooLong: record.NameTooLong));
+                nameTooLong: record.NameTooLong, directoryNameBytes: record.NameBytes,
+                payloadUpperBound: record.PayloadUpperBound, directoryUsesZip64Sizes: record.UsesZip64Sizes));
         }
         if (records.NamesExceeded) {
             Add("EMAIL_STORE_OLM_SALVAGE_DIRECTORY_LIMIT",
@@ -173,8 +174,12 @@ internal sealed class OlmSalvage {
             CompressedSize = record.CompressedSize;
             UncompressedSize = record.UncompressedSize;
             LocalHeaderOffset = record.LocalHeaderOffset;
+            PayloadUpperBound = record.PayloadUpperBound;
+            UsesZip64Sizes = record.UsesZip64Sizes;
         }
 
+        internal long PayloadUpperBound { get; }
+        internal bool UsesZip64Sizes { get; }
         internal bool NameTooLong { get; }
         internal int NameLength { get; }
         internal byte[] NameBytes { get; }
@@ -423,7 +428,7 @@ internal sealed class OlmSalvage {
                 "The archive reached " + nameof(EmailStoreReaderOptions.MaxArchiveDecodedBytes) + " before this entry.");
             return;
         }
-        string? failure = Verify(entry, dataOffset, out long decoded);
+        string? failure = Verify(entry, dataOffset, out long decoded, out uint verifiedCrc);
         _decodedBytes += decoded;
         int itemsRemaining = _limits.MaxItemCount - _itemsAdmitted;
         int count = failure == null && isXml ? CountXmlItems(entry, dataOffset) : 0;
@@ -451,7 +456,7 @@ internal sealed class OlmSalvage {
             ZipArchiveEntry target = archive.CreateEntry(entry.Name, CompressionLevel.NoCompression);
             using Stream input = OpenPayload(entry, dataOffset);
             using Stream output = target.Open();
-            CopyVerified(input, output, decoded, entry.Crc);
+            CopyVerified(input, output, decoded, verifiedCrc);
             TrackRebuilt(decoded);
             if (!isXml) _recoveredPaths.Add(normalized);
             return;
@@ -580,8 +585,9 @@ internal sealed class OlmSalvage {
         (exception is InvalidDataException && exception.Message.StartsWith(RecoveryXmlName, StringComparison.Ordinal)) ||
         (exception is XmlException && bytesRead > _limits.MaxXmlCharactersPerItem);
 
-    private string? Verify(ZipEntry entry, long dataOffset, out long decoded) {
+    private string? Verify(ZipEntry entry, long dataOffset, out long decoded, out uint verifiedCrc) {
         decoded = 0;
+        verifiedCrc = 0;
         if (entry.ExpandedSize < 0) return "The entry has no recorded size or data descriptor, so it cannot be verified.";
         if (dataOffset + entry.CompressedSize > _length) return "The file ends inside the entry data.";
         uint crc = OfficePngCrc32.Begin();
@@ -601,8 +607,24 @@ internal sealed class OlmSalvage {
             return "The entry data cannot be decompressed (" + exception.Message + ").";
         }
         if (decoded != entry.ExpandedSize) return "The entry decodes to fewer bytes than it declares.";
-        if (OfficePngCrc32.Complete(crc) != entry.Crc) return "The entry data does not match its CRC-32.";
+        verifiedCrc = OfficePngCrc32.Complete(crc);
+        if (verifiedCrc != entry.Crc && !MatchesLocalChecksum(entry, dataOffset, verifiedCrc))
+            return "The entry data does not match its CRC-32.";
         return null;
+    }
+
+    private bool MatchesLocalChecksum(ZipEntry entry, long dataOffset, uint checksum) {
+        if (entry.DirectoryNameBytes == null) return false;
+        // Reuse the local-header and descriptor checks with the actual checksum. The name, method,
+        // size and payload bounds still come from the directory.
+        var corrected = new OfficeArchiveSafety.ZipCentralDirectoryRecord(entry.Flags, entry.Method, checksum,
+            entry.CompressedSize, entry.ExpandedSize, entry.DirectoryNameBytes, entry.LocalHeaderOffset,
+            entry.PayloadUpperBound, usesZip64: entry.DirectoryUsesZip64Sizes, usesZip64Sizes: entry.DirectoryUsesZip64Sizes);
+        try {
+            return OfficeArchiveSafety.ValidateEntryPayload(_source, corrected) == dataOffset;
+        } catch (Exception exception) when (exception is InvalidDataException || exception is IOException) {
+            return false;
+        }
     }
 
     private bool TryRepairXml(ZipEntry entry, long dataOffset, int maxItems, long maxRead, out FileStream? repaired,
@@ -696,83 +718,77 @@ internal sealed class OlmSalvage {
     }
 
     private void ExportItems(Stream rebuilt) {
-        OlmStoreSessionBackend backend;
+        bool catalogRead = false;
         try {
-            // The source-length and archive bounds were enforced on the original input. The rebuilt archive is
-            // stored uncompressed, and re-serialized XML can be a few bytes longer than its source entry, so it is
-            // opened with archive and XML character bounds that cover exactly what was written; every other limit
-            // is unchanged. One item
-            // that cannot be projected is reported on its own instead of failing the catalog.
+            using var archive = new ZipArchive(rebuilt, ZipArchiveMode.Read, leaveOpen: true);
+            var entries = new List<RecoveryEntry>();
+            var outcomes = new List<Outcome>(_failures.Count);
+            foreach (EmailStoreSalvageEntry failure in _failures) outcomes.Add(new Outcome(-1, failure));
+
+            // The source and archive bounds were enforced during rebuild. The uncompressed spill and re-serialized
+            // records can be larger, so the reader's archive/XML bounds cover what was actually written.
             EmailStoreReaderOptions rebuiltLimits = _limits.WithArchiveLimits(
                 Math.Max(_limits.MaxInputBytes, rebuilt.Length),
                 Math.Max(_limits.MaxArchiveEntryBytes, _largestRebuiltEntry),
                 Math.Max(_limits.MaxArchiveDecodedBytes, _rebuiltBytes),
                 Math.Max(_limits.MaxXmlCharactersPerItem, _largestRepairedXml));
-            // The rebuilt archive is a private spill nobody else writes, so it is opened as a snapshot: each item
-            // read does not re-hash the whole spill. The original input was checked while it was copied.
-            backend = new OlmStoreSessionBackend(rebuilt, _archiveName, rebuiltLimits, _cancellationToken,
-                isSnapshot: true, isolateItemFailures: true);
-        } catch (Exception exception) when (exception is InvalidDataException || exception is IOException ||
-                                             exception is EmailStoreLimitExceededException) {
-            Add("EMAIL_STORE_OLM_SALVAGE_REBUILD_UNREADABLE", exception.Message, EmailStoreDiagnosticSeverity.Error, null);
-            _discoveryCompleted = false;
-            ReportOutcomes(_failures.Select(failure => new Outcome(failure.SourceOffset, -1, failure, null)).ToList(),
-                null, null, default);
-            return;
-        }
-        using (backend) {
-            var outcomes = new List<Outcome>(_failures.Count);
-            foreach (EmailStoreSalvageEntry failure in _failures) outcomes.Add(new Outcome(failure.SourceOffset, -1, failure, null));
-            // Isolated failures come from their own list, so every skipped entry and record keeps its row even
-            // when the reader's diagnostic catalog has filled up.
-            foreach (EmailStoreDiagnostic diagnostic in backend.IsolatedFailures) {
+            var reader = new OlmStoreReader(rebuiltLimits, isolateItemFailures: true);
+            EmailStoreReadResult catalog = reader.ReadArchive(archive, _archiveName, rebuilt.Length, _cancellationToken,
+                (item, path, index, kind) => {
+                    if (entries.Count == 0 || entries[entries.Count - 1].Path != path)
+                        entries.Add(new RecoveryEntry(path, EntryOffset(path), item.FolderId, kind));
+
+                    // The path, folder and kind are shared by the collection. Retain only the entry
+                    // index and ordinal for each projected record, and construct its ID at export time.
+                    outcomes.Add(new Outcome(entries.Count - 1, index));
+                });
+            catalogRead = true;
+
+            // Isolated failures keep their rows even when the reader's diagnostic catalog fills up.
+            foreach (EmailStoreDiagnostic diagnostic in reader.IsolatedFailures) {
                 if (diagnostic.Code == "EMAIL_STORE_OLM_XML_INVALID" && diagnostic.Location != null &&
                     OlmStoreReader.TryNormalizeArchivePath(diagnostic.Location, out string entryPath)) {
                     long? offset = EntryOffset(entryPath);
-                    outcomes.Add(new Outcome(offset, -1, new EmailStoreSalvageEntry("olm:entry:" + entryPath,
+                    outcomes.Add(new Outcome(-1, new EmailStoreSalvageEntry("olm:entry:" + entryPath,
                         EmailStoreSalvageStatus.NotRecovered, entryPath, offset, 0, null, null, offset, diagnostic.Code,
-                        null, null, null, 0, new[] { diagnostic }), null));
+                        null, null, null, 0, new[] { diagnostic })));
                 } else if (diagnostic.Code == "EMAIL_STORE_OLM_ITEM_UNREADABLE" && diagnostic.Location != null &&
                            TrySplitItemLocation(diagnostic.Location, out string itemEntry, out int index)) {
                     long? offset = EntryOffset(itemEntry);
                     string location = itemEntry + "#" + index.ToString(CultureInfo.InvariantCulture);
-                    outcomes.Add(new Outcome(offset, index, new EmailStoreSalvageEntry(ItemPrefix + location,
+                    outcomes.Add(new Outcome(index, new EmailStoreSalvageEntry(ItemPrefix + location,
                         EmailStoreSalvageStatus.NotRecovered, location, offset, 0, null, null, offset, diagnostic.Code,
-                        null, null, null, 0, new[] { diagnostic }), null));
+                        null, null, null, 0, new[] { diagnostic })));
                 } else {
                     _diagnostics.Add(diagnostic);
                 }
             }
-            foreach (EmailStoreDiagnostic diagnostic in backend.Diagnostics) {
+            foreach (EmailStoreDiagnostic diagnostic in reader.Diagnostics) {
                 if (diagnostic.Code != "EMAIL_STORE_OLM_XML_INVALID" && diagnostic.Code != "EMAIL_STORE_OLM_ITEM_UNREADABLE" &&
-                    diagnostic.Code != "EMAIL_STORE_OLM_ATTACHMENT_MISSING" &&
-                    diagnostic.Code != "EMAIL_STORE_OLM_ATTACHMENT_PATH_MISSING") {
+                    diagnostic.Code != "EMAIL_STORE_OLM_ATTACHMENT_MISSING" && diagnostic.Code != "EMAIL_STORE_OLM_ATTACHMENT_PATH_MISSING") {
                     _diagnostics.Add(diagnostic);
                 }
             }
-            foreach (EmailStoreItemReference reference in backend.References) {
+            var folders = catalog.Store.Folders.Select(folder => new EmailStoreFolderInfo(folder.Id, folder.ParentId, folder.Name, 0, 0));
+            var paths = new EmailStoreExportPathBuilder(_output.Root, folders, preserveHierarchy: true);
+            EmailFileFormat format = _options.Format ?? EmailFileFormat.OutlookMsg;
+            // Successes and failures share the same bound and are reported in source order. Each
+            // collection's selected ordinals are therefore read in one forward pass.
+            foreach (Outcome outcome in outcomes.OrderBy(outcome => outcome.GetOffset(entries) ?? long.MaxValue)
+                         .ThenBy(outcome => outcome.Index)) {
                 _cancellationToken.ThrowIfCancellationRequested();
-                TrySplitItemLocation(reference.Id.Substring(ItemPrefix.Length), out string itemEntry, out int index);
-                outcomes.Add(new Outcome(EntryOffset(itemEntry), index, null, reference));
+                if (AtItemLimit()) break;
+                _results.Add(outcome.Failure ?? ExportItem(reader, entries[outcome.EntryIndex], outcome.Index, paths, format));
             }
-            var paths = new EmailStoreExportPathBuilder(_output.Root, backend.Folders, preserveHierarchy: true);
-            ReportOutcomes(outcomes, backend, paths, _options.Format ?? EmailFileFormat.OutlookMsg);
-        }
-    }
-
-    /// <summary>
-    /// Applies the outcome bound to successes and failures together in source order, so a later unreadable entry
-    /// cannot take the place of an earlier readable record.
-    /// </summary>
-    private void ReportOutcomes(List<Outcome> outcomes, OlmStoreSessionBackend? backend,
-        EmailStoreExportPathBuilder? paths, EmailFileFormat format) {
-        IEnumerable<Outcome> ordered = outcomes.Select((outcome, position) => (outcome, position))
-            .OrderBy(pair => pair.outcome.Offset ?? long.MaxValue).ThenBy(pair => pair.outcome.Index)
-            .ThenBy(pair => pair.position).Select(pair => pair.outcome);
-        foreach (Outcome outcome in ordered) {
-            _cancellationToken.ThrowIfCancellationRequested();
-            if (AtItemLimit()) break;
-            _results.Add(outcome.Entry ?? ExportItem(backend!, outcome.Reference!, paths!, format));
+        } catch (Exception exception) when (!catalogRead && (exception is InvalidDataException || exception is IOException ||
+                                             exception is EmailStoreLimitExceededException)) {
+            Add("EMAIL_STORE_OLM_SALVAGE_REBUILD_UNREADABLE", exception.Message, EmailStoreDiagnosticSeverity.Error, null);
+            _discoveryCompleted = false;
+            foreach (EmailStoreSalvageEntry failure in _failures.OrderBy(failure => failure.SourceOffset ?? long.MaxValue)) {
+                _cancellationToken.ThrowIfCancellationRequested();
+                if (AtItemLimit()) break;
+                _results.Add(failure);
+            }
         }
     }
 
@@ -798,16 +814,15 @@ internal sealed class OlmSalvage {
         return true;
     }
 
-    private EmailStoreSalvageEntry ExportItem(OlmStoreSessionBackend backend, EmailStoreItemReference reference,
+    private EmailStoreSalvageEntry ExportItem(OlmStoreReader reader, RecoveryEntry entry, int index,
         EmailStoreExportPathBuilder paths, EmailFileFormat format) {
         var diagnostics = new List<EmailStoreDiagnostic>();
-        string entryPath = GetEntryPath(reference.Id);
-        string location = reference.Id.StartsWith(ItemPrefix, StringComparison.Ordinal)
-            ? reference.Id.Substring(ItemPrefix.Length) : reference.Id;
-        long? sourceOffset = EntryOffset(entryPath);
+        string location = entry.Path.Replace('\\', '/') + "#" + index.ToString(CultureInfo.InvariantCulture);
+        var reference = new EmailStoreItemReference(ItemPrefix + location, entry.FolderId, false, false);
+        long? sourceOffset = entry.Offset;
         long? damageOffset = null;
         string? damageCode = null;
-        if (OlmStoreReader.TryNormalizeArchivePath(entryPath, out string normalizedEntry) &&
+        if (OlmStoreReader.TryNormalizeArchivePath(entry.Path, out string normalizedEntry) &&
             _repairedEntries.TryGetValue(normalizedEntry, out Repair repair)) {
             damageOffset = repair.Offset;
             damageCode = "EMAIL_STORE_OLM_SALVAGE_ENTRY_REPAIRED";
@@ -820,9 +835,9 @@ internal sealed class OlmSalvage {
         EmailReadWorkspace? workspace = null;
         try {
             // Attachment content is staged inside the destination, in files that live only while this item is written.
-            EmailStoreItem item = backend.ReadItemWithWorkspace(reference,
-                Path.Combine(_output.Root, ".officeimo-read-" + Guid.NewGuid().ToString("N")), out workspace,
-                _cancellationToken);
+            workspace = new EmailReadWorkspace(Path.Combine(_output.Root, ".officeimo-read-" + Guid.NewGuid().ToString("N")));
+            EmailStoreItem item = reader.ReadSelected(entry.Path, index, entry.Kind, reference.Id, reference.FolderId,
+                new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true), workspace, _cancellationToken);
             kind = item.Document.OutlookItemKind;
             subject = item.Document.Subject;
             foreach (EmailAttachment attachment in item.Document.Attachments.ToArray()) {
@@ -867,13 +882,6 @@ internal sealed class OlmSalvage {
         } finally {
             workspace?.Dispose();
         }
-    }
-
-    private static string GetEntryPath(string itemId) {
-        if (!itemId.StartsWith(ItemPrefix, StringComparison.Ordinal)) return itemId;
-        string value = itemId.Substring(ItemPrefix.Length);
-        int hash = value.LastIndexOf('#');
-        return hash < 0 ? value : value.Substring(0, hash);
     }
 
     private long ResolveDataOffset(ZipEntry entry) {
@@ -1120,7 +1128,8 @@ internal sealed class OlmSalvage {
 
     private sealed class ZipEntry {
         internal ZipEntry(string name, ushort flags, ushort method, uint crc, long compressedSize, long expandedSize,
-            long localHeaderOffset, long? dataOffset, bool nameTooLong = false) {
+            long localHeaderOffset, long? dataOffset, bool nameTooLong = false, byte[]? directoryNameBytes = null,
+            long payloadUpperBound = 0, bool directoryUsesZip64Sizes = false) {
             NameTooLong = nameTooLong;
             Name = name;
             Flags = flags;
@@ -1130,7 +1139,14 @@ internal sealed class OlmSalvage {
             ExpandedSize = expandedSize;
             LocalHeaderOffset = localHeaderOffset;
             DataOffset = dataOffset;
+            DirectoryNameBytes = directoryNameBytes;
+            PayloadUpperBound = payloadUpperBound;
+            DirectoryUsesZip64Sizes = directoryUsesZip64Sizes;
         }
+
+        internal byte[]? DirectoryNameBytes { get; }
+        internal long PayloadUpperBound { get; }
+        internal bool DirectoryUsesZip64Sizes { get; }
 
         /// <summary>The name is longer than recovery keeps; <see cref="Name"/> holds only its start.</summary>
         internal bool NameTooLong { get; }
@@ -1145,18 +1161,39 @@ internal sealed class OlmSalvage {
         internal long? DataOffset { get; }
     }
 
-    private readonly struct Outcome {
-        internal Outcome(long? offset, int index, EmailStoreSalvageEntry? entry, EmailStoreItemReference? reference) {
+    private readonly struct RecoveryEntry {
+        internal RecoveryEntry(string path, long? offset, string folderId, OutlookItemKind kind) {
+            Path = path;
             Offset = offset;
-            Index = index;
-            Entry = entry;
-            Reference = reference;
+            FolderId = folderId;
+            Kind = kind;
         }
 
+        internal string Path { get; }
         internal long? Offset { get; }
+        internal string FolderId { get; }
+        internal OutlookItemKind Kind { get; }
+    }
+
+    private readonly struct Outcome {
+        internal Outcome(int entryIndex, int index) {
+            EntryIndex = entryIndex;
+            Index = index;
+            Failure = null;
+        }
+
+        internal Outcome(int index, EmailStoreSalvageEntry failure) {
+            EntryIndex = -1;
+            Index = index;
+            Failure = failure;
+        }
+
+        internal int EntryIndex { get; }
         internal int Index { get; }
-        internal EmailStoreSalvageEntry? Entry { get; }
-        internal EmailStoreItemReference? Reference { get; }
+        internal EmailStoreSalvageEntry? Failure { get; }
+
+        internal long? GetOffset(List<RecoveryEntry> entries) =>
+            Failure != null ? Failure.SourceOffset : entries[EntryIndex].Offset;
     }
 
     private readonly struct Repair {

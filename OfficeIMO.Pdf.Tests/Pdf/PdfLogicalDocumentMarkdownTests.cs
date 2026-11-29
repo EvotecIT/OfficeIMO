@@ -516,6 +516,110 @@ public partial class PdfDocumentReadResultTests {
     }
 
     [Fact]
+    public void ToMarkdown_PreservesInlineEmphasisAlongsideLinksWhenRequested() {
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) })
+            .Paragraph(paragraph => {
+                paragraph.AddText("Read the ");
+                paragraph.AddText("release notes").SetBold();
+                paragraph.AddText(" and the ");
+                paragraph.AddText("known issues").SetItalic();
+                paragraph.AddText(" on the ");
+                paragraph.AddLink("project page", "https://officeimo.com/pdf");
+                paragraph.AddText(".");
+            })
+            .ToBytes();
+        PdfDocumentReadResult read = PdfDocumentReadResult.Load(pdf);
+
+        Assert.Equal("Read the release notes and the known issues on the [project page](https://officeimo.com/pdf).",
+            read.ExtractMarkdown(new PdfLogicalMarkdownOptions { IncludeLinkAnnotations = true }));
+        Assert.Equal("Read the **release notes** and the *known issues* on the [project page](https://officeimo.com/pdf).",
+            read.ExtractMarkdown(new PdfLogicalMarkdownOptions { IncludeLinkAnnotations = true, IncludeInlineEmphasis = true }));
+    }
+
+    [Fact]
+    public void ToMarkdown_PreservesMarkedListEmphasisAndAvoidsLiteralDelimiters() {
+        var document = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) })
+            .Paragraph(paragraph => {
+                paragraph.AddText("Punctuation a");
+                paragraph.AddText("(b)").SetBold();
+                paragraph.AddText("c and a");
+                paragraph.AddText("€b").SetBold();
+                paragraph.AddText("c remains readable.");
+            });
+        document.AddNumberedList(new[] {
+            new PdfListItem(new[] { new PdfTextRun("First item", bold: true) }),
+            new PdfListItem("Second item")
+        });
+
+        // The standard font emits the euro sign, but does not qualify its paint bounds.
+        string markdown = PdfDocumentReadResult.Load(document.ToBytes(new PdfSaveOptions { AllowLoss = true }))
+            .ExtractMarkdown(new PdfLogicalMarkdownOptions { IncludeInlineEmphasis = true });
+
+        Assert.Contains("Punctuation a(b)c and a€bc remains readable.", markdown, StringComparison.Ordinal);
+        Assert.Contains("1. **First item**", markdown, StringComparison.Ordinal);
+        Assert.Contains("2. Second item", markdown, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Alpha Beta", "bi", "<strong>Alpha</strong><em>Beta</em>")]
+    [InlineData("Alpha Beta", "ib", "<em>Alpha</em><strong>Beta</strong>")]
+    [InlineData("Alpha Beta Gamma", "bib", "<strong>Alpha</strong><em>Beta</em><strong>Gamma</strong>")]
+    [InlineData("Alpha Beta Gamma", "bic", "<strong>Alpha</strong><em>Beta</em><em><strong>Gamma</strong></em>")]
+    [InlineData("Alpha Beta Gamma", "bin", "<strong>Alpha</strong><em>Beta</em>Gamma")]
+    [InlineData("Alpha Beta Gamma", "nbi", "Alpha<strong>Beta</strong><em>Gamma</em>")]
+    [InlineData("Alpha Beta Gamma Delta", "nbin", "Alpha<strong>Beta</strong>GammaDelta")]
+    [InlineData("Alpha (Beta)", "bi", "<strong>Alpha</strong><em>(Beta)</em>")]
+    [InlineData("Alpha: Beta", "bi", "<strong>Alpha:</strong><em>Beta</em>")]
+    public void ToMarkdown_PreservesValidEmphasisTransitionsBetweenTouchingRuns(string text, string styles, string expectedHtml) {
+        string[] words = text.Split(' ');
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) })
+            .Paragraph(paragraph => {
+                for (int i = 0; i < styles.Length; i++) {
+                    paragraph.AddText(words[i]).SetBold(styles[i] is 'b' or 'c').SetItalic(styles[i] is 'i' or 'c');
+                }
+            })
+            .ToBytes();
+        string markdown = PdfDocumentReadResult.Load(pdf)
+            .ExtractMarkdown(new PdfLogicalMarkdownOptions { IncludeInlineEmphasis = true });
+        using var parsed = global::OfficeIMO.Markdown.MarkdownDocument.Parse(markdown);
+
+        Assert.Contains(expectedHtml, parsed.ToHtml(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("a", "😀b", "c", "a😀bc")]
+    [InlineData("a", "b😀", "c", "ab😀c")]
+    [InlineData("😀", "(b)", "😀", "😀**(b)**😀")]
+    public void ToMarkdown_ClassifiesSupplementarySymbolsAtEmphasisBoundaries(
+        string before, string bold, string after, string expected) {
+        // ActualText provides supplementary characters independently of installed fonts.
+        static string Show(string text) =>
+            $"/Span << /ActualText <FEFF{BitConverter.ToString(Encoding.BigEndianUnicode.GetBytes(text)).Replace("-", "")}> >> BDC (x) Tj EMC";
+
+        string content = $"BT /F1 10 Tf 20 100 Td {Show(before)} /F2 10 Tf {Show(bold)} /F1 10 Tf {Show(after)} ET";
+        byte[] pdf = Encoding.ASCII.GetBytes($"""
+            %PDF-1.4
+            1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+            2 0 obj << /Type /Pages /Count 1 /Kids [3 0 R] >> endobj
+            3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R
+                      /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >> endobj
+            4 0 obj << /Length {content.Length} >>
+            stream
+            {content}
+            endstream
+            endobj
+            5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+            6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj
+            trailer << /Root 1 0 R >>
+            %%EOF
+            """);
+        string markdown = PdfDocumentReadResult.Load(pdf)
+            .ExtractMarkdown(new PdfLogicalMarkdownOptions { IncludeInlineEmphasis = true });
+
+        Assert.Equal(expected, markdown.Trim());
+    }
+
+    [Fact]
     public void ToMarkdown_ListsAContentsEntryLinkToAnotherFileOnce() {
         PdfDocument document = PdfDocument.Create().TableOfContents(new PdfTableOfContentsOptions { MaximumLevel = 1 });
         foreach (string title in new[] { "Overview", "Methods", "Results" }) {

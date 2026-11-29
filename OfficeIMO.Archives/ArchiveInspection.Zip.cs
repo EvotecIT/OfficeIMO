@@ -24,7 +24,8 @@ namespace OfficeIMO.Archives {
                     : method == 8 ? ArchiveCompression.Deflate : ArchiveCompression.Unknown;
                 entries.Add(new ArchiveInspectionEntry(entries.Count, name, null, name, record.UncompressedSize,
                     null, null, null, compression, record.CompressionMethod, null, null, null, null, null,
-                    diagnostic, directory, record.CompressedSize, ZipTime(record.DosDate, record.DosTime)));
+                    diagnostic, directory, record.CompressedSize, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime),
+                    unixMode: ZipArchiveContent.UnixMode(record)));
             }
             return entries.AsReadOnly();
         }
@@ -39,9 +40,8 @@ namespace OfficeIMO.Archives {
 
         private void ReserveZipRead(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
             ArchiveLimits.Check(record.UncompressedSize, _limits.Expanded - _readBytes, "MaxExpandedBytes");
-            ZipArchiveContent.Charge(record, _limits);
+            ZipArchiveContent.Charge(record, _limits, ref _zipWorkBytes);
             ArchiveLimits.Add(ref _readBytes, record.UncompressedSize, _limits.Expanded, "MaxExpandedBytes");
-            _zipWorkBytes = checked(_zipWorkBytes + ZipArchiveContent.Work(record));
         }
 
         private void VerifyZipMember(int ordinal, Stream destination, CancellationToken token) {
@@ -70,6 +70,8 @@ namespace OfficeIMO.Archives {
                 selected[index] = ordinal;
             }
             ArchiveLimits.Check(bytes, _limits.Expanded - _readBytes, "MaxExpandedBytes");
+            ArchiveLimits.Check(work, _limits.DecompressionWork.MaximumBytes - _zipWorkBytes,
+                nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
             _limits.Operation.CheckRead(bytes, bytes, work);
             long before = _readBytes;
             long workBefore = _zipWorkBytes;
@@ -84,10 +86,5 @@ namespace OfficeIMO.Archives {
             } catch { foreach (var member in members) member.Content.Dispose(); throw; }
         }
 
-        private static DateTimeOffset? ZipTime(ushort date, ushort time) {
-            try { return new DateTimeOffset(1980 + (date >> 9), (date >> 5) & 15, date & 31,
-                time >> 11, (time >> 5) & 63, (time & 31) * 2, TimeSpan.Zero); }
-            catch (ArgumentOutOfRangeException) { return null; }
-        }
     }
 }

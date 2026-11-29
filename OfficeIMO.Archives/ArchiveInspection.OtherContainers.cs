@@ -1,0 +1,105 @@
+using OfficeIMO.Archives.Rar5;
+using OfficeIMO.Archives.SevenZip;
+
+namespace OfficeIMO.Archives;
+
+public sealed partial class ArchiveInspection {
+    private static IReadOnlyList<ArchiveInspectionEntry> ReadSevenZipInventory(SevenZipArchive archive, CancellationToken token) {
+        var entries = new List<ArchiveInspectionEntry>();
+        foreach (SevenZipArchiveEntry member in archive.List()) {
+            token.ThrowIfCancellationRequested();
+            var folder = member.FolderOrdinal is int ordinal ? archive.Folder(ordinal) : null;
+            var diagnostic = member.Kind is not (ArchiveEntryKind.File or ArchiveEntryKind.Directory)
+                ? new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "This 7z member has no regular file payload.")
+                : member.Compression == ArchiveCompression.Unknown
+                    ? new ArchiveInspectionDiagnostic("7Z_COMPRESSION", "The 7z folder uses unsupported compression.") : null;
+            entries.Add(new ArchiveInspectionEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
+                null, null, null, member.Compression, null, member.FolderOrdinal, folder?.PackedSize, folder?.Size,
+                null, null, diagnostic, lastWriteTime: member.LastWriteTime, kind: member.Kind));
+        }
+        return entries.AsReadOnly();
+    }
+
+    private ArchiveReadBatch ReadSevenZipBatch(IReadOnlyList<int> ordinals, long maximum, CancellationToken token) {
+        ArgumentOutOfRangeException.ThrowIfNegative(maximum);
+        ArchiveReadPlan plan = PlanRead(ordinals, token);
+        ArchiveLimits.Check(plan.SelectedBytes, maximum, "maxSelectedBytes");
+        ArchiveLimits.Check(plan.DecodedBytes, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+        _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
+        _limits.Operation.Select(plan.SelectedBytes);
+        long before = _sevenZip!.Work;
+        long decodedBefore = _sevenZip.Expanded;
+        var members = new ArchiveReadMember?[plan.Entries.Count];
+        try {
+            var groups = plan.Entries.Select((entry, result) => (Entry: entry, Result: result))
+                .GroupBy(item => item.Entry.FolderOrdinal);
+            foreach (var group in groups) {
+                token.ThrowIfCancellationRequested();
+                byte[] decoded = group.Key is int folder ? DecodeSevenZipFolder(folder, token) : Array.Empty<byte>();
+                foreach (var item in group) {
+                    token.ThrowIfCancellationRequested();
+                    members[item.Result] = new ArchiveReadMember(item.Entry, SevenZipPayload(item.Entry, decoded));
+                }
+            }
+            token.ThrowIfCancellationRequested();
+            return new ArchiveReadBatch(members.Select(member => member!).ToList(), plan.SelectedBytes,
+                _sevenZip.Expanded - decodedBefore, _sevenZip.Work - before);
+        } catch {
+            foreach (var member in members) member?.Content.Dispose();
+            throw;
+        }
+    }
+
+    private Stream OpenSevenZipMember(int ordinal, CancellationToken token) {
+        ArchiveInspectionEntry entry = Entries[ordinal];
+        _limits.Operation.Select(entry.Length);
+        byte[] decoded = entry.FolderOrdinal is int folder ? DecodeSevenZipFolder(folder, token) : Array.Empty<byte>();
+        return SevenZipPayload(entry, decoded);
+    }
+
+    private byte[] DecodeSevenZipFolder(int folder, CancellationToken token) {
+        long before = _sevenZip!.Expanded;
+        try {
+            return _sevenZip.DecodeFolder(folder, _limits.Expanded - _readBytes, token);
+        } finally {
+            // The decoder reserves expansion before reading the folder. Charge only attempts that reached that step.
+            _readBytes += _sevenZip.Expanded - before;
+        }
+    }
+
+    private Stream SevenZipPayload(ArchiveInspectionEntry entry, byte[] folder) {
+        if (entry.Length == 0) return new MemoryStream(Array.Empty<byte>(), writable: false);
+        var bytes = new byte[checked((int)entry.Length)];
+        Buffer.BlockCopy(folder, _sevenZip!.MemberOffset(entry.Ordinal), bytes, 0, bytes.Length);
+        return new MemoryStream(bytes, writable: false);
+    }
+
+    private IReadOnlyList<ArchiveInspectionEntry> ReadRar5Inventory(Rar5Archive archive, CancellationToken token) {
+        var entries = new List<ArchiveInspectionEntry>();
+        long total = 0;
+        foreach (Rar5ArchiveEntry member in archive.Describe(1).Entries) {
+            token.ThrowIfCancellationRequested();
+            _limits.CheckEntry(member.Length);
+            ArchiveLimits.Add(ref total, member.Length, _limits.Expanded, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+            var diagnostic = member.CanRead || member.Kind == ArchiveEntryKind.Directory ? null
+                : new ArchiveInspectionDiagnostic("RAR5_MEMBER", "This RAR5 member requires an unsupported codec, member kind or integrity profile.");
+            entries.Add(new ArchiveInspectionEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
+                null, null, null, member.CompressionMethod == 0 ? ArchiveCompression.Store : ArchiveCompression.Unknown,
+                (ushort)member.CompressionMethod, null, null, null, null, null, diagnostic, compressedLength: member.PackedLength,
+                lastWriteTime: member.LastWriteTime, kind: member.Kind, linkTarget: member.Redirection?.Target));
+        }
+        return entries.AsReadOnly();
+    }
+
+    private Stream OpenRar5Member(int ordinal, CancellationToken token) {
+        ArchiveInspectionEntry entry = Entries[ordinal];
+        ArchiveLimits.Check(entry.Length, Math.Min(int.MaxValue, _limits.Expanded - _readBytes),
+            nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+        if (entry.IsDirectory) return new MemoryStream(Array.Empty<byte>(), writable: false);
+        _limits.Operation.Select(entry.Length);
+        _readBytes += entry.Length;
+        byte[] payload = _rar5!.ReadByOrdinal(ordinal, token);
+        token.ThrowIfCancellationRequested();
+        return new MemoryStream(payload, writable: false);
+    }
+}

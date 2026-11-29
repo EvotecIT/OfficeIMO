@@ -67,7 +67,7 @@ namespace OfficeIMO.PowerPoint {
 
             try {
                 return OfficeCompatibilitySourceCarrier.TryReadPackage(
-                    CapturePackageBytes(),
+                    CapturePackageBytes(processMarkupCompatibility: false),
                     out payload,
                     out error);
             } catch (Exception exception) when (
