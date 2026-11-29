@@ -56,8 +56,7 @@ namespace OfficeIMO.PowerPoint {
             }
             PowerPointPartRef part = HyperlinkOwnerPart;
             string? previous = GetInteractionSound(mouseOver).Attribute(OfficeXmlNamespaces.Relationships, "embed");
-            string relationship = PowerPointEmbeddedSound.TryAddToPackage(part, audio, contentType, extension)
-                ?? PowerPointEmbeddedSound.Add(RelationshipOwnerPart ?? OwnerSlide.SlidePart, audio, contentType, extension);
+            string relationship = PowerPointEmbeddedSound.AddToPackage(part, audio, contentType, extension);
             OfficeXmlNode interaction = GetInteraction(mouseOver, create: true);
             PowerPointEmbeddedSound.WriteInteractionSound(interaction, relationship, name);
             part.MarkEdited();

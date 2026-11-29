@@ -39,7 +39,7 @@ namespace OfficeIMO.PowerPoint {
                 throw new InvalidDataException("The slide part has no slide root.");
             }
             string[] removedIds = GetTransitionSoundRelationshipIds();
-            string relationshipId = AddSlideSound(part, audio, contentType, extension);
+            string relationshipId = PowerPointEmbeddedSound.AddToPackage(part, audio, contentType, extension);
 
             OfficeXmlNode createdTransition = default;
             var added = new List<(OfficeXmlNode Transition, OfficeXmlNode Sound)>();
@@ -125,10 +125,6 @@ namespace OfficeIMO.PowerPoint {
         private string[] GetTransitionSoundRelationshipIds() =>
             GetTransitionNodes(PartRef.Root).Select(GetTransitionSoundRelationshipId)
                 .Where(id => !string.IsNullOrEmpty(id)).Cast<string>().Distinct(StringComparer.Ordinal).ToArray();
-
-        private string AddSlideSound(PowerPointPartRef part, Stream audio, string contentType, string extension) =>
-            PowerPointEmbeddedSound.TryAddToPackage(part, audio, contentType, extension)
-                ?? PowerPointEmbeddedSound.Add(SlidePart, audio, contentType, extension);
 
         private void RemoveUnusedSlideSounds(IEnumerable<string> relationshipIds) {
             PowerPointPartRef part = PartRef;

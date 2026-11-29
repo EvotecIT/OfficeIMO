@@ -1,5 +1,7 @@
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests.Pdf;
@@ -17,15 +19,19 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
     public void InheritedSoundReplacementSurvivesSaveReopen(bool master, bool table, bool mouseOver) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointShape inherited = CreateSoundConsumer(presentation, master, table);
-        OpenXmlPart owner = Owner(presentation.Slides[0], master);
         byte[] original = SoundWave(), replacement = SoundWave();
         replacement[replacement.Length - 1] = 0x70;
         SetSound(inherited, original);
         SetSound(inherited, replacement);
-        Assert.Single(owner.DataPartReferenceRelationships.OfType<AudioReferenceRelationship>());
-        Assert.Single(presentation.OpenXmlDocument.DataParts);
-        Assert.Empty(presentation.Slides[0].SlidePart.DataPartReferenceRelationships);
-        using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
+        using var saved = new MemoryStream(presentation.ToBytes());
+        using (PresentationDocument result = PresentationDocument.Open(saved, false)) {
+            SlidePart ordinary = Assert.Single(result.PresentationPart!.SlideParts);
+            OpenXmlPart? owner = master ? ordinary.SlideLayoutPart!.SlideMasterPart : ordinary.SlideLayoutPart;
+            Assert.Single(owner!.DataPartReferenceRelationships.OfType<AudioReferenceRelationship>());
+            Assert.Single(result.DataParts);
+            Assert.Empty(ordinary.DataPartReferenceRelationships);
+        }
+        saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         PowerPointShape restored = Assert.Single(reopened.Slides[0].GetInheritedShapesForExport(), shape => shape.Name == inherited.Name);
         if (restored is PowerPointTable restoredTable) {
@@ -96,8 +102,15 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
             box.PlaceholderType = null;
             shape = box;
         }
-        shape.Element.Remove(); Tree(Owner(slide, master)).Append(shape.Element);
-        return Assert.Single(slide.GetInheritedShapesForExport(), inherited => inherited.Name == shape.Name);
+        string? name = shape.Name;
+        PowerPointPartRef owner = slide.PartRef.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType);
+        if (master) owner = owner.RelatedPart(PowerPointPartRef.SlideMasterRelationshipType);
+        const int p = OfficeXmlNamespaces.PresentationML;
+        var tree = owner.Root.Child(p, "cSld").Child(p, "spTree");
+        tree.InsertBefore(shape.XmlElement.Clone(), tree.Child(p, "extLst"));
+        owner.MarkEdited();
+        shape.Remove();
+        return Assert.Single(slide.GetInheritedShapesForExport(), inherited => inherited.Name == name);
     }
 
     private static PowerPointTextRun SoundRun(PowerPointTable table) => table.GetCell(1, 1).Paragraphs[0].Runs.Single(run => run.Text == "Sounded");

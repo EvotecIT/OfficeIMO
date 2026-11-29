@@ -165,6 +165,9 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape actionShape = source.AddRectangle(
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
             PowerPointSlide target = presentation.AddSlide();
+            using (var sound = new MemoryStream(CreateWave(), writable: false)) {
+                actionShape.SetClickSound(sound, "Removed show sound");
+            }
             PresentationPart presentationPart = presentation
                 .OpenXmlDocument.PresentationPart!;
             const uint customShowId = 17U;
@@ -178,10 +181,6 @@ namespace OfficeIMO.Tests {
                 });
             NonVisualDrawingProperties properties = ((Shape)actionShape.Element)
                 .NonVisualShapeProperties!.NonVisualDrawingProperties!;
-            using (var sound = new MemoryStream(CreateWave(),
-                       writable: false)) {
-                actionShape.SetClickSound(sound, "Removed show sound");
-            }
             A.HyperlinkOnClick action = properties
                 .GetFirstChild<A.HyperlinkOnClick>()!;
             action.Action = "PPAction://CustomShow?id=17&return=true";
@@ -342,7 +341,7 @@ namespace OfficeIMO.Tests {
             Assert.False(edited.IsSdkLoaded);
             using var package = OfficeOpcEditablePackage.Open(new MemoryStream(edited.ToBytes(), writable: false));
             Assert.False(package.PartExists(targetName));
-            Assert.DoesNotContain(package.PartNames, part => part.StartsWith("/ppt/media/", StringComparison.Ordinal));
+            Assert.DoesNotContain(package.PartNames, part => package.GetContentType(part)?.StartsWith("audio/", StringComparison.Ordinal) == true);
             OfficeXmlTree slide = package.GetXml(slideName);
             const int a = OfficeXmlNamespaces.DrawingML, p = OfficeXmlNamespaces.PresentationML;
             const int r = OfficeXmlNamespaces.Relationships, mc = OfficeXmlNamespaces.MarkupCompatibility;
@@ -1019,18 +1018,23 @@ namespace OfficeIMO.Tests {
 
             Assert.Throws<IOException>(() => slide.SetTransitionSound(
                 new ThrowingReadStream(CreateWave(), 8), "Broken"));
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            AssertNoAudioParts();
             Assert.Throws<IOException>(() => shape.SetClickSound(
                 new ThrowingReadStream(CreateWave(), 8), "Broken"));
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            AssertNoAudioParts();
             Assert.Throws<IOException>(() => run.SetClickSound(
                 new ThrowingReadStream(CreateWave(), 8), "Broken"));
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            AssertNoAudioParts();
             Assert.Throws<IOException>(() => slide.SetClassicAnimationSound(
                 shape, new ThrowingReadStream(CreateWave(), 8), "Broken"));
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
-            Assert.Empty(slide.SlidePart.DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>());
+            AssertNoAudioParts();
+
+            void AssertNoAudioParts() {
+                using var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+                Assert.Empty(saved.DataParts);
+                Assert.Empty(Assert.Single(saved.PresentationPart!.SlideParts).DataPartReferenceRelationships
+                    .OfType<AudioReferenceRelationship>());
+            }
         }
 
         [Fact]

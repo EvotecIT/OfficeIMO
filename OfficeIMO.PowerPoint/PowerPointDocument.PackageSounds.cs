@@ -10,8 +10,9 @@ namespace OfficeIMO.PowerPoint {
             relationshipId = string.Empty;
             if (GetPackage(edit: true) is not { } package) return false;
             string suffix = PowerPointEmbeddedSound.ValidateSource(audio, contentType, extension);
-            // The SDK accepts arbitrary suffixes. Standard WAV and AIFF suffixes use the owned part writer.
-            if (suffix.ToLowerInvariant() is not ("wav" or "aif" or "aiff") || contentType != contentType.Trim()) return false;
+            if (contentType != contentType.Trim()) {
+                throw new ArgumentException("An audio content type cannot have leading or trailing whitespace.", nameof(contentType));
+            }
 
             OfficeXmlTree relationships = package.GetRelationships(slide);
             long nextRelationship = 1;

@@ -90,7 +90,7 @@ namespace OfficeIMO.PowerPoint {
                     nameof(name));
             }
             EnsureClassicAnimationTarget(shape);
-            string relationshipId = AddSlideSound(PartRef, audio, contentType, extension);
+            string relationshipId = PowerPointEmbeddedSound.AddToPackage(PartRef, audio, contentType, extension);
             try {
                 UpdateClassicAnimation(shape, animation => CopyClassicAnimation(
                     animation, playsSound: true,

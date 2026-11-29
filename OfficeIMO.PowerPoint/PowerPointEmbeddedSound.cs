@@ -10,9 +10,13 @@ namespace OfficeIMO.PowerPoint {
     internal static class PowerPointEmbeddedSound {
         private const string RelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio";
 
-        internal static string? TryAddToPackage(PowerPointPartRef owner, Stream audio, string contentType, string extension) =>
-            !owner.IsSdk && owner.Document is { } document &&
-            document.TryAddPackageTransitionSound(owner.Name, audio, contentType, extension, out string id) ? id : null;
+        internal static string AddToPackage(PowerPointPartRef owner, Stream audio, string contentType, string extension) {
+            if (owner.Document is not { } document ||
+                !document.TryAddPackageTransitionSound(owner.Name, audio, contentType, extension, out string id)) {
+                throw new InvalidOperationException("The owning part is not attached to an editable presentation.");
+            }
+            return id;
+        }
 
         internal static byte[]? ReadFromPart(PowerPointPartRef owner, string? id) {
             if (id == null || !owner.TryGetRelationship(id, out PowerPointRelationship edge) || edge.IsExternal ||
@@ -33,39 +37,6 @@ namespace OfficeIMO.PowerPoint {
             replacement.SetAttribute(OfficeXmlNamespaces.Relationships, "embed", relationshipId);
             replacement.SetAttribute("name", name);
             hyperlink.InsertBefore(replacement, hyperlink.Child(drawing, "extLst"));
-        }
-
-        internal static string Add(OpenXmlPart ownerPart, Stream audio,
-            string contentType, string extension) {
-            ArgumentNullException.ThrowIfNull(ownerPart);
-            string normalizedExtension = ValidateSource(audio, contentType, extension);
-            if (ownerPart.OpenXmlPackage is not PresentationDocument document) {
-                throw new InvalidOperationException(
-                    "The owning part is not attached to a presentation document.");
-            }
-            MediaDataPart mediaPart = document.CreateMediaDataPart(contentType,
-                normalizedExtension);
-            string relationshipId = GetNextRelationshipId(ownerPart);
-            try {
-                if (audio.CanSeek) audio.Position = 0;
-                mediaPart.FeedData(audio);
-                AddAudioReferenceRelationship(ownerPart, mediaPart,
-                    relationshipId);
-                return relationshipId;
-            } catch {
-                AudioReferenceRelationship? relationship = ownerPart
-                    .DataPartReferenceRelationships
-                    .OfType<AudioReferenceRelationship>()
-                    .FirstOrDefault(candidate => ReferenceEquals(
-                        candidate.DataPart, mediaPart));
-                if (relationship != null) {
-                    ownerPart.DeleteReferenceRelationship(relationship);
-                }
-                if (!mediaPart.GetDataPartReferenceRelationships().Any()) {
-                    document.DeletePart(mediaPart);
-                }
-                throw;
-            }
         }
 
         internal static string ValidateSource(Stream audio, string contentType, string extension) {
@@ -224,45 +195,5 @@ namespace OfficeIMO.PowerPoint {
                             StringComparison.Ordinal)
                         && string.Equals(attribute.Value, relationshipId,
                             StringComparison.Ordinal))));
-
-        private static string GetNextRelationshipId(OpenXmlPart ownerPart) {
-            var used = new HashSet<string>(ownerPart.Parts.Select(pair =>
-                    pair.RelationshipId)
-                .Concat(ownerPart.ExternalRelationships.Select(item => item.Id))
-                .Concat(ownerPart.HyperlinkRelationships.Select(item => item.Id))
-                .Concat(ownerPart.DataPartReferenceRelationships.Select(item =>
-                    item.Id)), StringComparer.Ordinal);
-            int next = 1;
-            string value;
-            do {
-                value = "rId" + next++;
-            } while (!used.Add(value));
-            return value;
-        }
-
-        private static void AddAudioReferenceRelationship(OpenXmlPart ownerPart,
-            MediaDataPart mediaPart, string relationshipId) {
-            switch (ownerPart) {
-                case SlidePart slidePart:
-                    slidePart.AddAudioReferenceRelationship(mediaPart,
-                        relationshipId);
-                    break;
-                case NotesSlidePart notesPart:
-                    notesPart.AddAudioReferenceRelationship(mediaPart,
-                        relationshipId);
-                    break;
-                case SlideLayoutPart layoutPart:
-                    layoutPart.AddAudioReferenceRelationship(mediaPart,
-                        relationshipId);
-                    break;
-                case SlideMasterPart masterPart:
-                    masterPart.AddAudioReferenceRelationship(mediaPart,
-                        relationshipId);
-                    break;
-                default:
-                    throw new InvalidOperationException(
-                        "Embedded action sounds require a slide, notes-slide, layout, or master owner.");
-            }
-        }
     }
 }

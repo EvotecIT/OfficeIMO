@@ -72,8 +72,7 @@ namespace OfficeIMO.PowerPoint {
                 throw new ArgumentException("An action sound name is required.", nameof(name));
             }
             string? previous = GetInteractionSound(mouseOver).Attribute(OfficeXmlNamespaces.Relationships, "embed");
-            string relationship = PowerPointEmbeddedSound.TryAddToPackage(owner, audio, contentType, extension)
-                ?? PowerPointEmbeddedSound.Add(SdkOwnerPart!, audio, contentType, extension);
+            string relationship = PowerPointEmbeddedSound.AddToPackage(owner, audio, contentType, extension);
             PowerPointEmbeddedSound.WriteInteractionSound(GetInteraction(mouseOver, create: true), relationship, name);
             SyncLineContinuation();
             MarkEdited();

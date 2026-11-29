@@ -485,9 +485,7 @@ namespace OfficeIMO.Tests {
             using (var audio = new MemoryStream(first, writable: false)) {
                 shape.SetClickSound(audio, "First click");
             }
-            Assert.Single(slide.SlidePart.DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>());
-            Assert.Single(presentation.OpenXmlDocument.DataParts);
+            AssertAudioParts(1);
 
             using (var audio = new MemoryStream(second, writable: false)) {
                 shape.SetClickSound(audio, "Second click");
@@ -495,17 +493,20 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("Second click", shape.ClickSoundName);
             Assert.Equal(second, shape.GetClickSoundBytes());
-            Assert.Single(slide.SlidePart.DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>());
-            Assert.Single(presentation.OpenXmlDocument.DataParts);
+            AssertAudioParts(1);
 
             shape.ClearClickSound();
 
             Assert.Null(shape.ClickSoundName);
-            Assert.Empty(slide.SlidePart.DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>());
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            AssertAudioParts(0);
             Assert.Empty(presentation.ValidateDocument());
+
+            void AssertAudioParts(int expected) {
+                using var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+                Assert.Equal(expected, saved.DataParts.Count());
+                SlidePart inspected = Assert.Single(saved.PresentationPart!.SlideParts);
+                Assert.Equal(expected, inspected.DataPartReferenceRelationships.OfType<AudioReferenceRelationship>().Count());
+            }
         }
 
         [Fact]
@@ -609,41 +610,43 @@ namespace OfficeIMO.Tests {
                 .OfType<AudioReferenceRelationship>().Count());
             Assert.Equal(2, presentation.OpenXmlDocument.DataParts.Count());
 
+            using var edited = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+            PowerPointSlide changed = Assert.Single(edited.Slides);
             switch (mutation) {
                 case "replace":
                     using (var audio = new MemoryStream(
                                wave.Concat(new byte[] { 0x42 }).ToArray(),
                                writable: false)) {
-                        slide.SetTransitionSound(audio,
+                        changed.SetTransitionSound(audio,
                             "Replacement sound");
                     }
                     break;
                 case "stop":
-                    slide.StopTransitionSound();
+                    changed.StopTransitionSound();
                     break;
                 case "clear":
-                    slide.ClearTransitionSound();
+                    changed.ClearTransitionSound();
                     break;
                 default:
-                    slide.Transition = PowerPointSlideTransition.None;
+                    changed.Transition = PowerPointSlideTransition.None;
                     break;
             }
 
             int expectedMediaCount = mutation == "replace" ? 1 : 0;
-            Assert.Equal(expectedMediaCount, slide.SlidePart
+            Assert.Equal(expectedMediaCount, changed.SlidePart
                 .DataPartReferenceRelationships
                 .OfType<AudioReferenceRelationship>().Count());
             Assert.Equal(expectedMediaCount,
-                presentation.OpenXmlDocument.DataParts.Count());
+                edited.OpenXmlDocument.DataParts.Count());
             if (mutation == "replace") {
                 Assert.Equal("Replacement sound",
-                    slide.TransitionSoundName);
+                    changed.TransitionSoundName);
             } else if (mutation == "stop") {
-                Assert.True(slide.TransitionStopsSound);
+                Assert.True(changed.TransitionStopsSound);
             } else {
-                Assert.False(slide.HasTransitionSound);
+                Assert.False(changed.HasTransitionSound);
             }
-            Assert.Empty(presentation.ValidateDocument());
+            Assert.Empty(edited.ValidateDocument());
         }
 
         [Fact]

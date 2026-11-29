@@ -274,6 +274,11 @@ namespace OfficeIMO.Tests {
                 writable: false);
             PowerPointOleObject ole = slide.AddOleObject(storage,
                 "Package");
+            PowerPointAutoShape marker = slide.AddRectangle(
+                OfficeIMO.OfficeLength.Emus(1200000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(600000), OfficeIMO.OfficeLength.Emus(600000));
+            using (var sound = new MemoryStream(CreateMediaWavePayload(), writable: false)) {
+                marker.SetClickSound(sound, "Grouped action sound");
+            }
             ImagePart imagePart = slide.SlidePart.AddImagePart(
                 DocumentFormat.OpenXml.Packaging.ImagePartType.Png);
             using (var image = new MemoryStream(imageBytes,
@@ -286,17 +291,10 @@ namespace OfficeIMO.Tests {
             preview.BlipFill = new P.BlipFill(new A.Blip {
                 Embed = slide.SlidePart.GetIdOfPart(imagePart)
             }, new A.Stretch(new A.FillRectangle()));
-            PowerPointAutoShape marker = slide.AddRectangle(
-                OfficeIMO.OfficeLength.Emus(1200000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(600000), OfficeIMO.OfficeLength.Emus(600000));
             PowerPointGroupShape group = slide.GroupShapes(
                 new PowerPointShape[] { ole, marker }, "Removed group");
             slide.AddClassicAnimation(marker,
                 PowerPointClassicAnimationEffect.Fade);
-            using (var sound = new MemoryStream(CreateMediaWavePayload(),
-                       writable: false)) {
-                marker.SetClickSound(sound, "Grouped action sound");
-            }
-
             group.Remove();
 
             Assert.Empty(slide.Shapes);
