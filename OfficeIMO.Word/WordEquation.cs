@@ -411,6 +411,7 @@ namespace OfficeIMO.Word {
             : (ArtifactElement.NamespaceId == W && ArtifactElement.LocalName is "br" or "cr") ? "\n" : ArtifactVisibleText ?? string.Empty);
 
         internal WordParagraph CreateSourceParagraph(WordDocument document, OfficeXmlNode paragraph, WordParagraph fallback) {
+            if (!SourceElement.IsModelElement()) return fallback;
             if (SourceElement.Is(W, "hyperlink")) return WordParagraph.WrapHyperlink(document, paragraph, SourceElement);
             WordParagraph source;
             if (WordConverterNodes.IsInlineContentControl(SourceElement)) {
@@ -421,7 +422,7 @@ namespace OfficeIMO.Word {
                 return fallback;
             }
             for (OfficeXmlNode ancestor = SourceElement.Parent; ancestor.Exists && ancestor != paragraph; ancestor = ancestor.Parent) {
-                if (!ancestor.Is(W, "hyperlink")) continue;
+                if (!ancestor.Is(W, "hyperlink") || !ancestor.IsModelElement()) continue;
                 source.SetInlineHyperlink(ancestor);
                 break;
             }
