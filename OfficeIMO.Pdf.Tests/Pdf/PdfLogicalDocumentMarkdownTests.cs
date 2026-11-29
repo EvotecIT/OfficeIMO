@@ -560,6 +560,32 @@ public partial class PdfDocumentReadResultTests {
         Assert.Contains("2. Second item", markdown, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Alpha Beta", "bi", "<strong>Alpha</strong><em>Beta</em>")]
+    [InlineData("Alpha Beta", "ib", "<em>Alpha</em><strong>Beta</strong>")]
+    [InlineData("Alpha Beta Gamma", "bib", "<strong>Alpha</strong><em>Beta</em><strong>Gamma</strong>")]
+    [InlineData("Alpha Beta Gamma", "bic", "<strong>Alpha</strong><em>Beta</em><em><strong>Gamma</strong></em>")]
+    [InlineData("Alpha Beta Gamma", "bin", "<strong>Alpha</strong><em>Beta</em>Gamma")]
+    [InlineData("Alpha Beta Gamma", "nbi", "Alpha<strong>Beta</strong><em>Gamma</em>")]
+    [InlineData("Alpha Beta Gamma Delta", "nbin", "Alpha<strong>Beta</strong>GammaDelta")]
+    [InlineData("Alpha (Beta)", "bi", "<strong>Alpha</strong><em>(Beta)</em>")]
+    [InlineData("Alpha: Beta", "bi", "<strong>Alpha:</strong><em>Beta</em>")]
+    public void ToMarkdown_PreservesValidEmphasisTransitionsBetweenTouchingRuns(string text, string styles, string expectedHtml) {
+        string[] words = text.Split(' ');
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) })
+            .Paragraph(paragraph => {
+                for (int i = 0; i < styles.Length; i++) {
+                    paragraph.AddText(words[i]).SetBold(styles[i] is 'b' or 'c').SetItalic(styles[i] is 'i' or 'c');
+                }
+            })
+            .ToBytes();
+        string markdown = PdfDocumentReadResult.Load(pdf)
+            .ExtractMarkdown(new PdfLogicalMarkdownOptions { IncludeInlineEmphasis = true });
+        using var parsed = global::OfficeIMO.Markdown.MarkdownDocument.Parse(markdown);
+
+        Assert.Contains(expectedHtml, parsed.ToHtml(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ToMarkdown_ListsAContentsEntryLinkToAnotherFileOnce() {
         PdfDocument document = PdfDocument.Create().TableOfContents(new PdfTableOfContentsOptions { MaximumLevel = 1 });
