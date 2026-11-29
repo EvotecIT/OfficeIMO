@@ -1,10 +1,6 @@
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using X14 = DocumentFormat.OpenXml.Office2010.Excel;
-using Xnsv = DocumentFormat.OpenXml.Office2021.Excel.NamedSheetViews;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -46,82 +42,47 @@ namespace OfficeIMO.Excel {
             if (group.Exists && group.FirstChild.IsNone) group.Remove();
         }
 
-        private void RemapShiftedScenarios(
-            int firstAffectedRow,
-            int rowDelta,
-            int? lastDeletedRow) {
-            Scenarios? scenarios = WorksheetRoot.GetFirstChild<Scenarios>();
-            if (scenarios == null) {
-                return;
-            }
+        private void RemapShiftedScenarios(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode scenarios = WorksheetGridRoot.Child(spreadsheet, "scenarios");
+            if (scenarios.IsNone) return;
 
-            if (scenarios.SequenceOfReferences?.InnerText is string references
+            if (scenarios.Attribute("sqref") is string references
                 && TryRemapShiftedReferenceListRows(
-                    references,
-                    firstAffectedRow,
-                    rowDelta,
-                    lastDeletedRow,
-                    out List<string> remappedResults)) {
-                scenarios.SequenceOfReferences = remappedResults.Count == 0
-                    ? null
-                    : new ListValue<StringValue> { InnerText = string.Join(" ", remappedResults) };
+                    references, firstAffectedRow, rowDelta, lastDeletedRow, out var remappedResults)) {
                 if (remappedResults.Count == 0) {
                     scenarios.Remove();
                     return;
                 }
+                scenarios.SetAttribute("sqref", string.Join(" ", remappedResults));
             }
 
-            List<Scenario> originalScenarios = scenarios.Elements<Scenario>().ToList();
+            List<OfficeXmlNode> originalScenarios = scenarios.Children(spreadsheet, "scenario").ToList();
             var removedScenarioIndices = new HashSet<int>();
-            for (int scenarioIndex = 0; scenarioIndex < originalScenarios.Count; scenarioIndex++) {
-                Scenario scenario = originalScenarios[scenarioIndex];
+            for (int index = 0; index < originalScenarios.Count; index++) {
+                OfficeXmlNode scenario = originalScenarios[index];
                 bool inputsChanged = false;
-                foreach (InputCells input in scenario.Elements<InputCells>().ToList()) {
-                    if (input.CellReference?.Value is not string reference
-                        || !TryRemapShiftedReferenceListRows(
-                            reference,
-                            firstAffectedRow,
-                            rowDelta,
-                            lastDeletedRow,
-                            out List<string> remappedInputs)) {
-                        continue;
-                    }
-
-                    inputsChanged = true;
-                    if (remappedInputs.Count == 0) {
-                        input.Remove();
-                    } else {
-                        input.CellReference = remappedInputs[0];
-                    }
+                foreach (OfficeXmlNode input in scenario.Children(spreadsheet, "inputCells").ToList()) {
+                    inputsChanged |= RemapShiftedMetadataReference(input, "r", firstAffectedRow, rowDelta, lastDeletedRow);
                 }
 
-                uint inputCount = (uint)scenario.Elements<InputCells>().Count();
-                if (inputCount == 0U) {
+                int inputCount = scenario.Children(spreadsheet, "inputCells").Count;
+                if (inputCount == 0) {
                     scenario.Remove();
-                    removedScenarioIndices.Add(scenarioIndex);
+                    removedScenarioIndices.Add(index);
                 } else if (inputsChanged) {
-                    scenario.Count = inputCount;
+                    scenario.SetUInt32Attribute("count", (uint)inputCount);
                 }
             }
 
-            int survivingScenarioCount = originalScenarios.Count - removedScenarioIndices.Count;
-            if (survivingScenarioCount == 0) {
+            if (originalScenarios.Count == removedScenarioIndices.Count) {
                 scenarios.Remove();
-                return;
-            }
-
-            if (removedScenarioIndices.Count > 0) {
-                if (scenarios.Current?.Value is uint current) {
-                    scenarios.Current = RemapScenarioIndex(
-                        current,
-                        originalScenarios.Count,
-                        removedScenarioIndices);
+            } else if (removedScenarioIndices.Count > 0) {
+                if (scenarios.UInt32Attribute("current") is uint current) {
+                    scenarios.SetUInt32Attribute("current", RemapScenarioIndex(current, originalScenarios.Count, removedScenarioIndices));
                 }
-                if (scenarios.Show?.Value is uint shown) {
-                    scenarios.Show = RemapScenarioIndex(
-                        shown,
-                        originalScenarios.Count,
-                        removedScenarioIndices);
+                if (scenarios.UInt32Attribute("show") is uint shown) {
+                    scenarios.SetUInt32Attribute("show", RemapScenarioIndex(shown, originalScenarios.Count, removedScenarioIndices));
                 }
             }
         }
@@ -150,368 +111,207 @@ namespace OfficeIMO.Excel {
             return (uint)lastSurvivingNewIndex;
         }
 
-        private void RemapShiftedCellWatches(
-            int firstAffectedRow,
-            int rowDelta,
-            int? lastDeletedRow) {
-            CellWatches? watches = WorksheetRoot.GetFirstChild<CellWatches>();
-            if (watches == null) {
-                return;
-            }
+        private void RemapShiftedCellWatches(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode watches = WorksheetGridRoot.Child(spreadsheet, "cellWatches");
+            if (watches.IsNone) return;
 
-            foreach (CellWatch watch in watches.Elements<CellWatch>().ToList()) {
-                if (watch.CellReference?.Value is not string reference
-                    || !TryRemapShiftedReferenceListRows(
-                        reference,
-                        firstAffectedRow,
-                        rowDelta,
-                        lastDeletedRow,
-                        out List<string> remapped)) {
-                    continue;
-                }
-
-                if (remapped.Count == 0) {
-                    watch.Remove();
-                } else {
-                    watch.CellReference = remapped[0];
-                }
+            foreach (OfficeXmlNode watch in watches.Children(spreadsheet, "cellWatch").ToList()) {
+                RemapShiftedMetadataReference(watch, "r", firstAffectedRow, rowDelta, lastDeletedRow);
             }
-
-            if (!watches.Elements<CellWatch>().Any()) {
-                watches.Remove();
-            }
+            if (watches.FirstChild.IsNone) watches.Remove();
         }
 
-        private void RemapShiftedDataConsolidationReferences(
-            int firstAffectedRow,
-            int rowDelta,
-            int? lastDeletedRow) {
-            foreach (WorksheetPart worksheetPart in WorkbookPartRoot.WorksheetParts) {
-                Worksheet? worksheet = worksheetPart.Worksheet;
-                if (worksheet == null) {
-                    continue;
-                }
+        private void RemapShiftedDataConsolidationReferences(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (ExcelPartRef part in ExcelPartRef.WorksheetParts(_excelDocument)) {
+                OfficeXmlNode consolidation = part.Root.Child(spreadsheet, "dataConsolidate");
+                OfficeXmlNode sources = consolidation.Child(spreadsheet, "dataRefs");
+                if (sources.IsNone) continue;
 
                 bool changed = false;
-                foreach (DataReference source in worksheet.MetadataDescendants<DataReference>().ToList()) {
-                    if (!string.IsNullOrWhiteSpace(source.Id?.Value)
-                        || !string.Equals(source.Sheet?.Value, Name, StringComparison.OrdinalIgnoreCase)
-                        || source.Reference?.Value is not string reference
-                        || !TryRemapShiftedReferenceListRows(
-                            reference,
-                            firstAffectedRow,
-                            rowDelta,
-                            lastDeletedRow,
-                            out List<string> remapped)) {
-                        continue;
-                    }
-
-                    if (remapped.Count == 0) {
-                        source.Remove();
-                    } else {
-                        source.Reference = remapped[0];
-                    }
-                    changed = true;
-                }
-
-                if (!changed) {
-                    continue;
-                }
-
-                foreach (DataReferences sources in worksheet.MetadataDescendants<DataReferences>().ToList()) {
-                    uint sourceCount = (uint)sources.Elements<DataReference>().Count();
-                    if (sourceCount == 0U) {
-                        sources.Remove();
-                    } else {
-                        sources.Count = sourceCount;
+                foreach (OfficeXmlNode source in sources.Children(spreadsheet, "dataRef").ToList()) {
+                    if (string.IsNullOrWhiteSpace(source.Attribute(OfficeXmlNamespaces.Relationships, "id"))
+                        && string.Equals(source.Attribute("sheet"), Name, StringComparison.OrdinalIgnoreCase)) {
+                        changed |= RemapShiftedMetadataReference(source, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
                     }
                 }
-                worksheet.Save();
+                if (!changed) continue;
+
+                UpdateRangeMetadataCount(sources, spreadsheet, "dataRef");
+                part.SaveRoot();
             }
         }
 
-        private void RemapShiftedWebPublishItems(
-            int firstAffectedRow,
-            int rowDelta,
-            int? lastDeletedRow) {
-            WebPublishItems? items = WorkbookRoot.GetFirstChild<WebPublishItems>();
-            if (items == null) {
-                return;
-            }
+        private void RemapShiftedWebPublishItems(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef part = ExcelPartRef.Workbook(_excelDocument);
+            OfficeXmlNode items = part.Root.Child(spreadsheet, "webPublishItems");
+            if (items.IsNone) return;
 
             bool changed = false;
-            foreach (WebPublishItem item in items.Elements<WebPublishItem>().ToList()) {
-                if (item.SourceType?.Value != WebSourceValues.Range
-                    || !string.Equals(item.SourceObject?.Value, Name, StringComparison.OrdinalIgnoreCase)
-                    || item.SourceRef?.Value is not string reference
-                    || !TryRemapShiftedReferenceListRows(
-                        reference,
-                        firstAffectedRow,
-                        rowDelta,
-                        lastDeletedRow,
-                        out List<string> remapped)) {
-                    continue;
+            foreach (OfficeXmlNode item in items.Children(spreadsheet, "webPublishItem").ToList()) {
+                if (item.Attribute("sourceType") == "range"
+                    && string.Equals(item.Attribute("sourceObject"), Name, StringComparison.OrdinalIgnoreCase)) {
+                    changed |= RemapShiftedMetadataReference(item, "sourceRef", firstAffectedRow, rowDelta, lastDeletedRow);
                 }
-
-                if (remapped.Count == 0) {
-                    item.Remove();
-                } else {
-                    item.SourceRef = remapped[0];
-                }
-                changed = true;
             }
 
-            if (!changed) {
-                return;
-            }
-            uint count = (uint)items.Elements<WebPublishItem>().Count();
-            if (count == 0U) {
-                items.Remove();
-            } else {
-                items.Count = count;
-            }
-            WorkbookRoot.Save();
+            if (!changed) return;
+            UpdateRangeMetadataCount(items, spreadsheet, "webPublishItem");
+            part.SaveRoot();
         }
 
-        private void RemapShiftedCellSmartTags(
-            int firstAffectedRow,
-            int rowDelta,
-            int? lastDeletedRow) {
-            var affectedContainers = new HashSet<OpenXmlElement>();
-            foreach (OpenXmlElement tag in WorksheetRoot.MetadataDescendants<OpenXmlElement>()
-                .Where(element => string.Equals(element.LocalName, "cellSmartTag", StringComparison.OrdinalIgnoreCase))
-                .ToList()) {
-                OpenXmlAttribute referenceAttribute = tag.GetAttributes()
-                    .FirstOrDefault(attribute => string.Equals(attribute.LocalName, "r", StringComparison.OrdinalIgnoreCase));
-                string? referenceValue = referenceAttribute.Value;
-                if (string.IsNullOrWhiteSpace(referenceValue)
-                    || !TryRemapShiftedReferenceListRows(
-                        referenceValue!,
-                        firstAffectedRow,
-                        rowDelta,
-                        lastDeletedRow,
-                        out List<string> remapped)) {
-                    continue;
-                }
+        private void RemapShiftedCellSmartTags(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = WorksheetGridRoot;
+            RemapTagGroup(worksheet.Child(spreadsheet, "cellSmartTags"), updateCount: true);
+            RemapTagGroup(worksheet.Child(spreadsheet, "smartTags"), updateCount: false);
 
-                if (tag.Parent is OpenXmlElement container
-                    && string.Equals(
-                        container.LocalName,
-                        "cellSmartTags",
-                        StringComparison.OrdinalIgnoreCase)) {
-                    affectedContainers.Add(container);
+            void RemapTagGroup(OfficeXmlNode tags, bool updateCount) {
+                bool changed = false;
+                foreach (OfficeXmlNode tag in tags.Children(spreadsheet, "cellSmartTag").ToList()) {
+                    changed |= RemapShiftedMetadataReference(tag, "r", firstAffectedRow, rowDelta, lastDeletedRow);
                 }
-                if (remapped.Count == 0) {
-                    tag.Remove();
-                } else {
-                    tag.SetAttribute(new OpenXmlAttribute(
-                        referenceAttribute.Prefix,
-                        referenceAttribute.LocalName,
-                        referenceAttribute.NamespaceUri,
-                        remapped[0]));
-                }
+                if (changed && updateCount) UpdateRangeMetadataCount(tags, spreadsheet, "cellSmartTag");
+            }
+        }
+
+        private static void UpdateRangeMetadataCount(OfficeXmlNode group, int namespaceId, string childName) {
+            if (group.FirstChild.IsNone) {
+                group.Remove();
+            } else {
+                group.SetUInt32Attribute("count", (uint)group.Children(namespaceId, childName).Count);
+            }
+        }
+
+        private static bool RemapShiftedMetadataReference(
+            OfficeXmlNode element, string attribute, int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            if (element.Attribute(attribute) is not string reference
+                || !TryRemapShiftedReferenceListRows(
+                    reference, firstAffectedRow, rowDelta, lastDeletedRow, out var remapped)) {
+                return false;
             }
 
-            foreach (OpenXmlElement container in affectedContainers) {
-                uint count = (uint)container.ChildElements.Count(child =>
-                    string.Equals(child.LocalName, "cellSmartTag", StringComparison.OrdinalIgnoreCase));
-                if (count == 0U) {
-                    container.Remove();
-                } else {
-                    OpenXmlAttribute countAttribute = container.GetAttributes()
-                        .FirstOrDefault(attribute => string.Equals(
-                            attribute.LocalName,
-                            "count",
-                            StringComparison.OrdinalIgnoreCase));
-                    container.SetAttribute(new OpenXmlAttribute(
-                        countAttribute.Prefix,
-                        "count",
-                        countAttribute.NamespaceUri,
-                        count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-                }
+            if (remapped.Count == 0) {
+                element.Remove();
+            } else {
+                element.SetAttribute(attribute, remapped[0]);
             }
+            return true;
         }
 
         private static bool RemapShiftedSortStateReferences(
-            OpenXmlElement root,
-            int firstAffectedRow,
-            int rowDelta,
-            int? lastDeletedRow) {
-            bool changed = false;
-            foreach (SortState sortState in (root is Worksheet worksheet ? worksheet.MetadataDescendants<SortState>() : root.Descendants<SortState>()).ToList()) {
-                if (sortState.Reference?.Value is string sortReference
-                    && TryRemapShiftedReferenceListRows(
-                        sortReference,
-                        firstAffectedRow,
-                        rowDelta,
-                        lastDeletedRow,
-                        out List<string> remappedSortReferences)) {
-                    if (remappedSortReferences.Count == 0) {
-                        sortState.Remove();
-                        changed = true;
-                        continue;
-                    }
+            OfficeXmlNode sortState, int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            if (sortState.IsNone) return false;
 
-                    string updatedReference = remappedSortReferences[0];
-                    if (!string.Equals(sortReference, updatedReference, StringComparison.OrdinalIgnoreCase)) {
-                        sortState.Reference = updatedReference;
-                        changed = true;
-                    }
-                }
+            bool changed = RemapShiftedMetadataReference(sortState, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
+            if (sortState.Parent.IsNone) return changed;
 
-                foreach (SortCondition condition in sortState.Elements<SortCondition>().ToList()) {
-                    if (condition.Reference?.Value is not string conditionReference
-                        || !TryRemapShiftedReferenceListRows(
-                            conditionReference,
-                            firstAffectedRow,
-                            rowDelta,
-                            lastDeletedRow,
-                            out List<string> remappedConditionReferences)) {
-                        continue;
-                    }
-
-                    if (remappedConditionReferences.Count == 0) {
-                        condition.Remove();
-                        changed = true;
-                        continue;
-                    }
-
-                    string updatedReference = remappedConditionReferences[0];
-                    if (!string.Equals(conditionReference, updatedReference, StringComparison.OrdinalIgnoreCase)) {
-                        condition.Reference = updatedReference;
-                        changed = true;
-                    }
-                }
-
-                foreach (X14.SortCondition condition in sortState.Elements<X14.SortCondition>().ToList()) {
-                    if (condition.Reference?.Value is not string conditionReference
-                        || !TryRemapShiftedReferenceListRows(
-                            conditionReference,
-                            firstAffectedRow,
-                            rowDelta,
-                            lastDeletedRow,
-                            out List<string> remappedConditionReferences)) {
-                        continue;
-                    }
-
-                    if (remappedConditionReferences.Count == 0) {
-                        condition.Remove();
-                        changed = true;
-                        continue;
-                    }
-
-                    string updatedReference = remappedConditionReferences[0];
-                    if (!string.Equals(conditionReference, updatedReference, StringComparison.OrdinalIgnoreCase)) {
-                        condition.Reference = updatedReference;
-                        changed = true;
-                    }
+            foreach (OfficeXmlNode condition in sortState.Children().ToList()) {
+                if (condition.Is(spreadsheet, "sortCondition") || condition.Is(Spreadsheet2010Namespace, "sortCondition")) {
+                    changed |= RemapShiftedMetadataReference(condition, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
                 }
             }
-
             return changed;
         }
 
-        private void RemapShiftedQueryTableSortStates(
-            int firstAffectedRow,
-            int rowDelta,
-            int? lastDeletedRow) {
-            foreach (QueryTablePart part in ExcelPackageQueryTableParts.Enumerate(_worksheetPart)) {
-                QueryTable? queryTable = part.QueryTable;
-                if (queryTable != null
-                    && RemapShiftedSortStateReferences(
-                        queryTable,
-                        firstAffectedRow,
-                        rowDelta,
-                        lastDeletedRow)) {
-                    queryTable.Save();
+        private static IEnumerable<OfficeXmlNode> WorksheetAutoFilters(OfficeXmlNode worksheet) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            foreach (OfficeXmlNode filter in worksheet.Children(spreadsheet, "autoFilter").ToList()) {
+                yield return filter;
+            }
+
+            foreach (OfficeXmlNode customViews in worksheet.Children(spreadsheet, "customSheetViews")) {
+                foreach (OfficeXmlNode view in customViews.Children(spreadsheet, "customSheetView")) {
+                    foreach (OfficeXmlNode filter in view.Children(spreadsheet, "autoFilter").ToList()) {
+                        yield return filter;
+                    }
                 }
             }
         }
 
-        private void RemapShiftedSelections(
-            int firstAffectedRow,
-            int rowDelta,
-            int? lastDeletedRow) {
-            foreach (SheetView view in WorksheetRoot.MetadataDescendants<SheetView>()) {
-                string? current = view.TopLeftCell?.Value;
-                string? remapped = RemapShiftedViewTopLeftCell(
-                    current,
-                    firstAffectedRow,
-                    rowDelta,
-                    lastDeletedRow);
-                if (!string.Equals(current, remapped, StringComparison.OrdinalIgnoreCase)) {
-                    view.TopLeftCell = remapped;
+        private void RemapShiftedQueryTableSortStates(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            var seen = new HashSet<Uri>();
+            IEnumerable<ExcelPartRef> queryParts = QueryParts(worksheet)
+                .Concat(worksheet.PartsOfKind(ExcelPartKind.Table).SelectMany(QueryParts));
+            foreach (ExcelPartRef part in queryParts) {
+                if (part.Uri is not Uri uri || !seen.Add(uri)) continue;
+                OfficeXmlNode refresh = part.Root.Child(spreadsheet, "queryTableRefresh");
+                if (RemapShiftedSortStateReferences(refresh.Child(spreadsheet, "sortState"), firstAffectedRow, rowDelta, lastDeletedRow)) {
+                    part.SaveRoot();
                 }
-            }
-            foreach (CustomSheetView view in WorksheetRoot.MetadataDescendants<CustomSheetView>()) {
-                string? current = view.TopLeftCell?.Value;
-                string? remapped = RemapShiftedViewTopLeftCell(
-                    current,
-                    firstAffectedRow,
-                    rowDelta,
-                    lastDeletedRow);
-                if (!string.Equals(current, remapped, StringComparison.OrdinalIgnoreCase)) {
-                    view.TopLeftCell = remapped;
-                }
-            }
-            foreach (Pane pane in WorksheetRoot.MetadataDescendants<Pane>()) {
-                string? current = pane.TopLeftCell?.Value;
-                string? remapped = RemapShiftedViewTopLeftCell(
-                    current,
-                    firstAffectedRow,
-                    rowDelta,
-                    lastDeletedRow);
-                if (!string.Equals(current, remapped, StringComparison.OrdinalIgnoreCase)) {
-                    pane.TopLeftCell = remapped;
-                }
-            }
-
-            foreach (Selection selection in WorksheetRoot.MetadataDescendants<Selection>()) {
-                string? activeCell = selection.ActiveCell?.Value;
-                if (!string.IsNullOrWhiteSpace(activeCell)
-                    && TryRemapShiftedReferenceListRows(
-                        activeCell!,
-                        firstAffectedRow,
-                        rowDelta,
-                        lastDeletedRow,
-                        out List<string> remappedActiveCell)) {
-                    selection.ActiveCell = remappedActiveCell.Count > 0
-                        ? remappedActiveCell[0]
-                        : lastDeletedRow.HasValue
-                            ? ClampDeletedSelectionReference(activeCell!, firstAffectedRow)
-                            : activeCell;
-                }
-
-                string? references = selection.SequenceOfReferences?.InnerText;
-                if (string.IsNullOrWhiteSpace(references)
-                    || !TryRemapShiftedReferenceListRows(
-                        references!,
-                        firstAffectedRow,
-                        rowDelta,
-                        lastDeletedRow,
-                        out List<string> remappedReferences)) {
-                    continue;
-                }
-
-                string fallback = selection.ActiveCell?.Value ?? "A1";
-                List<string> finalReferences = remappedReferences.Count > 0
-                    ? remappedReferences
-                    : new List<string> { fallback };
-                selection.SequenceOfReferences = new ListValue<StringValue> {
-                    InnerText = string.Join(" ", finalReferences)
-                };
-                RemapSelectionActiveCellId(selection, finalReferences);
             }
         }
 
-        private static void RemapSelectionActiveCellId(
-            Selection selection,
-            IReadOnlyList<string> references) {
-            if (selection.ActiveCellId == null || references.Count == 0) {
+        private void RemapShiftedSelections(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = WorksheetGridRoot;
+            foreach (OfficeXmlNode views in worksheet.Children(spreadsheet, "sheetViews")) {
+                RemapViews(views, "sheetView");
+            }
+            foreach (OfficeXmlNode views in worksheet.Children(spreadsheet, "customSheetViews")) {
+                RemapViews(views, "customSheetView");
+            }
+
+            void RemapViews(OfficeXmlNode views, string viewName) {
+                foreach (OfficeXmlNode view in views.Children(spreadsheet, viewName)) {
+                    RemapShiftedViewTopLeftCell(view, firstAffectedRow, rowDelta, lastDeletedRow);
+                    RemapShiftedViewTopLeftCell(view.Child(spreadsheet, "pane"), firstAffectedRow, rowDelta, lastDeletedRow);
+                    foreach (OfficeXmlNode selection in view.Children(spreadsheet, "selection")) {
+                        RemapShiftedSelection(selection, firstAffectedRow, rowDelta, lastDeletedRow);
+                    }
+                }
+            }
+        }
+
+        private static void RemapShiftedSelection(
+            OfficeXmlNode selection, int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            string? activeCell = selection.Attribute("activeCell");
+            if (!string.IsNullOrWhiteSpace(activeCell)
+                && TryRemapShiftedReferenceListRows(
+                    activeCell!,
+                    firstAffectedRow,
+                    rowDelta,
+                    lastDeletedRow,
+                    out List<string> remappedActiveCell)) {
+                selection.SetAttribute("activeCell", remappedActiveCell.Count > 0
+                    ? remappedActiveCell[0]
+                    : lastDeletedRow.HasValue
+                        ? ClampDeletedSelectionReference(activeCell!, firstAffectedRow)
+                        : activeCell);
+            }
+
+            string? references = selection.Attribute("sqref");
+            if (string.IsNullOrWhiteSpace(references)
+                || !TryRemapShiftedReferenceListRows(
+                    references!,
+                    firstAffectedRow,
+                    rowDelta,
+                    lastDeletedRow,
+                    out List<string> remappedReferences)) {
                 return;
             }
 
-            string? activeCell = selection.ActiveCell?.Value;
+            string fallback = selection.Attribute("activeCell") ?? "A1";
+            List<string> finalReferences = remappedReferences.Count > 0
+                ? remappedReferences
+                : new List<string> { fallback };
+            selection.SetAttribute("sqref", string.Join(" ", finalReferences));
+            RemapSelectionActiveCellId(selection, finalReferences);
+        }
+
+        private static void RemapSelectionActiveCellId(
+            OfficeXmlNode selection,
+            IReadOnlyList<string> references) {
+            if (!selection.HasAttribute("activeCellId") || references.Count == 0) {
+                return;
+            }
+
+            string? activeCell = selection.Attribute("activeCell");
             if (!string.IsNullOrWhiteSpace(activeCell)
                 && TryParseCellOrRange(
                     activeCell!.Replace("$", string.Empty),
@@ -530,13 +330,13 @@ namespace OfficeIMO.Excel {
                         && activeRow <= lastRow
                         && activeColumn >= firstColumn
                         && activeColumn <= lastColumn) {
-                        selection.ActiveCellId = (uint)index;
+                        selection.SetUInt32Attribute("activeCellId", (uint)index);
                         return;
                     }
                 }
             }
 
-            selection.ActiveCellId = 0U;
+            selection.SetUInt32Attribute("activeCellId", 0U);
         }
 
         private static bool TryParseCellOrRange(
@@ -564,39 +364,31 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private void RemapShiftedNamedSheetViewFilters(
-            int firstAffectedRow,
-            int rowDelta,
-            int? lastDeletedRow) {
-            foreach (NamedSheetViewsPart part in _worksheetPart.NamedSheetViewsParts) {
-                Xnsv.NamedSheetViews? views = part.NamedSheetViews;
-                if (views == null) {
-                    continue;
-                }
+        private void RemapShiftedNamedSheetViewFilters(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            const string relationship = "http://schemas.microsoft.com/office/2019/04/relationships/namedSheetView";
+            const string namedViews = "http://schemas.microsoft.com/office/spreadsheetml/2019/namedsheetviews";
+            foreach ((_, ExcelPartRef part) in ExcelPartRef.WorksheetForMetadata(this).Parts) {
+                if (part.RelationshipType != relationship) continue;
 
                 bool changed = false;
-                foreach (Xnsv.NsvFilter filter in views.Descendants<Xnsv.NsvFilter>().ToList()) {
-                    if (filter.Ref?.Value is not string reference
-                        || !TryRemapShiftedReferenceListRows(
-                            reference,
-                            firstAffectedRow,
-                            rowDelta,
-                            lastDeletedRow,
-                            out List<string> remapped)) {
-                        continue;
+                foreach (OfficeXmlNode view in part.Root.Children()) {
+                    if (!view.Is(namedViews, "namedSheetView")) continue;
+                    foreach (OfficeXmlNode filter in view.Children().ToList()) {
+                        if (filter.Is(namedViews, "nsvFilter")) {
+                            changed |= RemapShiftedMetadataReference(filter, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
+                        }
                     }
-
-                    if (remapped.Count == 0) {
-                        filter.Remove();
-                    } else {
-                        filter.Ref = remapped[0];
-                    }
-                    changed = true;
                 }
+                if (changed) part.SaveRoot();
+            }
+        }
 
-                if (changed) {
-                    views.Save();
-                }
+        private static void RemapShiftedViewTopLeftCell(
+            OfficeXmlNode view, int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
+            string? current = view.Attribute("topLeftCell");
+            string? remapped = RemapShiftedViewTopLeftCell(current, firstAffectedRow, rowDelta, lastDeletedRow);
+            if (!string.Equals(current, remapped, StringComparison.OrdinalIgnoreCase)) {
+                view.SetAttribute("topLeftCell", remapped);
             }
         }
 

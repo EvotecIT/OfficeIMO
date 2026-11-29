@@ -136,6 +136,84 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_StructuralRows_RemapsWorksheetSortWithoutTouchingExtensionPayload() {
+            const string vendorNamespace = "urn:officeimo:sort-payload";
+            const string spreadsheetNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            using var stream = new MemoryStream();
+            using (var document = ExcelDocument.Create(stream)) {
+                ExcelSheet sheet = document.AddSheet("Data");
+                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(2, 1).SetValue(2);
+                sheet.Cell(3, 1).SetValue(1);
+                sheet.Range("A1:A3").AutoFilter();
+                Worksheet worksheet = sheet.WorksheetPart.Worksheet;
+                worksheet.GetFirstChild<AutoFilter>()!.Append(new SortState(
+                    new SortCondition { Reference = "A2:A3" }) { Reference = "A2:A3" });
+
+                var payload = new OpenXmlUnknownElement("vendor", "metadata", vendorNamespace);
+                payload.Append(new SortState(
+                    new SortCondition { Reference = "A2:A3" }) { Reference = "A2:A3" });
+                worksheet.Append(new WorksheetExtensionList(new WorksheetExtension(payload) {
+                    Uri = "{9024AE22-20E2-4720-A5D1-C2079E88EBF4}"
+                }));
+
+                sheet.InsertRows(2);
+                document.Save();
+            }
+
+            using SpreadsheetDocument reopened = SpreadsheetDocument.Open(new MemoryStream(stream.ToArray()), false);
+            Worksheet saved = GetStructuralWorksheetPart(reopened, "Data").Worksheet;
+            SortState sortState = saved.GetFirstChild<AutoFilter>()!.GetFirstChild<SortState>()!;
+            Assert.Equal("A3:A4", sortState.Reference!.Value);
+            Assert.Equal("A3:A4", sortState.GetFirstChild<SortCondition>()!.Reference!.Value);
+
+            WorksheetExtensionList extensions = Assert.IsType<WorksheetExtensionList>(saved.LastChild);
+            OpenXmlElement extensionSort = extensions.Descendants()
+                .Single(element => element.NamespaceUri == spreadsheetNamespace && element.LocalName == "sortState");
+            Assert.Equal(vendorNamespace, extensionSort.Parent!.NamespaceUri);
+            Assert.Equal("A2:A3", extensionSort.GetAttribute("ref", string.Empty).Value);
+            Assert.Equal("A2:A3", Assert.Single(extensionSort.ChildElements).GetAttribute("ref", string.Empty).Value);
+            Assert.Empty(new OpenXmlValidator().Validate(reopened));
+        }
+
+        [Fact]
+        public void Test_StructuralRows_PreservesMisplacedSelectionMarkup() {
+            const string spreadsheetNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            using var initial = new MemoryStream();
+            using (var document = ExcelDocument.Create(initial)) {
+                ExcelSheet sheet = document.AddSheet("Data");
+                sheet.Cell(5, 1).SetValue("selected");
+                Worksheet worksheet = sheet.WorksheetPart.Worksheet;
+                SheetView view = worksheet.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
+                view.RemoveAllChildren<Selection>();
+                view.Append(new Selection {
+                    ActiveCell = "A5",
+                    SequenceOfReferences = new ListValue<StringValue> { InnerText = "A5" }
+                });
+
+                SheetProperties properties = worksheet.GetFirstChild<SheetProperties>()
+                    ?? worksheet.PrependChild(new SheetProperties());
+                var unknown = new OpenXmlUnknownElement(string.Empty, "selection", spreadsheetNamespace);
+                unknown.SetAttribute(new OpenXmlAttribute("activeCell", string.Empty, "A5"));
+                unknown.SetAttribute(new OpenXmlAttribute("sqref", string.Empty, "A5"));
+                properties.Append(unknown);
+                document.Save();
+            }
+
+            using var loaded = ExcelDocument.Load(new MemoryStream(initial.ToArray()));
+            Assert.Single(loaded.Sheets).InsertRows(5);
+            using SpreadsheetDocument reopened = SpreadsheetDocument.Open(new MemoryStream(loaded.ToBytes()), false);
+            Worksheet saved = GetStructuralWorksheetPart(reopened, "Data").Worksheet;
+            Selection selection = saved.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!.GetFirstChild<Selection>()!;
+            Assert.Equal("A6", selection.ActiveCell!.Value);
+            Assert.Equal("A6", selection.SequenceOfReferences!.InnerText);
+            OpenXmlElement unknownSelection = saved.GetFirstChild<SheetProperties>()!.ChildElements
+                .Single(element => element.NamespaceUri == spreadsheetNamespace && element.LocalName == "selection");
+            Assert.Equal("A5", unknownSelection.GetAttribute("activeCell", string.Empty).Value);
+            Assert.Equal("A5", unknownSelection.GetAttribute("sqref", string.Empty).Value);
+        }
+
+        [Fact]
         public void Test_StructuralRows_PreservesExternalLinkLocationsAndHonorsOwnedRowMetadata() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
