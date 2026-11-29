@@ -6,6 +6,20 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed class ExcelSelectiveWorkbookProtectionTests {
+    [Fact]
+    public void RemovingProtectionFromAnUnprotectedReadOnlyWorkbookDoesNothing() {
+        using var original = ExcelDocument.Create();
+        original.AddSheet("Data");
+        using var input = new MemoryStream(original.ToBytes());
+        using var workbook = ExcelDocument.Load(input, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        Assert.True(workbook.IsSdkDeferred);
+
+        workbook.UnprotectWorkbook();
+
+        Assert.False(workbook.IsWorkbookProtected);
+        Assert.Empty(workbook.OpenXmlSdkFallbacks);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

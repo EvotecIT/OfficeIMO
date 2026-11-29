@@ -128,7 +128,7 @@ namespace OfficeIMO.Excel {
                 if (sheets == null) return;
 
                 var all = sheets.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().ToList();
-                var target = SheetNameLookup.FindByRequestedName(all, sheetName);
+                var target = SheetNameLookup.FindByRequestedName(all, sheetName, static tab => tab.Name?.Value);
                 if (target == null) return;
 
                 int oldIdx = all.IndexOf(target);
@@ -167,7 +167,7 @@ namespace OfficeIMO.Excel {
                 var sheets = wb.Sheets;
                 if (sheets == null) return;
                 var all = sheets.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().ToList();
-                var sheet = SheetNameLookup.FindByRequestedName(all, sheetName);
+                var sheet = SheetNameLookup.FindByRequestedName(all, sheetName, static tab => tab.Name?.Value);
                 if (sheet == null) return;
 
                 int removedIdx = all.IndexOf(sheet);

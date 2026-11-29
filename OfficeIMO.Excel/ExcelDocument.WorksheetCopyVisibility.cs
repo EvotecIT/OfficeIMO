@@ -1,4 +1,6 @@
-using DocumentFormat.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 
@@ -85,118 +87,127 @@ namespace OfficeIMO.Excel {
         /// the active sheet is hidden the first visible worksheet becomes active.
         /// </summary>
         private void EnsureVisibleActiveWorksheetAfterCopy(ExcelSheet firstCopiedSheet) {
-            ExcelSheet? activate = Locking.ExecuteWrite<ExcelSheet?>(EnsureLock(), () => {
-                List<Sheet> tabs = WorkbookRoot.Sheets?.Elements<Sheet>().ToList() ?? new List<Sheet>();
-                if (tabs.All(IsHiddenSheet)) {
-                    firstCopiedSheet.SheetElement.State = null;
-                    WorkbookRoot.Save();
+            ExcelSheet? activate = null;
+            EditWorkbookMarkup(workbook => {
+                List<OfficeXmlNode> tabs = GetWorkbookTabs(workbook);
+                bool changed = false;
+                if (tabs.All(IsHiddenTab) && GetActiveWorksheetRelationshipId(firstCopiedSheet) is { } copiedId) {
+                    OfficeXmlNode firstCopy = tabs.Find(tab => tab.Attribute(OfficeXmlNamespaces.Relationships, "id") == copiedId);
+                    if (firstCopy.Exists) {
+                        firstCopy.SetAttribute("state", null);
+                        changed = true;
+                    }
                 }
 
-                int? activeTab = GetActiveWorksheetIndex(WorkbookRoot, tabs.Count);
-                if (!activeTab.HasValue || !IsHiddenSheet(tabs[activeTab.Value])) {
-                    return null;
+                int? activeTab = GetActiveWorksheetIndex(workbook, tabs.Count);
+                if (!activeTab.HasValue || !IsHiddenTab(tabs[activeTab.Value])) return changed;
+
+                IReadOnlyList<ExcelSheet> worksheets = GetSheetsForLockedOperation();
+                foreach (OfficeXmlNode tab in tabs) {
+                    if (IsHiddenTab(tab)) continue;
+                    string? relationshipId = tab.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                    if (relationshipId == null) continue;
+                    activate = worksheets.FirstOrDefault(sheet => GetActiveWorksheetRelationshipId(sheet) == relationshipId);
+                    if (activate != null) return changed;
                 }
 
-                ExcelSheet? visibleWorksheet = GetSheetsForLockedOperation().FirstOrDefault(_ => !_.Hidden);
-                if (visibleWorksheet == null) {
-                    // Only a non-worksheet tab, such as a chart sheet, is visible: open on it and leave the copies hidden.
-                    int visibleTab = tabs.FindIndex(_ => !IsHiddenSheet(_));
-                    WorkbookView workbookView = GetOrCreatePrimaryWorkbookViewForActiveWorksheet();
-                    workbookView.ActiveTab = (uint)visibleTab;
-                    workbookView.FirstSheet = (uint)visibleTab;
-                    WorkbookRoot.Save();
-                    MarkPackageDirty();
-                }
+                // Only a chart sheet is visible. Keep the copied worksheets hidden and show that sheet.
+                int visibleTab = tabs.FindIndex(tab => !IsHiddenTab(tab));
+                if (visibleTab < 0) return changed;
+                OfficeXmlNode view = GetOrCreatePrimaryWorkbookViewForActiveWorksheet(workbook);
+                view.SetUInt32Attribute("activeTab", (uint)visibleTab);
+                view.SetUInt32Attribute("firstSheet", (uint)visibleTab);
+                return true;
+            }, preserveCalculationChain: true);
 
-                return visibleWorksheet;
-            });
-
-            if (activate != null) {
-                SetActiveWorksheet(activate);
-            }
+            if (activate != null) SetActiveWorksheet(activate);
         }
 
         /// <summary>
-        /// Moves workbook views whose active tab is a hidden sheet to the nearest visible tab on its right, otherwise
-        /// on its left, as Excel does when the active sheet is hidden. With <paramref name="hiddenTab"/> only views on
-        /// that tab move (the public hide path); without it every view on a hidden tab moves (import repair). A
-        /// workbook without views has the first tab active implicitly, so a primary view is created when needed. Views
-        /// keep their tab when no other tab is visible. Each moved view's tab selection moves with it. Callers hold
-        /// the document write lock, so the hide and the new activation are one change.
+        /// Moves views of hidden tabs to the next visible tab or the previous one if needed.
+        /// With no hidden tab specified, applies to every view on a hidden tab. The caller holds the document write lock.
         /// </summary>
-        /// <returns>True when a view changed.</returns>
         internal bool MoveActiveTabsOffHiddenSheetsCore(int? hiddenTab = null) {
-            List<Sheet> tabs = WorkbookRoot.Sheets?.Elements<Sheet>().ToList() ?? new List<Sheet>();
+            if (IsSdkDeferred) {
+                return TryEditOwnedPackage((package, workbookPartName) =>
+                    MoveActiveTabsOffHiddenSheets(ReadPartRoot(package, workbookPartName), hiddenTab, (id, viewIndex, selected) => {
+                        string? target = package.GetRelationshipTarget(workbookPartName, id);
+                        if (target != null && package.PartExists(target))
+                            SetTabSelected(ReadPartRoot(package, target), viewIndex, selected);
+                    }), preserveCalculationChain: true);
+            }
+
+            ExcelPartRef part = ExcelPartRef.Workbook(this);
+            if (!MoveActiveTabsOffHiddenSheets(part.Root, hiddenTab, (id, viewIndex, selected) => {
+                ExcelPartRef sheet = part.GetPartById(id);
+                if ((sheet.Kind is ExcelPartKind.Worksheet or ExcelPartKind.Chartsheet) && SetTabSelected(sheet.Root, viewIndex, selected))
+                    sheet.SaveRoot();
+            })) return false;
+
+            part.SaveRoot();
+            MarkPackageDirty();
+            return true;
+        }
+
+        private static bool MoveActiveTabsOffHiddenSheets(OfficeXmlNode workbook, int? hiddenTab, Action<string, uint, bool> setTab) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            List<OfficeXmlNode> tabs = GetWorkbookTabs(workbook);
             if (tabs.Count == 0) return false;
 
-            bool ShouldMove(int active) => IsHiddenSheet(tabs[active]) && (hiddenTab == null || hiddenTab == active);
+            bool ShouldMove(int index) => IsHiddenTab(tabs[index]) && (hiddenTab == null || hiddenTab == index);
 
-            List<WorkbookView> views = WorkbookRoot.GetFirstChild<BookViews>()?.Elements<WorkbookView>().ToList() ?? new List<WorkbookView>();
+            List<OfficeXmlNode> views = workbook.Child(ns, "bookViews").Children(ns, "workbookView").ToList();
             if (views.Count == 0) {
                 if (!ShouldMove(0) || FindVisibleTab(tabs, 0) < 0) return false;
-                views.Add(GetOrCreatePrimaryWorkbookViewForActiveWorksheet());
+                views.Add(GetOrCreatePrimaryWorkbookViewForActiveWorksheet(workbook));
             }
 
             bool changed = false;
             for (int viewIndex = 0; viewIndex < views.Count; viewIndex++) {
-                WorkbookView view = views[viewIndex];
-                int active = (int)Math.Min(view.ActiveTab?.Value ?? 0U, (uint)(tabs.Count - 1));
+                OfficeXmlNode view = views[viewIndex];
+                int active = (int)Math.Min(view.UInt32Attribute("activeTab") ?? 0U, (uint)(tabs.Count - 1));
                 if (!ShouldMove(active)) continue;
                 int replacement = FindVisibleTab(tabs, active);
                 if (replacement < 0) continue;
-                view.ActiveTab = (uint)replacement;
-                if ((view.FirstSheet?.Value ?? 0U) > (uint)replacement) view.FirstSheet = (uint)replacement;
-                SetTabSelected(tabs[active], (uint)viewIndex, selected: false);
-                SetTabSelected(tabs[replacement], (uint)viewIndex, selected: true);
+                view.SetUInt32Attribute("activeTab", (uint)replacement);
+                if ((view.UInt32Attribute("firstSheet") ?? 0U) > (uint)replacement)
+                    view.SetUInt32Attribute("firstSheet", (uint)replacement);
+                if (tabs[active].Attribute(OfficeXmlNamespaces.Relationships, "id") is { } former)
+                    setTab(former, (uint)viewIndex, false);
+                if (tabs[replacement].Attribute(OfficeXmlNamespaces.Relationships, "id") is { } next)
+                    setTab(next, (uint)viewIndex, true);
                 changed = true;
             }
-
-            if (changed) {
-                WorkbookRoot.Save();
-                MarkPackageDirty();
-            }
-
             return changed;
         }
 
-        /// <summary>
-        /// Sets the tab selection of one workbook view on a worksheet or chart sheet, matching its view by
-        /// <c>workbookViewId</c>. A missing primary worksheet view is created in schema order only to select the tab.
-        /// </summary>
-        private void SetTabSelected(Sheet tab, uint workbookViewId, bool selected) {
-            string? relationshipId = tab.Id?.Value;
-            if (relationshipId == null) return;
-            OpenXmlPart part = WorkbookPartRoot.GetPartById(relationshipId);
-            if (part is WorksheetPart worksheetPart && worksheetPart.Worksheet is Worksheet worksheet) {
-                SheetView? view = worksheet.GetFirstChild<SheetViews>()?.Elements<SheetView>()
-                    .FirstOrDefault(candidate => (candidate.WorkbookViewId?.Value ?? 0U) == workbookViewId);
-                if (view == null) {
-                    // Only the primary window gets a new view; a per-window view for another window is left to the
-                    // application, since several sheet views per worksheet limit the formats the workbook can be saved in.
-                    if (!selected || workbookViewId != 0U) return;
-                    SheetViews? views = worksheet.GetFirstChild<SheetViews>();
-                    if (views == null) {
-                        views = new SheetViews();
-                        worksheet.AddChild(views, true);
-                    }
-                    view = new SheetView { WorkbookViewId = workbookViewId };
-                    // Sheet views precede an optional extension list.
-                    ExtensionList? extensions = views.GetFirstChild<ExtensionList>();
-                    if (extensions != null) views.InsertBefore(view, extensions);
-                    else views.Append(view);
-                }
+        /// <summary>Updates a matching window on a worksheet or chart sheet. Only a worksheet can acquire a new primary view.</summary>
+        private static bool SetTabSelected(OfficeXmlNode sheet, uint viewIndex, bool selected) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            bool isWorksheet = sheet.Is(ns, "worksheet");
+            if (!isWorksheet && !sheet.Is(ns, "chartsheet")) return false;
 
-                if (selected) view.TabSelected = true;
-                else if (view.TabSelected?.Value == true) view.TabSelected = null;
-                worksheet.Save();
-            } else if (part is ChartsheetPart chartsheetPart && chartsheetPart.Chartsheet is Chartsheet chartsheet) {
-                ChartSheetView? view = chartsheet.GetFirstChild<ChartSheetViews>()?.Elements<ChartSheetView>()
-                    .FirstOrDefault(candidate => (candidate.WorkbookViewId?.Value ?? 0U) == workbookViewId);
-                if (view == null) return;
-                if (selected) view.TabSelected = true;
-                else if (view.TabSelected?.Value == true) view.TabSelected = null;
-                chartsheet.Save();
+            OfficeXmlNode views = sheet.Child(ns, "sheetViews");
+            OfficeXmlNode view = default;
+            foreach (OfficeXmlNode candidate in views.Children(ns, "sheetView")) {
+                if ((candidate.UInt32Attribute("workbookViewId") ?? 0U) == viewIndex) {
+                    view = candidate;
+                    break;
+                }
             }
+            if (view.IsNone) {
+                if (!selected || viewIndex != 0U || !isWorksheet) return false;
+                if (views.Exists) {
+                    view = views.InsertBefore(views.CreateElement(ns, "sheetView"), views.Child(ns, "extLst"));
+                } else {
+                    view = GetOrCreatePrimarySheetViewForActiveWorksheet(sheet);
+                }
+                view.SetUInt32Attribute("workbookViewId", viewIndex);
+            }
+
+            if (selected) view.SetBooleanAttribute("tabSelected", true);
+            else if (view.BooleanAttribute("tabSelected") == true) view.SetAttribute("tabSelected", null);
+            return true;
         }
 
         /// <summary>
@@ -211,7 +222,7 @@ namespace OfficeIMO.Excel {
                 uint active = Math.Min(activeTab ?? 0U, (uint)(count - 1));
                 uint first = Math.Min(firstSheet ?? 0U, (uint)(count - 1));
                 if (active == 0U && first == 0U) return;
-                WorkbookView view = GetOrCreatePrimaryWorkbookViewForActiveWorksheet();
+                WorkbookView view = (WorkbookView)GetOrCreatePrimaryWorkbookViewForActiveWorksheet(OfficeXmlNode.FromSdk(WorkbookRoot)).SdkElement!;
                 view.ActiveTab = active;
                 if (first != 0U) view.FirstSheet = first;
                 WorkbookRoot.Save();
@@ -222,15 +233,15 @@ namespace OfficeIMO.Excel {
         internal void EnsureActiveTabVisible() =>
             Locking.ExecuteWrite(EnsureLock(), () => { MoveActiveTabsOffHiddenSheetsCore(); });
 
-        private static int FindVisibleTab(IReadOnlyList<Sheet> tabs, int hiddenTab) {
+        private static bool IsHiddenTab(OfficeXmlNode tab) => tab.Attribute("state") is "hidden" or "veryHidden";
+
+        private static int FindVisibleTab(IReadOnlyList<OfficeXmlNode> tabs, int hiddenTab) {
             for (int index = hiddenTab + 1; index < tabs.Count; index++) {
-                if (!IsHiddenSheet(tabs[index])) return index;
+                if (!IsHiddenTab(tabs[index])) return index;
             }
-
             for (int index = hiddenTab - 1; index >= 0; index--) {
-                if (!IsHiddenSheet(tabs[index])) return index;
+                if (!IsHiddenTab(tabs[index])) return index;
             }
-
             return -1;
         }
     }

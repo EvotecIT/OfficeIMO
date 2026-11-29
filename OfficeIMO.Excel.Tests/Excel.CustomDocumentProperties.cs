@@ -105,6 +105,23 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(ExcelCustomPropertyType.Binary, property.PropertyType);
                 Assert.Equal(payload, property.Binary);
             }
+
+            using var output = new MemoryStream();
+            using (var document = ExcelDocument.Load(filePath)) {
+                Assert.IsType<byte[]>(document.CustomProperties["BinaryPayload"].Value)[0] = 17;
+                string copyPath = Path.Combine(_directoryWithFiles, "ExcelCustomDocumentProperties.BinaryCopy.xlsx");
+                document.SaveCopy(copyPath);
+                using (var copy = ExcelDocument.Load(copyPath))
+                    Assert.Equal(17, copy.CustomProperties["BinaryPayload"].Binary![0]);
+                document["Data"].Cell(1, 1).SetValue("Changed cell");
+                document.Save(output);
+                Assert.True(document.IsSdkDeferred);
+            }
+            using (var package = SpreadsheetDocument.Open(new MemoryStream(output.ToArray()), false)) {
+                var binary = package.CustomFilePropertiesPart!.Properties!.Elements<CustomDocumentProperty>()
+                    .Single(property => property.Name == "BinaryPayload");
+                Assert.Equal(17, Convert.FromBase64String(binary.VTBlob!.Text)[0]);
+            }
         }
 
         [Fact]

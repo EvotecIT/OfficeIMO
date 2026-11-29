@@ -1,5 +1,7 @@
 using DocumentFormat.OpenXml.CustomProperties;
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -44,33 +46,35 @@ namespace OfficeIMO.Excel {
             return removed;
         }
 
+        private const int CustomPropertiesNamespace = OfficeXmlNamespaces.CustomProperties;
+        private const string CustomPropertiesContentType = "application/vnd.openxmlformats-officedocument.custom-properties+xml";
+
         internal void LoadCustomDocumentProperties() {
+            if (TryReadOwnedPackage((package, _) => {
+                string? partName = package.GetRelatedPartName(null, CustomPropertiesRelationshipType);
+                RefreshCustomDocumentProperties(partName == null ? default : ReadPartRoot(package, partName));
+                return true;
+            }, out _)) return;
+
+            RefreshCustomDocumentProperties(OfficeXmlNode.FromSdk(_spreadSheetDocument.CustomFilePropertiesPart?.Properties));
+        }
+
+        private void RefreshCustomDocumentProperties(OfficeXmlNode root) {
             var loadedProperties = new Dictionary<string, ExcelCustomProperty>(StringComparer.OrdinalIgnoreCase);
             _loadedCustomPropertyNames.Clear();
             _customDocumentPropertiesDirty = false;
-            CustomFilePropertiesPart? customPart = _spreadSheetDocument.CustomFilePropertiesPart;
-            if (customPart?.Properties == null) {
-                CustomProperties.ReplaceWith(loadedProperties);
-                return;
-            }
-
-            foreach (CustomDocumentProperty property in customPart.Properties.Elements<CustomDocumentProperty>()) {
-                if (string.IsNullOrWhiteSpace(property.Name?.Value)) {
-                    continue;
-                }
-
+            foreach (OfficeXmlNode property in root.Children(CustomPropertiesNamespace, "property")) {
+                string? name = property.Attribute("name")?.Trim();
+                if (string.IsNullOrWhiteSpace(name)) continue;
                 try {
                     var loaded = new ExcelCustomProperty(property);
-                    string name = property.Name!.Value!.Trim();
-                    if (CustomProperties.TryGetValue(name, out ExcelCustomProperty existing)) {
+                    if (CustomProperties.TryGetValue(name!, out ExcelCustomProperty existing)) {
                         existing.ReloadFrom(loaded);
                         loaded = existing;
                     }
-                    loadedProperties[name] = loaded;
-                    _loadedCustomPropertyNames.Add(name);
-                } catch (Exception exception) when (exception is FormatException
-                                                     || exception is OverflowException
-                                                     || exception is ArgumentException) {
+                    loadedProperties[name!] = loaded;
+                    _loadedCustomPropertyNames.Add(name!);
+                } catch (Exception exception) when (exception is FormatException or OverflowException or ArgumentException) {
                     // Malformed optional metadata stays opaque and must not prevent loading.
                 }
             }
@@ -84,60 +88,83 @@ namespace OfficeIMO.Excel {
         internal void MarkCustomDocumentPropertiesPending() => _customDocumentPropertiesDirty = true;
 
         internal void SaveCustomDocumentProperties() {
+            if (CustomProperties.Count == 0 && !_customDocumentPropertiesDirty) return;
+
             CustomFilePropertiesPart? customPart = _spreadSheetDocument.CustomFilePropertiesPart;
-            if (CustomProperties.Count == 0 && !_customDocumentPropertiesDirty) {
-                return;
+            if (customPart == null && CustomProperties.Count != 0) customPart = _spreadSheetDocument.AddCustomFilePropertiesPart();
+            if (customPart != null) {
+                Properties properties = customPart.Properties ??= new Properties();
+                if (WriteCustomProperties(OfficeXmlNode.FromSdk(properties))) properties.Save();
+                else _spreadSheetDocument.DeletePart(customPart);
+            }
+            CompleteCustomPropertiesSave();
+        }
+
+        private bool HasPendingOwnedCustomProperties =>
+            _customDocumentPropertiesDirty || CustomProperties.Values.Any(property => property.HasInPlaceBinaryEdit);
+
+        private void WriteOwnedCustomProperties(OfficeOpcEditablePackage package) {
+            if (!HasPendingOwnedCustomProperties) return;
+            string? partName = package.GetRelatedPartName(null, CustomPropertiesRelationshipType);
+            if (partName == null) {
+                if (CustomProperties.Count == 0) return;
+                partName = "/docProps/custom.xml";
+                int index = 1;
+                while (package.PartExists(partName)) partName = "/docProps/custom" + InvariantNumberText.Get(index++) + ".xml";
+                OfficeXmlTree tree = package.CreateXmlPart(partName, CustomPropertiesContentType, CustomPropertiesNamespace, "Properties");
+                tree.DeclareNamespace(tree.Root, string.Empty, OfficeXmlNamespaces.KnownUri(CustomPropertiesNamespace)!);
+                tree.DeclareNamespace(tree.Root, "vt", OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.DocPropsVTypes)!);
+                package.AddRelationship(null, CustomPropertiesRelationshipType, partName.Substring(1));
             }
 
-            if (customPart == null) {
-                if (CustomProperties.Count == 0) {
-                    _customDocumentPropertiesDirty = false;
-                    _loadedCustomPropertyNames.Clear();
-                    return;
+            if (WriteCustomProperties(ReadPartRoot(package, partName))) return;
+            OfficeXmlTree relationships = package.GetRelationships(null);
+            for (int node = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship");
+                node != OfficeXmlTree.NoNode;
+                node = relationships.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
+                string? id = relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Id");
+                if (id == null || package.GetRelationshipTarget(null, id) != partName) continue;
+                relationships.Remove(node);
+                break;
+            }
+            package.DeletePart(partName);
+        }
+
+        private bool WriteCustomProperties(OfficeXmlNode root) {
+            var existing = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);
+            foreach (OfficeXmlNode property in root.Children(CustomPropertiesNamespace, "property")) {
+                string? name = property.Attribute("name")?.Trim();
+                if (!string.IsNullOrWhiteSpace(name)) existing[name!] = property;
+            }
+            var saved = CustomProperties.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(pair => pair.Value.CreateXmlNode(pair.Key, root, existing.TryGetValue(pair.Key, out OfficeXmlNode element) ? element : default))
+                .ToList();
+
+            foreach (OfficeXmlNode property in root.Children(CustomPropertiesNamespace, "property").ToList()) {
+                string? name = property.Attribute("name")?.Trim();
+                if (!string.IsNullOrEmpty(name) && (_loadedCustomPropertyNames.Contains(name!) || CustomProperties.ContainsKey(name!))) property.Remove();
+            }
+
+            var assignedIds = new HashSet<int>(root.Children(CustomPropertiesNamespace, "property").ToList()
+                .Select(property => property.Int32Attribute("pid") ?? 0).Where(id => id >= 2));
+            var retainedIds = new HashSet<int>(saved.Select(property => property.Int32Attribute("pid") ?? 0)
+                .Where(id => id >= 2 && !assignedIds.Contains(id))
+                .GroupBy(id => id).Where(group => group.Count() == 1).Select(group => group.Key));
+            assignedIds.UnionWith(retainedIds);
+            int nextId = 2;
+            OfficeXmlNode last = root.LastChild;
+            OfficeXmlNode insertBefore = last.LocalName == "extLst" ? last : default;
+            foreach (OfficeXmlNode property in saved) {
+                if (!retainedIds.Contains(property.Int32Attribute("pid") ?? 0)) {
+                    while (!assignedIds.Add(nextId)) nextId++;
+                    property.SetInt32Attribute("pid", nextId);
                 }
-                customPart = _spreadSheetDocument.AddCustomFilePropertiesPart();
+                root.InsertBefore(property, insertBefore);
             }
+            return root.FirstChild.Exists || root.HasAttributes;
+        }
 
-            Properties properties = customPart.Properties ??= new Properties();
-            var existingProperties = properties.Elements<CustomDocumentProperty>()
-                .Where(property => !string.IsNullOrWhiteSpace(property.Name?.Value))
-                .GroupBy(property => property.Name!.Value!.Trim(), StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(group => group.Key, group => group.Last(), StringComparer.OrdinalIgnoreCase);
-            var savedProperties = CustomProperties.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
-                .Select(pair => pair.Value.ToOpenXml(pair.Key,
-                    existingProperties.TryGetValue(pair.Key, out CustomDocumentProperty? previous) ? previous : null)).ToList();
-            // Keep root metadata and unmodeled children. Named properties are supplied by
-            // the live collection; each loaded value retains its native XML until edited.
-            foreach (CustomDocumentProperty property in properties.Elements<CustomDocumentProperty>().ToList()) {
-                string? name = property.Name?.Value?.Trim();
-                if (!string.IsNullOrEmpty(name) && (_loadedCustomPropertyNames.Contains(name!) || CustomProperties.ContainsKey(name!))) {
-                    property.Remove();
-                }
-            }
-
-            var retainedIds = new HashSet<int>(properties.Elements<CustomDocumentProperty>()
-                .Concat(savedProperties)
-                .Select(property => property.PropertyId?.Value ?? 0)
-                .Where(id => id >= 2)
-                .GroupBy(id => id)
-                .Where(group => group.Count() == 1)
-                .Select(group => group.Key));
-            var usedIds = new HashSet<int>(retainedIds);
-            int propertyId = 2;
-            foreach (CustomDocumentProperty property in savedProperties) {
-                if (!retainedIds.Contains(property.PropertyId?.Value ?? 0)) {
-                    while (!usedIds.Add(propertyId)) propertyId++;
-                    property.PropertyId = propertyId;
-                }
-                properties.Append(property);
-            }
-
-            if (!properties.HasChildren && properties.GetAttributes().Count == 0) {
-                _spreadSheetDocument.DeletePart(customPart);
-            } else {
-                properties.Save();
-            }
-
+        private void CompleteCustomPropertiesSave() {
             _customDocumentPropertiesDirty = false;
             _loadedCustomPropertyNames = new HashSet<string>(CustomProperties.Keys, StringComparer.OrdinalIgnoreCase);
         }
@@ -215,6 +242,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void DisqualifyDirectDataSetFastSaveState() {
+            if (IsSdkDeferred && _directDataSetSaveCandidate == null && _materializedDirectDataSetFastSaveModel == null) return;
             MaterializeDeferredDataSetImport();
             ClearDirectDataSetSaveCandidate();
             _materializedDirectDataSetFastSaveModel = null;
