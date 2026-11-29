@@ -72,6 +72,8 @@ namespace OfficeIMO.PowerPoint {
                 case r + "tableStyles": return type == PowerPointPackageModel.TableStylesContentType;
                 case r + "commentAuthors": return type == ppt + "commentAuthors+xml";
                 case r + "comments": return type == ppt + "comments+xml";
+                case ModernReviewAuthorsRelationship: return type == ModernAuthorsContentType;
+                case ModernReviewCommentsRelationship: return type == ModernCommentContentType;
                 case r + "tags": return type == ppt + "tags+xml";
                 case r + "theme": return type == PowerPointPackageModel.ThemeContentType;
                 case r + "themeOverride": return type == "application/vnd.openxmlformats-officedocument.themeOverride+xml";

@@ -22,15 +22,15 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private OfficeHiddenDataReport CollectHiddenData(OfficeHiddenDataOptions? removal) {
-            if (removal == null && TryInspectPackageHiddenData() is { } inspection) return inspection;
-            PresentationDocument package = SdkDocument ?? throw new ObjectDisposedException(nameof(PowerPointDocument));
-            PresentationPart presentationPart = package.PresentationPart ?? throw new InvalidOperationException("PresentationPart is missing.");
             var collector = new OfficeHiddenDataCollector("PowerPoint", removal);
-
             CollectPowerPointComments(collector);
             CollectPowerPointHiddenContent(collector);
             CollectPowerPointSpeakerNotes(collector);
             CollectPowerPointIdentities(collector);
+            if (TryCollectPackageHiddenData(collector)) return collector.Build();
+
+            PresentationDocument package = SdkDocument ?? throw new ObjectDisposedException(nameof(PowerPointDocument));
+            PresentationPart presentationPart = package.PresentationPart ?? throw new InvalidOperationException("PresentationPart is missing.");
             OfficeOpenXmlHiddenData.InspectDocumentProperties(package, collector);
             OfficeOpenXmlHiddenData.InspectCustomProperties(package, collector, null);
             OfficeOpenXmlHiddenData.InspectCustomXml(presentationPart, presentationPart.CustomXmlParts, collector);
@@ -112,7 +112,7 @@ namespace OfficeIMO.PowerPoint {
                     }, removedOutcome: OfficeHiddenDataOutcome.Anonymized);
             }
 
-            if (collector.Removal == null && !IsSdkLoaded) CollectOwnedUnreferencedCommentAuthors(collector);
+            if ((collector.Removal == null ? ReadablePackage : EditablePackage) != null) CollectOwnedUnreferencedCommentAuthors(collector);
             else CollectUnreferencedCommentAuthors(collector);
         }
 

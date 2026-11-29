@@ -37,6 +37,7 @@ namespace OfficeIMO.Tests {
                         Kinds = OfficeHiddenDataKind.All & ~OfficeHiddenDataKind.Comments,
                         AnonymousAuthor = "Reviewer"
                     });
+                    Assert.False(presentation.IsSdkLoaded);
                     Assert.All(removed.GetFindings(OfficeHiddenDataKind.Comments), finding => Assert.Equal(OfficeHiddenDataOutcome.Retained, finding.Outcome));
                     Assert.Contains(removed.GetFindings(OfficeHiddenDataKind.PersonalIdentities), finding => finding.Outcome == OfficeHiddenDataOutcome.Anonymized && finding.Value == "Private Reviewer");
                     presentation.Save();
