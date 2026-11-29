@@ -156,7 +156,7 @@ namespace OfficeIMO.PowerPoint {
             body.Append(body.CreateElement(D, "bodyPr"));
             body.Append(body.CreateElement(D, "lstStyle"));
             body.Append(CreatePlaceholderParagraph(body, placeholderType));
-            shape = tree.Append(shape);
+            shape = tree.InsertBefore(shape, PowerPointSlide.FindTerminalExtension(tree, P));
             MarkEdited();
             return (PowerPointTextBox)WrapShape(shape);
         }
@@ -171,7 +171,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode properties = shape.Append(shape.CreateElement(P, "spPr"));
             properties.Append(CreateTransform(properties, left, top, width, height));
             properties.Append(CreatePresetGeometry(properties, preset));
-            shape = tree.Append(shape);
+            shape = tree.InsertBefore(shape, PowerPointSlide.FindTerminalExtension(tree, P));
             MarkEdited();
             return (PowerPointAutoShape)WrapShape(shape);
         }
@@ -193,7 +193,7 @@ namespace OfficeIMO.PowerPoint {
             body.Append(body.CreateElement(D, "lstStyle"));
             OfficeXmlNode paragraph = body.Append(body.CreateElement(D, "p"));
             PowerPointTextContent.InsertInlineContent(paragraph, text, default, default);
-            shape = tree.Append(shape);
+            shape = tree.InsertBefore(shape, PowerPointSlide.FindTerminalExtension(tree, P));
             MarkEdited();
             return (PowerPointTextBox)WrapShape(shape);
         }
@@ -226,7 +226,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode properties = picture.Append(picture.CreateElement(P, "spPr"));
             properties.Append(CreateTransform(properties, left, top, width, height));
             properties.Append(CreatePresetGeometry(properties, "rect"));
-            picture = tree.Append(picture);
+            picture = tree.InsertBefore(picture, PowerPointSlide.FindTerminalExtension(tree, P));
             MarkEdited();
             var result = (PowerPointImage)WrapShape(picture);
             if (pixelWidth > 0 && pixelHeight > 0) result.ContainInFrame(pixelWidth, pixelHeight);
@@ -387,7 +387,7 @@ namespace OfficeIMO.PowerPoint {
         private uint NextShapeId() {
             uint max = 1U;
             bool any = false;
-            foreach (OfficeXmlNode drawing in ShapeTree.Descendants(P, "cNvPr")) {
+            foreach (OfficeXmlNode drawing in ShapeTree.ContentDescendants(P, "cNvPr")) {
                 uint id = drawing.UInt32Attribute("id") ?? 0U;
                 max = any ? Math.Max(max, id) : id;
                 any = true;
@@ -397,7 +397,7 @@ namespace OfficeIMO.PowerPoint {
 
         private string UniqueName(string baseName) {
             var names = new HashSet<string>(StringComparer.Ordinal);
-            foreach (OfficeXmlNode drawing in ShapeTree.Descendants(P, "cNvPr")) names.Add(drawing.Attribute("name") ?? string.Empty);
+            foreach (OfficeXmlNode drawing in ShapeTree.ContentDescendants(P, "cNvPr")) names.Add(drawing.Attribute("name") ?? string.Empty);
             int index = 1;
             string name;
             do {
@@ -408,7 +408,7 @@ namespace OfficeIMO.PowerPoint {
 
         private uint NextPlaceholderIndex() {
             uint max = 0U;
-            foreach (OfficeXmlNode placeholder in ShapeTree.Descendants(P, "ph")) max = Math.Max(max, placeholder.UInt32Attribute("idx") ?? 0U);
+            foreach (OfficeXmlNode placeholder in ShapeTree.ContentDescendants(P, "ph")) max = Math.Max(max, placeholder.UInt32Attribute("idx") ?? 0U);
             return max + 1U;
         }
 

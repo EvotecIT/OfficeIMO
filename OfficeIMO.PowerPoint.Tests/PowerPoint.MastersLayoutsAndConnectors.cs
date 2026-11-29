@@ -38,6 +38,13 @@ namespace OfficeIMO.Tests {
                 Assert.All(presentation.Slides, slide => Assert.Same(agenda, slide.Layout));
                 Assert.Throws<InvalidOperationException>(() => agenda.Remove());
                 Assert.Throws<InvalidOperationException>(() => copy.Name = "removed");
+                PowerPointSlideMaster temporary = master.Duplicate("Temporary master");
+                Assert.Equal(master.Layouts.Select(layout => layout.Name), temporary.Layouts.Select(layout => layout.Name));
+                PowerPointSlideLayout staleLayout = temporary.Layouts[0];
+                temporary.Remove();
+                Assert.Throws<InvalidOperationException>(() => _ = staleLayout.Name);
+                Assert.Equal(2, presentation.SlideMasters.Count);
+                Assert.False(presentation.IsSdkLoaded);
 
                 Assert.Empty(presentation.ValidateDocument());
                 presentation.Save();
@@ -66,6 +73,42 @@ namespace OfficeIMO.Tests {
                     layout.Placeholders.Select(placeholder => placeholder.PlaceholderType!.Value));
                 Assert.Contains(reopened.SlideMasters[0].Shapes, shape => shape.Name == "Brand band");
             }
+        }
+
+        [Fact]
+        public void LayoutCopyAndDrawingEditsPreserveOpaqueTerminalExtensions() {
+            using var input = new MemoryStream();
+            using (var presentation = PowerPointDocument.Create()) {
+                PowerPointSlideLayout layout = presentation.SlideMasters[0].AddLayout("Extension layout");
+                layout.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0),
+                    OfficeLength.Points(10), OfficeLength.Points(10), "Visible shape");
+                input.Write(presentation.ToBytes());
+            }
+            input.Position = 0;
+            using (var package = PresentationDocument.Open(input, true)) {
+                ShapeTree tree = package.PresentationPart!.SlideMasterParts.Single().SlideLayoutParts
+                    .Single(part => part.SlideLayout.CommonSlideData!.Name == "Extension layout").SlideLayout.CommonSlideData!.ShapeTree!;
+                var opaque = (Shape)tree.Elements<Shape>().Single().CloneNode(true);
+                opaque.NonVisualShapeProperties!.NonVisualDrawingProperties!.Name = "Opaque shape";
+                opaque.NonVisualShapeProperties.NonVisualDrawingProperties.Id = uint.MaxValue;
+                tree.Append(new ExtensionListWithModification(new Extension(opaque) { Uri = "{FA23B9B3-9482-4D05-A265-D23ED5F02EEE}" }));
+            }
+            input.Position = 0;
+            using var loaded = PowerPointDocument.Load(input);
+            PowerPointSlideLayout retained = loaded.SlideMasters[0].GetLayout("Extension layout")!;
+            PowerPointSlideLayout copy = retained.Duplicate("Extension copy");
+            Assert.Single(copy.Shapes);
+            PowerPointAutoShape added = copy.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Points(0), OfficeLength.Points(0),
+                OfficeLength.Points(10), OfficeLength.Points(10), "Visible addition");
+            Assert.Equal(3U, added.Id);
+            Assert.False(loaded.IsSdkLoaded);
+
+            using var saved = PresentationDocument.Open(new MemoryStream(loaded.ToBytes(), writable: false), false);
+            ShapeTree treeAfter = saved.PresentationPart!.SlideMasterParts.Single().SlideLayoutParts
+                .Single(part => part.SlideLayout.CommonSlideData!.Name == "Extension copy").SlideLayout.CommonSlideData!.ShapeTree!;
+            Assert.Equal(new[] { "Visible shape", "Visible addition" }, treeAfter.Elements<Shape>()
+                .Select(shape => shape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Name!.Value));
+            Assert.Contains("Opaque shape", Assert.IsType<ExtensionListWithModification>(treeAfter.LastChild).OuterXml, StringComparison.Ordinal);
         }
 
         [Fact]

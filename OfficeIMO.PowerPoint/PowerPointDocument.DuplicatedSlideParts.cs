@@ -116,8 +116,9 @@ namespace OfficeIMO.PowerPoint {
             var created = new List<string>(parts.Count);
             try {
                 foreach (CopiedSlidePart part in parts) {
-                    if (part.Name.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)) {
-                        package.AddDefaultContentType("bin", part.ContentType);
+                    if (part.Name.EndsWith(".bin", StringComparison.OrdinalIgnoreCase) ||
+                        part.ContentType.StartsWith("image/", StringComparison.Ordinal)) {
+                        package.AddDefaultContentType(Path.GetExtension(part.Name).Substring(1), part.ContentType);
                         package.CreateBinaryPart(part.Name, null, part.Bytes);
                         if (package.GetContentType(part.Name) != part.ContentType) package.SetOverride(part.Name, part.ContentType);
                     } else {

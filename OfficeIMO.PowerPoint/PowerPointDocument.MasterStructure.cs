@@ -1,14 +1,14 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
 using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
-    /// Adding, copying and removing slide masters and layouts, which add and delete parts through the SDK. The SDK opens
-    /// for these; reading and editing masters and layouts does not need it.
+    /// Adds, copies and removes slide masters and layouts and keeps their presentation identifiers in sync.
     /// </summary>
     public sealed partial class PowerPointDocument {
         // Slide master ids and slide layout ids share one identifier space that starts at 2^31.
@@ -21,6 +21,15 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointSlideMaster AddSlideMaster(string? name = null) {
             ThrowIfDisposed();
             using var source = new MemoryStream(DefaultPackage.Value, writable: false);
+            if (EditablePackage is { } package) {
+                using var scaffold = OfficeOpcEditablePackage.Open(source, leaveOpen: true);
+                string masterName = RelatedParts(scaffold, PowerPointPackageModel.PresentationPartName, SlideMasterRelationshipType).First();
+                if (TryCopyPackageMaster(package, scaffold, masterName) is { } added) {
+                    added.Name = name ?? "Slide Master " + MasterPartRefs().Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    return added;
+                }
+                source.Position = 0;
+            }
             using PresentationDocument template = PresentationDocument.Open(source, false);
             SlideMasterPart templateMaster = template.PresentationPart?.SlideMasterParts.FirstOrDefault()
                 ?? throw new InvalidOperationException("The default presentation scaffold has no slide master.");
@@ -30,7 +39,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal PowerPointSlideMaster CloneMaster(PowerPointSlideMaster source) =>
-            GetMaster(PowerPointPartRef.FromSdk(CloneSlideMasterPart(SdkMasterPart(source), out _)));
+            (EditablePackage is { } package ? TryCopyPackageMaster(package, package, source.PartName) : null)
+            ?? GetMaster(PowerPointPartRef.FromSdk(CloneSlideMasterPart(SdkMasterPart(source), out _)));
 
         internal void RemoveMaster(PowerPointSlideMaster master) {
             if (MasterPartRefs().Count <= 1) {
@@ -41,6 +51,14 @@ namespace OfficeIMO.PowerPoint {
             if (used > 0) {
                 throw new InvalidOperationException("Slide master '" + master.Name + "' has layouts used by " + used
                     + " slide(s). Move those slides to another master's layout first.");
+            }
+
+            if (EditablePackage is { } package) {
+                IReadOnlyList<PowerPointSlideLayout> layouts = master.Layouts;
+                RemovePackageSurface(package, PresentationPartRef, master.PartRef, SlideMasterRelationshipType, "sldMasterId");
+                foreach (PowerPointSlideLayout layout in layouts) ForgetSurface(layout);
+                ForgetSurface(master);
+                return;
             }
 
             SlideMasterPart masterPart = SdkMasterPart(master);
@@ -62,6 +80,12 @@ namespace OfficeIMO.PowerPoint {
         internal void RemoveLayout(PowerPointSlideLayout layout) {
             EnsureLayoutCanBeRemoved(layout);
             PowerPointSlideMaster master = layout.Master;
+            if (EditablePackage is { } package) {
+                RemovePackageSurface(package, master.PartRef, layout.PartRef, SlideLayoutRelationshipType, "sldLayoutId");
+                ForgetSurface(layout);
+                return;
+            }
+
             SlideMasterPart masterPart = SdkMasterPart(master);
             SlideLayoutPart layoutPart = (SlideLayoutPart)SdkPartOf(layout);
 
@@ -73,6 +97,10 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal PowerPointSlideLayout AddLayout(PowerPointSlideMaster master, string name, PowerPointSlideLayoutType layoutType) {
+            if (EditablePackage is { } package) {
+                return AddPackageLayout(package, master, name, layoutType.ToOpenXmlToken());
+            }
+
             var layout = new SlideLayout(
                 new CommonSlideData(new ShapeTree(
                     new NonVisualGroupShapeProperties(
@@ -89,6 +117,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal PowerPointSlideLayout DuplicateLayout(PowerPointSlideLayout source) {
+            if (EditablePackage is { } package && TryCopyPackageLayout(package, source) is { } copied) return copied;
             var sourcePart = (SlideLayoutPart)SdkPartOf(source);
             var copy = (SlideLayout)(sourcePart.SlideLayout ??= new SlideLayout()).CloneNode(true);
             copy.Preserve = true;
@@ -116,15 +145,14 @@ namespace OfficeIMO.PowerPoint {
 
         internal uint NextMasterOrLayoutId() {
             uint max = FirstMasterOrLayoutId - 1U;
-            foreach (SlideMasterId id in PresentationRoot.SlideMasterIdList?.Elements<SlideMasterId>()
-                         ?? Enumerable.Empty<SlideMasterId>()) {
-                if (id.Id?.Value > max) max = id.Id.Value;
+            const int p = OfficeXmlNamespaces.PresentationML;
+            foreach (OfficeXmlNode entry in PresentationPartRef.Root.Child(p, "sldMasterIdLst").Children(p, "sldMasterId")) {
+                max = Math.Max(max, entry.UInt32Attribute("id") ?? 0U);
             }
 
-            foreach (SlideMasterPart masterPart in SdkPresentationPart.SlideMasterParts) {
-                foreach (SlideLayoutId id in masterPart.SlideMaster?.SlideLayoutIdList?.Elements<SlideLayoutId>()
-                             ?? Enumerable.Empty<SlideLayoutId>()) {
-                    if (id.Id?.Value > max) max = id.Id.Value;
+            foreach (PowerPointPartRef master in MasterPartRefs()) {
+                foreach (OfficeXmlNode entry in master.Root.Child(p, "sldLayoutIdLst").Children(p, "sldLayoutId")) {
+                    max = Math.Max(max, entry.UInt32Attribute("id") ?? 0U);
                 }
             }
 
