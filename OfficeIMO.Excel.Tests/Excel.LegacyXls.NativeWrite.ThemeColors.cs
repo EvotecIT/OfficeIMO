@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Theme styled");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                    Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                    Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                     Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
                     uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
                     CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);

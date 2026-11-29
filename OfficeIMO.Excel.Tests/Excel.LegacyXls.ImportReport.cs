@@ -543,7 +543,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.TableStyle, report.UnsupportedFeaturesByKind.Keys);
             Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.TableStyle, report.PreservedFeatureRecordsByKind.Keys);
 
-            DocumentFormat.OpenXml.Spreadsheet.TableStyles projectedTableStyles = result.Document.WorkbookPartRoot
+            DocumentFormat.OpenXml.Spreadsheet.TableStyles projectedTableStyles = result.Document.OpenXmlDocument.WorkbookPart!
                 .WorkbookStylesPart!
                 .Stylesheet!
                 .TableStyles!;
@@ -584,7 +584,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("OfficeIMO Custom Only", style.Name);
             Assert.DoesNotContain(LegacyXlsUnsupportedFeatureKind.TableStyle, result.ImportReport.UnsupportedFeaturesByKind.Keys);
 
-            DocumentFormat.OpenXml.Spreadsheet.TableStyles projectedTableStyles = result.Document.WorkbookPartRoot
+            DocumentFormat.OpenXml.Spreadsheet.TableStyles projectedTableStyles = result.Document.OpenXmlDocument.WorkbookPart!
                 .WorkbookStylesPart!
                 .Stylesheet!
                 .TableStyles!;

@@ -448,8 +448,10 @@ namespace OfficeIMO.Excel {
             _excelDocument.EditCellStyles(styles => styles.ApplyCellStyle(baseStyleIndex,
                 ExcelStyleOperation.Flagged(ExcelStyleOperationKind.WrapText, true)));
 
-        private void ApplyWrapText(Cell cell, bool wrapText = true) =>
+        private void ApplyWrapText(Cell cell, bool wrapText = true) {
             ApplyOwnedStyle(cell, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.WrapText, wrapText));
+            RequestWrapStyleBatchSave(_excelDocument);
+        }
 
         /// <summary>
         /// Enables WrapText for every cell in a column within a given row range. The cells are styled in one style

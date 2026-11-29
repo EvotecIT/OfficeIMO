@@ -4353,11 +4353,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(2, 5).SetValue(45000d);
                 sheet.Cell(2, 6).SetValue(30d);
 
-                var stylesheet = document._spreadSheetDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                stylesheet.CellFormats ??= new CellFormats();
-                uint builtInDateStyleIndex = (uint)stylesheet.CellFormats.Elements<CellFormat>().Count();
-                stylesheet.CellFormats.Append(new CellFormat { NumberFormatId = 14U, ApplyNumberFormat = true });
-                stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Elements<CellFormat>().Count();
+                uint builtInDateStyleIndex = document.EditCellStyles(styles => styles.DeriveNumberFormat(0U, 14U));
                 var sourceCells = sheet.WorksheetPart.Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
                 sourceCells["E2"].StyleIndex = builtInDateStyleIndex;
                 sourceCells["F2"].CellFormula = new CellFormula("B2*3");

@@ -164,7 +164,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
                 DifferentialBorder = new ExcelCellBorderInfo(left: new ExcelBorderSideInfo("thin", "FF0000FF"), top: new ExcelBorderSideInfo("double", "FF00B050"))
             });
             // Number format, alignment and protection have no rule-model setters; attach them to a second rule's dxf.
-            Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             styles.DifferentialFormats!.Append(new DifferentialFormat(
                 new NumberingFormat { NumberFormatId = 170U, FormatCode = "0.000\"x\"" },
                 new Alignment { Horizontal = HorizontalAlignmentValues.Center, Vertical = VerticalAlignmentValues.Top, WrapText = true, Indent = 2U },
@@ -190,7 +190,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
         Assert.Equal("double", styled.DifferentialBorder.Top!.Style);
         Assert.Equal("FF00B050", styled.DifferentialBorder.Top.ColorArgb);
 
-        Stylesheet stylesheet = reloaded.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+        Stylesheet stylesheet = reloaded.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         DifferentialFormat projected = stylesheet.DifferentialFormats!.Elements<DifferentialFormat>().ElementAt((int)styled.DifferentialFormatId!.Value);
         Assert.Equal(new[] { "b", "i", "strike", "u", "sz", "color", "name" }, projected.Font!.ChildElements.Select(child => child.LocalName));
         Assert.Equal(new[] { "left", "top" }, projected.Border!.ChildElements.Select(child => child.LocalName));
@@ -213,7 +213,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = AddData(document);
         sheet.Range("A1:A10").ConditionalFormat().Formula("A1>1", Fill);
-        Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+        Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         DifferentialFormat old = Assert.Single(styles.DifferentialFormats!.Elements<DifferentialFormat>());
         var changed = new DifferentialFormat($"<x:dxf xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">{content}</x:dxf>");
         styles.DifferentialFormats.ReplaceChild(changed, old);

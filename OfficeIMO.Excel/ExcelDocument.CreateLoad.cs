@@ -579,6 +579,7 @@ namespace OfficeIMO.Excel {
                     sheet.EnsureWorksheetElementOrder();
                 }
             } catch { }
+            CommitPendingStylesheet();
             var validator = new OpenXmlValidator();
             foreach (var error in validator.Validate(_spreadSheetDocument)) {
                 list.Add($"{error.ErrorType}: {error.Description} at {error.Path}");

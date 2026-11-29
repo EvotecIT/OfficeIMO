@@ -19,7 +19,9 @@ namespace OfficeIMO.Excel {
 
             uint styleIndex = 0U;
             WriteLockConditional(() => {
-                styleIndex = _excelDocument.EditWorkbookStyles(styles => styles.GetOrCreateLegacyCellFormat(workbook, format));
+                styleIndex = ExcelStylesheet.CanAppendLegacyCellFormat(workbook, format)
+                    ? _excelDocument.EditCellStyles(styles => styles.GetOrCreateLegacyCellFormat(workbook, format))
+                    : _excelDocument.EditWorkbookStyles(styles => styles.GetOrCreateLegacyCellFormat(workbook, format));
             });
             return styleIndex;
         }
@@ -126,13 +128,6 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Applies a built-in Excel number format id while preserving existing style facets on the target cell.
-        /// Used by importers that already resolved a legacy or external format to an Excel built-in id.
-        /// </summary>
-        internal void FormatCellBuiltInNumberFormat(int row, int column, uint builtInFormatId) =>
-            ApplyImportedCellStyle(row, column, (styles, index) => styles.DeriveNumberFormat(index, builtInFormatId));
-
-        /// <summary>
         /// Applies only the supplied font facets while preserving existing cell style facets.
         /// Null values leave the corresponding font facet unchanged.
         /// </summary>
@@ -146,18 +141,25 @@ namespace OfficeIMO.Excel {
             bool? italic,
             bool? underline,
             bool? strike = null,
-            UnderlineValues? underlineStyle = null,
-            VerticalAlignmentRunValues? verticalTextAlignment = null,
+            ExcelUnderlineStyle? underlineStyle = null,
+            ExcelVerticalTextAlignment? verticalTextAlignment = null,
             byte? fontFamily = null,
             byte? fontCharacterSet = null,
             bool? outline = null,
             bool? shadow = null,
             bool? condense = null,
-            bool? extend = null) =>
+            bool? extend = null) {
+            string? argb = NormalizeImportedStyleColor(fontColor);
+            string? underlineToken = underlineStyle?.ToOpenXmlToken();
+            string? verticalToken = verticalTextAlignment?.ToOpenXmlToken();
+            if (!string.IsNullOrWhiteSpace(fontName)) {
+                ExcelTextValidation.ThrowIfUnpairedSurrogate(fontName, nameof(fontName), "Font name");
+            }
+
             ApplyImportedCellStyle(row, column, (styles, index) => styles.DeriveFont(index, font =>
-                ExcelStylesheet.SetImportedFontFacets(font, fontName, fontSize, NormalizeImportedStyleColor(fontColor),
-                    bold, italic, underline, strike, StyleToken(underlineStyle), StyleToken(verticalTextAlignment),
-                    fontFamily, fontCharacterSet, outline, shadow, condense, extend)));
+                ExcelStylesheet.SetImportedFontFacets(font, fontName, fontSize, argb, bold, italic, underline, strike,
+                    underlineToken, verticalToken, fontFamily, fontCharacterSet, outline, shadow, condense, extend)));
+        }
 
         /// <summary>
         /// Applies only the supplied alignment facets while preserving existing cell style facets.
@@ -172,67 +174,13 @@ namespace OfficeIMO.Excel {
             uint? textRotation = null,
             uint? indent = null,
             bool? shrinkToFit = null,
-            uint? readingOrder = null) =>
+            uint? readingOrder = null) {
+            string? horizontal = StyleToken(horizontalAlignment);
+            string? vertical = StyleToken(verticalAlignment);
             ApplyImportedCellStyle(row, column, (styles, index) => styles.DeriveAlignment(index, alignment =>
-                ExcelStylesheet.SetImportedAlignmentFacets(alignment, StyleToken(horizontalAlignment), StyleToken(verticalAlignment),
+                ExcelStylesheet.SetImportedAlignmentFacets(alignment, horizontal, vertical,
                     wrapText, textRotation, indent, shrinkToFit, readingOrder)));
-
-        /// <summary>
-        /// Applies a cell fill pattern while preserving existing cell style facets.
-        /// Null colors leave the corresponding fill color unset.
-        /// </summary>
-        internal void FormatCellFill(
-            int row,
-            int column,
-            PatternValues pattern,
-            string? foregroundColor,
-            string? backgroundColor) =>
-            ApplyImportedCellStyle(row, column, (styles, index) => styles.DeriveFill(index,
-                styles.CreateImportedFill(((IEnumValue)pattern).Value, NormalizeImportedStyleColor(foregroundColor), NormalizeImportedStyleColor(backgroundColor))));
-
-        /// <summary>
-        /// Applies side-specific border facets while preserving existing cell style facets.
-        /// Null border styles leave the corresponding side unchanged.
-        /// </summary>
-        internal void FormatCellBorder(
-            int row,
-            int column,
-            BorderStyleValues? leftStyle,
-            string? leftColor,
-            BorderStyleValues? rightStyle,
-            string? rightColor,
-            BorderStyleValues? topStyle,
-            string? topColor,
-            BorderStyleValues? bottomStyle,
-            string? bottomColor,
-            BorderStyleValues? diagonalStyle,
-            string? diagonalColor,
-            bool diagonalUp,
-            bool diagonalDown) =>
-            ApplyImportedCellStyle(row, column, (styles, index) => styles.DeriveBorder(index, border => {
-                SetImportedBorderSide(border, "left", leftStyle, leftColor);
-                SetImportedBorderSide(border, "right", rightStyle, rightColor);
-                SetImportedBorderSide(border, "top", topStyle, topColor);
-                SetImportedBorderSide(border, "bottom", bottomStyle, bottomColor);
-                if (diagonalStyle.HasValue && (diagonalUp || diagonalDown)) {
-                    SetImportedBorderSide(border, "diagonal", diagonalStyle, diagonalColor);
-                    ExcelStylesheet.SetImportedBorderDiagonals(border, diagonalUp, diagonalDown);
-                }
-            }));
-
-        /// <summary>
-        /// Applies cell protection facets while preserving existing cell style facets.
-        /// </summary>
-        internal void FormatCellProtection(int row, int column, bool locked, bool formulaHidden) =>
-            ApplyImportedCellStyle(row, column, (styles, index) => styles.DeriveCellFormat(index,
-                format => ExcelStylesheet.SetImportedProtection(format, locked, formulaHidden)));
-
-        /// <summary>
-        /// Applies the Open XML quote-prefix style flag while preserving existing cell style facets.
-        /// </summary>
-        internal void FormatCellQuotePrefix(int row, int column, bool quotePrefix) =>
-            ApplyImportedCellStyle(row, column, (styles, index) => styles.DeriveCellFormat(index,
-                format => format.SetBooleanAttribute("quotePrefix", quotePrefix)));
+        }
 
         private void ApplyImportedCellStyle(int row, int column, Func<ExcelStylesheet, uint, uint> derive) {
             if (!_excelDocument.IsMaterializingDeferredDataSetImport) {
@@ -242,15 +190,8 @@ namespace OfficeIMO.Excel {
             WriteLockConditional(() => {
                 Cell cell = GetCell(row, column);
                 uint baseStyle = cell.StyleIndex?.Value ?? 0U;
-                cell.StyleIndex = _excelDocument.EditWorkbookStyles(styles => derive(styles, baseStyle));
+                cell.StyleIndex = _excelDocument.EditCellStyles(styles => derive(styles, baseStyle));
             });
-        }
-
-        private static void SetImportedBorderSide(OfficeXmlNode border, string side, BorderStyleValues? style, string? color) {
-            if (style.HasValue) {
-                string? argb = NormalizeImportedStyleColor(color);
-                ExcelStylesheet.SetBorderSide(border, side, ((IEnumValue)style.Value).Value, argb == null ? null : new ExcelStyleColor("rgb", argb));
-            }
         }
 
         private static string? NormalizeImportedStyleColor(string? color) =>

@@ -8,6 +8,7 @@ namespace OfficeIMO.Excel {
         internal IReadOnlyList<ExcelMutationDiagnostic> GetMutationDiagnostics(
             int maximumDiagnostics,
             CancellationToken cancellationToken = default) {
+            CommitPendingStylesheet();
             var validator = new OpenXmlValidator(FileFormatVersions.Microsoft365) {
                 MaxNumberOfErrors = maximumDiagnostics
             };

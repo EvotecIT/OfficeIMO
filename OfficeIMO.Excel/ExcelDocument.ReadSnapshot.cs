@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsSdkDeferred || RequiresDeferredMaterialization) MaterializeDeferredDataSetImport(cancellationToken);
             ExcelPackageReadSnapshot? snapshot = AcquireReadSnapshot();
-            if (snapshot == null) return ExcelPartRef.Workbook(this).WorkbookStyles.Root;
+            if (snapshot == null) return ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(this));
             try {
                 return snapshot.Package.ReadStyles(cancellationToken);
             } finally {

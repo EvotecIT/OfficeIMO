@@ -1,4 +1,3 @@
-using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
@@ -13,11 +12,11 @@ namespace OfficeIMO.Excel.SpreadsheetXml;
 
 /// <summary>Converts XML point dimensions through the shared workbook-font geometry owner.</summary>
 internal static class SpreadsheetXmlGeometry {
-    internal static uint?[] ReadColumns(XElement table, ExcelSheet sheet, IReadOnlyDictionary<string, uint> styles, SpreadsheetXmlContext context) {
+    internal static uint?[] ReadColumns(XElement table, ExcelSheet sheet, OfficeXmlNode stylesheet, IReadOnlyDictionary<string, uint> styles, SpreadsheetXmlContext context) {
         var result = new uint?[257];
         var worksheet = sheet.WorksheetPart.Worksheet!;
         var format = worksheet.GetFirstChild<SheetFormatProperties>() ?? new SheetFormatProperties { DefaultRowHeight = 15 };
-        double digit = table.Attribute(Ss + "DefaultColumnWidth") != null || table.Elements(Ss + "Column").Any(item => item.Attribute(Ss + "Width") != null) ? DigitWidth(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(sheet.Document)), context) : 7;
+        double digit = table.Attribute(Ss + "DefaultColumnWidth") != null || table.Elements(Ss + "Column").Any(item => item.Attribute(Ss + "Width") != null) ? DigitWidth(stylesheet, context) : 7;
         if (table.Attribute(Ss + "DefaultColumnWidth") is XAttribute width) format.DefaultColumnWidth = Width(width.Value, digit);
         if (table.Attribute(Ss + "DefaultRowHeight") is XAttribute height) format.DefaultRowHeight = Dimension(height.Value, 409);
         worksheet.AddChild(format, true);

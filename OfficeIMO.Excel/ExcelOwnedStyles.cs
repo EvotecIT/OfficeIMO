@@ -74,7 +74,7 @@ namespace OfficeIMO.Excel {
                     return null;
                 }
             }
-            return _stylesheet.ApplyCellStyle(baseStyle, operation);
+            return _stylesheet.TryApplyDeferredCellStyle(baseStyle, operation);
         }
 
         internal void Write() {

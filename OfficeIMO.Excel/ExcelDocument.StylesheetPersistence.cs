@@ -84,18 +84,19 @@ namespace OfficeIMO.Excel {
                 }
             });
 
-        private static void CommitOwnedWorkbookStyles(WorkbookPart workbook, WorkbookStylesState state) {
-            if (!state.Pending || state.Styles == null) return;
+        private static void CommitOwnedWorkbookStyles(WorkbookPart workbook, WorkbookStylesState state, bool forceSave = false) {
+            if ((!state.Pending && !forceSave) || state.Styles == null) return;
             WorkbookStylesPart? part = workbook.WorkbookStylesPart;
-            if (part != null) _ = part.Stylesheet;
-            WriteStylesheetPart(workbook, part, state.Styles.Write(), retainLoadedRoot: true);
+            bool exposed = IsPackageExposed(workbook.OpenXmlPackage);
+            if (exposed && part != null) _ = part.Stylesheet;
+            WriteStylesheetPart(workbook, part, state.Styles.Write(), retainLoadedRoot: exposed || part?.IsRootElementLoaded == true);
             state.Part = workbook.WorkbookStylesPart;
             state.Pending = false;
         }
 
-        internal static void CommitOwnedWorkbookStyles(WorkbookPart workbook) {
+        internal static void CommitOwnedWorkbookStyles(WorkbookPart workbook, bool forceSave = false) {
             if (!WorkbookStylesState.ByWorkbook.TryGetValue(workbook, out WorkbookStylesState? state)) return;
-            lock (state) CommitOwnedWorkbookStyles(workbook, state);
+            lock (state) CommitOwnedWorkbookStyles(workbook, state, forceSave);
         }
 
         private static bool EnsureOwnedWorkbookStyles(WorkbookPart workbook, OfficeTheme? theme) {
@@ -264,29 +265,31 @@ namespace OfficeIMO.Excel {
         private static byte[] ReadStylesheetBytes(WorkbookStylesPart? part, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             if (part == null) return Array.Empty<byte>();
-            using var output = new MemoryStream();
-            // Until all style writers use the owned tree, an attached package can have edits pending in its root.
-            // This is the package serialization boundary. The edits above only see bytes from it.
-            bool processesCompatibility = ExcelPartRef.FromSdk(part).ProcessesMarkupCompatibility;
-            if ((part.IsRootElementLoaded || processesCompatibility || part.OpenXmlPackage.MaxCharactersInPart > 0)
-                && part.Stylesheet is Stylesheet live) {
-                cancellationToken.ThrowIfCancellationRequested();
-                return Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?>" + live.OuterXml);
-            } else {
+            // A package exposed to callers can have edits pending in the root they hold.
+            if (part.IsRootElementLoaded && part.Stylesheet is Stylesheet loaded) {
+                return Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?>" + loaded.OuterXml);
+            }
+            byte[] bytes;
+            using (var output = new MemoryStream()) {
                 using Stream input = part.GetStream(FileMode.Open, FileAccess.Read);
                 input.CopyTo(output);
+                bytes = output.ToArray();
             }
-            cancellationToken.ThrowIfCancellationRequested();
-            return output.ToArray();
+            ExcelStylesheet.ValidateXml(bytes, cancellationToken);
+            if ((ExcelPartRef.FromSdk(part).ProcessesMarkupCompatibility || part.OpenXmlPackage.MaxCharactersInPart > 0)
+                && part.Stylesheet is Stylesheet processed) {
+                return Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?>" + processed.OuterXml);
+            }
+            return bytes;
         }
 
         /// <summary>
         /// Writes the stylesheet when style edits deferred its save. Call it before a save, clone, snapshot or copy
         /// reads part streams and before the package is handed out; library reads use the loaded stylesheet.
         /// </summary>
-        internal void CommitPendingStylesheet() {
-            if (_workBookPartValue == null) return;
-            CommitOwnedWorkbookStyles(_workBookPartValue);
+        internal void CommitPendingStylesheet(bool forceSave = false) {
+            WorkbookPart? workbook = _knownWorkbookPart ?? _workBookPartValue;
+            if (workbook != null) CommitOwnedWorkbookStyles(workbook, forceSave);
         }
 
         /// <summary>Writes the stylesheet and note drawings kept in memory, before something copies or reads the package streams.</summary>

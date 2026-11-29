@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("General horizontal");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                    Stylesheet stylesheet = document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                    Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                     Cell cell = sheet.WorksheetPart.Worksheet!.Descendants<Cell>().Single();
                     uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
                     CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(cellFormat.WrapText);
 
                 Cell projectedCell = result.Document.Sheets[0].WorksheetPart.Worksheet!.Descendants<Cell>().Single();
-                Stylesheet projectedStylesheet = result.Document.WorkbookPartRoot!.WorkbookStylesPart!.Stylesheet!;
+                Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 Assert.True(projectedFormat.ApplyAlignment!.Value);
                 Assert.NotNull(projectedFormat.Alignment);

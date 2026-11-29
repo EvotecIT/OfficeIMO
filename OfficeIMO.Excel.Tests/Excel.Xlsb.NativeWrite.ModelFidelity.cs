@@ -16,7 +16,7 @@ public sealed class ExcelXlsbModelFidelityTests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetValue("Wrapped");
             sheet.Cell(1, 1).SetWrapText();
-            Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             styles.CellFormats!.Append(new CellFormat(new Alignment { Vertical = VerticalAlignmentValues.Top }) {
                 FontId = 0U, FillId = 0U, BorderId = 0U, NumberFormatId = 0U, FormatId = 0U, ApplyAlignment = true
             });
@@ -40,7 +40,7 @@ public sealed class ExcelXlsbModelFidelityTests {
     public void Built_in_and_custom_cell_styles_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
             document.AddSheet("Data").Cell(1, 1).SetValue("Styled");
-            Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             styles.CellStyleFormats!.Append(
                 new CellFormat { FontId = 0U, FillId = 0U, BorderId = 0U, NumberFormatId = 0U },
                 new CellFormat { FontId = 0U, FillId = 0U, BorderId = 0U, NumberFormatId = 10U, ApplyNumberFormat = true });
@@ -53,7 +53,7 @@ public sealed class ExcelXlsbModelFidelityTests {
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
 
-        CellStyle[] cellStyles = reloaded.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!.CellStyles!.Elements<CellStyle>().ToArray();
+        CellStyle[] cellStyles = reloaded.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellStyles!.Elements<CellStyle>().ToArray();
         Assert.Equal(new[] { "Normal", "Good", "Report total" }, cellStyles.Select(style => style.Name?.Value));
         Assert.Equal(new uint?[] { 0U, 1U, 2U }, cellStyles.Select(style => style.FormatId?.Value));
         Assert.Equal(new uint?[] { 0U, 26U, null }, cellStyles.Select(style => style.BuiltinId?.Value));
@@ -221,7 +221,7 @@ public sealed class ExcelXlsbModelFidelityTests {
     public void A_cell_style_with_extensions_is_refused() {
         byte[] xlsx = CreateXlsx(document => {
             document.AddSheet("Data").Cell(1, 1).SetValue(1);
-            CellStyle normal = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!.CellStyles!.Elements<CellStyle>().First();
+            CellStyle normal = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellStyles!.Elements<CellStyle>().First();
             normal.Append(new ExtensionList(new Extension { Uri = "{00000000-0000-0000-0000-000000000001}" }));
         });
 

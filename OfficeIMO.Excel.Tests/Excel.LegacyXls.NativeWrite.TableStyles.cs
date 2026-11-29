@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Default table style names");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                    WorkbookStylesPart stylesPart = document.WorkbookPartRoot.WorkbookStylesPart
+                    WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart
                         ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
                     Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
                     TableStyles tableStyles = stylesheet.TableStyles ??= new TableStyles();
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("TableStyles");
                     sheet.Cell(1, 1).SetValue("Custom workbook table style");
 
-                    WorkbookStylesPart stylesPart = document.WorkbookPartRoot.WorkbookStylesPart
+                    WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart
                         ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
                     Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
                     stylesheet.DifferentialFormats = new DifferentialFormats(

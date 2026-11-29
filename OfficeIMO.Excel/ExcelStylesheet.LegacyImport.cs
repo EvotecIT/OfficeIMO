@@ -9,6 +9,18 @@ namespace OfficeIMO.Excel;
 internal sealed partial class ExcelStylesheet {
     private static readonly OfficeXmlChildOrder PatternColorOrder = StyleOrder("fgColor", "bgColor");
 
+    // The composite projection may append primitives before malformed extension data or a custom number format fails.
+    // Use the live append-only path for the formats whose inputs can be checked before editing.
+    internal static bool CanAppendLegacyCellFormat(LegacyXlsWorkbook workbook, LegacyXlsCellFormat source) {
+        if (workbook.CellStyleExtensions.Count != 0
+            || (source.NumberFormatCode != null && source.NumberFormatId != 0 && !source.IsBuiltInNumberFormat)) {
+            return false;
+        }
+
+        string? fontName = workbook.GetFont(source.FontIndex)?.Name;
+        return string.IsNullOrWhiteSpace(fontName) || !ExcelTextValidation.FindUnpairedSurrogate(fontName!).HasValue;
+    }
+
     internal uint GetOrCreateLegacyCellFormat(LegacyXlsWorkbook workbook, LegacyXlsCellFormat source) =>
         DeriveCellFormat(0U, format => ApplyLegacyCellFormat(format, workbook, source));
 
@@ -92,12 +104,12 @@ internal sealed partial class ExcelStylesheet {
 
     private static bool HasLegacyFontFacets(LegacyXlsFont font, string? color) =>
         font.Name != null || font.Size.HasValue || color != null || font.Bold || font.Italic || font.Underline || font.Strikeout
-        || ToLegacyVerticalTextAlignment(font.Escapement) != null || font.Family != 0 || font.CharacterSet != 1
+        || GetLegacyVerticalTextAlignment(font.Escapement) != null || font.Family != 0 || font.CharacterSet != 1
         || font.Outline || font.Shadow || font.Condense || font.Extend;
 
     private static void SetLegacyFontFacets(OfficeXmlNode font, LegacyXlsFont source, string? color) =>
         SetImportedFontFacets(font, source.Name, source.Size, color, source.Bold, source.Italic, false, source.Strikeout,
-            ToLegacyUnderlineStyle(source.UnderlineStyle), ToLegacyVerticalTextAlignment(source.Escapement),
+            GetLegacyUnderlineStyle(source.UnderlineStyle)?.ToOpenXmlToken(), GetLegacyVerticalTextAlignment(source.Escapement)?.ToOpenXmlToken(),
             source.Family, source.CharacterSet, source.Outline, source.Shadow, source.Condense, source.Extend);
 
     internal static void SetImportedFontFacets(
@@ -142,7 +154,7 @@ internal sealed partial class ExcelStylesheet {
         format.SetBooleanAttribute("applyFill", true);
     }
 
-    internal OfficeXmlNode CreateImportedFill(string pattern, string? foreground, string? background) {
+    private OfficeXmlNode CreateImportedFill(string pattern, string? foreground, string? background) {
         OfficeXmlNode fill = Root.CreateElement(Spreadsheet, "fill");
         OfficeXmlNode patternFill = AddStyleElement(fill, "patternFill");
         patternFill.SetAttribute("patternType", pattern);
@@ -193,12 +205,12 @@ internal sealed partial class ExcelStylesheet {
         return true;
     }
 
-    internal static void SetImportedBorderDiagonals(OfficeXmlNode border, bool diagonalUp, bool diagonalDown) {
+    private static void SetImportedBorderDiagonals(OfficeXmlNode border, bool diagonalUp, bool diagonalDown) {
         border.SetBooleanAttribute("diagonalUp", diagonalUp);
         border.SetBooleanAttribute("diagonalDown", diagonalDown);
     }
 
-    internal static void SetImportedProtection(OfficeXmlNode format, bool locked, bool hidden) {
+    private static void SetImportedProtection(OfficeXmlNode format, bool locked, bool hidden) {
         OfficeXmlNode protection = format.CreateElement(Spreadsheet, "protection");
         protection.SetBooleanAttribute("locked", locked);
         protection.SetBooleanAttribute("hidden", hidden);
@@ -534,20 +546,20 @@ internal sealed partial class ExcelStylesheet {
         };
     }
 
-    private static string? ToLegacyVerticalTextAlignment(LegacyXlsFontEscapement escapement) {
+    internal static ExcelVerticalTextAlignment? GetLegacyVerticalTextAlignment(LegacyXlsFontEscapement escapement) {
         return escapement == LegacyXlsFontEscapement.Superscript
-            ? "superscript"
+            ? ExcelVerticalTextAlignment.Superscript
             : escapement == LegacyXlsFontEscapement.Subscript
-                ? "subscript"
+                ? ExcelVerticalTextAlignment.Subscript
                 : null;
     }
 
-    private static string? ToLegacyUnderlineStyle(byte underlineStyle) {
+    internal static ExcelUnderlineStyle? GetLegacyUnderlineStyle(byte underlineStyle) {
         return underlineStyle switch {
-            0x01 => "single",
-            0x02 => "double",
-            0x21 => "singleAccounting",
-            0x22 => "doubleAccounting",
+            0x01 => ExcelUnderlineStyle.Single,
+            0x02 => ExcelUnderlineStyle.Double,
+            0x21 => ExcelUnderlineStyle.SingleAccounting,
+            0x22 => ExcelUnderlineStyle.DoubleAccounting,
             _ => null
         };
     }

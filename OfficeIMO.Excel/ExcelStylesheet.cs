@@ -40,10 +40,19 @@ namespace OfficeIMO.Excel {
                     output.Write(buffer, 0, count);
                 }
                 cancellationToken.ThrowIfCancellationRequested();
-                return Parse(output.ToArray());
+                byte[] bytes = output.ToArray();
+                ValidateXml(bytes, cancellationToken);
+                return Parse(bytes);
             } finally {
                 System.Buffers.ArrayPool<byte>.Shared.Return(buffer);
             }
+        }
+
+        internal static void ValidateXml(byte[] bytes, CancellationToken cancellationToken) {
+            if (bytes.Length == 0) return;
+            using var stream = new MemoryStream(bytes, writable: false);
+            using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
+            while (reader.Read()) cancellationToken.ThrowIfCancellationRequested();
         }
 
         internal byte[] Write() {

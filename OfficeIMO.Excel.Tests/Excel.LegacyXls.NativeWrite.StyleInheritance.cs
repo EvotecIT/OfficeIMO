@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("StyleParent");
                     sheet.Cell(1, 1).SetValue(45291d);
 
-                    WorkbookStylesPart stylesPart = document.WorkbookPartRoot!.WorkbookStylesPart ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
+                    WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
                     Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
                     EnsureLegacyXlsNativeWriteStyleCollections(stylesheet);
 
@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("StyledBlank");
                     sheet.Cell(2, 2).SetValue("temporary");
 
-                    WorkbookStylesPart stylesPart = document.WorkbookPartRoot!.WorkbookStylesPart ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
+                    WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
                     Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
                     EnsureLegacyXlsNativeWriteStyleCollections(stylesheet);
 
@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("EmptyString");
                     sheet.Cell(2, 2).SetValue("temporary");
 
-                    WorkbookStylesPart stylesPart = document.WorkbookPartRoot!.WorkbookStylesPart ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
+                    WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
                     Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
                     EnsureLegacyXlsNativeWriteStyleCollections(stylesheet);
 

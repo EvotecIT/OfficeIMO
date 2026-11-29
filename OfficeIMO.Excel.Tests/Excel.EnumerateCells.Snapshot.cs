@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Load(new MemoryStream(package));
             ExcelSheet untouched = document["Untouched"];
             document["Edited"].Cell(1, 1).SetValue(2);
-            var formats = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!.CellFormats!;
+            var formats = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!;
             var format = formats.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt(1);
             format.NumberFormatId = 14U;
             format.ApplyNumberFormat = true;

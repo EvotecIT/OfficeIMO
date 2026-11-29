@@ -4,8 +4,8 @@ using OfficeIMO.Core.Internal.OpenXml;
 namespace OfficeIMO.Excel;
 
 internal sealed partial class ExcelStylesheet {
-    private static readonly OfficeXmlChildOrder BorderOrder = StyleOrder(
-        "start", "left", "end", "right", "top", "bottom", "diagonal", "vertical", "horizontal");
+    private static readonly string[] BorderSides = { "start", "left", "end", "right", "top", "bottom", "diagonal", "vertical", "horizontal" };
+    private static readonly OfficeXmlChildOrder BorderOrder = StyleOrder(BorderSides);
     private static readonly string[] FormatAttributes = {
         "numFmtId", "fontId", "fillId", "borderId", "xfId", "quotePrefix", "pivotButton", "applyNumberFormat", "applyFont",
         "applyFill", "applyBorder", "applyAlignment", "applyProtection"
@@ -22,6 +22,17 @@ internal sealed partial class ExcelStylesheet {
         uint result = ApplyCellStyleCore(baseStyle, operation);
         _cellStyleOperations[(baseStyle, operation)] = result;
         return result;
+    }
+
+    /// <summary>Defers borders with compatibility or unknown children to the worksheet model.</summary>
+    internal uint? TryApplyDeferredCellStyle(uint baseStyle, ExcelStyleOperation operation) {
+        if (_cellStyleOperations.TryGetValue((baseStyle, operation), out uint known)) return known;
+        if (operation.Kind == ExcelStyleOperationKind.Border) {
+            OfficeXmlNode format = IndexedEntry(StyleCollection(Root, "cellXfs"), "xf", baseStyle);
+            OfficeXmlNode border = IndexedEntry(StyleCollection(Root, "borders"), "border", format.UInt32Attribute("borderId") ?? 0U);
+            if (HasNonstandardBorderChildren(border)) return null;
+        }
+        return ApplyCellStyle(baseStyle, operation);
     }
 
     private uint ApplyCellStyleCore(uint baseStyle, ExcelStyleOperation operation) {
@@ -131,7 +142,14 @@ internal sealed partial class ExcelStylesheet {
     private uint DerivePrimitive(OfficeXmlNode format, string collection, string entry, string idAttribute, Action<OfficeXmlNode> edit) {
         OfficeXmlNode table = GetOrAddCollection(collection);
         OfficeXmlNode primitive = IndexedEntry(table, entry, format.UInt32Attribute(idAttribute) ?? 0U);
-        primitive = primitive.Exists ? primitive.Clone() : table.CreateElement(Spreadsheet, entry);
+        if (primitive.IsNone) {
+            primitive = table.CreateElement(Spreadsheet, entry);
+        } else if (entry == "border") {
+            OfficeXmlTree tree = primitive.Tree!;
+            primitive = new OfficeXmlNode(tree, tree.ImportFragment(tree, primitive.Node));
+        } else {
+            primitive = primitive.Clone();
+        }
         edit(primitive);
         return FindOrAppend(table, entry, primitive);
     }
@@ -179,10 +197,64 @@ internal sealed partial class ExcelStylesheet {
     }
 
     internal static void SetBorderSide(OfficeXmlNode border, string name, string? style, ExcelStyleColor? color) {
-        OfficeXmlNode side = border.CreateElement(Spreadsheet, name);
+        OfficeXmlNode[] existing = StyleChildren(border, name).ToArray();
+        OfficeXmlNode side;
+        if (existing.Length == 0) {
+            side = InsertBorderSide(border, border.CreateElement(Spreadsheet, name));
+        } else {
+            side = existing[0];
+            for (int index = 1; index < existing.Length; index++) existing[index].Remove();
+        }
+
         side.SetAttribute("style", style);
-        if (color.HasValue) AddStyleElement(side, "color").SetAttribute(color.Value.Attribute, color.Value.Value);
-        ReplaceStyleChild(border, name, side, BorderOrder);
+        OfficeXmlNode[] colors = StyleChildren(side, "color").ToArray();
+        if (color is { } replacement) {
+            OfficeXmlNode target = colors.Length == 0 ? side.InsertBefore(side.CreateElement(Spreadsheet, "color"), side.FirstChild) : colors[0];
+            target.RemoveAttribute("auto");
+            target.RemoveAttribute("indexed");
+            target.RemoveAttribute("rgb");
+            target.RemoveAttribute("theme");
+            target.RemoveAttribute("tint");
+            target.SetAttribute(replacement.Attribute, replacement.Value);
+            for (int index = 1; index < colors.Length; index++) colors[index].Remove();
+        } else {
+            foreach (OfficeXmlNode previousColor in colors) previousColor.Remove();
+        }
+    }
+
+    private static bool HasNonstandardBorderChildren(OfficeXmlNode border) {
+        foreach (OfficeXmlNode child in border.Children()) {
+            if (BorderOrder.RankOf(child.NamespaceId, child.LocalName) < 0) return true;
+        }
+        return false;
+    }
+
+    // Order the new edge against effective siblings while retaining their physical compatibility wrappers.
+    private static OfficeXmlNode InsertBorderSide(OfficeXmlNode border, OfficeXmlNode side) {
+        int rank = BorderOrder.RankOf(side.NamespaceId, side.LocalName);
+        if (rank < 0 || !HasNonstandardBorderChildren(border)) return border.InsertOrdered(side, BorderOrder);
+
+        OfficeXmlNode previous = default;
+        for (int index = rank - 1; index >= 0 && previous.IsNone; index--) {
+            previous = StyleCollection(border, BorderSides[index]);
+        }
+
+        for (int index = rank + 1; index < BorderSides.Length; index++) {
+            OfficeXmlNode following = StyleCollection(border, BorderSides[index]);
+            if (following.IsNone) continue;
+            OfficeXmlNode anchor = DirectBorderChild(border, following);
+            if (previous.Exists && DirectBorderChild(border, previous) == anchor) {
+                return following.Parent.InsertBefore(side, following);
+            }
+            return border.InsertBefore(side, anchor);
+        }
+
+        return previous.Exists ? DirectBorderChild(border, previous).InsertAfterSelf(side) : border.InsertOrdered(side, BorderOrder);
+    }
+
+    private static OfficeXmlNode DirectBorderChild(OfficeXmlNode border, OfficeXmlNode descendant) {
+        while (descendant.Parent != border) descendant = descendant.Parent;
+        return descendant;
     }
 
     private static void ReplaceStyleChild(OfficeXmlNode parent, string name, OfficeXmlNode element, OfficeXmlChildOrder order) {
@@ -204,7 +276,7 @@ internal sealed partial class ExcelStylesheet {
 
     private uint FindOrAppend(OfficeXmlNode table, string name, OfficeXmlNode entry) {
         StyleEntries index = GetStyleEntries(table, name);
-        string key = Encoding.UTF8.GetString(entry.OuterXml());
+        string key = StyleEntryKey(entry);
         if (index.Keys.TryGetValue(key, out uint existing)) return existing;
         uint position = (uint)index.Nodes.Count;
         index.Nodes.Add(table.InsertBefore(entry, TerminalExtension(table)));
@@ -221,6 +293,9 @@ internal sealed partial class ExcelStylesheet {
         return entries;
     }
 
+    private static string StyleEntryKey(OfficeXmlNode entry) =>
+        Encoding.UTF8.GetString(entry.Is(Spreadsheet, "border") ? entry.OuterXmlPreservingMarkup() : entry.OuterXml());
+
     private sealed class StyleEntries {
         internal readonly List<OfficeXmlNode> Nodes;
         internal readonly Dictionary<string, uint> Keys = new(StringComparer.Ordinal);
@@ -228,7 +303,7 @@ internal sealed partial class ExcelStylesheet {
         internal StyleEntries(List<OfficeXmlNode> nodes) {
             Nodes = nodes;
             for (int index = 0; index < nodes.Count; index++) {
-                string key = Encoding.UTF8.GetString(nodes[index].OuterXml());
+                string key = StyleEntryKey(nodes[index]);
                 if (!Keys.ContainsKey(key)) Keys.Add(key, (uint)index);
             }
         }
