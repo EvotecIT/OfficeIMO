@@ -219,7 +219,7 @@ public sealed partial class PowerPointDocument {
     }
 
     private sealed record PackageSlideImportSource(string Source, PowerPointPartRef SourceLayout, string? Layout,
-        string LayoutRelationship, IReadOnlyList<OfficeOpcRelationship> Relationships);
+        string LayoutRelationship, IReadOnlyList<OfficeOpcRelationship> Relationships, bool? LegacyHidden);
 
     private PackageSlideImportSource? ReadPackageSlideImportSource(OfficeOpcEditablePackage target,
         OfficeOpcEditablePackage input, PowerPointSlide slide) {
@@ -227,8 +227,8 @@ public sealed partial class PowerPointDocument {
         PowerPointPartRef source = slide.PartRef;
         OfficeXmlNode root = source.Root;
         if (!root.Is(p, "sld") || root.Tree == null) return null;
-        if (slide.OwnerDocument?.GetPackageSlideEntry(source.Name) is { } entry &&
-            entry.Tree.GetAttribute(entry.Node, OfficeXmlNamespaces.None, "show") != null) return null;
+        bool? legacyHidden = slide.OwnerDocument?.GetPackageSlideEntry(source.Name) is { } entry &&
+            entry.Tree.GetAttribute(entry.Node, OfficeXmlNamespaces.None, "show") != null ? slide.Hidden : null;
         if (ReadEditablePackageRelationships(input, source.Name, strictXml: true) is not { } relationships) return null;
         PowerPointRelationship layoutLink = source.InternalRelationships(SlideLayoutRelationshipType).FirstOrDefault();
         if (layoutLink.TargetPart.IsNone || !layoutLink.TargetPart.Root.Is(p, "sldLayout") ||
@@ -243,7 +243,7 @@ public sealed partial class PowerPointDocument {
             });
         if (!matching.IsNone && !target.PartExists(matching.Name)) return null;
         return new PackageSlideImportSource(source.Name, layoutLink.TargetPart, matching.IsNone ? null : matching.Name,
-            layoutLink.Id, relationships);
+            layoutLink.Id, relationships, legacyHidden);
     }
     private static bool MatchesImportLayout(string? sourceType, string? sourceName, string? type, string? name) =>
         (sourceType == null || type == sourceType) && (string.IsNullOrWhiteSpace(sourceName) ||

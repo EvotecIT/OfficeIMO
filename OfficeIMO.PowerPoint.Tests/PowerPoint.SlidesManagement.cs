@@ -433,6 +433,39 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ImportSlidesMoveLegacyVisibilityToTheSlideRoot() {
+            using var initial = PowerPointDocument.Create();
+            initial.AddSlide();
+            initial.AddSlide();
+            using var input = new MemoryStream();
+            initial.Save(input);
+            input.Position = 0;
+            using (PresentationDocument fixture = PresentationDocument.Open(input, true)) {
+                PresentationPart main = fixture.PresentationPart!;
+                SlideId[] entries = main.Presentation!.SlideIdList!.Elements<SlideId>().ToArray();
+                foreach (SlideId entry in entries) entry.SetAttribute(new("show", string.Empty, "0"));
+                ((SlidePart)main.GetPartById(entries[1].RelationshipId!)).Slide!.Show = true;
+            }
+            input.Position = 0;
+            using var source = PowerPointDocument.Load(input);
+            using var target = PowerPointDocument.Create();
+
+            IReadOnlyList<PowerPointSlide> imported = target.ImportSlides(source, new[] { 0, 1 });
+
+            Assert.True(imported[0].Hidden);
+            Assert.False(imported[1].Hidden);
+            Assert.False(source.IsSdkLoaded);
+            Assert.False(target.IsSdkLoaded);
+            using var saved = PresentationDocument.Open(new MemoryStream(target.ToBytes()), false);
+            PresentationPart presentation = saved.PresentationPart!;
+            SlideId[] ids = presentation.Presentation!.SlideIdList!.Elements<SlideId>().ToArray();
+            Assert.All(ids, id => Assert.DoesNotContain(id.GetAttributes(), attribute => attribute.LocalName == "show"));
+            Assert.False(((SlidePart)presentation.GetPartById(ids[0].RelationshipId!)).Slide!.Show!.Value);
+            Assert.Null(((SlidePart)presentation.GetPartById(ids[1].RelationshipId!)).Slide!.Show);
+            Assert.Empty(new OpenXmlValidator().Validate(saved));
+        }
+
+        [Fact]
         public void ImportSlidesCreateOneMissingNotesMaster() {
             using var source = PowerPointDocument.Create();
             source.AddSlide().Notes.Text = "First note";

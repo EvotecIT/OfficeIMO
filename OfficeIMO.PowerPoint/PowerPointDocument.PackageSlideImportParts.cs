@@ -77,6 +77,13 @@ public sealed partial class PowerPointDocument {
             relationships.AddRange(dataReferences);
             if (notes is { } note && !TryPlanNotes(part, note, slides, copies, relationships)) return false;
             byte[] markup = ReadImportPart(entry.Source);
+            if (entry.LegacyHidden is { } hidden) {
+                OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, _source.Namespaces);
+                var root = new OfficeXmlNode(tree, tree.Root);
+                int version = tree.Version;
+                root.SetBooleanAttribute("show", hidden ? false : null);
+                if (version != tree.Version) markup = tree.WriteElement(tree.Root);
+            }
             if (omittedSlideLinks != null) markup = RemoveExportedSlideLinks(markup, _source.Namespaces, omittedSlideLinks);
             copies.Add(new CopiedSlidePart(part, SlideContentType, markup, relationships));
             return true;
