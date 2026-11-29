@@ -2,6 +2,7 @@ using System.Security;
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.OpenXml.Internal;
 using A = DocumentFormat.OpenXml.Drawing;
 using Dgm = DocumentFormat.OpenXml.Drawing.Diagrams;
 using static OfficeIMO.PowerPoint.PowerPointDrawingValueValidator;
@@ -64,6 +65,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             List<string> nodes = NormalizeSmartArtNodes(nodeTexts);
+            if (TryAddPackageSmartArt(type, nodes, nativeLeft, nativeTop, nativeWidth, nativeHeight) is { } owned) return owned;
             uint shapeId = AllocateShapeId();
             var (layoutRelId, colorsRelId, styleRelId, dataRelId) = AddSmartArtParts(
                 type, nodes, nativeWidth, nativeHeight);
@@ -73,7 +75,8 @@ namespace OfficeIMO.PowerPoint {
 
             CommonSlideData data = SlideRoot.CommonSlideData ??= new CommonSlideData(new ShapeTree());
             ShapeTree tree = data.ShapeTree ??= new ShapeTree();
-            tree.Append(frame);
+            OfficeXmlNode root = OfficeXmlNode.FromSdk(tree);
+            root.InsertBefore(OfficeXmlNode.FromSdk(frame), FindTerminalPresentationExtension(root));
 
             return TrackShape(new PowerPointSmartArt(frame, SlidePart));
         }
@@ -150,12 +153,16 @@ namespace OfficeIMO.PowerPoint {
 
         private static void PopulateSmartArtLayout(DiagramLayoutDefinitionPart part,
             PowerPointSmartArtType type, int nodeCount, double aspectRatio) {
-            part.LayoutDefinition = CreateSmartArtLayoutDefinition(type,
-                nodeCount, aspectRatio);
+            part.LayoutDefinition = new Dgm.LayoutDefinition(CanonicalSmartArtLayoutMarkup(type, nodeCount, aspectRatio));
         }
 
         private static void PopulateSmartArtData(DiagramDataPart part, PowerPointSmartArtType type,
             IReadOnlyList<string> nodeTexts) {
+            using var stream = new MemoryStream(CreateSmartArtDataBytes(type, nodeTexts), writable: false);
+            part.FeedData(stream);
+        }
+
+        internal static byte[] CreateSmartArtDataBytes(PowerPointSmartArtType type, IReadOnlyList<string> nodeTexts) {
             string docId = "{" + Guid.NewGuid().ToString().ToUpperInvariant() + "}";
             var pointXml = new StringBuilder();
             var connectionXml = new StringBuilder();
@@ -197,8 +204,7 @@ namespace OfficeIMO.PowerPoint {
                   <dgm:whole />
                 </dgm:dataModel>
                 """;
-            using MemoryStream stream = new(Encoding.UTF8.GetBytes(xml));
-            part.FeedData(stream);
+            return Encoding.UTF8.GetBytes(xml);
         }
 
         private static List<string> NormalizeSmartArtNodes(IEnumerable<string> nodeTexts) {
