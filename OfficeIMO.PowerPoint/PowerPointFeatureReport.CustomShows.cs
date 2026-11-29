@@ -84,18 +84,18 @@ namespace OfficeIMO.PowerPoint {
                     if (string.IsNullOrWhiteSpace(relationshipId)
                         || !presentation.TryGetRelationship(relationshipId!, out PowerPointRelationship relationship)
                         || relationship.TargetPart.Kind != PowerPointPartKind.Slide
-                        || !LoadedSlides.Any(slide => slide.PartRef.Equals(relationship.TargetPart))) {
+                        || !Slides.Any(slide => slide.PartRef.Equals(relationship.TargetPart))) {
                         details.Add(scope + $" slide {entryIndex + 1} has an unresolved slide relationship.");
                     }
                 }
             }
 
-            using LegacyPptPackageView view = LegacyPptPackageView.Capture(this);
-            foreach (PowerPointSlide slide in LoadedSlides) {
+            using LegacyPptPackageView view = LegacyPptPackageView.Inspect(this);
+            foreach (PowerPointSlide slide in Slides) {
                 LegacyPptPartView slidePart = view.Part(slide.PartRef.Name);
-                // Hyperlinks inside extension metadata define no slide action, as the typed SDK scan didn't see them.
-                foreach (OfficeXmlNode hyperlink in slidePart.Root.EveryDescendant()) {
-                    if (hyperlink.HasAncestor(LegacyPptXml.A, "extLst") || hyperlink.HasAncestor(LegacyPptXml.P, "extLst")) continue;
+                OfficeXmlNode root = slidePart.Root;
+                for (OfficeXmlNode hyperlink = root.FirstChild; hyperlink.Exists;
+                    hyperlink = NextFeatureElement(hyperlink, root, descend: !hyperlink.IsExtensionMarkup())) {
                     if (!hyperlink.Is(LegacyPptXml.A, "hlinkClick")
                         && !hyperlink.Is(LegacyPptXml.A, "hlinkHover")
                         && !hyperlink.Is(LegacyPptXml.A, "hlinkMouseOver")) continue;

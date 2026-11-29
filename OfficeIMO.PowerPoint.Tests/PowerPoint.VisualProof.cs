@@ -63,6 +63,7 @@ namespace OfficeIMO.Tests {
                     presentation.Save();
 
                     report = presentation.CreateVisualProofReport();
+                    Assert.False(presentation.IsSdkLoaded);
 
                     var htmlOptions = new PowerPointHtmlExportOptions {
                         Profile = OfficeHtmlConversionProfile.PowerPointVisualReview
