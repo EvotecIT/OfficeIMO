@@ -1,5 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.Text;
 
@@ -11,8 +11,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal static bool SupportsWorksheetProtectedRanges(ExcelSheet sheet, out string? reason) {
             reason = null;
-            ProtectedRanges? protectedRanges = sheet.WorksheetPart.Worksheet?.Elements<ProtectedRanges>().FirstOrDefault();
-            if (protectedRanges == null) {
+            OfficeXmlNode protectedRanges = ExcelPartRef.Worksheet(sheet).Root.Child(OfficeXmlNamespaces.SpreadsheetML, "protectedRanges");
+            if (protectedRanges.IsNone) {
                 return true;
             }
 
@@ -21,11 +21,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (!protectedRanges.Elements<ProtectedRange>().Any()) {
+            if (!protectedRanges.Child(OfficeXmlNamespaces.SpreadsheetML, "protectedRange").Exists) {
                 return true;
             }
 
-            foreach (ProtectedRange protectedRange in protectedRanges.Elements<ProtectedRange>()) {
+            foreach (OfficeXmlNode protectedRange in protectedRanges.Children(OfficeXmlNamespaces.SpreadsheetML, "protectedRange")) {
                 if (!TryCreateProtectedRange(protectedRange, out _, out reason)) {
                     return false;
                 }
@@ -35,13 +35,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         internal static IReadOnlyList<byte[]> CreateProtectedRangePayloads(ExcelSheet sheet) {
-            ProtectedRanges? protectedRanges = sheet.WorksheetPart.Worksheet?.Elements<ProtectedRanges>().FirstOrDefault();
-            if (protectedRanges == null) {
+            OfficeXmlNode protectedRanges = ExcelPartRef.Worksheet(sheet).Root.Child(OfficeXmlNamespaces.SpreadsheetML, "protectedRanges");
+            if (protectedRanges.IsNone) {
                 return Array.Empty<byte[]>();
             }
 
             var payloads = new List<byte[]>();
-            foreach (ProtectedRange protectedRange in protectedRanges.Elements<ProtectedRange>()) {
+            foreach (OfficeXmlNode protectedRange in protectedRanges.Children(OfficeXmlNamespaces.SpreadsheetML, "protectedRange")) {
                 if (TryCreateProtectedRange(protectedRange, out ProtectedRangeFeature? feature, out _)) {
                     payloads.Add(BuildPayload(feature!));
                 }
@@ -50,11 +50,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return payloads;
         }
 
-        private static bool TryCreateProtectedRange(ProtectedRange protectedRange, out ProtectedRangeFeature? feature, out string? reason) {
+        private static bool TryCreateProtectedRange(OfficeXmlNode protectedRange, out ProtectedRangeFeature? feature, out string? reason) {
             feature = null;
             reason = null;
 
-            string? name = protectedRange.Name?.Value;
+            string? name = protectedRange.Attribute("name");
             if (string.IsNullOrWhiteSpace(name)) {
                 reason = "protected ranges without names";
                 return false;
@@ -75,12 +75,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (protectedRange.HasChildren || !SupportsKnownAttributes(protectedRange)) {
+            if (protectedRange.FirstChild.Exists || !SupportsKnownAttributes(protectedRange)) {
                 reason = "protected ranges with unsupported metadata";
                 return false;
             }
 
-            if (!TryParseRanges(protectedRange.SequenceOfReferences?.InnerText, out IReadOnlyList<CellRange> ranges, out reason)) {
+            if (!TryParseRanges(protectedRange.Attribute("sqref"), out IReadOnlyList<CellRange> ranges, out reason)) {
                 return false;
             }
 
@@ -89,7 +89,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             ushort? passwordHash = null;
-            string? rawPassword = protectedRange.Password?.Value;
+            string? rawPassword = protectedRange.Attribute("password");
             if (!string.IsNullOrWhiteSpace(rawPassword)) {
                 if (!ushort.TryParse(rawPassword!.Trim(), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ushort hash)) {
                     reason = "protected ranges with non-legacy password hashes";
@@ -220,12 +220,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsProtectedRangesCollection(ProtectedRanges protectedRanges) {
-            if (protectedRanges.ChildElements.Any(child => child is not ProtectedRange)) {
+        private static bool SupportsProtectedRangesCollection(OfficeXmlNode protectedRanges) {
+            if (protectedRanges.Children().Count != protectedRanges.Children(OfficeXmlNamespaces.SpreadsheetML, "protectedRange").Count
+                || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(protectedRanges)) {
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in protectedRanges.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in protectedRanges.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -238,8 +239,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsKnownAttributes(OpenXmlElement element) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
+        private static bool SupportsKnownAttributes(OfficeXmlNode element) {
+            foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -262,8 +263,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool HasAnyAttribute(OpenXmlElement element, params string[] localNames) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
+        private static bool HasAnyAttribute(OfficeXmlNode element, params string[] localNames) {
+            foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 for (int i = 0; i < localNames.Length; i++) {
                     if (string.Equals(attribute.LocalName, localNames[i], StringComparison.Ordinal)) {
                         return true;

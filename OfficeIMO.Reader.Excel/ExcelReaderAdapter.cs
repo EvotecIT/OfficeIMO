@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Reader.FormatInternals;
 
@@ -47,8 +47,8 @@ internal static partial class ExcelReaderAdapter {
         options = ResolveSheet(options, reader);
         IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildLegacyWarnings(document));
         ReaderChunk[] chunks = Extract(reader, path, readerOptions, options, warnings, cancellationToken).ToArray();
-        IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : OpenXmlImageAssetCollector.CollectExcel(
-            document.OpenXmlDocument, path, readerOptions, options.SheetName, options.A1Range, cancellationToken);
+        IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
+            document, path, readerOptions, options.SheetName, options.A1Range, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
             chunks,
             ReaderInputKind.Excel,
@@ -72,8 +72,8 @@ internal static partial class ExcelReaderAdapter {
         string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "workbook.xlsx" : sourceName!;
         IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildLegacyWarnings(document));
         ReaderChunk[] chunks = Extract(reader, logicalName, readerOptions, options, warnings, cancellationToken).ToArray();
-        IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : OpenXmlImageAssetCollector.CollectExcel(
-            document.OpenXmlDocument, logicalName, readerOptions, options.SheetName, options.A1Range, cancellationToken);
+        IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
+            document, logicalName, readerOptions, options.SheetName, options.A1Range, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
             chunks,
             ReaderInputKind.Excel,
@@ -98,8 +98,8 @@ internal static partial class ExcelReaderAdapter {
         IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildLegacyWarnings(document));
         ReaderChunk[] chunks = Extract(reader, sourceName, readerOptions, options,
             warnings, cancellationToken).ToArray();
-        IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : OpenXmlImageAssetCollector.CollectExcel(
-            document.OpenXmlDocument, sourceName, readerOptions, options.SheetName, options.A1Range, cancellationToken);
+        IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
+            document, sourceName, readerOptions, options.SheetName, options.A1Range, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
             chunks,
             ReaderInputKind.Excel,
@@ -141,9 +141,8 @@ internal static partial class ExcelReaderAdapter {
             cancellationToken.ThrowIfCancellationRequested();
             using ExcelDocument document = Load(stream, sourceName, options, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            return document.OpenXmlDocument.GetAllParts().Any(static part =>
-                string.Equals(part.Uri.OriginalString, "/xl/workbook.xml",
-                    StringComparison.OrdinalIgnoreCase));
+            return string.Equals(ExcelPartRef.Workbook(document).Name, "/xl/workbook.xml",
+                StringComparison.OrdinalIgnoreCase);
         } catch (OperationCanceledException) {
             throw;
         } catch (ReaderResourceLimitException) {

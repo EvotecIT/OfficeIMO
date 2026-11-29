@@ -208,11 +208,7 @@ namespace OfficeIMO.Excel.Pdf {
         // Worksheet SmartArt has no first-party PDF renderer yet. Report each diagram rather than
         // dropping it silently.
         private static void AddWorksheetSmartArtWarnings(ExcelSheet workbookSheet, ExcelPdfExportOptions options, string sheetName) {
-            var drawing = workbookSheet.WorksheetPart.DrawingsPart?.WorksheetDrawing;
-            if (drawing == null) return;
-            foreach (var diagram in drawing.Descendants<DocumentFormat.OpenXml.Drawing.Diagrams.RelationshipIds>()) {
-                string? name = diagram.Ancestors<DocumentFormat.OpenXml.Drawing.Spreadsheet.GraphicFrame>().FirstOrDefault()?
-                    .NonVisualGraphicFrameProperties?.NonVisualDrawingProperties?.Name?.Value;
+            foreach (string? name in workbookSheet.GetSmartArtNames()) {
                 AddWarning(
                     options,
                     sheetName,

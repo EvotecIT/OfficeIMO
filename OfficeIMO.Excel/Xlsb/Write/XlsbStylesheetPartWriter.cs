@@ -82,11 +82,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteCollection(output, BrtBeginCellXfs, BrtEndCellXfs, cellFormats,
                 (stream, format) => WriteCellFormat(stream, format, isStyleFormat: false));
             WriteCellStyles(output, Child(stylesheet, "cellStyles"), styleFormats.Count);
-            List<OfficeXmlNode> differentialFormats = Children(Child(stylesheet, "dxfs"), "dxf");
+            OfficeXmlNode differentialFormatsMarkup = Child(stylesheet, "dxfs");
+            if (differentialFormatsMarkup.Exists && ExcelBinaryMarkup.HasUnsupportedFormattingCollectionContent(differentialFormatsMarkup))
+                throw new NotSupportedException("Native XLSB generation cannot encode opaque differential format collection content.");
+            List<OfficeXmlNode> differentialFormats = Children(differentialFormatsMarkup, "dxf");
             WriteCollection(output, BrtBeginDxfs, BrtEndDxfs, differentialFormats, (stream, format) => {
-                if (format.SdkElement is not DifferentialFormat differentialFormat)
-                    throw new NotSupportedException("Native XLSB generation needs the differential-format encoder for this stylesheet.");
-                XlsbGeneratedRecord record = Styles.XlsbDifferentialFormatCodec.CreateRecord(differentialFormat);
+                XlsbGeneratedRecord record = Styles.XlsbDifferentialFormatCodec.CreateRecord(format);
                 XlsbRecordWriter.Write(stream, record.Type, record.Payload);
             });
             WriteTableStyles(output, Child(stylesheet, "tableStyles"));
@@ -424,10 +425,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// Writes a BrtColor-layout color (MS-XLSB 2.4.337), which XFPropColor (2.5.161) shares; XFPropColor forbids the
         /// full-shade tint -32768, so <paramref name="allowFullShade"/> false writes -32767 for a tint of -1.
         /// </summary>
-        internal static void WriteColor(Stream output, ColorType? color, bool allowFullShade = true) =>
-            WriteColor(output, OfficeXmlNode.FromSdk(color), allowFullShade);
-
-        private static void WriteColor(Stream output, OfficeXmlNode color, bool allowFullShade = true) {
+        internal static void WriteColor(Stream output, OfficeXmlNode color, bool allowFullShade = true) {
             byte type = 0;
             byte index = 0;
             byte red = 0;
@@ -472,65 +470,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 throw new NotSupportedException($"Native XLSB generation cannot encode tint value {value}.");
             }
             return checked((short)Math.Round(value * (value < 0D ? 32768D : 32767D), MidpointRounding.AwayFromZero));
-        }
-
-        internal static uint ToFillPattern(PatternValues? value) {
-            if (value == PatternValues.Solid) return 1;
-            if (value == PatternValues.MediumGray) return 2;
-            if (value == PatternValues.DarkGray) return 3;
-            if (value == PatternValues.LightGray) return 4;
-            if (value == PatternValues.DarkHorizontal) return 5;
-            if (value == PatternValues.DarkVertical) return 6;
-            if (value == PatternValues.DarkDown) return 7;
-            if (value == PatternValues.DarkUp) return 8;
-            if (value == PatternValues.DarkGrid) return 9;
-            if (value == PatternValues.DarkTrellis) return 10;
-            if (value == PatternValues.LightHorizontal) return 11;
-            if (value == PatternValues.LightVertical) return 12;
-            if (value == PatternValues.LightDown) return 13;
-            if (value == PatternValues.LightUp) return 14;
-            if (value == PatternValues.LightGrid) return 15;
-            if (value == PatternValues.LightTrellis) return 16;
-            if (value == PatternValues.Gray125) return 17;
-            if (value == PatternValues.Gray0625) return 18;
-            return 0;
-        }
-
-        internal static byte ToBorderStyle(BorderStyleValues? value) {
-            if (value == BorderStyleValues.Thin) return 1;
-            if (value == BorderStyleValues.Medium) return 2;
-            if (value == BorderStyleValues.Dashed) return 3;
-            if (value == BorderStyleValues.Dotted) return 4;
-            if (value == BorderStyleValues.Thick) return 5;
-            if (value == BorderStyleValues.Double) return 6;
-            if (value == BorderStyleValues.Hair) return 7;
-            if (value == BorderStyleValues.MediumDashed) return 8;
-            if (value == BorderStyleValues.DashDot) return 9;
-            if (value == BorderStyleValues.MediumDashDot) return 10;
-            if (value == BorderStyleValues.DashDotDot) return 11;
-            if (value == BorderStyleValues.MediumDashDotDot) return 12;
-            if (value == BorderStyleValues.SlantDashDot) return 13;
-            return 0;
-        }
-
-        internal static byte ToHorizontalAlignment(HorizontalAlignmentValues? value) {
-            if (value == HorizontalAlignmentValues.Left) return 1;
-            if (value == HorizontalAlignmentValues.Center) return 2;
-            if (value == HorizontalAlignmentValues.Right) return 3;
-            if (value == HorizontalAlignmentValues.Fill) return 4;
-            if (value == HorizontalAlignmentValues.Justify) return 5;
-            if (value == HorizontalAlignmentValues.CenterContinuous) return 6;
-            if (value == HorizontalAlignmentValues.Distributed) return 7;
-            return 0;
-        }
-
-        // MS-XLSB BrtXF alcV: 0 is top and 2 is bottom, the SpreadsheetML default for a missing value.
-        internal static byte ToVerticalAlignment(VerticalAlignmentValues? value) {
-            if (value == VerticalAlignmentValues.Top) return 0;
-            if (value == VerticalAlignmentValues.Center) return 1;
-            if (value == VerticalAlignmentValues.Justify) return 3;
-            if (value == VerticalAlignmentValues.Distributed) return 4;
-            return 2;
         }
 
         private static ushort ToUInt16(uint value, string description) {

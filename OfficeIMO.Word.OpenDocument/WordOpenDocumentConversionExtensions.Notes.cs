@@ -1,6 +1,9 @@
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Word;
-using W = DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using System.Globalization;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word.OpenDocument;
 
@@ -30,86 +33,85 @@ public static partial class WordOpenDocumentConversionExtensions {
 
         internal NoteMappingStats(WordDocument? source = null) {
             WordSource = source;
-            if (source != null) {
-                foreach (WordStyleDefinitionsReader.StyleDefinition style in WordStyleCatalog.For(source).Definitions) {
-                    string? id = style.StyleId;
-                    if (id != null && id.Length > 0 && !WordStylesById.ContainsKey(id))
-                        WordStylesById.Add(id, style);
-                    if (DefaultWordParagraphStyleId == null && style.IsParagraphStyle && style.IsDefault)
-                        DefaultWordParagraphStyleId = id;
-                }
+            WordPartView? main = source == null ? null : WordPackageView.For(source).Main;
+            if (main == null) return;
+            OfficeXmlNode styles = main.FirstPart(WordPackageView.StylesRelationshipType)?.Root ?? default;
+            foreach (OfficeXmlNode style in NoteChildren(styles, "style")) {
+                string? id = style.WAttr("styleId");
+                if (!string.IsNullOrEmpty(id) && !WordStylesById.ContainsKey(id!)) WordStylesById.Add(id!, style);
+                if (DefaultWordParagraphStyleId == null && style.WAttr("type") == "paragraph" &&
+                    style.WAttr("default") is "1" or "true" or "on") DefaultWordParagraphStyleId = id;
             }
-            W.Body? body = source?._wordprocessingDocument.MainDocumentPart?.Document?.Body;
-            if (body != null) {
-                foreach (W.Run run in body.Descendants<W.Run>()) {
-                    // A run may carry more than one reference of the same kind. The
-                    // inspection snapshot currently exposes only its first one.
-                    int extraFootnotes = Math.Max(0, run.Elements<W.FootnoteReference>().Count() - 1);
-                    int extraEndnotes = Math.Max(0, run.Elements<W.EndnoteReference>().Count() - 1);
-                    UnsupportedFootnotes += extraFootnotes;
-                    UnsupportedEndnotes += extraEndnotes;
-                    SeenWordFootnotes += extraFootnotes;
-                    SeenWordEndnotes += extraEndnotes;
-                    foreach (W.FootnoteReference reference in run.Elements<W.FootnoteReference>()) {
-                        if (reference.Id != null) AddAnchor(FootnoteAnchors, reference.Id.Value, run);
-                    }
-                    foreach (W.EndnoteReference reference in run.Elements<W.EndnoteReference>()) {
-                        if (reference.Id != null) AddAnchor(EndnoteAnchors, reference.Id.Value, run);
-                    }
-                }
-                foreach (List<W.Run> anchors in FootnoteAnchors.Values) {
-                    int repeatedAcrossRuns = Math.Max(0, anchors.Distinct().Count() - 1);
-                    UnsupportedFootnotes += repeatedAcrossRuns;
-                }
-                foreach (List<W.Run> anchors in EndnoteAnchors.Values) {
-                    int repeatedAcrossRuns = Math.Max(0, anchors.Distinct().Count() - 1);
-                    UnsupportedEndnotes += repeatedAcrossRuns;
-                }
+
+            OfficeXmlNode body = NoteChild(main.Root, "body");
+            var firstFootnotes = new HashSet<long>();
+            var firstEndnotes = new HashSet<long>();
+            foreach (OfficeXmlNode run in NoteDescendants(body, "r")) {
+                // The inspection snapshot exposes only the first reference of each kind in a run.
+                (int extraFootnotes, int omittedFootnotes) = IndexAnchors(FootnoteAnchors, firstFootnotes, run, "footnoteReference");
+                (int extraEndnotes, int omittedEndnotes) = IndexAnchors(EndnoteAnchors, firstEndnotes, run, "endnoteReference");
+                UnsupportedFootnotes += omittedFootnotes;
+                UnsupportedEndnotes += omittedEndnotes;
+                SeenWordFootnotes += extraFootnotes;
+                SeenWordEndnotes += extraEndnotes;
             }
-            if (source != null) {
-                var seenFootnoteDefinitions = new SortedSet<long>();
-                foreach (W.Footnote note in source._wordprocessingDocument.MainDocumentPart?.FootnotesPart?.Footnotes?
-                    .Elements<W.Footnote>() ?? Enumerable.Empty<W.Footnote>()) {
-                    if ((note.Type == null || note.Type.Value == W.FootnoteEndnoteValues.Normal) &&
-                        (note.Id == null || !FootnoteAnchors.ContainsKey(note.Id.Value) ||
-                         !seenFootnoteDefinitions.Add(note.Id.Value)))
-                        UnreferencedFootnoteDefinitions++;
-                    if (note.Id != null && !FootnoteBodies.ContainsKey(note.Id.Value)) FootnoteBodies.Add(note.Id.Value, note);
-                }
-                var seenEndnoteDefinitions = new SortedSet<long>();
-                foreach (W.Endnote note in source._wordprocessingDocument.MainDocumentPart?.EndnotesPart?.Endnotes?
-                    .Elements<W.Endnote>() ?? Enumerable.Empty<W.Endnote>()) {
-                    if ((note.Type == null || note.Type.Value == W.FootnoteEndnoteValues.Normal) &&
-                        (note.Id == null || !EndnoteAnchors.ContainsKey(note.Id.Value) ||
-                         !seenEndnoteDefinitions.Add(note.Id.Value)))
-                        UnreferencedEndnoteDefinitions++;
-                    if (note.Id != null && !EndnoteBodies.ContainsKey(note.Id.Value)) EndnoteBodies.Add(note.Id.Value, note);
-                }
+            Footnotes = main.FirstPart(WordPackageView.FootnotesRelationshipType)?.Root ?? default;
+            Endnotes = main.FirstPart(WordPackageView.EndnotesRelationshipType)?.Root ?? default;
+            Settings = main.FirstPart(WordPackageView.SettingsRelationshipType)?.Root ?? default;
+            DocumentDefaults = NoteChild(styles, "docDefaults");
+            BodyMarkup = body;
+            UnreferencedFootnoteDefinitions = IndexBodies(FootnoteBodies, FootnoteAnchors, Footnotes, "footnote");
+            UnreferencedEndnoteDefinitions = IndexBodies(EndnoteBodies, EndnoteAnchors, Endnotes, "endnote");
+        }
+
+        private static (int Extra, int Omitted) IndexAnchors(SortedDictionary<long, List<OfficeXmlNode>> index,
+            HashSet<long> firstReferences, OfficeXmlNode run, string name) {
+            int count = 0;
+            bool duplicateFirst = false;
+            foreach (OfficeXmlNode reference in NoteChildren(run, name)) {
+                count++;
+                if (NoteId(reference) is not long id) continue;
+                if (count == 1) duplicateFirst = !firstReferences.Add(id);
+                if (!index.TryGetValue(id, out List<OfficeXmlNode>? anchors)) index.Add(id, anchors = new());
+                anchors.Add(run);
             }
+            int extra = Math.Max(0, count - 1);
+            return (extra, extra + (duplicateFirst ? 1 : 0));
         }
 
-        private static void AddAnchor(SortedDictionary<long, List<W.Run>> index, long id, W.Run run) {
-            if (!index.TryGetValue(id, out List<W.Run>? anchors)) index.Add(id, anchors = new List<W.Run>());
-            anchors.Add(run);
+        private static int IndexBodies(SortedDictionary<long, OfficeXmlNode> index,
+            SortedDictionary<long, List<OfficeXmlNode>> anchors, OfficeXmlNode root, string name) {
+            int unreferenced = 0;
+            var seen = new HashSet<long>();
+            foreach (OfficeXmlNode note in NoteChildren(root, name)) {
+                long? id = NoteId(note);
+                if (note.WAttr("type") is null or "normal" &&
+                    (!id.HasValue || !anchors.ContainsKey(id.Value) || !seen.Add(id.Value))) unreferenced++;
+                if (id.HasValue && !index.ContainsKey(id.Value)) index.Add(id.Value, note);
+            }
+            return unreferenced;
         }
 
-        internal IReadOnlyList<W.Run> Anchors(OdtNoteKind kind, long? id) {
-            if (!id.HasValue) return Array.Empty<W.Run>();
-            SortedDictionary<long, List<W.Run>> index = kind == OdtNoteKind.Footnote ? FootnoteAnchors : EndnoteAnchors;
-            return index.TryGetValue(id.Value, out List<W.Run>? runs) ? runs : Array.Empty<W.Run>();
+        internal IReadOnlyList<OfficeXmlNode> Anchors(OdtNoteKind kind, long? id) {
+            var index = kind == OdtNoteKind.Footnote ? FootnoteAnchors : EndnoteAnchors;
+            return id.HasValue && index.TryGetValue(id.Value, out List<OfficeXmlNode>? runs)
+                ? runs : Array.Empty<OfficeXmlNode>();
         }
 
-        internal DocumentFormat.OpenXml.OpenXmlElement? Body(OdtNoteKind kind, long? id) {
-            if (!id.HasValue) return null;
-            SortedDictionary<long, DocumentFormat.OpenXml.OpenXmlElement> index = kind == OdtNoteKind.Footnote
-                ? FootnoteBodies : EndnoteBodies;
-            return index.TryGetValue(id.Value, out DocumentFormat.OpenXml.OpenXmlElement? note) ? note : null;
+        internal OfficeXmlNode Body(OdtNoteKind kind, long? id) {
+            var index = kind == OdtNoteKind.Footnote ? FootnoteBodies : EndnoteBodies;
+            return id.HasValue && index.TryGetValue(id.Value, out OfficeXmlNode note) ? note : default;
         }
 
-        private readonly SortedDictionary<long, List<W.Run>> FootnoteAnchors = new();
-        private readonly SortedDictionary<long, List<W.Run>> EndnoteAnchors = new();
-        private readonly SortedDictionary<long, DocumentFormat.OpenXml.OpenXmlElement> FootnoteBodies = new();
-        private readonly SortedDictionary<long, DocumentFormat.OpenXml.OpenXmlElement> EndnoteBodies = new();
+        private readonly SortedDictionary<long, List<OfficeXmlNode>> FootnoteAnchors = new();
+        private readonly SortedDictionary<long, List<OfficeXmlNode>> EndnoteAnchors = new();
+        private readonly SortedDictionary<long, OfficeXmlNode> FootnoteBodies = new();
+        private readonly SortedDictionary<long, OfficeXmlNode> EndnoteBodies = new();
+        internal readonly OfficeXmlNode Footnotes;
+        internal readonly OfficeXmlNode Endnotes;
+        internal readonly OfficeXmlNode Settings;
+        internal readonly OfficeXmlNode DocumentDefaults;
+        internal readonly OfficeXmlNode BodyMarkup;
         internal int SeenWordFootnotes;
         internal int SeenWordEndnotes;
         internal int UnreferencedFootnoteDefinitions;
@@ -134,7 +136,7 @@ public static partial class WordOpenDocumentConversionExtensions {
         internal WordDocument? WordSource;
         internal ImageCopyBudget Images = new();
         /// <summary>The source's styles by identifier, ignoring case; a style's properties are parsed when first read.</summary>
-        internal readonly Dictionary<string, WordStyleDefinitionsReader.StyleDefinition> WordStylesById = new(StringComparer.OrdinalIgnoreCase);
+        internal readonly Dictionary<string, OfficeXmlNode> WordStylesById = new(StringComparer.OrdinalIgnoreCase);
         internal readonly Dictionary<string, bool> InheritedAnchorStyleFormatting = new(StringComparer.OrdinalIgnoreCase);
         internal string? DefaultWordParagraphStyleId;
         internal readonly Dictionary<int, int> FootnotesBySection = new Dictionary<int, int>();
@@ -165,38 +167,31 @@ public static partial class WordOpenDocumentConversionExtensions {
     }
 
     private static bool HasCustomWordNoteMark(NoteMappingStats notes, long? referenceId, OdtNoteKind kind) {
-        IReadOnlyList<W.Run> runs = notes.Anchors(kind, referenceId);
-        return kind == OdtNoteKind.Footnote
-            ? runs.Any(run => run.Elements<W.FootnoteReference>().Any(reference =>
-                reference.Id?.Value == referenceId && reference.CustomMarkFollows?.Value == true))
-            : runs.Any(run => run.Elements<W.EndnoteReference>().Any(reference =>
-                reference.Id?.Value == referenceId && reference.CustomMarkFollows?.Value == true));
+        string name = kind == OdtNoteKind.Footnote ? "footnoteReference" : "endnoteReference";
+        return notes.Anchors(kind, referenceId).Any(run => NoteChildren(run, name).Any(reference =>
+            NoteId(reference) == referenceId && reference.WAttr("customMarkFollows") is "1" or "true" or "on"));
     }
 
     private static bool HasStyledWordNoteAnchor(NoteMappingStats notes, long? referenceId, OdtNoteKind kind) {
         string defaultStyle = kind == OdtNoteKind.Footnote ? "FootnoteReference" : "EndnoteReference";
         return notes.Anchors(kind, referenceId).Any(run =>
-            run.RunProperties?.ChildElements.Any(child =>
-                child is not W.RunStyle style || style.Val?.Value != defaultStyle) == true ||
+            NoteChildren(NoteChild(run, "rPr")).Any(child => !child.Is(W, "rStyle") || child.WVal() != defaultStyle) ||
             HasInheritedWordAnchorStyleFormatting(notes, run));
     }
 
-    private static bool HasInheritedWordAnchorStyleFormatting(NoteMappingStats notes, W.Run run) {
+    private static bool HasInheritedWordAnchorStyleFormatting(NoteMappingStats notes, OfficeXmlNode run) {
         if (notes.WordStylesById.Count == 0) return false;
-        string? id = run.Ancestors<W.Paragraph>().FirstOrDefault()?.ParagraphProperties?
-            .ParagraphStyleId?.Val?.Value;
-        if (id == null) id = notes.DefaultWordParagraphStyleId;
+        string? id = NoteChild(NoteChild(run.AncestorOrSelf(W, "p"), "pPr"), "pStyle").WVal() ?? notes.DefaultWordParagraphStyleId;
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         bool hasFormatting = false;
         while (id != null && visited.Add(id)) {
             if (notes.InheritedAnchorStyleFormatting.TryGetValue(id, out hasFormatting)) break;
-            if (!notes.WordStylesById.TryGetValue(id, out WordStyleDefinitionsReader.StyleDefinition? definition)) break;
-            W.Style style = definition.Element;
-            if (style.StyleRunProperties?.HasChildren == true) {
+            if (!notes.WordStylesById.TryGetValue(id, out OfficeXmlNode style)) break;
+            if (NoteChildren(NoteChild(style, "rPr")).Any()) {
                 hasFormatting = true;
                 break;
             }
-            id = style.BasedOn?.Val?.Value;
+            id = NoteChild(style, "basedOn").WVal();
         }
         foreach (string visitedId in visited) notes.InheritedAnchorStyleFormatting[visitedId] = hasFormatting;
         return hasFormatting;
@@ -265,53 +260,38 @@ public static partial class WordOpenDocumentConversionExtensions {
     private static void Increment(Dictionary<int, int> counts, int key) =>
         counts[key] = counts.TryGetValue(key, out int count) ? count + 1 : 1;
 
-    private static bool HasUnsupportedWordNoteBlocks(NoteMappingStats notes, long? referenceId, OdtNoteKind kind) {
-        DocumentFormat.OpenXml.OpenXmlElement? note = notes.Body(kind, referenceId);
-        return note != null && note.ChildElements.Any(child => child is not W.Paragraph);
-    }
+    private static bool HasUnsupportedWordNoteBlocks(NoteMappingStats notes, long? referenceId, OdtNoteKind kind) =>
+        NoteChildren(notes.Body(kind, referenceId)).Any(child => !child.Is(W, "p"));
 
     private static bool HasUnsupportedWordNoteInline(NoteMappingStats notes, long? referenceId, OdtNoteKind kind) {
-        DocumentFormat.OpenXml.OpenXmlElement? note = notes.Body(kind, referenceId);
-        return note?.Elements<W.Paragraph>().Any(paragraph =>
-            paragraph.ChildElements.Any(child => child is not W.ParagraphProperties and not W.Run and
-                not W.Hyperlink)) == true ||
-            note?.Descendants<W.Run>().Any(run => run.ChildElements.Any(child =>
-            child is not W.RunProperties and not W.Text and not W.FootnoteReferenceMark and
-                not W.EndnoteReferenceMark and not W.TabChar and not W.CarriageReturn and
-                not W.NoBreakHyphen and not W.SoftHyphen &&
-                (child is not W.Break lineBreak || lineBreak.Type != null &&
-                    lineBreak.Type.Value != W.BreakValues.TextWrapping))) == true;
+        OfficeXmlNode note = notes.Body(kind, referenceId);
+        return NoteChildren(note, "p").Any(paragraph =>
+            NoteChildren(paragraph).Any(child => !IsWordElement(child, "pPr", "r", "hyperlink"))) ||
+            NoteDescendants(note, "r").Any(run => NoteChildren(run).Any(child =>
+                !IsWordElement(child, "rPr", "t", "footnoteRef", "endnoteRef", "tab", "cr", "noBreakHyphen", "softHyphen") &&
+                (!child.Is(W, "br") || child.WAttr("type") is not (null or "textWrapping"))));
     }
 
     private static bool HasNonDefaultWordNoteReferenceMark(NoteMappingStats notes, long? referenceId, OdtNoteKind kind) {
-        DocumentFormat.OpenXml.OpenXmlElement? note = notes.Body(kind, referenceId);
+        OfficeXmlNode note = notes.Body(kind, referenceId);
+        if (note.IsNone) return false;
+        string mark = kind == OdtNoteKind.Footnote ? "footnoteRef" : "endnoteRef";
         string defaultStyle = kind == OdtNoteKind.Footnote ? "FootnoteReference" : "EndnoteReference";
-        if (note == null) return false;
-        int markCount = kind == OdtNoteKind.Footnote
-            ? note.Descendants<W.FootnoteReferenceMark>().Count()
-            : note.Descendants<W.EndnoteReferenceMark>().Count();
-        if (markCount != 1) return true;
-        DocumentFormat.OpenXml.OpenXmlElement? firstVisible = note.Elements<W.Paragraph>()
-            .SelectMany(paragraph => paragraph.Descendants<W.Run>())
-            .SelectMany(run => run.ChildElements)
-            .FirstOrDefault(child => child is W.FootnoteReferenceMark or W.EndnoteReferenceMark or
-                W.TabChar or W.Break || child is W.Text text && !string.IsNullOrEmpty(text.Text));
-        if (kind == OdtNoteKind.Footnote && firstVisible is not W.FootnoteReferenceMark ||
-            kind == OdtNoteKind.Endnote && firstVisible is not W.EndnoteReferenceMark) return true;
-        return note?.Descendants<W.Run>().Any(run =>
-            run.ChildElements.Any(child => kind == OdtNoteKind.Footnote
-                ? child is W.FootnoteReferenceMark : child is W.EndnoteReferenceMark) &&
-            run.RunProperties?.ChildElements.Any(child =>
-                child is not W.RunStyle style || style.Val?.Value != defaultStyle) == true) == true;
+        if (NoteDescendants(note, mark).Count() != 1) return true;
+        OfficeXmlNode firstVisible = NoteChildren(note, "p")
+            .SelectMany(paragraph => NoteDescendants(paragraph, "r")).SelectMany(NoteChildren)
+            .FirstOrDefault(child => IsWordElement(child, "footnoteRef", "endnoteRef", "tab", "br") ||
+                child.Is(W, "t") && child.InnerText.Length > 0);
+        return !firstVisible.Is(W, mark) || NoteDescendants(note, "r").Any(run =>
+            NoteChildren(run, mark).Any() &&
+            NoteChildren(NoteChild(run, "rPr")).Any(child => !child.Is(W, "rStyle") || child.WVal() != defaultStyle));
     }
 
     private static bool HasStyledWordNoteBodyRun(NoteMappingStats notes, long? referenceId, OdtNoteKind kind) {
-        DocumentFormat.OpenXml.OpenXmlElement? note = notes.Body(kind, referenceId);
-        return note?.Descendants<W.Run>().Any(run =>
-            (!run.ChildElements.Any(child => kind == OdtNoteKind.Footnote
-                ? child is W.FootnoteReferenceMark : child is W.EndnoteReferenceMark) ||
-             run.ChildElements.OfType<W.Text>().Any(text => !string.IsNullOrEmpty(text.Text))) &&
-            run.RunProperties?.GetFirstChild<W.RunStyle>() != null) == true;
+        string mark = kind == OdtNoteKind.Footnote ? "footnoteRef" : "endnoteRef";
+        return NoteDescendants(notes.Body(kind, referenceId), "r").Any(run =>
+            (!NoteChildren(run, mark).Any() || NoteChildren(run, "t").Any(text => text.InnerText.Length > 0)) &&
+            NoteChild(NoteChild(run, "rPr"), "rStyle").Exists);
     }
 
     private static bool HasNonPlainWordNoteContent(WordParagraphInfo paragraph, OdtNoteKind kind) =>
@@ -346,8 +326,8 @@ public static partial class WordOpenDocumentConversionExtensions {
 
     private static void CountWordNoteSettingsLoss(WordDocument source, NoteMappingStats notes) {
         int affectedNotes = 0;
-        bool documentFootnoteSettings = HasDocumentNoteSettings<W.FootnoteDocumentWideProperties>(source);
-        bool documentEndnoteSettings = HasDocumentNoteSettings<W.EndnoteDocumentWideProperties>(source);
+        bool documentFootnoteSettings = HasDocumentNoteSettings(notes.Settings, "footnotePr");
+        bool documentEndnoteSettings = HasDocumentNoteSettings(notes.Settings, "endnotePr");
         foreach (KeyValuePair<int, int> entry in notes.FootnotesBySection) {
             if (documentFootnoteSettings || HasSectionFootnoteSettings(source.Sections[entry.Key].FootnoteSettings))
                 affectedNotes += entry.Value;
@@ -362,96 +342,68 @@ public static partial class WordOpenDocumentConversionExtensions {
         notes.ApproximatedNumberingAndPlacement = hasUnreferencedConfiguration
             ? Math.Max(1, affectedNotes) : affectedNotes;
         notes.ApproximatedSeparators += CountCustomizedWordSeparators(
-            source._wordprocessingDocument.MainDocumentPart?.FootnotesPart?.Footnotes?.Elements<W.Footnote>()) +
-            CountCustomizedWordSeparatorReferences(source, OdtNoteKind.Footnote);
+            NoteChildren(notes.Footnotes, "footnote")) + CountCustomizedWordSeparatorReferences(notes, OdtNoteKind.Footnote);
         notes.ApproximatedSeparators += CountCustomizedWordSeparators(
-            source._wordprocessingDocument.MainDocumentPart?.EndnotesPart?.Endnotes?.Elements<W.Endnote>()) +
-            CountCustomizedWordSeparatorReferences(source, OdtNoteKind.Endnote);
-        if (notes.ConvertedFootnotes > 0 && HasCustomizedDefaultWordNoteStyle(source, "FootnoteText"))
+            NoteChildren(notes.Endnotes, "endnote")) + CountCustomizedWordSeparatorReferences(notes, OdtNoteKind.Endnote);
+        if (notes.ConvertedFootnotes > 0 && HasCustomizedDefaultWordNoteStyle(notes, "FootnoteText"))
             notes.ApproximatedBodies += notes.ConvertedFootnotes;
-        if (notes.ConvertedFootnotes > 0 && HasCustomizedDefaultWordNoteReferenceStyle(source, "FootnoteReference"))
+        if (notes.ConvertedFootnotes > 0 && HasCustomizedDefaultWordNoteReferenceStyle(notes, "FootnoteReference"))
             notes.ApproximatedReferenceFormatting += notes.ConvertedFootnotes;
-        if (notes.ConvertedEndnotes > 0 && HasCustomizedDefaultWordNoteStyle(source, "EndnoteText"))
+        if (notes.ConvertedEndnotes > 0 && HasCustomizedDefaultWordNoteStyle(notes, "EndnoteText"))
             notes.ApproximatedBodies += notes.ConvertedEndnotes;
-        if (notes.ConvertedEndnotes > 0 && HasCustomizedDefaultWordNoteReferenceStyle(source, "EndnoteReference"))
+        if (notes.ConvertedEndnotes > 0 && HasCustomizedDefaultWordNoteReferenceStyle(notes, "EndnoteReference"))
             notes.ApproximatedReferenceFormatting += notes.ConvertedEndnotes;
-        if (HasAuthoredWordDocumentDefaults(source))
+        if (HasAuthoredWordDocumentDefaults(notes))
             notes.ApproximatedBodies += notes.ConvertedFootnotes + notes.ConvertedEndnotes;
-        if (HasAuthoredWordDocumentRunDefaults(source))
+        if (HasAuthoredWordDocumentRunDefaults(notes))
             notes.ApproximatedReferenceFormatting += notes.ConvertedFootnotes + notes.ConvertedEndnotes;
     }
 
-    private static bool HasAuthoredWordDocumentDefaults(WordDocument source) {
-        W.DocDefaults? defaults = WordStyleCatalog.For(source).DocumentDefaults;
-        W.ParagraphPropertiesBaseStyle? paragraph = defaults?.ParagraphPropertiesDefault?.ParagraphPropertiesBaseStyle;
-        if (HasAuthoredWordDocumentRunDefaults(source) ||
-            paragraph?.ChildElements.Any(child => child is not W.SpacingBetweenLines) == true)
-            return true;
-        W.SpacingBetweenLines? spacing = paragraph?.GetFirstChild<W.SpacingBetweenLines>();
-        return spacing != null && (spacing.After?.Value != "160" || spacing.Line?.Value != "259" ||
-            spacing.LineRule?.Value != W.LineSpacingRuleValues.Auto);
+    private static bool HasAuthoredWordDocumentDefaults(NoteMappingStats notes) {
+        OfficeXmlNode paragraph = NoteChild(NoteChild(notes.DocumentDefaults, "pPrDefault"), "pPr");
+        OfficeXmlNode spacing = NoteChild(paragraph, "spacing");
+        return HasAuthoredWordDocumentRunDefaults(notes) ||
+            NoteChildren(paragraph).Any(child => !child.Is(W, "spacing")) ||
+            spacing.Exists && !HasNoteSpacing(spacing, "160", "259");
     }
 
-    private static bool HasAuthoredWordDocumentRunDefaults(WordDocument source) {
-        W.RunPropertiesBaseStyle? run = WordStyleCatalog.For(source).DocumentDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle;
-        if (run?.ChildElements.Any(child => child is not W.RunFonts and not W.FontSize and
-            not W.FontSizeComplexScript and not W.Languages) == true) return true;
-        W.RunFonts? fonts = run?.GetFirstChild<W.RunFonts>();
-        if (fonts != null && (fonts.AsciiTheme?.Value != W.ThemeFontValues.MinorHighAnsi ||
-            fonts.HighAnsiTheme?.Value != W.ThemeFontValues.MinorHighAnsi ||
-            fonts.EastAsiaTheme?.Value != W.ThemeFontValues.MinorHighAnsi ||
-            fonts.ComplexScriptTheme?.Value != W.ThemeFontValues.MinorBidi ||
-            fonts.Ascii != null || fonts.HighAnsi != null || fonts.EastAsia != null ||
-            fonts.ComplexScript != null)) return true;
-        W.FontSize? size = run?.GetFirstChild<W.FontSize>();
-        W.FontSizeComplexScript? complexSize = run?.GetFirstChild<W.FontSizeComplexScript>();
-        if (size != null && size.Val?.Value != "22" ||
-            complexSize != null && complexSize.Val?.Value != "22") return true;
-        W.Languages? languages = run?.GetFirstChild<W.Languages>();
-        if (languages != null && (languages.Val?.Value != "en-US" ||
-            languages.EastAsia?.Value != "en-US" || languages.Bidi?.Value != "ar-SA")) return true;
-        return false;
+    private static bool HasAuthoredWordDocumentRunDefaults(NoteMappingStats notes) {
+        OfficeXmlNode run = NoteChild(NoteChild(notes.DocumentDefaults, "rPrDefault"), "rPr");
+        if (NoteChildren(run).Any(child => !IsWordElement(child, "rFonts", "sz", "szCs", "lang"))) return true;
+        OfficeXmlNode fonts = NoteChild(run, "rFonts");
+        if (fonts.Exists && (fonts.WAttr("asciiTheme") != "minorHAnsi" || fonts.WAttr("hAnsiTheme") != "minorHAnsi" ||
+            fonts.WAttr("eastAsiaTheme") != "minorHAnsi" || fonts.WAttr("cstheme") != "minorBidi" ||
+            fonts.WAttr("ascii") != null || fonts.WAttr("hAnsi") != null ||
+            fonts.WAttr("eastAsia") != null || fonts.WAttr("cs") != null)) return true;
+        OfficeXmlNode size = NoteChild(run, "sz");
+        OfficeXmlNode complexSize = NoteChild(run, "szCs");
+        if (size.Exists && size.WVal() != "22" || complexSize.Exists && complexSize.WVal() != "22") return true;
+        OfficeXmlNode languages = NoteChild(run, "lang");
+        return languages.Exists && (languages.WVal() != "en-US" ||
+            languages.WAttr("eastAsia") != "en-US" || languages.WAttr("bidi") != "ar-SA");
     }
 
-    private static int CountCustomizedWordSeparators<T>(IEnumerable<T>? candidates)
-        where T : DocumentFormat.OpenXml.OpenXmlElement =>
-        candidates?.Count(note => {
-            bool separator = note is W.Footnote footnote && footnote.Type != null &&
-                footnote.Type.Value != W.FootnoteEndnoteValues.Normal ||
-                note is W.Endnote endnote && endnote.Type != null &&
-                endnote.Type.Value != W.FootnoteEndnoteValues.Normal;
-            if (!separator) return false;
-            W.Paragraph[] paragraphs = note.Elements<W.Paragraph>().ToArray();
-            if (paragraphs.Length != 1 || note.ChildElements.Count != 1) return true;
-            W.Paragraph paragraph = paragraphs[0];
-            W.Run[] runs = paragraph.Elements<W.Run>().ToArray();
-            if (runs.Length != 1 || paragraph.ChildElements.Count != runs.Length +
-                (paragraph.ParagraphProperties == null ? 0 : 1)) return true;
-            W.Run run = runs[0];
-            if (run.ChildElements.Count != 1 || run.FirstChild is not W.SeparatorMark and not W.ContinuationSeparatorMark)
-                return true;
-            W.SpacingBetweenLines? spacing = paragraph.ParagraphProperties?.GetFirstChild<W.SpacingBetweenLines>();
-            return paragraph.ParagraphProperties != null &&
-                (paragraph.ParagraphProperties.ChildElements.Count != 1 || spacing == null ||
-                 spacing.After?.Value != "0" || spacing.Line?.Value != "240" ||
-                 spacing.LineRule?.Value != W.LineSpacingRuleValues.Auto);
-        }) ?? 0;
+    private static int CountCustomizedWordSeparators(IEnumerable<OfficeXmlNode> candidates) => candidates.Count(note => {
+        if (note.WAttr("type") is null or "normal") return false;
+        OfficeXmlNode[] blocks = NoteChildren(note).ToArray();
+        if (blocks.Length != 1 || !blocks[0].Is(W, "p")) return true;
+        OfficeXmlNode paragraph = blocks[0];
+        OfficeXmlNode properties = NoteChild(paragraph, "pPr");
+        OfficeXmlNode[] runs = NoteChildren(paragraph, "r").ToArray();
+        if (runs.Length != 1 || NoteChildren(paragraph).Count() != (properties.Exists ? 2 : 1)) return true;
+        OfficeXmlNode[] children = NoteChildren(runs[0]).ToArray();
+        if (children.Length != 1 || !IsWordElement(children[0], "separator", "continuationSeparator")) return true;
+        return properties.Exists && (NoteChildren(properties).Count() != 1 ||
+            !HasNoteSpacing(NoteChild(properties, "spacing"), "0", "240"));
+    });
 
-    private static int CountCustomizedWordSeparatorReferences(WordDocument source, OdtNoteKind kind) {
-        W.Settings? settings = source._wordprocessingDocument.MainDocumentPart?.DocumentSettingsPart?.Settings;
-        IEnumerable<DocumentFormat.OpenXml.OpenXmlElement> properties = kind == OdtNoteKind.Footnote
-            ? settings?.Elements<W.FootnoteDocumentWideProperties>() ?? Enumerable.Empty<DocumentFormat.OpenXml.OpenXmlElement>()
-            : settings?.Elements<W.EndnoteDocumentWideProperties>() ?? Enumerable.Empty<DocumentFormat.OpenXml.OpenXmlElement>();
-        properties = properties.Concat(source._wordprocessingDocument.MainDocumentPart?.Document?.Body?
-            .Descendants<W.SectionProperties>().SelectMany(section => kind == OdtNoteKind.Footnote
-                ? section.Elements<W.FootnoteProperties>().Cast<DocumentFormat.OpenXml.OpenXmlElement>()
-                : section.Elements<W.EndnoteProperties>().Cast<DocumentFormat.OpenXml.OpenXmlElement>())
-            ?? Enumerable.Empty<DocumentFormat.OpenXml.OpenXmlElement>());
-        return kind == OdtNoteKind.Footnote
-            ? properties.SelectMany(property => property.Elements<W.FootnoteSpecialReference>())
-                .Count(reference => reference.Id?.Value is not -1 and not 0)
-            : properties.SelectMany(property => property.Elements<W.EndnoteSpecialReference>())
-                .Count(reference => reference.Id?.Value is not -1 and not 0);
+    private static int CountCustomizedWordSeparatorReferences(NoteMappingStats notes, OdtNoteKind kind) {
+        string property = kind == OdtNoteKind.Footnote ? "footnotePr" : "endnotePr";
+        string reference = kind == OdtNoteKind.Footnote ? "footnote" : "endnote";
+        return NoteChildren(notes.Settings, property)
+            .Concat(NoteDescendants(notes.BodyMarkup, "sectPr").SelectMany(section => NoteChildren(section, property)))
+            .SelectMany(node => NoteChildren(node, reference))
+            .Count(node => NoteId(node) is not (-1 or 0));
     }
 
     private static bool HasSectionFootnoteSettings(WordFootnoteSettings settings) =>
@@ -475,63 +427,61 @@ public static partial class WordOpenDocumentConversionExtensions {
         }
     }
 
-    private static bool HasCustomizedDefaultWordNoteStyle(WordDocument source, string styleId) {
-        IReadOnlyList<WordStyleDefinitionsReader.StyleDefinition> styles = WordStyleCatalog.For(source).Definitions;
-        W.Style? style = FindWordStyleIgnoringCase(styles, styleId);
-        if (style == null) return false;
-        W.Style? normal = FindWordStyleIgnoringCase(styles, "Normal");
-        if (normal != null && HasInheritedNoteStyleFormatting(styles, normal)) return true;
-        if (style.CustomStyle?.Value == true || style.BasedOn?.Val?.Value != "Normal") return true;
-        W.StyleParagraphProperties? paragraph = style.StyleParagraphProperties;
-        if (paragraph?.ChildElements.Count != 1 || paragraph.FirstChild is not W.SpacingBetweenLines spacing ||
-            spacing.After?.Value != "0" || spacing.Line?.Value != "240" ||
-            spacing.LineRule?.Value != W.LineSpacingRuleValues.Auto) return true;
-        W.StyleRunProperties? run = style.StyleRunProperties;
-        return run?.ChildElements.Count != 2 ||
-            run.GetFirstChild<W.FontSize>()?.Val?.Value != "20" ||
-            run.GetFirstChild<W.FontSizeComplexScript>()?.Val?.Value != "20";
+    private static bool HasCustomizedDefaultWordNoteStyle(NoteMappingStats notes, string styleId) {
+        if (!notes.WordStylesById.TryGetValue(styleId, out OfficeXmlNode style)) return false;
+        if (notes.WordStylesById.TryGetValue("Normal", out OfficeXmlNode normal) &&
+            HasInheritedNoteStyleFormatting(notes, normal)) return true;
+        if (style.WAttr("customStyle") is "1" or "true" or "on" || NoteChild(style, "basedOn").WVal() != "Normal") return true;
+        OfficeXmlNode paragraph = NoteChild(style, "pPr");
+        if (NoteChildren(paragraph).Count() != 1 || !HasNoteSpacing(NoteChild(paragraph, "spacing"), "0", "240")) return true;
+        OfficeXmlNode run = NoteChild(style, "rPr");
+        return NoteChildren(run).Count() != 2 || NoteChild(run, "sz").WVal() != "20" || NoteChild(run, "szCs").WVal() != "20";
     }
 
-    // The first style whose identifier matches, ignoring case, as the loaded DOM's element order finds it.
-    private static W.Style? FindWordStyleIgnoringCase(IReadOnlyList<WordStyleDefinitionsReader.StyleDefinition> styles, string styleId) =>
-        styles.FirstOrDefault(candidate => string.Equals(candidate.StyleId, styleId, StringComparison.OrdinalIgnoreCase))?.Element;
-
-    private static bool HasInheritedNoteStyleFormatting(IReadOnlyList<WordStyleDefinitionsReader.StyleDefinition> styles, W.Style normal) {
-        var stylesById = new Dictionary<string, WordStyleDefinitionsReader.StyleDefinition>(StringComparer.OrdinalIgnoreCase);
-        foreach (WordStyleDefinitionsReader.StyleDefinition style in styles) {
-            string? id = style.StyleId;
-            if (id != null && id.Length > 0 && !stylesById.ContainsKey(id)) stylesById.Add(id, style);
-        }
+    private static bool HasInheritedNoteStyleFormatting(NoteMappingStats notes, OfficeXmlNode current) {
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        W.Style? current = normal;
-        while (current != null) {
-            if (current.StyleParagraphProperties?.HasChildren == true ||
-                current.StyleRunProperties?.HasChildren == true) return true;
-            string? baseId = current.BasedOn?.Val?.Value;
-            if (baseId == null || baseId.Length == 0) return false;
-            if (!visited.Add(baseId)) return true;
-            current = stylesById.TryGetValue(baseId, out WordStyleDefinitionsReader.StyleDefinition? baseStyle) ? baseStyle.Element : null;
-            if (current == null) return true;
+        while (current.Exists) {
+            if (NoteChildren(NoteChild(current, "pPr")).Any() || NoteChildren(NoteChild(current, "rPr")).Any()) return true;
+            string? baseId = NoteChild(current, "basedOn").WVal();
+            if (string.IsNullOrEmpty(baseId)) return false;
+            if (!visited.Add(baseId!) || !notes.WordStylesById.TryGetValue(baseId!, out current)) return true;
         }
         return false;
     }
 
-    private static bool HasCustomizedDefaultWordNoteReferenceStyle(WordDocument source, string styleId) {
-        IReadOnlyList<WordStyleDefinitionsReader.StyleDefinition> styles = WordStyleCatalog.For(source).Definitions;
-        W.Style? style = FindWordStyleIgnoringCase(styles, styleId);
-        if (style == null) return false;
-        if (style.CustomStyle?.Value == true || style.BasedOn?.Val?.Value != "DefaultParagraphFont") return true;
-        W.Style? baseStyle = FindWordStyleIgnoringCase(styles, "DefaultParagraphFont");
-        if (baseStyle?.StyleRunProperties?.HasChildren == true || baseStyle?.BasedOn != null) return true;
-        W.StyleRunProperties? properties = style.StyleRunProperties;
-        return properties?.ChildElements.Count != 1 ||
-            properties.GetFirstChild<W.VerticalTextAlignment>()?.Val?.Value != W.VerticalPositionValues.Superscript;
+    private static bool HasCustomizedDefaultWordNoteReferenceStyle(NoteMappingStats notes, string styleId) {
+        if (!notes.WordStylesById.TryGetValue(styleId, out OfficeXmlNode style)) return false;
+        if (style.WAttr("customStyle") is "1" or "true" or "on" ||
+            NoteChild(style, "basedOn").WVal() != "DefaultParagraphFont") return true;
+        if (notes.WordStylesById.TryGetValue("DefaultParagraphFont", out OfficeXmlNode baseStyle) &&
+            (NoteChildren(NoteChild(baseStyle, "rPr")).Any() || NoteChild(baseStyle, "basedOn").Exists)) return true;
+        OfficeXmlNode properties = NoteChild(style, "rPr");
+        return NoteChildren(properties).Count() != 1 || NoteChild(properties, "vertAlign").WVal() != "superscript";
     }
 
-    private static bool HasDocumentNoteSettings<T>(WordDocument source) where T : DocumentFormat.OpenXml.OpenXmlElement =>
-        source._wordprocessingDocument.MainDocumentPart?.DocumentSettingsPart?.Settings?
-            .GetFirstChild<T>()?.ChildElements.Any(child => child is W.NumberingFormat or W.NumberingStart or
-                W.NumberingRestart or W.FootnotePosition or W.EndnotePosition) == true;
+    private static bool HasDocumentNoteSettings(OfficeXmlNode settings, string name) =>
+        NoteChildren(NoteChild(settings, name)).Any(child => IsWordElement(child, "numFmt", "numStart", "numRestart", "pos"));
+
+    private static bool HasNoteSpacing(OfficeXmlNode spacing, string after, string line) =>
+        spacing.WAttr("after") == after && spacing.WAttr("line") == line && spacing.WAttr("lineRule") == "auto";
+
+    private static long? NoteId(OfficeXmlNode note) =>
+        long.TryParse(note.WAttr("id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long id) ? id : null;
+
+    private static bool IsWordElement(OfficeXmlNode node, params string[] names) =>
+        node.NamespaceId == W && Array.IndexOf(names, node.LocalName) >= 0;
+
+    private static OfficeXmlNode NoteChild(OfficeXmlNode node, string name) =>
+        WordMarkupSelection.Child(node, W, name);
+
+    private static IEnumerable<OfficeXmlNode> NoteChildren(OfficeXmlNode node) =>
+        WordMarkupSelection.Children(node);
+
+    private static IEnumerable<OfficeXmlNode> NoteChildren(OfficeXmlNode node, string name) =>
+        NoteChildren(node).Where(child => child.Is(W, name));
+
+    private static IEnumerable<OfficeXmlNode> NoteDescendants(OfficeXmlNode root, string name) =>
+        WordMarkupSelection.Descendants(root).Where(child => child.Is(W, name));
 
     private static void CopyOdtNote(OdtNote source, WordParagraph target, NoteMappingStats notes) {
         notes.SeenOdtNotes++;
