@@ -1,6 +1,7 @@
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
@@ -90,7 +91,7 @@ namespace OfficeIMO.PowerPoint {
         private bool TryGetPackagePropertyRoot(bool core, bool edit, bool create, out OfficeXmlNode root) {
             root = default;
             if (GetPackage(edit) is not { } package) return false;
-            if (!TryReadPropertyPartNames(package, out string? applicationPart, out string? corePart)) return false;
+            if (!TryReadPropertyPartNames(package, out string? applicationPart, out string? corePart, exactType: _strictSource)) return false;
             if ((core ? corePart : applicationPart) is { } name) {
                 if (GetPackageXml(name) is not { } tree) return false;
                 root = new OfficeXmlNode(tree, tree.Root);
@@ -98,12 +99,13 @@ namespace OfficeIMO.PowerPoint {
             }
 
             if (!create) return true;
-            if (!core && package.PartExists(ApplicationPropertiesPartName)) return false;
-            root = core ? CreateCorePropertiesPart(package) : CreateApplicationPropertiesPart(package);
+            if (!core && !_strictSource && package.PartExists(ApplicationPropertiesPartName)) return false;
+            root = core ? CreateCorePropertiesPart(package) : CreateApplicationPropertiesPart(package, useAlternateName: _strictSource);
             return true;
         }
 
-        private static bool TryReadPropertyPartNames(OfficeOpcEditablePackage package, out string? application, out string? core) {
+        private static bool TryReadPropertyPartNames(OfficeOpcEditablePackage package, out string? application, out string? core,
+            bool exactType = false) {
             application = null;
             core = null;
             string part = OfficeOpcPartNames.GetRelationshipsPartName(null);
@@ -111,11 +113,14 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlTree tree = package.GetXml(part);
             for (int node = tree.FindChild(tree.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;
                  node = tree.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
-                string type = OfficeXmlNamespaces.NormalizeRelationshipType(tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type") ?? string.Empty);
+                string type = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type") ?? string.Empty;
+                if (!exactType) type = OfficeXmlNamespaces.NormalizeRelationshipType(type);
                 if (type != ExtendedPropertiesRelationshipType && type != CorePropertiesRelationshipType) continue;
                 string? target = string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase)
                     ? null : OfficeOpcPartNames.ResolveRelationshipTarget(part, tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target"));
-                if (!RecordPropertyPart(type, target, ref application, ref core)) return false;
+                if (!RecordPropertyPart(type, target, ref application, ref core)) {
+                    return !exactType && TryReadPropertyPartNames(package, out application, out core, exactType: true);
+                }
             }
             return true;
         }
@@ -125,7 +130,27 @@ namespace OfficeIMO.PowerPoint {
             core = null;
             foreach (OfficeOpcRelationship relationship in package.GetRelationships(null)) {
                 if (relationship.Type != ExtendedPropertiesRelationshipType && relationship.Type != CorePropertiesRelationshipType) continue;
-                if (!RecordPropertyPart(relationship.Type, relationship.TargetPartName, ref application, ref core)) return false;
+                if (!RecordPropertyPart(relationship.Type, relationship.TargetPartName, ref application, ref core)) {
+                    // A saved Strict source can carry an opaque Strict application edge alongside the new one.
+                    return TryReadExactPackagePropertyPartNames(package, out application, out core);
+                }
+            }
+            return true;
+        }
+
+        private static bool TryReadExactPackagePropertyPartNames(OfficeOpcPackage package, out string? application, out string? core) {
+            application = core = null;
+            string part = OfficeOpcPartNames.GetRelationshipsPartName(null);
+            OfficeXmlPullReader reader = package.OpenXml(part, out OfficePooledBytes content, processMarkupCompatibility: false);
+            using (content) {
+                while (reader.Read()) {
+                    if (reader.Depth != 2 || reader.NodeKind != OfficeXmlNodeKind.StartElement ||
+                        !reader.IsElement(OfficeXmlNamespaces.PackageRelationships, "Relationship") ||
+                        !reader.TryGetAttribute(OfficeXmlNamespaces.None, "Type", out string type) ||
+                        type != ExtendedPropertiesRelationshipType && type != CorePropertiesRelationshipType) continue;
+                    if (!reader.TryGetAttribute(OfficeXmlNamespaces.None, "Id", out string id) ||
+                        !RecordPropertyPart(type, package.FindRelationship(null, id)?.TargetPartName, ref application, ref core)) return false;
+                }
             }
             return true;
         }
@@ -171,11 +196,16 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
-        private static OfficeXmlNode CreateApplicationPropertiesPart(OfficeOpcEditablePackage package) {
-            const string contentType = "application/vnd.openxmlformats-officedocument.extended-properties+xml";
-            OfficeXmlTree application = package.CreateXmlPart(ApplicationPropertiesPartName, contentType,
+        private static OfficeXmlNode CreateApplicationPropertiesPart(OfficeOpcEditablePackage package, bool useAlternateName = false) {
+            string name = ApplicationPropertiesPartName;
+            if (useAlternateName && package.PartExists(name)) {
+                int sequence = 1;
+                name = NextFreePartName(package, "/docProps/app", ".xml", ref sequence);
+            }
+            OfficeXmlTree application = package.CreateXmlPart(name, PowerPointPackageModel.ExtendedPropertiesContentType,
                 OfficeXmlNamespaces.ExtendedProperties, "Properties");
-            package.AddRelationship(null, ExtendedPropertiesRelationshipType, ApplicationPropertiesPartName);
+            package.AddRelationship(null, ExtendedPropertiesRelationshipType, name,
+                id: useAlternateName ? NewRelationshipId() : null);
             return new OfficeXmlNode(application, application.Root);
         }
 

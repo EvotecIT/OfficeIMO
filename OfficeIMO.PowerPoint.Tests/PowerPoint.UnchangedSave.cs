@@ -24,6 +24,51 @@ public class PowerPointUnchangedSaveTests {
     [Fact]
     public void ReadsStrictSlidesThroughThePackage() {
         byte[] source = CreateDeckWithStaleProperties();
+        using var actual = PowerPointDocument.Load(new MemoryStream(CreateStrictDeck(source)),
+            new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var expected = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+
+        Assert.Equal(expected.Slides.Count, actual.Slides.Count);
+        Assert.Equal(expected.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text).ToArray(),
+            actual.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text).ToArray());
+        Assert.False(actual.IsSdkLoaded);
+    }
+
+    [Fact]
+    public void EditsAndAppendsStrictSlidesThroughThePackage() {
+        const string slidePart = "ppt/slides/slide1.xml";
+        const string extension = "<p:extLst><p:ext uri=\"urn:officeimo:unknown\"><future:payload "
+            + "xmlns:future=\"urn:officeimo:unknown\" uri=\"http://purl.oclc.org/ooxml/presentationml/main\">"
+            + "<p:sp><p:txBody><a:p><a:r><a:t>Extension-only text</a:t></a:r></a:p></p:txBody></p:sp>"
+            + "<!--preserve opaque markup--></future:payload></p:ext></p:extLst>";
+        byte[] source = Rewrite(CreateStrictDeck(CreateDeckWithStaleProperties()), slidePart,
+            xml => xml.Replace("</p:spTree>", extension + "</p:spTree>"));
+
+        using var throughSdk = PowerPointDocument.Load(new MemoryStream(source));
+        _ = throughSdk.OpenXmlDocument;
+        throughSdk.Slides[0].TextBoxes.Single().Text = "Edited";
+        throughSdk.AddSlide().AddTextBox("Added");
+
+        using var presentation = PowerPointDocument.Load(new MemoryStream(source));
+        presentation.Slides[0].TextBoxes.Single().Text = "Edited";
+        presentation.AddSlide().AddTextBox("Added");
+        byte[] saved = presentation.ToBytes();
+
+        Assert.False(presentation.IsSdkLoaded);
+        AssertSamePackage(source, throughSdk.ToBytes(), saved, keptAsLoaded: false);
+        string savedSlide = System.Text.Encoding.UTF8.GetString(ReadParts(saved)[slidePart]);
+        Assert.Contains("Extension-only text", savedSlide);
+        Assert.Contains("<!--preserve opaque markup-->", savedSlide);
+        using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
+        byte[] resaved = reopened.ToBytes();
+        Assert.Equal("3", reopened.ApplicationProperties.Slides);
+        Assert.False(reopened.IsSdkLoaded);
+        AssertSamePackage(saved, SaveThroughSdk(saved), resaved, keptAsLoaded: false);
+        Assert.Equal(new[] { "Edited", "Second", "Added" },
+            reopened.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text).ToArray());
+    }
+
+    private static byte[] CreateStrictDeck(byte[] source) {
         using var strict = new MemoryStream();
         using (var archive = new ZipArchive(strict, ZipArchiveMode.Create, leaveOpen: true)) {
             foreach ((string name, byte[] input) in ReadParts(source)) {
@@ -40,14 +85,7 @@ public class PowerPointUnchangedSaveTests {
             }
         }
 
-        strict.Position = 0;
-        using var actual = PowerPointDocument.Load(strict, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-        using var expected = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-
-        Assert.Equal(expected.Slides.Count, actual.Slides.Count);
-        Assert.Equal(expected.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text).ToArray(),
-            actual.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text).ToArray());
-        Assert.False(actual.IsSdkLoaded);
+        return strict.ToArray();
     }
 
     [Theory]

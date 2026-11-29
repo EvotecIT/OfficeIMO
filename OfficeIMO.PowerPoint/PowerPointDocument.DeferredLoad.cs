@@ -95,11 +95,12 @@ namespace OfficeIMO.PowerPoint {
         /// Checks the presentation subtype, records its signature carriers, and resolves slide entries to their parts.
         /// </summary>
         private static bool CanDeferSdk(Stream packageStream, PowerPointLoadOptions options, out int slideCount,
-            out OfficeOpcPackage? loaded, out string? sourceExtension, out bool hasSignatureCarrier) {
+            out OfficeOpcPackage? loaded, out string? sourceExtension, out bool hasSignatureCarrier, out bool strict) {
             slideCount = 0;
             loaded = null;
             sourceExtension = null;
             hasSignatureCarrier = false;
+            strict = false;
             if (!IsPlainOpenSettings(options.OpenSettings) || !packageStream.CanSeek) return false;
             long position = packageStream.Position;
             OfficeOpcPackage? package = null;
@@ -107,7 +108,7 @@ namespace OfficeIMO.PowerPoint {
                 packageStream.Position = 0;
                 package = OfficeOpcPackage.Open(packageStream, leaveOpen: true);
                 sourceExtension = GetPresentationExtensionForLoad(package, options.OpenSettings?.MaxCharactersInPart ?? 0,
-                    allowStrictPresentation: options.AccessMode == DocumentAccessMode.ReadOnly, out slideCount, out hasSignatureCarrier);
+                    out slideCount, out hasSignatureCarrier, out strict);
                 if (sourceExtension == null || hasSignatureCarrier && options.AccessMode == DocumentAccessMode.ReadWrite &&
                     options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) {
                     package.Dispose();
@@ -126,8 +127,9 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static string? GetPresentationExtensionForLoad(OfficeOpcPackage package, long maximumCharactersInPart,
-            bool allowStrictPresentation, out int slideCount, out bool hasSignatureCarrier) {
+            out int slideCount, out bool hasSignatureCarrier, out bool strict) {
             slideCount = 0;
+            strict = false;
             IReadOnlyList<OfficeOpcRelationship> relationships = package.GetRelationships(null);
             // An unreferenced signature part still counts as metadata.
             hasSignatureCarrier = package.DeclaresContentType(SignatureContentType)
@@ -162,7 +164,7 @@ namespace OfficeIMO.PowerPoint {
                 if (length > MaximumApplicationPropertiesBytes || maximumCharactersInPart > 0 && length > maximumCharactersInPart) return null;
                 hasSignatureCarrier |= HasDigitalSignatureFlag(package, application, validateApplicationRoot);
             }
-            return SlideListResolves(package, main, allowStrictPresentation, out slideCount) ? extension : null;
+            return SlideListResolves(package, main, out slideCount, out strict) ? extension : null;
         }
 
         // These subtypes previously validated their typed root parts during the SDK load.
@@ -215,8 +217,9 @@ namespace OfficeIMO.PowerPoint {
 
         // The SDK reads the slide list at load and fails on an entry it cannot resolve or whose part is not a slide; such
         // a package keeps doing so.
-        private static bool SlideListResolves(OfficeOpcPackage package, string main, bool allowStrictPresentation, out int slideCount) {
+        private static bool SlideListResolves(OfficeOpcPackage package, string main, out int slideCount, out bool strict) {
             slideCount = 0;
+            strict = false;
             OfficeXmlPullReader reader = package.OpenXml(main, out OfficePooledBytes content, processMarkupCompatibility: false);
             using (content) {
                 bool root = false;
@@ -229,10 +232,8 @@ namespace OfficeIMO.PowerPoint {
                         slideListSeen |= inSlideList;
                     }
                     if (reader.Depth == 1) {
-                        if (!reader.IsElement(OfficeXmlNamespaces.PresentationML, "presentation") ||
-                            (!allowStrictPresentation && OfficeXmlNamespaces.IsStrictUriId(reader.ElementUriId))) {
-                            return false;
-                        }
+                        if (!reader.IsElement(OfficeXmlNamespaces.PresentationML, "presentation")) return false;
+                        strict = OfficeXmlNamespaces.IsStrictUriId(reader.ElementUriId);
                         root = true;
                         continue;
                     }

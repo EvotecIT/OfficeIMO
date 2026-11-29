@@ -33,6 +33,8 @@ namespace OfficeIMO.PowerPoint {
                 return false;
             }
 
+            // Strict packages read the root application relationship in its original spelling.
+            if (_strictSource && GetPackage(edit: false) == null) return false;
             UnchangedSaveValues values;
             packageStream.Position = 0;
             // The package the load opened reads the bytes the document still holds; edits since are in the pending package.
@@ -40,7 +42,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeOpcPackage package = loaded ?? OfficeOpcPackage.Open(packageStream, leaveOpen: true);
             try {
                 if (!TryReadUnchangedSaveValues(package, _maximumSlideXmlCharacters, _pendingPackage,
-                    _packageNotesAdded, out values)) return false;
+                    _packageNotesAdded, _strictSource, out values)) return false;
             } finally {
                 if (loaded == null) package.Dispose();
             }
@@ -66,7 +68,8 @@ namespace OfficeIMO.PowerPoint {
                 if (projectOutput && !TryPlanPackageSaveProjection(editable, values.MainPart, keepsSubtype ? null : destinationContentType,
                     stripVba, out projection)) return false;
                 if (!TryGetSavePropertyRoots(editable, values.CorePart, values.ApplicationPart,
-                    out OfficeXmlNode core, out OfficeXmlNode application)) return false;
+                    _strictSource, out OfficeXmlNode core, out OfficeXmlNode application)) return false;
+                if (_strictSource) NormalizeStrictMainRelationship(editable);
 
                 EnsureApplicationProperty(application, "TotalTime", "0");
                 EnsureApplicationProperty(application, "Application", "Microsoft Office PowerPoint");
@@ -84,8 +87,10 @@ namespace OfficeIMO.PowerPoint {
 #else
                 using (var saved = new MemoryStream(checked((int)Math.Min(int.MaxValue / 2, packageStream.Length + 4096)))) {
 #endif
-                    if (projection == null) editable.Save(saved);
-                    else editable.Save(saved, CreatePackageSaveProjection(editable, projection));
+                    IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart>? parts =
+                        projection == null ? null : CreatePackageSaveProjection(editable, projection);
+                    if (_strictSource) parts = CreateStrictSaveProjection(editable, parts);
+                    editable.Save(saved, parts);
                     bytes = saved.ToArray();
                 }
                 // The document now holds what it saved, as a save through the SDK leaves it: it keeps the package it
@@ -106,14 +111,14 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static bool TryGetSavePropertyRoots(OfficeOpcEditablePackage package, string? corePart, string? applicationPart,
-            out OfficeXmlNode core, out OfficeXmlNode application) {
+            bool allowAlternateApplicationName, out OfficeXmlNode core, out OfficeXmlNode application) {
             core = default;
             application = default;
             if (applicationPart != null) {
                 OfficeXmlTree tree = package.GetXml(applicationPart);
                 application = new OfficeXmlNode(tree, tree.Root);
                 if (!application.Is(OfficeXmlNamespaces.ExtendedProperties, "Properties")) return false;
-            } else if (package.PartExists(ApplicationPropertiesPartName)) {
+            } else if (!allowAlternateApplicationName && package.PartExists(ApplicationPropertiesPartName)) {
                 // An unrelated part occupies the usual name. Let the SDK choose a new one.
                 return false;
             }
@@ -123,7 +128,7 @@ namespace OfficeIMO.PowerPoint {
                 if (!IsValidCoreProperties(core)) return false;
             }
 
-            if (application.IsNone) application = CreateApplicationPropertiesPart(package);
+            if (application.IsNone) application = CreateApplicationPropertiesPart(package, allowAlternateApplicationName);
             if (core.IsNone) core = CreateCorePropertiesPart(package);
             return true;
         }
@@ -163,13 +168,13 @@ namespace OfficeIMO.PowerPoint {
         /// elsewhere, such as legacy slide visibility.
         /// </summary>
         private static bool TryReadUnchangedSaveValues(OfficeOpcPackage package, long maximumSlideXmlCharacters,
-            OfficeOpcEditablePackage? parsed, bool notesAdded, out UnchangedSaveValues values) {
+            OfficeOpcEditablePackage? parsed, bool notesAdded, bool exactRootPropertyType, out UnchangedSaveValues values) {
             values = default;
             string? main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
             if (main == null) return false;
             string? application, core;
             bool validProperties = parsed != null
-                ? TryReadPropertyPartNames(parsed, out application, out core)
+                ? TryReadPropertyPartNames(parsed, out application, out core, exactType: exactRootPropertyType)
                 : TryReadPropertyPartNames(package, out application, out core);
             if (!validProperties) return false;
             // A dangling relationship or a part beyond the load's limit belongs to the compatibility path.
