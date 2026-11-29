@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Html;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
@@ -356,12 +358,11 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_OutputBudgetReservesDistinctDropDownValueAndDisplayText() {
             using WordDocument document = WordDocument.Create();
             WordDropDownList dropDown = document.AddParagraph().AddDropDownList(new[] { "placeholder" });
-            ListItem item = dropDown._sdtRun.SdtProperties!
-                .GetFirstChild<SdtContentDropDownList>()!
-                .Elements<ListItem>()
+            OfficeXmlNode item = dropDown.Node.WChild("sdtPr").WChild("dropDownList")
+                .WElements("listItem")
                 .Single();
-            item.Value = "short";
-            item.DisplayText = new string('&', 1024);
+            item.SetAttribute(WordXml.W, "value", "short");
+            item.SetAttribute(WordXml.W, "displayText", new string('&', 1024));
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
@@ -378,12 +379,11 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ComboBoxPreservesDistinctValueAndDisplayText() {
             using WordDocument document = WordDocument.Create();
             WordComboBox comboBox = document.AddParagraph().AddComboBox(new[] { "placeholder" });
-            ListItem item = comboBox._sdtRun.SdtProperties!
-                .GetFirstChild<SdtContentComboBox>()!
-                .Elements<ListItem>()
+            OfficeXmlNode item = comboBox.Node.WChild("sdtPr").WChild("comboBox")
+                .WElements("listItem")
                 .Single();
-            item.Value = "internal-id";
-            item.DisplayText = "Visible label";
+            item.SetAttribute(WordXml.W, "value", "internal-id");
+            item.SetAttribute(WordXml.W, "displayText", "Visible label");
 
             string html = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 IncludeDefaultCss = false
@@ -423,12 +423,11 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_OutputBudgetReservesComboBoxDisplayText() {
             using WordDocument document = WordDocument.Create();
             WordComboBox comboBox = document.AddParagraph().AddComboBox(new[] { "placeholder" });
-            ListItem item = comboBox._sdtRun.SdtProperties!
-                .GetFirstChild<SdtContentComboBox>()!
-                .Elements<ListItem>()
+            OfficeXmlNode item = comboBox.Node.WChild("sdtPr").WChild("comboBox")
+                .WElements("listItem")
                 .Single();
-            item.Value = "short";
-            item.DisplayText = new string('&', 1024);
+            item.SetAttribute(WordXml.W, "value", "short");
+            item.SetAttribute(WordXml.W, "displayText", new string('&', 1024));
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
