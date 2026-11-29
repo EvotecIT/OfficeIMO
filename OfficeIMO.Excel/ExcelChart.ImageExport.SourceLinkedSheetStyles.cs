@@ -94,7 +94,9 @@ public sealed partial class ExcelChart {
             if (--remainingRecords < 0) return false;
             ref ExcelStoredCell cell = ref row.CompactCellAt(next++);
             previousColumn = cell.Column;
-            if (!styles.TryAdd(ExcelA1.CellReference(rowIndex, cell.Column), cell.HasStyle ? cell.Style : null)) return false;
+            string reference = ExcelA1.CellReference(rowIndex, cell.Column);
+            if (styles.ContainsKey(reference)) return false;
+            styles.Add(reference, cell.HasStyle ? cell.Style : null);
         }
         return true;
     }

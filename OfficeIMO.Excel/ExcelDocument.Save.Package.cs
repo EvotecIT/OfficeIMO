@@ -197,7 +197,7 @@ namespace OfficeIMO.Excel {
 #endif
                     using Stream target = written.Open();
                     if (worksheetGrids.TryGetValue(entry.FullName, out ExcelWorksheetGrid? grid)) {
-                        ExcelSheet.WriteWorksheet(grid, target, standalone: true);
+                        ExcelSheet.WriteWorksheet(grid, target);
                         writtenGrids++;
                     } else if (affected.TryGetValue(entry.FullName, out OpenXmlElement? root)) {
                         ExcelXmlPartWriter.WritePreservingLineEndings(target, root.WriteTo);

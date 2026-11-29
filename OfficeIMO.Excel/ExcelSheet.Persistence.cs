@@ -62,13 +62,12 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        internal static void WriteWorksheet(ExcelWorksheetGrid grid, System.IO.Stream destination, bool standalone = false) {
+        internal static void WriteWorksheet(ExcelWorksheetGrid grid, System.IO.Stream destination) {
             Worksheet worksheet = (Worksheet)grid.Metadata.SdkElement!;
             var metadata = new ExcelPartBuffer();
             try {
-                bool preserveLineEndings = ExcelWorksheetMetadataScan.HasCarriageReturnText(worksheet);
-                if (preserveLineEndings || standalone) {
-                    Utilities.ExcelXmlPartWriter.WritePreservingLineEndings(metadata, worksheet.WriteTo, standalone && !preserveLineEndings);
+                if (ExcelWorksheetMetadataScan.HasCarriageReturnText(worksheet)) {
+                    Utilities.ExcelXmlPartWriter.WritePreservingLineEndings(metadata, worksheet.WriteTo);
                 } else {
                     worksheet.Save(metadata);
                 }
