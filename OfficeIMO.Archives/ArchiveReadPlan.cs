@@ -2,10 +2,10 @@ namespace OfficeIMO.Archives {
     /// <summary>Detached declared cost of one grouped member read. Planning neither verifies content nor reserves budgets.</summary>
     public sealed class ArchiveReadPlan {
         internal ArchiveReadPlan(ArchiveInspectionEntry[] entries, long selected, long decoded, long compressed,
-            long work, int folders, long frames) {
+            long work, int folders, long frames, int solidFolders = 0) {
             Entries = System.Array.AsReadOnly(entries); SelectedBytes = selected; DecodedBytes = decoded;
             CompressedPayloadBytes = compressed; DecompressionWorkBytes = work;
-            CabinetFolderCount = folders; CabinetFrameCount = frames;
+            CabinetFolderCount = folders; CabinetFrameCount = frames; SevenZipFolderCount = solidFolders;
         }
         /// <summary>Selected immutable inventory records in request order, retaining aliases and duplicate raw names.</summary>
         public IReadOnlyList<ArchiveInspectionEntry> Entries { get; }
@@ -22,6 +22,8 @@ namespace OfficeIMO.Archives {
         public long DecompressionWorkBytes { get; }
         /// <summary>Distinct selected cabinet/folder pairs, including embedded MSI cabinets; zero for ZIP.</summary>
         public int CabinetFolderCount { get; }
+        /// <summary>Distinct selected 7z folders; zero for other formats.</summary>
+        public int SevenZipFolderCount { get; }
         /// <summary>CFDATA frames in those complete folders, each counted once; zero for ZIP.</summary>
         public long CabinetFrameCount { get; }
     }

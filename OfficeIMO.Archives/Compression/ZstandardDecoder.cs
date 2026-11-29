@@ -128,12 +128,11 @@ internal sealed class ZstandardDecoder {
     }
 
     private void SkipFrame(long frameOffset) {
-        // Passing over a skippable frame costs no output, so each one is charged like an empty block.
-        Charge(0, 4096);
         ReadExact(_small, 0, 4, frameOffset + 4, "the skippable frame size");
         long size = ReadUInt32(_small, 0);
         long available = _source.Length - _source.Position;
         if (size > available) throw Corrupt(frameOffset + 8, $"{size} bytes of skippable frame data");
+        Charge(0, Math.Max(4096, size + 8));
         // The payload is not read, but its last byte is, so a source that shrank since admission is still caught.
         if (size > 0) {
             _source.Position += size - 1;

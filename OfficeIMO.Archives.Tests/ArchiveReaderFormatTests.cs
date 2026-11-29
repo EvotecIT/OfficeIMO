@@ -28,6 +28,24 @@ public sealed class ArchiveReaderFormatTests {
         Assert.Equal(selected, budget.Usage.SelectedBytes);
     }
 
+    [Theory]
+    [InlineData(false, "z.txt")]
+    [InlineData(true, "a.txt")]
+    public void TarReaderAppliesPathDepthAndEntryCountBeforeEmittingInTheRequestedOrder(bool deterministic, string expected) {
+        byte[] data = Encoding.UTF8.GetBytes("archive document");
+        byte[] archive = TarArchiveTests.Write(new[] {
+            ArchiveWriteEntry.File("a/deep.txt", data), ArchiveWriteEntry.File("z.txt", data), ArchiveWriteEntry.File("a.txt", data)
+        });
+        ReaderChunk[] chunks = ReadWith(new ArchiveTraversalOptions {
+            MaxDepth = 1, MaxEntries = 1, DeterministicOrder = deterministic
+        }, archive, "documents.tar");
+
+        Assert.Contains(chunks, chunk => chunk.Text.Contains("MaxDepth (1)") && chunk.Location.Path == "documents.tar::a/deep.txt");
+        Assert.Contains(chunks, chunk => chunk.Text.Contains("MaxEntries (1)"));
+        ReaderChunk document = Assert.Single(chunks, chunk => chunk.Text.Contains("archive document"));
+        Assert.Equal("documents.tar::" + expected, document.Location.Path);
+    }
+
     [Fact]
     public void CabinetMembersReachDocumentHandlers() {
         byte[] cabinet = ArchiveFixtures.StoredCab(("docs\\readme.txt", Encoding.UTF8.GetBytes("hello from a cabinet")));

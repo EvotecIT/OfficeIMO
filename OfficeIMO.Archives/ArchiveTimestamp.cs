@@ -13,6 +13,15 @@ public static class ArchiveTimestamp {
     /// <exception cref="FormatException">The variable is set but is not a non-negative decimal count of seconds.</exception>
     public static DateTimeOffset? FromSourceDateEpoch() => ParseSourceDateEpoch(Environment.GetEnvironmentVariable(SourceDateEpochVariable));
 
+    internal static DateTimeOffset? ReadZipDos(ushort date, ushort time) {
+        try {
+            return new DateTimeOffset(1980 + (date >> 9), (date >> 5) & 15, date & 31, time >> 11,
+                (time >> 5) & 63, (time & 31) * 2, TimeSpan.Zero);
+        } catch (ArgumentOutOfRangeException) {
+            return null;
+        }
+    }
+
     internal static DateTimeOffset? ParseSourceDateEpoch(string? value) {
         if (string.IsNullOrEmpty(value)) return null;
         if (value!.Any(character => character < '0' || character > '9')

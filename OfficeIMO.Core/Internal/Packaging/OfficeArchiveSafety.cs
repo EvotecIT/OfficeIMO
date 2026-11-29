@@ -351,7 +351,9 @@ internal static partial class OfficeArchiveSafety {
                             (long)coordinates.Compressed, (long)coordinates.Expanded, name,
                             checked(originalPosition + (long)coordinates.Offset), checked(originalPosition + (long)centralDirectoryOffset), coordinates.Zip64, ReadZipUInt16(header, 12), ReadZipUInt16(header, 14),
                             // Only WinZip AES members (method 99) need their extra field after this scan; others release it.
-                            ReadZipUInt16(header, 10) == 99 ? extra : null));
+                            ReadZipUInt16(header, 10) == 99 ? extra : null,
+                            ReadZipUInt16(header, 4), ReadZipUInt32(header, 38), originalPosition + cursor, (int)recordLength,
+                            ReadZipUInt32(header, 20) == uint.MaxValue || ReadZipUInt32(header, 24) == uint.MaxValue));
                     }
                     cursor += recordLength;
                 } else if (signature == CentralDirectoryDigitalSignature) {
@@ -389,7 +391,8 @@ internal static partial class OfficeArchiveSafety {
                         "ZIP central-directory file headers continue beyond the declared directory size.");
                 }
             }
-            return ZipCentralDirectoryScanResult.Valid(actualEntries, hasEncryptedEntries);
+            return ZipCentralDirectoryScanResult.Valid(actualEntries, hasEncryptedEntries,
+                originalPosition + endOfCentralDirectoryOffset, foundDigitalSignature);
         } finally {
 #if NET8_0_OR_GREATER
             if (tail != null) System.Buffers.ArrayPool<byte>.Shared.Return(tail, clearArray: true);
@@ -551,7 +554,8 @@ internal static partial class OfficeArchiveSafety {
     /// Size and offset fields include resolved ZIP64 values.</summary>
     internal readonly struct ZipCentralDirectoryRecord {
         internal ZipCentralDirectoryRecord(ushort flags, ushort compressionMethod, uint crc32,
-            long compressedSize, long uncompressedSize, byte[] nameBytes, long localHeaderOffset, long payloadUpperBound, bool usesZip64, ushort dosTime = 0, ushort dosDate = 0, byte[]? centralExtra = null) {
+            long compressedSize, long uncompressedSize, byte[] nameBytes, long localHeaderOffset, long payloadUpperBound, bool usesZip64, ushort dosTime = 0, ushort dosDate = 0, byte[]? centralExtra = null,
+            ushort madeBy = 0, uint externalAttributes = 0, long centralHeaderOffset = 0, int centralHeaderLength = 0, bool usesZip64Sizes = false) {
             Flags = flags;
             CompressionMethod = compressionMethod;
             Crc32 = crc32;
@@ -563,6 +567,9 @@ internal static partial class OfficeArchiveSafety {
             DosTime = dosTime; DosDate = dosDate;
             UsesZip64 = usesZip64;
             CentralExtra = centralExtra ?? Array.Empty<byte>();
+            MadeBy = madeBy; ExternalAttributes = externalAttributes;
+            CentralHeaderOffset = centralHeaderOffset; CentralHeaderLength = centralHeaderLength;
+            UsesZip64Sizes = usesZip64Sizes;
         }
 
         internal ushort Flags { get; }
@@ -575,7 +582,12 @@ internal static partial class OfficeArchiveSafety {
         internal long PayloadUpperBound { get; }
         internal ushort DosTime { get; }
         internal ushort DosDate { get; }
+        internal ushort MadeBy { get; }
+        internal uint ExternalAttributes { get; }
+        internal long CentralHeaderOffset { get; }
+        internal int CentralHeaderLength { get; }
         internal bool UsesZip64 { get; }
+        internal bool UsesZip64Sizes { get; }
         /// <summary>The raw extra field of the central-directory file header for WinZip AES members (method 99); empty
         /// for every other member.</summary>
         internal byte[] CentralExtra { get; }
@@ -583,12 +595,14 @@ internal static partial class OfficeArchiveSafety {
 
     internal readonly struct ZipCentralDirectoryScanResult {
         private ZipCentralDirectoryScanResult(bool isValid,
-            bool limitExceeded, long entryCount, string? error, bool hasEncryptedEntries = false) {
+            bool limitExceeded, long entryCount, string? error, bool hasEncryptedEntries = false,
+            long endRecordOffset = 0, bool hasDirectorySignature = false) {
             IsValid = isValid;
             LimitExceeded = limitExceeded;
             EntryCount = entryCount;
             Error = error;
             HasEncryptedEntries = hasEncryptedEntries;
+            EndRecordOffset = endRecordOffset; HasDirectorySignature = hasDirectorySignature;
         }
 
         internal bool IsValid { get; }
@@ -597,9 +611,12 @@ internal static partial class OfficeArchiveSafety {
         internal string? Error { get; }
         /// <summary>At least one file header sets the traditional or strong ZIP encryption flag.</summary>
         internal bool HasEncryptedEntries { get; }
+        internal long EndRecordOffset { get; }
+        internal bool HasDirectorySignature { get; }
 
         internal static ZipCentralDirectoryScanResult Valid(
-            long entryCount, bool hasEncryptedEntries = false) => new(true, false, entryCount, null, hasEncryptedEntries);
+            long entryCount, bool hasEncryptedEntries = false, long endRecordOffset = 0, bool hasDirectorySignature = false) =>
+            new(true, false, entryCount, null, hasEncryptedEntries, endRecordOffset, hasDirectorySignature);
 
         internal static ZipCentralDirectoryScanResult Exceeded(
             long entryCount) => new(true, true, entryCount, null);

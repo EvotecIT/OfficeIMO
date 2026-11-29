@@ -14,6 +14,7 @@ public static partial class ArchiveReader {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(bytes);
         var limits = (options ?? new ArchiveReadOptions()).Limits();
+        cancellationToken.ThrowIfCancellationRequested();
         ArchiveLimits.Check(bytes.LongLength, limits.Input, nameof(ArchiveReadOptions.MaxInputBytes));
         limits.Operation.AdmitInput(bytes.LongLength);
         using var source = new MemoryStream(bytes, writable: false);
@@ -50,76 +51,27 @@ public static partial class ArchiveReader {
         return Array.AsReadOnly(TarArchiveContent.ReadDirectory(tar.Stream, limits, cancellationToken).ToArray());
     }
 
-    private static IReadOnlyList<ArchiveEntryData> ReadTar(Stream source, ArchiveLimits limits, CancellationToken token) =>
-        Array.AsReadOnly(ReadTarMembers(source, limits, null, token).Select(member => new ArchiveEntryData(member.Path, member.Data!)).ToArray());
-
-    /// <summary>Reads selected TAR members, asking <paramref name="admit"/> before each payload is allocated. A member the
-    /// callback declines is returned with null data, so a host can reserve its own capacity or report the skip.</summary>
-    internal static IReadOnlyList<(string Path, long Length, byte[]? Data)> ReadTarMembers(Stream source, ArchiveReadOptions options,
-        Func<string, long, bool> admit, CancellationToken token) {
-        ArgumentNullException.ThrowIfNull(source);
-        var limits = options.Limits();
-        using Stream snapshot = Snapshot(source, limits, token);
-        return ReadTarMembers(snapshot, limits, admit, token);
-    }
-
-    private static IReadOnlyList<(string Path, long Length, byte[]? Data)> ReadTarMembers(Stream source, ArchiveLimits limits,
-        Func<string, long, bool>? admit, CancellationToken token) {
+    private static IReadOnlyList<ArchiveEntryData> ReadTar(Stream source, ArchiveLimits limits, CancellationToken token) {
         using TarSource tar = TarSource.Open(source, limits, token);
-        return ReadTarMembers(tar, limits, admit, token);
-    }
-
-    /// <summary>Reads a plain or compressed TAR, or a single Zstandard, xz or lzip file, with one metered decode. A single
-    /// file is one member named <paramref name="singleName"/>, admitted as one entry and bounded like
-    /// <see cref="XzArchive.Decompress"/>.</summary>
-    internal static IReadOnlyList<(string Path, long Length, byte[]? Data)> ReadCompressedMembers(Stream source, ArchiveReadOptions options,
-        string singleName, Func<string, long, bool> admit, CancellationToken token) {
-        ArgumentNullException.ThrowIfNull(source);
-        var limits = options.Limits();
-        using Stream snapshot = Snapshot(source, limits, token);
-        using TarSource content = TarSource.OpenContent(snapshot, limits, token);
-        if (content.IsTar) return ReadTarMembers(content, limits, admit, token);
-        if (!content.Compressed) throw new NotSupportedException("A TAR archive or a single compressed file is required.");
-        long length = content.Stream.Length;
-        bool entryLimit = limits.Entry <= limits.Expanded;
-        ArchiveLimits.Check(length, Math.Min(entryLimit ? limits.Entry : limits.Expanded, int.MaxValue),
-            entryLimit ? nameof(ArchiveReadOptions.MaxEntryBytes) : nameof(ArchiveReadOptions.MaxExpandedBytes));
-        limits.Operation.AdmitEntries(1);
-        bool selected = limits.Select(singleName);
-        // The selection and admission callbacks can request cancellation; report it rather than an empty or skipped result.
-        token.ThrowIfCancellationRequested();
-        if (!selected) return Array.Empty<(string, long, byte[]?)>();
-        limits.Operation.Select(length);
-        bool admitted = admit(singleName, length);
-        token.ThrowIfCancellationRequested();
-        if (!admitted) return new[] { (singleName, length, (byte[]?)null) };
-        var data = new byte[length];
-        TarArchiveContent.ReadExactly(content.Stream, 0, data);
-        token.ThrowIfCancellationRequested();
-        return new[] { (singleName, length, (byte[]?)data) };
-    }
-
-    private static IReadOnlyList<(string Path, long Length, byte[]? Data)> ReadTarMembers(TarSource tar, ArchiveLimits limits,
-        Func<string, long, bool>? admit, CancellationToken token) {
-        var files = new List<(string Path, long Length, byte[]? Data)>();
+        var files = new List<ArchiveEntryData>();
         foreach (var (entry, path) in tar.SelectFiles(limits, token, rejectLinks: false).OrderBy(item => item.Path, StringComparer.Ordinal)) {
             ArchiveLimits.Check(entry.Length, Math.Min(limits.Entry, int.MaxValue), nameof(ArchiveReadOptions.MaxEntryBytes));
-            if (admit != null && !admit(path, entry.Length)) { files.Add((path, entry.Length, null)); continue; }
             var data = new byte[entry.Length];
-            TarArchiveContent.ReadExactly(tar.Stream, entry.DataOffset, data);
-            files.Add((path, entry.Length, data));
+            TarArchiveContent.ReadExactly(tar.Stream, entry.DataOffset, data, token);
+            files.Add(new ArchiveEntryData(path, data));
         }
         token.ThrowIfCancellationRequested();
-        return files;
+        return files.AsReadOnly();
     }
 
     /// <summary>Copies a readable stream from its current position to EOF into a seekable snapshot under the input limit.</summary>
-    internal static Stream Snapshot(Stream source, ArchiveLimits limits, CancellationToken token, long? remainingInput = null) {
+    internal static Stream Snapshot(Stream source, ArchiveLimits limits, CancellationToken token, long? remainingInput = null,
+        bool admitInput = true) {
         if (!source.CanRead) throw new ArgumentException("A readable stream is required.", nameof(source));
         var snapshot = new ArchiveSpillStream();
         try {
             var buffer = new byte[81920];
-            limits.Operation.AdmitInput(0);
+            if (admitInput) limits.Operation.AdmitInput(0);
             while (true) {
                 token.ThrowIfCancellationRequested();
                 long remaining = (remainingInput ?? limits.Input) - snapshot.Length;
@@ -128,7 +80,7 @@ public static partial class ArchiveReader {
                 token.ThrowIfCancellationRequested();
                 if (read == 0) break;
                 if (read > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxInputBytes), limits.Input);
-                limits.Operation.AdmitInput(read);
+                if (admitInput) limits.Operation.AdmitInput(read);
                 snapshot.Write(buffer, 0, read);
             }
             snapshot.Position = 0;
@@ -141,8 +93,17 @@ public static partial class ArchiveReader {
 /// Compressed input that holds something other than a TAR is a single compressed file.</summary>
 internal sealed class TarSource : IDisposable {
     private readonly ArchiveSpillStream? _decompressed;
-    private TarSource(Stream stream, ArchiveSpillStream? decompressed, bool isTar) { Stream = stream; _decompressed = decompressed; IsTar = isTar; }
+    private TarSource(Stream stream, ArchiveSpillStream? decompressed, bool isTar, GZipReadResult? gzip = null, StreamCodec codec = StreamCodec.None, long decodeWork = 0) {
+        Stream = stream;
+        _decompressed = decompressed;
+        IsTar = isTar;
+        GZip = gzip; Codec = codec; DecodeWork = decodeWork;
+    }
     internal Stream Stream { get; }
+    internal StreamCodec Codec { get; }
+    internal long DecodeWork { get; }
+    internal GZipReadResult? GZip { get; }
+    internal string? StoredName => GZip?.FileName;
     internal bool Compressed => _decompressed != null;
     /// <summary>Whether <see cref="Stream"/> is a TAR archive; otherwise it is the content of a single compressed file.</summary>
     internal bool IsTar { get; }
@@ -164,22 +125,26 @@ internal sealed class TarSource : IDisposable {
     internal static TarSource OpenContent(Stream source, ArchiveLimits limits, CancellationToken token) {
         source.Position = 0;
         var head = new byte[1024];
-        int length = Fill(source, head);
+        int length = Fill(source, head, token);
         source.Position = 0;
         // A checksum-valid header wins over magic bytes, so a plain TAR whose first member is named LZIP-notes.txt stays a TAR.
         if (TarArchiveContent.IsHeader(head, length)) return new TarSource(source, null, isTar: true);
         StreamCodec codec = StreamCodecs.Detect(head, length);
-        if (codec == StreamCodec.None) return new TarSource(source, null, ArchiveExtractor.LooksLikeTar(head, length));
+        if (codec == StreamCodec.None) {
+            bool emptyTar = TarArchiveContent.IsEmptyArchive(source, head, length, token);
+            source.Position = 0;
+            return new TarSource(source, null, emptyTar);
+        }
         long cap = Saturating(Saturating(limits.Expanded, 8192L * limits.Entries), 1024L * 1024);
         var staged = new ArchiveSpillStream();
         try {
             // The content is classified as it is decoded, so a single file is held to its own limit before it can use the
             // TAR allowance.
-            var classifier = new ClassifyingStream(staged, limits);
-            StreamCodecs.Decompress(codec, source, classifier, cap, limits, nameof(ArchiveExtractionOptions.MaxExpandedBytes), selected: false, token);
+            var classifier = new ClassifyingStream(staged, limits, token);
+            var (gzip, work) = StreamCodecs.Decompress(codec, source, classifier, cap, limits, token);
             bool tar = classifier.Complete();
             staged.Position = 0;
-            return new TarSource(staged, staged, tar);
+            return new TarSource(staged, staged, tar, gzip, codec, work);
         } catch { staged.Dispose(); throw; }
     }
 
@@ -192,6 +157,7 @@ internal sealed class TarSource : IDisposable {
         private readonly Stream _inner;
         private readonly long _limit;
         private readonly string _limitName;
+        private readonly CancellationToken _token;
         private readonly byte[] _head = new byte[512];
         private int _headLength;
         private long _zeros;
@@ -200,8 +166,9 @@ internal sealed class TarSource : IDisposable {
 
         private enum State { Head, Zeros, Tar, Single }
 
-        internal ClassifyingStream(Stream inner, ArchiveLimits limits) {
+        internal ClassifyingStream(Stream inner, ArchiveLimits limits, CancellationToken token = default) {
             _inner = inner;
+            _token = token;
             bool entryLimit = limits.Entry <= limits.Expanded;
             _limit = entryLimit ? limits.Entry : limits.Expanded;
             _limitName = entryLimit ? nameof(ArchiveReadOptions.MaxEntryBytes) : nameof(ArchiveReadOptions.MaxExpandedBytes);
@@ -242,6 +209,7 @@ internal sealed class TarSource : IDisposable {
 
         /// <summary>Finishes classification after the last decoded byte and returns whether the content is a TAR.</summary>
         internal bool Complete() {
+            _token.ThrowIfCancellationRequested();
             if (_state == State.Head) {
                 _state = State.Single;
                 Stage(_head, 0, _headLength);
@@ -261,6 +229,7 @@ internal sealed class TarSource : IDisposable {
         private void StageZeros(long count) {
             Admit(count);
             while (count > 0) {
+                _token.ThrowIfCancellationRequested();
                 int chunk = (int)Math.Min(count, Zeros.Length);
                 _inner.Write(Zeros, 0, chunk);
                 _written += chunk;
@@ -291,7 +260,8 @@ internal sealed class TarSource : IDisposable {
 
     /// <summary>Validates every member path, then returns the selected regular files. Selected links and special files
     /// either fail (extraction) or are skipped (in-memory reads).</summary>
-    internal List<(TarArchiveEntry Entry, string Path)> SelectFiles(ArchiveLimits limits, CancellationToken token, bool rejectLinks) {
+    internal List<(TarArchiveEntry Entry, string Path)> SelectFiles(ArchiveLimits limits, CancellationToken token, bool rejectLinks,
+        Action<TarArchiveEntry, string>? directory = null) {
         List<TarArchiveEntry> entries = TarArchiveContent.ReadDirectory(Stream, limits, token);
         var paths = new ArchivePaths(limits);
         var selected = new List<(TarArchiveEntry, string)>();
@@ -303,7 +273,11 @@ internal sealed class TarSource : IDisposable {
                 if (entry.Kind == ArchiveEntryKind.Directory) continue;
                 throw new InvalidDataException("A TAR member has an empty name.");
             }
-            if (entry.Kind == ArchiveEntryKind.Directory) { paths.AddDirectory(name); continue; }
+            if (entry.Kind == ArchiveEntryKind.Directory) {
+                string directoryPath = paths.AddDirectory(name);
+                if (limits.Include == null) directory?.Invoke(entry, directoryPath);
+                continue;
+            }
             string path = paths.Add(name);
             if (!limits.Select(path)) continue;
             if (entry.Kind != ArchiveEntryKind.File) {
@@ -323,11 +297,15 @@ internal sealed class TarSource : IDisposable {
 
     private static long Saturating(long left, long right) => left > long.MaxValue - right ? long.MaxValue : left + right;
 
-    private static int Fill(Stream source, byte[] buffer) => Fill(source, buffer, buffer.Length);
-
-    private static int Fill(Stream source, byte[] buffer, int count) {
-        int total = 0, read;
-        while (total < count && (read = source.Read(buffer, total, count - total)) > 0) total += read;
+    private static int Fill(Stream source, byte[] buffer, CancellationToken token) {
+        int total = 0;
+        while (total < buffer.Length) {
+            token.ThrowIfCancellationRequested();
+            int read = source.Read(buffer, total, buffer.Length - total);
+            if (read == 0) break;
+            total += read;
+        }
+        token.ThrowIfCancellationRequested();
         return total;
     }
 

@@ -82,7 +82,7 @@ public static class OfficeDocumentReaderBuilderArchiveExtensions {
     }
 
     private static string[] Extensions(ReaderArchiveOptions? options) {
-        var extensions = new List<string> { ".zip", ".7z", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz" };
+        var extensions = new List<string> { ".zip", ".7z", ".rar", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz" };
         if (options?.ReadInstallerPackages == true) extensions.Add(".msi");
         return extensions.ToArray();
     }

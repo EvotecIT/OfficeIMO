@@ -224,7 +224,8 @@ internal static partial class DocumentReaderEngine {
         CancellationToken cancellationToken) {
         ReaderOptions effective = NormalizeOptions(options);
         // A registered extension decides on its own unless content is preferred.
-        if (effective.DetectionMode != ReaderDetectionMode.PreferContent && CanReadNestedSource(sourceName)) return false;
+        if (effective.DetectionMode != ReaderDetectionMode.PreferContent && CanReadNestedSource(sourceName)
+            && !MayBeCabinetNotebook(TryGetExtension(sourceName))) return false;
         return TryResolveStreamHandler(stream, sourceName, effective, cancellationToken, out ReaderHandlerDescriptor handler, out _) &&
                string.Equals(handler.Id, handlerId, StringComparison.Ordinal);
     }

@@ -127,7 +127,8 @@ internal static class GZipContent {
 
     /// <summary>Decompresses all members from the current position of a seekable stream.</summary>
     internal static GZipReadResult Decompress(Stream source, Stream destination, long maximumOutput, ArchiveLimits limits,
-        string limitName, CancellationToken token, bool selected = false) {
+        string limitName, CancellationToken token, bool selected = false, ArchiveBlockBudget? budget = null) {
+        budget ??= new ArchiveBlockBudget(limits);
         long length = source.Length;
         long total = 0;
         int members = 0;
@@ -145,7 +146,7 @@ internal static class GZipContent {
                 if (exceeded) throw ArchiveLimits.Exceeded(limitName, maximumOutput);
                 throw new InvalidDataException("The gzip member contains truncated or invalid Deflate data.");
             }
-            limits.Operation.Decode(expected, consumed + expected);
+            budget.Charge(expected, consumed + expected);
             // Standalone gzip output is the caller's content; for .tar.gz the TAR members are charged when selected.
             if (selected) limits.Operation.Select(expected);
             uint crc = OfficePngCrc32.Begin();
@@ -186,36 +187,6 @@ internal static class GZipContent {
         return new GZipReadResult(first!.FileName, first.ModificationTime, members, total);
     }
 
-    /// <summary>Decompresses at most <paramref name="count"/> bytes for format detection, continuing across members
-    /// because concatenated members form one decompressed stream.</summary>
-    internal static int Peek(Stream source, byte[] destination, int count, CancellationToken token) {
-        const int MaxMembers = 16;
-        int total = 0;
-        try {
-            long length = source.Length;
-            for (int member = 0; member < MaxMembers && total < count; member++) {
-                token.ThrowIfCancellationRequested();
-                ReadHeader(source);
-                long start = source.Position;
-                using (var window = new SeekableReadWindowStream(source, start, length - start))
-                using (var inflater = new DeflateStream(window, CompressionMode.Decompress, leaveOpen: true)) {
-                    int read;
-                    while (total < count && (read = inflater.Read(destination, total, count - total)) > 0) total += read;
-                }
-                if (total == count) break;
-                // The member ended early; find where its Deflate data stops and continue with the next member.
-                source.Position = start;
-                if (!OfficeDeflateStreamValidator.TryMeasure(source, length - start, count, out long consumed, out _, out _, token)) break;
-                long next = start + consumed + 8;
-                if (next > length - 2) break;
-                source.Position = next;
-                if (source.ReadByte() != 0x1f || source.ReadByte() != 0x8b) break;
-                source.Position = next;
-            }
-        } catch (Exception error) when (error is InvalidDataException or NotSupportedException or EndOfStreamException) {
-        }
-        return total;
-    }
 
     private static int ReadFully(Stream source, byte[] buffer) {
         int total = 0, read;
