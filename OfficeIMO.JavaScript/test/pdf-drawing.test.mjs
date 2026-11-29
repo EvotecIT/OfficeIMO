@@ -80,7 +80,7 @@ test("portable drawing schemas reject unsupported fields, geometry, versions and
   for (const [value, error] of [
     [{ ...block([path]), opacity: .5 }, /drawing block properties/],
     [{ ...block([path]), drawing: { ...drawing([path]), transform: [1, 0, 0, 1, 0, 0] } }, /drawing properties/],
-    [{ ...block([path]), drawing: { ...drawing([path]), version: 2 } }, /version 1/],
+    [{ ...block([path]), drawing: { ...drawing([path]), version: 3 } }, /versions 1 and 2/],
     [block([{ ...path, opacity: .5 }]), /path properties/],
     [block([{ ...text, skew: 15 }]), /text properties/],
     [block([{ ...text, rotation: 400 }]), /rotation/],

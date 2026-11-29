@@ -1,15 +1,16 @@
-import type { PdfCaption, PdfPathCommand } from "./document-types.js";
+import type { PdfCaption, PdfJpegImage, PdfPathCommand, PdfPngImage, PdfRawImage } from "./document-types.js";
 
-/** Versioned portable drawing. Lengths are points, with a top-left origin and downward y axis. */
-export interface PdfDrawing {
-  readonly version: 1;
+interface PdfDrawingData<Version extends 1 | 2> {
+  readonly version: Version;
   readonly width: number;
   readonly height: number;
-  readonly elements: readonly PdfDrawingElement[];
+  readonly elements: readonly PdfDrawingElement<Version>[];
   /** Paint text whose slot has no supplied TrueType face with the standard Helvetica face (WinAnsi characters only)
    * instead of rejecting it. Default false: drawing text requires exact embedded faces. */
   readonly standardFonts?: boolean;
 }
+/** Versioned portable drawing. Lengths are points, with a top-left origin and downward y axis. */
+export type PdfDrawing<Version extends 1 | 2 = 1> = Version extends 1 | 2 ? PdfDrawingData<Version> : never;
 /** One painted path; colors are six-digit RGB hex strings. */
 export interface PdfDrawingPath {
   readonly kind: "path";
@@ -45,16 +46,29 @@ export interface PdfDrawingText {
 }
 export interface PdfDrawingClip { readonly x: number; readonly y: number; readonly width: number; readonly height: number; }
 /** Ordered children, optionally restricted by an axis-aligned rectangular clip. */
-export interface PdfDrawingGroup {
+export interface PdfDrawingGroup<Version extends 1 | 2 = 1> {
   readonly kind: "group";
   readonly clip?: PdfDrawingClip;
-  readonly elements: readonly PdfDrawingElement[];
+  readonly elements: readonly PdfDrawingElement<Version>[];
 }
-export type PdfDrawingElement = PdfDrawingPath | PdfDrawingText | PdfDrawingGroup;
+/** A PNG, JPEG or raw RGB(A) image stretched over a rectangle whose top-left corner is x and y.
+ * Every placement of the same image object, in any drawing or image block, shares one PDF image. */
+export interface PdfDrawingImage {
+  readonly kind: "image";
+  readonly image: PdfRawImage | PdfJpegImage | PdfPngImage;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  /** Constant opacity from 0 through 1. Default 1. */
+  readonly opacity?: number;
+}
+export type PdfDrawingElement<Version extends 1 | 2 = 1> = PdfDrawingPath | PdfDrawingText |
+  (Version extends 2 ? PdfDrawingGroup<2> | PdfDrawingImage : PdfDrawingGroup<1>);
 /** An indivisible drawing, automatically scaled down to fit the printable page. */
-export interface PdfDrawingBlock {
+export interface PdfDrawingBlock<Version extends 1 | 2 = 1> {
   readonly kind: "drawing";
-  readonly drawing: PdfDrawing;
+  readonly drawing: PdfDrawing<Version>;
   readonly alignment?: "left" | "center" | "right";
   readonly alternativeText?: string;
   readonly decorative?: boolean;
