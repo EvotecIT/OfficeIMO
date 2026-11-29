@@ -97,16 +97,18 @@ public partial class WordHeaderFooter {
             bool hasText = false;
             foreach (OfficeXmlNode child in node.Children()) {
                 if (child.Is(W, "rPr")) continue;
-                if (child.Is(W, "t") || child.Is(W, "instrText")) {
+                if (child.Is(W, "t") || WordOwnedText.ReadVisibleRunControl(child) != null) {
                     hasText = true;
-                } else if (marker == null && child.Is(W, "fldChar")) {
+                } else if (child.Is(W, "instrText") && marker == null) {
+                    hasText = true;
+                } else if (marker == null && !hasText && child.Is(W, "fldChar")) {
                     marker = child.Attribute(W, "fldCharType") ?? string.Empty;
                 } else {
                     return false;
                 }
             }
             if (marker == null) continue;
-            if (hasText) return false;
+            if (hasText && marker != "separate") return false;
 
             if (marker == "begin" && state == null) {
                 hasFields = true;

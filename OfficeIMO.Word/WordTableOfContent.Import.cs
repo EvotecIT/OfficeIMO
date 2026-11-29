@@ -1,4 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -18,19 +19,22 @@ public partial class WordTableOfContent {
     private static WordTableOfContent? WrapBareTable(WordDocument document, OfficeXmlNode body) {
         var paragraphs = body.Children(TocNamespace, "p").ToList();
         foreach (OfficeXmlNode paragraph in paragraphs) {
-            int? simpleField = FindSimpleTocOrIndexFieldChildIndex(paragraph);
-            if (simpleField.HasValue) return WrapSimpleField(document, body, paragraph, simpleField.Value);
+            OfficeXmlNode carrier = FindSimpleFieldCarrier(paragraph);
+            if (carrier.Exists) return WrapIntactField(document, body, paragraph, carrier);
         }
 
         for (int index = 0; index < paragraphs.Count; index++) {
             OfficeXmlNode paragraph = paragraphs[index];
-            if (FindTocOrIndexComplexFieldStart(paragraph) is { } start &&
-                IsDirectRunMarker(paragraph, start.Marker) &&
-                FindComplexFieldEnd(paragraphs, index, start.Child, start.Marker) is { } end &&
-                IsDirectRunMarker(paragraphs[end.Paragraph], end.Marker) &&
-                IsContiguousParagraphRange(paragraphs, index, end.Paragraph) &&
-                !ContainsAlternateFieldBoundary(paragraphs, index, end.Paragraph, start.Marker, end.Marker))
+            if (FindTocOrIndexComplexFieldStart(paragraph) is not { } start ||
+                FindComplexFieldEnd(paragraphs, index, start.Child, start.Marker) is not { } end ||
+                !IsContiguousParagraphRange(paragraphs, index, end.Paragraph) ||
+                ContainsAlternateFieldBoundary(paragraphs, index, end.Paragraph, start.Marker, end.Marker)) continue;
+
+            if (IsDirectRunMarker(paragraph, start.Marker) && IsDirectRunMarker(paragraphs[end.Paragraph], end.Marker))
                 return WrapComplexField(document, body, paragraphs, index, start, end);
+
+            if (index == end.Paragraph && FindIntactComplexFieldCarrier(paragraph, start.Marker, end.Marker) is { Exists: true } carrier)
+                return WrapIntactField(document, body, paragraph, carrier);
         }
         return null;
     }
@@ -64,14 +68,13 @@ public partial class WordTableOfContent {
         return false;
     }
 
-    private static WordTableOfContent? WrapSimpleField(WordDocument document, OfficeXmlNode body, OfficeXmlNode paragraph, int index) {
+    private static WordTableOfContent? WrapIntactField(WordDocument document, OfficeXmlNode body, OfficeXmlNode paragraph, OfficeXmlNode carrier) {
         int position = GetChildPosition(body, paragraph);
         OfficeXmlNode control = CreateImportedControl(document, body);
-        OfficeXmlNode prefix = SplitFieldStartPrefix(paragraph, index);
-        if (prefix.Exists) index = FindSimpleTocOrIndexFieldChildIndex(paragraph) ?? index;
+        OfficeXmlNode prefix = SplitFieldStartPrefix(paragraph, GetChildPosition(paragraph, carrier));
 
         OfficeXmlNode content = control.Child(TocNamespace, "sdtContent");
-        OfficeXmlNode field = SplitFieldTail(paragraph, index);
+        OfficeXmlNode field = SplitFieldTail(paragraph, GetChildPosition(paragraph, carrier));
         if (field.IsNone) {
             paragraph.Remove();
             field = paragraph;
@@ -152,15 +155,28 @@ public partial class WordTableOfContent {
         return null;
     }
 
-    private static int? FindSimpleTocOrIndexFieldChildIndex(OfficeXmlNode paragraph) {
+    private static OfficeXmlNode FindSimpleFieldCarrier(OfficeXmlNode paragraph) {
         const int W = TocNamespace;
-        int index = 0;
-        foreach (OfficeXmlNode child in paragraph.Children()) {
-            if (child.Is(W, "fldSimple") && IsRawTocOrIndexInstruction(child.Attribute(W, "instr"))) return index;
-            // A nested simple field cannot be separated from its carrier without moving unrelated markup.
-            index++;
+        foreach (OfficeXmlNode child in paragraph.Children(W, "fldSimple")) {
+            if (IsRawTocOrIndexInstruction(child.Attribute(W, "instr"))) return child;
         }
-        return null;
+        return default;
+    }
+
+    private static OfficeXmlNode FindIntactComplexFieldCarrier(OfficeXmlNode paragraph, OfficeXmlNode begin, OfficeXmlNode end) {
+        const int W = TocNamespace;
+        OfficeXmlNode firstRun = begin.Parent;
+        OfficeXmlNode lastRun = end.Parent;
+        OfficeXmlNode carrier = firstRun.Parent;
+        if (!carrier.Is(W, "ins") || carrier.Parent != paragraph ||
+            !firstRun.Is(W, "r") || !lastRun.Is(W, "r") ||
+            carrier.FirstChild != firstRun || carrier.LastChild != lastRun || end.NextSibling.Exists) return default;
+
+        // A run's properties can precede the field begin. Any other child belongs outside the field.
+        for (OfficeXmlNode child = firstRun.FirstChild; child != begin; child = child.NextSibling) {
+            if (!child.Is(W, "rPr")) return default;
+        }
+        return carrier;
     }
 
     private static (int Paragraph, OfficeXmlNode Marker)? FindComplexFieldEnd(IReadOnlyList<OfficeXmlNode> paragraphs,
@@ -279,5 +295,6 @@ public partial class WordTableOfContent {
 
     private static bool IsRawFieldContent(OfficeXmlNode node) => node.NamespaceId == TocNamespace &&
         (node.LocalName is "fldSimple" or "instrText" or "drawing" or "pict" or "bookmarkStart" or "bookmarkEnd" or "fldChar" ||
-         node.LocalName == "t" && !string.IsNullOrWhiteSpace(node.InnerText));
+         node.LocalName == "t" && !string.IsNullOrWhiteSpace(node.InnerText) ||
+         WordOwnedText.ReadVisibleRunControl(node) != null);
 }
