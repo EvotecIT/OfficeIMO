@@ -45,7 +45,7 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointPartRef OwnerPart {
             get {
                 ResolveLayoutMove();
-                return _packagePart.Current;
+                return OwnerSlideRemoved ? default : _packagePart.Current;
             }
         }
 
@@ -71,8 +71,10 @@ namespace OfficeIMO.PowerPoint {
 
         void IPackageSdkBinding.InvalidateRemoved(bool sdkOpening) {
             ResolveLayoutMove();
-            if (!_removed && _element.Tree != null && (OwnerSlideRemoved || sdkOpening && !_preserveDetached && !_element.IsAttached
-                && _packageSlide?.IsInDetachedPackageShape(_element) != true)) _removed = true;
+            bool retained = _packageSlide?.IsInDetachedPackageShape(_element) == true;
+            if (!_removed && _element.Tree != null && (OwnerSlideRemoved
+                ? _packageSlide?.RetainsClearedPackageContent != true || !retained
+                : sdkOpening && !_preserveDetached && !_element.IsAttached && !retained)) _removed = true;
         }
 
         private void ThrowIfRemoved() {

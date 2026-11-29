@@ -12,7 +12,8 @@ namespace OfficeIMO.PowerPoint {
         internal OfficeXmlTree? PackageTree => IsPackageBacked && !RemovedFromPackage && PackagePartName != null ? OwnerDocument?.GetPackageXml(PackagePartName) : null;
 
         /// <summary>The slide's part: in the document's package while it works there, its SDK part otherwise.</summary>
-        internal PowerPointPartRef PartRef => IsPackageBacked && !RemovedFromPackage && PackagePartName != null && OwnerDocument is { IsSdkLoaded: false } document
+        internal PowerPointPartRef PartRef => RemovedFromPackage && RetainsClearedPackageContent ? default :
+            IsPackageBacked && !RemovedFromPackage && PackagePartName != null && OwnerDocument is { IsSdkLoaded: false } document
             ? PowerPointPartRef.Package(document, PackagePartName)
             : PowerPointPartRef.FromSdk(SdkSlidePart);
 

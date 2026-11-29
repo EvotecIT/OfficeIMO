@@ -30,6 +30,13 @@ namespace OfficeIMO.PowerPoint {
             part.MarkEdited();
         }
 
+        internal bool RetainsClearedPackageContent { get; private set; }
+
+        internal void RetainClearedPackageContent(OfficeXmlTree tree) {
+            RetainsClearedPackageContent = true;
+            RetainDetachedPackageShape(tree, tree.Root);
+        }
+
         internal void RetainDetachedPackageShape(OfficeXmlTree tree, int node) {
             HashSet<int> detached = (_detachedPackageShapes ??= new ConditionalWeakTable<OfficeXmlTree, HashSet<int>>())
                 .GetValue(tree, static _ => new HashSet<int>());

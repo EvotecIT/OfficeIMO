@@ -15,6 +15,7 @@ namespace OfficeIMO.PowerPoint {
 
         // The last number given to a new part of each content type, as the SDK counts them in an open package.
         private Dictionary<string, int>? _packagePartSequence;
+        private bool _continueSlidePartSequenceAfterClear;
 
         private PowerPointSlide? TryAddSlideWithoutSdk(int masterIndex, int layoutIndex) =>
             TryAddPackageSlides(1, masterIndex, layoutIndex, useBatchRelationshipIds: false, CancellationToken.None)?.FirstOrDefault();
@@ -60,13 +61,14 @@ namespace OfficeIMO.PowerPoint {
             }
             long relationshipCursor = useBatchRelationshipIds ? 1 : _slideRelationshipSearchStart;
             string pathPrefix = slides.Main.Substring(0, slides.Main.LastIndexOf('/') + 1) + "slides/slide";
-            // The SDK starts with the slide parts present when it opens the package.
-            int batchPartSequence = useBatchRelationshipIds ? package.CountParts(SlideContentType, includeDeleted: false) : 0;
+            // A batch starts from the live parts, unless a clear retained the original slide numbering.
+            bool useBatchPartSequence = useBatchRelationshipIds && !_continueSlidePartSequenceAfterClear;
+            int batchPartSequence = useBatchPartSequence ? package.CountParts(SlideContentType, includeDeleted: false) : 0;
             var added = new List<PowerPointSlide>(count);
             try {
                 for (int index = 0; index < count; index++) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    string partName = useBatchRelationshipIds
+                    string partName = useBatchPartSequence
                         ? NextFreePartName(package, pathPrefix, ".xml", ref batchPartSequence)
                         : NextPartName(package, SlideContentType, pathPrefix, ".xml");
                     string partRelationships = OfficeOpcPartNames.GetRelationshipsPartName(partName);

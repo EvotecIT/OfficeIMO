@@ -7,9 +7,9 @@ namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         private bool TryClearPackageSlides(bool requireTransitionalTypes = false) {
             if (EditablePackage is not { } package) return false;
-            // ClearSlides has historically left caller-held text usable on the detached SDK nodes.
-            if (_packageBindings?.Exists(reference => reference.TryGetTarget(out _)) == true ||
-                _packageSlides?.Values.Any(slide => slide.HasMaterializedPackageShapes) == true) return false;
+            bool hadHeldContent = _packageBindings?.Exists(reference => reference.TryGetTarget(out _)) == true ||
+                _packageSlides?.Values.Any(slide => slide.HasMaterializedPackageShapes) == true;
+            List<(PowerPointSlide Slide, OfficeXmlTree Tree)>? retainedContent = null;
             PackageSlideList? slides;
             OfficeXmlTree? relationships = null;
             SlideCustomShowPruning? customShows = null;
@@ -28,13 +28,22 @@ namespace OfficeIMO.PowerPoint {
                     removedRelationships = slides.Entries.Select(entry => FindRelationship(relationships, entry.Relationship)).ToArray();
                     if (removedRelationships.Any(node => node == OfficeXmlTree.NoNode) ||
                         !TryPlanPackageSlideCustomShows(package, slides, excluded.Contains, out customShows)) return false;
+                    if (hadHeldContent) retainedContent = ReadClearedSlideContent(package, slides);
                 }
             } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException or ArgumentException
                 or NotSupportedException or InvalidOperationException or OverflowException) {
                 return false;
             }
 
+            if (hadHeldContent && !_continueSlidePartSequenceAfterClear) {
+                (_packagePartSequence ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase))[SlideContentType] =
+                    package.CountParts(SlideContentType, includeDeleted: false);
+                _continueSlidePartSequenceAfterClear = true;
+            }
             if (customShows != null) ApplyPackageSlideCustomShows(customShows);
+            if (retainedContent != null) {
+                foreach ((PowerPointSlide slide, OfficeXmlTree tree) in retainedContent) slide.RetainClearedPackageContent(tree);
+            }
             foreach ((int node, _, string part) in slides.Entries) {
                 slides.Presentation.Remove(node);
                 MarkPackageSlideRemoved(part);
@@ -55,9 +64,23 @@ namespace OfficeIMO.PowerPoint {
             PackageSlidesChanged();
             InvalidatePackageRelationships();
             _deferredSlideCount = 0;
+            _rootedAuthoringTargets |= hadHeldContent;
             SyncSectionsWithSlides(PowerPointPartRef.Package(this, slides.Main));
             MarkPackageEdited();
             return true;
+        }
+
+        private List<(PowerPointSlide Slide, OfficeXmlTree Tree)>? ReadClearedSlideContent(OfficeOpcEditablePackage package,
+            PackageSlideList slides) {
+            if (_packageSlides == null) return null;
+            var retained = new List<(PowerPointSlide, OfficeXmlTree)>();
+            foreach ((_, _, string name) in slides.Entries) {
+                if (!_packageSlides.TryGetValue(PartIdentity(name), out PowerPointSlide? slide)) continue;
+                if (package.GetParsedXml(name) is { } tree) retained.Add((slide, tree));
+                string? notes = FirstRelated(package, name, NotesSlideRelationshipType, out _);
+                if (notes != null && package.GetParsedXml(notes) is { } notesTree) retained.Add((slide, notesTree));
+            }
+            return retained;
         }
 
         private static bool TryPlanClearedSlideParts(OfficeOpcEditablePackage package, string main,

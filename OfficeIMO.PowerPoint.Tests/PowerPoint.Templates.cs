@@ -88,6 +88,7 @@ namespace OfficeIMO.Tests {
             using var presentation = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
             PowerPointTextBox held = Assert.Single(presentation.Slides[0].TextBoxes);
             PowerPointParagraph? paragraph = holdParagraph ? Assert.Single(held.Paragraphs) : null;
+            PowerPointTextRun? run = paragraph == null ? null : Assert.Single(paragraph.Runs);
             Assert.False(presentation.IsSdkLoaded);
 
             presentation.ClearSlides();
@@ -95,6 +96,16 @@ namespace OfficeIMO.Tests {
             Assert.Empty(presentation.Slides);
             Assert.Equal("Held text", held.Text);
             if (paragraph != null) Assert.Equal("Held text", paragraph.Text);
+            if (run != null) {
+                run.Text = "Detached";
+                Assert.Equal("Detached", held.Text);
+            }
+
+            presentation.AddSlides(1)[0].AddTextBox("New slide");
+            byte[] saved = presentation.ToBytes();
+            Assert.False(presentation.IsSdkLoaded);
+            using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
+            Assert.Equal("New slide", Assert.Single(Assert.Single(reopened.Slides).TextBoxes).Text);
         }
 
         [Theory]

@@ -69,8 +69,11 @@ namespace OfficeIMO.PowerPoint {
 
         void IPackageSdkBinding.InvalidateRemoved(bool sdkOpening) {
             ResolveLayoutMove();
-            if (!_removed && _element.Tree != null && (OwnerSlideRemoved || sdkOpening && !_element.IsAttached
-                && (_packageSlide ?? _owningSlide)?.IsInDetachedPackageShape(_element) != true)) _removed = true;
+            PowerPointSlide? owner = _packageSlide ?? _owningSlide;
+            bool retained = owner?.IsInDetachedPackageShape(_element) == true;
+            if (!_removed && _element.Tree != null && (OwnerSlideRemoved
+                ? owner?.RetainsClearedPackageContent != true || !retained
+                : sdkOpening && !_element.IsAttached && !retained)) _removed = true;
         }
 
         private void ThrowIfRemoved() {
@@ -92,7 +95,9 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointPartRef SlidePartRef {
             get {
                 ThrowIfRemoved();
-                PowerPointPartRef current = ContainingPart(Element);
+                OfficeXmlNode element = Element;
+                if (OwnerSlideRemoved) return default;
+                PowerPointPartRef current = ContainingPart(element);
                 return current.Kind == PowerPointPartKind.Slide ? current : _packageSlide?.PartRef ?? _initialSlidePart;
             }
         }
@@ -101,7 +106,9 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointPartRef OwnerPartRef {
             get {
                 ThrowIfRemoved();
-                PowerPointPartRef current = ContainingPart(Element);
+                OfficeXmlNode element = Element;
+                if (OwnerSlideRemoved) return default;
+                PowerPointPartRef current = ContainingPart(element);
                 return current.Kind == PowerPointPartKind.Slide ? current : !_packagePart.IsNone ? _packagePart.Current :
                     !_initialOwnerPart.IsNone ? _initialOwnerPart : _initialSlidePart;
             }
