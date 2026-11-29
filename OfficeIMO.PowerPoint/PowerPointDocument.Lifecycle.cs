@@ -351,7 +351,7 @@ namespace OfficeIMO.PowerPoint {
                 encryptedBytes, password, cancellationToken,
                 PowerPointDocumentInput.ResolvePackageInputLimit(resolved));
             cancellationToken.ThrowIfCancellationRequested();
-            return WithSourcePackageInspection(LoadPackage(packageBytes, filePath: null, sourceStream: null, resolved, captureSourcePackageSecurity: false), encryptedBytes, resolved, "encrypted-source-container");
+            return LoadDecryptedPackage(packageBytes, encryptedBytes, resolved);
         }
 
         /// <summary>Asynchronously loads a password-encrypted presentation into detached memory.</summary>
@@ -396,7 +396,7 @@ namespace OfficeIMO.PowerPoint {
                 encryptedBytes, password, cancellationToken,
                 PowerPointDocumentInput.ResolvePackageInputLimit(resolved));
             cancellationToken.ThrowIfCancellationRequested();
-            return WithSourcePackageInspection(LoadPackage(packageBytes, filePath: null, sourceStream: null, resolved, captureSourcePackageSecurity: false), encryptedBytes, resolved, "encrypted-source-container");
+            return LoadDecryptedPackage(packageBytes, encryptedBytes, resolved);
         }
 
         /// <summary>Asynchronously loads a password-encrypted presentation stream into detached memory.</summary>
@@ -430,7 +430,7 @@ namespace OfficeIMO.PowerPoint {
                 encryptedBytes, password, cancellationToken,
                 PowerPointDocumentInput.ResolvePackageInputLimit(resolved));
             cancellationToken.ThrowIfCancellationRequested();
-            return WithSourcePackageInspection(LoadPackage(packageBytes, filePath: null, sourceStream: null, resolved, captureSourcePackageSecurity: false), encryptedBytes, resolved, "encrypted-source-container");
+            return LoadDecryptedPackage(packageBytes, encryptedBytes, resolved);
         }
 
         /// <summary>Loads a password-encrypted presentation stream into detached memory.</summary>
@@ -471,7 +471,16 @@ namespace OfficeIMO.PowerPoint {
                 encryptedBytes, password, cancellationToken,
                 PowerPointDocumentInput.ResolvePackageInputLimit(resolved));
             cancellationToken.ThrowIfCancellationRequested();
-            return WithSourcePackageInspection(LoadPackage(packageBytes, filePath: null, sourceStream: null, resolved, captureSourcePackageSecurity: false), encryptedBytes, resolved, "encrypted-source-container");
+            return LoadDecryptedPackage(packageBytes, encryptedBytes, resolved);
+        }
+
+        private static PowerPointDocument LoadDecryptedPackage(byte[] packageBytes, byte[] encryptedBytes,
+            PowerPointLoadOptions options) {
+            PowerPointDocument presentation = LoadPackage(packageBytes, filePath: null, sourceStream: null,
+                options, captureSourcePackageSecurity: false, allowDeferredSdk: true);
+            // Newly authored relationships in decrypted presentations have always used package-rooted targets.
+            presentation._rootedAuthoringTargets = true;
+            return WithSourcePackageInspection(presentation, encryptedBytes, options, "encrypted-source-container");
         }
 
         private static void ThrowIfUnencryptedLegacyBinary(
