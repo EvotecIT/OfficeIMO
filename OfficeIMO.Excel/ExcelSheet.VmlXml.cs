@@ -1,6 +1,5 @@
 using System.Xml;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -31,10 +30,10 @@ namespace OfficeIMO.Excel {
         /// the VML tree is materialized.
         /// </summary>
         private static void ConsumeVmlElementsForMutationPlan(
-            VmlDrawingPart part,
+            Func<Stream> openPart,
             MutationPlanScanBudget budget) {
             try {
-                using Stream stream = part.GetStream();
+                using Stream stream = openPart();
                 if (stream.Length == 0) {
                     return;
                 }

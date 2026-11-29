@@ -181,7 +181,8 @@ namespace OfficeIMO.Excel {
             return part;
         }
 
-        private static ExcelPackagePartInfo DescribePart(OpenXmlPartContainer owner, OpenXmlPart part) => new(owner, part);
+        private static ExcelPackagePartInfo DescribePart(OpenXmlPartContainer owner, OpenXmlPart part) =>
+            new(owner.GetIdOfPart(part), part.Uri.ToString(), part.ContentType, part.RelationshipType);
 
         private OpenXmlPart? GetWorkbookConnectionPart() {
             return EnumerateWorkbookConnectionParts()
