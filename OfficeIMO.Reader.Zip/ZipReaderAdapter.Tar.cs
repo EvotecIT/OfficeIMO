@@ -4,17 +4,19 @@ using OfficeIMO.Archives;
 namespace OfficeIMO.Reader.Zip;
 
 internal static partial class ZipReaderAdapter {
-    /// <summary>Whether a seekable source is a TAR, .tar.gz or single-file gzip package rather than a ZIP.</summary>
+    /// <summary>Whether a seekable source is a TAR, plain or compressed, or a single gzip, Zstandard, xz or lzip file
+    /// rather than a ZIP.</summary>
     private static bool IsTarOrGZip(Stream source, CancellationToken token) {
         try {
             ArchiveFormat format = ArchiveExtractor.Detect(source, token);
-            return format == ArchiveFormat.Tar || format == ArchiveFormat.TarGZip || format == ArchiveFormat.GZip;
+            return format == ArchiveFormat.Tar || StreamCodecs.Of(format) != StreamCodec.None;
         } catch (NotSupportedException) {
             return false;
         }
     }
 
-    /// <summary>Reads the supported documents of a TAR, .tar.gz or single-file gzip. Members are verified and
+    /// <summary>Reads the supported documents of a TAR (plain, .tar.gz, .tar.zst, .tar.xz or .tar.lz) or of a single gzip,
+    /// Zstandard, xz or lzip file. Members are verified and
     /// path-checked by OfficeIMO.Archives; links, devices and directories are never read. Nested archives are not traversed.</summary>
     private static IEnumerable<ReaderChunk> ReadTarOrGZip(Stream source, ArchiveSourceMetadata archiveSource, string archivePath,
         ReaderOptions readerOptions, ArchiveTraversalOptions zipOptions, WarningCounter warningCounter, CancellationToken token) {
@@ -29,13 +31,18 @@ internal static partial class ZipReaderAdapter {
         IReadOnlyList<(string Path, long Length, byte[]? Data)> members;
         source.Position = 0;
         try {
-            if (ArchiveExtractor.Detect(source, token) == ArchiveFormat.GZip) {
+            ArchiveFormat format = ArchiveExtractor.Detect(source, token);
+            if (format == ArchiveFormat.GZip) {
                 using var output = new MemoryStream();
-                GZipReadResult result = GZipArchive.Decompress(source, output, options, token);
-                string name = !string.IsNullOrEmpty(result.FileName) ? Path.GetFileName(result.FileName) : InnerGZipName(archivePath);
+                string? storedName = GZipArchive.Decompress(source, output, options, token).FileName;
+                string name = !string.IsNullOrEmpty(storedName) ? Path.GetFileName(storedName) : InnerName(archivePath, ".gz");
                 byte[] data = output.ToArray();
                 members = !ShouldAttemptRead(name) ? Array.Empty<(string, long, byte[]?)>()
                     : new[] { (name, data.LongLength, Admit(data.LongLength, readerOptions) ? data : null) };
+            } else if (format is ArchiveFormat.Zstandard or ArchiveFormat.Xz or ArchiveFormat.Lzip) {
+                // One metered decode decides between a TAR inside and a single file, which is admitted as one entry.
+                members = ArchiveReader.ReadCompressedMembers(source, options, InnerName(archivePath, StreamCodecs.Suffix(StreamCodecs.Of(format))),
+                    (_, length) => Admit(length, readerOptions), token);
             } else {
                 // Reader capacity is reserved before each member's payload is allocated.
                 members = ArchiveReader.ReadTarMembers(source, options, (_, length) => Admit(length, readerOptions), token);
@@ -79,9 +86,9 @@ internal static partial class ZipReaderAdapter {
         }
     }
 
-    private static string InnerGZipName(string archivePath) {
+    private static string InnerName(string archivePath, string suffix) {
         string name = Path.GetFileName(archivePath.Replace('\\', '/').Split(new[] { "::" }, StringSplitOptions.None).Last());
-        return name.EndsWith(".gz", StringComparison.OrdinalIgnoreCase) && name.Length > 3 ? name.Substring(0, name.Length - 3) : "content";
+        return name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && name.Length > suffix.Length ? name.Substring(0, name.Length - suffix.Length) : "content";
     }
 
     /// <summary>Returns false for a member over MaxInputBytes (reported as a warning); otherwise reserves Reader capacity for it.</summary>
