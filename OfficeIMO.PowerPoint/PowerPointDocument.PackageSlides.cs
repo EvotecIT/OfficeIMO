@@ -146,6 +146,7 @@ namespace OfficeIMO.PowerPoint {
         /// notes master the model would repair.
         /// </summary>
         internal OfficeXmlTree? TryCreatePackageNotes(string slidePart, bool rootedTargets = false) {
+            rootedTargets |= _rootedAuthoringTargets;
             if (GetPackage(edit: true) is not { } package) return null;
             try {
                 // A notes relationship to a part that holds no notes is replaced, as nothing reads it as notes; any other

@@ -4,7 +4,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointImage {
-        private const string SvgBlipNamespace = "http://schemas.microsoft.com/office/drawing/2016/SVG/main";
+        internal const string SvgBlipNamespace = "http://schemas.microsoft.com/office/drawing/2016/SVG/main";
         private OfficeXmlNode PictureBlipFill => XmlElement.Child(OfficeXmlNamespaces.PresentationML, "blipFill");
         private OfficeXmlNode ImageBlip => PictureBlipFill.Child(OfficeXmlNamespaces.DrawingML, "blip");
 

@@ -69,13 +69,15 @@ namespace OfficeIMO.PowerPoint {
         // before; null when the slide, the document or the image name is left to the SDK.
         private PowerPointImage? TryAddPackageImage(byte[] data, OfficeIMO.Drawing.OfficeImageFormat imageType, string contentType, string extension,
             long left, long top, long width, long height) {
-            if (imageType == OfficeIMO.Drawing.OfficeImageFormat.Svg || OwnerDocument is not { } document
-                || !TryGetEditablePackageShapeTree(out OfficeXmlTree slide, out int tree) || !TryGetPackageMaxShapeId(out uint maxShapeId)
-                // A slide out of shape ids makes the model fail before it adds the image part, so nothing is added here.
-                || maxShapeId == uint.MaxValue
-                || !document.TryAddPackageImagePart(PackagePartName!, data, contentType, extension, out string relationshipId, out int pixelWidth, out int pixelHeight)) {
-                return null;
-            }
+            if (OwnerDocument is not { } document || !TryGetEditablePackageShapeTree(out OfficeXmlTree slide, out int tree)
+                || !TryGetPackageMaxShapeId(out uint maxShapeId) || maxShapeId == uint.MaxValue) return null;
+            string? svgRelationshipId = null;
+            string relationshipId;
+            int pixelWidth, pixelHeight;
+            bool added = imageType == OfficeIMO.Drawing.OfficeImageFormat.Svg
+                ? document.TryAddPackageSvgImageParts(PackagePartName!, data, out relationshipId, out svgRelationshipId, out pixelWidth, out pixelHeight)
+                : document.TryAddPackageImagePart(PackagePartName!, data, contentType, extension, out relationshipId, out pixelWidth, out pixelHeight);
+            if (!added) return null;
             uint id = AllocateShapeId();
             string name = GenerateUniqueName("Picture");
             if (!IsPackageBacked) throw new InvalidOperationException("The slide opened the SDK while a picture was added to its package.");
@@ -108,7 +110,19 @@ namespace OfficeIMO.PowerPoint {
             slide.SetAttribute(PowerPointDocument.Append(slide, pictureDrawing, OfficeXmlNamespaces.DrawingML, "picLocks"), OfficeXmlNamespaces.None, "noChangeAspect", "1");
             PowerPointDocument.Append(slide, nonVisual, OfficeXmlNamespaces.PresentationML, "nvPr");
             int fill = PowerPointDocument.Append(slide, picture, OfficeXmlNamespaces.PresentationML, "blipFill");
-            slide.SetAttribute(PowerPointDocument.Append(slide, fill, OfficeXmlNamespaces.DrawingML, "blip"), OfficeXmlNamespaces.Relationships, "embed", relationshipId);
+            int blip = PowerPointDocument.Append(slide, fill, OfficeXmlNamespaces.DrawingML, "blip");
+            slide.SetAttribute(blip, OfficeXmlNamespaces.Relationships, "embed", relationshipId);
+            if (svgRelationshipId != null) {
+                const int drawingNamespace = OfficeXmlNamespaces.DrawingML;
+                const string svgNamespace = PowerPointImage.SvgBlipNamespace;
+                int extensions = PowerPointDocument.Append(slide, blip, drawingNamespace, "extLst");
+                int vectorExtension = PowerPointDocument.Append(slide, extensions, drawingNamespace, "ext");
+                slide.SetAttribute(vectorExtension, OfficeXmlNamespaces.None, "uri", OfficeIMO.Core.Internal.OfficeSvgPictureFallback.BlipExtensionUri);
+                int vector = slide.CreateElement(slide.Namespaces.GetId(svgNamespace), "svgBlip");
+                slide.DeclareNamespace(vector, "asvg", svgNamespace);
+                slide.SetAttribute(vector, OfficeXmlNamespaces.Relationships, "embed", svgRelationshipId);
+                slide.Append(vectorExtension, vector);
+            }
             PowerPointDocument.Append(slide, PowerPointDocument.Append(slide, fill, OfficeXmlNamespaces.DrawingML, "stretch"), OfficeXmlNamespaces.DrawingML, "fillRect");
             AppendRectangle(slide, PowerPointDocument.Append(slide, picture, OfficeXmlNamespaces.PresentationML, "spPr"), left, top, width, height);
             InsertDrawingShape(slide, tree, picture);

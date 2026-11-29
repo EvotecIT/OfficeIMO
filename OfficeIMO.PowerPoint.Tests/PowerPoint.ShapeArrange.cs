@@ -223,6 +223,7 @@ namespace OfficeIMO.Tests {
             reopened.AddImage(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png"));
             reopened.AddTable(1, 1, new PowerPointLayoutBox(OfficeLength.Points(40), OfficeLength.Points(20),
                 OfficeLength.Points(90), OfficeLength.Points(40)));
+            reopened.AddChart();
             Assert.False(loaded.IsSdkLoaded);
 
             using var saved = PresentationDocument.Open(new MemoryStream(loaded.ToBytes(), writable: false), false);
@@ -231,7 +232,7 @@ namespace OfficeIMO.Tests {
                 .Select(shape => shape.NonVisualShapeProperties!.NonVisualDrawingProperties!.Name!.Value));
             Assert.Single(treeAfter.Elements<ConnectionShape>());
             Assert.Single(treeAfter.Elements<Picture>());
-            Assert.Single(treeAfter.Elements<GraphicFrame>());
+            Assert.Equal(2, treeAfter.Elements<GraphicFrame>().Count());
             OpenXmlElement tail = treeAfter.LastChild!;
             Assert.Equal(wrapExtension ? "AlternateContent" : "extLst", tail.LocalName);
             Assert.Contains("Not a drawing child", tail.OuterXml, StringComparison.Ordinal);

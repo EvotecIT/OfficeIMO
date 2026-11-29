@@ -2185,7 +2185,7 @@ public partial class PowerPointSaveAsPdfTests {
     private static byte[] CreateMinimalRgbPng() => PdfPngTestImages.CreateRgbPng(255, 0, 0);
 
     private static void SetBarChartShape(PowerPointChart chart, C.BarDirectionValues direction, C.BarGroupingValues grouping) {
-        C.ChartSpace chartSpace = ((ChartPart)chart.ChartPartRef.Current.SdkPart!).ChartSpace!;
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
         C.BarChart barChart = chartSpace.Descendants<C.BarChart>().Single();
         barChart.GetFirstChild<C.BarDirection>()!.Val = direction;
         barChart.GetFirstChild<C.BarGrouping>()!.Val = grouping;
@@ -2193,7 +2193,7 @@ public partial class PowerPointSaveAsPdfTests {
     }
 
     private static void SetLineChartGrouping(PowerPointChart chart, C.GroupingValues grouping) {
-        C.ChartSpace chartSpace = ((ChartPart)chart.ChartPartRef.Current.SdkPart!).ChartSpace!;
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
         C.LineChart lineChart = chartSpace.Descendants<C.LineChart>().Single();
         C.Grouping chartGrouping = lineChart.GetFirstChild<C.Grouping>() ?? lineChart.PrependChild(new C.Grouping());
         chartGrouping.Val = grouping;
@@ -2201,7 +2201,7 @@ public partial class PowerPointSaveAsPdfTests {
     }
 
     private static void ConvertLineChartToAreaChart(PowerPointChart chart, C.GroupingValues grouping) {
-        C.ChartSpace chartSpace = ((ChartPart)chart.ChartPartRef.Current.SdkPart!).ChartSpace!;
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
         C.PlotArea plotArea = chartSpace.Descendants<C.PlotArea>().Single();
         C.LineChart lineChart = plotArea.Elements<C.LineChart>().Single();
         var areaChart = new C.AreaChart(new C.Grouping { Val = grouping });
@@ -2224,7 +2224,7 @@ public partial class PowerPointSaveAsPdfTests {
     }
 
     private static void ConvertSecondBarSeriesToLineChart(PowerPointChart chart) {
-        C.ChartSpace chartSpace = ((ChartPart)chart.ChartPartRef.Current.SdkPart!).ChartSpace!;
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
         C.PlotArea plotArea = chartSpace.Descendants<C.PlotArea>().Single();
         C.BarChart barChart = plotArea.Elements<C.BarChart>().Single();
         C.BarChartSeries barSeries = barChart.Elements<C.BarChartSeries>().Skip(1).Single();
@@ -2245,7 +2245,7 @@ public partial class PowerPointSaveAsPdfTests {
     }
 
     private static void ConvertLineChartToRadarChart(PowerPointChart chart) {
-        C.ChartSpace chartSpace = ((ChartPart)chart.ChartPartRef.Current.SdkPart!).ChartSpace!;
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
         C.PlotArea plotArea = chartSpace.Descendants<C.PlotArea>().Single();
         C.LineChart lineChart = plotArea.Elements<C.LineChart>().Single();
         var radarChart = new C.RadarChart(new C.RadarStyle { Val = C.RadarStyleValues.Standard });
@@ -2268,7 +2268,7 @@ public partial class PowerPointSaveAsPdfTests {
     }
 
     private static void MakeFirstBarSeriesCacheSparse(PowerPointChart chart) {
-        C.ChartSpace chartSpace = ((ChartPart)chart.ChartPartRef.Current.SdkPart!).ChartSpace!;
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
         C.BarChartSeries series = chartSpace.Descendants<C.BarChartSeries>().Single();
         C.StringCache categoryCache = series.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.StringCache>().Single();
         C.NumberingCache valueCache = series.GetFirstChild<C.Values>()!.Descendants<C.NumberingCache>().Single();
@@ -2278,7 +2278,7 @@ public partial class PowerPointSaveAsPdfTests {
     }
 
     private static void MakeFirstBarSeriesCacheEmpty(PowerPointChart chart) {
-        C.ChartSpace chartSpace = ((ChartPart)chart.ChartPartRef.Current.SdkPart!).ChartSpace!;
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
         C.BarChartSeries series = chartSpace.Descendants<C.BarChartSeries>().First();
         foreach (C.StringPoint point in series.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.StringPoint>().ToList()) {
             point.Remove();
@@ -2292,10 +2292,16 @@ public partial class PowerPointSaveAsPdfTests {
     }
 
     private static void RemoveFirstScatterSeriesXValues(PowerPointChart chart) {
-        C.ChartSpace chartSpace = ((ChartPart)chart.ChartPartRef.Current.SdkPart!).ChartSpace!;
+        C.ChartSpace chartSpace = OpenChartFixture(chart);
         C.ScatterChartSeries series = chartSpace.Descendants<C.ScatterChartSeries>().First();
         series.GetFirstChild<C.XValues>()?.Remove();
         chartSpace.Save();
+    }
+
+    private static C.ChartSpace OpenChartFixture(PowerPointChart chart) {
+        SlidePart slide = chart.OwnerSlide!.SlidePart;
+        string name = chart.ChartPartRef.Name;
+        return slide.ChartParts.Single(part => part.Uri.OriginalString == name).ChartSpace!;
     }
 
     private static double FindWordStartY(UglyToad.PdfPig.Content.Page page, string word) {

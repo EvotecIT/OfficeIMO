@@ -21,10 +21,12 @@ namespace OfficeIMO.PowerPoint {
 
         // The completed part of a batch stays in the package if cancellation or unsupported section markup
         // prevents the next slide from being added. The caller can finish an unsupported batch through the SDK.
+        private bool _rootedAuthoringTargets;
+
         private List<PowerPointSlide>? TryAddPackageSlides(int count, int masterIndex, int layoutIndex,
             bool useBatchRelationshipIds, CancellationToken cancellationToken) {
             if (GetPackage(edit: true) is not { } package) return null;
-            bool rootedTargets = useBatchRelationshipIds || _baseTheme != null && !ReferenceEquals(_baseTheme, OfficeTheme.Default);
+            bool rootedTargets = useBatchRelationshipIds || _rootedAuthoringTargets || _baseTheme != null && !ReferenceEquals(_baseTheme, OfficeTheme.Default);
 
             PackageSlideList? slides;
             string layout;

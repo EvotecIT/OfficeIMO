@@ -1,7 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint.OpenXml;
-using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.PowerPoint {
@@ -798,6 +797,58 @@ namespace OfficeIMO.PowerPoint {
             long left, long top, long width, long height) {
             PowerPointChartAxisIdGenerator.EnsureSeeded(PartRef.Document);
             uint shapeId = AllocateShapeId();
+            PowerPointPartRef owner = PartRef;
+            string chartId = string.Empty;
+            string workbookId = string.Empty;
+            PowerPointChartPart? storage = OwnerDocument?.TryAddPackageChartStorage(owner, workbookBytes,
+                out chartId, out workbookId);
+            if (storage == null) {
+                storage = AddSdkChartStorage(workbookBytes, out chartId, out workbookId);
+                owner = PartRef;
+            }
+
+            OfficeXmlNode frame = default;
+            try {
+                populateChart(storage, workbookId);
+                OfficeOpenXmlChartThemeWriter.Apply(storage.ChartSpace, AuthoringTheme);
+                storage.MarkEdited();
+                frame = CreateChartFrame(owner, shapeId, chartId, left, top, width, height);
+                var chart = (PowerPointChart)WrapSlideShape(frame, owner)!;
+                owner.MarkEdited();
+                return TrackShape(chart);
+            } catch {
+                frame.Remove();
+                owner.RemoveRelationshipIfUnused(chartId, owner, deleteDetachedGraph: true);
+                throw;
+            }
+        }
+
+        private OfficeXmlNode CreateChartFrame(PowerPointPartRef part, uint shapeId, string chartId,
+            long left, long top, long width, long height) {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            const int a = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode tree = new PSlideView(part.Root).GetOrAddCSld().GetOrAddSpTree().Element;
+            OfficeXmlNode frame = tree.CreateElement(p, "graphicFrame");
+            OfficeXmlNode nonVisual = frame.AppendNew(p, "nvGraphicFramePr");
+            OfficeXmlNode drawing = nonVisual.AppendNew(p, "cNvPr");
+            drawing.SetUInt32Attribute("id", shapeId);
+            drawing.SetAttribute("name", GenerateUniqueName("Chart"));
+            nonVisual.AppendNew(p, "cNvGraphicFramePr");
+            nonVisual.AppendNew(p, "nvPr");
+            OfficeXmlNode transform = frame.AppendNew(p, "xfrm");
+            OfficeXmlNode offset = transform.AppendNew(a, "off");
+            offset.SetInt64Attribute("x", left);
+            offset.SetInt64Attribute("y", top);
+            OfficeXmlNode extents = transform.AppendNew(a, "ext");
+            extents.SetInt64Attribute("cx", width);
+            extents.SetInt64Attribute("cy", height);
+            OfficeXmlNode graphic = frame.AppendNew(a, "graphic").AppendNew(a, "graphicData");
+            graphic.SetAttribute("uri", OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.Chart)!);
+            graphic.AppendNew(OfficeXmlNamespaces.Chart, "chart").SetAttribute(OfficeXmlNamespaces.Relationships, "id", chartId);
+            return tree.InsertBefore(frame, FindTerminalPresentationExtension(tree));
+        }
+
+        private PowerPointChartPart AddSdkChartStorage(byte[] workbookBytes, out string chartRelId, out string embeddedRelId) {
             string chartPartUri = PowerPointPartFactory.GetIndexedPartUri(
                 SlidePart.OpenXmlPackage,
                 "ppt/charts",
@@ -808,7 +859,7 @@ namespace OfficeIMO.PowerPoint {
                 SlidePart,
                 contentType: null,
                 chartPartUri);
-            string chartRelId = SlidePart.GetIdOfPart(chartPart);
+            chartRelId = SlidePart.GetIdOfPart(chartPart);
 
             // Embed workbook + styles/colors exactly like the template
             string stylePartUri = PowerPointPartFactory.GetIndexedPartUri(
@@ -848,31 +899,9 @@ namespace OfficeIMO.PowerPoint {
                 embedded.FeedData(ms);
             }
 
-            string embeddedRelId = chartPart.GetIdOfPart(embedded);
+            embeddedRelId = chartPart.GetIdOfPart(embedded);
             chartPart.ChartSpace = new C.ChartSpace();
-            var sharedPart = new PowerPointChartPart(PowerPointPartRef.FromSdk(chartPart), PartRef);
-            populateChart(sharedPart, embeddedRelId);
-            OfficeOpenXmlChartThemeWriter.Apply(sharedPart.ChartSpace, AuthoringTheme);
-            sharedPart.MarkEdited();
-
-            string name = GenerateUniqueName("Chart");
-            GraphicFrame frame = new(
-                new NonVisualGraphicFrameProperties(
-                    new NonVisualDrawingProperties { Id = shapeId, Name = name },
-                    new NonVisualGraphicFrameDrawingProperties(),
-                    new ApplicationNonVisualDrawingProperties()
-                ),
-                new Transform(new A.Offset { X = left, Y = top }, new A.Extents { Cx = width, Cy = height }),
-                new A.Graphic(new A.GraphicData(new C.ChartReference { Id = chartRelId }) {
-                    Uri = "http://schemas.openxmlformats.org/drawingml/2006/chart"
-                })
-            );
-
-            CommonSlideData dataElement = SlideRoot.CommonSlideData ??= new CommonSlideData(new ShapeTree());
-            ShapeTree tree = dataElement.ShapeTree ??= new ShapeTree();
-            tree.AppendChild(frame);
-            PowerPointChart chart = TrackShape(new PowerPointChart(frame, SlidePart));
-            return chart;
+            return new PowerPointChartPart(PowerPointPartRef.FromSdk(chartPart), PartRef);
         }
 
     }
