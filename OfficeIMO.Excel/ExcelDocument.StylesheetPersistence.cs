@@ -16,6 +16,7 @@ namespace OfficeIMO.Excel {
             internal ExcelStylesheet? Styles;
             internal bool Loaded;
             internal bool Pending;
+            internal byte[]? BorrowedBytes;
         }
 
         private static WorkbookStylesState StylesState(WorkbookPart workbook) =>
@@ -30,17 +31,20 @@ namespace OfficeIMO.Excel {
             WorkbookStylesPart? part = workbook.WorkbookStylesPart;
             if (state.Loaded && ReferenceEquals(state.Part, part) && (state.Pending || !IsPackageExposed(workbook.OpenXmlPackage))) return;
             byte[] bytes = ReadStylesheetBytes(part, cancellationToken);
+            if (state.Loaded && ReferenceEquals(state.Part, part) && state.BorrowedBytes != null
+                && bytes.AsSpan().SequenceEqual(state.BorrowedBytes)) return;
             state.Part = part;
+            state.BorrowedBytes = IsPackageExposed(workbook.OpenXmlPackage) ? bytes : null;
             state.Styles = bytes.Length == 0 ? null : ExcelStylesheet.Parse(bytes);
             state.Loaded = true;
             state.Pending = false;
         }
 
-        private static OfficeXmlNode ReadAttachedStyles(WorkbookPart workbook, CancellationToken cancellationToken) {
+        private static ExcelStylesheet? ReadAttachedStyles(WorkbookPart workbook, CancellationToken cancellationToken = default) {
             WorkbookStylesState state = StylesState(workbook);
             lock (state) {
                 LoadWorkbookStyles(workbook, state, cancellationToken);
-                return state.Styles?.Root ?? default;
+                return state.Styles;
             }
         }
 
@@ -92,6 +96,7 @@ namespace OfficeIMO.Excel {
             WriteStylesheetPart(workbook, part, state.Styles.Write(), retainLoadedRoot: exposed || part?.IsRootElementLoaded == true);
             state.Part = workbook.WorkbookStylesPart;
             state.Pending = false;
+            state.BorrowedBytes = null;
         }
 
         internal static void CommitOwnedWorkbookStyles(WorkbookPart workbook, bool forceSave = false) {
@@ -111,15 +116,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal object? GetWorkbookStyleIdentity() {
-            WorkbookPart workbook = WorkbookPartRoot;
-            WorkbookStylesState state = StylesState(workbook);
-            lock (state) {
-                if (!state.Pending && IsPackageExposed(workbook.OpenXmlPackage)) return workbook.WorkbookStylesPart?.Stylesheet?.CellFormats;
-                LoadWorkbookStyles(workbook, state);
-                return state.Styles;
-            }
-        }
+        internal object? GetWorkbookStyleIdentity() => ReadAttachedStyles(WorkbookPartRoot);
 
         internal static Action CaptureWorkbookStylesForRollback(WorkbookPart workbook) {
             CommitOwnedWorkbookStyles(workbook);
@@ -135,8 +132,15 @@ namespace OfficeIMO.Excel {
 
         internal void ReplaceWorkbookStyles(ExcelStylesheet styles) => Locking.ExecuteWrite(EnsureLock(), () => {
             WorkbookPart workbook = WorkbookPartRoot;
-            WriteStylesheetPart(workbook, workbook.WorkbookStylesPart, styles.Write());
-            WorkbookStylesState.ByWorkbook.Remove(workbook);
+            WorkbookStylesState state = StylesState(workbook);
+            lock (state) {
+                state.Part = workbook.WorkbookStylesPart;
+                state.Styles = styles;
+                state.Loaded = true;
+                state.Pending = true;
+                state.BorrowedBytes = null;
+                if (IsPackageExposed(workbook.OpenXmlPackage)) CommitOwnedWorkbookStyles(workbook, state);
+            }
         });
 
         private static void WriteStylesheetPart(WorkbookPart workbook, WorkbookStylesPart? part, byte[] bytes,
@@ -197,7 +201,6 @@ namespace OfficeIMO.Excel {
             foreach (OpenXmlElement child in current.ChildElements.ToArray()) {
                 if (!retained.Contains(child)) child.Remove();
             }
-            if (current is CellFormats formats) ExcelSheet.InvalidateAutomaticCellFormatCaches(formats);
         }
 
         private static bool SameElementName(OpenXmlElement first, OpenXmlElement second) =>
@@ -226,41 +229,9 @@ namespace OfficeIMO.Excel {
         }
 
         internal static OfficeXmlNode ReadWorkbookStyles(ExcelPartRef workbook, CancellationToken cancellationToken = default) =>
-            workbook.SdkPart is WorkbookPart attached
-                ? ReadAttachedStyles(attached, cancellationToken)
-                : ReadStylesheetMarkup(workbook.WorkbookStyles.SdkPart as WorkbookStylesPart, cancellationToken);
+            workbook.SdkPart is WorkbookPart attached ? ReadAttachedStyles(attached, cancellationToken)?.Root ?? default : default;
 
-        private static OfficeXmlNode ReadStylesheetMarkup(WorkbookStylesPart? part, CancellationToken cancellationToken = default) {
-            byte[] bytes = ReadStylesheetBytes(part, cancellationToken);
-            return bytes.Length == 0 ? default : ExcelStylesheet.Parse(bytes).Root;
-        }
-
-        private static byte[]? ReadStylesheetForFastSave(WorkbookPart workbook) {
-            CommitOwnedWorkbookStyles(workbook);
-            if (workbook.WorkbookStylesPart?.Stylesheet is not Stylesheet root) return null;
-            return Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?>" + root.OuterXml);
-        }
-
-        private static bool TryReadStylesheetForExtendedSave(WorkbookStylesPart part, out byte[] markup, out string? reason) {
-            markup = Array.Empty<byte>();
-            reason = null;
-            if (part.Stylesheet is not Stylesheet root) {
-                reason = "Part '" + part.Uri + "' is outside the extended package writer surface.";
-                return false;
-            }
-            if (root.Descendants<OpenXmlUnknownElement>().Any()) {
-                reason = "Part '" + part.Uri + "' contains unknown Open XML elements.";
-                return false;
-            }
-
-            using var stream = new MemoryStream();
-            using (var writer = CreateFastXmlWriter(stream)) {
-                writer.WriteStartDocument();
-                root.WriteTo(writer);
-            }
-            markup = stream.ToArray();
-            return true;
-        }
+        private static byte[]? ReadStylesheetForFastSave(WorkbookPart workbook) => ReadAttachedStyles(workbook)?.Write();
 
         private static byte[] ReadStylesheetBytes(WorkbookStylesPart? part, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();

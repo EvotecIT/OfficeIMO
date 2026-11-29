@@ -383,7 +383,20 @@ namespace OfficeIMO.Excel {
         private static OfficeXmlNode CopyStyleEntry(OfficeXmlNode entry, OfficeXmlNode target) {
             byte[] xml = entry.OuterXmlPreservingMarkup();
             OfficeXmlTree fragment = OfficeXmlTree.Parse(xml, xml.Length, target.Tree!.Namespaces);
-            return new OfficeXmlNode(fragment, fragment.Root);
+            var copy = new OfficeXmlNode(fragment, fragment.Root);
+            // A standalone fragment declares inherited prefixes. The destination already provides matching
+            // bindings, so keep only the declarations needed to carry the source entry across.
+            for (int index = fragment.AttributeCountOf(fragment.Root) - 1; index >= 0; index--) {
+                fragment.GetAttributeAt(fragment.Root, index, out int ns, out string name, out string uri);
+                if (ns != OfficeXmlNamespaces.Xmlns || entry.Attribute(ns, name) != null) continue;
+                for (OfficeXmlNode scope = target; scope.Exists; scope = scope.Parent) {
+                    string? binding = scope.Attribute(ns, name);
+                    if (binding == null) continue;
+                    if (binding == uri) copy.RemoveAttribute(ns, name);
+                    break;
+                }
+            }
+            return copy;
         }
 
         private static void AppendStyleEntry(OfficeXmlNode target, OfficeXmlNode entry, uint count) {

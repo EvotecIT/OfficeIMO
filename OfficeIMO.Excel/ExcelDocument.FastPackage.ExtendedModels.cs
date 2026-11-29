@@ -207,8 +207,13 @@ namespace OfficeIMO.Excel {
                 if (TryCopyRawSupportedPart(part, path, out var rawModel)) {
                     model = rawModel;
                 } else if (part is WorkbookStylesPart stylesPart) {
-                    if (!TryReadStylesheetForExtendedSave(stylesPart, out byte[] markup, out skipReason)) return false;
-                    model = new ExtendedPartModel(part, path, part.ContentType, rootElement: null, copyRawPart: false, stylesheet: markup);
+                    WorkbookPart? workbook = stylesPart.GetParentParts().OfType<WorkbookPart>().FirstOrDefault();
+                    ExcelStylesheet? stylesheet = workbook == null ? null : ReadAttachedStyles(workbook);
+                    if (stylesheet == null) {
+                        skipReason = "Part '" + part.Uri + "' has no workbook stylesheet.";
+                        return false;
+                    }
+                    model = new ExtendedPartModel(part, path, part.ContentType, rootElement: null, copyRawPart: false, stylesheet: stylesheet);
                 } else if (keepsBufferedComments && part is WorksheetCommentsPart { Comments: { } comments }) {
                     model = new ExtendedPartModel(part, path, part.ContentType, comments, copyRawPart: false);
                 } else {
@@ -233,7 +238,7 @@ namespace OfficeIMO.Excel {
         }
 
         private sealed class ExtendedPartModel {
-            internal ExtendedPartModel(OpenXmlPart part, string path, string contentType, OpenXmlElement? rootElement, bool copyRawPart, byte[]? stylesheet = null) {
+            internal ExtendedPartModel(OpenXmlPart part, string path, string contentType, OpenXmlElement? rootElement, bool copyRawPart, ExcelStylesheet? stylesheet = null) {
                 Part = part;
                 Path = path;
                 ContentType = contentType;
@@ -252,7 +257,7 @@ namespace OfficeIMO.Excel {
 
             internal bool CopyRawPart { get; }
 
-            internal byte[]? Stylesheet { get; }
+            internal ExcelStylesheet? Stylesheet { get; }
         }
 
         private sealed class ExtendedRelationshipModel {

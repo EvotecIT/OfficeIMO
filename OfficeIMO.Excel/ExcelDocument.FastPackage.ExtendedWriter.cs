@@ -79,7 +79,7 @@ namespace OfficeIMO.Excel {
                             allowBackgroundCompression: execution?.AllowsBackgroundProcessing == true);
                         ReportTiming("Save.ExtendedPackage.WriteDirectWorksheet");
                     } else if (part.Stylesheet is { } stylesheet) {
-                        WriteRawPartEntry(archive, part.Path, stylesheet);
+                        WriteRawPartEntry(archive, part.Path, stylesheet.Write());
                         ReportTiming("Save.ExtendedPackage.WriteStylesheet");
                     } else if (part.CopyRawPart) {
                         WriteRawPartEntry(archive, part.Path, part.Part);
@@ -133,7 +133,7 @@ namespace OfficeIMO.Excel {
 
             internal static OfficeXmlNode GetWorkbookStylesheet(ExtendedWorkbookPackageModel model) {
                 foreach (var part in model.Parts) {
-                    if (part.Part is WorkbookStylesPart stylesPart) return ReadStylesheetMarkup(stylesPart);
+                    if (part.Stylesheet is { } stylesheet) return stylesheet.Root;
                 }
 
                 return default;
