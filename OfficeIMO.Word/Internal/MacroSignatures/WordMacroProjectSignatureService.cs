@@ -1,6 +1,6 @@
 using System.Security.Cryptography.X509Certificates;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Security;
 
 namespace OfficeIMO.Word {
@@ -513,23 +513,16 @@ namespace OfficeIMO.Word {
         }
 
         private static void RemovePackageSignatures(string filePath) {
-            using WordprocessingDocument document = WordprocessingDocument.Open(filePath, true);
-            DigitalSignatureOriginPart? origin = document.DigitalSignatureOriginPart;
-            if (origin != null) {
-                document.DeletePart(origin);
-            }
-            if (document.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null) {
-                document.ExtendedFilePropertiesPart.Properties.DigitalSignature = null;
-                document.ExtendedFilePropertiesPart.Properties.Save();
-            }
+            using var source = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: true);
+            if (WordPackageSignatureMarkup.Remove(package)) OfficeFileCommit.WriteAtomically(filePath, package.Save);
         }
 
         private static WordSignatureInfo InspectPackageSignatures(string filePath) {
-            using WordprocessingDocument document = WordprocessingDocument.Open(filePath, false);
-            DigitalSignatureOriginPart? origin = document.DigitalSignatureOriginPart;
-            bool hasApplicationMetadata = document.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null;
-            return WordSignatureInspector.Inspect(document, origin, hasApplicationMetadata,
-                packageBytes: null, verifyDigests: false);
+            using var stream = File.OpenRead(filePath);
+            var options = new WordSignatureValidationOptions();
+            using var parts = new WordSignatureParts(stream, options.MaxPackageParts, options.MaxPartBytes);
+            return WordSignatureInspector.Inspect(parts, options, verifyDigests: false);
         }
 
         private static bool TryResolveSignTool(string? configuredPath, out string path, out string detail) {

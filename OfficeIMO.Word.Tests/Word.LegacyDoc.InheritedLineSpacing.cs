@@ -46,7 +46,7 @@ public partial class Word {
             target = list.AddItem("Inherited");
         } else if (route.StartsWith("table", StringComparison.Ordinal)) {
             var table = source.AddTable(1, 1, WordTableStyle.TableGrid);
-            table._tableProperties!.TableStyle = null;
+            table._table.TableProperties!.TableStyle = null;
             target = table.Rows[0].Cells[0].Paragraphs[0];
             target.Text = "Inherited";
             if (route != "table") {
@@ -72,7 +72,7 @@ public partial class Word {
                     });
                 }
                 styles.Append(tableStyle);
-                table._tableProperties.TableStyle = new TableStyle { Val = "InheritedTableSpacing" };
+                table._table.TableProperties.TableStyle = new TableStyle { Val = "InheritedTableSpacing" };
                 table.ConditionalFormattingFirstRow = true;
             }
         } else target = source.AddParagraph("Inherited");

@@ -78,7 +78,7 @@ public partial class Word {
             style.Append(new StyleName { Val = "Derived Grid" });
             style.Append(new BasedOn { Val = "TableGrid" });
             document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
-            table._tableProperties!.TableStyle = new TableStyle { Val = "DerivedGrid" };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = "DerivedGrid" };
         }
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "Grid";
@@ -126,7 +126,7 @@ public partial class Word {
                 new StyleParagraphProperties(new SpacingBetweenLines { After = "0", Line = "240", LineRule = LineSpacingRuleValues.Auto })) {
                 Type = StyleValues.Table, StyleId = "CustomCellTable", CustomStyle = true
             });
-            table._tableProperties!.TableStyle = new TableStyle { Val = "CustomCellTable" };
+            table._table.TableProperties!.TableStyle = new TableStyle { Val = "CustomCellTable" };
         }
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "Styled cell";

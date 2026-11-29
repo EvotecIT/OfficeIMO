@@ -110,7 +110,7 @@ public partial class Word {
         table.LayoutMode = WordTableLayoutMode.Fixed;
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(108D));
         table.Rows[0].Cells[0].Paragraphs[0].Text = "FLOATCELL";
-        TableProperties properties = table._tableProperties!;
+        TableProperties properties = table._table.TableProperties!;
         properties.TablePositionProperties = position;
         properties.TableStyle?.Remove();
         properties.TableBorders?.Remove();

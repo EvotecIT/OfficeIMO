@@ -73,8 +73,8 @@ public partial class Word {
         else style.StyleRunProperties = new StyleRunProperties(NativeMajorThemeFonts());
         main.StyleDefinitionsPart!.Styles!.Append(style);
         WordTable table = source.AddTable(1, 1, WordTableStyle.TableNormal);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "ThemeTable" };
-        table._tableProperties.TableLook = new TableLook { FirstRow = true, NoHorizontalBand = true, NoVerticalBand = true };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "ThemeTable" };
+        table._table.TableProperties.TableLook = new TableLook { FirstRow = true, NoHorizontalBand = true, NoVerticalBand = true };
         table.Rows[0].Cells[0].AddParagraph("Theme cell", removeExistingParagraphs: true);
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Run run = loaded.Tables[0]._table.Descendants<Run>().Single(item => item.InnerText == "Theme cell");

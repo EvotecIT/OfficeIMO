@@ -244,8 +244,8 @@ namespace OfficeIMO.Tests {
                         CreateComparisonSimpleField(contentControlFieldInstruction, contentControlFieldResult)))));
 
             WordTable table = document.AddTable(1, 2);
-            table.Rows[0].Cells[0]._tableCell.RemoveAllChildren<Paragraph>();
-            table.Rows[0].Cells[0]._tableCell.Append(new SdtBlock(
+            table.Rows[0].Cells[0].SdkCell().RemoveAllChildren<Paragraph>();
+            table.Rows[0].Cells[0].SdkCell().Append(new SdtBlock(
                 new SdtProperties(
                     new SdtAlias { Val = tableControlAlias },
                     new Tag { Val = tableControlTag }),

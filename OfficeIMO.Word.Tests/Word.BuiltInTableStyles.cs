@@ -15,7 +15,8 @@ public partial class Word {
             Assert.Empty(definition.Descendants<OpenXmlUnknownElement>());
             Assert.Equal(StyleValues.Table, definition.Type!.Value);
             Assert.Equal(WordTableStyles.GetStyleId(style), definition.StyleId!.Value);
-            Assert.Equal(style, WordTableStyles.GetStyle(definition.StyleId.Value!));
+            Assert.True(WordTableStyles.TryGetStyle(definition.StyleId.Value!, out WordTableStyle reverse));
+            Assert.Equal(style, reverse);
 
             // The name Word shows is the enumeration name in words, so a definition filed under another style shows up.
             string expectedName = style switch {

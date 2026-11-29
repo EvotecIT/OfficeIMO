@@ -61,6 +61,9 @@ internal sealed partial class WordPackageView {
 
     internal bool IsSdk => SdkDocument != null;
 
+    internal static void CopyGridNormalizationState(OfficeXmlNode source, OfficeXmlNode copy) =>
+        WordTable.CopyGridNormalizationState(source, copy);
+
     /// <summary>
     /// The package of <paramref name="document"/> as it is held now. A document that opens the SDK package later needs a
     /// new view; elements read through this one belong to the package it was made over.
@@ -180,6 +183,14 @@ internal sealed partial class WordPartView {
                 }
             }
             return _root;
+        }
+    }
+
+    internal OfficeXmlNode RootIfLoaded {
+        get {
+            if (SdkPart != null) return OfficeXmlNode.FromSdk(WordPackageView.SdkRootElement(SdkPart, onlyIfLoaded: true));
+            OfficeXmlTree? tree = Package.OwnedPackage.GetParsedXml(PartName);
+            return tree == null ? default : new OfficeXmlNode(tree, tree.Root);
         }
     }
 
@@ -336,19 +347,47 @@ internal sealed partial class WordPartView {
         ? WordPackageView.SdkOpenRead(SdkPart)
         : Package.OwnedPackage.OpenPartRead(PartName);
 
-    // Image and generic external-relationship writes are currently used by the SDK-backed redline output.
+    internal void ReplaceContent(byte[] content) {
+        if (SdkPart != null) {
+            WordPackageView.SdkReplaceContent(SdkPart, content);
+        } else {
+            Package.OwnedPackage.ReplacePart(PartName, content, content.Length);
+            Package.Document?._ownedModel?.MarkChanged();
+        }
+        _root = default;
+        _rootRead = false;
+    }
 
-    internal string AddImagePart(string contentType, Stream content) => Added(WordPackageView.SdkAddImagePart(RequireSdkPart(), contentType, content));
+    internal string AddImagePart(string contentType, Stream content) {
+        if (SdkPart != null) return Added(WordPackageView.SdkAddImagePart(SdkPart, contentType, content));
+        OfficeOpcEditablePackage package = Package.OwnedPackage;
+        string extension = OfficeIMO.Drawing.OfficeImageInfo.GetDefaultExtension(OfficeIMO.Drawing.OfficeImageInfo.FromMimeType(contentType));
+        int index = 1;
+        string partName;
+        do {
+            partName = "/media/image" + (index == 1 ? "" : index.ToString(System.Globalization.CultureInfo.InvariantCulture)) + extension;
+            index++;
+        } while (package.PartExists(partName));
+        using var bytes = new MemoryStream();
+        content.CopyTo(bytes);
+        package.AddDefaultContentType(extension.Substring(1), contentType);
+        package.CreateBinaryPart(partName, package.GetContentType(partName) == contentType ? null : contentType, bytes.ToArray());
+        Package.Document?._ownedModel?.MarkChanged();
+        return Added(package.AddRelationship(PartName, WordPackageView.ImageRelationshipType, partName));
+    }
 
     internal string AddExternalRelationship(string type, string uri) => Added(SdkPart == null
         ? Package.OwnedPackage.AddRelationship(PartName, type, uri, external: true,
             id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16))
         : WordPackageView.SdkAddExternalRelationship(SdkPart, type, uri));
 
-    internal string AddHyperlinkRelationship(string uri, bool isExternal) => Added(SdkPart == null
-        ? Package.OwnedPackage.AddRelationship(PartName, WordPackageView.HyperlinkRelationshipType, uri, isExternal,
-            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16))
-        : WordPackageView.SdkAddHyperlinkRelationship(SdkPart, uri, isExternal));
+    internal string AddHyperlinkRelationship(string uri, bool isExternal) {
+        if (SdkPart != null) return Added(WordPackageView.SdkAddHyperlinkRelationship(SdkPart, uri, isExternal));
+        string id = Package.OwnedPackage.AddRelationship(PartName, WordPackageView.HyperlinkRelationshipType, uri, isExternal,
+            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+        Package.Document?._ownedModel?.MarkChanged();
+        return Added(id);
+    }
 
     // The relationships read so far no longer list everything the part holds.
     private string Added(string id) {

@@ -2,6 +2,8 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using System.Runtime.CompilerServices;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word;
 
@@ -14,14 +16,17 @@ internal static class WordListNumberingResolver {
     private const int MaximumStyleInheritanceDepth = 256;
     private static readonly ConditionalWeakTable<WordDocument, CachedStyleCatalog> StyleCatalogs = new();
 
-    /// <summary>Finds the first definition for each authored numbering identity.</summary>
+    /// <summary>
+    /// Resolves abstract IDs to the first definition with the same authored numbering identity.
+    /// Definitions without an identity remain independent; source XML is preserved.
+    /// </summary>
     internal static Dictionary<int, OfficeXmlNode> GetCanonicalAbstractDefinitions(OfficeXmlNode numbering) {
         var definitions = new Dictionary<int, OfficeXmlNode>();
         var identities = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);
         foreach (OfficeXmlNode definition in numbering.Children(W, "abstractNum")) {
             if (definition.WInt32("abstractNumId") is not int id || definitions.ContainsKey(id)) continue;
             OfficeXmlNode canonical = definition;
-            string? identity = definition.Child(W, "nsid").WVal();
+            string? identity = definition.ChildVal("nsid");
             if (!string.IsNullOrEmpty(identity)) {
                 if (identities.TryGetValue(identity!, out OfficeXmlNode first)) canonical = first;
                 else identities.Add(identity!, definition);

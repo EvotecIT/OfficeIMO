@@ -68,7 +68,7 @@ public partial class HtmlWordGapClosure {
 
         Assert.Equal(
             new[] { "Intro", "Heading" },
-            cell._tableCell.Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            cell.SdkCell().Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
         WordParagraph heading = Assert.Single(cell.Paragraphs, paragraph => paragraph.Text == "Heading");
         Assert.Equal(WordListStyle.Headings111, heading.ListStyle);
     }

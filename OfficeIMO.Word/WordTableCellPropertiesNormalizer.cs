@@ -1,56 +1,46 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     internal static class WordTableCellPropertiesNormalizer {
-        internal static void Normalize(TableCellProperties tableCellProperties) {
-            if (tableCellProperties.ChildElements.Count < 2) {
-                return;
-            }
+        internal static void Normalize(OfficeXmlNode properties) {
+            if (properties.Children().Count < 2) return;
 
-            List<OpenXmlElement> ordered = tableCellProperties.ChildElements
-                .Select((element, index) => new { Element = element, Index = index })
-                .OrderBy(item => GetOrder(item.Element))
-                .ThenBy(item => item.Index)
-                .Select(item => item.Element)
-                .ToList();
-
-            for (int index = 0; index < ordered.Count; index++) {
-                if (ReferenceEquals(tableCellProperties.ChildElements[index], ordered[index])) {
+            OfficeXmlNode[] ordered = properties.Elements().OrderBy(GetOrder).ToArray();
+            OfficeXmlNode current = properties.FirstChild;
+            foreach (OfficeXmlNode item in ordered) {
+                if (item == current) {
+                    current = current.NextSibling;
                     continue;
                 }
 
-                foreach (OpenXmlElement element in ordered) {
-                    element.Remove();
-                }
-
-                foreach (OpenXmlElement element in ordered) {
-                    tableCellProperties.AppendChild(element);
-                }
-
-                break;
+                foreach (OfficeXmlNode element in ordered) element.Remove();
+                foreach (OfficeXmlNode element in ordered) properties.Append(element);
+                return;
             }
         }
 
-        private static int GetOrder(OpenXmlElement element) {
-            return element switch {
-                ConditionalFormatStyle => 0,
-                TableCellWidth => 1,
-                GridSpan => 2,
-                HorizontalMerge => 3,
-                VerticalMerge => 4,
-                TableCellBorders => 5,
-                Shading => 6,
-                NoWrap => 7,
-                TableCellMargin => 8,
-                TextDirection => 9,
-                TableCellFitText => 10,
-                TableCellVerticalAlignment => 11,
-                HideMark => 12,
-                CellInsertion => 13,
-                CellDeletion => 14,
-                CellMerge => 15,
-                TableCellPropertiesChange => 16,
+        private static int GetOrder(OfficeXmlNode element) {
+            if (element.LocalName == "extLst") return int.MaxValue;
+            if (element.NamespaceId != W) return 100;
+            return element.LocalName switch {
+                "cnfStyle" => 0,
+                "tcW" => 1,
+                "gridSpan" => 2,
+                "hMerge" => 3,
+                "vMerge" => 4,
+                "tcBorders" => 5,
+                "shd" => 6,
+                "noWrap" => 7,
+                "tcMar" => 8,
+                "textDirection" => 9,
+                "tcFitText" => 10,
+                "vAlign" => 11,
+                "hideMark" => 12,
+                "cellIns" => 13,
+                "cellDel" => 14,
+                "cellMerge" => 15,
+                "tcPrChange" => 16,
                 _ => 100
             };
         }

@@ -1,5 +1,6 @@
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using static OfficeIMO.Word.OpenXml.WordXml;
 using OfficeIMO.Drawing;
 using System.Globalization;
 
@@ -22,8 +23,7 @@ public sealed partial class WordPaperStyle {
         int count = rows.Count == 0 ? 0 : rows[0].Cells.Count;
         if (count == 0) throw new InvalidOperationException("Header-aware sizing requires a populated header row.");
         if (rows.Any(row => row.Cells.Count != count || row.Cells.Any(cell =>
-                cell._tableCellProperties?.GridSpan != null || cell._tableCellProperties?.VerticalMerge != null
-                || cell._tableCellProperties?.HorizontalMerge != null))) {
+                cell.PropertiesNode().WChild("gridSpan").Exists || cell.HasVerticalMerge || cell.HasHorizontalMerge))) {
             throw new InvalidOperationException("Header-aware sizing requires rectangular, unmerged table rows.");
         }
         int[] weights = relativeWidths.Length == 0 ? Enumerable.Repeat(1, count).ToArray() : relativeWidths;
@@ -34,7 +34,9 @@ public sealed partial class WordPaperStyle {
 
         int available = Math.Min(table.EstimateTableWidthInDxa(), table.EstimateAvailableContainerWidthInDxa());
         var measurer = OfficeTextMeasurer.Create();
-        int[] minima = rows[0].Cells.Select(cell => MeasureHeaderMinimum(cell, table, measurer)).ToArray();
+        OfficeXmlNode styles = WordPackageView.For(table.Document).Main?.FirstPart(WordPackageView.StylesRelationshipType)?.Root ?? default;
+        var authoredStyles = new HeaderTextStyles(styles);
+        int[] minima = rows[0].Cells.Select(cell => MeasureHeaderMinimum(cell, table, measurer, authoredStyles)).ToArray();
         long required = minima.Sum(width => (long)width);
         if (required > available) {
             throw new InvalidOperationException(string.Format(CultureInfo.InvariantCulture,
@@ -45,36 +47,38 @@ public sealed partial class WordPaperStyle {
         // Keep the serialized preferred width, fixed layout, grid and every row in agreement.
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus((long)available * 635));
         table.ColumnWidth = widths.Select(width => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus((long)width * 635))).ToList();
-        table._tableProperties!.TableLayout = new TableLayout { Type = TableLayoutValues.Fixed };
+        WordXmlEdits.ReplaceChild(table.PropertiesNode(), "tblLayout", WTblPrView.Order).SetAttribute(W, "type", "fixed");
         table.RefreshGrid();
     }
 
-    private int MeasureHeaderMinimum(WordTableCell cell, WordTable table, OfficeTextMeasurer measurer) {
+    private int MeasureHeaderMinimum(WordTableCell cell, WordTable table, OfficeTextMeasurer measurer, HeaderTextStyles styles) {
         double longest = 0D;
-        foreach (Paragraph paragraph in cell._tableCell.Elements<Paragraph>()) {
+        foreach (OfficeXmlNode paragraph in cell.Node().WElements("p")) {
             double wordWidth = 0D;
-            foreach (Run run in paragraph.Descendants<Run>()) {
-                var scoped = new WordParagraph(table.Document, paragraph, run);
-                var inherited = WordRunFormatting.EnumerateRunStyleProperties(scoped).ToArray();
-                string family = scoped.FontFamily ?? inherited.Select(style => style.WChild("rFonts").WAttr("ascii"))
+            foreach (OfficeXmlNode run in WordFieldInventory.EnumerateFieldContent(paragraph).Where(element => element.Is(W, "r"))) {
+                OfficeXmlNode direct = run.WChild("rPr");
+                OfficeXmlNode[] inherited = styles.RunProperties(direct.WChild("rStyle").WVal(), paragraph.WChild("pPr").WChild("pStyle").WVal()).ToArray();
+                string family = direct.WChild("rFonts").WAttr("ascii") ?? inherited.Select(style => style.WChild("rFonts").WAttr("ascii"))
                     .FirstOrDefault(value => !string.IsNullOrEmpty(value)) ?? FontFamily;
-                double size = scoped.NativeFontSizePoints ?? inherited.Select(style => style.WChild("sz").WVal())
-                    .Select(value => OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out double halfPoints)
-                        ? (double?)(halfPoints / 2D) : null).FirstOrDefault(value => value.HasValue) ?? 9D;
-                bool bold = (run.RunProperties?.Bold == null ? (bool?)null : scoped.Bold) ?? inherited.Select(style => style.WChild("b").OnOff())
-                    .FirstOrDefault(value => value.HasValue) ?? false;
-                bool italic = (run.RunProperties?.Italic == null ? (bool?)null : scoped.Italic) ?? inherited.Select(style => style.WChild("i").OnOff())
-                    .FirstOrDefault(value => value.HasValue) ?? false;
+                double size = int.TryParse(direct.WChild("sz").WVal(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int sizeInHalfPoints)
+                    ? sizeInHalfPoints / 2D
+                    : inherited.Select(style => style.WChild("sz").WVal())
+                        .Select(value => OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out double halfPoints)
+                            ? (double?)(halfPoints / 2D) : null).FirstOrDefault(value => value.HasValue) ?? 9D;
+                bool bold = ReadEmphasis("b");
+                bool italic = ReadEmphasis("i");
+                bool ReadEmphasis(string name) => direct.WChild(name).OnOff()
+                    ?? inherited.Select(style => style.WChild(name).OnOff()).FirstOrDefault(value => value.HasValue) ?? false;
                 var font = new OfficeFontInfo(family, size, (bold ? OfficeFontStyle.Bold : 0) | (italic ? OfficeFontStyle.Italic : 0));
                 OfficeTextMeasurementStyle measurement = measurer.CreateStyle(font, 72D);
                 OfficeTrueTypeFont? metrics = OfficeTrueTypeFont.TryLoadFontFamilyForText(family, font.Face, run.InnerText, out _);
-                foreach (OpenXmlElement content in run.ChildElements) {
-                    if (content is Break || content is TabChar) {
+                foreach (OfficeXmlNode content in run.Children()) {
+                    if (content.Is(W, "br") || content.Is(W, "tab")) {
                         longest = Math.Max(longest, wordWidth);
                         wordWidth = 0D;
-                    } else if (content is Text text) {
+                    } else if (content.Is(W, "t")) {
                         var segment = new System.Text.StringBuilder();
-                        foreach (char character in text.Text) {
+                        foreach (char character in content.InnerText) {
                             if (char.IsWhiteSpace(character) && character != '\u00a0' && character != '\u202f') {
                                 wordWidth += MeasureSegment(segment.ToString());
                                 segment.Clear();
@@ -97,6 +101,39 @@ public sealed partial class WordPaperStyle {
         int right = checked((int)(cell.MarginRight ?? table.StyleDetails?.MarginDefaultRight ?? TableCellHorizontalPadding).ToTwips());
         // Round strictly outward: an exact twip boundary must survive PDF grid normalization.
         return Math.Max(1, checked((int)Math.Floor(longest * 20D) + 1 + Math.Max(0, left) + Math.Max(0, right)));
+    }
+
+    private sealed class HeaderTextStyles {
+        private readonly Dictionary<string, OfficeXmlNode> _styleById = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _defaultByType = new(StringComparer.Ordinal);
+
+        internal HeaderTextStyles(OfficeXmlNode styles) {
+            foreach (OfficeXmlNode style in styles.WElements("style")) {
+                if (style.WAttr("styleId") is not { } id) continue;
+                if (!_styleById.ContainsKey(id)) _styleById.Add(id, style);
+                if (style.WAttr("type") is { } type && !_defaultByType.ContainsKey(type) &&
+                    style.WAttr("default") is "true" or "1" or "on") {
+                    _defaultByType.Add(type, id);
+                }
+            }
+        }
+
+        internal IEnumerable<OfficeXmlNode> RunProperties(string? character, string? paragraph) {
+            foreach (OfficeXmlNode run in StyleRunProperties(character, "character")) yield return run;
+            foreach (OfficeXmlNode run in StyleRunProperties(paragraph, "paragraph")) yield return run;
+        }
+
+        private IEnumerable<OfficeXmlNode> StyleRunProperties(string? id, string type) {
+            if (string.IsNullOrWhiteSpace(id)) _defaultByType.TryGetValue(type, out id);
+            var visited = new HashSet<string>(StringComparer.Ordinal);
+            while (id != null && visited.Add(id) && _styleById.TryGetValue(id, out OfficeXmlNode style)) {
+                string? actualType = style.WAttr("type");
+                if (actualType != null && actualType != type) yield break;
+                OfficeXmlNode properties = style.WChild("rPr");
+                if (properties.Exists) yield return properties;
+                id = style.WChild("basedOn").WVal();
+            }
+        }
     }
 
     // Clamp undersized columns, then redistribute the remaining width in the requested ratio.

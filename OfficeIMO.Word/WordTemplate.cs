@@ -1,6 +1,6 @@
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
@@ -13,7 +13,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Binds ordinary <c>{{Name}}</c> placeholders, conditional blocks, and repeated blocks in a Word document.
     /// </summary>
-    public static class WordTemplate {
+    public static partial class WordTemplate {
         private static readonly Regex PlaceholderRegex = new Regex(
             @"\{\{\s*(?<name>[A-Za-z0-9_.-]+)\s*\}\}",
             RegexOptions.Compiled,
@@ -76,13 +76,13 @@ namespace OfficeIMO.Word {
             var scope = new TemplateScope(model, parent: null, allowReflection);
 
             try {
-                foreach (OpenXmlCompositeElement root in WordMailMerge.EnumerateTemplateRoots(document)) {
-                    ProcessContainer(root, scope, state);
+                foreach (var story in WordTemplateStories.EditStories(document)) {
+                    ProcessContainer(story.Root, story.Part, scope, state);
                 }
             } finally {
                 // Repeated blocks number their bookmark copies from their own scan, and a failed binding can
                 // leave finished copies in place.
-                document.InvalidateIdentifierState();
+                if (document._ownedModel == null) document.InvalidateIdentifierState();
             }
 
             return new WordTemplateResult(
@@ -93,28 +93,25 @@ namespace OfficeIMO.Word {
                 state.MissingValueNames);
         }
 
-        private static void ProcessContainer(OpenXmlCompositeElement container, TemplateScope scope, BindingState state) {
-            ProcessDirectBlocks(container, scope, state);
+        private const int MaximumExpansionDepth = 128;
 
-            foreach (OpenXmlElement child in container.ChildElements.ToList()) {
-                if (child is Paragraph paragraph) {
-                    ReplacePlaceholders(paragraph, scope, state);
-                    foreach (OpenXmlCompositeElement nested in paragraph.ChildElements.OfType<OpenXmlCompositeElement>()) {
-                        ProcessContainer(nested, scope, state);
-                    }
-                } else if (child is OpenXmlCompositeElement composite) {
-                    ProcessContainer(composite, scope, state);
-                }
+        private static void ProcessContainer(OfficeXmlNode container, WordPartView part, TemplateScope scope, BindingState state, int depth = 0) {
+            if (depth > MaximumExpansionDepth)
+                throw new InvalidDataException($"Word template blocks exceed the supported limit of {MaximumExpansionDepth} levels.");
+            foreach (OfficeXmlNode element in WordTemplateStories.WalkContainers(container, includeParagraphContent: true)) {
+                if (element.Is(W, "p")) ReplacePlaceholders(element, part, scope, state);
+                while (ProcessDirectBlocks(element, part, scope, state, depth)) { }
             }
         }
 
-        private static void ProcessDirectBlocks(OpenXmlCompositeElement container, TemplateScope scope, BindingState state) {
-            List<OpenXmlElement> elements = container.ChildElements.ToList();
+        private static bool ProcessDirectBlocks(OfficeXmlNode container, WordPartView part, TemplateScope scope, BindingState state, int depth) {
+            List<OfficeXmlNode> elements = container.Elements().ToList();
             var stack = new List<BlockStart>();
             var blocks = new List<BlockRange>();
 
             for (int index = 0; index < elements.Count; index++) {
-                if (elements[index] is not Paragraph paragraph || !TryGetBlockMarker(paragraph, out BlockMarker marker)) {
+                OfficeXmlNode paragraph = elements[index];
+                if (!paragraph.Is(W, "p") || !TryGetBlockMarker(paragraph, out BlockMarker marker)) {
                     continue;
                 }
 
@@ -124,13 +121,13 @@ namespace OfficeIMO.Word {
                 }
 
                 if (stack.Count == 0) {
-                    throw new InvalidOperationException("Template block end marker '" + paragraph.InnerText + "' has no matching start marker.");
+                    throw new InvalidOperationException("Template block end marker '" + WordTemplateStories.MarkerText(paragraph) + "' has no matching start marker.");
                 }
 
                 BlockStart start = stack[stack.Count - 1];
                 stack.RemoveAt(stack.Count - 1);
                 if (start.Kind != marker.Kind || !string.Equals(start.Name, marker.Name, StringComparison.OrdinalIgnoreCase)) {
-                    throw new InvalidOperationException("Template block end marker '" + paragraph.InnerText + "' does not match the open '" + start.Name + "' block.");
+                    throw new InvalidOperationException("Template block end marker '" + WordTemplateStories.MarkerText(paragraph) + "' does not match the open '" + start.Name + "' block.");
                 }
 
                 if (stack.Count == 0) {
@@ -146,20 +143,22 @@ namespace OfficeIMO.Word {
             bool nestedBlocksExposed = false;
             foreach (BlockRange block in blocks.OrderByDescending(static item => item.StartIndex)) {
                 if (block.Kind == BlockKind.Repeating) {
-                    ExpandRepeatingBlock(elements, block, scope, state);
+                    ExpandRepeatingBlock(elements, block, part, scope, state, depth);
                 } else {
                     nestedBlocksExposed |= EvaluateConditionalBlock(elements, block, scope, state);
                 }
             }
 
-            if (nestedBlocksExposed) ProcessDirectBlocks(container, scope, state);
+            return nestedBlocksExposed;
         }
 
         private static void ExpandRepeatingBlock(
-            IReadOnlyList<OpenXmlElement> elements,
+            IReadOnlyList<OfficeXmlNode> elements,
             BlockRange block,
+            WordPartView part,
             TemplateScope scope,
-            BindingState state) {
+            BindingState state,
+            int depth) {
             if (!scope.TryResolve(block.Name, out object? value)) {
                 throw new InvalidOperationException("Repeating block '" + block.Name + "' was not supplied.");
             }
@@ -167,27 +166,28 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("Repeating block '" + block.Name + "' requires an enumerable value.");
             }
 
-            List<OpenXmlElement> templateElements = elements
+            List<OfficeXmlNode> templateElements = elements
                 .Skip(block.StartIndex + 1)
                 .Take(block.EndIndex - block.StartIndex - 1)
+                .Where(element => element.LocalName != "extLst")
                 .ToList();
-            OpenXmlElement insertionPoint = elements[block.StartIndex];
+            OfficeXmlNode insertionPoint = elements[block.StartIndex];
             state.ReleaseRepeatedTemplateBookmarkNames(templateElements);
 
             foreach (object? item in items!) {
-                var working = new SdtContentBlock();
-                foreach (OpenXmlElement templateElement in templateElements) {
-                    OpenXmlElement clone = templateElement.CloneNode(true);
+                OfficeXmlNode working = WordTemplateStories.CreateStagingContainer(insertionPoint.Parent);
+                foreach (OfficeXmlNode templateElement in templateElements) {
+                    OfficeXmlNode clone = templateElement.Clone();
                     WordTable.CopyGridNormalizationState(templateElement, clone);
                     working.Append(clone);
                 }
 
                 state.NormalizeRepeatedClone(working);
                 var itemScope = new TemplateScope(item, scope, scope.AllowReflection);
-                ProcessContainer(working, itemScope, state);
-                foreach (OpenXmlElement generated in working.ChildElements.ToList()) {
+                ProcessContainer(working, part, itemScope, state, depth + 1);
+                foreach (OfficeXmlNode generated in working.Elements().ToArray()) {
                     generated.Remove();
-                    insertionPoint.InsertBeforeSelf(generated);
+                    insertionPoint.Parent.InsertBefore(generated, insertionPoint);
                 }
                 state.RepeatedBlockCount++;
             }
@@ -196,7 +196,7 @@ namespace OfficeIMO.Word {
         }
 
         private static bool EvaluateConditionalBlock(
-            IReadOnlyList<OpenXmlElement> elements,
+            IReadOnlyList<OfficeXmlNode> elements,
             BlockRange block,
             TemplateScope scope,
             BindingState state) {
@@ -215,11 +215,11 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        private static void ReplacePlaceholders(Paragraph paragraph, TemplateScope scope, BindingState state) {
+        private static void ReplacePlaceholders(OfficeXmlNode paragraph, WordPartView part, TemplateScope scope, BindingState state) {
             List<TextSlice> slices = BuildTextSlices(paragraph);
             if (slices.Count == 0) return;
 
-            string text = string.Concat(slices.Select(static slice => slice.Text.Text));
+            string text = string.Concat(slices.Select(static slice => slice.Text.InnerText));
             MatchCollection matches = PlaceholderRegex.Matches(text);
             state.PlaceholderCount += matches.Count;
 
@@ -235,9 +235,9 @@ namespace OfficeIMO.Word {
                 }
 
                 if (value is WordTemplateImage image) {
-                    ReplaceWithImage(paragraph, slices, match.Index, match.Length, image, state.Document);
+                    ReplaceWithImage(paragraph, slices, match.Index, match.Length, image, part, state.Document);
                 } else if (value is WordTemplateHyperlink hyperlink) {
-                    ReplaceWithHyperlink(paragraph, slices, match.Index, match.Length, hyperlink, state.Document);
+                    ReplaceWithHyperlink(paragraph, slices, match.Index, match.Length, hyperlink, part);
                 } else if (IsScalar(value)) {
                     ReplaceWithText(slices, match.Index, match.Length, FormatScalar(value, state.Options.Culture));
                 } else {
@@ -248,12 +248,12 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static List<TextSlice> BuildTextSlices(Paragraph paragraph) {
+        private static List<TextSlice> BuildTextSlices(OfficeXmlNode paragraph) {
             var slices = new List<TextSlice>();
             int offset = 0;
-            foreach (Text text in paragraph.Descendants<Text>()
-                         .Where(candidate => ReferenceEquals(candidate.Ancestors<Paragraph>().FirstOrDefault(), paragraph))) {
-                string value = text.Text ?? string.Empty;
+            foreach (OfficeXmlNode text in WordFieldInventory.EnumerateFieldContent(paragraph)) {
+                if (!text.Is(W, "t") || WordXmlNodes.Ancestor(text, W, "p") != paragraph) continue;
+                string value = text.InnerText;
                 if (value.Length == 0) continue;
                 slices.Add(new TextSlice(text, offset, offset + value.Length));
                 offset += value.Length;
@@ -265,10 +265,10 @@ namespace OfficeIMO.Word {
             LocateSlices(slices, start, length, out TextSlice first, out TextSlice last);
             int firstOffset = start - first.Start;
             int lastOffset = start + length - last.Start;
-            string before = first.Text.Text.Substring(0, firstOffset);
-            string after = last.Text.Text.Substring(lastOffset);
+            string before = first.Text.InnerText.Substring(0, firstOffset);
+            string after = last.Text.InnerText.Substring(lastOffset);
 
-            if (ReferenceEquals(first.Text, last.Text)) {
+            if (first.Text == last.Text) {
                 SetText(first.Text, before + replacement + after);
                 return;
             }
@@ -276,12 +276,12 @@ namespace OfficeIMO.Word {
             SetText(first.Text, before + replacement);
             bool between = false;
             foreach (TextSlice slice in slices) {
-                if (ReferenceEquals(slice.Text, first.Text)) {
+                if (slice.Text == first.Text) {
                     between = true;
                     continue;
                 }
                 if (!between) continue;
-                if (ReferenceEquals(slice.Text, last.Text)) {
+                if (slice.Text == last.Text) {
                     SetText(slice.Text, after);
                     break;
                 }
@@ -290,93 +290,68 @@ namespace OfficeIMO.Word {
         }
 
         private static void ReplaceWithImage(
-            Paragraph paragraph,
+            OfficeXmlNode paragraph,
             IReadOnlyList<TextSlice> slices,
             int start,
             int length,
             WordTemplateImage image,
+            WordPartView part,
             WordDocument document) {
-            Run anchor = PrepareRichReplacement(paragraph, slices, start, length, out Run? suffixRun);
-            var imageRun = new Run();
-            var wrapper = new WordParagraph(document, paragraph, imageRun);
-            using (var stream = new MemoryStream(image.GetContentUnsafe(), writable: false)) {
-                var wordImage = new WordImage(document, wrapper, stream, image.FileName, image.Width?.ToPixels(), image.Height?.ToPixels(), description: image.AltText);
-                OfficeXmlNode.FromSdk(imageRun).Append(wordImage.ImageDrawingNode);
-            }
-            anchor.InsertAfterSelf(imageRun);
-            if (suffixRun != null) imageRun.InsertAfterSelf(suffixRun);
+            OfficeXmlNode anchor = PrepareRichReplacement(paragraph, slices, start, length, out OfficeXmlNode suffixRun);
+            OfficeXmlNode generated = CreateImageRun(part, document, paragraph, image);
+            generated = anchor.InsertAfterSelf(generated);
+            if (suffixRun.Exists) generated.InsertAfterSelf(suffixRun);
         }
 
         private static void ReplaceWithHyperlink(
-            Paragraph paragraph,
+            OfficeXmlNode paragraph,
             IReadOnlyList<TextSlice> slices,
             int start,
             int length,
             WordTemplateHyperlink hyperlink,
-            WordDocument document) {
-            Run anchor = PrepareRichReplacement(paragraph, slices, start, length, out Run? suffixRun);
-            var wrapper = new WordParagraph(document, paragraph);
-            WordHyperLink.AddHyperLink(wrapper, hyperlink.Text, hyperlink.Uri, hyperlink.AddStyle, hyperlink.Tooltip);
-            Hyperlink generated = wrapper._hyperlink
-                ?? throw new InvalidOperationException("The template hyperlink could not be created.");
-            generated.Remove();
-            anchor.InsertAfterSelf(generated);
-            if (suffixRun != null) generated.InsertAfterSelf(suffixRun);
+            WordPartView part) {
+            OfficeXmlNode anchor = PrepareRichReplacement(paragraph, slices, start, length, out OfficeXmlNode suffixRun);
+            OfficeXmlNode generated = anchor.InsertAfterSelf(CreateHyperlink(part, paragraph, hyperlink));
+            if (suffixRun.Exists) generated.InsertAfterSelf(suffixRun);
         }
 
-        private static Run PrepareRichReplacement(
-            Paragraph paragraph,
+        private static OfficeXmlNode PrepareRichReplacement(
+            OfficeXmlNode paragraph,
             IReadOnlyList<TextSlice> slices,
             int start,
             int length,
-            out Run? suffixRun) {
+            out OfficeXmlNode suffixRun) {
             LocateSlices(slices, start, length, out TextSlice first, out TextSlice last);
-            Run firstRun = first.Text.Ancestors<Run>().FirstOrDefault()
-                ?? throw new InvalidOperationException("Template placeholders must be stored in Word text runs.");
-            Run lastRun = last.Text.Ancestors<Run>().FirstOrDefault()
-                ?? throw new InvalidOperationException("Template placeholders must be stored in Word text runs.");
-            if (!ReferenceEquals(firstRun.Parent, paragraph) || !ReferenceEquals(lastRun.Parent, paragraph)) {
+            OfficeXmlNode firstRun = WordXmlNodes.Ancestor(first.Text, W, "r");
+            OfficeXmlNode lastRun = WordXmlNodes.Ancestor(last.Text, W, "r");
+            if (firstRun.IsNone || lastRun.IsNone)
+                throw new InvalidOperationException("Template placeholders must be stored in Word text runs.");
+            if (firstRun.Parent != paragraph || lastRun.Parent != paragraph)
                 throw new InvalidOperationException("Image and hyperlink placeholders must be stored in direct paragraph text runs.");
-            }
+
             int firstOffset = start - first.Start;
             int lastOffset = start + length - last.Start;
-            string before = first.Text.Text.Substring(0, firstOffset);
-            string after = last.Text.Text.Substring(lastOffset);
+            string before = first.Text.InnerText.Substring(0, firstOffset);
+            string after = last.Text.InnerText.Substring(lastOffset);
             SetText(first.Text, before);
-
-            suffixRun = null;
-            if (ReferenceEquals(first.Text, last.Text)) {
-                if (after.Length > 0) {
-                    suffixRun = new Run();
-                    if (firstRun.RunProperties != null) {
-                        suffixRun.RunProperties = (RunProperties)firstRun.RunProperties.CloneNode(true);
+            suffixRun = default;
+            if (first.Text != last.Text) {
+                bool between = false;
+                foreach (TextSlice slice in slices) {
+                    if (slice.Text == first.Text) {
+                        between = true;
+                        continue;
                     }
-                    suffixRun.Append(new Text(after) { Space = SpaceProcessingModeValues.Preserve });
+                    if (!between) continue;
+                    SetText(slice.Text, slice.Text == last.Text && firstRun != lastRun ? after : string.Empty);
+                    if (slice.Text == last.Text) break;
                 }
-                return firstRun;
             }
-
-            bool between = false;
-            foreach (TextSlice slice in slices) {
-                if (ReferenceEquals(slice.Text, first.Text)) {
-                    between = true;
-                    continue;
-                }
-                if (!between) continue;
-                if (ReferenceEquals(slice.Text, last.Text)) {
-                    SetText(slice.Text, after);
-                    break;
-                }
-                SetText(slice.Text, string.Empty);
-            }
-
-            if (ReferenceEquals(firstRun, lastRun) && after.Length > 0) {
-                suffixRun = new Run();
-                if (firstRun.RunProperties != null) {
-                    suffixRun.RunProperties = (RunProperties)firstRun.RunProperties.CloneNode(true);
-                }
-                suffixRun.Append(new Text(after) { Space = SpaceProcessingModeValues.Preserve });
-                SetText(last.Text, string.Empty);
+            if (firstRun == lastRun && after.Length > 0) {
+                suffixRun = paragraph.CreateElement(W, "r");
+                OfficeXmlNode properties = firstRun.WChild("rPr");
+                if (properties.Exists) suffixRun.Append(properties.Clone());
+                SetText(suffixRun.Append(suffixRun.CreateElement(W, "t")), after);
             }
             return firstRun;
         }
@@ -392,13 +367,13 @@ namespace OfficeIMO.Word {
             last = slices.First(slice => slice.Start < end && end <= slice.End);
         }
 
-        private static void SetText(Text text, string value) {
-            text.Text = value;
-            text.Space = SpaceProcessingModeValues.Preserve;
+        private static void SetText(OfficeXmlNode text, string value) {
+            text.SetInnerText(value);
+            text.SetAttribute(Xml, "space", "preserve");
         }
 
-        private static bool TryGetBlockMarker(Paragraph paragraph, out BlockMarker marker) {
-            string text = paragraph.InnerText ?? string.Empty;
+        private static bool TryGetBlockMarker(OfficeXmlNode paragraph, out BlockMarker marker) {
+            string text = WordTemplateStories.MarkerText(paragraph);
             Match repeating = RepeatingMarkerRegex.Match(text);
             if (repeating.Success) {
                 marker = new BlockMarker(
@@ -442,12 +417,12 @@ namespace OfficeIMO.Word {
             return OfficeIMO.OfficeRoundTripNumberText.FormatObject(value, culture) ?? string.Empty;
         }
 
-        private static void RemoveRange(IReadOnlyList<OpenXmlElement> elements, int start, int end) {
+        private static void RemoveRange(IReadOnlyList<OfficeXmlNode> elements, int start, int end) {
             for (int index = start; index <= end; index++) RemoveIfAttached(elements[index]);
         }
 
-        private static void RemoveIfAttached(OpenXmlElement element) {
-            if (element.Parent != null) element.Remove();
+        private static void RemoveIfAttached(OfficeXmlNode element) {
+            if (element.Parent.Exists && element.LocalName != "extLst") element.Remove();
         }
 
         [UnconditionalSuppressMessage(
@@ -534,14 +509,14 @@ namespace OfficeIMO.Word {
             internal BindingState(WordDocument document, WordTemplateOptions options) {
                 Document = document;
                 Options = options;
-                foreach (OpenXmlCompositeElement root in WordMailMerge.EnumerateTemplateRoots(document)) {
-                    foreach (BookmarkStart bookmark in root.Descendants<BookmarkStart>()) {
-                        string? id = bookmark.Id?.Value;
+                foreach (OfficeXmlNode root in WordTemplateStories.Roots(document)) {
+                    foreach (OfficeXmlNode bookmark in Descendants(root, "bookmarkStart")) {
+                        string? id = bookmark.WAttr("id");
                         if (int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out int numericId)) {
                             NextBookmarkId = Math.Max(NextBookmarkId, numericId + 1);
                         }
-                        if (!string.IsNullOrWhiteSpace(bookmark.Name?.Value)) {
-                            string name = bookmark.Name!.Value!;
+                        if (!string.IsNullOrWhiteSpace(bookmark.WAttr("name"))) {
+                            string name = bookmark.WAttr("name")!;
                             BookmarkNames.Add(name);
                             BookmarkNameCounts[name] = BookmarkNameCounts.TryGetValue(name, out int count) ? count + 1 : 1;
                         }
@@ -560,9 +535,9 @@ namespace OfficeIMO.Word {
             private Dictionary<string, int> BookmarkNameCounts { get; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             private int NextBookmarkId { get; set; }
 
-            internal void ReleaseRepeatedTemplateBookmarkNames(IEnumerable<OpenXmlElement> templateElements) {
-                foreach (BookmarkStart bookmark in templateElements.SelectMany(element => element.Descendants<BookmarkStart>())) {
-                    string? name = bookmark.Name?.Value;
+            internal void ReleaseRepeatedTemplateBookmarkNames(IEnumerable<OfficeXmlNode> templateElements) {
+                foreach (OfficeXmlNode bookmark in templateElements.SelectMany(element => Descendants(element, "bookmarkStart"))) {
+                    string? name = bookmark.WAttr("name");
                     if (string.IsNullOrWhiteSpace(name) || !BookmarkNameCounts.TryGetValue(name!, out int count)) continue;
                     if (count > 1) {
                         BookmarkNameCounts[name!] = count - 1;
@@ -573,34 +548,36 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            internal void NormalizeRepeatedClone(OpenXmlElement root) {
-                WordDrawingIdAllocator.Reassign(Document, root);
-                var bookmarkIds = new Dictionary<string, string>(StringComparer.Ordinal);
-                var bookmarkNameMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            internal void NormalizeRepeatedClone(OfficeXmlNode root) {
+                ReassignDrawings(Document, root);
+                var bookmarkIds = new Dictionary<(OfficeXmlNode Branch, string Id), string>();
+                var bookmarkNameMap = new Dictionary<(OfficeXmlNode Branch, string Name), string>();
 
-                foreach (BookmarkStart start in root.Descendants<BookmarkStart>()) {
-                    string oldId = start.Id?.Value ?? string.Empty;
-                    string newId = NextBookmarkId++.ToString(CultureInfo.InvariantCulture);
-                    start.Id = newId;
-                    if (oldId.Length > 0) bookmarkIds[oldId] = newId;
+                foreach (OfficeXmlNode start in Descendants(root, "bookmarkStart")) {
+                    string oldId = start.WAttr("id") ?? string.Empty;
+                    int identifier = NextBookmarkId++;
+                    Document.ObserveBookmarkId(identifier);
+                    string newId = identifier.ToString(CultureInfo.InvariantCulture);
+                    start.SetAttribute(W, "id", newId);
+                    if (oldId.Length > 0) bookmarkIds[(CompatibilityBranch(start.Parent), oldId)] = newId;
 
-                    string oldName = start.Name?.Value ?? "Bookmark";
+                    string oldName = start.WAttr("name") ?? "Bookmark";
                     string newName = ReserveBookmarkName(oldName);
-                    start.Name = newName;
-                    if (oldName.Length > 0) bookmarkNameMap[oldName] = newName;
+                    start.SetAttribute(W, "name", newName);
+                    if (oldName.Length > 0) bookmarkNameMap[(CompatibilityBranch(start.Parent), oldName.ToUpperInvariant())] = newName;
                 }
 
-                foreach (BookmarkEnd end in root.Descendants<BookmarkEnd>()) {
-                    string oldId = end.Id?.Value ?? string.Empty;
-                    if (bookmarkIds.TryGetValue(oldId, out string? newId)) end.Id = newId;
+                foreach (OfficeXmlNode end in Descendants(root, "bookmarkEnd")) {
+                    string oldId = end.WAttr("id") ?? string.Empty;
+                    if (FindBookmarkInScope(end, oldId, bookmarkIds) is { } newId) end.SetAttribute(W, "id", newId);
                 }
 
-                foreach (Hyperlink hyperlink in root.Descendants<Hyperlink>()) {
-                    string oldAnchor = hyperlink.Anchor?.Value ?? string.Empty;
-                    if (bookmarkNameMap.TryGetValue(oldAnchor, out string? newAnchor)) hyperlink.Anchor = newAnchor;
+                foreach (OfficeXmlNode hyperlink in Descendants(root, "hyperlink")) {
+                    string oldAnchor = hyperlink.WAttr("anchor") ?? string.Empty;
+                    if (FindBookmarkInScope(hyperlink, oldAnchor.ToUpperInvariant(), bookmarkNameMap) is { } newAnchor) hyperlink.SetAttribute(W, "anchor", newAnchor);
                 }
 
-                foreach (OpenXmlElement element in root.Descendants()) {
+                foreach (OfficeXmlNode element in WordFieldInventory.EnumerateFieldContent(root, reserveInactiveCompatibilityIds: true)) {
                     ReassignHexIdentifier(element, "paraId");
                     ReassignHexIdentifier(element, "textId");
                 }
@@ -618,13 +595,28 @@ namespace OfficeIMO.Word {
                 return candidate;
             }
 
-            private static void ReassignHexIdentifier(OpenXmlElement element, string localName) {
-                const string Word2010Namespace = "http://schemas.microsoft.com/office/word/2010/wordml";
-                OpenXmlAttribute attribute = element.GetAttributes().FirstOrDefault(candidate =>
-                    candidate.LocalName == localName && candidate.NamespaceUri == Word2010Namespace);
-                if (string.IsNullOrEmpty(attribute.Value)) return;
-                element.SetAttribute(new OpenXmlAttribute("w14", localName, Word2010Namespace,
-                    Guid.NewGuid().ToString("N").Substring(0, 8).ToUpperInvariant()));
+            private static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode root, string name) =>
+                WordFieldInventory.EnumerateFieldContent(root, reserveInactiveCompatibilityIds: true).Where(element => element.Is(W, name));
+
+            private static string? FindBookmarkInScope(OfficeXmlNode node, string identifier,
+                Dictionary<(OfficeXmlNode Branch, string Identifier), string> replacements) {
+                for (OfficeXmlNode branch = CompatibilityBranch(node.Parent); ; branch = CompatibilityBranch(branch.Parent)) {
+                    if (replacements.TryGetValue((branch, identifier), out string? replacement)) return replacement;
+                    if (branch.IsNone) return null;
+                }
+            }
+
+            private static OfficeXmlNode CompatibilityBranch(OfficeXmlNode element) {
+                for (; element.Exists; element = element.Parent) {
+                    if (element.Is(Mc, "Choice") || element.Is(Mc, "Fallback")) return element;
+                }
+                return default;
+            }
+
+            private static void ReassignHexIdentifier(OfficeXmlNode element, string localName) {
+                if (string.IsNullOrEmpty(WordXmlNodes.Attribute(element, W14, localName))) return;
+                WordXmlNodes.SetAttribute(element, "w14", W14, localName,
+                    Guid.NewGuid().ToString("N").Substring(0, 8).ToUpperInvariant());
             }
         }
 
@@ -666,12 +658,12 @@ namespace OfficeIMO.Word {
         }
 
         private readonly struct TextSlice {
-            internal TextSlice(Text text, int start, int end) {
+            internal TextSlice(OfficeXmlNode text, int start, int end) {
                 Text = text;
                 Start = start;
                 End = end;
             }
-            internal Text Text { get; }
+            internal OfficeXmlNode Text { get; }
             internal int Start { get; }
             internal int End { get; }
         }

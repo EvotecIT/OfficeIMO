@@ -104,6 +104,18 @@ internal sealed class OfficeOpcPackage : IDisposable {
         return content;
     }
 
+    /// <summary>Copies a part to the supplied stream, using bounded buffering for ZIP-backed packages.</summary>
+    internal void CopyPartTo(string partName, Stream destination) {
+        if (_zip == null) {
+            using OfficePooledBytes content = ReadPart(partName);
+            destination.Write(content.Array, 0, content.Length);
+            return;
+        }
+        string? member = FindMember(partName);
+        if (member == null || !_zip.TryCopyTo(member, destination))
+            throw new InvalidDataException("The package has no part '" + partName + "'.");
+    }
+
     /// <summary>The uncompressed length a part's ZIP member declares, checked against the content when it is read.</summary>
     /// <exception cref="InvalidDataException">The part is missing.</exception>
     internal long GetPartLength(string partName) {

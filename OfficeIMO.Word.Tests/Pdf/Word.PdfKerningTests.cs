@@ -126,7 +126,7 @@ public sealed class WordPdfKerningTests {
     private static Letter[] RenderCompatibleCellRuns(bool split, bool ligatures) {
         using WordDocument source = WordDocument.Create();
         WordTable table = source.AddTable(1, 1);
-        table._tableProperties!.TableStyle = null;
+        table._table.TableProperties!.TableStyle = null;
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph._paragraph.RemoveAllChildren<Run>();
         string text = ligatures ? "fi" : "AV";
@@ -289,7 +289,7 @@ public sealed class WordPdfKerningTests {
         WordParagraph paragraph;
         if (route == "cell") {
             table = document.AddTable(1, 1);
-            table._tableProperties!.TableStyle = null;
+            table._table.TableProperties!.TableStyle = null;
             paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = "AV";
         } else if (route is "header" or "footer") {
@@ -321,7 +321,7 @@ public sealed class WordPdfKerningTests {
             styles.Append(new Style(new TableStyleProperties(new RunPropertiesBaseStyle(new Kern { Val = 2U })) {
                 Type = TableStyleOverrideValues.FirstRow
             }) { Type = StyleValues.Table, StyleId = "KernedHeader" });
-            table!._tableProperties!.TableStyle = new TableStyle { Val = "KernedHeader" };
+            table!._table.TableProperties!.TableStyle = new TableStyle { Val = "KernedHeader" };
             table.ConditionalFormattingFirstRow = true;
         }
         if (level == "direct") paragraph.KerningMinimumFontSize = threshold.HasValue

@@ -184,7 +184,7 @@ namespace OfficeIMO.Word {
 
         // Renders the PNG fallback blip that Word expects alongside an SVG picture. When the SVG cannot be drawn
         // completely, the picture keeps the SVG as its only blip.
-        private static bool TryCreateSvgPngFallback(Stream imageStream, out byte[] svg, out byte[] png, out double width, out double height) {
+        internal static bool TryCreateSvgPngFallback(Stream imageStream, out byte[] svg, out byte[] png, out double width, out double height) {
             using (var buffer = new MemoryStream()) {
                 imageStream.CopyTo(buffer);
                 svg = buffer.ToArray();
@@ -252,7 +252,7 @@ namespace OfficeIMO.Word {
         internal static void ValidateImagePayload(Stream imageStream, string fileName) =>
             WithEmbeddableImage(imageStream, fileName, static (_, _, _) => true);
 
-        private static TResult WithEmbeddableImage<TResult>(
+        internal static TResult WithEmbeddableImage<TResult>(
             Stream imageStream,
             string fileName,
             Func<Stream, string, ImageCharacteristics, TResult> action

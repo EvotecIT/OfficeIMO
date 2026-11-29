@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word.LegacyDoc;
 
@@ -196,7 +195,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Gets or sets optional Open XML load settings for DOCX sources. Conversion always disables
-        /// <see cref="OpenSettings.AutoSave"/> so source files are never modified as a load side effect.
+        /// <c>AutoSave</c> so source files are never modified as a load side effect.
         /// </summary>
         public OfficeOpenXmlLoadSettings? OpenSettings { get; set; }
 

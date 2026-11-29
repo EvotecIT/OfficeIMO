@@ -381,7 +381,7 @@ public partial class Word {
         } else {
             WordTable table = continuous.AddTable(1, 1);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "FLOATED";
-            table._tableProperties!.TablePositionProperties = new DocumentFormat.OpenXml.Wordprocessing.TablePositionProperties {
+            table._table.TableProperties!.TablePositionProperties = new DocumentFormat.OpenXml.Wordprocessing.TablePositionProperties {
                 VerticalAnchor = DocumentFormat.OpenXml.Wordprocessing.VerticalAnchorValues.Text,
                 HorizontalAnchor = DocumentFormat.OpenXml.Wordprocessing.HorizontalAnchorValues.Margin,
                 TablePositionXAlignment = DocumentFormat.OpenXml.Wordprocessing.HorizontalAlignmentValues.Left,

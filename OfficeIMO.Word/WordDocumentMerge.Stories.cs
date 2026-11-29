@@ -1,243 +1,142 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Office2013.Word;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
-namespace OfficeIMO.Word {
-    internal sealed partial class WordDocumentMerge {
-        /// <summary>
-        /// Copies the footnotes and endnotes referenced by the appended content and renumbers the references.
-        /// </summary>
-        private List<OpenXmlElement> ImportNotes(OpenXmlElement root) {
-            var imported = new List<OpenXmlElement>();
-            ImportNoteStory<FootnoteReference>(
-                root,
-                _sourceMain.FootnotesPart,
-                _sourceMain.FootnotesPart?.Footnotes,
-                () => {
-                    FootnotesPart part = _destinationMain.FootnotesPart ?? _destinationMain.AddNewPart<FootnotesPart>();
-                    if (part.Footnotes == null) {
-                        WordDocument.GenerateFootNotesPart1Content(part);
-                    }
+namespace OfficeIMO.Word;
 
-                    return (part, part.Footnotes!);
-                },
-                imported);
-            ImportNoteStory<EndnoteReference>(
-                root,
-                _sourceMain.EndnotesPart,
-                _sourceMain.EndnotesPart?.Endnotes,
-                () => {
-                    EndnotesPart part = _destinationMain.EndnotesPart ?? _destinationMain.AddNewPart<EndnotesPart>();
-                    if (part.Endnotes == null) {
-                        WordDocument.GenerateEndNotesPart1Content(part);
-                    }
+internal sealed partial class WordDocumentMerge {
+    private const string CommentsExtendedRelationship = "http://schemas.microsoft.com/office/2011/relationships/commentsExtended";
 
-                    return (part, part.Endnotes!);
-                },
-                imported);
-            return imported;
+    private List<OfficeXmlNode> ImportNotes(OfficeXmlNode staging) {
+        var imported = new List<OfficeXmlNode>();
+        ImportNoteStory(staging, "footnote", WordPackageView.FootnotesRelationshipType, imported);
+        ImportNoteStory(staging, "endnote", WordPackageView.EndnotesRelationshipType, imported);
+        return imported;
+    }
+
+    private void ImportNoteStory(OfficeXmlNode staging, string name, string relationship, List<OfficeXmlNode> imported) {
+        if (_sourceView.FirstPart(relationship) is not { } sourcePart || sourcePart.Root.IsNone) return;
+        var references = EnumerateImportedReferences(staging)
+            .Where(node => node.Is(W, name + "Reference")).ToArray();
+        if (references.Length == 0) return;
+
+        WordPartView destinationPart = EnsureDestinationStory(relationship);
+        OfficeXmlNode notes = destinationPart.Root;
+        long nextId = Math.Max(1L, checked(notes.WElements(name).Select(node => ReadId(node) ?? 0L).DefaultIfEmpty(0L).Max() + 1L));
+        var sourceNotes = new Dictionary<long, OfficeXmlNode>();
+        foreach (OfficeXmlNode source in sourcePart.Root.Children(W, name)) {
+            if (ReadId(source) is long id && !sourceNotes.ContainsKey(id)) sourceNotes.Add(id, source);
         }
 
-        private void ImportNoteStory<TReference>(
-            OpenXmlElement root,
-            OpenXmlPart? sourcePart,
-            OpenXmlElement? sourceNotes,
-            Func<(OpenXmlPart Part, OpenXmlElement Notes)> ensureDestination,
-            List<OpenXmlElement> imported)
-            where TReference : FootnoteEndnoteReferenceType {
-            List<TReference> references = root.Descendants<TReference>().ToList();
-            if (references.Count == 0 || sourcePart == null || sourceNotes == null) {
-                return;
+        var ids = new Dictionary<long, string>();
+        foreach (OfficeXmlNode reference in references) {
+            if (ReadId(reference) is not long oldId) continue;
+            if (!ids.TryGetValue(oldId, out string? newId)) {
+                if (!sourceNotes.TryGetValue(oldId, out OfficeXmlNode source)) continue;
+                newId = nextId.ToString(CultureInfo.InvariantCulture);
+                nextId = checked(nextId + 1);
+                OfficeXmlNode copy = InsertStoryCopy(notes, source, sourcePart, destinationPart, newId);
+                imported.Add(copy);
+                ids.Add(oldId, newId);
             }
+            reference.SetAttribute(W, "id", newId);
+        }
+    }
 
-            (OpenXmlPart destinationPart, OpenXmlElement destinationNotes) = ensureDestination();
-            long next = Math.Max(1L, destinationNotes.Elements<FootnoteEndnoteType>()
-                .Select(_ => _.Id?.Value ?? 0L)
-                .DefaultIfEmpty(0L)
-                .Max() + 1L);
-            var map = new Dictionary<long, long>();
+    private static long? ReadId(OfficeXmlNode node) =>
+        long.TryParse(node.WAttr("id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long value) ? value : null;
 
-            foreach (TReference reference in references) {
-                if (reference.Id?.Value is not long oldId) {
-                    continue;
-                }
+    private OfficeXmlNode InsertStoryCopy(OfficeXmlNode destination, OfficeXmlNode source,
+        WordPartView sourcePart, WordPartView destinationPart, string id) {
+        OfficeXmlNode clone = source.Clone();
+        clone.SetAttribute(W, "id", id);
+        RemapStoryRelationships(clone, sourcePart, destinationPart);
+        OfficeXmlNode attached = destination.InsertBefore(clone, WordTableXml.TerminalExtension(destination));
+        WordPackageView.CopyGridNormalizationState(source, attached);
+        return attached;
+    }
 
-                if (!map.TryGetValue(oldId, out long newId)) {
-                    FootnoteEndnoteType? note = sourceNotes.Elements<FootnoteEndnoteType>().FirstOrDefault(_ => _.Id?.Value == oldId);
-                    if (note == null) {
-                        continue;
-                    }
+    private List<OfficeXmlNode> ImportComments(IEnumerable<OfficeXmlNode> roots) {
+        var imported = new List<OfficeXmlNode>();
+        if (_sourceView.FirstPart(WordPackageView.CommentsRelationshipType) is not { } sourcePart || sourcePart.Root.IsNone) return imported;
 
-                    var clone = (FootnoteEndnoteType)note.CloneNode(true);
-                    WordTable.CopyGridNormalizationState(note, clone);
-                    newId = next++;
-                    clone.Id = newId;
-                    map[oldId] = newId;
-                    destinationNotes.Append(clone);
-                    RemapRelationshipIds(clone, sourcePart, destinationPart);
-                    imported.Add(clone);
-                }
+        OfficeXmlNode[] anchors = roots.SelectMany(root => EnumerateImportedReferences(root))
+            .Where(node => node.NamespaceId == W && node.LocalName is "commentRangeStart" or "commentRangeEnd" or "commentReference")
+            .ToArray();
+        if (anchors.Length == 0) return imported;
 
-                reference.Id = newId;
-            }
+        WordPartView destinationPart = EnsureDestinationStory(WordPackageView.CommentsRelationshipType);
+        OfficeXmlNode destination = destinationPart.Root;
+        int next = checked(destination.WElements("comment").Select(node => node.WInt32("id") ?? 0).DefaultIfEmpty(0).Max() + 1);
+
+        var sourceComments = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
+        foreach (OfficeXmlNode comment in sourcePart.Root.Children(W, "comment")) {
+            if (comment.WAttr("id") is string id && !sourceComments.ContainsKey(id)) sourceComments.Add(id, comment);
+        }
+        var ids = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (OfficeXmlNode anchor in anchors) {
+            if (anchor.WAttr("id") is not string oldId || !sourceComments.ContainsKey(oldId)) continue;
+            if (!ids.TryGetValue(oldId, out string? newId)) newId = Import(oldId);
+            anchor.SetAttribute(W, "id", newId);
         }
 
-        /// <summary>
-        /// Copies the comments anchored in the appended content and renumbers their ranges and references.
-        /// </summary>
-        private List<OpenXmlElement> ImportComments(IEnumerable<OpenXmlElement> roots) {
-            var imported = new List<OpenXmlElement>();
-            WordprocessingCommentsPart? sourcePart = _sourceMain.WordprocessingCommentsPart;
-            Comments? sourceComments = sourcePart?.Comments;
-            if (sourcePart == null || sourceComments == null) {
-                return imported;
-            }
-
-            List<OpenXmlElement> anchors = roots
-                .SelectMany(_ => _.Descendants())
-                .Where(_ => _ is CommentRangeStart or CommentRangeEnd or CommentReference)
-                .ToList();
-            if (anchors.Count == 0) {
-                return imported;
-            }
-
-            Comments destinationComments = WordComment.GetCommentsPart(_destination);
-            WordprocessingCommentsPart destinationPart = _destinationMain.WordprocessingCommentsPart!;
-            int next = destinationComments.Elements<Comment>()
-                .Select(_ => int.TryParse(_.Id?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed) ? parsed : 0)
-                .DefaultIfEmpty(0)
-                .Max() + 1;
-            var map = new Dictionary<string, string>(StringComparer.Ordinal);
-
-            foreach (OpenXmlElement anchor in anchors) {
-                string? oldId = anchor switch {
-                    CommentRangeStart start => start.Id?.Value,
-                    CommentRangeEnd end => end.Id?.Value,
-                    CommentReference reference => reference.Id?.Value,
-                    _ => null
-                };
-                if (oldId == null) {
-                    continue;
+        OfficeXmlNode extensions = _sourceView.FirstPart(CommentsExtendedRelationship)?.Root ?? default;
+        if (extensions.Exists) {
+            var importedParagraphIds = new HashSet<string>(imported.SelectMany(ParagraphIds), StringComparer.OrdinalIgnoreCase);
+            bool changed;
+            do {
+                changed = false;
+                foreach (var comment in sourceComments) {
+                    if (ids.ContainsKey(comment.Key)) continue;
+                    string[] paragraphIds = ParagraphIds(comment.Value).ToArray();
+                    bool isReply = extensions.Elements(W15, "commentEx").Any(extension =>
+                        WordXmlNodes.Attribute(extension, W15, "paraId") is string id &&
+                        paragraphIds.Contains(id, StringComparer.OrdinalIgnoreCase) &&
+                        WordXmlNodes.Attribute(extension, W15, "paraIdParent") is string parent && importedParagraphIds.Contains(parent));
+                    if (!isReply) continue;
+                    Import(comment.Key);
+                    importedParagraphIds.UnionWith(paragraphIds);
+                    changed = true;
                 }
-
-                if (!map.TryGetValue(oldId, out string? newId)) {
-                    Comment? comment = sourceComments.Elements<Comment>().FirstOrDefault(_ => _.Id?.Value == oldId);
-                    if (comment == null) {
-                        continue;
-                    }
-
-                    var clone = (Comment)comment.CloneNode(true);
-                    WordTable.CopyGridNormalizationState(comment, clone);
-                    newId = (next++).ToString(CultureInfo.InvariantCulture);
-                    clone.Id = newId;
-                    map[oldId] = newId;
-                    destinationComments.Append(clone);
-                    RemapRelationshipIds(clone, sourcePart, destinationPart);
-                    imported.Add(clone);
-                }
-
-                switch (anchor) {
-                    case CommentRangeStart start:
-                        start.Id = newId;
-                        break;
-                    case CommentRangeEnd end:
-                        end.Id = newId;
-                        break;
-                    case CommentReference reference:
-                        reference.Id = newId;
-                        break;
-                }
-            }
-
-            // Replies may have no anchor of their own; they are threaded to their parent through commentsExtended.
-            CommentsEx? extensions = _sourceMain.WordprocessingCommentsExPart?.CommentsEx;
-            if (extensions != null) {
-                var importedParagraphIds = new HashSet<string>(
-                    imported.SelectMany(_ => _.Elements<Paragraph>()).Select(_ => _.ParagraphId?.Value).OfType<string>(),
-                    StringComparer.OrdinalIgnoreCase);
-                bool added;
-                do {
-                    added = false;
-                    foreach (Comment comment in sourceComments.Elements<Comment>()) {
-                        string? oldId = comment.Id?.Value;
-                        if (oldId == null || map.ContainsKey(oldId)) {
-                            continue;
-                        }
-
-                        var paragraphIds = comment.Elements<Paragraph>().Select(_ => _.ParagraphId?.Value).OfType<string>().ToList();
-                        bool isReply = extensions.Elements<CommentEx>().Any(_ =>
-                            _.ParaId?.Value is string paraId &&
-                            paragraphIds.Contains(paraId, StringComparer.OrdinalIgnoreCase) &&
-                            _.ParaIdParent?.Value is string parent &&
-                            importedParagraphIds.Contains(parent));
-                        if (!isReply) {
-                            continue;
-                        }
-
-                        var clone = (Comment)comment.CloneNode(true);
-                        WordTable.CopyGridNormalizationState(comment, clone);
-                        string newId = (next++).ToString(CultureInfo.InvariantCulture);
-                        clone.Id = newId;
-                        map[oldId] = newId;
-                        destinationComments.Append(clone);
-                        RemapRelationshipIds(clone, sourcePart, destinationPart);
-                        imported.Add(clone);
-                        importedParagraphIds.UnionWith(paragraphIds);
-                        added = true;
-                    }
-                } while (added);
-            }
-
-            return imported;
+            } while (changed);
         }
 
-        /// <summary>
-        /// Copies reply threading and resolved state (commentsExtended) for imported comments.
-        /// </summary>
-        private void ImportCommentExtensions(List<OpenXmlElement> comments, Dictionary<string, string> paragraphIds) {
-            CommentsEx? sourceExtensions = _sourceMain.WordprocessingCommentsExPart?.CommentsEx;
-            if (sourceExtensions == null || comments.Count == 0) {
-                return;
-            }
+        return imported;
 
-            var sourceByParagraphId = new Dictionary<string, CommentEx>(StringComparer.OrdinalIgnoreCase);
-            foreach (CommentEx extension in sourceExtensions.Elements<CommentEx>()) {
-                string? paragraphId = extension.ParaId?.Value;
-                if (paragraphId != null && !sourceByParagraphId.ContainsKey(paragraphId)) {
-                    sourceByParagraphId.Add(paragraphId, extension);
-                }
-            }
+        string Import(string oldId) {
+            string newId = next.ToString(CultureInfo.InvariantCulture);
+            next = checked(next + 1);
+            imported.Add(InsertStoryCopy(destination, sourceComments[oldId], sourcePart, destinationPart, newId));
+            ids.Add(oldId, newId);
+            return newId;
+        }
+    }
 
-            var originalIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (KeyValuePair<string, string> pair in paragraphIds) {
-                originalIds[pair.Value] = pair.Key;
-            }
+    private static IEnumerable<string> ParagraphIds(OfficeXmlNode comment) =>
+        comment.WElements("p").Select(node => WordXmlNodes.Attribute(node, W14, "paraId")).OfType<string>();
 
-            CommentsEx? destinationExtensions = null;
-            foreach (Comment comment in comments.OfType<Comment>()) {
-                foreach (Paragraph paragraph in comment.Elements<Paragraph>()) {
-                    string? currentId = paragraph.ParagraphId?.Value;
-                    if (currentId == null) {
-                        continue;
-                    }
+    private void ImportCommentExtensions(List<OfficeXmlNode> comments, Dictionary<string, string> ids) {
+        OfficeXmlNode source = _sourceView.FirstPart(CommentsExtendedRelationship)?.Root ?? default;
+        if (source.IsNone || comments.Count == 0) return;
+        var extensions = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);
+        foreach (OfficeXmlNode node in source.Elements(W15, "commentEx")) {
+            if (WordXmlNodes.Attribute(node, W15, "paraId") is string id && !extensions.ContainsKey(id)) extensions.Add(id, node);
+        }
+        var originalIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in ids) originalIds[id.Value] = id.Key;
 
-                    string originalId = originalIds.TryGetValue(currentId, out string? renamed) ? renamed : currentId;
-                    if (!sourceByParagraphId.TryGetValue(originalId, out CommentEx? extension)) {
-                        continue;
-                    }
+        OfficeXmlNode destination = default;
+        foreach (string id in comments.SelectMany(ParagraphIds)) {
+            string originalId = originalIds.TryGetValue(id, out string? original) ? original : id;
+            if (!extensions.TryGetValue(originalId, out OfficeXmlNode extension)) continue;
+            OfficeXmlNode clone = extension.Clone();
+            WordXmlNodes.SetAttribute(clone, "w15", W15, "paraId", id);
+            if (WordXmlNodes.Attribute(clone, W15, "paraIdParent") is string parent && ids.TryGetValue(parent, out string? replacement))
+                WordXmlNodes.SetAttribute(clone, "w15", W15, "paraIdParent", replacement);
 
-                    var clone = (CommentEx)extension.CloneNode(true);
-                    clone.ParaId = currentId;
-                    if (clone.ParaIdParent?.Value is string parent && paragraphIds.TryGetValue(parent, out string? mappedParent)) {
-                        clone.ParaIdParent = mappedParent;
-                    }
-
-                    destinationExtensions ??= WordComment.GetCommentsExPart(_destination);
-                    destinationExtensions.Append(clone);
-                }
-            }
+            if (destination.IsNone) destination = EnsureDestinationStory(CommentsExtendedRelationship).Root;
+            destination.InsertBefore(clone, WordTableXml.TerminalExtension(destination));
         }
     }
 }

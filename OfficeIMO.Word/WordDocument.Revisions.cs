@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -258,7 +259,7 @@ namespace OfficeIMO.Word {
             OpenXmlElement next = revisionElement;
             foreach (OpenXmlElement child in revisionElement.ChildElements.ToList()) {
                 OpenXmlElement promoted = child.CloneNode(true);
-                WordTable.CopyGridNormalizationState(child, promoted);
+                WordTable.CopyGridNormalizationState(OfficeXmlNode.FromSdk(child), OfficeXmlNode.FromSdk(promoted));
                 if (restoreDeletedText) {
                     if (promoted is Run promotedRun) {
                         RestoreDeletedText(promotedRun);
@@ -382,7 +383,7 @@ namespace OfficeIMO.Word {
             OpenXmlElement anchor = fallbackAnchor;
             foreach (OpenXmlElement child in revision.ChildElements.ToList()) {
                 OpenXmlElement promoted = child.CloneNode(true);
-                WordTable.CopyGridNormalizationState(child, promoted);
+                WordTable.CopyGridNormalizationState(OfficeXmlNode.FromSdk(child), OfficeXmlNode.FromSdk(promoted));
                 if (restoreDeletedText) {
                     if (promoted is Run promotedRun) {
                         RestoreDeletedText(promotedRun);

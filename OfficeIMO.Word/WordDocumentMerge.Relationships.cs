@@ -1,39 +1,84 @@
+using static OfficeIMO.Word.OpenXml.WordXml;
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
     internal sealed partial class WordDocumentMerge {
+        private const int MaximumPartCopyDepth = 128;
         private const string RelationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
         /// <summary>
         /// Points relationship attributes (r:id, r:embed, ...) of imported content at copies of the source parts,
         /// hyperlinks and external targets in the destination container.
         /// </summary>
-        private void RemapRelationshipIds(OpenXmlElement element, OpenXmlPartContainer source, OpenXmlPartContainer destination) {
+        private void RemapRelationshipIds(OfficeXmlNode element, OpenXmlPartContainer source, OpenXmlPartContainer destination) {
             if (!_relationshipMaps.TryGetValue((source, destination), out Dictionary<string, string>? map)) {
                 map = new Dictionary<string, string>(StringComparer.Ordinal);
                 _relationshipMaps[(source, destination)] = map;
             }
 
-            RemapRelationshipIds(element, source, destination, map);
+            Remap(element);
+            foreach (OfficeXmlNode child in EnumerateImportedReferences(element)) Remap(child);
+
+            void Remap(OfficeXmlNode node) {
+                RemapAttributes(node);
+                if (!node.Is(A, "blip")) return;
+
+                // The SVG part is an explicit dependency of a DrawingML picture. Resolve that relationship
+                // at its schema position and leave other extension content opaque.
+                foreach (OfficeXmlNode svgExtension in node.Child(A, "extLst").Children(A, "ext")) {
+                    OfficeXmlNode svg = svgExtension.Child("http://schemas.microsoft.com/office/drawing/2016/SVG/main", "svgBlip");
+                    if (svg.Exists) RemapAttributes(svg);
+                    const string Drawing2010 = "http://schemas.microsoft.com/office/drawing/2010/main";
+                    OfficeXmlNode imageProperties = svgExtension.Child(Drawing2010, "imgProps");
+                    foreach (OfficeXmlNode layer in imageProperties.Children()) {
+                        if (layer.Is(Drawing2010, "imgLayer")) RemapAttributes(layer);
+                    }
+                }
+            }
+
+            void RemapAttributes(OfficeXmlNode node) {
+                if (!WordXmlNodes.AnyAttribute(node, static (_, ns, _) => ns == RelationshipNamespace)) return;
+                foreach (WordXmlAttribute attribute in WordXmlNodes.Attributes(node)) {
+                    if (attribute.NamespaceUri != RelationshipNamespace || string.IsNullOrEmpty(attribute.Value)) continue;
+                    string newId = EnsureRelationship(attribute.Value, source, destination, map);
+                    if (newId != attribute.Value)
+                        WordXmlNodes.SetAttribute(node, attribute.Prefix, attribute.NamespaceUri, attribute.LocalName, newId);
+                }
+            }
         }
 
-        private void RemapRelationshipIds(OpenXmlElement element, OpenXmlPartContainer source, OpenXmlPartContainer destination, Dictionary<string, string> map) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
-                if (!string.Equals(attribute.NamespaceUri, RelationshipNamespace, StringComparison.Ordinal) || string.IsNullOrEmpty(attribute.Value)) {
-                    continue;
-                }
+        private void RemapStoryRelationships(OfficeXmlNode element, WordPartView source, WordPartView destination) =>
+            RemapRelationshipIds(element, (OpenXmlPart)source.SdkPart!, (OpenXmlPart)destination.SdkPart!);
 
-                string newId = EnsureRelationship(attribute.Value!, source, destination, map);
-                if (!string.Equals(newId, attribute.Value, StringComparison.Ordinal)) {
-                    element.SetAttribute(new OpenXmlAttribute(attribute.Prefix, attribute.LocalName, attribute.NamespaceUri, newId));
-                }
+        private WordPartView EnsureDestinationStory(string relationship) {
+            OpenXmlPart story;
+            switch (relationship) {
+                case WordPackageView.FootnotesRelationshipType:
+                    FootnotesPart footnotes = _destinationMain.FootnotesPart ?? _destinationMain.AddNewPart<FootnotesPart>();
+                    if (footnotes.Footnotes == null) WordDocument.GenerateFootNotesPart1Content(footnotes);
+                    story = footnotes;
+                    break;
+                case WordPackageView.EndnotesRelationshipType:
+                    EndnotesPart endnotes = _destinationMain.EndnotesPart ?? _destinationMain.AddNewPart<EndnotesPart>();
+                    if (endnotes.Endnotes == null) WordDocument.GenerateEndNotesPart1Content(endnotes);
+                    story = endnotes;
+                    break;
+                case WordPackageView.CommentsRelationshipType:
+                    WordComment.GetCommentsPart(_destination);
+                    story = _destinationMain.WordprocessingCommentsPart!;
+                    break;
+                case CommentsExtendedRelationship:
+                    WordComment.GetCommentsExPart(_destination);
+                    story = _destinationMain.WordprocessingCommentsExPart!;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(relationship));
             }
-
-            foreach (OpenXmlElement child in element.ChildElements) {
-                RemapRelationshipIds(child, source, destination, map);
-            }
+            return WordPackageView.For(_destination).SdkPart(story);
         }
 
         private string EnsureRelationship(string relationshipId, OpenXmlPartContainer source, OpenXmlPartContainer destination, Dictionary<string, string> map) {
@@ -62,25 +107,42 @@ namespace OfficeIMO.Word {
                 return existing;
             }
 
+            ValidatePartCopyDepth(sourcePart);
             OpenXmlPart cloned = destination.AddPart(sourcePart);
             _partMap[sourcePart] = cloned;
-            CopyPartRelationships(sourcePart, cloned);
+            CopyPartRelationships(sourcePart, cloned, depth: 0);
             return cloned;
+        }
+
+        private static void ValidatePartCopyDepth(OpenXmlPart root) {
+            var visited = new HashSet<OpenXmlPart>();
+            var pending = new Stack<(OpenXmlPart Part, int Depth)>();
+            pending.Push((root, 0));
+            while (pending.Count > 0) {
+                (OpenXmlPart part, int depth) = pending.Pop();
+                if (!visited.Add(part)) continue;
+                if (depth >= MaximumPartCopyDepth)
+                    throw new InvalidDataException($"Word package part dependencies exceed the supported limit of {MaximumPartCopyDepth} levels.");
+                // Visit the same first encounters as the package copy, which copies each physical part once.
+                foreach (IdPartPair child in part.Parts.Reverse()) pending.Push((child.OpenXmlPart, depth + 1));
+            }
         }
 
         /// <summary>
         /// Makes sure the copied part has the related parts and links of its source under the same relationship ids,
         /// since its content refers to them by id.
         /// </summary>
-        private void CopyPartRelationships(OpenXmlPart sourcePart, OpenXmlPart cloned) {
+        private void CopyPartRelationships(OpenXmlPart sourcePart, OpenXmlPart cloned, int depth) {
+            if (depth >= MaximumPartCopyDepth)
+                throw new InvalidDataException($"Word package part dependencies exceed the supported limit of {MaximumPartCopyDepth} levels.");
             // AddPart copies stored XML; loaded stories can contain unsaved edits and a different table order.
             if (sourcePart.IsRootElementLoaded) {
                 if (sourcePart is HeaderPart { Header: { } sourceHeader } && cloned is HeaderPart headerPart) {
                     headerPart.Header = (Header)sourceHeader.CloneNode(true);
-                    WordTable.CopyGridNormalizationState(sourceHeader, headerPart.Header);
+                    WordTable.CopyGridNormalizationState(OfficeXmlNode.FromSdk(sourceHeader), OfficeXmlNode.FromSdk(headerPart.Header));
                 } else if (sourcePart is FooterPart { Footer: { } sourceFooter } && cloned is FooterPart footerPart) {
                     footerPart.Footer = (Footer)sourceFooter.CloneNode(true);
-                    WordTable.CopyGridNormalizationState(sourceFooter, footerPart.Footer);
+                    WordTable.CopyGridNormalizationState(OfficeXmlNode.FromSdk(sourceFooter), OfficeXmlNode.FromSdk(footerPart.Footer));
                 }
             }
 
@@ -100,7 +162,7 @@ namespace OfficeIMO.Word {
                 if (cloned.TryGetPartById(child.RelationshipId, out OpenXmlPart? copiedChild)) {
                     if (!_partMap.ContainsKey(child.OpenXmlPart)) {
                         _partMap[child.OpenXmlPart] = copiedChild;
-                        CopyPartRelationships(child.OpenXmlPart, copiedChild);
+                        CopyPartRelationships(child.OpenXmlPart, copiedChild, depth + 1);
                     }
 
                     continue;
@@ -111,7 +173,7 @@ namespace OfficeIMO.Word {
                     _partMap[child.OpenXmlPart] = added;
                 }
 
-                CopyPartRelationships(child.OpenXmlPart, added);
+                CopyPartRelationships(child.OpenXmlPart, added, depth + 1);
             }
         }
 

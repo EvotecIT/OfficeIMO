@@ -112,8 +112,8 @@ public sealed class WordRunTableBackgroundTests {
             Type = new TableStyleOverrideValues(condition)
         }) { Type = StyleValues.Table, StyleId = "ConditionalBackground" });
         WordTable table = document.AddTable(3, 3, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "ConditionalBackground" };
-        table._tableProperties.TableLook = new TableLook { Val = look };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "ConditionalBackground" };
+        table._table.TableProperties.TableLook = new TableLook { Val = look };
         for (int r = 0; r < 3; r++)
             for (int c = 0; c < 3; c++) table.Rows[r].Cells[c].Paragraphs[0].Text = $"Cell{r}{c}";
 
@@ -138,8 +138,8 @@ public sealed class WordRunTableBackgroundTests {
             Type = vertical ? TableStyleOverrideValues.Band2Vertical : TableStyleOverrideValues.Band2Horizontal
         }) { Type = StyleValues.Table, StyleId = "SecondBandBackground" });
         WordTable table = document.AddTable(vertical ? 1 : 2, vertical ? 2 : 1, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "SecondBandBackground" };
-        table._tableProperties.TableLook = new TableLook { Val = vertical ? "0200" : "0400" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "SecondBandBackground" };
+        table._table.TableProperties.TableLook = new TableLook { Val = vertical ? "0200" : "0400" };
         table.Rows[0].Cells[0].Paragraphs[0].Text = "FIRST";
         table.Rows[vertical ? 0 : 1].Cells[vertical ? 1 : 0].Paragraphs[0].Text = "SECOND";
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
@@ -173,8 +173,8 @@ public sealed class WordRunTableBackgroundTests {
                 Type = TableStyleOverrideValues.FirstColumn
             }) { Type = StyleValues.Table, StyleId = "SizedBands" });
         WordTable table = document.AddTable(vertical ? 1 : 5, vertical ? 5 : 1, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "SizedBands" };
-        table._tableProperties.TableLook = new TableLook { Val = firstRow ? vertical ? "0280" : "0420" : vertical ? "0200" : "0400" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "SizedBands" };
+        table._table.TableProperties.TableLook = new TableLook { Val = firstRow ? vertical ? "0280" : "0420" : vertical ? "0200" : "0400" };
         foreach (WordTableRow row in table.Rows)
             foreach (WordTableCell cell in row.Cells) cell.Paragraphs[0].Text = "PAINT";
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
@@ -209,8 +209,8 @@ public sealed class WordRunTableBackgroundTests {
         else current.Append(band.CloneNode(true));
         styles.Append(current);
         WordTable table = document.AddTable(vertical ? 1 : 3, vertical ? 3 : 1, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "ZeroBand" };
-        table._tableProperties.TableLook = new TableLook { Val = vertical ? "0200" : "0400" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "ZeroBand" };
+        table._table.TableProperties.TableLook = new TableLook { Val = vertical ? "0200" : "0400" };
         foreach (WordTableRow row in table.Rows)
             foreach (WordTableCell cell in row.Cells) cell.Paragraphs[0].Text = "NO BAND";
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
@@ -321,12 +321,12 @@ public sealed class WordRunTableBackgroundTests {
             styleId = "DerivedTableBackground";
         }
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = styleId };
-        table._tableProperties.TableLook = new TableLook { Val = "0600", FirstRow = conditional };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+        table._table.TableProperties.TableLook = new TableLook { Val = "0600", FirstRow = conditional };
         if (source == "default") {
             foreach (Style other in styles.Elements<Style>().Where(candidate => candidate.Type?.Value == StyleValues.Table)) other.Default = false;
             style.Default = true;
-            table._tableProperties.TableStyle = null;
+            table._table.TableProperties.TableStyle = null;
         }
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "BACKGROUND";

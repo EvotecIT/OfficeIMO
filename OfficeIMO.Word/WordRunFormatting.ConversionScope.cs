@@ -1,4 +1,3 @@
-using System.Globalization;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 
@@ -115,34 +114,23 @@ internal static partial class WordRunFormatting {
                 Chain.Any(style => !style.WChild("tblPr").WChild("tblBorders").IsNone);
             if (!HasConditionalFormatting && !hasTableBorders) return;
 
-            Mask = ReadTableLook(tableProperties.WChild("tblLook"));
-            OfficeXmlNode[] rows = TableChildren(table, "tr").ToArray();
+            Mask = WordTable.GetTableLookMask(tableProperties.WChild("tblLook"));
+            OfficeXmlNode[] rows = WordTableXml.Rows(table).ToArray();
             RowCount = rows.Length;
             bool inHeader = true;
             int maximumColumns = 0;
             for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
                 token.ThrowIfCancellationRequested();
                 OfficeXmlNode row = rows[rowIndex];
-                OfficeXmlNode properties = row.WChild("trPr");
-                if (inHeader && properties.WChild("tblHeader").OnOff() == true) HeaderRows++;
+                if (inHeader && WordTableRow.ReadOnOff(row.WChild("trPr").WChild("tblHeader"))) HeaderRows++;
                 else inHeader = false;
-                int column = Math.Max(0, properties.WChild("gridBefore").WInt32("val") ?? 0);
-                OfficeXmlNode[] cells = TableChildren(row, "tc").ToArray();
-                for (int index = 0; index < cells.Length; index++) {
+                int column = Math.Max(0, WordTableXml.GridBefore(row));
+                foreach (OfficeXmlNode cell in WordTableXml.Cells(row)) {
                     if ((Cells.Count & 255) == 0) token.ThrowIfCancellationRequested();
-                    int width = GridWidth(cells[index]);
-                    int span = width;
-                    if (width == 1 && cells[index].WChild("tcPr").WChild("hMerge").WVal() == "restart") {
-                        for (int continuation = index + 1; continuation < cells.Length; continuation++) {
-                            OfficeXmlNode merge = cells[continuation].WChild("tcPr").WChild("hMerge");
-                            if (merge.IsNone || merge.WVal() == "restart") break;
-                            span = checked(span + GridWidth(cells[continuation]));
-                        }
-                    }
-                    Cells.Add(cells[index], (rowIndex, column, span));
-                    column = checked(column + width);
+                    Cells.Add(cell, (rowIndex, column, WordTableCellSpanResolver.GetColumnSpan(cell)));
+                    column = checked(column + WordTableXml.GridSpan(cell));
                 }
-                column = checked(column + Math.Max(0, properties.WChild("gridAfter").WInt32("val") ?? 0));
+                column = checked(column + Math.Max(0, row.WChild("trPr").WChild("gridAfter").WInt32("val") ?? 0));
                 maximumColumns = Math.Max(maximumColumns, column);
             }
             if ((Mask & 0x0020) != 0) HeaderRows = Math.Max(HeaderRows, 1);
@@ -158,33 +146,6 @@ internal static partial class WordRunFormatting {
             OfficeXmlNode cell = conditional.WChild("tcPr");
             return conditional.WChild("rPr").FirstChild.Exists || !cell.WChild("shd").IsNone || !cell.WChild("tcBorders").IsNone;
         }
-
-        private static int GridWidth(OfficeXmlNode cell) =>
-            Math.Max(1, cell.WChild("tcPr").WChild("gridSpan").WInt32("val") ?? 1);
-    }
-
-    private static IEnumerable<OfficeXmlNode> TableChildren(OfficeXmlNode table, string name, int depth = 0) {
-        if (depth >= 128) throw new InvalidDataException("Word table container nesting exceeds the supported depth.");
-        foreach (OfficeXmlNode child in table.SelectedChildren()) {
-            if (child.NamespaceId != WordXml.W) continue;
-            if (child.LocalName == name) yield return child;
-            if (child.LocalName is "sdt" or "sdtContent" or "customXml")
-                foreach (OfficeXmlNode item in TableChildren(child, name, depth + 1)) yield return item;
-        }
-    }
-
-    private static int ReadTableLook(OfficeXmlNode look) {
-        string[] names = { "firstRow", "lastRow", "firstColumn", "lastColumn", "noHBand", "noVBand" };
-        if (names.Any(name => look.HasAttribute(WordXml.W, name))) {
-            int mask = 0x07E0;
-            for (int index = 0; index < names.Length; index++) {
-                if (ParseOnOff(look.WAttr(names[index])) == false) mask &= ~(0x20 << index);
-            }
-            return mask;
-        }
-        string? packed = look.WVal();
-        if (string.IsNullOrWhiteSpace(packed)) return 0x04A0;
-        return int.TryParse(packed, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int value) ? value : 0;
     }
 
     private static bool? ParseOnOff(string? value) => value switch {

@@ -1,79 +1,51 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     public partial class WordTableCell {
-        /// <summary>
-        /// Gets or sets whether text wraps within the cell.
-        /// </summary>
+        /// <summary>Gets or sets whether text wraps within the cell.</summary>
         public bool WrapText {
-            get {
-                return !IsTextLayoutEnabled(CurrentTableCellProperties?.GetFirstChild<NoWrap>());
-            }
-            set {
-                AddTableCellProperties();
-                var current = _tableCellProperties!.GetFirstChild<NoWrap>();
-                if (value) {
-                    current?.Remove();
-                } else {
-                    if (current == null) {
-                        _tableCellProperties.Append(new NoWrap());
-                        NormalizeTableCellPropertiesOrder();
-                    } else {
-                        current.Val = OnOffOnlyValues.On;
-                    }
-                }
-            }
+            get => !GetTextLayout("noWrap");
+            set => SetTextLayout("noWrap", !value, bareWhenNew: true);
         }
 
-        /// <summary>
-        /// Gets or sets whether text is compressed to fit within the cell width.
-        /// </summary>
+        /// <summary>Gets or sets whether text is compressed to fit within the cell width.</summary>
         public bool FitText {
-            get {
-                var tcPr = _tableCell.GetFirstChild<TableCellProperties>();
-                return IsTextLayoutEnabled(tcPr?.GetFirstChild<TableCellFitText>());
-            }
-            set {
-                AddTableCellProperties();
-                var current = _tableCellProperties!.GetFirstChild<TableCellFitText>();
-                if (value) {
-                    if (current == null) {
-                        _tableCellProperties.Append(new TableCellFitText { Val = OnOffOnlyValues.On });
-                        NormalizeTableCellPropertiesOrder();
-                    } else {
-                        current.Val = OnOffOnlyValues.On;
-                    }
-                } else {
-                    current?.Remove();
-                }
-            }
+            get => GetTextLayout("tcFitText");
+            set => SetTextLayout("tcFitText", value);
         }
 
-        /// <summary>
-        /// Gets or sets whether the empty cell mark is hidden for this cell.
-        /// </summary>
+        /// <summary>Gets or sets whether the empty cell mark is hidden for this cell.</summary>
         public bool HideMark {
-            get {
-                var tcPr = _tableCell.GetFirstChild<TableCellProperties>();
-                return IsTextLayoutEnabled(tcPr?.GetFirstChild<HideMark>());
-            }
-            set {
-                AddTableCellProperties();
-                var current = _tableCellProperties!.GetFirstChild<HideMark>();
-                if (value) {
-                    if (current == null) {
-                        _tableCellProperties.Append(new HideMark { Val = OnOffOnlyValues.On });
-                        NormalizeTableCellPropertiesOrder();
-                    } else {
-                        current.Val = OnOffOnlyValues.On;
-                    }
-                } else {
-                    current?.Remove();
-                }
-            }
+            get => GetTextLayout("hideMark");
+            set => SetTextLayout("hideMark", value);
         }
 
-        private static bool IsTextLayoutEnabled(OnOffOnlyType? setting) =>
-            setting != null && (setting.Val == null || setting.Val.Value == OnOffOnlyValues.On);
+        private bool GetTextLayout(string name) {
+            OfficeXmlNode setting = this.Node().WChild("tcPr").WChild(name);
+            if (setting.IsNone) return false;
+            return setting.WVal() switch {
+                null or "on" => true,
+                "off" => false,
+                string token => throw new ArgumentOutOfRangeException(nameof(token), token, "Unsupported Word cell text layout flag.")
+            };
+        }
+
+        private void SetTextLayout(string name, bool enabled, bool bareWhenNew = false) {
+            OfficeXmlNode properties = this.Node().GetOrPrependChild(W, "tcPr");
+            OfficeXmlNode current = properties.WChild(name);
+            if (!enabled) {
+                if (current.Exists) current.Remove();
+                return;
+            }
+
+            if (current.IsNone) {
+                current = properties.AddOrdered(W, name, WTcPrView.Order);
+                WordTableCellPropertiesNormalizer.Normalize(properties);
+                if (bareWhenNew) return;
+            }
+            current.SetAttribute(W, "val", "on");
+        }
     }
 }

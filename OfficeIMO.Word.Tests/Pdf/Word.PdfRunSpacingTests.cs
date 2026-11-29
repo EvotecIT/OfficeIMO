@@ -82,7 +82,7 @@ public sealed class WordPdfRunSpacingTests {
         WordTable? table = null;
         if (route == "cell") {
             table = document.AddTable(1, 1);
-            table._tableProperties!.TableStyle = null;
+            table._table.TableProperties!.TableStyle = null;
             paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = "ABCD";
         } else if (route is "header" or "footer") {
@@ -120,7 +120,7 @@ public sealed class WordPdfRunSpacingTests {
                     new TableStyleProperties(new RunPropertiesBaseStyle(new Spacing { Val = 20 }, new CharacterScale { Val = 50 })) {
                         Type = TableStyleOverrideValues.FirstRow
                     }) { Type = StyleValues.Table, StyleId = "FittedTable" });
-                table!._tableProperties!.TableStyle = new TableStyle { Val = "FittedTable" };
+                table!._table.TableProperties!.TableStyle = new TableStyle { Val = "FittedTable" };
                 table.ConditionalFormattingFirstRow = true;
             }
             if (level == "direct") {

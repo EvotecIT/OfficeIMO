@@ -37,11 +37,11 @@ namespace OfficeIMO.Tests
             using var document = WordDocument.Create();
             var cell = document.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0];
             cell.Paragraphs[0].AddText("Value");
-            cell._tableCell.TableCellProperties!.TableCellBorders = new TableCellBorders();
+            cell.SdkCell().TableCellProperties!.TableCellBorders = new TableCellBorders();
             WordToMarkdownResult emptyBorders = document.ConvertToMarkdownWithEvidence();
             Assert.False(emptyBorders.Report.HasLoss);
             emptyBorders.Report.ThrowIfLoss();
-            cell._tableCell.TableCellProperties.TableCellBorders.Append(new TopBorder { Val = BorderValues.None });
+            cell.SdkCell().TableCellProperties.TableCellBorders.Append(new TopBorder { Val = BorderValues.None });
             WordToMarkdownResult authoredBorder = document.ConvertToMarkdownWithEvidence();
             Assert.Contains(authoredBorder.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
             Assert.True(authoredBorder.Report.HasLoss);
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests
             var cell = document.AddTable(1, 2, WordTableStyle.TableNormal).Rows[0].Cells[0];
             cell.Paragraphs[0].AddText("Combined");
             cell.MergeHorizontally(1);
-            cell._tableCell.TableCellProperties!.TableCellBorders = new TableCellBorders(new TopBorder { Val = BorderValues.None });
+            cell.SdkCell().TableCellProperties!.TableCellBorders = new TableCellBorders(new TopBorder { Val = BorderValues.None });
             WordToMarkdownResult result = document.ConvertToMarkdownWithEvidence();
             Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("cell merges", StringComparison.Ordinal));
             Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
@@ -66,12 +66,12 @@ namespace OfficeIMO.Tests
             using var document = WordDocument.Create();
             WordTable direct = document.AddTable(1, 1, WordTableStyle.TableNormal);
             direct.Rows[0].Cells[0].Paragraphs[0].Text = "Direct";
-            direct._tableProperties!.TableBorders = new TableBorders(new TopBorder { Val = BorderValues.Single });
+            direct._table.TableProperties!.TableBorders = new TableBorders(new TopBorder { Val = BorderValues.Single });
             WordToMarkdownResult directResult = document.ConvertToMarkdownWithEvidence();
             Assert.Contains(directResult.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
-            direct._tableProperties.TableBorders = null;
+            direct._table.TableProperties.TableBorders = null;
             direct.Style = WordTableStyle.TableGrid;
-            direct._tableProperties.TableStyle!.Val = "InheritedGrid";
+            direct._table.TableProperties.TableStyle!.Val = "InheritedGrid";
             document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new Style(new BasedOn { Val = "TableGrid" }) { Type = StyleValues.Table, StyleId = "InheritedGrid" });
             WordToMarkdownResult inheritedResult = document.ConvertToMarkdownWithEvidence();
             Assert.Contains(inheritedResult.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests
             using var document = WordDocument.Create();
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Conditional";
-            table._tableProperties!.TableStyle!.Val = "ConditionalOnly";
+            table._table.TableProperties!.TableStyle!.Val = "ConditionalOnly";
             var conditional = new TableStyleProperties
             {
                 Type = TableStyleOverrideValues.FirstRow

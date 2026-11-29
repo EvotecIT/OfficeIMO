@@ -271,7 +271,8 @@ internal sealed class OfficeOpcEditablePackage : IDisposable {
 
     /// <summary>A part's content type: its override, or the default for its extension; null when neither is declared.</summary>
     internal string? GetContentType(string partName) {
-        if (Overrides().TryGetValue(Identity(partName), out int node)) return ContentTypes.GetAttribute(node, OfficeXmlNamespaces.None, "ContentType");
+        partName = Identity(partName);
+        if (Overrides().TryGetValue(partName, out int node)) return ContentTypes.GetAttribute(node, OfficeXmlNamespaces.None, "ContentType");
         int dot = partName.LastIndexOf('.');
         if (dot < 0 || dot < partName.LastIndexOf('/')) return null;
         string extension = partName.Substring(dot + 1);

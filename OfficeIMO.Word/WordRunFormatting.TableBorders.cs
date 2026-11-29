@@ -14,8 +14,7 @@ internal static partial class WordRunFormatting {
         OfficeXmlNode node = cell.Node();
         OfficeXmlNode table = node.Ancestor(WordXml.W, "tbl");
         OfficeXmlNode tableProperties = table.WChild("tblPr");
-        OfficeXmlNode direction = tableProperties.WChild("bidiVisual");
-        bool rightToLeft = !direction.IsNone && direction.WVal() != "off";
+        bool rightToLeft = WordTableAlignmentResolver.IsRightToLeft(tableProperties);
         OfficeXmlNode direct = ReadBorder(node.WChild("tcPr").WChild("tcBorders"));
         if (!direct.IsNone || table.IsNone) return direct;
         TableRunPaintState state = GetTableRunPaintState(table, GetStylesRoot(cell.Document));

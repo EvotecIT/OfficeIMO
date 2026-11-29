@@ -5,6 +5,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Internal;
+using OfficeIMO.OpenXml.Internal;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 
@@ -531,9 +532,10 @@ namespace OfficeIMO.Word {
                     var tableView = new WordTable(this, table, initializeChildren: false, readOnly: true);
                     visit(tableView.Paragraphs, destination);
                     var nested = new List<Table>();
-                    foreach (TableRow row in WordTableContent.Rows(table)) {
-                        foreach (TableCell cell in WordTableContent.Cells(row)) {
-                            CollectCellTables(cell, nested);
+                    foreach (OfficeXmlNode row in WordTableXml.Rows(OfficeXmlNode.FromSdk(table))) {
+                        if (row.SdkElement is not TableRow) continue;
+                        foreach (OfficeXmlNode cell in WordTableXml.Cells(row)) {
+                            if (cell.SdkElement is TableCell typedCell) CollectCellTables(typedCell, nested);
                         }
                     }
                     for (int index = nested.Count - 1; index >= 0; index--) pending.Push(nested[index]);

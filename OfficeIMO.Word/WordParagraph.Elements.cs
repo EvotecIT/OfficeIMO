@@ -71,7 +71,7 @@ namespace OfficeIMO.Word {
         /// hyperlink's run is used unless the paragraph wraps a content control, or always when
         /// <paramref name="hyperlinkInContentControl"/> is set.
         /// </summary>
-        private OfficeXmlNode EditRunProperties(bool hyperlinkInContentControl = false) {
+        internal OfficeXmlNode EditRunProperties(bool hyperlinkInContentControl = false) {
             WordPackageModel? model = OwnedModel;
             if (model == null) return OfficeXmlNode.FromSdk(SdkEditRunPropertiesElement(hyperlinkInContentControl));
             OfficeXmlTree tree = _ownedTree!;

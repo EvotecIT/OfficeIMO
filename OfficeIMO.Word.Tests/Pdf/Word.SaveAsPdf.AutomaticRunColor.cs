@@ -118,7 +118,7 @@ public partial class Word {
             styles.Append(style);
         }
         WordTable table = source.AddTable(1, 1);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "AutomaticColorTable" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "AutomaticColorTable" };
         table.ConditionalFormattingFirstRow = true;
         WordTableCell cell = table.Rows[0].Cells[0];
         if (dark) cell.ShadingFillColor = OfficeColor.Parse("000080");
@@ -189,7 +189,7 @@ public partial class Word {
             new Shading { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "000080" })) { Type = TableStyleOverrideValues.FirstRow });
         source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
         WordTable table = source.AddTable(1, 1);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "NavyHeader" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "NavyHeader" };
         table.ConditionalFormattingFirstRow = true;
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "HeaderColorMarker";

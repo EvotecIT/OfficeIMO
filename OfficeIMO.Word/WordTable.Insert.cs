@@ -1,5 +1,7 @@
-using DocumentFormat.OpenXml.Wordprocessing;
 using System.Globalization;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word;
 
@@ -11,23 +13,27 @@ public partial class WordTable {
     /// </summary>
     public WordTableRow InsertRow(int index, params object?[] values) {
         ArgumentNullException.ThrowIfNull(values);
-        var existing = WordTableContent.Rows(_table).ToList();
+        OfficeXmlNode table = this.Node();
+        var existing = WordTableXml.Rows(table).ToList();
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(index, existing.Count);
-        int columns = existing.Count > 0 ? WordTableContent.GridColumnCount(existing[0]) : values.Length;
+        int columns = existing.Count > 0 ? WordTableXml.GridColumnCount(existing[0]) : values.Length;
         if (values.Length > columns) throw new ArgumentException("The inserted row has more values than the table has columns.", nameof(values));
-        var row = AddRow(columns);
+
+        WordTableRow row = AddRow(columns);
+        OfficeXmlNode rowNode = row.Node();
         if (index < existing.Count) {
-            row._tableRow.Remove();
-            WordTableContent.InsertRowBefore(_table, existing[index], row._tableRow);
+            rowNode.Remove();
+            OfficeXmlNode anchor = WordTableXml.InsertionAnchor(table, existing[index], before: true);
+            anchor.Parent.InsertBefore(rowNode, anchor);
             InvalidateRowElements();
-            ContinueVerticalMerges(row, existing[index]);
+            ContinueVerticalMerges(rowNode, existing[index]);
         }
         for (int column = 0; column < values.Length; column++) {
             string text = OfficeIMO.OfficeRoundTripNumberText.FormatObject(values[column], CultureInfo.CurrentCulture) ?? string.Empty;
-            TableCell? merged = index < existing.Count ? FindVerticalMergeStart(existing, index, column) : null;
-            if (merged != null) GetCell(merged).AddParagraph(text);
-            else GetCell(WordTableContent.CellAtColumn(row._tableRow, column)!.Value.Cell).AddParagraph(text, true);
+            OfficeXmlNode merged = index < existing.Count ? FindVerticalMergeStart(existing, index, column) : default;
+            if (merged.Exists) GetCell(merged).AddParagraph(text);
+            else GetCell(WordTableXml.CellAtColumn(rowNode, column)!.Value.Cell).AddParagraph(text, true);
         }
         return row;
     }
@@ -39,7 +45,7 @@ public partial class WordTable {
     public IReadOnlyList<WordTableCell> InsertColumn(int index, params object?[] values) {
         ArgumentNullException.ThrowIfNull(values);
         var rows = Rows;
-        if (index < 0 || rows.Any(row => index > WordTableContent.GridColumnCount(row._tableRow))) throw new ArgumentOutOfRangeException(nameof(index));
+        if (index < 0 || rows.Any(row => index > WordTableXml.GridColumnCount(row.Node()))) throw new ArgumentOutOfRangeException(nameof(index));
         if (values.Length > rows.Count) throw new ArgumentException("The inserted column has more values than the table has rows.", nameof(values));
         var added = new List<WordTableCell>(rows.Count);
         for (int row = 0; row < rows.Count; row++) {
@@ -51,45 +57,63 @@ public partial class WordTable {
         return added;
     }
 
-    private WordTableCell InsertColumnCell(WordTableRow row, int column, out bool merged) {
-        var cell = new TableCell(new TableCellProperties(new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = "2400" }), new Paragraph());
+    private static WordTableCell InsertColumnCell(WordTableRow row, int column, out bool merged) {
+        OfficeXmlNode rowNode = row.Node();
+        var covering = WordTableXml.CellAtColumn(rowNode, column);
         merged = false;
-        if (WordTableContent.CellAtColumn(row._tableRow, column) is not (TableCell target, int start)) {
-            row._tableRow.Append(cell);
-        } else if (start < column) {
-            target.TableCellProperties!.GridSpan = new GridSpan { Val = WordTableContent.GridSpanOf(target) + 1 };
+        if (covering is { } existing && existing.Column < column) {
+            SetGridSpan(existing.Cell, WordTableXml.GridSpan(existing.Cell) + 1);
             merged = true;
-            return new WordTableCell(_document, this, row, target);
-        } else {
-            target.InsertBeforeSelf(cell);
-            if (WordTableContent.ContinuesHorizontalMerge(target)) {
-                cell.TableCellProperties!.HorizontalMerge = new HorizontalMerge { Val = MergedCellValues.Continue };
-                merged = true;
-                TableCell anchor = target;
-                while (WordTableContent.ContinuesHorizontalMerge(anchor) && anchor.PreviousSibling<TableCell>() is { } previous) anchor = previous;
-                return new WordTableCell(_document, this, row, anchor);
-            }
+            return FindCellView(row, existing.Cell);
         }
-        return new WordTableCell(_document, this, row, cell);
+
+        OfficeXmlNode target = covering?.Cell ?? default;
+        OfficeXmlNode parent = target.Exists ? target.Parent : rowNode;
+        OfficeXmlNode cell = parent.InsertBefore(parent.CreateElement(W, "tc"), target.Exists ? target : WordTableXml.TerminalExtension(parent));
+        OfficeXmlNode width = WordTableXml.AppendContent(WordTableXml.AppendContent(cell, "tcPr"), "tcW");
+        width.SetAttribute(W, "type", "dxa");
+        width.SetAttribute(W, "w", "2400");
+        WordTableXml.AppendContent(cell, "p");
+
+        if (!WordTableXml.ContinuesMerge(target, "hMerge")) return FindCellView(row, cell);
+
+        SetCellMerge(cell, "hMerge", "continue");
+        merged = true;
+        OfficeXmlNode anchor = target;
+        while (WordTableXml.ContinuesMerge(anchor, "hMerge") && PreviousDirectCell(anchor) is { Exists: true } previous) anchor = previous;
+        return FindCellView(row, anchor);
     }
 
-    private WordTableCell GetCell(TableCell cell) {
-        TableRow tableRow = cell.Ancestors<TableRow>().First();
-        return Rows.First(row => row._tableRow == tableRow).Cells.First(candidate => candidate._tableCell == cell);
+    private static OfficeXmlNode PreviousDirectCell(OfficeXmlNode cell) {
+        for (OfficeXmlNode node = cell.PreviousSibling; node.Exists; node = node.PreviousSibling) {
+            if (node.Is(W, "tc")) return node;
+        }
+        return default;
     }
 
-    private static void ContinueVerticalMerges(WordTableRow row, TableRow next) {
-        TableCell[] cells = row.Cells.Select(cell => cell._tableCell).ToArray();
-        for (int column = 0; column < cells.Length;) {
-            if (WordTableContent.CellAtColumn(next, column) is not (TableCell below, int start)) break;
-            int span = WordTableContent.GridSpanOf(below), covered = start + span - column;
-            if (WordTableContent.ContinuesVerticalMerge(below)) {
-                cells[column].TableCellProperties!.VerticalMerge = new VerticalMerge { Val = MergedCellValues.Continue };
-                if (below.TableCellProperties?.HorizontalMerge is { } horizontal) {
-                    cells[column].TableCellProperties!.HorizontalMerge = (HorizontalMerge)horizontal.CloneNode(true);
+    private WordTableCell GetCell(OfficeXmlNode cell) {
+        OfficeXmlNode row = cell.Parent.AncestorOrSelf(W, "tr");
+        return FindCellView(Rows.First(candidate => candidate.Node() == row), cell);
+    }
+
+    private static WordTableCell FindCellView(WordTableRow row, OfficeXmlNode cell) =>
+        row.Cells.First(candidate => candidate.Node() == cell);
+
+    private static void ContinueVerticalMerges(OfficeXmlNode row, OfficeXmlNode next) {
+        OfficeXmlNode[] cells = WordTableXml.Cells(row).ToArray();
+        for (int column = Math.Max(0, WordTableXml.GridBefore(next)); column < cells.Length;) {
+            if (WordTableXml.CellAtColumn(next, column) is not { } covering) break;
+            OfficeXmlNode below = covering.Cell;
+            int span = WordTableXml.GridSpan(below), covered = covering.Column + span - column;
+            if (WordTableXml.ContinuesMerge(below, "vMerge")) {
+                SetCellMerge(cells[column], "vMerge", "continue");
+                OfficeXmlNode horizontal = below.WChild("tcPr").WChild("hMerge");
+                if (horizontal.Exists) {
+                    OfficeXmlNode properties = cells[column].WChild("tcPr");
+                    properties.InsertOrdered(horizontal.Clone(), WTcPrView.Order);
                 }
                 if (span > 1) {
-                    cells[column].TableCellProperties!.GridSpan = new GridSpan { Val = span };
+                    SetGridSpan(cells[column], span);
                     for (int extra = column + 1; extra < column + covered && extra < cells.Length; extra++) cells[extra].Remove();
                 }
             }
@@ -97,34 +121,42 @@ public partial class WordTable {
         }
     }
 
-    private static TableCell? FindVerticalMergeStart(IReadOnlyList<TableRow> rows, int index, int column) {
-        if (!WordTableContent.ContinuesVerticalMerge(WordTableContent.CellAtColumn(rows[index], column)?.Cell)) return null;
+    private static void SetGridSpan(OfficeXmlNode cell, int span) =>
+        WordXmlEdits.ReplaceChild(cell.GetOrPrependChild(W, "tcPr"), "gridSpan", WTcPrView.Order, span.ToString(CultureInfo.InvariantCulture));
+
+    private static void SetCellMerge(OfficeXmlNode cell, string name, string token) =>
+        cell.GetOrPrependChild(W, "tcPr").GetOrAddChild(W, name, WTcPrView.Order).SetAttribute(W, "val", token);
+
+    private static OfficeXmlNode FindVerticalMergeStart(IReadOnlyList<OfficeXmlNode> rows, int index, int column) {
+        if (!WordTableXml.ContinuesMerge(WordTableXml.CellAtColumn(rows[index], column)?.Cell ?? default, "vMerge")) return default;
         for (int row = index - 1; row >= 0; row--) {
-            TableCell? cell = WordTableContent.CellAtColumn(rows[row], column)?.Cell;
-            if (!WordTableContent.ContinuesVerticalMerge(cell)) return cell;
+            OfficeXmlNode cell = WordTableXml.CellAtColumn(rows[row], column)?.Cell ?? default;
+            if (!WordTableXml.ContinuesMerge(cell, "vMerge")) return cell;
         }
-        return null;
+        return default;
     }
 
     /// <summary>Hands a merged cell starting in a row about to be removed, with its content, to the next row.</summary>
-    internal void ReleaseVerticalMerges(TableRow row) {
-        var rows = WordTableContent.Rows(_table).ToList();
+    internal void ReleaseVerticalMerges(OfficeXmlNode row) {
+        var rows = WordTableXml.Rows(TableNode).ToList();
         int index = rows.IndexOf(row);
         if (index < 0 || index + 1 >= rows.Count) return;
-        int column = row.TableRowProperties?.GetFirstChild<GridBefore>()?.Val?.Value ?? 0;
-        foreach (TableCell cell in WordTableContent.Cells(row).ToList()) {
-            int span = WordTableContent.GridSpanOf(cell);
-            TableCell? below = WordTableContent.CellAtColumn(rows[index + 1], column)?.Cell;
-            if (cell.TableCellProperties?.VerticalMerge != null && !WordTableContent.ContinuesVerticalMerge(cell)
-                && WordTableContent.ContinuesVerticalMerge(below)) {
-                foreach (var content in below!.ChildElements.Where(child => child is not TableCellProperties).ToList()) content.Remove();
-                foreach (var content in cell.ChildElements.Where(child => child is not TableCellProperties).ToList()) {
+        int column = WordTableXml.GridBefore(row);
+        foreach (OfficeXmlNode cell in WordTableXml.Cells(row)) {
+            int span = WordTableXml.GridSpan(cell);
+            OfficeXmlNode below = WordTableXml.CellAtColumn(rows[index + 1], column)?.Cell ?? default;
+            if (cell.WChild("tcPr").WChild("vMerge").Exists && !WordTableXml.ContinuesMerge(cell, "vMerge")
+                && WordTableXml.ContinuesMerge(below, "vMerge")) {
+                foreach (OfficeXmlNode content in WordTableCell.PhysicalChildren(below).Where(IsCellContent).ToArray()) content.Remove();
+                foreach (OfficeXmlNode content in WordTableCell.PhysicalChildren(cell).Where(IsCellContent).ToArray()) {
                     content.Remove();
                     below.Append(content);
                 }
-                below.TableCellProperties!.VerticalMerge!.Val = MergedCellValues.Restart;
+                SetCellMerge(below, "vMerge", "restart");
             }
             column += span;
         }
+
+        static bool IsCellContent(OfficeXmlNode element) => !element.Is(W, "tcPr");
     }
 }

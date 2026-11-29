@@ -116,21 +116,9 @@ namespace OfficeIMO.Word {
             OfficeXmlNode row = cell.Parent;
             OfficeXmlNode table = row.Parent;
             if (!row.Is(W, "tr") || !table.Is(W, "tbl")) return 0;
-            OfficeXmlNode[] cells = WordInlineCollections.TableCells(table, includeNestedTables: false)
-                .Where(candidate => candidate.Ancestor(W, "tr") == row).ToArray();
-            int index = Array.IndexOf(cells, cell);
-            if (index < 0) return 0;
-            int gridIndex = row.WChild("trPr").WChild("gridBefore").WInt32("val") ?? 0;
-            for (int previous = 0; previous < index; previous++) gridIndex = checked(gridIndex + GridSpan(cells[previous]));
-            int span = GridSpan(cell);
+            if (!WordTableCellSpanResolver.TryGetLogicalColumn(cell, out int gridIndex)) return 0;
+            int span = WordTableCellSpanResolver.GetColumnSpan(cell);
             OfficeXmlNode properties = cell.WChild("tcPr");
-            if (span == 1 && properties.WChild("hMerge").WVal() == "restart") {
-                for (int continuation = index + 1; continuation < cells.Length; continuation++) {
-                    OfficeXmlNode merge = cells[continuation].WChild("tcPr").WChild("hMerge");
-                    if (merge.IsNone || merge.WVal() == "restart") break;
-                    span = checked(span + GridSpan(cells[continuation]));
-                }
-            }
             OfficeXmlNode tableProperties = table.WChild("tblPr");
             int total = table.WChild("tblGrid").WElements("gridCol").Skip(Math.Max(0, gridIndex)).Take(span)
                 .Sum(column => column.WInt32("w") ?? 0);
@@ -163,8 +151,6 @@ namespace OfficeIMO.Word {
             int Border(string side) => borders.WChild(side).WInt32("sz") is int unit && unit > 0
                 ? (int)Math.Ceiling(unit * 2.5D) : 10;
         }
-
-        private static int GridSpan(OfficeXmlNode cell) => Math.Max(1, cell.WChild("tcPr").WChild("gridSpan").WInt32("val") ?? 1);
 
         private static double? MaximumPercentage(string? value) {
             if (string.IsNullOrEmpty(value)) return null;

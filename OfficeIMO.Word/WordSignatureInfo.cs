@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Security;
 using OfficeIMO.Core.Internal;
 
@@ -287,39 +286,8 @@ namespace OfficeIMO.Word {
     }
 
     internal static class WordSignatureInspector {
-        internal static WordSignatureInfo Inspect(
-            WordprocessingDocument package,
-            DigitalSignatureOriginPart? originPart,
-            bool hasApplicationSignatureMetadata,
-            byte[]? packageBytes = null,
-            int maxPackageParts = 10000,
-            long maxPartBytes = 256L * 1024 * 1024,
-            int maxSignedReferences = 4096,
-            long maxTotalDigestBytes = 512L * 1024 * 1024,
-            long maxSignatureBytes = 16L * 1024 * 1024,
-            int maxCertificates = 64,
-            long maxCertificateBytes = 4L * 1024 * 1024,
-            long maxTotalCertificateBytes = 64L * 1024 * 1024,
-            bool verifyDigests = true,
-            IOfficeSecurityProvider? securityProvider = null) {
-            ArgumentNullException.ThrowIfNull(package);
-
-            return WordSignatureInfo.FromPackageInfo(
-                OfficePackageSignatureInspector.Inspect(
-                    package,
-                    originPart,
-                    hasApplicationSignatureMetadata,
-                    packageBytes,
-                    maxPackageParts,
-                    maxPartBytes,
-                    maxSignedReferences,
-                    maxTotalDigestBytes,
-                    maxSignatureBytes,
-                    maxCertificates,
-                    maxCertificateBytes,
-                    maxTotalCertificateBytes,
-                    verifyDigests,
-                    securityProvider));
-        }
+        internal static WordSignatureInfo Inspect(WordSignatureParts source, WordSignatureValidationOptions options, bool verifyDigests = true,
+            Func<bool>? readCurrentApplicationMetadata = null) =>
+            WordSignatureInfo.FromPackageInfo(OfficePackageSignatureInspector.Inspect(source, options, verifyDigests, readCurrentApplicationMetadata));
     }
 }

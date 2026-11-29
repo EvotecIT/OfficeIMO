@@ -30,7 +30,7 @@ public partial class Word {
         else derived.Append(rowCondition, columnCondition);
         styles.Append(derived);
         WordTable table = source.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "DerivedRowSpacing" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "DerivedRowSpacing" };
         table.ConditionalFormattingFirstRow = true;
         table.ConditionalFormattingFirstColumn = true;
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Inherited";

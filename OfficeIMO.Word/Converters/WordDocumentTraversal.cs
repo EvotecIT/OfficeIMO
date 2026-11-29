@@ -1,6 +1,7 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -105,8 +106,9 @@ namespace OfficeIMO.Word {
                 foreach (var pair in active.RenderMarkers) renderMarkers[pair.Key] = pair.Value;
             }
             foreach (var alias in copiesToSources) {
-                var source = WordParagraph.Wrap(document, alias.Value);
-                var copy = WordParagraph.Wrap(document, alias.Key);
+                if (!alias.Key.Is(W, "p") || !alias.Value.Is(W, "p")) continue;
+                WordParagraph source = WordParagraph.Wrap(document, alias.Value);
+                WordParagraph copy = WordParagraph.Wrap(document, alias.Key);
                 if (active.Markers.TryGetValue(source, out ResolvedListMarker marker)) markers[copy] = marker;
                 if (active.RenderMarkers != null && active.RenderMarkers.TryGetValue(source, out var render)) renderMarkers![copy] = render;
             }
@@ -426,7 +428,6 @@ namespace OfficeIMO.Word {
                 result[numberId] = new ListNumberingDefinition(numberId, abstractNum.WInt32("abstractNumId"),
                     WordListStyles.MatchStyle(abstractNum.Child(W, "tmpl").WVal()), startOverrides, levels);
             }
-
             return result;
         }
 
@@ -440,6 +441,10 @@ namespace OfficeIMO.Word {
                 levelTabStops = CloneListLevelTabStops(paragraphProperties.Child(W, "tabs"));
                 levelTabSnapshots.Add(effectiveLevel, levelTabStops);
             }
+            WordNumberFormat? format = WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(
+                effectiveLevel.ChildVal("numFmt") ?? string.Empty, out WordNumberFormat parsedFormat) ? parsedFormat : null;
+            WordListLevelSuffix? suffix = WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(
+                effectiveLevel.ChildVal("suff") ?? string.Empty, out WordListLevelSuffix parsedSuffix) ? parsedSuffix : null;
 
             string? numberFormat = effectiveLevel.Child(W, "numFmt").WVal();
             string? suffix = effectiveLevel.Child(W, "suff").WVal();

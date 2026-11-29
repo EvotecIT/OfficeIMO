@@ -153,7 +153,7 @@ public partial class Word {
         WordParagraph paragraph;
         if (route is "document" or "paragraph" or "table" or "conditional") {
             var table = source.AddTable(1, 1, WordTableStyle.TableGrid);
-            if (route == "document") table._tableProperties!.TableStyle = null;
+            if (route == "document") table._table.TableProperties!.TableStyle = null;
             paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = "A\nB\nC";
             if (route is "table" or "conditional") {
@@ -165,7 +165,7 @@ public partial class Word {
                 if (route == "table") tableStyle.Append(properties);
                 else tableStyle.Append(new TableStyleProperties(properties) { Type = TableStyleOverrideValues.FirstRow });
                 styles.Append(tableStyle);
-                table._tableProperties!.TableStyle = new TableStyle { Val = "InheritedTableLeading" };
+                table._table.TableProperties!.TableStyle = new TableStyle { Val = "InheritedTableLeading" };
                 table.ConditionalFormattingFirstRow = true;
             }
         } else if (route == "list") {

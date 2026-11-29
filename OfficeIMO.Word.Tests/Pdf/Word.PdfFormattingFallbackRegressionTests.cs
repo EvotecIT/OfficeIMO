@@ -63,7 +63,7 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
         foreach (var style in styles.Elements<W.Style>().Where(style => style.StyleId?.Value == "Normal"))
             style.StyleParagraphProperties?.RemoveAllChildren<W.SpacingBetweenLines>();
         var table = document.AddTable(1, 1);
-        table._tableProperties!.TableStyle?.Remove();
+        table._table.TableProperties!.TableStyle?.Remove();
         var paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph._paragraph.RemoveAllChildren<W.Run>();
         paragraph._paragraph.ParagraphProperties = new W.ParagraphProperties(new W.SpacingBetweenLines { Before = "0", After = "0" });
@@ -118,7 +118,7 @@ public sealed class WordPdfFormattingFallbackRegressionTests {
     public void ConfiguredTableTypographyReachesLinksAndNoteReferences(string kind, bool authored) {
         using var document = WordDocument.Create();
         var table = document.AddTable(1, 1);
-        table._tableProperties!.TableStyle?.Remove();
+        table._table.TableProperties!.TableStyle?.Remove();
         var paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph._paragraph.RemoveAllChildren<W.Run>();
         paragraph._paragraph.Append(new W.Run(new W.Text("Body ")));

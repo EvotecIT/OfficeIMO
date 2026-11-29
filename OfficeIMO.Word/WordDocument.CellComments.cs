@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using OfficeIMO.OpenXml.Internal;
 using System.Xml;
@@ -19,7 +20,7 @@ public partial class WordDocument {
             cancellationToken.ThrowIfCancellationRequested();
             if (definition == null) throw new ArgumentException("A cell comment cannot be null.", nameof(comments));
             if (!ReferenceEquals(definition.Cell.Document, this)
-                || !definition.Cell._tableCell.Ancestors<Body>().Any(body => ReferenceEquals(body,
+                || !((TableCell)definition.Cell.CellNode.SdkElement!).Ancestors<Body>().Any(body => ReferenceEquals(body,
                     _wordprocessingDocument.MainDocumentPart?.Document?.Body)))
                 throw new ArgumentException("A comment target must be an attached cell in this document's body.", nameof(comments));
             if (!WordCellComment.CanPreserveText(definition.Text))
@@ -51,7 +52,7 @@ public partial class WordDocument {
         for (int index = 0; index < definitions.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             WordCellComment definition = definitions[index];
-            Paragraph[] paragraphs = definition.Cell._tableCell.Elements<Paragraph>().ToArray();
+            Paragraph[] paragraphs = ((TableCell)definition.Cell.CellNode.SdkElement!).Elements<Paragraph>().ToArray();
             if (paragraphs.Length == 0)
                 throw new ArgumentException("A comment target must contain a direct paragraph.", nameof(comments));
             string id = (maximumId + index + 1).ToString(CultureInfo.InvariantCulture);
@@ -65,7 +66,8 @@ public partial class WordDocument {
         for (int index = 0; index < prepared.Count; index++) {
             var item = prepared[index];
             item.Comment.AppendTo(OfficeXmlNode.FromSdk(destination), OfficeXmlNode.FromSdk(destinationEx));
-            definitions[index].Cell.ParentTable.InsertComment(item.Comment, item.First, item.Last, item.Last);
+            OfficeXmlNode last = OfficeXmlNode.FromSdk(item.Last);
+            definitions[index].Cell.ParentTable.InsertComment(item.Comment, OfficeXmlNode.FromSdk(item.First), last, last);
         }
         destination.Save();
         destinationEx.Save();

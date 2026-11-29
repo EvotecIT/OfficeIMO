@@ -1,6 +1,7 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
 using System.Globalization;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     public partial class WordTable {
@@ -13,93 +14,45 @@ namespace OfficeIMO.Word {
         private const int TableLookNoHorizontalBand = 0x0200;
         private const int TableLookNoVerticalBand = 0x0400;
 
-        private static TableLook CreateTableLook(bool firstRow, bool lastRow, bool firstColumn, bool lastColumn, bool noHorizontalBand, bool noVerticalBand) {
-            var tableLook = new TableLook();
-            var mask = 0;
-            if (firstRow) mask |= TableLookFirstRow;
-            if (lastRow) mask |= TableLookLastRow;
-            if (firstColumn) mask |= TableLookFirstColumn;
-            if (lastColumn) mask |= TableLookLastColumn;
-            if (noHorizontalBand) mask |= TableLookNoHorizontalBand;
-            if (noVerticalBand) mask |= TableLookNoVerticalBand;
-            SetTableLookMask(tableLook, mask);
-            return tableLook;
-        }
+        private static readonly (string Name, int Flag)[] TableLookFlags = {
+            ("firstRow", TableLookFirstRow), ("lastRow", TableLookLastRow),
+            ("firstColumn", TableLookFirstColumn), ("lastColumn", TableLookLastColumn),
+            ("noHBand", TableLookNoHorizontalBand), ("noVBand", TableLookNoVerticalBand)
+        };
 
-        /// <summary>Reads the native first-row role without constructing another table wrapper.</summary>
-        internal static bool HasFirstRowFormatting(Table table) {
-            TableLook? look = table.GetFirstChild<TableProperties>()?.TableLook;
-            return (GetTableLookMask(look) & TableLookFirstRow) != 0;
-        }
+        /// <summary>Reads the first-row role without constructing another table wrapper.</summary>
+        internal static bool HasFirstRowFormatting(OfficeXmlNode table) =>
+            (GetTableLookMask(table.WChild("tblPr").WChild("tblLook")) & TableLookFirstRow) != 0;
 
-        private bool? GetTableLookFlag(int flag) => (GetTableLookMask(_tableProperties?.TableLook) & flag) == flag;
+        private bool? GetTableLookFlag(int flag) => (GetTableLookMask(this.Node().WChild("tblPr").WChild("tblLook")) & flag) == flag;
 
         private void SetTableLookFlag(int flag, bool? value) {
-            if (value == null) {
-                return;
-            }
-
-            CheckTableProperties();
-            var tableLook = _tableProperties!.TableLook;
-            var mask = GetTableLookMask(tableLook);
-            if (tableLook == null) {
-                tableLook = new TableLook();
-                _tableProperties.Append(tableLook);
-            }
-            if (value.Value) {
-                mask |= flag;
-            } else {
-                mask &= ~flag;
-            }
-            SetTableLookMask(tableLook, mask);
+            if (!value.HasValue) return;
+            OfficeXmlNode properties = this.Node().GetOrPrependChild(W, "tblPr");
+            OfficeXmlNode look = properties.WChild("tblLook");
+            int mask = GetTableLookMask(look);
+            if (look.IsNone) look = properties.AddOrdered(W, "tblLook", WTblPrView.Order);
+            mask = value.Value ? mask | flag : mask & ~flag;
+            look.SetAttribute(W, "val", mask.ToString("X4", CultureInfo.InvariantCulture));
+            foreach (var entry in TableLookFlags) look.RemoveAttribute(W, entry.Name);
         }
 
-        /// <summary>Reads Word's native defaults; expanded attributes collectively replace packed val and default on.</summary>
-        internal static int GetTableLookMask(TableLook? tableLook) {
-            if (tableLook == null) return NativeDefaultTableLook;
-            if (!HasExpandedTableLookFlags(tableLook)) {
-                string? value = tableLook.Val?.Value;
-                if (string.IsNullOrWhiteSpace(value)) return NativeDefaultTableLook;
-                return int.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int parsed) ? parsed : 0;
-            }
-
-            // Native Word uses on for omitted expanded attributes. Their presence makes
-            // the packed value irrelevant, including when that packed value is zero.
+        /// <summary>Reads Word's defaults. Expanded attributes collectively replace the packed mask and default on.</summary>
+        internal static int GetTableLookMask(OfficeXmlNode look) {
+            if (look.IsNone) return NativeDefaultTableLook;
+            bool expanded = false;
             int mask = ExpandedDefaultTableLook;
-            ApplyExpandedTableLookFlag(tableLook.FirstRow, TableLookFirstRow, ref mask);
-            ApplyExpandedTableLookFlag(tableLook.LastRow, TableLookLastRow, ref mask);
-            ApplyExpandedTableLookFlag(tableLook.FirstColumn, TableLookFirstColumn, ref mask);
-            ApplyExpandedTableLookFlag(tableLook.LastColumn, TableLookLastColumn, ref mask);
-            ApplyExpandedTableLookFlag(tableLook.NoHorizontalBand, TableLookNoHorizontalBand, ref mask);
-            ApplyExpandedTableLookFlag(tableLook.NoVerticalBand, TableLookNoVerticalBand, ref mask);
-            return mask;
-        }
-
-        /// <summary>Whether expanded flags, rather than the legacy packed mask, are authoritative.</summary>
-        internal static bool HasExpandedTableLookFlags(TableLook tableLook) =>
-            tableLook.FirstRow != null || tableLook.LastRow != null || tableLook.FirstColumn != null ||
-            tableLook.LastColumn != null || tableLook.NoHorizontalBand != null || tableLook.NoVerticalBand != null;
-
-        private static void ApplyExpandedTableLookFlag(OnOffValue? value, int flag, ref int mask) {
-            if (value == null) {
-                return;
+            foreach (var entry in TableLookFlags) {
+                string? token = look.WAttr(entry.Name);
+                if (token == null) continue;
+                expanded = true;
+                if (ParseOnOff(token) == false) mask &= ~entry.Flag;
             }
+            if (expanded) return mask;
 
-            if (value.Value) {
-                mask |= flag;
-            } else {
-                mask &= ~flag;
-            }
-        }
-
-        private static void SetTableLookMask(TableLook tableLook, int mask) {
-            tableLook.Val = mask.ToString("X4", CultureInfo.InvariantCulture);
-            tableLook.FirstRow = null;
-            tableLook.LastRow = null;
-            tableLook.FirstColumn = null;
-            tableLook.LastColumn = null;
-            tableLook.NoHorizontalBand = null;
-            tableLook.NoVerticalBand = null;
+            string? value = look.WVal();
+            if (string.IsNullOrWhiteSpace(value)) return NativeDefaultTableLook;
+            return int.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int parsed) ? parsed : 0;
         }
     }
 }

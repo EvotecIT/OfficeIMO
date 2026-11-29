@@ -63,9 +63,8 @@ namespace OfficeIMO.Tests.Pdf {
             foreach (WordTableRow row in table.Rows)
                 foreach (WordTableCell cell in row.Cells) cell.Width = null;
             table.Rows[1].Cells[2].Remove();
-            W.TableRowProperties rowProperties = table.Rows[1]._tableRow.TableRowProperties ??= new W.TableRowProperties();
-            rowProperties.Append(new W.GridBefore { Val = 1 });
-            rowProperties.Append(new W.GridAfter { Val = 1 });
+            AddGridOffset(table.Rows[1], "gridBefore", "1");
+            AddGridOffset(table.Rows[1], "gridAfter", "1");
             table.Rows[1].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
 
             TableLayout layout = TableLayoutCache.GetLayout(table);
@@ -83,12 +82,7 @@ namespace OfficeIMO.Tests.Pdf {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 1);
             table.GridColumnWidth = new List<int>().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
-            W.TableRowProperties rowProperties = table.Rows[0]._tableRow.TableRowProperties ??= new W.TableRowProperties();
-            if (before) {
-                rowProperties.Append(new W.GridBefore { Val = 16_385 });
-            } else {
-                rowProperties.Append(new W.GridAfter { Val = 16_385 });
-            }
+            AddGridOffset(table.Rows[0], before ? "gridBefore" : "gridAfter", "16385");
 
             Assert.Throws<InvalidDataException>(() => TableLayoutCache.GetLayout(table));
         }
@@ -98,12 +92,18 @@ namespace OfficeIMO.Tests.Pdf {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 1);
             table.GridColumnWidth = new List<int>().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
-            W.TableRowProperties rowProperties = table.Rows[0]._tableRow.TableRowProperties ??= new W.TableRowProperties();
-            rowProperties.Append(new W.GridBefore { Val = 16_384 });
-            rowProperties.Append(new W.GridAfter { Val = 16_384 });
+            AddGridOffset(table.Rows[0], "gridBefore", "16384");
+            AddGridOffset(table.Rows[0], "gridAfter", "16384");
             table.Rows[0].Cells[0].HorizontalMerge = WordCellMerge.Continue;
 
             Assert.Throws<InvalidDataException>(() => TableLayoutCache.GetLayout(table));
+        }
+
+        private static void AddGridOffset(WordTableRow row, string name, string value) {
+            var properties = row.AddTableRowProperties();
+            var offset = properties.CreateElement(properties.NamespaceId, name);
+            offset.SetAttribute(properties.NamespaceId, "val", value);
+            properties.Append(offset);
         }
 
         [Fact]

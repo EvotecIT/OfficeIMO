@@ -170,7 +170,8 @@ internal static class WordOwnedParagraphs {
     /// </summary>
     internal static WordParagraph AddParagraph(WordDocument document, WordPackageModel model, bool withRun) {
         WordOwnedEdits.PrepareBodyEdit(model);
-        return AddParagraph(document, model, withRun, FinalSectionProperties(model.Document, model.Body));
+        var body = new OfficeXmlNode(model.Document, model.Body);
+        return AddParagraph(document, model, withRun, WordDocument.GetBodyInsertionBoundary(body).Node);
     }
 
     internal static WordParagraph AddParagraph(WordDocument document, WordPackageModel model, bool withRun, int boundary) {
@@ -189,17 +190,4 @@ internal static class WordOwnedParagraphs {
         return WordParagraph.CreateOwned(document, tree, paragraph, run);
     }
 
-    // The final section properties, moved to the end of the body first when something follows them.
-    private static int FinalSectionProperties(OfficeXmlTree tree, int body) {
-        int last = WordOwnedSave.LastElementChild(tree, body);
-        if (last != NoNode && tree.IsElement(last, W, "sectPr")) return last;
-        int sectPr = NoNode;
-        for (int child = tree.FirstChildOf(body); child != NoNode; child = tree.NextSiblingOf(child)) {
-            if (tree.IsElement(child, W, "sectPr")) sectPr = child;
-        }
-        if (sectPr == NoNode) return NoNode;
-        tree.Remove(sectPr);
-        tree.Append(body, sectPr);
-        return sectPr;
-    }
 }

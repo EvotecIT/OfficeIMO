@@ -127,7 +127,7 @@ public sealed class WordRunBackgroundDocumentDefaultsTests {
         else style.StyleRunProperties = new StyleRunProperties(new Highlight { Val = HighlightColorValues.Blue });
         styles.Append(style);
         WordTable table = document.AddTable(1, 1);
-        table._tableProperties!.TableStyle = new TableStyle { Val = "BlueTableHighlight" };
+        table._table.TableProperties!.TableStyle = new TableStyle { Val = "BlueTableHighlight" };
         table.ConditionalFormattingFirstRow = true;
         WordParagraph run = table.Rows[0].Cells[0].Paragraphs[0];
         run.Text = "Table highlight";

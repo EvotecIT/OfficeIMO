@@ -23,8 +23,7 @@ internal static class WordOwnedEdits {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
 
     /// <summary>
-    /// Brings the body to the state an SDK load leaves it in before the first edit: final section properties present
-    /// and last. Content added afterwards then lands where the SDK path puts it.
+    /// Ensures final section properties are present before the first body edit.
     /// </summary>
     internal static void PrepareBodyEdit(WordPackageModel model) {
         if (model.BodyPrepared) return;
