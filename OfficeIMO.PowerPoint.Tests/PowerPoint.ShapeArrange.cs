@@ -431,6 +431,7 @@ namespace OfficeIMO.Tests {
                         new[] { "Jan", "Feb" },
                         new[] { new PowerPointChartSeries("Duplicate", new[] { 10d, 20d }) }));
 
+                    Assert.False(presentation.IsSdkLoaded);
                     presentation.Save();
                 }
 

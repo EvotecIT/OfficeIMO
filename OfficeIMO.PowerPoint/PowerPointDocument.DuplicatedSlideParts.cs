@@ -10,12 +10,16 @@ namespace OfficeIMO.PowerPoint {
 
         private readonly record struct CopiedPartRelationship(string Id, string Type, string Target, bool External);
 
-        private static List<CopiedSlidePart>? PlanDuplicatedSlideParts(OfficeOpcEditablePackage package, string source, string destination) {
+        private static List<CopiedSlidePart>? PlanDuplicatedSlideParts(OfficeOpcEditablePackage package, string source, string destination) =>
+            PlanDuplicatedPartGraph(package, source, destination, SlideContentType, source);
+
+        private static List<CopiedSlidePart>? PlanDuplicatedPartGraph(OfficeOpcEditablePackage package, string source,
+            string destination, string contentType, string? sourceSlide = null) {
             var planned = new List<CopiedSlidePart>();
             var active = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { PartIdentity(destination) };
             var sequences = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            return Plan(source, destination, SlideContentType, 0) ? planned : null;
+            return Plan(source, destination, contentType, 0) ? planned : null;
 
             bool Plan(string original, string target, string contentType, int depth) {
                 if (depth >= MaxPartCloneDepth || !active.Add(PartIdentity(original))) return false;
@@ -26,7 +30,7 @@ namespace OfficeIMO.PowerPoint {
                     planned.Add(new CopiedSlidePart(target, contentType, package.ReadPartBytes(original), relationships));
                     var references = new List<CopiedPartRelationship>();
                     var hyperlinks = new List<CopiedPartRelationship>();
-                    string? replacedBacklink = FindNotesBacklink(package, original, contentType, source, edges);
+                    string? replacedBacklink = sourceSlide == null ? null : FindNotesBacklink(package, original, contentType, sourceSlide, edges);
                     foreach (OfficeOpcRelationship edge in edges) {
                         if (edge.Type == HyperlinkRelationshipType) {
                             hyperlinks.Add(new CopiedPartRelationship(edge.Id, edge.Type, edge.Target, edge.IsExternal));
@@ -63,6 +67,26 @@ namespace OfficeIMO.PowerPoint {
                     active.Remove(PartIdentity(original));
                 }
             }
+        }
+
+        internal Func<string>? PlanDuplicatedDrawingPayload(PowerPointPartRef owner, string relationshipId, bool isChart) {
+            if (EditablePackage is not { } package ||
+                !owner.TryGetRelationship(relationshipId, out PowerPointRelationship original) ||
+                original.IsExternal || original.TargetPart.ContentType is not { } contentType) return null;
+            string type = isChart ? AuthoredChartRelationship : EmbeddedObjectRelationshipType;
+            if (OfficeXmlNamespaces.NormalizeRelationshipType(original.Type) != type) return null;
+            if (!TryGetDuplicatedPartStem(owner.Name, type, out string stem, out string extension)) return null;
+            string destination = isChart ? NextPartName(package, contentType, stem, extension)
+                : UniquePartName(package, contentType, stem + extension);
+            List<CopiedSlidePart>? copies = PlanDuplicatedPartGraph(package, original.TargetPart.Name, destination, contentType);
+            if (copies == null) return null;
+            return () => {
+                string id = isChart ? LegacyPptImportParts.SmallestFreeRelationshipId(package, owner.Name) : NewRelationshipId();
+                WriteDuplicatedSlideParts(package, copies);
+                package.AddRelationship(owner.Name, type, destination, id: id);
+                PackageStructureChanged();
+                return id;
+            };
         }
 
         private static bool SharesPart(string relationship) => relationship is SlideLayoutRelationshipType

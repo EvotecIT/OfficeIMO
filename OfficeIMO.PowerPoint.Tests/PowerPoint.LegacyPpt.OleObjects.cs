@@ -542,16 +542,15 @@ namespace OfficeIMO.Tests {
             }
             Assert.Equal(originalStorage, original.GetData());
             Assert.Equal(duplicateStorage, duplicate.GetData());
-            Assert.Equal(2, presentation.OpenXmlDocument.PresentationPart!
-                .SlideParts.Single().GetPartsOfType<EmbeddedObjectPart>()
-                .Count());
+            using (var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false))
+                Assert.Equal(2, saved.PresentationPart!.SlideParts.Single().EmbeddedObjectParts.Count());
 
             original.Remove();
 
             Assert.Same(duplicate, Assert.Single(slide.OleObjects));
-            Assert.Single(presentation.OpenXmlDocument.PresentationPart!
-                .SlideParts.Single().GetPartsOfType<EmbeddedObjectPart>()
-);
+            Assert.False(presentation.IsSdkLoaded);
+            using (var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false))
+                Assert.Single(saved.PresentationPart!.SlideParts.Single().EmbeddedObjectParts);
             Assert.Empty(presentation.ValidateDocument());
         }
 
