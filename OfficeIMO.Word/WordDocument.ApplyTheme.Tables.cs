@@ -23,12 +23,13 @@ public partial class WordDocument {
     }
 
     private static void ApplyThemeTable(Table table, OfficeTheme theme) {
-        Style appearance = WordThemeDefaults.CreateTableStyle(theme);
+        OfficeXmlNode context = OfficeXmlNode.FromSdk(new Styles());
+        var appearance = (Style)WordThemeDefaults.CreateTableStyle(context, theme).SdkElement!;
         StyleTableProperties tableVisuals = appearance.StyleTableProperties!;
         TableProperties properties = table.GetFirstChild<TableProperties>() ?? table.PrependChild(new TableProperties());
-        WordThemeDefaults.SetVisualChild(properties, tableVisuals.TableBorders!);
+        SetThemeVisualChild(properties, tableVisuals.TableBorders!);
         TableCellMarginDefault padding = tableVisuals.TableCellMarginDefault!;
-        WordThemeDefaults.SetVisualChild(properties, padding);
+        SetThemeVisualChild(properties, padding);
         properties.Shading = new Shading { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "FFFFFF" };
         TableStyleProperties header = appearance.Elements<TableStyleProperties>().Single(part => part.Type?.Value == TableStyleOverrideValues.FirstRow);
         int bodyIndex = 0;

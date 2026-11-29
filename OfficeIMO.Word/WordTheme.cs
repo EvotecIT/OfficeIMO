@@ -1,7 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using A = DocumentFormat.OpenXml.Drawing;
-using W = DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -14,28 +12,46 @@ namespace OfficeIMO.Word;
 /// selection, so applications that ignore the theme show the same result.
 /// </remarks>
 public sealed class WordTheme {
-    private const string WordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    private const int A = OfficeXmlNamespaces.DrawingML;
+    private const int W = OfficeXmlNamespaces.WordprocessingML;
+    private const int R = OfficeXmlNamespaces.Relationships;
+
+    internal static readonly OfficeXmlChildOrder ThemeOrder = WordXml.ChildOrder(A,
+        "themeElements", "objectDefaults", "extraClrSchemeLst", "custClrLst", "extLst"
+    );
+    internal static readonly OfficeXmlChildOrder ElementsOrder = WordXml.ChildOrder(A,
+        "clrScheme", "fontScheme", "fmtScheme", "extLst"
+    );
+    private static readonly OfficeXmlChildOrder ColorOrder = WordXml.ChildOrder(A,
+        "dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink", "extLst"
+    );
+    private static readonly OfficeXmlChildOrder FontSchemeOrder = WordXml.ChildOrder(A, "majorFont", "minorFont", "extLst");
+    private static readonly OfficeXmlChildOrder FontOrder = WordXml.ChildOrder(A, "latin", "ea", "cs", "font", "extLst");
+    private static readonly OfficeXmlChildOrder SlotOrder = WordXml.ChildOrder(A, "srgbClr", "extLst");
+
     private readonly WordDocument _document;
 
     internal WordTheme(WordDocument document) {
         _document = document;
     }
 
-    private A.Theme? Native => _document._wordprocessingDocument?.MainDocumentPart?.ThemePart?.Theme;
+    private OfficeXmlNode Root => ThemePart(WordPackageView.For(_document))?.RootNamed(A, "theme") ?? default;
+
+    internal OfficeXmlNode ColorScheme => Root.Child(A, "themeElements").Child(A, "clrScheme");
 
     /// <summary>Gets or sets the theme name.</summary>
     public string? Name {
-        get => Native?.Name?.Value;
+        get => Root.Attribute("name");
         set {
-            A.Theme theme = EnsureTheme();
-            theme.Name = value;
+            EnsureThemePart().Root.SetAttribute("name", value);
+            _document.MarkThemeEdited();
         }
     }
 
     /// <summary>Gets a colour of the colour scheme, or <see langword="null"/> when the document has no theme.</summary>
     /// <param name="color">The scheme slot. Text and background aliases read the dark and light slots.</param>
     public OfficeColor? GetColor(WordThemeColor color) =>
-        OfficeIMO.OpenXml.Internal.OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(Native?.ThemeElements?.ColorScheme, SlotToken(color));
+        OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(ColorScheme, SlotToken(color));
 
     /// <summary>Sets a colour of the colour scheme.</summary>
     /// <param name="color">The scheme slot. Text and background aliases set the dark and light slots.</param>
@@ -43,25 +59,21 @@ public sealed class WordTheme {
     /// <returns>This theme.</returns>
     public WordTheme SetColor(WordThemeColor color, OfficeColor value) {
         string token = SlotToken(color);
-        A.ColorScheme scheme = EnsureTheme().ThemeElements!.ColorScheme ??= new A.ColorScheme { Name = "Custom" };
-        OpenXmlCompositeElement slot = token switch {
-            "dk1" => scheme.Dark1Color ??= new A.Dark1Color(),
-            "lt1" => scheme.Light1Color ??= new A.Light1Color(),
-            "dk2" => scheme.Dark2Color ??= new A.Dark2Color(),
-            "lt2" => scheme.Light2Color ??= new A.Light2Color(),
-            "accent1" => scheme.Accent1Color ??= new A.Accent1Color(),
-            "accent2" => scheme.Accent2Color ??= new A.Accent2Color(),
-            "accent3" => scheme.Accent3Color ??= new A.Accent3Color(),
-            "accent4" => scheme.Accent4Color ??= new A.Accent4Color(),
-            "accent5" => scheme.Accent5Color ??= new A.Accent5Color(),
-            "accent6" => scheme.Accent6Color ??= new A.Accent6Color(),
-            "hlink" => scheme.Hyperlink ??= new A.Hyperlink(),
-            _ => scheme.FollowedHyperlinkColor ??= new A.FollowedHyperlinkColor()
-        };
-        slot.RemoveAllChildren();
-        slot.AppendChild(new A.RgbColorModelHex { Val = value.ToRgbHex() });
+        OfficeXmlNode scheme = EnsureScheme("clrScheme");
+        SetSchemeColor(scheme, token, value);
         RefreshFallbacks();
         return this;
+    }
+
+    /// <summary>Updates a palette slot while retaining its extension markup and namespace declarations.</summary>
+    internal static void SetSchemeColor(OfficeXmlNode scheme, string token, OfficeColor value) {
+        OfficeXmlNode slot = scheme.GetOrAddChild(A, token, ColorOrder);
+        for (OfficeXmlNode child = slot.FirstChild; child.Exists;) {
+            OfficeXmlNode next = child.NextSibling;
+            if (!child.IsExtensionMarkup()) child.Remove();
+            child = next;
+        }
+        slot.AddOrdered(A, "srgbClr", SlotOrder).SetAttribute("val", value.ToRgbHex());
     }
 
     /// <summary>Gets or sets the Latin typeface of the major (headings) font.</summary>
@@ -77,67 +89,73 @@ public sealed class WordTheme {
     }
 
     internal string? GetFont(WordThemeFont role) {
-        A.FontScheme? fonts = Native?.ThemeElements?.FontScheme;
-        A.FontCollectionType? collection = role == WordThemeFont.Major ? fonts?.MajorFont : fonts?.MinorFont;
-        string? typeface = collection?.LatinFont?.Typeface?.Value;
+        OfficeXmlNode fonts = Root.Child(A, "themeElements").Child(A, "fontScheme");
+        string? typeface = fonts.Child(A, FontCollection(role)).Child(A, "latin").Attribute("typeface");
         return string.IsNullOrEmpty(typeface) ? null : typeface;
     }
 
     private void SetFont(WordThemeFont role, string? typeface) {
         ArgumentException.ThrowIfNullOrWhiteSpace(typeface);
-        A.ThemeElements elements = EnsureTheme().ThemeElements!;
-        A.FontScheme fonts = elements.FontScheme ??= new A.FontScheme { Name = "Custom" };
-        A.FontCollectionType collection = role == WordThemeFont.Major
-            ? (A.FontCollectionType)(fonts.MajorFont ??= new A.MajorFont(new A.LatinFont(), new A.EastAsianFont { Typeface = string.Empty }, new A.ComplexScriptFont { Typeface = string.Empty }))
-            : fonts.MinorFont ??= new A.MinorFont(new A.LatinFont(), new A.EastAsianFont { Typeface = string.Empty }, new A.ComplexScriptFont { Typeface = string.Empty });
-        A.LatinFont latin = collection.LatinFont ??= new A.LatinFont();
-        latin.Typeface = typeface;
-        // The panose classification described the previous typeface.
-        latin.Panose = null;
+        OfficeXmlNode fonts = EnsureScheme("fontScheme");
+        string key = FontCollection(role);
+        OfficeXmlNode collection = fonts.Child(A, key);
+        if (collection.IsNone) {
+            collection = fonts.AddOrdered(A, key, FontSchemeOrder);
+            collection.AddOrdered(A, "ea", FontOrder).SetAttribute("typeface", string.Empty);
+            collection.AddOrdered(A, "cs", FontOrder).SetAttribute("typeface", string.Empty);
+        }
+        OfficeXmlNode latin = collection.GetOrAddChild(A, "latin", FontOrder);
+        latin.SetAttribute("typeface", typeface);
+        latin.RemoveAttribute("panose");
         RefreshFallbacks();
     }
+
+    private static string FontCollection(WordThemeFont role) =>
+        role == WordThemeFont.Major ? "majorFont" : "minorFont";
 
     /// <summary>Replaces this document's theme with a copy of another document's theme.</summary>
     /// <param name="source">The document or template whose theme to copy. It is not changed; a read-only load is enough.</param>
     /// <exception cref="InvalidOperationException">The source document has no theme.</exception>
     public void Import(WordDocument source) {
         ArgumentNullException.ThrowIfNull(source);
-        ThemePart sourcePart = source._wordprocessingDocument?.MainDocumentPart?.ThemePart
+        WordPartView sourcePart = ThemePart(WordPackageView.For(source))
             ?? throw new InvalidOperationException("The source document has no theme.");
-        ThemePart targetPart = EnsureThemePart();
-        var copy = (A.Theme)(sourcePart.Theme ?? throw new InvalidOperationException("The source document has no theme.")).CloneNode(true);
-        // Theme fills can embed pictures; bring each picture part along under a relationship of the target part.
-        foreach (A.Blip blip in copy.Descendants<A.Blip>()) {
-            if (blip.Embed?.Value is { } id && sourcePart.TryGetPartById(id, out OpenXmlPart? picture) && picture is ImagePart image) {
-                ImagePart targetImage = targetPart.AddImagePart(image.ContentType);
-                using (Stream stream = image.GetStream(FileMode.Open, FileAccess.Read)) targetImage.FeedData(stream);
-                blip.Embed = targetPart.GetIdOfPart(targetImage);
-            } else {
-                blip.Embed = null;
+        WordPartView targetPart = EnsureThemePart();
+        OfficeXmlNode theme = sourcePart.RootNamed(A, "theme");
+        if (theme.IsNone) throw new InvalidOperationException("The source document has no theme.");
+        OfficeXmlNode copy = theme.Clone();
+        // Cloning the entire part also copies opaque extension markup. Preserve its image relationships even
+        // though extension elements are invisible to theme lookups.
+        var content = new HashSet<OfficeXmlNode>(copy.ContentDescendants(A, "blip"));
+        foreach (OfficeXmlNode blip in copy.DescendantElements(A, "blip")) {
+            string? id = blip.Attribute(R, "embed");
+            if (id != null && sourcePart.PartRelationshipType(id) == WordPackageView.ImageRelationshipType
+                && sourcePart.GetPartById(id) is { } image) {
+                blip.SetAttribute(R, "embed", _document.CopyThemeImage(targetPart, image));
+            } else if (content.Contains(blip)) {
+                blip.RemoveAttribute(R, "embed");
             }
         }
-        targetPart.Theme = copy;
+        _document.ReplaceThemeRoot(targetPart, copy);
         RefreshFallbacks();
     }
 
-    private void EnsureEditable() {
+    private WordPartView EnsureThemePart() {
         if (_document.FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("A read-only document's theme cannot be changed.");
+        return _document.EnsureThemePart();
     }
 
-    private ThemePart EnsureThemePart() {
-        EnsureEditable();
-        MainDocumentPart main = _document._wordprocessingDocument.MainDocumentPart
-            ?? throw new InvalidOperationException("The document has no main part.");
-        ThemePart part = main.ThemePart ?? main.AddNewPart<ThemePart>();
-        if (part.Theme == null) WordDocument.GenerateThemePart1Content(part);
-        return part;
+    private OfficeXmlNode EnsureScheme(string name) {
+        OfficeXmlNode elements = EnsureThemePart().Root.GetOrAddChild(A, "themeElements", ThemeOrder);
+        OfficeXmlNode scheme = elements.Child(A, name);
+        if (scheme.IsNone) {
+            scheme = elements.AddOrdered(A, name, ElementsOrder);
+            scheme.SetAttribute("name", "Custom");
+        }
+        return scheme;
     }
 
-    private A.Theme EnsureTheme() {
-        A.Theme theme = EnsureThemePart().Theme!;
-        theme.ThemeElements ??= new A.ThemeElements();
-        return theme;
-    }
+    private static WordPartView? ThemePart(WordPackageView package) => package.Main?.FirstPart(WordPackageView.ThemeRelationshipType);
 
     private static string SlotToken(WordThemeColor color) => color switch {
         WordThemeColor.Dark1 or WordThemeColor.Text1 => "dk1",
@@ -155,47 +173,55 @@ public sealed class WordTheme {
         _ => throw new ArgumentOutOfRangeException(nameof(color), color, "Select a colour scheme slot.")
     };
 
-    /// <summary>Rewrites the literal colours and fonts stored beside theme selections to the current theme values.</summary>
+    /// <summary>Updates the literal colours and fonts stored beside theme selections.</summary>
     private void RefreshFallbacks() {
-        MainDocumentPart? main = _document._wordprocessingDocument?.MainDocumentPart;
-        if (main == null) return;
-        IEnumerable<OpenXmlElement> roots = _document.Styles.EnumerateContentRoots();
-        if (main.StyleDefinitionsPart?.Styles is { } styles) roots = roots.Prepend(styles);
-        foreach (OpenXmlElement root in roots) {
-            foreach (OpenXmlElement element in root.Descendants()) {
-                if (element is W.RunFonts fonts) {
-                    RefreshFont(fonts);
-                } else if (element.NamespaceUri == WordNamespace && element.HasAttributes) {
-                    RefreshColor(element, "themeColor", "themeTint", "themeShade", element.LocalName == "color" ? "val" : "color");
-                    RefreshColor(element, "themeFill", "themeFillTint", "themeFillShade", "fill");
-                }
+        WordPackageView package = WordPackageView.For(_document);
+        if (package.Main is not { } main) return;
+        OfficeXmlNode themeElements = ThemePart(package)?.Root.Child(A, "themeElements") ?? default;
+        OfficeXmlNode colors = themeElements.Child(A, "clrScheme");
+        OfficeXmlNode fonts = themeElements.Child(A, "fontScheme");
+        string? major = fonts.Child(A, "majorFont").Child(A, "latin").Attribute("typeface");
+        string? minor = fonts.Child(A, "minorFont").Child(A, "latin").Attribute("typeface");
+
+        if (RefreshRoot(_document.GetStyleDefinitionsRoot(), colors, major, minor)) _document.MarkStyleDefinitionsEdited();
+        foreach (OfficeXmlNode root in WordStyleCollection.EnumerateContentNodes(main)) {
+            RefreshRoot(root, colors, major, minor);
+        }
+        _document.MarkThemeEdited();
+    }
+
+    private static bool RefreshRoot(OfficeXmlNode root, OfficeXmlNode colors, string? major, string? minor) {
+        bool changed = false;
+        foreach (OfficeXmlNode element in root.DescendantElements(excludeUnknownContent: true)) {
+            if (element.NamespaceId != W) continue;
+            if (element.LocalName == "rFonts") {
+                changed |= RefreshFont(element, "ascii", "asciiTheme", major, minor);
+                changed |= RefreshFont(element, "hAnsi", "hAnsiTheme", major, minor);
+            } else {
+                changed |= RefreshColor(element, colors, "themeColor", "themeTint", "themeShade", element.LocalName == "color" ? "val" : "color");
+                changed |= RefreshColor(element, colors, "themeFill", "themeFillTint", "themeFillShade", "fill");
             }
         }
+        return changed;
     }
 
-    private void RefreshColor(OpenXmlElement element, string selector, string tint, string shade, string target) {
-        string? theme = Attribute(element, selector);
-        if (theme == null) return;
-        string? resolved = WordRunFormatting.ResolveThemeColorHex(theme, Attribute(element, tint), Attribute(element, shade), _document);
-        if (resolved != null) element.SetAttribute(new OpenXmlAttribute("w", target, WordNamespace, resolved));
+    private static bool RefreshColor(OfficeXmlNode element, OfficeXmlNode colors, string selector, string tint, string shade, string target) {
+        string? theme = element.WAttr(selector);
+        if (theme == null || OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(colors, theme) is not OfficeColor current) return false;
+        string resolved = WordRunFormatting.ApplyWordThemeTransforms(current, element.WAttr(tint), element.WAttr(shade)).ToRgbHex();
+        if (element.WAttr(target) == resolved) return false;
+        element.SetAttribute(W, target, resolved);
+        return true;
     }
 
-    private static string? Attribute(OpenXmlElement element, string localName) {
-        foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
-            if (attribute.LocalName == localName && attribute.NamespaceUri == WordNamespace) return attribute.Value;
-        }
-        return null;
-    }
-
-    private void RefreshFont(W.RunFonts fonts) {
-        string? Typeface(EnumValue<W.ThemeFontValues>? selector) {
-            string? token = selector?.InnerText;
-            if (token == null) return null;
-            // Only Latin typefaces are tracked; East Asian and complex-script slots keep their stored values.
-            if (!token.EndsWith("HAnsi", StringComparison.Ordinal) && !token.EndsWith("Ascii", StringComparison.Ordinal)) return null;
-            return GetFont(token.StartsWith("major", StringComparison.Ordinal) ? WordThemeFont.Major : WordThemeFont.Minor);
-        }
-        if (fonts.Ascii != null && Typeface(fonts.AsciiTheme) is { } ascii) fonts.Ascii = ascii;
-        if (fonts.HighAnsi != null && Typeface(fonts.HighAnsiTheme) is { } highAnsi) fonts.HighAnsi = highAnsi;
+    private static bool RefreshFont(OfficeXmlNode fonts, string name, string selector, string? major, string? minor) {
+        string? current = fonts.WAttr(name);
+        string? token = fonts.WAttr(selector);
+        if (current == null || token == null
+            || (!token.EndsWith("HAnsi", StringComparison.Ordinal) && !token.EndsWith("Ascii", StringComparison.Ordinal))) return false;
+        string? typeface = token.StartsWith("major", StringComparison.Ordinal) ? major : minor;
+        if (string.IsNullOrEmpty(typeface) || typeface == current) return false;
+        fonts.SetAttribute(W, name, typeface);
+        return true;
     }
 }

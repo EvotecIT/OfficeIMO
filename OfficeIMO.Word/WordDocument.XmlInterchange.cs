@@ -1,15 +1,17 @@
 using System.IO.Packaging;
-using DocumentFormat.OpenXml.Packaging;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
 public partial class WordDocument {
     private string? _xmlSourcePath;
+    private string? _flatOpcMainContentType;
     private WeakReference<Stream>? _xmlSourceStream;
     private IReadOnlyList<OfficeDiagnostic> _xmlSourceDiagnostics = Array.Empty<OfficeDiagnostic>();
 
@@ -46,13 +48,9 @@ public partial class WordDocument {
             MaxPartUncompressedBytes = WordXmlInterchange.MaximumXmlBytes
         });
         using var package = new MemoryStream(bytes, writable: false);
-        using var word = WordprocessingDocument.Open(package, false);
         using var xml = new OfficeBoundedMemoryStream(WordXmlInterchange.MaximumXmlBytes);
         using (XmlWriter writer = XmlWriter.Create(xml, new XmlWriterSettings { Encoding = new UTF8Encoding(false) })) {
-            XDocument flat = word.ToFlatOpcDocument();
-            if (!flat.Nodes().OfType<XProcessingInstruction>().Any(instruction => instruction.Target == "mso-application"))
-                flat.AddFirst(new XProcessingInstruction("mso-application", "progid=\"Word.Document\""));
-            flat.Save(writer);
+            WordFlatOpc.Export(package).Save(writer);
         }
         return xml.ToArray();
     }
@@ -62,11 +60,11 @@ public partial class WordDocument {
             return new OfficeFormatDescriptor("Word.WordMl2003", ".xml", OfficeDocumentFamily.Word,
                 OfficeDocumentKind.Document, OfficeFormatGeneration.Legacy, OfficeFormatEncoding.StandaloneXml, macroEnabled: true);
         }
-        OfficeFormatDescriptor package = WordFormatCatalog.GetDescriptor(_wordprocessingDocument.DocumentType);
-        string id = _wordprocessingDocument.DocumentType switch {
-            WordprocessingDocumentType.MacroEnabledDocument => "Word.FlatOpcMacroEnabled",
-            WordprocessingDocumentType.Template => "Word.FlatOpcTemplate",
-            WordprocessingDocumentType.MacroEnabledTemplate => "Word.FlatOpcMacroEnabledTemplate",
+        OfficeFormatDescriptor package = WordFormatCatalog.GetOpenXmlDescriptor(_flatOpcMainContentType)!;
+        string id = package.Extension switch {
+            ".docm" => "Word.FlatOpcMacroEnabled",
+            ".dotx" => "Word.FlatOpcTemplate",
+            ".dotm" => "Word.FlatOpcMacroEnabledTemplate",
             _ => "Word.FlatOpc"
         };
         return new OfficeFormatDescriptor(id, ".xml", package.Family, package.DocumentKind, package.Generation, OfficeFormatEncoding.StandaloneXml, package.IsMacroEnabled);
@@ -85,19 +83,10 @@ public partial class WordDocument {
         using var package = new OfficeBoundedMemoryStream(maximumPackageBytes);
         bool isFlatOpc = xml.Root!.Name == WordXmlInterchange.FlatOpcPackage;
         IReadOnlyList<OfficeDiagnostic> diagnostics = Array.Empty<OfficeDiagnostic>();
+        string? mainContentType = null;
         if (isFlatOpc) {
-            WordXmlInterchange.ValidateFlatOpc(xml.Root!, policy, cancellationToken);
-            WordprocessingDocument flat;
-            try {
-                flat = WordprocessingDocument.FromFlatOpcDocument(xml, package, true);
-            } catch (FormatException error) {
-                throw new InvalidDataException("Flat OPC contains an invalid base64 payload.", error);
-            }
-            using (flat) {
-                if (flat.MainDocumentPart == null) {
-                    throw new InvalidDataException("The Flat OPC source does not have a Word main document part.");
-                }
-            }
+            mainContentType = WordXmlInterchange.ValidateFlatOpc(xml.Root!, policy, cancellationToken);
+            WordFlatOpc.ImportValidated(xml.Root!, package, cancellationToken);
         } else {
             diagnostics = WordMl2003Projection.WritePackage(xml.Root!, package, policy, cancellationToken);
         }
@@ -111,6 +100,7 @@ public partial class WordDocument {
         document.OriginalStream = null!;
         document.SourceFormat = isFlatOpc ? WordFileFormat.FlatOpc : WordFileFormat.WordMl2003;
         document._xmlSourcePath = sourcePath;
+        document._flatOpcMainContentType = mainContentType;
         document._xmlSourceDiagnostics = diagnostics;
         if (document.SourcePackageSecurityReport != null) document.SourcePackageSecurityScope = "reconstructed-open-xml-package";
         if (options.FailOnLoss && diagnostics.Count > 0) {
@@ -159,7 +149,7 @@ internal static class WordXmlInterchange {
         }
     }
 
-    internal static void ValidateFlatOpc(XElement root, OfficePackageSecurityOptions policy, CancellationToken token) {
+    internal static string ValidateFlatOpc(XElement root, OfficePackageSecurityOptions policy, CancellationToken token) {
         var parts = new Dictionary<string, XElement>(StringComparer.OrdinalIgnoreCase);
         long aggregateLimit = Math.Min(MaximumXmlBytes, policy.MaxTotalUncompressedBytes);
         long aggregate = 0;
@@ -172,7 +162,7 @@ internal static class WordXmlInterchange {
             }
             string name = (string?)part.Attribute(FlatOpc + "name") ?? string.Empty;
             string contentType = (string?)part.Attribute(FlatOpc + "contentType") ?? string.Empty;
-            if (string.IsNullOrWhiteSpace(contentType) || !Uri.TryCreate(name, UriKind.Relative, out Uri? uri) ||
+            if (!MediaTypeHeaderValue.TryParse(contentType, out _) || !Uri.TryCreate(name, UriKind.Relative, out Uri? uri) ||
                 !name.StartsWith("/", StringComparison.Ordinal) || name.IndexOfAny(new[] { '\\', '#', '?' }) >= 0) {
                 throw new InvalidDataException("Flat OPC contains an invalid part name or content type.");
             }
@@ -220,7 +210,7 @@ internal static class WordXmlInterchange {
             aggregate += length;
             parts.Add(partUri.OriginalString, part);
         }
-        EnsureWordMainPart(parts);
+        return GetWordMainPartContentType(parts);
     }
 
     private static void AddInheritedNamespaces(XElement payload, long aggregate, long aggregateLimit) {
@@ -239,7 +229,7 @@ internal static class WordXmlInterchange {
         }
     }
 
-    private static void EnsureWordMainPart(Dictionary<string, XElement> parts) {
+    private static string GetWordMainPartContentType(Dictionary<string, XElement> parts) {
         XNamespace relationships = "http://schemas.openxmlformats.org/package/2006/relationships";
         XElement? rootRelationships = parts.TryGetValue("/_rels/.rels", out XElement? part)
             ? part.Element(FlatOpc + "xmlData")?.Element(relationships + "Relationships")
@@ -264,14 +254,14 @@ internal static class WordXmlInterchange {
         } catch (ArgumentException error) {
             throw new InvalidDataException("Flat OPC contains an invalid Word main part target.", error);
         }
-        if (!parts.TryGetValue(targetPart.OriginalString, out XElement? main) ||
-            (string?)main.Attribute(FlatOpc + "contentType") is not
-            ("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml" or
-             "application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml" or
-             "application/vnd.ms-word.document.macroEnabled.main+xml" or
-             "application/vnd.ms-word.template.macroEnabledTemplate.main+xml")) {
+        string? contentType = parts.TryGetValue(targetPart.OriginalString, out XElement? main)
+            ? (string?)main.Attribute(FlatOpc + "contentType")
+            : null;
+        if (contentType is not (WordPackageModel.DocumentMainContentType or WordFormatCatalog.TemplateContentType or
+            WordFormatCatalog.MacroDocumentContentType or WordFormatCatalog.MacroTemplateContentType)) {
             throw new InvalidDataException("The Flat OPC source does not have a Word main document part.");
         }
+        return contentType;
     }
 
     private static long EstimateBinaryBytes(string value) {

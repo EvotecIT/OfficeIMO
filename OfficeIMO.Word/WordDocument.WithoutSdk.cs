@@ -208,12 +208,18 @@ namespace OfficeIMO.Word {
         /// Writes a document whose SDK package was never opened, when the save needs nothing the owned layer lacks.
         /// Returns false, having changed nothing, when the save has to go through the SDK.
         /// </summary>
-        private bool TryCreateBytesWithoutSdk(string? filePath, WordSaveOptions? options, out byte[] bytes) {
+        private bool TryCreateBytesWithoutSdk(string? filePath, WordSaveOptions? options, string operation, out byte[] bytes, bool alignCopyType = false) {
             bytes = Array.Empty<byte>();
             WordPackageModel? model = _ownedModel;
             if (model == null || ResolveSavePassword(options) != null || options?.SignatureMutationPolicy != null || AutoUpdateToc) return false;
+            if (model.HasApplicationSignatureMetadata) {
+                var info = new WordSignatureInfo(false, null, null, true, Array.Empty<WordSignaturePartInfo>(),
+                    Array.Empty<string>(), new[] { "Extended application properties advertise digital signature metadata." });
+                throw new WordSignatureSavePolicyException(operation, info);
+            }
             // Other extensions change the document type, or the format, which the SDK save handles.
             if (!string.IsNullOrEmpty(filePath) && !string.Equals(Path.GetExtension(filePath!), ".docx", StringComparison.OrdinalIgnoreCase)) return false;
+            if (alignCopyType && WordOwnedSave.RelatedParts(model, "http://schemas.microsoft.com/office/2006/relationships/vbaProject").Any()) return false;
             // A document imported from a legacy DOC with content it couldn't project saves only when loss is allowed.
             EnsureLegacyDocSaveDoesNotDropImportedContent(options);
 
@@ -223,6 +229,8 @@ namespace OfficeIMO.Word {
             }
             RefreshGeneratedTableOfContent();
             if (!ReferenceEquals(_ownedModel, model)) return false;
+            if (_customProperties != null || model.HasCustomProperties) WordCustomProperties.Write(this);
+            if (_documentVariables != null || model.SettingsHave("docVars")) WordDocumentVariables.Write(this);
             WordOwnedSave.PrepareForSave(model);
             if (!model.IsChanged) {
                 bytes = model.SourceBytes;
