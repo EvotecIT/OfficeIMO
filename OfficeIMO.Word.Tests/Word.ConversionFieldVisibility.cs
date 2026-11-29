@@ -236,6 +236,23 @@ public sealed class WordConversionFieldVisibilityTests {
     }
 
     [Fact]
+    public void LoadedTextBoxTableProjectsRowsAndCells() {
+        using WordDocument source = WordDocument.Create();
+        _ = source.OpenXmlDocument;
+        WordTextBox box = source.AddTextBox("Box text");
+        box.SdkTextBoxContent().Append(new Table(new TableProperties(),
+            new TableGrid(new GridColumn { Width = "1600" }),
+            new TableRow(new TableCell(new Paragraph(new Run(new Text("Nested text")))))));
+
+        using WordDocument document = WordDocument.Load(source.ToBytes());
+        WordTextBox loaded = Assert.Single(document.Paragraphs
+            .Select(paragraph => paragraph.TextBox).OfType<WordTextBox>());
+        WordTable table = Assert.Single(loaded.Elements.OfType<WordTable>());
+        WordTableCell cell = Assert.Single(Assert.Single(table.Rows).Cells);
+        Assert.Equal("Nested text", Assert.Single(cell.Paragraphs).Text);
+    }
+
+    [Fact]
     public void TextBoxFieldMarkersDoNotHideLaterBodyParagraphs() {
         using WordDocument document = WordDocument.Create();
         _ = document.OpenXmlDocument;

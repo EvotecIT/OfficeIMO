@@ -127,12 +127,12 @@ namespace OfficeIMO.Word {
         private readonly ConditionalWeakTable<object, WordTableCell> _cellCache = new();
 
         internal void TrackCell(WordTableCell cell) {
-            object element = cell.CellNode.SdkElement!;
-            if (!_cellCache.TryGetValue(element, out _)) _cellCache.Add(element, cell);
+            if (cell.CellNode.SdkElement is { } element && !_cellCache.TryGetValue(element, out _))
+                _cellCache.Add(element, cell);
         }
 
         private WordTableCell GetOrCreateCell(OfficeXmlNode cell) {
-            object element = cell.SdkElement!;
+            if (cell.SdkElement is not { } element) return new WordTableCell(_document, _wordTable, this, cell);
             if (_cellCache.TryGetValue(element, out WordTableCell? existing)) return existing;
             var wordCell = new WordTableCell(_document, _wordTable, this, cell);
             _cellCache.Add(element, wordCell);

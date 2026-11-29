@@ -180,15 +180,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the table's rows in document order, including rows inside content controls and custom XML.
         /// </summary>
-        public List<WordTableRow> Rows {
-            get {
-                var list = new List<WordTableRow>(_table.ChildElements.Count);
-
-                list.AddRange(EnumerateRows());
-
-                return list;
-            }
-        }
+        public List<WordTableRow> Rows => EnumerateRows().ToList();
 
         /// <summary>
         /// Gets the first row of the table.
@@ -218,8 +210,8 @@ namespace OfficeIMO.Word {
         private static readonly ConditionalWeakTable<Table, List<OfficeXmlNode>> IndexedRows = new();
 
         internal void TrackRow(WordTableRow row) {
-            object element = row.RowNode.SdkElement!;
-            if (!_rowCache.TryGetValue(element, out _)) _rowCache.Add(element, row);
+            if (row.RowNode.SdkElement is { } element && !_rowCache.TryGetValue(element, out _))
+                _rowCache.Add(element, row);
         }
 
         private IEnumerable<WordTableRow> EnumerateRows() {
@@ -227,7 +219,7 @@ namespace OfficeIMO.Word {
         }
 
         private WordTableRow GetOrCreateRow(OfficeXmlNode row) {
-            object element = row.SdkElement!;
+            if (row.SdkElement is not { } element) return new WordTableRow(this, row, _document);
             if (_rowCache.TryGetValue(element, out WordTableRow? existing)) return existing;
             var wordRow = new WordTableRow(this, row, _document);
             _rowCache.Add(element, wordRow);
@@ -460,7 +452,9 @@ namespace OfficeIMO.Word {
             return row;
         }
 
-        internal void InvalidateRowElements() => IndexedRows.Remove(_table);
+        internal void InvalidateRowElements() {
+            if (TableNode.SdkElement is Table table) IndexedRows.Remove(table);
+        }
 
         /// <summary>
         /// Add cells to an existing row
@@ -517,10 +511,10 @@ namespace OfficeIMO.Word {
         private OfficeIMO.OpenXml.Internal.OfficeXmlNode GetIndexedRowNode(int rowIndex) {
             ArgumentOutOfRangeException.ThrowIfNegative(rowIndex);
             OfficeXmlNode row;
-            if (_document._openXmlDocumentAccessed) {
+            if (TableNode.SdkElement is not Table sdkTable || _document._openXmlDocumentAccessed) {
                 row = WordTableXml.Rows(TableNode).ElementAtOrDefault(rowIndex);
             } else {
-                List<OfficeXmlNode> rows = IndexedRows.GetValue(_table, static table =>
+                List<OfficeXmlNode> rows = IndexedRows.GetValue(sdkTable, static table =>
                     WordTableXml.Rows(OfficeXmlNode.FromSdk(table)).ToList());
                 row = rowIndex < rows.Count ? rows[rowIndex] : default;
             }
