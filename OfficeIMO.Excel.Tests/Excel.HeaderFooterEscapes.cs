@@ -7,6 +7,22 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class Excel {
+    [Fact]
+    public void HeaderFooterImages_SaveKeepsImageWhenCallerReusesBuffer() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Report");
+        byte[] source = HeaderFooterEscapesTestImage();
+        byte[] expected = (byte[])source.Clone();
+        sheet.PageSetup.Header.Left.SetImage(source);
+        Array.Clear(source, 0, source.Length);
+
+        using var saved = new MemoryStream();
+        document.Save(saved);
+        saved.Position = 0;
+        using var reopened = ExcelDocument.Load(saved);
+        Assert.Equal(expected, reopened["Report"].PageSetup.Header.Left.Image!.Bytes);
+    }
+
     [Theory]
     [InlineData(true, "R&&L", "&LR&&L&CTitle&R&G")]
     [InlineData(false, "R&&C", "&LR&&C&CTitle&R&G")]

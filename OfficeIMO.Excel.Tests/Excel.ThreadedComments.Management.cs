@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Excel;
 using Xunit;
@@ -50,7 +52,8 @@ namespace OfficeIMO.Tests {
                     ExcelThreadedCommentResult reopened = sheet.SetThreadedCommentResolved(rootId, resolved: false);
                     Assert.False(reopened.Done);
                     document.Save();
-                    Assert.Equal(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);
+                    Assert.Equal(ExcelSavePackageWriter.OwnedPackage, document.LastSaveDiagnostics.Writer);
+                    Assert.Empty(document.OpenXmlSdkFallbacks);
                 }
 
                 using (ExcelDocument document = ExcelDocument.Load(filePath)) {
@@ -80,6 +83,53 @@ namespace OfficeIMO.Tests {
             } finally {
                 TryDelete(filePath);
             }
+        }
+
+        [Fact]
+        public void ThreadedComments_EditWithStrictRelationshipsAndTransitionalWorksheet() {
+            using var input = new MemoryStream();
+            using (var document = ExcelDocument.Create()) {
+                document.AddSheet("Review").Cell(1, 1).SetValue("Example");
+                document.Save(input);
+            }
+
+            const string transitional = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
+            const string strict = "http://purl.oclc.org/ooxml/officeDocument/relationships/";
+            input.Position = 0;
+            using (var package = new ZipArchive(input, ZipArchiveMode.Update, leaveOpen: true)) {
+                foreach (string path in new[] { "_rels/.rels", "xl/_rels/workbook.xml.rels" }) {
+                    ZipArchiveEntry entry = package.GetEntry(path)!;
+                    XDocument relationships;
+                    using (Stream stream = entry.Open()) relationships = XDocument.Load(stream);
+                    foreach (XElement relationship in relationships.Root!.Elements()) {
+                        string type = (string)relationship.Attribute("Type")!;
+                        if (type == transitional + "officeDocument" || type == transitional + "worksheet") {
+                            relationship.SetAttributeValue("Type", strict + type.Substring(transitional.Length));
+                        }
+                    }
+                    entry.Delete();
+                    using Stream replacement = package.CreateEntry(path).Open();
+                    relationships.Save(replacement);
+                }
+            }
+
+            input.Position = 0;
+            using var output = new MemoryStream();
+            using (var document = ExcelDocument.Load(input)) {
+                Assert.True(document.IsSdkDeferred);
+                ExcelSheet sheet = document["Review"];
+                ExcelThreadedCommentResult result = sheet.AddThreadedComment("A1", "Initial", "Reviewer");
+                Assert.Throws<InvalidOperationException>(() => sheet.AddThreadedComment(new ExcelThreadedCommentOptions {
+                    Address = "A1", Text = "Duplicate", Id = result.Id
+                }));
+                sheet.UpdateThreadedComment(new ExcelThreadedCommentUpdateOptions { Id = result.Id, Text = "Edited" });
+                document.Save(output);
+                Assert.Empty(document.OpenXmlSdkFallbacks);
+            }
+
+            output.Position = 0;
+            using var reopened = ExcelDocument.Load(output);
+            Assert.Equal("Edited", Assert.Single(reopened["Review"].GetThreadedComments()).Text);
         }
 
         [Fact]

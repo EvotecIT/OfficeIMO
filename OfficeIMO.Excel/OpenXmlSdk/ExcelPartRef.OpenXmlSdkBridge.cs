@@ -109,7 +109,7 @@ namespace OfficeIMO.Excel.OpenXml {
         };
 
         /// <summary>The root element, read from the part on first use; none for a part without XML content.</summary>
-        internal OfficeXmlNode Root => _worksheet?.WorksheetMetadataRoot ?? OfficeXmlNode.FromSdk(_part?.RootElement);
+        internal OfficeXmlNode Root => OfficeXmlNode.FromSdk(_part?.RootElement);
 
         /// <summary>Writes the root element back to the part.</summary>
         internal void SaveRoot() {

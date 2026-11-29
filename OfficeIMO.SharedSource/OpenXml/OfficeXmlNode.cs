@@ -501,19 +501,33 @@ namespace OfficeIMO.OpenXml.Internal {
             else if (_sdk != null) OfficeSdkXml.Remove(_sdk);
         }
 
+        /// <summary>Preserves preceding comments and instructions when removing an element, and optionally keeps those inside an empty wrapper.</summary>
+        internal void RemoveKeepingLeadingMarkup(bool keepEmptyElementMarkup = false) {
+            if (_tree != null) {
+                _tree.RemoveKeepingLeadingMarkup(_node, keepEmptyElementMarkup);
+                return;
+            }
+            if (keepEmptyElementMarkup && _sdk != null) {
+                byte[] markup = OfficeSdkXml.OuterXml(_sdk);
+                if (OfficeXmlTree.HasCommentsOrInstructions(markup, 0, markup.Length)) return;
+            }
+            Remove();
+        }
+
         /// <summary>Removes every child element with this name.</summary>
-        internal void RemoveChildren(int namespaceId, string localName) {
+        internal void RemoveChildren(int namespaceId, string localName, bool keepLeadingMarkup = false) {
             OfficeXmlNode child = Child(namespaceId, localName);
             while (!child.IsNone) {
                 OfficeXmlNode next = child.NextSiblingNamed(namespaceId, localName);
-                child.Remove();
+                if (keepLeadingMarkup) child.RemoveKeepingLeadingMarkup();
+                else child.Remove();
                 child = next;
             }
         }
 
-        /// <summary>A detached deep copy of the element in the same part.</summary>
-        internal OfficeXmlNode Clone() {
-            if (_tree != null) return new OfficeXmlNode(_tree, _tree.CloneElementKeepingPrefixes(_node));
+        /// <summary>A detached deep copy of the element in the same part, optionally keeping comments and processing instructions.</summary>
+        internal OfficeXmlNode Clone(bool preserveMarkup = false) {
+            if (_tree != null) return new OfficeXmlNode(_tree, _tree.CloneElementKeepingPrefixes(_node, preserveMarkup));
             return _sdk != null ? FromSdk(OfficeSdkXml.Clone(_sdk)) : default;
         }
 

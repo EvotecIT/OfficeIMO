@@ -178,7 +178,7 @@ namespace OfficeIMO.Excel {
                     RewriteMutationCellWatchesAndSmartTags(worksheetPart.Worksheet, transform);
                     RewriteMutationViewReferences(worksheetPart.Worksheet, transform);
                     RewriteMutationScenarioInputs(worksheetPart.Worksheet, transform);
-                    RewriteMutationSparklineLocations(worksheetPart.Worksheet, transform);
+                    RewriteMutationSparklineLocations(editedSheet, worksheetPart.Worksheet, transform);
                     WorksheetCommentsPart? commentsPart = worksheetPart.WorksheetCommentsPart;
                     if (commentsPart?.Comments != null) {
                         RewriteMutationAddressAttributes(commentsPart.Comments, transform);
@@ -499,6 +499,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static void RewriteMutationSparklineLocations(
+            ExcelSheet sheet,
             Worksheet? worksheet,
             Func<ExcelReference, ExcelReference?> transform) {
             if (worksheet == null) return;
@@ -511,7 +512,7 @@ namespace OfficeIMO.Excel {
                 if (rewritten.Length == 0) sparkline.Remove();
                 else location.Text = rewritten;
             }
-            ExcelSheet.CleanupEmptySparklineStructures(worksheet);
+            sheet.CleanupEmptySparklineStructures(worksheet);
         }
 
         private void RewriteCalculationChainColumns(int editedSheetIndex, int firstColumn, int count, bool deleting) {

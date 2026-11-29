@@ -49,9 +49,10 @@ internal sealed partial class OfficeXmlTree {
     /// Creates a detached deep copy of an element that keeps the prefixes it was written with, so attribute values that
     /// name prefixes (such as <c>mc:Ignorable</c>) stay valid; a prefix the place it is inserted does not bind is declared.
     /// </summary>
-    internal int CloneElementKeepingPrefixes(int element) {
+    internal int CloneElementKeepingPrefixes(int element, bool preserveMarkup = false) {
         int copy = ImportOrClone(this, element, Namespaces.GetName(_nodes[element].Name));
         DeclareInheritedCompatibilityPrefixes(element, copy);
+        if (preserveMarkup) PreserveFragmentGaps(this, element, copy);
         return copy;
     }
 

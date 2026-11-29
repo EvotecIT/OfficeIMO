@@ -52,8 +52,9 @@ namespace OfficeIMO.Excel {
         internal IReadOnlyList<ExcelTemplateMarkerInfo> GetTemplateMarkers(IReadOnlyDictionary<string, object?>? bindings = null) {
             return _excelDocument.ExecuteReadAfterMaterializing(() => {
                 var markers = new List<ExcelTemplateMarkerInfo>();
-                foreach (var cell in ExcelWorksheetScan.Cells(GetOrCreateSheetData())) {
-                    var value = GetCellValueSnapshot(cell);
+                foreach (ExcelFormulaCell cell in EnumerateStoredFormulaCells()) {
+                    if (!cell.Record!.TryGetPosition(out int row, out int column)) continue;
+                    ExcelCellData value = GetFormulaValueSnapshot(row, column);
                     if (value.Value is not string text || text.IndexOf("{{", StringComparison.Ordinal) < 0) {
                         continue;
                     }

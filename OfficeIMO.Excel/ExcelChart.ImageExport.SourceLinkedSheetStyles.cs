@@ -16,9 +16,32 @@ public sealed partial class ExcelChart {
     }
 
     private static SourceLinkedSheetStyles? ReadSourceLinkedSheetStyles(ExcelSheet sheet, ref int remainingRecords) {
+        int budget = remainingRecords;
+        SourceLinkedSheetStyles? result = sheet.ReadWorksheetObject(worksheet => {
+            OfficeXmlNode data = worksheet.Child(Sml, "sheetData");
+            return data.IsNone ? null : ReadSourceLinkedSheetStyles(worksheet, ReadSourceStyleRows(data), ref budget);
+        }, includePendingCells: true, readGrid: grid => ReadSourceLinkedSheetStyles(grid.Metadata,
+            grid.Rows.Select(row => (row.Markup, (ExcelGridRow?)row)), ref budget));
+        remainingRecords = budget;
+        return result;
+    }
+
+    private static IEnumerable<(OfficeXmlNode Markup, ExcelGridRow? Native)> ReadSourceStyleRows(OfficeXmlNode data) {
+        foreach (OfficeXmlNode row in data.Children(Sml, "row")) yield return (row, null);
+    }
+
+    private static IEnumerable<(OfficeXmlNode Markup, int CompactsBefore)> ReadSourceStyleCells(OfficeXmlNode markup, ExcelGridRow? row) {
+        if (row == null) {
+            foreach (OfficeXmlNode cell in markup.Children(Sml, "c")) yield return (cell, 0);
+        } else {
+            foreach (ExcelGridCell cell in row.MarkupCells) yield return (cell.Markup, row.CompactsBefore(cell));
+        }
+    }
+
+    private static SourceLinkedSheetStyles? ReadSourceLinkedSheetStyles(OfficeXmlNode worksheet,
+        IEnumerable<(OfficeXmlNode Markup, ExcelGridRow? Native)> rows, ref int remainingRecords) {
         var result = new SourceLinkedSheetStyles();
-        ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
-        foreach (OfficeXmlNode columns in grid.Metadata.Children(Sml, "cols")) {
+        foreach (OfficeXmlNode columns in worksheet.Children(Sml, "cols")) {
             if (--remainingRecords < 0) return null;
             foreach (OfficeXmlNode column in columns.Children(Sml, "col")) {
                 if (--remainingRecords < 0) return null;
@@ -36,13 +59,13 @@ public sealed partial class ExcelChart {
             }
         }
         int previousRow = 0;
-        foreach (ExcelGridRow row in grid.Rows) {
+        foreach ((OfficeXmlNode markup, ExcelGridRow? row) in rows) {
             if (--remainingRecords < 0) return null;
             int rowIndex;
-            string? referenceRow = row.Markup.Attribute("r");
+            string? referenceRow = markup.Attribute("r");
             if (referenceRow != null) {
                 if (!TryStyleIndex(referenceRow, out uint declaredRow)) {
-                    if (row.CompactCount != 0 || row.Markup.FirstChild.Exists || row.Markup.HasAttribute("s") || row.Markup.HasAttribute("customFormat")) return null;
+                    if (row is { CompactCount: > 0 } || markup.FirstChild.Exists || markup.HasAttribute("s") || markup.HasAttribute("customFormat")) return null;
                     continue;
                 }
                 if (declaredRow == 0 || declaredRow > 1048576) return null;
@@ -52,20 +75,19 @@ public sealed partial class ExcelChart {
                 rowIndex = previousRow + 1;
             }
             previousRow = rowIndex;
-            string? customFormat = row.Markup.Attribute("customFormat");
+            string? customFormat = markup.Attribute("customFormat");
             if (customFormat != null && customFormat != "true" && customFormat != "1" && customFormat != "false" && customFormat != "0") return null;
             if (customFormat == "true" || customFormat == "1") {
-                if (!TryStyleIndex(row.Markup.Attribute("s"), out uint rowStyle) ||
+                if (!TryStyleIndex(markup.Attribute("s"), out uint rowStyle) ||
                     result.Rows.ContainsKey(rowIndex)) return null;
                 result.Rows.Add(rowIndex, rowStyle);
             }
             int previousColumn = 0;
             int nextCompact = 0;
-            foreach (ExcelGridCell cell in row.MarkupCells) {
-                int preceding = row.CompactsBefore(cell);
-                if (!AddCompactStyles(row, preceding, rowIndex, result.Cells, ref nextCompact, ref previousColumn, ref remainingRecords)
-                    || --remainingRecords < 0) return null;
-                string? reference = cell.Reference;
+            foreach ((OfficeXmlNode cell, int preceding) in ReadSourceStyleCells(markup, row)) {
+                if (--remainingRecords < 0 || (row != null &&
+                    !AddCompactStyles(row, preceding, rowIndex, result.Cells, ref nextCompact, ref previousColumn, ref remainingRecords))) return null;
+                string? reference = cell.Attribute("r");
                 if (reference == null) {
                     if (previousColumn >= 16384) return null;
                     previousColumn++;
@@ -76,14 +98,14 @@ public sealed partial class ExcelChart {
                     previousColumn = column;
                 }
                 uint? style = null;
-                if (cell.Markup.Attribute("s") is string styleText) {
+                if (cell.Attribute("s") is string styleText) {
                     if (!TryStyleIndex(styleText, out uint explicitStyle)) return null;
                     style = explicitStyle;
                 }
                 if (result.Cells.ContainsKey(reference)) return null;
                 result.Cells.Add(reference, style);
             }
-            if (!AddCompactStyles(row, row.CompactCount, rowIndex, result.Cells, ref nextCompact, ref previousColumn, ref remainingRecords)) return null;
+            if (row != null && !AddCompactStyles(row, row.CompactCount, rowIndex, result.Cells, ref nextCompact, ref previousColumn, ref remainingRecords)) return null;
         }
         return result;
     }

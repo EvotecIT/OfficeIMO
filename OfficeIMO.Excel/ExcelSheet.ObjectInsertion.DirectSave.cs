@@ -1,4 +1,5 @@
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 using System.Collections.Concurrent;
 using System.Data;
 using System.Diagnostics;
@@ -137,18 +138,21 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            var worksheet = WorksheetRoot;
-            foreach (var child in worksheet.ChildElements) {
-                if (child is SheetViews views && IsNeutralSheetViews(views)) continue;
-                if (child is not SheetData) {
-                    return false;
+            return ReadWorksheetObject(worksheet => {
+                if (!IsNeutralDirectTabularWorksheet(worksheet)) return false;
+                foreach (OfficeXmlNode row in worksheet.Child(WorksheetMarkup, "sheetData").Children(WorksheetMarkup, "row")) {
+                    if (row.Child(WorksheetMarkup, "c").Exists) return false;
                 }
+                return true;
+            }, includePendingCells: true,
+                readGrid: grid => IsNeutralDirectTabularWorksheet(grid.Metadata) && !grid.Rows.Any(RowHasCells));
+        }
 
-                if (GetOrCreateSheetData().Rows.Any(RowHasCells)) {
-                    return false;
-                }
+        private static bool IsNeutralDirectTabularWorksheet(OfficeXmlNode worksheet) {
+            foreach (OfficeXmlNode child in worksheet.Children()) {
+                if (child.Is(WorksheetMarkup, "sheetViews") && IsNeutralSheetViews(child)) continue;
+                if (!child.Is(WorksheetMarkup, "sheetData")) return false;
             }
-
             return true;
         }
 
