@@ -54,7 +54,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // The SDK has fixed content types for these parts. Files with other part kinds use the existing clone path.
-        internal static bool MatchesSubtypeSavePart(string relationship, string type) {
+        internal static bool MatchesSubtypeSavePart(string relationship, string type, bool allowUnknown = false) {
             const string r = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
             const string ppt = "application/vnd.openxmlformats-officedocument.presentationml.";
             const string drawing = "application/vnd.openxmlformats-officedocument.drawingml.";
@@ -107,7 +107,7 @@ namespace OfficeIMO.PowerPoint {
                     return type == "application/vnd.ms-office.vbaProjectSignatureAgile";
                 case msOffice + "2020/07/relationships/vbaProjectSignatureV3":
                     return type == "application/vnd.ms-office.vbaProjectSignatureV3";
-                default: return false;
+                default: return allowUnknown;
             }
         }
     }

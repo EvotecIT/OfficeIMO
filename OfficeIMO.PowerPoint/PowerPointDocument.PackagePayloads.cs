@@ -73,7 +73,7 @@ public sealed partial class PowerPointDocument {
         bytes = null;
         using OfficeOpcEditablePackage package = OpenPayloadSnapshot(CapturePackageBytes(), default);
         try {
-            if (!TryVisitPackageGraph(package, default, static _ => { }, validateForSave: true)) {
+            if (!TryVisitPackageGraph(package, default, static _ => { }, validateForSave: true, allowUnknownPartTypes: true)) {
                 throw new InvalidDataException("The presentation has invalid package relationships.");
             }
         } catch (System.Xml.XmlException exception) {

@@ -53,20 +53,20 @@ public sealed partial class PowerPointDocument {
     private readonly record struct PackageGraphRelationship(string? Owner, string Id, string Type, string Part, string ContentType);
 
     private static bool TryVisitPackageGraph(OfficeOpcEditablePackage package, CancellationToken cancellationToken,
-        Action<PackageGraphRelationship> visit, string? root = null, bool validateForSave = false) {
+        Action<PackageGraphRelationship> visit, string? root = null, bool validateForSave = false, bool allowUnknownPartTypes = false) {
         if (package.PartNames.Any(name => name.EndsWith(".piece", StringComparison.OrdinalIgnoreCase) &&
             OfficeOpcPieceAssembler.HasPieceSuffix(name))) return false;
         if (validateForSave && !HasUniqueContentTypeEntries(package.ContentTypes)) return false;
         return TryVisitPackageGraph(owner => ReadEditablePackageRelationships(package, owner, strictXml: validateForSave), package.GetPartName,
-            package.GetContentType, cancellationToken, visit, root, validateForSave);
+            package.GetContentType, cancellationToken, visit, root, validateForSave, allowUnknownPartTypes);
     }
 
     private static bool TryVisitPackageGraph(OfficeOpcPackage package, CancellationToken cancellationToken,
-        Action<PackageGraphRelationship> visit, bool validateForSave = false) {
+        Action<PackageGraphRelationship> visit, bool validateForSave = false, bool allowUnknownPartTypes = false) {
         if (package.HasInterleavedParts || validateForSave && package.HasDuplicateContentTypes) return false;
         try {
             return TryVisitPackageGraph(validateForSave ? package.GetStandardRelationships : package.GetRelationships,
-                package.GetPartName, package.GetContentType, cancellationToken, visit, validateForSave: validateForSave);
+                package.GetPartName, package.GetContentType, cancellationToken, visit, validateForSave: validateForSave, allowUnknownPartTypes: allowUnknownPartTypes);
         } catch (Exception exception) when (exception is InvalidDataException or IOException or System.Xml.XmlException
             or ArgumentException or NotSupportedException or InvalidOperationException or OverflowException) {
             // The existing SDK opener decides how to report or repair malformed relationships.
@@ -93,7 +93,7 @@ public sealed partial class PowerPointDocument {
 
     private static bool TryVisitPackageGraph(Func<string?, IReadOnlyList<OfficeOpcRelationship>?> getRelationships,
         Func<string, string?> getPartName, Func<string, string?> getContentType, CancellationToken cancellationToken,
-        Action<PackageGraphRelationship> visit, string? root = null, bool validateForSave = false) {
+        Action<PackageGraphRelationship> visit, string? root = null, bool validateForSave = false, bool allowUnknownPartTypes = false) {
         var visited = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
         HashSet<string>? dataParts = null;
         var pending = new Queue<string?>();
@@ -145,7 +145,7 @@ public sealed partial class PowerPointDocument {
 
                 string? contentType = getContentType(part);
                 if (contentType == null || !CanFollowPackageGraphPart(relationship.Type, contentType) ||
-                    validateForSave && !MatchesSubtypeSavePart(relationship.Type, contentType)) return false;
+                    validateForSave && !MatchesSubtypeSavePart(relationship.Type, contentType, allowUnknownPartTypes)) return false;
                 visit(new PackageGraphRelationship(owner, relationship.Id, relationship.Type, part, contentType));
             }
         }
