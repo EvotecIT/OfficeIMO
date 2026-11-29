@@ -13,13 +13,15 @@ public sealed partial class PowerPointDocument {
 
         private readonly OfficeOpcEditablePackage _target;
         private readonly OfficeOpcEditablePackage _source;
+        private readonly bool _includeLinkedSlides;
         private readonly HashSet<string> _reserved = new(OfficeAsciiIgnoreCaseComparer.Instance);
         private readonly Dictionary<string, int> _sequences = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _media = new(OfficeAsciiIgnoreCaseComparer.Instance);
 
-        internal PackageSlideImportParts(OfficeOpcEditablePackage target, OfficeOpcEditablePackage source) {
+        internal PackageSlideImportParts(OfficeOpcEditablePackage target, OfficeOpcEditablePackage source, bool includeLinkedSlides) {
             _target = target;
             _source = source;
+            _includeLinkedSlides = includeLinkedSlides;
         }
 
         internal string Allocate(string stem, string extension, string contentType, bool allowUnnumbered = false) {
@@ -42,6 +44,7 @@ public sealed partial class PowerPointDocument {
             var hyperlinks = new List<CopiedPartRelationship>();
             var dataReferences = new List<CopiedPartRelationship>();
             OfficeOpcRelationship? notes = null;
+            HashSet<string>? omittedSlideLinks = null;
             foreach (OfficeOpcRelationship edge in entry.Relationships) {
                 if (edge.Type == SlideLayoutRelationshipType && !edge.IsExternal) {
                     if (edge.Id != entry.LayoutRelationship) return false;
@@ -60,8 +63,7 @@ public sealed partial class PowerPointDocument {
                     continue;
                 }
                 if (edge.Type == PowerPointPartRef.SlideRelationshipType) {
-                    if (!slides.TryGetValue(PartIdentity(original), out string? imported)) return false;
-                    relationships.Add(new CopiedPartRelationship(edge.Id, edge.Type, imported, false));
+                    if (!PlanSlideTarget(edge, original, slides, relationships, ref omittedSlideLinks)) return false;
                     continue;
                 }
                 if (!TryPlanSlideChild(part, edge, original, contentType, copies, 0, out CopiedPartRelationship link)) return false;
@@ -71,7 +73,20 @@ public sealed partial class PowerPointDocument {
             relationships.AddRange(hyperlinks);
             relationships.AddRange(dataReferences);
             if (notes is { } note && !TryPlanNotes(part, note, slides, copies, relationships)) return false;
-            copies.Add(new CopiedSlidePart(part, SlideContentType, _source.ReadPartBytes(entry.Source), relationships));
+            byte[] markup = _source.ReadPartBytes(entry.Source);
+            if (omittedSlideLinks != null) markup = RemoveExportedSlideLinks(markup, _source.Namespaces, omittedSlideLinks);
+            copies.Add(new CopiedSlidePart(part, SlideContentType, markup, relationships));
+            return true;
+        }
+
+        private bool PlanSlideTarget(OfficeOpcRelationship edge, string original, IReadOnlyDictionary<string, string> imported,
+            List<CopiedPartRelationship> relationships, ref HashSet<string>? omittedSlideLinks) {
+            if (imported.TryGetValue(PartIdentity(original), out string? destination)) {
+                relationships.Add(new CopiedPartRelationship(edge.Id, edge.Type, destination, false));
+                return true;
+            }
+            if (_includeLinkedSlides) return false;
+            (omittedSlideLinks ??= new HashSet<string>(StringComparer.Ordinal)).Add(edge.Id);
             return true;
         }
 
@@ -108,15 +123,16 @@ public sealed partial class PowerPointDocument {
             var root = new OfficeXmlNode(tree, tree.Root);
             if (!root.Is(OfficeXmlNamespaces.PresentationML, "notes")) return false;
             var links = new List<CopiedPartRelationship>();
+            int copyIndex = copies.Count;
             copies.Add(new CopiedSlidePart(part, NotesSlideContentType, markup, links));
+            HashSet<string>? omittedSlideLinks = null;
             var references = new List<CopiedPartRelationship>();
             var hyperlinks = new List<CopiedPartRelationship>();
             foreach (OfficeOpcRelationship link in sourceLinks) {
                 if (CopyReference(link, references, hyperlinks) || link.Type == NotesMasterRelationship) continue;
                 if (link.TargetPartName is not { } original || _source.GetContentType(original) is not { } contentType) return false;
                 if (link.Type == PowerPointPartRef.SlideRelationshipType) {
-                    if (!slides.TryGetValue(PartIdentity(original), out string? destination)) return false;
-                    links.Add(new CopiedPartRelationship(link.Id, link.Type, destination, false));
+                    if (!PlanSlideTarget(link, original, slides, links, ref omittedSlideLinks)) return false;
                 } else {
                     if (!TryPlanSlideChild(part, link, original, contentType, copies, 0, out CopiedPartRelationship copy)) return false;
                     links.Add(copy);
@@ -128,6 +144,9 @@ public sealed partial class PowerPointDocument {
             long cursor = 1;
             string id = ReserveSlideRelationshipId(new HashSet<string>(related.Select(link => link.Id), StringComparer.Ordinal), ref cursor);
             related.Add(new CopiedPartRelationship(id, NotesSlideRelationshipType, part, false));
+            if (omittedSlideLinks != null) {
+                copies[copyIndex] = copies[copyIndex] with { Bytes = RemoveExportedSlideLinks(markup, _source.Namespaces, omittedSlideLinks) };
+            }
             return true;
         }
 
@@ -138,6 +157,7 @@ public sealed partial class PowerPointDocument {
                 ReadEditablePackageRelationships(_source, original, strictXml: true) is not { } sourceLinks) return false;
 
             string part;
+            string? diagramStem = GetSmartArtPartStem(edge.Type, type);
             if (edge.Type == ImageRelationshipType && type.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) {
                 string extension = type switch {
                     "image/x-emf" => ".emf",
@@ -151,6 +171,9 @@ public sealed partial class PowerPointDocument {
                 part = Allocate("/ppt/media/image", extension, type, allowUnnumbered: true);
             } else if (edge.Type == MasterThemeRelationship && type == MasterThemeContentType) {
                 part = Allocate(PartDirectory(owner) + "theme/theme", ".xml", type);
+            } else if (diagramStem != null) {
+                string directory = PartDirectory(PartDirectory(owner).TrimEnd('/')) + "graphics/";
+                part = Allocate(directory + diagramStem, ".xml", type);
             } else if (TryGetDuplicatedPartStem(owner, edge.Type, out string stem, out string suffix) &&
                 edge.Type is not NotesSlideRelationshipType) {
                 bool unnumbered = suffix == ".bin" || edge.Type is PowerPointChartPart.ChartStyleRelationshipType or ChartColorStyleRelationship;
@@ -158,8 +181,15 @@ public sealed partial class PowerPointDocument {
             } else {
                 return false;
             }
+            byte[] markup = _source.ReadPartBytes(original);
+            if (diagramStem != null) {
+                var diagram = OfficeXmlTree.Parse(markup, markup.Length, _source.Namespaces);
+                int version = diagram.Version;
+                RemoveDrawingIndentation(diagram);
+                if (diagram.Version != version) markup = diagram.WriteFragment(diagram.Root);
+            }
             var relationships = new List<CopiedPartRelationship>();
-            copies.Add(new CopiedSlidePart(part, type, _source.ReadPartBytes(original), relationships));
+            copies.Add(new CopiedSlidePart(part, type, markup, relationships));
             var hyperlinks = new List<CopiedPartRelationship>();
             foreach (OfficeOpcRelationship link in sourceLinks) {
                 CopyReference(link, relationships, hyperlinks);
@@ -173,6 +203,17 @@ public sealed partial class PowerPointDocument {
             }
             copy = new CopiedPartRelationship(edge.Id, edge.Type, part, false);
             return true;
+        }
+
+        private static string? GetSmartArtPartStem(string relationshipType, string contentType) {
+            const string diagram = "application/vnd.openxmlformats-officedocument.drawingml.diagram";
+            return (relationshipType, contentType) switch {
+                (PowerPointSmartArt.DiagramLayoutRelationshipType, diagram + "Layout+xml") => "layout",
+                (PowerPointSmartArt.DiagramColorsRelationshipType, diagram + "Colors+xml") => "colors",
+                (PowerPointSmartArt.DiagramQuickStyleRelationshipType, diagram + "Style+xml") => "quickStyle",
+                (PowerPointSmartArt.DiagramDataRelationshipType, diagram + "Data+xml") => "data",
+                _ => null
+            };
         }
 
     }

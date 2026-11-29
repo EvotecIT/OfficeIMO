@@ -41,7 +41,7 @@ public sealed partial class PowerPointDocument {
             }
             foreach (OfficeOpcRelationship link in relationships) {
                 if (link.Type != PowerPointPartRef.SlideRelationshipType || link.IsExternal) continue;
-                if (!includeLinkedSlides) return null;
+                if (!includeLinkedSlides) continue;
                 if (link.TargetPartName is not { } referenced || !sourcesByName.TryGetValue(PartIdentity(referenced), out PowerPointSlide? dependency))
                     throw new InvalidDataException("The source presentation contains an internal link to an unlisted slide.");
                 if (!inputs.ContainsKey(PartIdentity(referenced))) pending.Enqueue(dependency);
@@ -57,7 +57,7 @@ public sealed partial class PowerPointDocument {
         if (!TryPlanImportedSlideSections(slides.Presentation, ids, id, index, ordered.Length,
             out OfficeXmlNode previousSections, out OfficeXmlTree? updatedSections)) return null;
 
-        var allocator = new PackageSlideImportParts(target, input);
+        var allocator = new PackageSlideImportParts(target, input, includeLinkedSlides);
         var partNames = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
         string slidePrefix = PartDirectory(slides.Main) + "slides/slide";
         foreach (PackageSlideImportSource entry in ordered) {
@@ -106,7 +106,8 @@ public sealed partial class PowerPointDocument {
             idsBySource.Add(PartIdentity(ordered[offset].Source), relationshipIds[offset]);
         var showIds = new Dictionary<uint, uint>();
         List<OfficeXmlTree> importedShows = shows.PlanShows(presentation, idsBySource, showIds);
-        if (shows.HasActions) RewriteCopiedShowActions(copies, showIds, target.Namespaces);
+        if (shows.HasActions) RewriteCopiedShowActions(copies, showIds, target.Namespaces, removeUnusedMedia: includeLinkedSlides);
+        if (!includeLinkedSlides) PruneExportedSlideAudio(copies, target.Namespaces);
         OfficeXmlNode priorShowList = presentation.Child(p, "custShowLst");
         OfficeXmlNode showList = default;
         OfficeXmlNode priorList = presentation.Child(p, "sldIdLst");
@@ -119,6 +120,8 @@ public sealed partial class PowerPointDocument {
         var masterRelationships = new List<string>(importedMasters.Count);
         WriteDuplicatedSlideParts(target, copies);
         try {
+            // Standalone exports keep the media extensions declared while copying, even for payloads later removed.
+            if (!includeLinkedSlides) RemoveUnreferencedImportedMedia(copies, target);
             list = new PPresentationView(presentation).GetOrAddSldIdLst().Element;
             for (int offset = 0; offset < ordered.Length; offset++) {
                 string part = partNames[PartIdentity(ordered[offset].Source)];

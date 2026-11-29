@@ -153,7 +153,7 @@ public sealed partial class PowerPointDocument {
     }
 
     private static void RewriteCopiedShowActions(List<CopiedSlidePart> copies, IReadOnlyDictionary<uint, uint> mapped,
-        OfficeXmlNamespaces.Table namespaces) {
+        OfficeXmlNamespaces.Table namespaces, bool removeUnusedMedia) {
         var notesOwners = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
         foreach (CopiedSlidePart copy in copies) {
             if (copy.ContentType != SlideContentType) continue;
@@ -161,17 +161,12 @@ public sealed partial class PowerPointDocument {
                 if (!link.External && link.Type == NotesSlideRelationshipType) notesOwners[PartIdentity(link.Target)] = copy.Name;
             }
         }
-        var referencedMedia = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
         for (int index = 0; index < copies.Count; index++) {
             CopiedSlidePart copy = copies[index];
             notesOwners.TryGetValue(PartIdentity(copy.Name), out string? notesOwner);
-            copies[index] = copy = PackageSlideImportShows.RewriteActions(copy, namespaces, mapped, notesOwner);
-            foreach (CopiedPartRelationship link in copy.Relationships) {
-                if (!link.External && IsMediaReferenceType(link.Type)) referencedMedia.Add(PartIdentity(link.Target));
-            }
+            copies[index] = PackageSlideImportShows.RewriteActions(copy, namespaces, mapped, notesOwner);
         }
-        copies.RemoveAll(copy => copy.Name.StartsWith("/media/mediadata", StringComparison.Ordinal) &&
-            !referencedMedia.Contains(PartIdentity(copy.Name)));
+        if (removeUnusedMedia) RemoveUnreferencedImportedMedia(copies);
     }
 
     // Rewriting a drawing writes element-only content without indentation, while text and producer markup retain
@@ -182,7 +177,7 @@ public sealed partial class PowerPointDocument {
         while (pending.Count > 0) {
             (OfficeXmlNode node, bool preserveSpace) = pending.Pop();
             if (node.IsExtensionMarkup() || node.NamespaceId is not
-                (OfficeXmlNamespaces.PresentationML or OfficeXmlNamespaces.DrawingML or OfficeXmlNamespaces.Chart)) continue;
+                (OfficeXmlNamespaces.PresentationML or OfficeXmlNamespaces.DrawingML or OfficeXmlNamespaces.Chart or OfficeXmlNamespaces.Diagram)) continue;
             preserveSpace = node.Attribute(OfficeXmlNamespaces.Xml, "space") switch {
                 "preserve" => true,
                 "default" => false,

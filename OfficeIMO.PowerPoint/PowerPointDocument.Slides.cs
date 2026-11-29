@@ -244,7 +244,7 @@ namespace OfficeIMO.PowerPoint {
 
         private void ValidateSlideIndex(int index) {
             ArgumentOutOfRangeException.ThrowIfNegative(index);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, LoadedSlides.Count);
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Slides.Count);
         }
 
         /// <summary>
