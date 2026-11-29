@@ -14,8 +14,9 @@ namespace OfficeIMO.Tests {
             XNamespace future = "urn:officeimo:test:unused-feature";
             using var seed = ExcelDocument.Create();
             seed.AddSheet("Data");
+            byte[] seedBytes = seed.ToBytes();
             using var input = new MemoryStream();
-            input.Write(seed.ToBytes());
+            input.Write(seedBytes, 0, seedBytes.Length);
             using (var archive = new ZipArchive(input, ZipArchiveMode.Update, leaveOpen: true)) {
                 ZipArchiveEntry original = archive.GetEntry(partName)!;
                 XElement worksheet;
