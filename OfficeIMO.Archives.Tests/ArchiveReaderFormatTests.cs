@@ -13,6 +13,21 @@ public sealed class ArchiveReaderFormatTests {
         Assert.DoesNotContain(chunks, chunk => chunk.Kind == ReaderInputKind.Zip);
     }
 
+    [Theory]
+    [InlineData("mixed-lzma2.7z", 1, 0)]
+    [InlineData("solid-lzma2.7z", 6, 2765504)]
+    public void SevenZipWorkIsChargedOnceToTheSharedBudget(string fixture, int entries, long selected) {
+        // The first archive holds no document, so it is only listed; the listing still uses the caller's budget.
+        byte[] archive = SevenZip(fixture);
+        var budget = new ArchiveOperationBudget();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
+            .AddArchiveHandler(new ArchiveTraversalOptions { OperationBudget = budget }).Build();
+        _ = reader.Enumerate(new MemoryStream(archive), fixture, new ReaderOptions { ComputeHashes = false }).ToArray();
+        Assert.Equal(archive.Length, budget.Usage.InputBytes);
+        Assert.Equal(entries, budget.Usage.EntryCount);
+        Assert.Equal(selected, budget.Usage.SelectedBytes);
+    }
+
     [Fact]
     public void CabinetMembersReachDocumentHandlers() {
         byte[] cabinet = ArchiveFixtures.StoredCab(("docs\\readme.txt", Encoding.UTF8.GetBytes("hello from a cabinet")));

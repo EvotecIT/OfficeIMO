@@ -8,19 +8,11 @@ internal static partial class ArchiveReaderAdapter {
     private static IEnumerable<ReaderChunk> ReadSevenZip(Stream source, string archivePath, int nestedDepth, ArchiveOperationBudget budget,
         ReadContext context) {
         IReadOnlyList<SevenZipArchiveEntry> listing;
-        var admitted = new HashSet<string>(StringComparer.Ordinal);
-        Dictionary<string, byte[]> data;
+        IReadOnlyDictionary<string, byte[]> data;
         try {
             source.Position = 0;
-            listing = ArchiveReader.ListSevenZip(source, ReadOptions(context, new ArchiveOperationBudget(), null), context.Token);
-            foreach (SevenZipArchiveEntry entry in listing) {
-                if (entry.Kind == ArchiveEntryKind.File && IsWanted(entry.RelativePath, context.Archive)
-                    && Admit(entry.RelativePath, entry.Length, nestedDepth, context)) admitted.Add(entry.RelativePath);
-            }
-            source.Position = 0;
-            data = admitted.Count == 0 ? new Dictionary<string, byte[]>()
-                : ArchiveReader.ReadSevenZip(source, ReadOptions(context, budget, admitted.Contains), context.Token)
-                    .ToDictionary(entry => entry.RelativePath, entry => entry.Data, StringComparer.Ordinal);
+            (listing, data) = ArchiveReader.ReadSevenZipMembers(source, ReadOptions(context, budget, path => IsWanted(path, context.Archive)),
+                entry => Admit(entry.RelativePath, entry.Length, nestedDepth, context), context.Token);
         } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
             throw new ReaderResourceLimitException(error.LimitName, error.Maximum, error);
         }
