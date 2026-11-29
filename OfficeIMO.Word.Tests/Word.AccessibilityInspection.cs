@@ -67,19 +67,23 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_FixAccessibility_PersistsTitleWhileTheSdkStaysDeferred() {
+        public void Test_FixAccessibility_PersistsTitleInThePackage() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Accessible text.");
 
             Assert.Contains(document.InspectAccessibility().Findings,
                 finding => finding.Code == OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle);
+#if NET
             Assert.True(document.IsSdkDeferred);
+#endif
 
             OfficeAccessibilityReport report = document.FixAccessibility(new WordAccessibilityFixOptions {
                 Title = "Accessible title"
             });
             Assert.DoesNotContain(report.Findings, finding => finding.Code == OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle);
+#if NET
             Assert.True(document.IsSdkDeferred);
+#endif
 
             using var bytes = new MemoryStream(document.ToBytes(), writable: false);
             using var reopened = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(bytes, false);

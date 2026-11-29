@@ -326,7 +326,11 @@ namespace OfficeIMO.Word {
 
         private static long PixelsToEmus(double value) => (long)(value * EnglishMetricUnitsPerInch / PixelsPerInch);
 
-        private WordPartView? GetContainingPart() => WordPackageView.PartContaining(_document,
-            _sourceParagraph?.ParagraphNode ?? OccurrenceNode);
+        private WordPartView? GetContainingPart() {
+            OfficeXmlNode occurrence = OccurrenceNode;
+            OfficeXmlNode paragraph = occurrence.Ancestor(WordXml.W, "p");
+            // A converter can move the drawing into a hyperlink after its temporary paragraph is removed.
+            return WordPackageView.PartContaining(_document, !paragraph.IsNone ? paragraph : _sourceParagraph?.ParagraphNode ?? occurrence);
+        }
     }
 }

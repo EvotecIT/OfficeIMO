@@ -471,6 +471,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.False(cancelled.IsListItem);
     }
 
+#if NET
     [Fact]
     public void ListStyleCatalogIsReusedUntilDocumentStructureChanges() {
         using WordDocument document = WordDocument.Create();
@@ -493,6 +494,7 @@ public sealed partial class WordListMarkerSemanticsTests {
             .Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510NewStyle" });
         Assert.NotSame(afterLevel, WordListNumberingResolver.GetCachedStyleCatalog(document));
     }
+#endif
 
     [Fact]
     public void RawOpenXmlNumberingEditsDoNotUseStaleStyleCatalogs() {

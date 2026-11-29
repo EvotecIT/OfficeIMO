@@ -40,7 +40,9 @@ namespace OfficeIMO.Tests {
             source.DocumentVariables["Draft"] = "Pending";
             IReadOnlyList<WordDocument> pieces = source.SplitByHeading();
             try {
+#if NET
                 Assert.True(source.IsSdkDeferred);
+#endif
                 Assert.Equal(2, pieces.Count);
                 Assert.Equal("Pending", pieces[0].DocumentVariables["Draft"]);
                 using var bytes = new MemoryStream(pieces[0].ToBytes(), writable: false);
