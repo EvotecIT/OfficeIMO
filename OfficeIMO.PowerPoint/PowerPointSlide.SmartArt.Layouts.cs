@@ -16,9 +16,10 @@ namespace OfficeIMO.PowerPoint {
         private static XElement CreateSmartArtLayoutDefinition(
             PowerPointSmartArtType type, int nodeCount, double aspectRatio) {
             XElement layout = DiagramElement("layoutDef",
+                new XAttribute(XNamespace.Xmlns + "r", DiagramRelationships),
+                new XAttribute(XNamespace.Xmlns + "dgm", SmartArtDiagram),
+                new XAttribute(XNamespace.Xmlns + "a", "http://schemas.openxmlformats.org/drawingml/2006/main"),
                 new XAttribute("uniqueId", GetSmartArtLayoutId(type)));
-            layout.Add(new XAttribute(XNamespace.Xmlns + "dgm", SmartArtDiagram));
-            layout.Add(new XAttribute(XNamespace.Xmlns + "a", "http://schemas.openxmlformats.org/drawingml/2006/main"));
             layout.Add(DiagramElement("title", new XAttribute("val", string.Empty)));
             layout.Add(DiagramElement("desc", new XAttribute("val", string.Empty)));
             layout.Add(DiagramElement("catLst", DiagramElement("cat",
@@ -263,11 +264,11 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static XElement CreateLayoutShape(string? shapeType = null) {
-            XElement shape = DiagramElement("shape", new XAttribute(DiagramRelationships + "blip", string.Empty));
+            XElement shape = DiagramElement("shape", new XAttribute(XNamespace.Xmlns + "r", DiagramRelationships));
             if (!string.IsNullOrWhiteSpace(shapeType)) {
                 shape.SetAttributeValue("type", shapeType);
             }
-            shape.Add(new XAttribute(XNamespace.Xmlns + "r", DiagramRelationships));
+            shape.Add(new XAttribute(DiagramRelationships + "blip", string.Empty));
             shape.Add(DiagramElement("adjLst"));
             return shape;
         }
