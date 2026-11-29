@@ -233,11 +233,15 @@ namespace OfficeIMO.Excel {
             _headerMapNormalize = options.NormalizeHeaders;
             Persistence.ReadCaches.TreatHeaderDates = options.TreatDatesUsingNumberFormat;
             Persistence.ReadCaches.HeaderOptionsReusable = HeaderMapOptionsReusable(options);
-            Persistence.ReadCaches.HeaderStyleTable = GetAttachedCellFormatIdentity();
+            CellFormatCacheRevision? revision = GetCurrentCellFormatCacheRevision();
+            Persistence.ReadCaches.HeaderStyleRevision = revision;
+            Persistence.ReadCaches.HeaderStyleRevisionNumber = revision?.Number ?? 0;
         }
 
         private bool HeaderMapCacheCanReturnWithoutRebuild() {
-            if (!ReferenceEquals(GetAttachedCellFormatIdentity(), Persistence.ReadCaches.HeaderStyleTable)) return false;
+            CellFormatCacheRevision? revision = GetCurrentCellFormatCacheRevision();
+            if (!ReferenceEquals(revision, Persistence.ReadCaches.HeaderStyleRevision)
+                || (revision?.Number ?? 0) != Persistence.ReadCaches.HeaderStyleRevisionNumber) return false;
             int headerRowIndex = Volatile.Read(ref _headerMapHeaderRowIndex);
             if (headerRowIndex <= 0) {
                 return false;

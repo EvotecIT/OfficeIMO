@@ -16,7 +16,8 @@ namespace OfficeIMO.Excel {
             _cellTextSharedStringCache = null;
             _cellValueSharedStringIndexCache = null;
             _cellValueSharedStringTable = null;
-            _cellValueStyleTable = null;
+            _cellValueStyleRevision = null;
+            _cellValueStyleRevisionNumber = 0;
             _cellValueDateStyleIndexes = null;
             _cellValueDurationStyleIndexes = null;
             _cellValueDefaultDateStyleIndex = null;

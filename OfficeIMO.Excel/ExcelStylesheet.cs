@@ -10,8 +10,6 @@ namespace OfficeIMO.Excel {
         private static readonly string[] Collections = {
             "numFmts", "fonts", "fills", "borders", "cellStyleXfs", "cellXfs", "cellStyles", "dxfs", "tableStyles", "colors", "extLst"
         };
-        private static readonly OfficeXmlChildOrder CollectionOrder = new(
-            Enumerable.Repeat(Spreadsheet, Collections.Length).ToArray(), Collections, Enumerable.Range(0, Collections.Length).ToArray());
 
         private readonly OfficeXmlTree _tree;
 
@@ -42,7 +40,18 @@ namespace OfficeIMO.Excel {
 
         private OfficeXmlNode GetOrAddCollection(string name) {
             OfficeXmlNode existing = StyleCollection(Root, name);
-            return existing.IsNone ? Root.AddOrdered(Spreadsheet, name, CollectionOrder) : existing;
+            if (existing.Exists) return existing;
+            int rank = Array.IndexOf(Collections, name);
+            OfficeXmlNode preceding = default;
+            for (int index = rank - 1; index >= 0 && preceding.IsNone; index--) preceding = StyleCollection(Root, Collections[index]);
+            for (int index = rank + 1; index < Collections.Length; index++) {
+                OfficeXmlNode following = StyleCollection(Root, Collections[index]);
+                if (following.IsNone) continue;
+                // Insert between the two effective collections, including when one selected branch contains both.
+                while (following.Parent != Root && !preceding.IsInside(following.Parent)) following = following.Parent;
+                return following.Parent.InsertBefore(Root.CreateElement(Spreadsheet, name), following);
+            }
+            return Root.Append(Root.CreateElement(Spreadsheet, name));
         }
 
         internal static OfficeXmlNode StyleCollection(OfficeXmlNode root, string name) =>
@@ -204,14 +213,37 @@ namespace OfficeIMO.Excel {
             SetEntryCount(GetOrAddCollection("dxfs"), "dxf");
             OfficeXmlNode tableStyles = StyleCollection(Root, "tableStyles");
             if (tableStyles.IsNone) {
-                tableStyles = Root.CreateElement(Spreadsheet, "tableStyles");
+                tableStyles = GetOrAddCollection("tableStyles");
                 tableStyles.SetUInt32Attribute("count", 0);
                 tableStyles.SetAttribute("defaultTableStyle", "TableStyleMedium2");
                 tableStyles.SetAttribute("defaultPivotStyle", "PivotStyleLight16");
-                tableStyles = Root.InsertOrdered(tableStyles, CollectionOrder);
             }
             SetEntryCount(tableStyles, "tableStyle");
             SetEntryCount(StyleCollection(Root, "numFmts"), "numFmt");
+        }
+
+        internal int NormalizeCellFormatReferences() {
+            EnsureStylePrimitives();
+            uint fontCount = Count("fonts", "font");
+            uint fillCount = Count("fills", "fill");
+            uint borderCount = Count("borders", "border");
+            uint styleCount = Count("cellStyleXfs", "xf");
+            int formatCount = 0;
+            foreach (OfficeXmlNode format in StyleChildren(StyleCollection(Root, "cellXfs"), "xf")) {
+                ResetOutOfRange(format, "fontId", fontCount);
+                ResetOutOfRange(format, "fillId", fillCount);
+                ResetOutOfRange(format, "borderId", borderCount);
+                ResetOutOfRange(format, "xfId", styleCount);
+                formatCount++;
+            }
+            return formatCount;
+
+            uint Count(string collection, string entry) =>
+                (uint)StyleChildren(StyleCollection(Root, collection), entry).Count();
+
+            static void ResetOutOfRange(OfficeXmlNode format, string name, uint count) {
+                if (format.UInt32Attribute(name) >= count) format.SetUInt32Attribute(name, 0U);
+            }
         }
 
         private void EnsurePrimitive(string collection, string name, Func<OfficeXmlNode> create) {
@@ -252,11 +284,11 @@ namespace OfficeIMO.Excel {
         }
 
         internal Dictionary<string, uint> PlanNumberFormats(IReadOnlyCollection<string> formats) {
-            EnsureDefaultCollection(Root, "fonts", "font");
-            EnsureDefaultCollection(Root, "fills", "fill", defaultFill: true);
-            EnsureDefaultCollection(Root, "borders", "border");
-            EnsureDefaultCollection(Root, "cellStyleXfs", "xf");
-            OfficeXmlNode cellFormats = EnsureDefaultCollection(Root, "cellXfs", "xf", setCount: false);
+            EnsureDefaultCollection("fonts", "font");
+            EnsureDefaultCollection("fills", "fill", defaultFill: true);
+            EnsureDefaultCollection("borders", "border");
+            EnsureDefaultCollection("cellStyleXfs", "xf");
+            OfficeXmlNode cellFormats = EnsureDefaultCollection("cellXfs", "xf", setCount: false);
             if ((ReadUInt32(cellFormats, "count") ?? 0U) == 0U) cellFormats.SetUInt32Attribute("count", 1U);
             OfficeXmlNode numberFormats = GetOrAddCollection("numFmts");
 
@@ -303,11 +335,10 @@ namespace OfficeIMO.Excel {
             return indexes;
         }
 
-        private static OfficeXmlNode EnsureDefaultCollection(
-            OfficeXmlNode styles, string name, string childName, bool defaultFill = false, bool setCount = true) {
-            OfficeXmlNode collection = StyleCollection(styles, name);
+        private OfficeXmlNode EnsureDefaultCollection(string name, string childName, bool defaultFill = false, bool setCount = true) {
+            OfficeXmlNode collection = StyleCollection(Root, name);
             if (collection.IsNone) {
-                collection = styles.AddOrdered(Spreadsheet, name, CollectionOrder);
+                collection = GetOrAddCollection(name);
                 OfficeXmlNode child = collection.Append(collection.CreateElement(Spreadsheet, childName));
                 if (defaultFill) child.Append(child.CreateElement(Spreadsheet, "patternFill")).SetAttribute("patternType", "none");
             }

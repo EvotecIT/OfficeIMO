@@ -151,10 +151,10 @@ namespace OfficeIMO.Excel {
                 DifferentialFillColorArgb = ExcelThemeColorResolver.Resolve(pattern?.ForegroundColor, workbookPart)
                     ?? ExcelThemeColorResolver.Resolve(pattern?.BackgroundColor, workbookPart),
                 DifferentialFontColorArgb = ExcelThemeColorResolver.Resolve(font?.Color, workbookPart),
-                DifferentialFontBold = ReadDifferentialBoolean(font?.Bold),
-                DifferentialFontItalic = ReadDifferentialBoolean(font?.Italic),
-                DifferentialFontStrike = ReadDifferentialBoolean(font?.Strike),
-                DifferentialFontUnderline = ReadDifferentialBoolean(font?.Underline),
+                DifferentialFontBold = ReadDifferentialBoolean(OfficeXmlNode.FromSdk(font?.Bold)),
+                DifferentialFontItalic = ReadDifferentialBoolean(OfficeXmlNode.FromSdk(font?.Italic)),
+                DifferentialFontStrike = ReadDifferentialBoolean(OfficeXmlNode.FromSdk(font?.Strike)),
+                DifferentialFontUnderline = ReadDifferentialBoolean(OfficeXmlNode.FromSdk(font?.Underline)),
                 DifferentialFontName = font?.FontName?.Val?.Value,
                 DifferentialFontSize = font?.FontSize?.Val?.Value is double fontSize ? OfficeLength.Points(fontSize) : null,
                 DifferentialBorder = RemoveDifferentialColorOnlyBorderSides(

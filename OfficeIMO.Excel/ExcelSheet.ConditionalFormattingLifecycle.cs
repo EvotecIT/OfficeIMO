@@ -49,7 +49,6 @@ namespace OfficeIMO.Excel {
                 result = ReadConditionalFormattingInfo(
                     rule,
                     range,
-                    _excelDocument.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet,
                     _excelDocument.WorkbookPartRoot);
                 result.OwnerContainer = container;
             });
@@ -161,7 +160,6 @@ namespace OfficeIMO.Excel {
                 result = ReadConditionalFormattingInfo(
                     clone,
                     range,
-                    _excelDocument.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet,
                     _excelDocument.WorkbookPartRoot);
                 result.OwnerContainer = container;
             });

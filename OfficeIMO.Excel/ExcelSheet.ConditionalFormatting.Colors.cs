@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel {
                     standard.FormatId = _excelDocument.EditWorkbookStyles(styles =>
                         styles.EditDifferentialFormat(standard.FormatId?.Value, candidate => ApplyConditionalColors(candidate, font, fill)));
                     string range = (standard.Parent as ConditionalFormatting)?.SequenceOfReferences?.InnerText ?? rule.Range;
-                    updated = ReadConditionalFormattingInfo(standard, range, workbook.WorkbookStylesPart?.Stylesheet, workbook);
+                    updated = ReadConditionalFormattingInfo(standard, range, workbook);
                 } else if (backing is X14.ConditionalFormattingRule extension) {
                     X14.DifferentialType differential = extension.GetFirstChild<X14.DifferentialType>() ?? new X14.DifferentialType();
                     ApplyConditionalColors(OfficeXmlNode.FromSdk(differential), font, fill);

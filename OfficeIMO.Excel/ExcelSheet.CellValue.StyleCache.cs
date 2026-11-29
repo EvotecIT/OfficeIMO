@@ -1,9 +1,24 @@
+using System.Runtime.CompilerServices;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private object? _cellValueStyleTable;
+        private CellFormatCacheRevision? _cellValueStyleRevision;
+        private long _cellValueStyleRevisionNumber;
+
+        private sealed class CellFormatCacheRevision {
+            internal static readonly ConditionalWeakTable<object, CellFormatCacheRevision> ByTable = new();
+            internal long Number;
+        }
+
+        private static CellFormatCacheRevision CellFormatRevision(object table) =>
+            CellFormatCacheRevision.ByTable.GetValue(table, static _ => new CellFormatCacheRevision());
+
+        internal static void InvalidateAutomaticCellFormatCaches(object table) => CellFormatRevision(table).Number++;
+
+        private CellFormatCacheRevision? GetCurrentCellFormatCacheRevision() =>
+            GetAttachedCellFormatIdentity() is object table ? CellFormatRevision(table) : null;
 
         /// <summary>Reuses automatic number formats only while their shared base table is unchanged.</summary>
         private uint GetAutomaticNumberFormatStyleIndex(uint baseStyleIndex, bool duration) {
@@ -47,9 +62,11 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Discards automatic date/time formats after a shared format replacement or rollback.</summary>
         private void RefreshAutomaticCellFormatCaches() {
-            object? table = GetAttachedCellFormatIdentity();
-            if (ReferenceEquals(_cellValueStyleTable, table)) return;
-            _cellValueStyleTable = table;
+            CellFormatCacheRevision? revision = GetCurrentCellFormatCacheRevision();
+            long number = revision?.Number ?? 0;
+            if (ReferenceEquals(_cellValueStyleRevision, revision) && _cellValueStyleRevisionNumber == number) return;
+            _cellValueStyleRevision = revision;
+            _cellValueStyleRevisionNumber = number;
             _cellValueDateStyleIndexes = null;
             _cellValueDurationStyleIndexes = null;
             _cellValueDefaultDateStyleIndex = null;

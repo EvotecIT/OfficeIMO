@@ -144,10 +144,10 @@ namespace OfficeIMO.Excel {
         }
 
         private void EnsureNamedStyleContainers() {
-            EnsureDefaultCollection(Root, "fonts", "font");
-            EnsureDefaultCollection(Root, "borders", "border");
-            EnsureDefaultCollection(Root, "cellStyleXfs", "xf");
-            EnsureDefaultCollection(Root, "cellXfs", "xf");
+            EnsureDefaultCollection("fonts", "font");
+            EnsureDefaultCollection("borders", "border");
+            EnsureDefaultCollection("cellStyleXfs", "xf");
+            EnsureDefaultCollection("cellXfs", "xf");
             if (StyleCollection(Root, "fills").IsNone) {
                 OfficeXmlNode fills = GetOrAddCollection("fills");
                 EnsureFill(fills, "none");

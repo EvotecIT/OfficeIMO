@@ -8,6 +8,11 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private static readonly AsyncLocal<StyleBatch?> CurrentStyleBatch = new();
 
+        internal static void InvalidateAttachedCellFormats(Stylesheet stylesheet, CellFormats formats) {
+            StyleBatch.InvalidateCellFormats(stylesheet);
+            InvalidateAutomaticCellFormatCaches(formats);
+        }
+
         // Style writers run under the workbook write lock, so one index per stylesheet can outlive a single call.
         // Rollback replaces the stylesheet root and therefore starts a new index.
         private static readonly ConditionalWeakTable<Stylesheet, StyleBatch> StyleWriters = new();
