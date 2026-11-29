@@ -32,19 +32,17 @@ internal static partial class ZipReaderAdapter {
         source.Position = 0;
         try {
             ArchiveFormat format = ArchiveExtractor.Detect(source, token);
-            if (format is ArchiveFormat.GZip or ArchiveFormat.Zstandard or ArchiveFormat.Xz or ArchiveFormat.Lzip) {
+            if (format == ArchiveFormat.GZip) {
                 using var output = new MemoryStream();
-                string? storedName = null;
-                switch (format) {
-                    case ArchiveFormat.GZip: storedName = GZipArchive.Decompress(source, output, options, token).FileName; break;
-                    case ArchiveFormat.Zstandard: ZstandardArchive.Decompress(source, output, options, token); break;
-                    case ArchiveFormat.Xz: XzArchive.Decompress(source, output, options, token); break;
-                    default: LzipArchive.Decompress(source, output, options, token); break;
-                }
-                string name = !string.IsNullOrEmpty(storedName) ? Path.GetFileName(storedName) : InnerName(archivePath, StreamCodecs.Suffix(StreamCodecs.Of(format)));
+                string? storedName = GZipArchive.Decompress(source, output, options, token).FileName;
+                string name = !string.IsNullOrEmpty(storedName) ? Path.GetFileName(storedName) : InnerName(archivePath, ".gz");
                 byte[] data = output.ToArray();
                 members = !ShouldAttemptRead(name) ? Array.Empty<(string, long, byte[]?)>()
                     : new[] { (name, data.LongLength, Admit(data.LongLength, readerOptions) ? data : null) };
+            } else if (format is ArchiveFormat.Zstandard or ArchiveFormat.Xz or ArchiveFormat.Lzip) {
+                // One metered decode decides between a TAR inside and a single file, which is admitted as one entry.
+                members = ArchiveReader.ReadCompressedMembers(source, options, InnerName(archivePath, StreamCodecs.Suffix(StreamCodecs.Of(format))),
+                    (_, length) => Admit(length, readerOptions), token);
             } else {
                 // Reader capacity is reserved before each member's payload is allocated.
                 members = ArchiveReader.ReadTarMembers(source, options, (_, length) => Admit(length, readerOptions), token);

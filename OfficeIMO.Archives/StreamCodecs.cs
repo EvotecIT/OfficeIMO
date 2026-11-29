@@ -11,7 +11,7 @@ internal enum StreamCodec {
     Lzip
 }
 
-/// <summary>Detects, peeks into and decompresses the single-stream codecs that wrap TAR archives and single files.</summary>
+/// <summary>Detects and decompresses the single-stream codecs that wrap TAR archives and single files.</summary>
 internal static class StreamCodecs {
     /// <summary>Identifies a codec from its magic bytes; eight bytes are enough for every codec.</summary>
     internal static StreamCodec Detect(byte[] bytes, int length) {
@@ -86,47 +86,7 @@ internal static class StreamCodecs {
         }
     }
 
-    /// <summary>Decompresses at most <paramref name="count"/> bytes for format detection, without charging the caller's
-    /// budget. Damaged or truncated input returns what decoded before the problem.</summary>
-    internal static int Peek(StreamCodec codec, Stream source, byte[] destination, int count, long maximumWindow, CancellationToken token) {
-        if (codec == StreamCodec.GZip) return GZipContent.Peek(source, destination, count, token);
-        var detached = new ArchiveLimits(new ArchiveExtractionOptions { MaxWindowBytes = maximumWindow });
-        var sink = new PeekSink(destination, count);
-        try {
-            Decompress(codec, source, sink, long.MaxValue, detached, nameof(ArchiveExtractionOptions.MaxExpandedBytes), selected: false, token);
-        } catch (PeekComplete) {
-        } catch (Exception error) when (error is IOException or NotSupportedException or OfficeInspectionResourceLimitException) {
-        }
-        return sink.Filled;
-    }
-
     private static CompressedStreamSettings Settings(long maximumOutput, string limitName, ArchiveLimits limits, Action<long>? select,
         CancellationToken token) =>
         new(maximumOutput, limitName, limits.Window, new ArchiveBlockBudget(limits), select, token);
-
-    private sealed class PeekComplete : Exception {
-    }
-
-    /// <summary>Keeps the first bytes written and stops the decoder once it has them.</summary>
-    private sealed class PeekSink : Stream {
-        private readonly byte[] _destination;
-        private readonly int _count;
-        internal PeekSink(byte[] destination, int count) { _destination = destination; _count = count; }
-        internal int Filled { get; private set; }
-        public override bool CanRead => false;
-        public override bool CanSeek => false;
-        public override bool CanWrite => true;
-        public override long Length => Filled;
-        public override long Position { get => Filled; set => throw new NotSupportedException(); }
-        public override void Write(byte[] buffer, int offset, int count) {
-            int take = Math.Min(count, _count - Filled);
-            Buffer.BlockCopy(buffer, offset, _destination, Filled, take);
-            Filled += take;
-            if (Filled == _count) throw new PeekComplete();
-        }
-        public override void Flush() { }
-        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-    }
 }

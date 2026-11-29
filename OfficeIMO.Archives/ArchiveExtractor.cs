@@ -26,8 +26,18 @@ public static partial class ArchiveExtractor {
         using var source = new FileStream(package, FileMode.Open, FileAccess.Read, FileShare.Read);
         ArchiveLimits.Check(source.Length, limits.Input, nameof(ArchiveExtractionOptions.MaxInputBytes));
         limits.Operation.AdmitInput(source.Length);
-        ArchiveFormat format = Detect(source, limits.Window, cancellationToken);
-        return Publish(output, limits, format, cancellationToken, ExtractInto);
+        ArchiveFormat format = Detect(source, cancellationToken);
+        StreamCodec codec = StreamCodecs.Of(format);
+        TarSource? content = null;
+        if (codec is StreamCodec.Zstandard or StreamCodec.Xz or StreamCodec.Lzip) {
+            // Zstandard, xz and lzip are decoded once, against the caller's limits, before the content decides between a
+            // TAR and a single file. A list that allows neither is refused before anything is decoded.
+            if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(StreamCodecs.TarFormat(codec))
+                && !limits.AllowedFormats.Contains(format)) throw NotAllowed(format);
+            content = TarSource.OpenContent(source, limits, cancellationToken);
+            format = content.IsTar ? StreamCodecs.TarFormat(codec) : format;
+        }
+        using (content) return Publish(output, limits, format, cancellationToken, ExtractInto);
 
         long ExtractInto(string staging, List<ExtractedArchiveFile> files) {
             long total = 0;
@@ -38,14 +48,14 @@ public static partial class ArchiveExtractor {
                 case ArchiveFormat.Rar5: total = StageRar5(Rar5Archive.Open(source, limits, cancellationToken), staging, limits, files, cancellationToken); break;
                 case ArchiveFormat.Zip: ExtractZip(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.Tar:
-                case ArchiveFormat.TarGZip:
+                case ArchiveFormat.TarGZip: ExtractTar(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.TarZstandard:
                 case ArchiveFormat.TarXz:
-                case ArchiveFormat.TarLzip: ExtractTar(source, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.TarLzip: ExtractTar(content!, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.GZip: ExtractGZip(source, package, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.Zstandard:
                 case ArchiveFormat.Xz:
-                case ArchiveFormat.Lzip: ExtractCompressedFile(StreamCodecs.Of(format), source, package, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.Lzip: ExtractCompressedFile(codec, content!, package, staging, limits, files, ref total, cancellationToken); break;
                 default: throw new NotSupportedException("Unsupported archive format.");
             }
             return total;
@@ -63,8 +73,7 @@ public static partial class ArchiveExtractor {
     private static ArchiveExtractionResult Publish((string Destination, string Parent) output, ArchiveLimits limits, ArchiveFormat format,
         CancellationToken cancellationToken, Func<string, List<ExtractedArchiveFile>, long> extract) {
         (string destination, string parent) = output;
-        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(format))
-            throw new NotSupportedException("The detected archive format is not allowed by this extraction operation: " + format);
+        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(format)) throw NotAllowed(format);
         Directory.CreateDirectory(parent);
         string staging = Path.Combine(parent, ".officeimo-archive-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
@@ -85,15 +94,18 @@ public static partial class ArchiveExtractor {
             if (staging.Length != 0 && Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
         }
     }
+    private static NotSupportedException NotAllowed(ArchiveFormat format) =>
+        new("The detected archive format is not allowed by this extraction operation: " + format);
+
     private static void CheckDestination(string destination) {
         if (File.Exists(destination) || Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any())
             throw new IOException("Extraction requires an absent or empty destination directory.");
     }
     /// <summary>Detects a seekable container from its initial bytes and restores the caller's stream position.
-    /// Gzip, Zstandard, xz and lzip input is classified as TAR when its first decompressed block is a TAR header.</summary>
-    internal static ArchiveFormat Detect(Stream source, CancellationToken token) => Detect(source, ArchiveReadOptions.DefaultMaxWindowBytes, token);
-
-    internal static ArchiveFormat Detect(Stream source, long maximumWindow, CancellationToken token) {
+    /// Gzip input is classified as TAR when its first decompressed block is a TAR header. Zstandard, xz and lzip are
+    /// reported as single files without decoding anything; <see cref="TarSource.OpenContent"/> decides between a TAR and
+    /// a single file after its metered decode.</summary>
+    internal static ArchiveFormat Detect(Stream source, CancellationToken token) {
         long originalPosition = source.Position;
         try {
             source.Position = 0;
@@ -102,10 +114,13 @@ public static partial class ArchiveExtractor {
             int headerLength = Fill(source, header, 8, token);
             StreamCodec codec = StreamCodecs.Detect(header, headerLength);
             if (codec != StreamCodec.None) {
+                // A checksum-valid header wins over magic bytes, so a plain TAR whose first member is named LZIP-notes.txt stays a TAR.
+                headerLength = Fill(source, header, 512, token, start: headerLength);
+                if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormat.Tar;
+                if (codec != StreamCodec.GZip) return StreamCodecs.FileFormat(codec);
                 source.Position = 0;
                 var peek = new byte[1024];
-                return LooksLikeTar(peek, StreamCodecs.Peek(codec, source, peek, peek.Length, maximumWindow, token))
-                    ? StreamCodecs.TarFormat(codec) : StreamCodecs.FileFormat(codec);
+                return LooksLikeTar(peek, GZipContent.Peek(source, peek, peek.Length, token)) ? ArchiveFormat.TarGZip : ArchiveFormat.GZip;
             }
             if (TryDetectMagic(header, headerLength, out ArchiveFormat format)) return format;
             if (headerLength == 8) headerLength = Fill(source, header, header.Length, token, start: 8);

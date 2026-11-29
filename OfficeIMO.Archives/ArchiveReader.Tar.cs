@@ -63,6 +63,36 @@ public static partial class ArchiveReader {
     private static IReadOnlyList<(string Path, long Length, byte[]? Data)> ReadTarMembers(Stream source, ArchiveLimits limits,
         Func<string, long, bool>? admit, CancellationToken token) {
         using TarSource tar = TarSource.Open(source, limits, token);
+        return ReadTarMembers(tar, limits, admit, token);
+    }
+
+    /// <summary>Reads a plain or compressed TAR, or a single Zstandard, xz or lzip file, with one metered decode. A single
+    /// file is one member named <paramref name="singleName"/>, admitted as one entry and bounded like
+    /// <see cref="XzArchive.Decompress"/>.</summary>
+    internal static IReadOnlyList<(string Path, long Length, byte[]? Data)> ReadCompressedMembers(Stream source, ArchiveReadOptions options,
+        string singleName, Func<string, long, bool> admit, CancellationToken token) {
+        ArgumentNullException.ThrowIfNull(source);
+        var limits = options.Limits();
+        using Stream snapshot = Snapshot(source, limits, token);
+        using TarSource content = TarSource.OpenContent(snapshot, limits, token);
+        if (content.IsTar) return ReadTarMembers(content, limits, admit, token);
+        if (!content.Compressed) throw new NotSupportedException("A TAR archive or a single compressed file is required.");
+        long length = content.Stream.Length;
+        bool entryLimit = limits.Entry <= limits.Expanded;
+        ArchiveLimits.Check(length, Math.Min(entryLimit ? limits.Entry : limits.Expanded, int.MaxValue),
+            entryLimit ? nameof(ArchiveReadOptions.MaxEntryBytes) : nameof(ArchiveReadOptions.MaxExpandedBytes));
+        limits.Operation.AdmitEntries(1);
+        if (!limits.Select(singleName)) return Array.Empty<(string, long, byte[]?)>();
+        limits.Operation.Select(length);
+        if (!admit(singleName, length)) return new[] { (singleName, length, (byte[]?)null) };
+        var data = new byte[length];
+        TarArchiveContent.ReadExactly(content.Stream, 0, data);
+        token.ThrowIfCancellationRequested();
+        return new[] { (singleName, length, (byte[]?)data) };
+    }
+
+    private static IReadOnlyList<(string Path, long Length, byte[]? Data)> ReadTarMembers(TarSource tar, ArchiveLimits limits,
+        Func<string, long, bool>? admit, CancellationToken token) {
         var files = new List<(string Path, long Length, byte[]? Data)>();
         foreach (var (entry, path) in tar.SelectFiles(limits, token, rejectLinks: false).OrderBy(item => item.Path, StringComparer.Ordinal)) {
             ArchiveLimits.Check(entry.Length, Math.Min(limits.Entry, int.MaxValue), nameof(ArchiveReadOptions.MaxEntryBytes));
@@ -99,37 +129,64 @@ public static partial class ArchiveReader {
     }
 }
 
-/// <summary>A seekable, uncompressed TAR stream over a plain input or one compressed with gzip, Zstandard, xz or lzip.</summary>
+/// <summary>A seekable, uncompressed TAR stream over a plain input or one compressed with gzip, Zstandard, xz or lzip.
+/// Compressed input that holds something other than a TAR is a single compressed file.</summary>
 internal sealed class TarSource : IDisposable {
     private readonly ArchiveSpillStream? _decompressed;
-    private TarSource(Stream stream, ArchiveSpillStream? decompressed) { Stream = stream; _decompressed = decompressed; }
+    private TarSource(Stream stream, ArchiveSpillStream? decompressed, bool isTar) { Stream = stream; _decompressed = decompressed; IsTar = isTar; }
     internal Stream Stream { get; }
     internal bool Compressed => _decompressed != null;
+    /// <summary>Whether <see cref="Stream"/> is a TAR archive; otherwise it is the content of a single compressed file.</summary>
+    internal bool IsTar { get; }
 
-    /// <summary>Opens a seekable input positioned at its start. Compressed input is decompressed into private staging, bounded by
-    /// MaxExpandedBytes plus 8 KiB of header, extended-header and padding allowance per permitted entry and 1 MiB for the
-    /// end-of-archive record.</summary>
+    /// <summary>Opens a seekable TAR positioned at its start, plain or compressed.</summary>
     internal static TarSource Open(Stream source, ArchiveLimits limits, CancellationToken token) {
+        TarSource content = OpenContent(source, limits, token);
+        if (content.IsTar) return content;
+        bool compressed = content.Compressed;
+        content.Dispose();
+        throw new NotSupportedException(compressed ? "The compressed content is not a TAR archive."
+            : "A TAR archive is required, plain or compressed with gzip, Zstandard, xz or lzip.");
+    }
+
+    /// <summary>Opens a seekable input positioned at its start. Compressed input is decompressed once into private staging,
+    /// charged to <paramref name="limits"/> and bounded by MaxExpandedBytes plus 8 KiB of header, extended-header and
+    /// padding allowance per permitted entry and 1 MiB for the end-of-archive record; the staged content is then
+    /// classified as a TAR or a single file.</summary>
+    internal static TarSource OpenContent(Stream source, ArchiveLimits limits, CancellationToken token) {
         source.Position = 0;
         var head = new byte[1024];
         int length = Fill(source, head);
         source.Position = 0;
+        // A checksum-valid header wins over magic bytes, so a plain TAR whose first member is named LZIP-notes.txt stays a TAR.
+        if (TarArchiveContent.IsHeader(head, length)) return new TarSource(source, null, isTar: true);
         StreamCodec codec = StreamCodecs.Detect(head, length);
-        if (codec != StreamCodec.None) {
-            long cap = Saturating(Saturating(limits.Expanded, 8192L * limits.Entries), 1024L * 1024);
-            var staged = new ArchiveSpillStream();
-            try {
-                StreamCodecs.Decompress(codec, source, staged, cap, limits, nameof(ArchiveExtractionOptions.MaxExpandedBytes), selected: false, token);
-                staged.Position = 0;
-                length = Fill(staged, head);
-                staged.Position = 0;
-                if (!ArchiveExtractor.LooksLikeTar(head, length)) throw new NotSupportedException("The compressed content is not a TAR archive.");
-                return new TarSource(staged, staged);
-            } catch { staged.Dispose(); throw; }
+        if (codec == StreamCodec.None) return new TarSource(source, null, ArchiveExtractor.LooksLikeTar(head, length));
+        long cap = Saturating(Saturating(limits.Expanded, 8192L * limits.Entries), 1024L * 1024);
+        var staged = new ArchiveSpillStream();
+        try {
+            StreamCodecs.Decompress(codec, source, staged, cap, limits, nameof(ArchiveExtractionOptions.MaxExpandedBytes), selected: false, token);
+            return new TarSource(staged, staged, HoldsTar(staged, token));
+        } catch { staged.Dispose(); throw; }
+    }
+
+    /// <summary>Whether decompressed content is a TAR: a checksum-valid first header, or an empty archive made only of zero
+    /// blocks. A file that merely starts with two zero blocks is not one.</summary>
+    private static bool HoldsTar(Stream content, CancellationToken token) {
+        content.Position = 0;
+        var buffer = new byte[81920];
+        int length = Fill(content, buffer, 1024);
+        bool tar = TarArchiveContent.IsHeader(buffer, length);
+        if (!tar && length == 1024 && TarArchiveContent.IsZeroBlock(buffer) && TarArchiveContent.IsZeroBlock(buffer, 512)) {
+            tar = true;
+            int read;
+            while (tar && (read = content.Read(buffer, 0, buffer.Length)) > 0) {
+                token.ThrowIfCancellationRequested();
+                for (int index = 0; index < read; index++) if (buffer[index] != 0) { tar = false; break; }
+            }
         }
-        if (!ArchiveExtractor.LooksLikeTar(head, length))
-            throw new NotSupportedException("A TAR archive is required, plain or compressed with gzip, Zstandard, xz or lzip.");
-        return new TarSource(source, null);
+        content.Position = 0;
+        return tar;
     }
 
     /// <summary>Validates every member path, then returns the selected regular files. Selected links and special files
@@ -166,9 +223,11 @@ internal sealed class TarSource : IDisposable {
 
     private static long Saturating(long left, long right) => left > long.MaxValue - right ? long.MaxValue : left + right;
 
-    private static int Fill(Stream source, byte[] buffer) {
+    private static int Fill(Stream source, byte[] buffer) => Fill(source, buffer, buffer.Length);
+
+    private static int Fill(Stream source, byte[] buffer, int count) {
         int total = 0, read;
-        while (total < buffer.Length && (read = source.Read(buffer, total, buffer.Length - total)) > 0) total += read;
+        while (total < count && (read = source.Read(buffer, total, count - total)) > 0) total += read;
         return total;
     }
 
