@@ -1,6 +1,4 @@
-using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using A = DocumentFormat.OpenXml.Drawing;
 using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
 using OfficeIMO.Html;
 using OfficeIMO.Word;
@@ -39,15 +37,15 @@ public sealed class HtmlEditableLayoutReviewWave27Tests {
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(stream.ToArray()));
         WordTextBox textBox = Assert.Single(loaded.TextBoxes);
-        OfficeXmlNode properties = textBox.ShapePropertiesNode;
+        var properties = textBox.ShapePropertiesNode;
         properties.RemoveChildren(WordXml.A, "prstGeom");
-        properties.Append(OfficeXmlNode.FromSdk(new A.CustomGeometry()));
-        properties.Append(OfficeXmlNode.FromSdk(new A.Outline()));
-        properties.Append(OfficeXmlNode.FromSdk(new A.EffectList()));
+        properties.Append(properties.CreateElement(WordXml.A, "custGeom"));
+        properties.Append(properties.CreateElement(WordXml.A, "ln"));
+        properties.Append(properties.CreateElement(WordXml.A, "effectLst"));
 
         textBox.FillColor = OfficeColor.Parse("ABCDEF");
 
-        List<OfficeXmlNode> children = properties.Elements().ToList();
+        var children = properties.Elements().ToList();
         int fillIndex = children.IndexOf(Assert.Single(properties.Elements(WordXml.A, "solidFill")));
         Assert.True(fillIndex > children.IndexOf(Assert.Single(properties.Elements(WordXml.A, "custGeom"))));
         Assert.True(fillIndex < children.IndexOf(Assert.Single(properties.Elements(WordXml.A, "ln"))));
@@ -58,15 +56,15 @@ public sealed class HtmlEditableLayoutReviewWave27Tests {
     public void CustomGeometryWordShapeInsertsFillBeforeOutlineAndEffects() {
         using WordDocument document = WordDocument.Create();
         WordShape shape = document.AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(40));
-        OfficeXmlNode properties = Assert.Single(shape.DrawingShapeNode.Elements(WordXml.Wps, "spPr"));
+        var properties = Assert.Single(shape.DrawingShapeNode.Elements(WordXml.Wps, "spPr"));
         properties.RemoveChildren(WordXml.A, "prstGeom");
-        properties.Append(OfficeXmlNode.FromSdk(new A.CustomGeometry()));
-        properties.Append(OfficeXmlNode.FromSdk(new A.Outline()));
-        properties.Append(OfficeXmlNode.FromSdk(new A.EffectList()));
+        properties.Append(properties.CreateElement(WordXml.A, "custGeom"));
+        properties.Append(properties.CreateElement(WordXml.A, "ln"));
+        properties.Append(properties.CreateElement(WordXml.A, "effectLst"));
 
         shape.FillColor = OfficeColor.Parse("ABCDEF");
 
-        List<OfficeXmlNode> children = properties.Elements().ToList();
+        var children = properties.Elements().ToList();
         int fillIndex = children.IndexOf(Assert.Single(properties.Elements(WordXml.A, "solidFill")));
         Assert.True(fillIndex > children.IndexOf(Assert.Single(properties.Elements(WordXml.A, "custGeom"))));
         Assert.True(fillIndex < children.IndexOf(Assert.Single(properties.Elements(WordXml.A, "ln"))));

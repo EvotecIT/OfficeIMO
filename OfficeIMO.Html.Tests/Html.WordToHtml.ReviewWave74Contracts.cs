@@ -1,6 +1,4 @@
-using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using Xunit;
@@ -11,8 +9,8 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ComboBox_ExportsCanonicalSelectedInternalValue() {
             using WordDocument document = WordDocument.Create();
             WordComboBox comboBox = document.AddParagraph().AddComboBox(new[] { "placeholder" });
-            OfficeXmlNode properties = comboBox.Node.WChild("sdtPr").WChild("comboBox");
-            OfficeXmlNode item = Assert.Single(properties.WElements("listItem"));
+            var properties = comboBox.Node.WChild("sdtPr").WChild("comboBox");
+            var item = Assert.Single(properties.WElements("listItem"));
             item.SetAttribute(WordXml.W, "value", "ID-A");
             item.SetAttribute(WordXml.W, "displayText", "Visible label");
             comboBox.SelectedValue = "id-a";
@@ -37,7 +35,7 @@ namespace OfficeIMO.Tests {
 
             WordComboBox comboBox = Assert.Single(document.ComboBoxes);
             Assert.Equal("ID-A", comboBox.SelectedValue);
-            OfficeXmlNode item = Assert.Single(comboBox.Node.WChild("sdtPr").WChild("comboBox")
+            var item = Assert.Single(comboBox.Node.WChild("sdtPr").WChild("comboBox")
                 .WElements("listItem"));
             Assert.Equal("ID-A", item.WAttr("value"));
             Assert.Equal("Visible label", item.WAttr("displayText"));

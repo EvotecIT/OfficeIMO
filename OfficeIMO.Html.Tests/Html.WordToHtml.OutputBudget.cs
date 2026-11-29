@@ -1,4 +1,3 @@
-using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Html;
 using OfficeIMO.Word;
@@ -358,7 +357,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_OutputBudgetReservesDistinctDropDownValueAndDisplayText() {
             using WordDocument document = WordDocument.Create();
             WordDropDownList dropDown = document.AddParagraph().AddDropDownList(new[] { "placeholder" });
-            OfficeXmlNode item = dropDown.Node.WChild("sdtPr").WChild("dropDownList")
+            var item = dropDown.Node.WChild("sdtPr").WChild("dropDownList")
                 .WElements("listItem")
                 .Single();
             item.SetAttribute(WordXml.W, "value", "short");
@@ -379,7 +378,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ComboBoxPreservesDistinctValueAndDisplayText() {
             using WordDocument document = WordDocument.Create();
             WordComboBox comboBox = document.AddParagraph().AddComboBox(new[] { "placeholder" });
-            OfficeXmlNode item = comboBox.Node.WChild("sdtPr").WChild("comboBox")
+            var item = comboBox.Node.WChild("sdtPr").WChild("comboBox")
                 .WElements("listItem")
                 .Single();
             item.SetAttribute(WordXml.W, "value", "internal-id");
@@ -423,7 +422,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_OutputBudgetReservesComboBoxDisplayText() {
             using WordDocument document = WordDocument.Create();
             WordComboBox comboBox = document.AddParagraph().AddComboBox(new[] { "placeholder" });
-            OfficeXmlNode item = comboBox.Node.WChild("sdtPr").WChild("comboBox")
+            var item = comboBox.Node.WChild("sdtPr").WChild("comboBox")
                 .WElements("listItem")
                 .Single();
             item.SetAttribute(WordXml.W, "value", "short");

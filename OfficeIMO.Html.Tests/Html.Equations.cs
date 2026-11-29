@@ -1,4 +1,3 @@
-using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using AngleSharp.Dom;
 using DocumentFormat.OpenXml.Packaging;
@@ -223,8 +222,10 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("before ");
             WordPictureControl picture = paragraph.AddPictureControl(imagePath, alias: "Equation picture", tag: "EquationPicture");
-            picture.Node.WChild("sdtContent").Append(
-                OfficeXmlNode.FromSdk(new M.OfficeMath(new M.Run(new M.Text("pictured-equation")))));
+            var content = picture.Node.WChild("sdtContent");
+            var equation = content.Append(content.CreateElement(WordXml.M, "oMath"));
+            var mathRun = equation.Append(equation.CreateElement(WordXml.M, "r"));
+            mathRun.Append(mathRun.CreateElement(WordXml.M, "t")).SetInnerText("pictured-equation");
 
             IDocument parsed = HtmlDocumentParser.ParseDocument(document.ToHtml());
             IElement image = Assert.IsAssignableFrom<IElement>(parsed.QuerySelector("img"));

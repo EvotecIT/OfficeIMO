@@ -1,4 +1,3 @@
-using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using AngleSharp.Dom;
 using DocumentFormat.OpenXml;
@@ -1100,7 +1099,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_DropDownList_PreservesDistinctValuesAndDisplayTextOnRoundTrip() {
             using var doc = WordDocument.Create();
             WordDropDownList dropDown = doc.AddParagraph().AddDropDownList(new[] { "placeholder" });
-            OfficeXmlNode item = dropDown.Node.WChild("sdtPr").WChild("dropDownList")
+            var item = dropDown.Node.WChild("sdtPr").WChild("dropDownList")
                 .WElements("listItem")
                 .Single();
             item.SetAttribute(WordXml.W, "value", "internal-id");
@@ -1113,7 +1112,7 @@ namespace OfficeIMO.Tests {
             WordDropDownList imported = Assert.Single(roundTrip.DropDownLists);
             Assert.Equal(new[] { "Visible label" }, imported.Items.ToArray());
             Assert.Equal("internal-id", imported.SelectedValue);
-            OfficeXmlNode importedItem = imported.Node.WChild("sdtPr").WChild("dropDownList")
+            var importedItem = imported.Node.WChild("sdtPr").WChild("dropDownList")
                 .WElements("listItem")
                 .Single();
             Assert.Equal("internal-id", importedItem.WAttr("value"));
@@ -1142,8 +1141,8 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ComboBox_UsesSelectedDisplayTextForDistinctInternalValue() {
             using var doc = WordDocument.Create();
             WordComboBox comboBox = doc.AddParagraph().AddComboBox(new[] { "placeholder" });
-            OfficeXmlNode properties = comboBox.Node.WChild("sdtPr").WChild("comboBox");
-            OfficeXmlNode item = Assert.Single(properties.WElements("listItem"));
+            var properties = comboBox.Node.WChild("sdtPr").WChild("comboBox");
+            var item = Assert.Single(properties.WElements("listItem"));
             item.SetAttribute(WordXml.W, "value", "internal-id");
             item.SetAttribute(WordXml.W, "displayText", "Visible label");
             properties.SetAttribute(WordXml.W, "lastValue", "internal-id");
@@ -1157,7 +1156,7 @@ namespace OfficeIMO.Tests {
 
             using WordDocument roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
             WordComboBox imported = Assert.Single(roundTrip.ComboBoxes);
-            OfficeXmlNode importedItem = Assert.Single(imported.Node.WChild("sdtPr").WChild("comboBox")
+            var importedItem = Assert.Single(imported.Node.WChild("sdtPr").WChild("comboBox")
                 .WElements("listItem"));
             Assert.Equal("internal-id", importedItem.WAttr("value"));
             Assert.Equal("Visible label", importedItem.WAttr("displayText"));

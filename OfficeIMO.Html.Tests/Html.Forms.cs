@@ -1,4 +1,3 @@
-using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Html;
 using OfficeIMO.Word;
@@ -194,7 +193,7 @@ namespace OfficeIMO.Tests {
             WordDropDownList dropDown = Assert.Single(doc.DropDownLists);
             Assert.Equal(new[] { "Visible label", "Other label" }, dropDown.Items.ToArray());
             Assert.Equal("internal-id", dropDown.SelectedValue);
-            OfficeXmlNode[] items = dropDown.Node.WChild("sdtPr").WChild("dropDownList")
+            var items = dropDown.Node.WChild("sdtPr").WChild("dropDownList")
                 .WElements("listItem")
                 .ToArray();
             Assert.Equal(("internal-id", "Visible label"), (items[0].WAttr("value"), items[0].WAttr("displayText")));
