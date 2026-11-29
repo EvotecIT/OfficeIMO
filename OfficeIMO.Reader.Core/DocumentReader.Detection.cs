@@ -13,7 +13,7 @@ internal static partial class DocumentReaderEngine {
         ValidateFilePath(path);
         ReaderDetectionOptions effectiveOptions = NormalizeDetectionOptions(options);
         ReaderDetectionResult extensionResult = BuildExtensionDetection(path);
-        if (!ShouldInspectContent(extensionResult.ExtensionKind, effectiveOptions.Mode)) {
+        if (!ShouldInspectContent(extensionResult, effectiveOptions)) {
             return extensionResult;
         }
 
@@ -33,7 +33,7 @@ internal static partial class DocumentReaderEngine {
         ReaderDetectionOptions effectiveOptions = NormalizeDetectionOptions(options);
         string logicalSourceName = NormalizeLogicalSourceName(sourceName, "memory");
         ReaderDetectionResult extensionResult = BuildExtensionDetection(logicalSourceName);
-        if (!ShouldInspectContent(extensionResult.ExtensionKind, effectiveOptions.Mode)) {
+        if (!ShouldInspectContent(extensionResult, effectiveOptions)) {
             return extensionResult;
         }
 
@@ -65,7 +65,7 @@ internal static partial class DocumentReaderEngine {
         ValidateFilePath(path);
         ReaderDetectionOptions effectiveOptions = NormalizeDetectionOptions(options);
         ReaderDetectionResult extensionResult = BuildExtensionDetection(path);
-        if (!ShouldInspectContent(extensionResult.ExtensionKind, effectiveOptions.Mode)) {
+        if (!ShouldInspectContent(extensionResult, effectiveOptions)) {
             return extensionResult;
         }
 
@@ -86,7 +86,7 @@ internal static partial class DocumentReaderEngine {
         ReaderDetectionOptions effectiveOptions = NormalizeDetectionOptions(options);
         string logicalSourceName = NormalizeLogicalSourceName(sourceName, "memory");
         ReaderDetectionResult extensionResult = BuildExtensionDetection(logicalSourceName);
-        if (!ShouldInspectContent(extensionResult.ExtensionKind, effectiveOptions.Mode)) {
+        if (!ShouldInspectContent(extensionResult, effectiveOptions)) {
             return extensionResult;
         }
 
@@ -149,7 +149,8 @@ internal static partial class DocumentReaderEngine {
         CancellationToken cancellationToken,
         out ReaderHandlerDescriptor handler) {
         bool hasExtensionHandler = TryResolveCustomHandlerByPath(path, out ReaderHandlerDescriptor extensionHandler) &&
-                                   extensionHandler.SupportsPathInput;
+                                   extensionHandler.SupportsPathInput &&
+                                   !IsCabinetNotebook(detection);
         bool contentOverridesExtension = options.DetectionMode == ReaderDetectionMode.PreferContent &&
                                          detection.IsMismatch;
         if (contentOverridesExtension) {
@@ -193,7 +194,8 @@ internal static partial class DocumentReaderEngine {
         CancellationToken cancellationToken,
         out ReaderHandlerDescriptor handler) {
         bool hasExtensionHandler = TryResolveCustomHandlerBySourceName(sourceName, out ReaderHandlerDescriptor extensionHandler) &&
-                                   extensionHandler.SupportsStreamInput;
+                                   extensionHandler.SupportsStreamInput &&
+                                   !IsCabinetNotebook(detection);
         bool contentOverridesExtension = options.DetectionMode == ReaderDetectionMode.PreferContent &&
                                          detection.IsMismatch;
         if (contentOverridesExtension) {
@@ -215,6 +217,16 @@ internal static partial class DocumentReaderEngine {
             ResolveSelectedHandlerInputLimitProbe(handler),
             cancellationToken);
         return true;
+    }
+
+    /// <summary>Whether the active handler set would dispatch this nested source to the given handler.</summary>
+    internal static bool ResolvesToHandler(Stream stream, string sourceName, ReaderOptions options, string handlerId,
+        CancellationToken cancellationToken) {
+        ReaderOptions effective = NormalizeOptions(options);
+        // A registered extension decides on its own unless content is preferred.
+        if (effective.DetectionMode != ReaderDetectionMode.PreferContent && CanReadNestedSource(sourceName)) return false;
+        return TryResolveStreamHandler(stream, sourceName, effective, cancellationToken, out ReaderHandlerDescriptor handler, out _) &&
+               string.Equals(handler.Id, handlerId, StringComparison.Ordinal);
     }
 
     private static bool TryResolveDetectedHandler(
@@ -464,6 +476,12 @@ internal static partial class DocumentReaderEngine {
         ReaderDetectionMode mode) {
         var evidence = new List<string>(extensionResult.Evidence);
         evidence.AddRange(content.Evidence);
+        if (content.Kind == ReaderInputKind.OneNote && MayBeCabinetNotebook(extensionResult)) {
+            // A OneNote package is a Cabinet file, so the .cab extension does not contradict the notebook inside.
+            extensionResult.ExtensionKind = ReaderInputKind.Unknown;
+            extensionResult.ExtensionConfidence = ReaderDetectionConfidence.None;
+            extensionResult.MediaType = null;
+        }
 
         ReaderInputKind effectiveKind = extensionResult.ExtensionKind;
         ReaderDetectionConfidence effectiveConfidence = extensionResult.ExtensionConfidence;
@@ -509,9 +527,11 @@ internal static partial class DocumentReaderEngine {
         };
     }
 
-    private static bool ShouldInspectContent(ReaderInputKind extensionKind, ReaderDetectionMode mode) {
-        return mode == ReaderDetectionMode.PreferContent ||
-               (mode == ReaderDetectionMode.ContentWhenUnknown && extensionKind == ReaderInputKind.Unknown);
+    private static bool ShouldInspectContent(ReaderDetectionResult extensionResult, ReaderDetectionOptions options) {
+        return options.Mode == ReaderDetectionMode.PreferContent ||
+               (options.Mode == ReaderDetectionMode.ContentWhenUnknown &&
+                (extensionResult.ExtensionKind == ReaderInputKind.Unknown ||
+                 options.InspectContainers && MayBeCabinetNotebook(extensionResult)));
     }
 
     private static ReaderDetectionOptions NormalizeDetectionOptions(ReaderDetectionOptions? options) {
