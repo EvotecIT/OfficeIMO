@@ -13,10 +13,6 @@ namespace OfficeIMO.PowerPoint {
             if (metadata.IsNone) {
                 OfficeXmlNode timing = slide.Child(ClassicPresentationNamespace, "timing");
                 if (timing.IsNone) return Array.Empty<PowerPointClassicAnimation>();
-                // The SDK includes comments and processing instructions when counting some timing children.
-                if (slide.Tree is { } tree && tree.HasCommentsOrInstructions()) {
-                    timing = part.ForMovingXmlNodes().Root.Child(ClassicPresentationNamespace, "timing");
-                }
                 return InferClassicAnimations(timing);
             }
 

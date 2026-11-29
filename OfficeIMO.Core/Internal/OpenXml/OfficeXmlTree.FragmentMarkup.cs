@@ -101,14 +101,21 @@ internal sealed partial class OfficeXmlTree {
     }
 
     /// <summary>Whether comments or instructions remain after the last child of this element.</summary>
-    internal bool HasTrailingMarkup(int element) {
-        if (_fragmentTrailingMarkup?.TryGetValue(element, out byte[]? fragment) == true) {
+    internal bool HasTrailingMarkup(int element) => HasAdjacentMarkup(element, leading: false);
+
+    /// <summary>Whether comments or instructions precede this element in its parent.</summary>
+    internal bool HasLeadingMarkup(int element) => HasAdjacentMarkup(element, leading: true);
+
+    private bool HasAdjacentMarkup(int element, bool leading) {
+        Dictionary<int, byte[]>? fragments = leading ? _fragmentLeadingMarkup : _fragmentTrailingMarkup;
+        if (fragments?.TryGetValue(element, out byte[]? fragment) == true) {
             return Array.IndexOf(fragment, (byte)'<') >= 0;
         }
         if (_source == null || element >= _sourceNodeCount) return false;
         ref Span span = ref _spans[element];
-        int start = span.TrailingGapStart;
-        return start >= 0 && span.EndTagStart > start && Array.IndexOf(_source, (byte)'<', start, span.EndTagStart - start) >= 0;
+        int start = leading ? span.GapStart : span.TrailingGapStart;
+        int end = leading ? span.StartTagStart : span.EndTagStart;
+        return start >= 0 && end > start && Array.IndexOf(_source, (byte)'<', start, end - start) >= 0;
     }
 
     private void PreserveFragmentBindings(OfficeXmlTree source, int element, int copy) {
