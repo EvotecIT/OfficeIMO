@@ -356,7 +356,7 @@ namespace OfficeIMO.PowerPoint {
             if (!PowerPointImageSize.TryRead(data, out pixelWidth, out pixelHeight)) pixelWidth = pixelHeight = 0;
             PowerPointPartRef part = PartRef;
             if (!part.IsSdk && Document.TryAddPackageImagePart(part.Name, data, PowerPointImageContentTypes.For(format),
-                    PowerPointPartFactory.GetImageExtension(format), out string relationshipId, out _, out _)) {
+                    PowerPointImageContentTypes.GetExtension(format), out string relationshipId, out _, out _)) {
                 return relationshipId;
             }
             return Document.AddSdkSurfaceImage(this, data, format);

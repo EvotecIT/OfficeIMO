@@ -56,7 +56,7 @@ namespace OfficeIMO.PowerPoint {
                 SetBackgroundImage(normalized, OfficeIMO.Drawing.OfficeImageFormat.Png);
                 return;
             }
-            string imageExtension = PowerPointPartFactory.GetImageExtension(imageType, imagePath);
+            string imageExtension = PowerPointImageContentTypes.GetExtension(imageType, imagePath);
             SetBackgroundImageCore(stream, imageType, imageExtension);
         }
 
@@ -76,11 +76,10 @@ namespace OfficeIMO.PowerPoint {
                 SetBackgroundImage(normalized, OfficeIMO.Drawing.OfficeImageFormat.Png);
                 return;
             }
-            SetBackgroundImageCore(image, imageType, PowerPointPartFactory.GetImageExtension(imageType));
+            SetBackgroundImageCore(image, imageType, PowerPointImageContentTypes.GetExtension(imageType));
         }
 
         internal static string AddImagePayload(PowerPointPartRef part, Stream image, OfficeImageFormat format, string extension, bool rootedTarget = false) {
-            if (part.IsSdk) return AddSdkImagePart(part, image, format, extension);
             if (part.Document is not { CanEditPackage: true } document) throw new InvalidOperationException("The slide part cannot be edited.");
 
             if (image.CanSeek) image.Position = 0;

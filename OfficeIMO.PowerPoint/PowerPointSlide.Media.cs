@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.PowerPoint {
@@ -83,26 +82,8 @@ namespace OfficeIMO.PowerPoint {
             if (!source.IsAbsoluteUri) throw new ArgumentException("A linked media URI must be absolute.", nameof(source));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
-            if (TryAddPackageMedia(null, null, null, source, kind, left, top, width, height, null, OfficeImageFormat.Png) is { } packageMedia) return packageMedia;
-            uint shapeId = AllocateShapeId();
-            SlidePart slidePart = SlidePart;
-            string relationshipId = GetNextRelationshipId(slidePart);
-            string relationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/" +
-                (kind == PowerPointMediaKind.Audio ? "audio" : "video");
-            var part = PartRef;
-            uint timingId = GetNewMediaTimingId(part.Root);
-            ExternalRelationship link = slidePart.AddExternalRelationship(relationshipType, source, relationshipId);
-            ImagePart? poster = null;
-            try {
-                poster = AddGeneratedMediaPoster(kind);
-                string name = GenerateUniqueName(kind == PowerPointMediaKind.Audio ? "Linked Audio" : "Linked Video");
-                return AppendMediaFrame(part, kind, shapeId, name, relationshipId, relationshipId, slidePart.GetIdOfPart(poster),
-                    true, left, top, width, height, timingId);
-            } catch {
-                if (poster != null) slidePart.DeletePart(poster);
-                slidePart.DeleteReferenceRelationship(link);
-                throw;
-            }
+            return TryAddPackageMedia(null, null, null, source, kind, left, top, width, height, null, OfficeImageFormat.Png)
+                ?? throw new InvalidOperationException("The linked media frame could not be added to the slide.");
         }
 
         private PowerPointMedia AddMedia(Stream media, string contentType, string extension, PowerPointMediaKind kind,
@@ -123,55 +104,8 @@ namespace OfficeIMO.PowerPoint {
                 return AddMedia(media, contentType, extension, kind, left, top, width, height, normalizedPoster, OfficeImageFormat.Png);
 
             if (posterImage is { CanRead: false }) throw new ArgumentException("Image stream must be readable.", "image");
-            if (TryAddPackageMedia(media, contentType, extension, null, kind, left, top, width, height, posterImage, posterImageType) is { } packageMedia) return packageMedia;
-            uint shapeId = AllocateShapeId();
-            SlidePart slidePart = SlidePart;
-            var part = PartRef;
-            uint timingId = GetNewMediaTimingId(part.Root);
-            MediaDataPart mediaPart = CreateMediaDataPart(media, contentType, extension);
-            DataPartReferenceRelationship? fileReference = null;
-            MediaReferenceRelationship? playbackReference = null;
-            ImagePart? posterPart = null;
-            try {
-                string fileId = GetNextRelationshipId(slidePart);
-                fileReference = kind == PowerPointMediaKind.Audio
-                    ? slidePart.AddAudioReferenceRelationship(mediaPart, fileId)
-                    : slidePart.AddVideoReferenceRelationship(mediaPart, fileId);
-                playbackReference = slidePart.AddMediaReferenceRelationship(mediaPart, GetNextRelationshipId(slidePart));
-                posterPart = posterImage == null ? AddGeneratedMediaPoster(kind) : AddImagePartFromStream(posterImage, posterImageType);
-                string name = GenerateUniqueName(kind == PowerPointMediaKind.Audio ? "Audio" : "Video");
-                return AppendMediaFrame(part, kind, shapeId, name, fileId, playbackReference.Id, slidePart.GetIdOfPart(posterPart),
-                    false, left, top, width, height, timingId);
-            } catch {
-                if (posterPart != null) slidePart.DeletePart(posterPart);
-                if (playbackReference != null) slidePart.DeleteReferenceRelationship(playbackReference);
-                if (fileReference != null) slidePart.DeleteReferenceRelationship(fileReference);
-                ((PresentationDocument)slidePart.OpenXmlPackage).DeletePart(mediaPart);
-                throw;
-            }
-        }
-
-        private MediaDataPart CreateMediaDataPart(Stream media, string contentType, string extension) {
-            if (SlidePart.OpenXmlPackage is not PresentationDocument document) {
-                throw new InvalidOperationException("Slide is not attached to a presentation document.");
-            }
-
-            string normalizedExtension = extension.Trim().TrimStart('.');
-            MediaDataPart mediaPart = document.CreateMediaDataPart(contentType, normalizedExtension);
-            try {
-                if (media.CanSeek) media.Position = 0;
-                mediaPart.FeedData(media);
-                return mediaPart;
-            } catch {
-                document.DeletePart(mediaPart);
-                throw;
-            }
-        }
-
-        private ImagePart AddGeneratedMediaPoster(PowerPointMediaKind kind) {
-            byte[] poster = CreateGeneratedMediaPosterPng(kind);
-            using MemoryStream stream = new(poster);
-            return AddImagePartFromStream(stream, OfficeImageFormat.Png);
+            return TryAddPackageMedia(media, contentType, extension, null, kind, left, top, width, height, posterImage, posterImageType)
+                ?? throw new InvalidOperationException("The media frame could not be added to the slide.");
         }
 
         private static byte[] CreateGeneratedMediaPosterPng(PowerPointMediaKind kind) {
@@ -193,37 +127,6 @@ namespace OfficeIMO.PowerPoint {
             }
 
             return OfficePngWriter.Encode(image);
-        }
-
-        private ImagePart AddImagePartFromStream(Stream image, OfficeImageFormat imageType) {
-            ArgumentNullException.ThrowIfNull(image);
-            if (!image.CanRead) {
-                throw new ArgumentException("Image stream must be readable.", nameof(image));
-            }
-
-            using MemoryStream? normalized = PowerPointImageNormalization.NormalizeHeicForEmbedding(image, imageType);
-            if (normalized != null) return AddImagePartFromStream(normalized, OfficeImageFormat.Png);
-
-            string contentType = PowerPointImageContentTypes.For(imageType);
-            string imageExtension = PowerPointPartFactory.GetImageExtension(imageType);
-            string imagePartUri = PowerPointPartFactory.GetIndexedPartUri(
-                SlidePart.OpenXmlPackage,
-                "ppt/media",
-                "image",
-                imageExtension,
-                allowBaseWithoutIndex: false);
-            ImagePart imagePart = PowerPointPartFactory.CreatePart<ImagePart>(
-                SlidePart,
-                contentType,
-                imagePartUri);
-            try {
-                if (image.CanSeek) image.Position = 0;
-                imagePart.FeedData(image);
-                return imagePart;
-            } catch {
-                SlidePart.DeletePart(imagePart);
-                throw;
-            }
         }
 
         private static string GetAudioContentType(string mediaPath) {

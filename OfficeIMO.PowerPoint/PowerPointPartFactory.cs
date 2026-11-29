@@ -219,18 +219,6 @@ namespace OfficeIMO.PowerPoint {
             return CombinePartUri(normalizedFolder, baseName + nextIndex.ToString(CultureInfo.InvariantCulture) + normalizedExtension);
         }
 
-        internal static string GetImageExtension(OfficeImageFormat type, string? sourcePath = null) {
-            if (!string.IsNullOrWhiteSpace(sourcePath)) {
-                string extension = Path.GetExtension(sourcePath);
-                if (!string.IsNullOrWhiteSpace(extension)) {
-                    return extension.ToLowerInvariant();
-                }
-            }
-
-            OfficeImageFormat format = OfficeImageInfo.FromMimeType(PowerPointImageContentTypes.For(type));
-            return OfficeImageInfo.GetDefaultExtension(format == OfficeImageFormat.Unknown ? OfficeImageFormat.Png : format);
-        }
-
         private static string NormalizePartUri(string partUri) {
             string normalized = partUri.Replace('\\', '/');
             if (!normalized.StartsWith("/", StringComparison.Ordinal)) {

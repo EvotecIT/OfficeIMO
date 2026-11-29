@@ -11,7 +11,10 @@ namespace OfficeIMO.Tests;
 public class PowerPointContentWithoutSdkTests {
     public static IEnumerable<object[]> CorpusPresentations() => OpenXmlSlideTextReaderTests.CorpusPresentations();
 
-    // Each scenario edits a presentation and returns what it read, which both ways must agree on.
+    private const string AddImages = "add images to the first slide";
+    private const string AddImageToNewSlide = "add a slide with a text box and an image";
+
+    // Each scenario edits a presentation and returns what it read.
     private static readonly (string Name, Func<PowerPointDocument, string> Run)[] Scenarios = {
         ("read the shapes", presentation => string.Join("|", presentation.Slides.SelectMany(slide => slide.Shapes)
             .Select(shape => shape.GetType().Name + ":" + shape.Id + ":" + shape.Name + ":" + shape.AltText + ":" + shape.Hidden + ":"
@@ -23,7 +26,7 @@ public class PowerPointContentWithoutSdkTests {
         }),
         ("add a text box to the first slide", presentation => presentation.Slides.Count == 0 ? string.Empty
             : presentation.Slides[0].AddTextBox("Added", OfficeLength.Points(10), OfficeLength.Points(20), OfficeLength.Points(300), OfficeLength.Points(40)).Name ?? string.Empty),
-        ("add images to the first slide", presentation => {
+        (AddImages, presentation => {
             if (presentation.Slides.Count == 0) return string.Empty;
             PowerPointSlide slide = presentation.Slides[0];
             PowerPointImage wide = slide.AddImage(new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(40, 10)), OfficeIMO.Drawing.OfficeImageFormat.Png,
@@ -32,7 +35,7 @@ public class PowerPointContentWithoutSdkTests {
             PowerPointImage again = slide.AddImage(new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(40, 10)), OfficeIMO.Drawing.OfficeImageFormat.Png);
             return string.Join("|", new[] { wide, square, again }.Select(image => image.Name + ":" + image.Left.ToEmus() + "," + image.Top.ToEmus() + "," + image.Width.ToEmus() + "," + image.Height.ToEmus()));
         }),
-        ("add a slide with a text box and an image", presentation => {
+        (AddImageToNewSlide, presentation => {
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddTextBox("Caption");
             return slide.AddImage(new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(10, 30)), OfficeIMO.Drawing.OfficeImageFormat.Png).Name ?? string.Empty;
@@ -198,6 +201,24 @@ public class PowerPointContentWithoutSdkTests {
     private static List<string> Differences(byte[] source) {
         var differences = new List<string>();
         foreach ((string name, Func<PowerPointDocument, string> run) in Scenarios) {
+            if (name is AddImages or AddImageToNewSlide) {
+                // Picture authoring has one implementation. Check the saved picture geometry on reopen.
+                using var authored = PowerPointDocument.Load(new MemoryStream(source));
+                string authoredPictures = run(authored);
+                using var reopened = PowerPointDocument.Load(new MemoryStream(authored.ToBytes(), writable: false));
+                if (authored.IsSdkLoaded) differences.Add(name + ": opened the SDK");
+                if (authoredPictures.Length != 0) {
+                    int expected = name == AddImages ? 3 : 1;
+                    PowerPointSlide slide = name == AddImages ? reopened.Slides[0] : reopened.Slides.Last();
+                    PowerPointImage[] pictures = slide.Images.TakeLast(expected).ToArray();
+                    string savedPictures = name == AddImages
+                        ? string.Join("|", pictures.Select(image => image.Name + ":" + image.Left.ToEmus() + "," + image.Top.ToEmus()
+                            + "," + image.Width.ToEmus() + "," + image.Height.ToEmus()))
+                        : pictures.Single().Name ?? string.Empty;
+                    if (savedPictures != authoredPictures) differences.Add(name + ": saved picture geometry or name changed");
+                }
+                continue;
+            }
             string? modelValue = null, deferredValue = null;
             byte[]? model = null, deferred = null;
             Exception? modelFailure = Record.Exception(() => {

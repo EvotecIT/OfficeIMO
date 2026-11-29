@@ -272,23 +272,18 @@ namespace OfficeIMO.Tests {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(92, 132, 172);
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            SlideMasterPart masterPart = presentation.OpenXmlDocument
-                .PresentationPart!.SlideMasterParts.Single();
-            int layoutIndex = presentation.GetLayoutIndex(
-                PowerPointSlideLayoutType.Blank);
-            SlideLayoutPart layout = masterPart.SlideLayoutParts
-                .ElementAt(layoutIndex);
-            P.Picture layoutPicture = AddPictureShape(layout,
-                layout.SlideLayout!.CommonSlideData!.ShapeTree!, imageBytes,
-                100U, 350000L);
-            AddPicturePlaceholder(layoutPicture, 7U);
+            int layoutIndex = presentation.GetLayoutIndex(PowerPointSlideLayoutType.Blank);
             PowerPointSlide slide = presentation.AddSlide(0, layoutIndex);
             using var image = new MemoryStream(imageBytes, writable: false);
-            P.Picture slidePicture = (P.Picture)slide.AddImage(image,
-                OfficeIMO.Drawing.OfficeImageFormat.Png,
-                global::OfficeIMO.OfficeLength.Emus(450000L), global::OfficeIMO.OfficeLength.Emus(300000L), global::OfficeIMO.OfficeLength.Emus(800000L), global::OfficeIMO.OfficeLength.Emus(600000L))
-                .Element;
-            AddPicturePlaceholder(slidePicture, 7U);
+            PowerPointImage authored = slide.AddImage(image, OfficeIMO.Drawing.OfficeImageFormat.Png,
+                OfficeLength.Emus(450000L), OfficeLength.Emus(300000L), OfficeLength.Emus(800000L), OfficeLength.Emus(600000L));
+
+            SlideMasterPart masterPart = presentation.OpenXmlDocument.PresentationPart!.SlideMasterParts.Single();
+            SlideLayoutPart layout = masterPart.SlideLayoutParts.ElementAt(layoutIndex);
+            P.Picture layoutPicture = AddPictureShape(layout, layout.SlideLayout!.CommonSlideData!.ShapeTree!, imageBytes,
+                100U, 350000L);
+            AddPicturePlaceholder(layoutPicture, 7U);
+            AddPicturePlaceholder((P.Picture)authored.Element, 7U);
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();

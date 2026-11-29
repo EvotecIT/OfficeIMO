@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Buffers.Binary;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
@@ -484,15 +485,9 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument imported =
                 PowerPointDocument.Load(input);
             string titleName = $"Binary Title Master {titleMaster.MasterId:X8}";
-            SlideLayoutPart titlePart = imported.OpenXmlDocument.PresentationPart!
-                .SlideMasterParts.SelectMany(master => master.SlideLayoutParts)
-                .Single(layout => string.Equals(layout.SlideLayout?
-                    .CommonSlideData?.Name?.Value, titleName,
-                    StringComparison.Ordinal));
-            PowerPointSlide titleSlide = Assert.Single(imported.Slides,
-                slide => ReferenceEquals(slide.SlidePart.SlideLayoutPart,
-                    titlePart));
-            Assert.Null(titleSlide.SlidePart.Slide!.CommonSlideData!.Background);
+            PowerPointSlide titleSlide = Assert.Single(imported.Slides, slide => slide.SlideLayoutName == titleName);
+            const int p = OfficeXmlNamespaces.PresentationML;
+            Assert.True(titleSlide.PartRef.Root.Child(p, "cSld").Child(p, "bg").IsNone);
             using (var image = new MemoryStream(imageBytes, writable: false)) {
                 titleSlide.SetBackgroundImage(image,
                     OfficeIMO.Drawing.OfficeImageFormat.Png);

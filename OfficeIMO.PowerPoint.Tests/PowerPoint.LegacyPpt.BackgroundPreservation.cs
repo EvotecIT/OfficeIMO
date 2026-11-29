@@ -127,28 +127,25 @@ namespace OfficeIMO.Tests {
             byte[] imageBytes = PdfPngTestImages.CreateRgbPng(37, 99, 235);
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            PowerPointSlide tiled = AddPictureBackgroundSlide(presentation,
-                imageBytes);
-            A.BlipFill tiledFill = tiled.SlidePart.Slide!.CommonSlideData!
-                .Background!.BackgroundProperties!
-                .GetFirstChild<A.BlipFill>()!;
-            tiledFill.RemoveAllChildren<A.Stretch>();
-            tiledFill.Append(new A.Tile());
+            for (int index = 0; index < 3; index++) AddPictureBackgroundSlide(presentation, imageBytes);
+            using var input = new MemoryStream();
+            input.Write(presentation.ToBytes());
+            input.Position = 0;
+            using (var package = PresentationDocument.Open(input, true)) {
+                SlidePart[] slides = package.PresentationPart!.SlideParts.ToArray();
+                A.BlipFill GetBackground(SlidePart slide) => slide.Slide!.CommonSlideData!
+                    .Background!.BackgroundProperties!.GetFirstChild<A.BlipFill>()!;
 
-            PowerPointSlide cropped = AddPictureBackgroundSlide(presentation,
-                imageBytes);
-            cropped.SlidePart.Slide!.CommonSlideData!.Background!
-                .BackgroundProperties!.GetFirstChild<A.BlipFill>()!
-                .SourceRectangle = new A.SourceRectangle { Left = 10000 };
-
-            PowerPointSlide effected = AddPictureBackgroundSlide(presentation,
-                imageBytes);
-            effected.SlidePart.Slide!.CommonSlideData!.Background!
-                .BackgroundProperties!.GetFirstChild<A.BlipFill>()!.Blip!
-                .Append(new A.Grayscale());
-
-            LegacyPptWritePreflightReport preflight = presentation
-                .AnalyzeLegacyPptWrite();
+                A.BlipFill tiled = GetBackground(slides[0]);
+                tiled.RemoveAllChildren<A.Stretch>();
+                tiled.Append(new A.Tile());
+                GetBackground(slides[1]).SourceRectangle = new A.SourceRectangle { Left = 10000 };
+                GetBackground(slides[2]).Blip!.Append(new A.Grayscale());
+            }
+            input.Position = 0;
+            using var loaded = PowerPointDocument.Load(input);
+            LegacyPptWritePreflightReport preflight = loaded.AnalyzeLegacyPptWrite();
+            Assert.False(loaded.IsSdkLoaded);
 
             Assert.False(preflight.CanWrite);
             Assert.Contains(preflight.Findings, finding =>

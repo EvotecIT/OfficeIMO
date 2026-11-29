@@ -11,16 +11,13 @@ using P14 = DocumentFormat.OpenXml.Office2010.PowerPoint;
 
 namespace OfficeIMO.Tests {
     public class PowerPointMediaTests {
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void CanAddEmbeddedVideoAndReloadAsMediaShape(bool sdkAlreadyOpen) {
+        [Fact]
+        public void CanAddEmbeddedVideoAndReloadAsMediaShape() {
             string filePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid() + ".pptx");
 
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
-                    if (sdkAlreadyOpen) _ = presentation.OpenXmlDocument;
                     using MemoryStream videoStream = new(new byte[] { 0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50 });
 
                     PowerPointMedia media = slide.AddVideo(videoStream, "video/mp4", ".mp4",
@@ -33,7 +30,7 @@ namespace OfficeIMO.Tests {
                     Assert.NotNull(media.PlaybackReferenceId);
                     Assert.Equal(videoStream.ToArray(), media.GetData());
                     presentation.Save();
-                    Assert.Equal(sdkAlreadyOpen, presentation.IsSdkLoaded);
+                    Assert.False(presentation.IsSdkLoaded);
                 }
 
                 using (PresentationDocument document = PresentationDocument.Open(filePath, false)) {

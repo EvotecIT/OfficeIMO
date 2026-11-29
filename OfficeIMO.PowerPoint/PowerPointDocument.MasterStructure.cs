@@ -194,7 +194,7 @@ namespace OfficeIMO.PowerPoint {
         internal string AddSdkSurfaceImage(PowerPointMasterSurface surface, byte[] data, OfficeImageFormat format) {
             OpenXmlPart part = SdkPartOf(surface);
             string partUri = PowerPointPartFactory.GetIndexedPartUri(part.OpenXmlPackage, "ppt/media", "image",
-                PowerPointPartFactory.GetImageExtension(format), allowBaseWithoutIndex: false);
+                PowerPointImageContentTypes.GetExtension(format), allowBaseWithoutIndex: false);
             ImagePart imagePart = PowerPointPartFactory.CreatePart<ImagePart>(part, PowerPointImageContentTypes.For(format), partUri);
             using (var stream = new MemoryStream(data, writable: false)) imagePart.FeedData(stream);
             return part.GetIdOfPart(imagePart);

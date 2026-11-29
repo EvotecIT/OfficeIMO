@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
@@ -52,10 +53,11 @@ public sealed class PowerPointBackgroundColorTests {
         foreach (var background in backgrounds) {
             background();
             slide.ClearBackground();
-            Assert.Null(slide.SlidePart.Slide.CommonSlideData!.Background);
+            const int p = OfficeXmlNamespaces.PresentationML;
+            Assert.True(slide.PartRef.Root.Child(p, "cSld").Child(p, "bg").IsNone);
             Assert.Equal(inherited.Kind, slide.GetBackground().Kind);
             Assert.Equal(inherited.Color, slide.GetBackground().Color);
-            Assert.Empty(slide.SlidePart.ImageParts);
+            Assert.Empty(slide.PartRef.RelatedParts(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image"));
         }
     }
 }

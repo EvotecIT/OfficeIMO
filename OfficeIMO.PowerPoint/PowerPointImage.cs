@@ -64,7 +64,7 @@ namespace OfficeIMO.PowerPoint {
             }
             if (ImageBlip.IsNone) throw new InvalidOperationException("Picture has no image");
 
-            string id = PowerPointSlide.AddImagePayload(part, newImage, type, PowerPointPartFactory.GetImageExtension(type), rootedTarget: true);
+            string id = PowerPointSlide.AddImagePayload(part, newImage, type, PowerPointImageContentTypes.GetExtension(type), rootedTarget: true);
             OfficeXmlNode blip = ImageBlip;
             var replaced = new HashSet<string>(StringComparer.Ordinal);
             if (blip.Attribute(OfficeXmlNamespaces.Relationships, "embed") is { Length: > 0 } previous) replaced.Add(previous);

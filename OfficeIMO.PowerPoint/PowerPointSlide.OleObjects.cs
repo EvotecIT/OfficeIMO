@@ -1,5 +1,4 @@
 using System.Globalization;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -46,13 +45,8 @@ namespace OfficeIMO.PowerPoint {
 
             uint shapeId = AllocateShapeIds(2);
             PowerPointPartRef owner = PartRef;
-            string? relationshipId = owner.Document?.TryAddPackageOlePart(owner.Name, contentType, storageBytes);
-            if (relationshipId == null) {
-                EmbeddedObjectPart part = SlidePart.AddEmbeddedObjectPart(contentType);
-                using var source = new MemoryStream(storageBytes, writable: false);
-                part.FeedData(source);
-                relationshipId = SlidePart.GetIdOfPart(part);
-            }
+            string relationshipId = owner.Document?.TryAddPackageOlePart(owner.Name, contentType, storageBytes)
+                ?? throw new InvalidOperationException("The OLE object could not be added to the slide.");
             return AppendOleFrame(shapeId, relationshipId, progId, null, nativeLeft, nativeTop, nativeWidth, nativeHeight);
         }
 
@@ -72,13 +66,8 @@ namespace OfficeIMO.PowerPoint {
 
             uint shapeId = AllocateShapeIds(2);
             PowerPointPartRef owner = PartRef;
-            string? relationshipId = owner.Document?.TryAddPackageOleLink(owner.Name, source);
-            if (relationshipId == null) {
-                relationshipId = GetNextRelationshipId(SlidePart);
-                SlidePart.AddExternalRelationship(
-                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/oleObject",
-                    source, relationshipId);
-            }
+            string relationshipId = owner.Document?.TryAddPackageOleLink(owner.Name, source)
+                ?? throw new InvalidOperationException("The linked OLE object could not be added to the slide.");
             PowerPointOleObject linked = AppendOleFrame(shapeId, relationshipId, progId, autoUpdate, nativeLeft, nativeTop, nativeWidth, nativeHeight);
             linked.AuthoredLinkTarget = source;
             return linked;

@@ -1,4 +1,4 @@
-using System.Globalization;
+using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
@@ -73,6 +73,16 @@ namespace OfficeIMO.PowerPoint {
                 svgRelationshipId = vector;
             }
             return true;
+        }
+
+        private static string CreateImageContentKey(string kind, byte[] data) {
+#if NET5_0_OR_GREATER
+            byte[] hash = SHA256.HashData(data);
+#else
+            byte[] hash;
+            using (SHA256 sha = SHA256.Create()) hash = sha.ComputeHash(data);
+#endif
+            return kind + ":" + data.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + System.Convert.ToBase64String(hash);
         }
 
         private string LinkPackageImagePart(OfficeOpcEditablePackage package, string slidePart, string partName, bool rootedTarget) {

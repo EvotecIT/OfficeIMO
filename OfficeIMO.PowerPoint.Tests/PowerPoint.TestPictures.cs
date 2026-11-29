@@ -1,3 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint;
 
 namespace OfficeIMO.Tests {
@@ -21,14 +24,22 @@ namespace OfficeIMO.Tests {
     /// </summary>
     internal static class PowerPointTestThemeDefaults {
         internal static void ClearThemeTextDefaults(this PowerPointDocument presentation) {
-            var part = presentation.OpenXmlDocument.PresentationPart!;
-            part.Presentation!.DefaultTextStyle = new DocumentFormat.OpenXml.Presentation.DefaultTextStyle();
-            foreach (var master in part.SlideMasterParts) {
-                master.SlideMaster!.TextStyles = new DocumentFormat.OpenXml.Presentation.TextStyles(
-                    new DocumentFormat.OpenXml.Presentation.TitleStyle(), new DocumentFormat.OpenXml.Presentation.BodyStyle(),
-                    new DocumentFormat.OpenXml.Presentation.OtherStyle());
-                var tree = master.SlideMaster.CommonSlideData!.ShapeTree!;
-                foreach (var shape in tree.Elements<DocumentFormat.OpenXml.Presentation.Shape>().ToList()) shape.Remove();
+            const int p = OfficeXmlNamespaces.PresentationML;
+            PowerPointPartRef part = presentation.PresentationPartRef;
+            OfficeXmlNode root = part.Root;
+            root.Child(p, "defaultTextStyle").Remove();
+            root.AddOrdered(p, "defaultTextStyle", PPresentationView.Order);
+            part.MarkEdited();
+            foreach (PowerPointPartRef master in part.RelatedParts(PowerPointPartRef.SlideMasterRelationshipType)) {
+                OfficeXmlNode masterRoot = master.Root;
+                masterRoot.Child(p, "txStyles").Remove();
+                OfficeXmlNode styles = masterRoot.AddOrdered(p, "txStyles", PSlideMasterView.Order);
+                styles.AppendNew(p, "titleStyle");
+                styles.AppendNew(p, "bodyStyle");
+                styles.AppendNew(p, "otherStyle");
+                OfficeXmlNode tree = masterRoot.Child(p, "cSld").Child(p, "spTree");
+                foreach (OfficeXmlNode shape in tree.Children(p, "sp").ToList()) shape.Remove();
+                master.MarkEdited();
             }
         }
     }

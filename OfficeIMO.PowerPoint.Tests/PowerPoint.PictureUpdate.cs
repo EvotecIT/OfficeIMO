@@ -14,17 +14,13 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void UpdateImageDropsTheOldVectorSourceOfAnSvgPicture() {
-            string imagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png");
+            byte[] original = System.Text.Encoding.UTF8.GetBytes(
+                "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><rect width='40' height='20' fill='#1F3864'/></svg>");
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointImage picture = slide.AddImage(imagePath);
-            var blip = slide.SlidePart.Slide!.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Single();
-            var vectorPart = slide.SlidePart.AddImagePart(DocumentFormat.OpenXml.Packaging.ImagePartType.Svg);
-            using (var svg = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg'/>"))) vectorPart.FeedData(svg);
-            blip.Append(new DocumentFormat.OpenXml.Drawing.BlipExtensionList(new DocumentFormat.OpenXml.Drawing.BlipExtension(
-                new DocumentFormat.OpenXml.Office2019.Drawing.SVG.SVGBlip { Embed = slide.SlidePart.GetIdOfPart(vectorPart) }) {
-                Uri = "{96DAC541-7B7A-43D3-8B79-37D633B846F1}"
-            }));
+            using var vector = new MemoryStream(original, writable: false);
+            PowerPointImage picture = slide.AddImage(vector, OfficeImageFormat.Svg);
+            Assert.Equal("image/svg+xml", picture.ContentType);
 
             picture.UpdateImage(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "Kulek.jpg"));
 
@@ -86,11 +82,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void PowerPointImagePartExtensionsUseSharedDrawingPolicy() {
             Assert.Equal(OfficeImageFormat.Png, OfficeImageFormat.Png.EnsurePowerPointImagePartSupport());
-            Assert.Equal(".png", PowerPointPartFactory.GetImageExtension(OfficeImageFormat.Png));
-            Assert.Equal(".jpeg", PowerPointPartFactory.GetImageExtension(OfficeImageFormat.Jpeg));
-            Assert.Equal(".svg", PowerPointPartFactory.GetImageExtension(OfficeImageFormat.Svg));
-            Assert.Equal(".emf", PowerPointPartFactory.GetImageExtension(OfficeImageFormat.Emf));
-            Assert.Equal(".jpg", PowerPointPartFactory.GetImageExtension(OfficeImageFormat.Jpeg, @"C:\Temp\photo.JPG"));
+            Assert.Equal(".png", PowerPointImageContentTypes.GetExtension(OfficeImageFormat.Png));
+            Assert.Equal(".jpeg", PowerPointImageContentTypes.GetExtension(OfficeImageFormat.Jpeg));
+            Assert.Equal(".svg", PowerPointImageContentTypes.GetExtension(OfficeImageFormat.Svg));
+            Assert.Equal(".emf", PowerPointImageContentTypes.GetExtension(OfficeImageFormat.Emf));
+            Assert.Equal(".jpg", PowerPointImageContentTypes.GetExtension(OfficeImageFormat.Jpeg, @"C:\Temp\photo.JPG"));
         }
 
         [Fact]

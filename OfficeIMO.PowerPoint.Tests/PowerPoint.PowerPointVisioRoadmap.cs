@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Text;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml;
@@ -15,7 +16,6 @@ using Xunit;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 using A = DocumentFormat.OpenXml.Drawing;
 using Dgm = DocumentFormat.OpenXml.Drawing.Diagrams;
-using P14 = DocumentFormat.OpenXml.Office2010.PowerPoint;
 using S = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Tests {
@@ -458,13 +458,16 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointMedia video = slide.AddLinkedVideo(
                 new Uri("https://example.test/video.mp4"));
-            ((DocumentFormat.OpenXml.Presentation.Picture)video.Element)
-                .Descendants<P14.Media>().Single().Remove();
-            string timingBefore = slide.SlidePart.Slide!.Timing!.OuterXml;
+            const int p = OfficeXmlNamespaces.PresentationML;
+            video.XmlElement.Child(p, "nvPicPr").Child(p, "nvPr").Child(p, "extLst").Child(p, "ext")
+                .Child("http://schemas.microsoft.com/office/powerpoint/2010/main", "media").Remove();
+            slide.PartRef.MarkEdited();
+            OfficeXmlNode timing = slide.PartRef.Root.Child(p, "timing");
+            byte[] timingBefore = timing.OuterXml();
             Assert.Throws<InvalidOperationException>(() => video.SetPlaybackOptions(
                 new PowerPointMediaPlaybackOptions { VolumePercent = 12,
                     Mute = true, Loop = true }));
-            Assert.Equal(timingBefore, slide.SlidePart.Slide.Timing!.OuterXml);
+            Assert.Equal(timingBefore, timing.OuterXml());
 
             slide.AddLinkedOleObject(new Uri("https://example.test/data.xlsx"),
                 "Excel.Sheet.12");
