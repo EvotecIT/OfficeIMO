@@ -57,6 +57,21 @@ public sealed class ArchiveReaderFormatTests {
     }
 
     [Fact]
+    public void NestedTarOverItsOwnSelectionLimitLeavesOuterSiblingsReadable() {
+        byte[] contents = Encoding.UTF8.GetBytes(new string('b', 3072));
+        byte[] nested = TarArchiveTests.Write(new[] {
+            ArchiveWriteEntry.File("a.txt", contents), ArchiveWriteEntry.File("b.txt", contents)
+        }, new TarArchiveWriterOptions { GZip = true });
+        Assert.True(nested.Length < 4096);
+        ReaderChunk[] result = ReadWith(new ArchiveTraversalOptions { MaxTotalUncompressedBytes = 4096 },
+            Zip(("inner.tar.gz", nested), ("outer.txt", Encoding.UTF8.GetBytes("outer sibling"))), "bundle.zip");
+
+        Assert.Contains(result, chunk => chunk.Location.Path == "bundle.zip::inner.tar.gz" && chunk.Text.Contains("Skipped nested archive"));
+        Assert.Contains(result, chunk => chunk.Location.Path == "bundle.zip::outer.txt" && chunk.Text.Contains("outer sibling"));
+        Assert.DoesNotContain(result, chunk => chunk.Location.Path?.Contains("inner.tar.gz::") == true);
+    }
+
+    [Fact]
     public void CabinetMembersReachDocumentHandlers() {
         byte[] cabinet = ArchiveFixtures.StoredCab(("docs\\readme.txt", Encoding.UTF8.GetBytes("hello from a cabinet")));
         ReaderChunk chunk = Assert.Single(Read(cabinet, "policy.cab"));

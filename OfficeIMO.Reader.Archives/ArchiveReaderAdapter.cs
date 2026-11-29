@@ -312,7 +312,8 @@ internal static partial class ArchiveReaderAdapter {
     /// <summary>Whether a member would be read: a nested archive or a supported document.</summary>
     private static bool IsWanted(string entryName, ReaderArchiveOptions options) => IsNestedArchive(entryName, options) || ShouldAttemptRead(entryName);
 
-    private static byte[] ReadAllBytes(ArchiveInspection archive, ArchiveInspectionEntry entry, CancellationToken cancellationToken) {
+    private static byte[] ReadAllBytes(ArchiveInspection archive, ArchiveInspectionEntry entry, CancellationToken cancellationToken,
+        int nestedDepth = 0) {
         ReaderNestedContent.ReserveDecodedInput(entry.Length);
         try {
             using var source = archive.OpenRead(entry.Ordinal, cancellationToken);
@@ -322,7 +323,7 @@ internal static partial class ArchiveReaderAdapter {
             ReaderNestedContent.MarkReservedPayload(payload);
             return payload;
         } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
-            throw new ReaderResourceLimitException(error.LimitName, error.Maximum, error);
+            throw LimitExceeded(error, nestedDepth);
         }
     }
 

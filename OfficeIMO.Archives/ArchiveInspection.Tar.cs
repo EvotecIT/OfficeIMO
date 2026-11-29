@@ -64,6 +64,20 @@ public sealed partial class ArchiveInspection {
         if (input.Position != entry.Length) throw new InvalidDataException("Archive member ended before its declared size.");
     }
 
+    // Reader can skip unselected TAR payloads, but must admit its selected set before publishing any chunks.
+    internal void PreflightTarSelection(IReadOnlyList<ArchiveInspectionEntry> entries, CancellationToken token) {
+        if (_tar == null) return;
+        long selected = 0;
+        foreach (ArchiveInspectionEntry entry in entries) {
+            token.ThrowIfCancellationRequested();
+            if (!entry.CanRead) continue;
+            _limits.CheckEntry(entry.Length);
+            ArchiveLimits.Add(ref selected, entry.Length, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+        }
+        ArchiveLimits.Check(selected, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
+            nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
+    }
+
     private void ReserveTarRead(ArchiveInspectionEntry entry) {
         _limits.CheckEntry(entry.Length);
         ArchiveLimits.Check(entry.Length, _limits.Expanded - _readBytes, nameof(ArchiveInspectionOptions.MaxExpandedBytes));

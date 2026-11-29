@@ -126,6 +126,13 @@ public sealed class TarWrapperTests {
     }
 
     [Fact]
+    public void AZeroPrefixedRawFileWithNonzeroTrailingDataIsNotATarInventory() {
+        var content = new byte[2048];
+        content[1024] = 1;
+        Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(new MemoryStream(content)));
+    }
+
+    [Fact]
     public void ASingleCompressedFileStopsAtItsOwnLimitWhileDecoding() {
         // A single file never uses the TAR header allowance: decoding stops near the entry limit, not after the whole file.
         byte[] content = Enumerable.Range(0, 4 * 1024 * 1024).Select(index => (byte)(index % 251 + 1)).ToArray();

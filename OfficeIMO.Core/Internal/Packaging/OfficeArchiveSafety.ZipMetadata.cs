@@ -75,7 +75,7 @@ internal static partial class OfficeArchiveSafety {
         if (!encrypted && !HasSupportedZipFlags(record.Flags, record.CompressionMethod))
             throw new InvalidDataException("ZIP entry uses unsupported compression flags.");
         long offset = record.LocalHeaderOffset;
-        long bound = nextRecordOffset ?? record.PayloadUpperBound;
+        long bound = Math.Min(nextRecordOffset ?? record.PayloadUpperBound, record.PayloadUpperBound);
         if (offset < 0 || offset > bound - 30 || bound > source.Length)
             throw new InvalidDataException("ZIP local header is outside its package bounds.");
         var header = new byte[30];

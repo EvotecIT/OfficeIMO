@@ -16,8 +16,7 @@ internal static partial class ArchiveReaderAdapter {
         var warnings = new SelectionWarnings();
         bool grouped = format is ArchiveFormat.Cab or ArchiveFormat.Msi or ArchiveFormat.SevenZip;
         try {
-            // Unlike ZIP, whose traversal turns oversized entries into warnings, the entry and total expansion limits
-            // apply to the inventory here, as they do to TAR and 7z.
+            // Solid archives enforce declared sizes during inventory. TAR also checks the selected total before emission.
             ArchiveInspectionOptions options = InspectionOptions(context.Traversal, budget);
             options.MaxEntryBytes = Math.Max(1, context.Traversal.MaxEntryUncompressedBytes ?? long.MaxValue);
             options.MaxExpandedBytes = Math.Max(1, context.Traversal.MaxTotalUncompressedBytes ?? long.MaxValue);
@@ -30,6 +29,7 @@ internal static partial class ArchiveReaderAdapter {
         using (inspection) {
             try {
                 members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory), entry => MemberName(entry, inspection.Format), warnings, context);
+                inspection.PreflightTarSelection(members, context.Token);
                 // Folders are read one at a time, so a damaged folder costs only its own members.
                 var folders = members.Where(entry => grouped && entry.Diagnostic == null
                         && Admit(MemberName(entry, inspection.Format), entry.Length, nestedDepth, context))
@@ -67,7 +67,7 @@ internal static partial class ArchiveReaderAdapter {
                 }
                 int ordinal = entry.Ordinal;
                 foreach (var chunk in EmitMember(name, entryArchivePath, entry.Length, entry.LastWriteTime,
-                             () => !grouped ? ReadAllBytes(inspection, entry, context.Token)
+                             () => !grouped ? ReadAllBytes(inspection, entry, context.Token, nestedDepth)
                                  : failures.TryGetValue(ordinal, out Exception? failure) ? throw failure
                                  : Admitted(data.TryGetValue(ordinal, out byte[]? bytes) ? bytes : null, name), nestedDepth, inspection.OperationBudget, context))
                     yield return chunk;
