@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: '43 2 * * *'
   workflow_dispatch:
+    inputs:
+      retain_passing_evidence:
+        description: Retain the full comparison bundle even when all checks pass
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -81,15 +86,31 @@ jobs:
         run: dotnet $env:TOOL run --suite Build/ConversionConsistency/suite.json --output "$env:EVIDENCE/reports"
       - name: Check rejection of incomplete or changed evidence
         run: ./Build/ConversionConsistency/Test-BundleContract.ps1 -BundlePath "$env:EVIDENCE/native" -PositionBundlePath "$env:EVIDENCE/reports" -OutputPath "$env:EVIDENCE/negative"
+      - name: Summarize passing comparisons
+        continue-on-error: true
+        run: |
+          $suites = [ordered]@{
+            native = 'Native formats'
+            reports = 'Report content and geometry'
+          }
+          $summary = @('## Conversion consistency', '')
+          foreach ($suite in $suites.GetEnumerator()) {
+            $report = Get-Content -LiteralPath "$env:EVIDENCE/$($suite.Key)/consistency-result.json" -Raw | ConvertFrom-Json
+            $pages = ($report.cases | ForEach-Object { $_.pages.Count } | Measure-Object -Sum).Sum
+            $summary += "- $($suite.Value) passed $($report.cases.Count) cases across $pages pages."
+          }
+          $summary += '- SVG content safety and evidence rejection checks passed.'
+          $summary | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
       - name: Upload comparison evidence
-        if: always()
+        if: ${{ !cancelled() && (failure() || (github.event_name == 'workflow_dispatch' && inputs.retain_passing_evidence)) }}
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: conversion-consistency
           path: .artifacts/conversion-consistency
           include-hidden-files: true
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 1
 
   ci-validation:
     name: CI validation
