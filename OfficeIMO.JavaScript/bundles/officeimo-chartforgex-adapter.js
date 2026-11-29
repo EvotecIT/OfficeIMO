@@ -12,14 +12,16 @@ const _c3 = _core("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894
 const _c4 = _core("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02");
 const _c5 = _core("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96");
 const _c6 = _core("edf1bf5cb6d749de0e6823397df6610a6c1cc88768898c1b4d7083ee96ef6759");
-const _c7 = _core("99c8ea53878f2a8f23142b00aae6a5b13526594accde604251a9efdf2ecfd363");
+const _c7 = _core("344fd55ffe1a37b32a8eb6a2bdaa14dff90e0fee0f37282457f9e4c3b7bce1ca");
 const _c8 = _core("d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea");
 const _c9 = _core("87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3");
 const _c10 = _core("e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f");
-const _c11 = _core("59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070");
-const _c12 = _core("732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5");
-const _c13 = _core("8d96d0024443ac9aeaea70e9324b53aacef098c2385d4e6a89a76d184e28556a");
-const _c14 = _core("d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596");
+const _c11 = _core("32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec");
+const _c12 = _core("6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8");
+const _c13 = _core("59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070");
+const _c14 = _core("732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5");
+const _c15 = _core("8d96d0024443ac9aeaea70e9324b53aacef098c2385d4e6a89a76d184e28556a");
+const _c16 = _core("d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596");
 const _m3 = _modules.get("2ab57874b786ef4d2b4841b9072fedd27d40c308f72c6548962810139359deb9") ?? (() => {
 const { captureFields } = _c1;
 
@@ -175,7 +177,62 @@ _modules.set("ac8402d3d046ec8f54d00b5207b5342ec15c8d02aca85e597479db0f27d7cd6d",
 return _exports;
 })();
 
-const _m15 = _modules.get("5dab75a1e2b113e5358c4e759fad101ac6fe31a376053e16a415e66ff02f7ff7") ?? (() => {
+const _m15 = _modules.get("f54d4d4723150fc5bcef9dc5e60d5b819452cd5007edfa3494a3c876459a0b01") ?? (() => {
+const { OfficeIMOError } = _c8;
+
+const { jpegSize } = _c11;
+
+const { pngEmbeddableSize } = _c12;
+
+const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const values = new Int16Array(128).fill(-1);
+for (let i = 0; i < alphabet.length; i++)
+    values[alphabet.charCodeAt(i)] = i;
+/** Strict base64 with optional padding and ignorable whitespace; undefined for anything else. */
+function base64(text) {
+    const compact = text.replace(/[\t\n\f\r ]+/g, "").replace(/={1,2}$/, "");
+    if (compact.length % 4 === 1)
+        return undefined;
+    const output = new Uint8Array(Math.floor(compact.length * 3 / 4));
+    let bits = 0, buffer = 0, offset = 0;
+    for (let i = 0; i < compact.length; i++) {
+        const code = compact.charCodeAt(i), value = code < 128 ? values[code] : -1;
+        if (value < 0)
+            return undefined;
+        buffer = (buffer << 6 | value) & 0xffffff;
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            output[offset++] = buffer >> bits & 255;
+        }
+    }
+    return output;
+}
+/** Decode a base64 PNG or JPEG `data:` URL. External references and other image types return undefined. */
+function svgDataImage(href) {
+    const match = /^\s*data:image\/(png|jpeg|jpg)(?:;[^,;]*=[^,;]*)*;base64,([\s\S]*)$/i.exec(href);
+    if (!match)
+        return undefined;
+    const data = base64(match[2]);
+    if (!data)
+        return undefined;
+    try {
+        const format = match[1].toLowerCase() === "png" ? "png" : "jpeg";
+        const { width, height } = format === "png" ? pngEmbeddableSize(data) : jpegSize(data);
+        return width && height ? { image: { format, data }, width, height } : undefined;
+    }
+    catch (error) {
+        if (error instanceof OfficeIMOError && error.code === "RESOURCE_LIMIT")
+            throw error;
+        return undefined;
+    }
+}
+const _exports = Object.freeze({ svgDataImage: svgDataImage });
+_modules.set("f54d4d4723150fc5bcef9dc5e60d5b819452cd5007edfa3494a3c876459a0b01", _exports);
+return _exports;
+})();
+
+const _m18 = _modules.get("5dab75a1e2b113e5358c4e759fad101ac6fe31a376053e16a415e66ff02f7ff7") ?? (() => {
 const { NotSupportedError } = _c8;
 
 const attributePattern = /([A-Za-z_][\w.:-]*)\s*=\s*("([^"]*)"|'([^']*)')/y;
@@ -306,7 +363,7 @@ _modules.set("5dab75a1e2b113e5358c4e759fad101ac6fe31a376053e16a415e66ff02f7ff7",
 return _exports;
 })();
 
-const _m16 = _modules.get("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0") ?? (() => {
+const _m19 = _modules.get("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0") ?? (() => {
 const identity = [1, 0, 0, 1, 0, 0];
 function multiply(m, n) {
     return [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
@@ -616,7 +673,7 @@ _modules.set("aa2e4d4a785e0f5ad98b5ca9eb14387d1335d0d7df8005063972b69a7a07eab0",
 return _exports;
 })();
 
-const _m17 = _modules.get("f2ed937ff699a1d52b7e285a0008b74f6cc95abfd4bdbeb65a6fd71beb3610e5") ?? (() => {
+const _m20 = _modules.get("f2ed937ff699a1d52b7e285a0008b74f6cc95abfd4bdbeb65a6fd71beb3610e5") ?? (() => {
 const named = {
     black: "000000", white: "ffffff", red: "ff0000", green: "008000", blue: "0000ff", yellow: "ffff00", orange: "ffa500", purple: "800080",
     gray: "808080", grey: "808080", silver: "c0c0c0", maroon: "800000", navy: "000080", teal: "008080", olive: "808000", lime: "00ff00",
@@ -768,16 +825,35 @@ _modules.set("f2ed937ff699a1d52b7e285a0008b74f6cc95abfd4bdbeb65a6fd71beb3610e5",
 return _exports;
 })();
 
-const _m18 = _modules.get("2c6037214546690b8229cc78b71cf9a1c37a1ab4c9a8170cb298c48024d52ec1") ?? (() => {
-const { standardCode } = _c11;
+const _m21 = _modules.get("121725bdf2bbb700556fc2c27134a47be8f7f0314a1bcffdab5bbc886f1ef089") ?? (() => {
+const { standardCode } = _c13;
 
 const replacements = new Map([[0x2212, "-"], [0x2010, "-"], [0x2011, "-"], [0x2012, "-"], [0x2009, " "], [0x200a, " "],
     [0x202f, " "], [0x2007, " "], [0x2002, " "], [0x2003, " "], [0x200b, ""], [0x200e, ""], [0x200f, ""], [0x2060, ""], [0xfeff, ""]]);
+// Latin letters whose stroke or form has no canonical decomposition to a base letter.
+const baseLetters = new Map([[0x141, "L"], [0x142, "l"], [0x110, "D"], [0x111, "d"], [0x126, "H"], [0x127, "h"],
+    [0x131, "i"], [0x13f, "L"], [0x140, "l"], [0x166, "T"], [0x167, "t"], [0x180, "b"], [0x197, "I"], [0x1b5, "Z"], [0x1b6, "z"], [0x1e9e, "SS"]]);
+/** A Latin letter outside WinAnsi without its diacritic, for example `Ł` → `L` and `ą` → `a`. */
+function baseLetter(character) {
+    const base = baseLetters.get(character.codePointAt(0));
+    if (base !== undefined)
+        return base;
+    if (!/\p{Script=Latin}/u.test(character))
+        return undefined;
+    const stripped = character.normalize("NFD").replace(/\p{Mark}+/gu, "");
+    return stripped && stripped !== character && [...stripped].every(part => standardCode(part.codePointAt(0)) !== undefined) ? stripped : undefined;
+}
 /** Keep text within the standard PDF fonts' WinAnsi repertoire: typographic minus and spaces get their ASCII
- * equivalents, invisible marks are dropped and any other character becomes `?`, reported through `substituted`. */
+ * equivalents, invisible marks are dropped, other Latin letters lose their diacritics and any other character becomes
+ * `?`. Every changed letter or `?` is reported through `substituted`. */
 function winAnsiText(text, substituted) {
     let result = "";
-    for (const character of text) {
+    // Canonically equivalent Latin spellings should keep the same WinAnsi accents.
+    const composed = text.normalize("NFC").replace(/(\p{Script=Latin})\p{Mark}+/gu, (_sequence, letter) => {
+        substituted();
+        return letter;
+    });
+    for (const character of composed) {
         const scalar = character.codePointAt(0);
         if (scalar === 0xad)
             continue; // A soft hyphen is invisible on an unbroken line.
@@ -790,18 +866,21 @@ function winAnsiText(text, substituted) {
             continue;
         }
         const replacement = replacements.get(scalar);
-        if (replacement === undefined)
-            substituted();
-        result += replacement ?? "?";
+        if (replacement !== undefined) {
+            result += replacement;
+            continue;
+        }
+        substituted();
+        result += baseLetter(character) ?? "?";
     }
     return result;
 }
 const _exports = Object.freeze({ winAnsiText: winAnsiText });
-_modules.set("2c6037214546690b8229cc78b71cf9a1c37a1ab4c9a8170cb298c48024d52ec1", _exports);
+_modules.set("121725bdf2bbb700556fc2c27134a47be8f7f0314a1bcffdab5bbc886f1ef089", _exports);
 return _exports;
 })();
 
-const _m12 = _modules.get("3baf6b6e03bf6f801b268a13d06fbc835b97a7712d28c009b71667b34c4ed3fb") ?? (() => {
+const _m12 = _modules.get("11cb7de812b31909ea7f244067c0bbb605bdb3c85ca2e304d9b006893fb22eed") ?? (() => {
 const { NotSupportedError, OfficeIMOError } = _c8;
 
 const { checkAbort } = _c9;
@@ -810,13 +889,15 @@ const { pdfNumber } = _c10;
 
 const { capturePdfLimits, pdfDrawingLimits, pdfDrawingMaxDepth } = _c4;
 
-const { parseSvgMarkup } = _m15;
+const { svgDataImage } = _m15;
 
-const { apply, determinant, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } = _m16;
+const { parseSvgMarkup } = _m18;
 
-const { alpha, flatten, length, parseColor, parseStyle } = _m17;
+const { apply, determinant, ellipse, identity, multiply, numbers, parsePathData, parseTransform, polyline, rectangle, scaleOf, transformCommands } = _m19;
 
-const { winAnsiText } = _m18;
+const { alpha, flatten, length, parseColor, parseStyle } = _m20;
+
+const { winAnsiText } = _m21;
 
 const inherited = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "stroke-opacity", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "paint-order",
     "stroke-dasharray", "stroke-dashoffset", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "alignment-baseline",
@@ -824,6 +905,7 @@ const inherited = new Set(["fill", "fill-opacity", "fill-rule", "stroke", "strok
 const own = ["opacity", "display", "clip-path", "mask", "filter", "marker-start", "marker-mid", "marker-end", "vector-effect", "overflow"];
 const skipped = new Set(["defs", "clipPath", "mask", "marker", "pattern", "linearGradient", "radialGradient", "symbol", "script", "title", "desc",
     "metadata", "filter", "stop", "font", "font-face"]);
+const containers = new Set(["svg", "symbol", "g", "a", "use", "switch"]);
 const shapes = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon"]);
 const initial = new Map([["fill", "black"], ["stroke", "none"], ["stroke-width", "1"], ["font-size", "16"], ["color", "black"]]);
 const nonUniform = (m) => {
@@ -831,8 +913,7 @@ const nonUniform = (m) => {
     return Math.abs(xScale - yScale) > tolerance * Math.max(xScale, yScale) ||
         Math.abs(m[0] * m[2] + m[1] * m[3]) > tolerance * xScale * yScale;
 };
-/** Convert a resolved chart SVG into the PDF writer's portable drawing. Lengths become points (96 px = 72 pt). */
-function svgToPdfDrawing(svg, options = {}, signal) {
+function svgToPdfDrawing(svg, options, version, signal) {
     const limits = options.limits === undefined ? undefined : capturePdfLimits(options.limits);
     const maxElements = limits?.maxDrawingElements ?? pdfDrawingLimits.maxDrawingElements;
     const maxCommands = limits?.maxVectorCommands ?? pdfDrawingLimits.maxVectorCommands;
@@ -963,17 +1044,21 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             return undefined;
         const size = read("font-size");
         const fontSize = size === "initial" ? 16 : size !== undefined ? fontSizeOf(size, parent.fontSize) : parent.fontSize;
-        const transform = localTransform(node, declared, parent, fontSize) ?? identity;
+        const transform = localTransform(node, declared, parent, fontSize);
         const overflow = values.get("overflow")?.trim();
-        const nestedViewport = (node.local === "svg" || node.local === "symbol") && node !== root;
+        const clipOverflowByDefault = node.local === "image" || ((node.local === "svg" || node.local === "symbol") && node !== root);
         const overflowVisible = overflow === "inherit" ? parent.overflowVisible :
-            overflow === undefined || overflow === "revert" ? !nestedViewport : /^(?:visible(?:\s+visible)?|initial|unset)$/.test(overflow);
-        const opacity = alpha(values.get("opacity")) ?? 1;
-        if (opacity < 1 && opacity > 0)
+            overflow === undefined || overflow === "revert" ? !clipOverflowByDefault : /^(?:visible(?:\s+visible)?|initial|unset)$/.test(overflow);
+        const opacityValue = values.get("opacity");
+        const localOpacity = version === 2 && opacityValue?.trim() === "inherit" ? parent.localOpacity : alpha(opacityValue) ?? 1;
+        const groupOpacity = version === 2 && containers.has(node.local) && localOpacity > 0 && localOpacity < 1;
+        if (!groupOpacity && localOpacity < 1 && localOpacity > 0 && node.local !== "image")
             diagnose("OPACITY_FLATTENED", node.local);
         const xmlSpace = attribute(node, "xml:space");
-        return { context: { ...parent, matrix: multiply(parent.matrix, transform), style, fontSize, opacity: parent.opacity * opacity,
-                overflowVisible, ...(xmlSpace === undefined ? {} : { xmlSpace }) }, own: values };
+        const context = { ...parent, matrix: multiply(parent.matrix, transform ?? identity),
+            imageTransformValid: parent.imageTransformValid && transform !== undefined, style, fontSize, localOpacity, opacity: parent.opacity * localOpacity,
+            overflowVisible, ...(xmlSpace === undefined ? {} : { xmlSpace }) };
+        return { context, own: values, declared, groupOpacity };
     }
     function fontSizeOf(value, parent) {
         const keywords = { "xx-small": 9, "x-small": 10, small: 13, medium: 16, large: 18, "x-large": 24, "xx-large": 32 };
@@ -1294,8 +1379,10 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             if (!fonts.has(slot))
                 slot = "regular";
             const anchor = style.get("text-anchor");
-            const element = { kind: "text", text: winAnsi ? winAnsiText(text, () => diagnose("TEXT_SUBSTITUTED", "text")) : text, x: px, y: py, font: slot,
-                fontSize: size, color };
+            const painted = winAnsi ? winAnsiText(text, () => diagnose("TEXT_SUBSTITUTED", "text")) : text.normalize("NFC");
+            const element = {
+                kind: "text", text: painted, x: px, y: py, font: slot, fontSize: size, color
+            };
             if (!element.text)
                 continue;
             if (anchor === "middle" || anchor === "end")
@@ -1384,6 +1471,72 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             diagnose("CLIP_IGNORED", element);
         return shape;
     }
+    // One decoded source per distinct data URL, so repeated artwork shares one PDF image.
+    const decoded = new Map();
+    function placeImage(node, context, declared, target) {
+        const m = context.matrix;
+        // Embedded images are placed upright and require a fully resolved transform.
+        if (!context.imageTransformValid || Math.abs(m[1]) > 1e-9 || Math.abs(m[2]) > 1e-9 || !(m[0] > 0) || !(m[3] > 0)) {
+            diagnose("IMAGE_SKIPPED", "image");
+            return;
+        }
+        const href = (attribute(node, "href") ?? attribute(node, "xlink:href"))?.trim();
+        let source = href === undefined ? null : decoded.get(href);
+        if (href !== undefined && source === undefined) {
+            charge(Math.ceil(href.length / 16));
+            source = svgDataImage(href) ?? null;
+            decoded.set(href, source);
+        }
+        if (!source) {
+            diagnose("IMAGE_SKIPPED", "image");
+            return;
+        }
+        const a = (name, reference) => length(declared.get(name) ?? attribute(node, name), context.fontSize, reference);
+        const x = a("x", context.userWidth) ?? 0, y = a("y", context.userHeight) ?? 0;
+        const declaredWidth = a("width", context.userWidth), declaredHeight = a("height", context.userHeight);
+        const width = declaredWidth ?? (declaredHeight === undefined ? source.width : declaredHeight * source.width / source.height);
+        const height = declaredHeight ?? (declaredWidth === undefined ? source.height : declaredWidth * source.height / source.width);
+        if (!(width > 0 && height > 0))
+            return;
+        let placed = { x, y, width, height }, crop;
+        const aspect = attribute(node, "preserveAspectRatio")?.trim().replace(/^defer(?:\s+|$)/, "");
+        const [align = "xMidYMid", fit = "meet"] = (aspect || "xMidYMid meet").split(/\s+/);
+        if (align !== "none") {
+            const sx = width / source.width, sy = height / source.height, scale = fit === "slice" ? Math.max(sx, sy) : Math.min(sx, sy);
+            const fittedWidth = source.width * scale, fittedHeight = source.height * scale;
+            placed = { x: x + (width - fittedWidth) * (align.includes("xMid") ? .5 : align.includes("xMax") ? 1 : 0),
+                y: y + (height - fittedHeight) * (align.includes("YMid") ? .5 : align.includes("YMax") ? 1 : 0), width: fittedWidth, height: fittedHeight };
+            if (fit === "slice" && !context.overflowVisible) {
+                crop = rectangularClip(m, x, y, width, height);
+                if (crop === null)
+                    return;
+            }
+        }
+        const [left, top] = apply(m, placed.x, placed.y), [right, bottom] = apply(m, placed.x + placed.width, placed.y + placed.height);
+        const element = { kind: "image", image: source.image, x: left, y: top, width: right - left, height: bottom - top,
+            ...(context.opacity < 1 ? { opacity: context.opacity } : {}) };
+        if (![left, top, element.width, element.height].every(value => Number.isFinite(value) && Math.abs(value) <= 1000000) || !(element.width > 0 && element.height > 0)) {
+            diagnose("IMAGE_SKIPPED", "image");
+            return;
+        }
+        if (crop && context.clipDepth + 1 < pdfDrawingMaxDepth) {
+            const group = [];
+            addElement(group, element);
+            addElement(target, { kind: "group", clip: crop, elements: group });
+        }
+        else {
+            if (crop)
+                diagnose("CLIP_DEPTH_IGNORED", "image");
+            addElement(target, element);
+        }
+    }
+    // A group with one image can use that image's opacity, even through nested rectangular clips.
+    function singleImage(elements, start) {
+        if (elements.length !== start + 1)
+            return false;
+        const element = elements[start];
+        return element.kind === "image" || (element.kind === "group" && singleImage(element.elements, 0));
+    }
     const active = new Set();
     function render(node, parent, target, depth, useSize) {
         charge();
@@ -1391,7 +1544,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             return;
         if (depth > 512)
             throw new NotSupportedError("Chart SVG nesting is too deep.");
-        if (node.local === "image") {
+        if (node.local === "image" && version === 1) {
             diagnose("IMAGE_SKIPPED", "image");
             return;
         }
@@ -1452,7 +1605,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
             else
                 context = { ...context, clipDepth: context.clipDepth + 1 };
         }
-        const output = clip ? [] : target;
+        const output = clip ? [] : target, start = output.length;
         const visible = context.style.get("visibility") !== "hidden" && context.style.get("visibility") !== "collapse";
         if (shapes.has(node.local)) {
             if (visible)
@@ -1460,6 +1613,10 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         }
         else if (node.local === "text")
             textRuns(node, context, output);
+        else if (node.local === "image") {
+            if (visible)
+                placeImage(node, context, cascaded.declared, output);
+        }
         else if (node.local === "use") {
             const href = (attribute(node, "href") ?? attribute(node, "xlink:href"))?.replace(/^#/, ""), referenced = href === undefined ? undefined : ids.get(href);
             if (!referenced || active.has(referenced))
@@ -1487,7 +1644,7 @@ function svgToPdfDrawing(svg, options = {}, signal) {
                 break;
             }
         }
-        else if (["svg", "symbol", "g", "a"].includes(node.local)) {
+        else if (containers.has(node.local)) {
             for (const child of node.children) {
                 if (typeof child === "string")
                     charge();
@@ -1497,23 +1654,26 @@ function svgToPdfDrawing(svg, options = {}, signal) {
         }
         else
             diagnose("ELEMENT_SKIPPED", node.local);
+        if (cascaded.groupOpacity && output.length > start && !singleImage(output, start))
+            diagnose("OPACITY_FLATTENED", node.local);
         if (clip && output.length)
             addElement(target, { kind: "group", clip, elements: output });
     }
     render(root, { matrix: [unit * outer.matrix[0], 0, 0, unit * outer.matrix[3], unit * outer.matrix[4], unit * outer.matrix[5]],
         userWidth: outer.userWidth, userHeight: outer.userHeight, viewportOriginZero: outer.originZero, clipDepth: 0,
-        overflowVisible: true, style: initial, fontSize: 16, opacity: 1 }, elements, 0);
-    return { version: 1, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
+        overflowVisible: true, imageTransformValid: true, style: initial, fontSize: 16, opacity: 1, localOpacity: 1 }, elements, 0);
+    // Image elements can only be added when rendering version 2.
+    return { version, width: drawingWidth, height: drawingHeight, elements, standardFonts: true };
 }
 const _exports = Object.freeze({ svgToPdfDrawing: svgToPdfDrawing });
-_modules.set("3baf6b6e03bf6f801b268a13d06fbc835b97a7712d28c009b71667b34c4ed3fb", _exports);
+_modules.set("11cb7de812b31909ea7f244067c0bbb605bdb3c85ca2e304d9b006893fb22eed", _exports);
 return _exports;
 })();
 
-const _m20 = _modules.get("7f95b63decec4e2ba1f42fe3a3a9681568d33fb28d1017e9dd158b93eba26d36") ?? (() => {
-const { ExportCell } = _c12;
+const _m23 = _modules.get("7f95b63decec4e2ba1f42fe3a3a9681568d33fb28d1017e9dd158b93eba26d36") ?? (() => {
+const { ExportCell } = _c14;
 
-const { NumberFormats } = _c13;
+const { NumberFormats } = _c15;
 
 const { ExportBudget } = _c2;
 
@@ -1656,7 +1816,7 @@ _modules.set("7f95b63decec4e2ba1f42fe3a3a9681568d33fb28d1017e9dd158b93eba26d36",
 return _exports;
 })();
 
-const _m0 = _modules.get("0019c8f0712ee3f1286088ea1167dab45432bb48a5a281f30f219fc593bacd98") ?? (() => {
+const _m0 = _modules.get("ca03c551cbbfd3e6df4aae1a9d773797c3c21b0f36ac3f0a0c049177cf1b6e45") ?? (() => {
 const { BlobByteSink, checkAbort } = _c0;
 
 const { captureFields } = _c1;
@@ -1673,17 +1833,18 @@ const { prepareChart } = _m10;
 
 const { svgToPdfDrawing } = _m12;
 
-const { chartTable } = _m20;
+const { chartTable } = _m23;
 
-const { winAnsiText } = _m18;
+const { winAnsiText } = _m21;
 
 
 
 const slots = ["regular", "bold", "italic", "boldItalic"];
 const headerFill = "E7EDF5", headerBorder = Object.freeze({ bottom: Object.freeze({ style: "thin", color: "A6B4C8" }) });
-/** Convert resolved chart SVG markup to the PDF writer's portable vector drawing, without a browser. */
-function chartForgeXDrawing(svg, options = {}) {
-    return svgToPdfDrawing(svg, captureFields(options, ["unsupported", "fonts", "winAnsi", "limits", "onDiagnostic"]));
+function chartForgeXDrawing(svg, optionsOrVersion = {}, imageOptions = {}) {
+    const options = optionsOrVersion === 2 ? imageOptions : optionsOrVersion;
+    const selected = captureFields(options, ["unsupported", "fonts", "winAnsi", "limits", "onDiagnostic"]);
+    return optionsOrVersion === 2 ? svgToPdfDrawing(svg, selected, 2) : svgToPdfDrawing(svg, selected, 1);
 }
 /** Write a ChartForgeX capture as a typed XLSX sheet of its series, or a PDF with its title, description and vector SVG. */
 async function writeChartForgeXTo(capture, format, destination, options = {}) {
@@ -1722,11 +1883,19 @@ async function writeChartForgeXTo(capture, format, destination, options = {}) {
         onDiagnostic?.(diagnostic);
     };
     const drawing = svgToPdfDrawing(chart.svg, { fonts: available, winAnsi: !faces?.regular, limits: pdfLimits, ...(unsupported ? { unsupported } : {}),
-        onDiagnostic: report }, signal);
-    const standard = (text) => text === undefined || faces?.regular ? text :
-        winAnsiText(text, () => { if (unsupported === "reject")
-            throw new TypeError("Chart text needs an embedded font: supply pdf.fonts.regular."); report({ code: "TEXT_SUBSTITUTED" }); });
-    const title = standard(chart.title), description = standard(chart.description);
+        onDiagnostic: report }, 2, signal);
+    const paintedText = (text) => {
+        if (text === undefined)
+            return undefined;
+        if (faces?.regular)
+            return text.normalize("NFC");
+        return winAnsiText(text, () => {
+            if (unsupported === "reject")
+                throw new TypeError("Chart text needs an embedded font: supply pdf.fonts.regular.");
+            report({ code: "TEXT_SUBSTITUTED" });
+        });
+    };
+    const title = paintedText(chart.title), description = paintedText(chart.description);
     // The figure alternative stays exact: it is Unicode metadata, not painted text.
     const alternativeText = chart.description?.trim() ? chart.description : chart.title?.trim() ? chart.title : "Chart";
     const blocks = [...(description ? [{ kind: "paragraph", text: description }] : []),
@@ -1747,8 +1916,8 @@ async function exportChartForgeX(capture, format, options = {}) {
         throw error;
     }
 }
-const _exports = Object.freeze({ PdfFont: _c14.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
-_modules.set("0019c8f0712ee3f1286088ea1167dab45432bb48a5a281f30f219fc593bacd98", _exports);
+const _exports = Object.freeze({ PdfFont: _c16.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
+_modules.set("ca03c551cbbfd3e6df4aae1a9d773797c3c21b0f36ac3f0a0c049177cf1b6e45", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

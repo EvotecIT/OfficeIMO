@@ -19,9 +19,14 @@ export type { ChartForgeXCapture, ChartForgeXSeries, ChartForgeXPoint, ChartForg
 const slots: readonly PdfDrawingFont[] = ["regular", "bold", "italic", "boldItalic"];
 const headerFill = "E7EDF5", headerBorder = Object.freeze({ bottom: Object.freeze({ style: "thin" as const, color: "A6B4C8" }) });
 
-/** Convert resolved chart SVG markup to the PDF writer's portable vector drawing, without a browser. */
-export function chartForgeXDrawing(svg: string, options: ChartForgeXSvgOptions = {}): PdfDrawing {
-  return svgToPdfDrawing(svg, captureFields(options, ["unsupported", "fonts", "winAnsi", "limits", "onDiagnostic"]));
+/** Convert chart SVG into a version 2 drawing with embedded image elements. */
+export function chartForgeXDrawing(svg: string, version: 2, options?: ChartForgeXSvgOptions): PdfDrawing<2>;
+/** Convert chart SVG into a version 1 drawing without images. */
+export function chartForgeXDrawing(svg: string, options?: ChartForgeXSvgOptions): PdfDrawing;
+export function chartForgeXDrawing(svg: string, optionsOrVersion: ChartForgeXSvgOptions | 2 = {}, imageOptions: ChartForgeXSvgOptions = {}): PdfDrawing<1 | 2> {
+  const options = optionsOrVersion === 2 ? imageOptions : optionsOrVersion;
+  const selected = captureFields(options, ["unsupported", "fonts", "winAnsi", "limits", "onDiagnostic"]);
+  return optionsOrVersion === 2 ? svgToPdfDrawing(svg, selected, 2) : svgToPdfDrawing(svg, selected, 1);
 }
 
 /** Write a ChartForgeX capture as a typed XLSX sheet of its series, or a PDF with its title, description and vector SVG. */
@@ -58,13 +63,19 @@ export async function writeChartForgeXTo(capture: ChartForgeXCapture, format: Ch
     onDiagnostic?.(diagnostic);
   };
   const drawing = svgToPdfDrawing(chart.svg, { fonts: available, winAnsi: !faces?.regular, limits: pdfLimits, ...(unsupported ? { unsupported } : {}),
-    onDiagnostic: report }, signal);
-  const standard = (text: string | undefined): string | undefined => text === undefined || faces?.regular ? text :
-    winAnsiText(text, () => { if (unsupported === "reject") throw new TypeError("Chart text needs an embedded font: supply pdf.fonts.regular."); report({ code: "TEXT_SUBSTITUTED" }); });
-  const title = standard(chart.title), description = standard(chart.description);
+    onDiagnostic: report }, 2, signal);
+  const paintedText = (text: string | undefined): string | undefined => {
+    if (text === undefined) return undefined;
+    if (faces?.regular) return text.normalize("NFC");
+    return winAnsiText(text, () => {
+      if (unsupported === "reject") throw new TypeError("Chart text needs an embedded font: supply pdf.fonts.regular.");
+      report({ code: "TEXT_SUBSTITUTED" });
+    });
+  };
+  const title = paintedText(chart.title), description = paintedText(chart.description);
   // The figure alternative stays exact: it is Unicode metadata, not painted text.
   const alternativeText = chart.description?.trim() ? chart.description : chart.title?.trim() ? chart.title : "Chart";
-  const blocks: PdfDocumentBlock[] = [...(description ? [{ kind: "paragraph" as const, text: description }] : []),
+  const blocks: PdfDocumentBlock<2>[] = [...(description ? [{ kind: "paragraph" as const, text: description }] : []),
     { kind: "drawing", drawing, alignment: "center", alternativeText }];
   return writePdfDocumentTo(blocks, destination, { orientation: drawing.width > drawing.height ? "landscape" : "portrait", pageNumbers: false,
     ...pdf, ...stream, ...(faces ? { fonts: faces } : {}), ...(title ? { title } : {}),
