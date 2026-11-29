@@ -367,7 +367,7 @@ public static partial class WordRtfConverterExtensions {
     }
 
     private static string CreateHyperlinkFieldInstruction(WordParagraph wordParagraph, OfficeXmlNode hyperlink) {
-        WordHyperLink wordHyperlink = wordParagraph._document.HyperlinkView(wordParagraph.Node(), hyperlink);
+        var wordHyperlink = new WordHyperLink(wordParagraph._document, wordParagraph.ParagraphNode, hyperlink);
         return new RtfHyperlinkFieldInfo {
             Target = wordHyperlink.Uri,
             SubAddress = hyperlink.WAttr("anchor"),

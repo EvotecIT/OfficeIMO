@@ -402,10 +402,10 @@ namespace OfficeIMO.Word.Html {
                     var expandedNodes = new List<INode>();
                     HashSet<OfficeXmlNode>? visibleChildren = visibleRunChildren == null
                         ? null : new HashSet<OfficeXmlNode>(visibleRunChildren);
-                    IElement? hyperlinkNode = container.IsW("hyperlink")
+                    IElement? hyperlinkNode = container.IsW("hyperlink") && container.IsModelElement()
                         ? CreateEquationHyperlinkNode(
                             htmlDoc,
-                            para._document.HyperlinkView(para.Node(), container),
+                            new WordHyperLink(para._document, para.ParagraphNode, container),
                             options)
                         : null;
 
@@ -489,7 +489,7 @@ namespace OfficeIMO.Word.Html {
                         hyperlink.IsW("hyperlink") && hyperlink.IsModelElement()) {
                         IElement? anchor = CreateEquationHyperlinkNode(
                             htmlDoc,
-                            para._document.HyperlinkView(para.Node(), hyperlink),
+                            new WordHyperLink(para._document, para.ParagraphNode, hyperlink),
                             options);
                         if (anchor != null) {
                             anchor.AppendChild(mathNode);
