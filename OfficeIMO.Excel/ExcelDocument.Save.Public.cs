@@ -1,8 +1,4 @@
 using OfficeIMO.Core.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Excel.Utilities;
 using System.IO.Packaging;
 using System.Xml;

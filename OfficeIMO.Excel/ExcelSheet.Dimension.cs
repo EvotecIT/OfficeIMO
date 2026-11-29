@@ -78,6 +78,8 @@ namespace OfficeIMO.Excel {
             return start == end ? start : start + ":" + end;
         }
 
+        private string ComputeCurrentWorksheetDimension() => ComputeSheetDimensionReference(WorksheetRoot);
+
         /// <summary>
         /// Updates the SheetDimension element to reflect the current used range.
         /// Helps avoid rare "dimension" repair messages in Excel when generating sheets programmatically.

@@ -16,6 +16,18 @@ namespace OfficeIMO.Excel {
         internal void SetImportedBlank(int row, int column) =>
             WriteLockConditional(() => SetMissingTabularCellValue(GetWritableValueCell(row, column)));
 
+        private void ReplaceTabularCellValue(int row, int column, object? value) {
+            if (value == null) {
+                SetMissingTabularCellValue(GetWritableValueCell(row, column));
+                CompleteCellValueMutation(row, column);
+                return;
+            }
+
+            CellValueCore(row, column, value);
+            // The value writer already admitted this cell and synchronized its header.
+            ClearTabularReplacementValueMetadata(GetCell(row, column));
+        }
+
         private void SetMissingTabularCellValue(Cell cell) {
             ClearTabularReplacementValueMetadata(cell);
             cell.CellValue = null;

@@ -1,7 +1,7 @@
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
-using OpenXmlCellValues = DocumentFormat.OpenXml.Spreadsheet.CellValues;
 
 namespace OfficeIMO.Excel {
     // Header-based helpers for addressing cells and columns by header name.
@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            string reference = ExcelSheet.ComputeSheetDimensionReference(WorksheetRoot);
+            string reference = ComputeCurrentWorksheetDimension();
             var a1Used = reference.IndexOf(":", StringComparison.Ordinal) >= 0 ? reference : reference + ":" + reference;
             lock (_headerMapLock) {
                 if (_headerMapCache != null && string.Equals(_headerMapSourceA1, a1Used, StringComparison.Ordinal) && HeaderMapOptionsMatch(opt)) {
@@ -155,7 +155,10 @@ namespace OfficeIMO.Excel {
             headerCellCount = 0;
 
             try {
-                using var rdr = _excelDocument.CreateReader(opt);
+                // A loaded root can have edits made through another worksheet wrapper.
+                using var rdr = _excelDocument.IsSdkDeferred
+                    ? _excelDocument.CreateTabularReader(this, opt)
+                    : _excelDocument.CreateReader(opt);
                 var sh = rdr.GetSheet(this.Name);
                 usedRange = sh.GetUsedRangeA1();
                 var (r1, c1, _, c2) = ExcelA1.ParseRange(usedRange);
@@ -251,23 +254,17 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private int CountHeaderRowCells(int headerRowIndex) {
-            var sheetData = WorksheetRoot.GetFirstChild<SheetData>();
-            if (sheetData == null) {
-                return 0;
-            }
+        private const int HeaderNamespace = OfficeXmlNamespaces.SpreadsheetML;
 
+        private OfficeXmlNode FindHeaderRow(int headerRowIndex) {
             int inferredRow = 0;
-            foreach (var row in sheetData.Elements<Row>()) {
-                int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(row), ref inferredRow);
-
-                if (rowIndex == headerRowIndex) {
-                    return row.Elements<Cell>().Count();
-                }
+            foreach (OfficeXmlNode row in WorksheetGridRoot.Child(HeaderNamespace, "sheetData").Children(HeaderNamespace, "row")) {
+                if (ExcelWorksheetCoordinates.GetRowIndex(row, ref inferredRow) == headerRowIndex) return row;
             }
-
-            return 0;
+            return default;
         }
+
+        private int CountHeaderRowCells(int headerRowIndex) => FindHeaderRow(headerRowIndex).Children(HeaderNamespace, "c").Count;
 
         private bool TryBuildHeaderMapFromWorksheetDom(int headerRowIndex, int firstColumn, int lastColumn, ExcelReaderOptions options, out Dictionary<string, int> map) {
             map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -278,55 +275,30 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            var sheetData = WorksheetRoot.GetFirstChild<SheetData>();
-            if (sheetData == null) {
-                return true;
-            }
-
-            Row? headerRow = null;
-            int inferredRow = 0;
-            foreach (var row in sheetData.Elements<Row>()) {
-                int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(OfficeXmlNode.FromSdk(row), ref inferredRow);
-
-                if (rowIndex == headerRowIndex) {
-                    headerRow = row;
-                    break;
-                }
-            }
-
+            OfficeXmlNode headerRow = FindHeaderRow(headerRowIndex);
             int columnCount = lastColumn - firstColumn + 1;
             var headerValues = new object?[columnCount];
-            if (headerRow != null) {
+            if (headerRow.Exists) {
                 int nextColumnIndex = 1;
-                var headerCells = new Cell?[columnCount];
+                var headerCells = new OfficeXmlNode[columnCount];
                 int maxSharedStringIndex = -1;
-                foreach (var cell in headerRow.Elements<Cell>()) {
-                    int columnIndex = ExcelWorksheetCoordinates.GetColumnIndex(cell.CellReference?.Value, ref nextColumnIndex);
+                foreach (OfficeXmlNode cell in headerRow.Children(HeaderNamespace, "c")) {
+                    int columnIndex = ExcelWorksheetCoordinates.GetColumnIndex(cell.Attribute("r"), ref nextColumnIndex);
+                    if (columnIndex < firstColumn || columnIndex > lastColumn) continue;
 
-                    if (columnIndex < firstColumn || columnIndex > lastColumn) {
-                        continue;
-                    }
-
-                    int offset = columnIndex - firstColumn;
-                    headerCells[offset] = cell;
-                    if (cell.DataType?.Value == OpenXmlCellValues.SharedString
-                        && TryParseSharedStringIndex(cell.CellValue?.InnerText, out int sharedStringIndex)
+                    headerCells[columnIndex - firstColumn] = cell;
+                    if (cell.Attribute("t") == "s"
+                        && TryParseSharedStringIndex(ReadHeaderCellValue(cell), out int sharedStringIndex)
                         && sharedStringIndex > maxSharedStringIndex) {
                         maxSharedStringIndex = sharedStringIndex;
                     }
                 }
 
-                if (options.TreatDatesUsingNumberFormat && HeaderCellsNeedReaderDateConversion(headerCells)) {
-                    return false;
-                }
+                if (options.TreatDatesUsingNumberFormat && HeaderCellsNeedReaderDateConversion(headerCells)) return false;
 
-                List<string>? sharedStrings = maxSharedStringIndex >= 0
-                    ? LoadSharedStringTextsFromDom(maxSharedStringIndex)
-                    : null;
-                for (int c = 0; c < headerCells.Length; c++) {
-                    if (headerCells[c] != null) {
-                        headerValues[c] = ConvertHeaderCellFromDom(headerCells[c]!, sharedStrings);
-                    }
+                List<string>? sharedStrings = maxSharedStringIndex >= 0 ? LoadSharedStringTexts(maxSharedStringIndex) : null;
+                for (int column = 0; column < headerCells.Length; column++) {
+                    if (headerCells[column].Exists) headerValues[column] = ConvertHeaderCell(headerCells[column], sharedStrings);
                 }
             }
 
@@ -350,73 +322,54 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private bool HeaderCellsNeedReaderDateConversion(Cell?[] headerCells) {
+        private bool HeaderCellsNeedReaderDateConversion(OfficeXmlNode[] headerCells) {
             StylesCache? styles = null;
-            for (int i = 0; i < headerCells.Length; i++) {
-                Cell? cell = headerCells[i];
-                if (cell?.StyleIndex == null || !HeaderCellCanUseDateStyle(cell)) {
-                    continue;
-                }
-
-                styles ??= StylesCache.Build(_spreadSheetDocument);
-                if (styles.HasDateStyles && styles.IsDateLike(cell.StyleIndex.Value)) {
-                    return true;
-                }
+            foreach (OfficeXmlNode cell in headerCells) {
+                if (cell.UInt32Attribute("s") is not uint styleIndex || cell.Attribute("t") is not (null or "n")) continue;
+                styles ??= StylesCache.Build(ExcelPartRef.Workbook(_excelDocument));
+                if (styles.HasDateStyles && styles.IsDateLike(styleIndex)) return true;
             }
-
             return false;
         }
 
-        private static bool HeaderCellCanUseDateStyle(Cell cell) {
-            OpenXmlCellValues? type = cell.DataType?.Value;
-            return type == null || type == OpenXmlCellValues.Number;
+        private static string? ReadHeaderCellValue(OfficeXmlNode cell) {
+            OfficeXmlNode value = cell.Child(HeaderNamespace, "v");
+            return value.IsNone ? null : value.InnerText;
         }
 
-        private object? ConvertHeaderCellFromDom(Cell cell, List<string>? sharedStrings) {
-            OpenXmlCellValues? type = cell.DataType?.Value;
-            string? rawText = cell.CellValue?.InnerText;
-            if (type == OpenXmlCellValues.SharedString) {
-                if (!TryParseSharedStringIndex(rawText, out int index)) {
-                    return rawText;
-                }
-
-                return sharedStrings != null && (uint)index < (uint)sharedStrings.Count ? sharedStrings[index] : rawText;
+        private static object? ConvertHeaderCell(OfficeXmlNode cell, List<string>? sharedStrings) {
+            string? type = cell.Attribute("t");
+            string? rawText = ReadHeaderCellValue(cell);
+            if (type == "s") {
+                return TryParseSharedStringIndex(rawText, out int index) && sharedStrings != null && (uint)index < (uint)sharedStrings.Count
+                    ? sharedStrings[index] : rawText;
             }
 
-            if (type == OpenXmlCellValues.InlineString || cell.InlineString != null) {
-                if (cell.InlineString?.Text?.Text != null) {
-                    return Utilities.ExcelSanitizer.DecodeXString(cell.InlineString.Text.Text);
-                }
-
-                return cell.InlineString?.HasChildren == true ? SharedStringCache.GetRunText(cell.InlineString) : rawText;
+            OfficeXmlNode inline = cell.Child(HeaderNamespace, "is");
+            if (type == "inlineStr" || inline.Exists) {
+                OfficeXmlNode text = inline.Child(HeaderNamespace, "t");
+                if (text.Exists) return Utilities.ExcelSanitizer.DecodeXString(text.InnerText);
+                return inline.FirstChild.Exists ? SharedStringCache.GetRunText(inline) : rawText;
             }
 
-            if (type == OpenXmlCellValues.Boolean && rawText != null) {
-                return rawText == "1";
-            }
-
-            return type == OpenXmlCellValues.String && rawText != null ? Utilities.ExcelSanitizer.DecodeXString(rawText) : rawText;
+            if (type == "b" && rawText != null) return rawText == "1";
+            return type == "str" && rawText != null ? Utilities.ExcelSanitizer.DecodeXString(rawText) : rawText;
         }
 
-        private List<string> LoadSharedStringTextsFromDom(int maxIndex) {
-            var table = _spreadSheetDocument.WorkbookPart?.SharedStringTablePart?.SharedStringTable;
-            if (table == null || maxIndex < 0) {
-                return new List<string>();
-            }
+        private List<string> LoadSharedStringTexts(int maxIndex) {
+            const string relationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sharedStrings";
+            OfficeXmlNode table = ExcelPartRef.Workbook(_excelDocument).Parts
+                .FirstOrDefault(entry => entry.Part.RelationshipType == relationship).Part.Root;
+            if (table.IsNone) return new List<string>();
 
             int capacity = maxIndex + 1;
-            if (table.Count?.Value is uint declaredCount && declaredCount < (uint)capacity) {
-                capacity = (int)declaredCount;
-            }
-
+            if (table.UInt32Attribute("count") is uint declaredCount && declaredCount < (uint)capacity) capacity = (int)declaredCount;
             var values = new List<string>(capacity);
-            foreach (var item in table.Elements<SharedStringItem>()) {
-                values.Add(item.Text != null ? Utilities.ExcelSanitizer.DecodeXString(item.Text.Text) : (item.HasChildren ? SharedStringCache.GetRunText(item) : string.Empty));
-                if (values.Count > maxIndex) {
-                    break;
-                }
+            foreach (OfficeXmlNode item in table.Children(HeaderNamespace, "si")) {
+                OfficeXmlNode text = item.Child(HeaderNamespace, "t");
+                values.Add(text.Exists ? Utilities.ExcelSanitizer.DecodeXString(text.InnerText) : SharedStringCache.GetRunText(item));
+                if (values.Count > maxIndex) break;
             }
-
             return values;
         }
 

@@ -880,8 +880,9 @@ namespace OfficeIMO.Excel {
                 }
             } else {
                 var filter = ParseReferenceArgument(a1Range!);
-                foreach (var conditional in WorksheetRoot.Elements<ConditionalFormatting>().ToList()) {
-                    string range = conditional.SequenceOfReferences?.InnerText ?? string.Empty;
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                foreach (OfficeXmlNode conditional in WorksheetGridRoot.Children(spreadsheet, "conditionalFormatting").ToList()) {
+                    string range = conditional.Attribute("sqref") ?? string.Empty;
                     if (!TryRemoveReferenceOverlap(range, filter, out var remaining)) {
                         continue;
                     }
@@ -891,7 +892,7 @@ namespace OfficeIMO.Excel {
                         changed = true;
                     } else {
                         string replacement = string.Join(" ", remaining);
-                        conditional.SequenceOfReferences = new ListValue<StringValue> { InnerText = replacement };
+                        conditional.SetAttribute("sqref", replacement);
                         RemapConditionalFormattingAnchorFormulas(conditional, range, replacement);
                         changed = true;
                     }
