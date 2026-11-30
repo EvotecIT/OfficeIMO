@@ -445,23 +445,8 @@ namespace OfficeIMO.Excel {
             return styleIndex;
         }
 
-        private uint GetOrCreateBuiltInNumberFormatStyleIndex(uint baseStyleIndex, uint builtInFormatId) {
-            var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");
-            WorkbookStylesPart? stylesPart = GetKnownStylesPart();
-            if (stylesPart == null) {
-                stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
-            }
-
-            Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            EnsureDefaultStylePrimitives(stylesheet);
-
-            var newFormat = GetBaseCellFormat(stylesheet, baseStyleIndex);
-            newFormat.NumberFormatId = builtInFormatId;
-            newFormat.ApplyNumberFormat = true;
-            uint index = AppendOrReuseCellFormat(stylesheet, newFormat);
-            SaveStylesheet(stylesPart);
-            return index;
-        }
+        private uint GetOrCreateBuiltInNumberFormatStyleIndex(uint baseStyleIndex, uint builtInFormatId) =>
+            _excelDocument.EditWorkbookStyles(styles => styles.DeriveNumberFormat(baseStyleIndex, builtInFormatId));
 
         private uint GetOrCreateWrapTextStyleIndex(uint baseStyleIndex) {
             var workbookPart = _excelDocument.WorkbookPartRoot ?? throw new InvalidOperationException("WorkbookPart is null");

@@ -111,7 +111,7 @@ public partial class ExcelDocument {
             if (path == null && options.SaveOptions != null) {
                 _stagedDestination = output;
                 _stagedPath = Path.Combine(Path.GetTempPath(), "OfficeIMO-Excel-Package-" + Guid.NewGuid().ToString("N") + ".xlsx");
-                _output = new FileStream(_stagedPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+                _output = OfficeTemporaryFile.CreateAtPath(_stagedPath, 4096, FileOptions.None);
             } else _output = output;
             _position = _output.CanSeek ? null : new ExcelPositionReportingWriteStream(_output);
         }

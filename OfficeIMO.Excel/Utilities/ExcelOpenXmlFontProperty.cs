@@ -1,11 +1,12 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel;
 
-internal static class ExcelOpenXmlFontProperty {
-    internal static bool IsEnabled(BooleanPropertyType? property) =>
-        property != null && (property.Val?.Value ?? true);
+internal static partial class ExcelOpenXmlFontProperty {
+    internal static bool IsEnabled(OfficeXmlNode property) =>
+        IsEnabled(property.Exists, property.BooleanAttribute("val"));
 
-    internal static bool IsUnderlineEnabled(Underline? underline) =>
-        underline != null && (underline.Val?.Value ?? UnderlineValues.Single) != UnderlineValues.None;
+    private static bool IsEnabled(bool present, bool? value) => present && (value ?? true);
+
+    internal static bool IsUnderlineEnabled(bool present, string? token) => present && token != "none";
 }

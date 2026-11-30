@@ -3,10 +3,12 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Excel.Utilities;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
 using System.IO.Packaging;
 using System.Xml;
+using System.Text;
 using System.Diagnostics;
 
 namespace OfficeIMO.Excel {
@@ -134,10 +136,9 @@ namespace OfficeIMO.Excel {
             var workbookPart = _spreadSheetDocument?.WorkbookPart ?? _workBookPart;
             bool changed = false;
 
-            if (!workbookPart.GetPartsOfType<ThemePart>().Any()) {
-                ThemePart themePart = workbookPart.AddNewPart<ThemePart>();
-                using var themeStream = new MemoryStream(DefaultThemeBytes.Value);
-                themePart.FeedData(themeStream);
+            ExcelPartRef workbook = ExcelPartRef.FromSdk(workbookPart);
+            if (workbook.Theme.IsNone) {
+                workbook.AddNewPart(ExcelPartKind.Theme).Feed(DefaultThemeBytes.Value);
                 changed = true;
             }
 
@@ -148,62 +149,15 @@ namespace OfficeIMO.Excel {
             }
 
             if (stylesPart.Stylesheet == null) {
-                stylesPart.Stylesheet = CreateDefaultStylesheet(_defaultFontTheme);
-                stylesPart.Stylesheet.Save();
+                ExcelPartRef.FromSdk(stylesPart).Feed(Encoding.UTF8.GetBytes(CreatedStylesXml(_defaultFontTheme)));
                 changed = true;
             }
 
             return changed;
         }
 
-        internal static Stylesheet CreateDefaultStylesheet(OfficeTheme? theme = null) {
-            var stylesheet = new Stylesheet();
-
-            stylesheet.Fonts = new Fonts(CreateDefaultFont(theme));
-            stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Count();
-
-            stylesheet.Fills = new Fills(
-                new Fill(new PatternFill { PatternType = PatternValues.None }),
-                new Fill(new PatternFill { PatternType = PatternValues.Gray125 })
-            );
-            stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
-
-            stylesheet.Borders = new Borders(new Border());
-            stylesheet.Borders.Count = (uint)stylesheet.Borders.Count();
-
-            stylesheet.CellStyleFormats = new CellStyleFormats(new CellFormat {
-                NumberFormatId = 0U,
-                FontId = 0U,
-                FillId = 0U,
-                BorderId = 0U
-            });
-            stylesheet.CellStyleFormats.Count = (uint)stylesheet.CellStyleFormats.Count();
-
-            stylesheet.CellFormats = new CellFormats(new CellFormat {
-                NumberFormatId = 0U,
-                FontId = 0U,
-                FillId = 0U,
-                BorderId = 0U,
-                FormatId = 0U
-            });
-            stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-
-            stylesheet.CellStyles = new CellStyles(new CellStyle {
-                Name = "Normal",
-                FormatId = 0U,
-                BuiltinId = 0U
-            });
-            stylesheet.CellStyles.Count = (uint)stylesheet.CellStyles.Count();
-
-            stylesheet.DifferentialFormats = new DifferentialFormats { Count = 0U };
-            stylesheet.TableStyles = new TableStyles {
-                Count = 0U,
-                DefaultTableStyle = "TableStyleMedium2",
-                DefaultPivotStyle = "PivotStyleLight16"
-            };
-
-            return stylesheet;
-        }
+        internal static Stylesheet CreateDefaultStylesheet(OfficeTheme? theme = null) =>
+            new Stylesheet(CreateDefaultStylesMarkup(theme));
 
         private static byte[] LoadEmbeddedResource(string resourceName) {
             var assembly = typeof(ExcelDocument).Assembly;
