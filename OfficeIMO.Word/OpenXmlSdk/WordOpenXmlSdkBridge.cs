@@ -37,6 +37,7 @@ namespace OfficeIMO.Word {
                 if (child != OfficeXmlTree.NoNode && NextElement(element.FirstChild) is { } sdkChild)
                     pending.Push((child, sdkChild));
             }
+            WordTable.BindOwnedGridNormalizationState(tree, map);
             return map;
         }
 

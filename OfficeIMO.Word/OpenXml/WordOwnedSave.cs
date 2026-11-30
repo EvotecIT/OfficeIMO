@@ -98,9 +98,11 @@ internal static class WordOwnedSave {
     /// document: Letter paper with Normal margins and a new revision identifier.
     /// </summary>
     internal static void EnsureBodySectionProperties(WordPackageModel model) {
-        OfficeXmlTree document = model.Document;
-        int body = model.Body;
-        if (document.FindChild(body, W, "sectPr") != OfficeXmlTree.NoNode) return;
+        if (EnsureBodySectionProperties(model.Document, model.Body)) model.MarkChanged();
+    }
+
+    internal static bool EnsureBodySectionProperties(OfficeXmlTree document, int body) {
+        if (document.FindChild(body, W, "sectPr") != OfficeXmlTree.NoNode) return false;
         int sectPr = document.CreateElement(W, "sectPr");
         document.SetAttribute(sectPr, W, "rsidR", WordHeadersAndFooters.GenerateRsid());
         int pageSize = document.CreateElement(W, "pgSz");
@@ -119,7 +121,7 @@ internal static class WordOwnedSave {
         document.Append(sectPr, margins);
         var bodyNode = new OfficeXmlNode(document, body);
         document.InsertBefore(body, sectPr, WordTableXml.TerminalExtension(bodyNode).Node);
-        model.MarkChanged();
+        return true;
     }
 
     // The SDK path gives each section break it loads a revision identifier when it has none.

@@ -606,6 +606,7 @@ namespace OfficeIMO.Word {
         /// <param name="document"></param>
         /// <returns></returns>
         internal static List<WordList> GetAllDocumentsLists(WordDocument document) {
+            using var numberingPass = WordListNumberingResolver.BeginReadOnlyPass(document);
             OfficeXmlNode numbering = document.GetNumberingNode(create: false);
             int[] numberIds = numbering.WElements("num").Select(instance => instance.WInt32("numId")!.Value).ToArray();
 
@@ -630,7 +631,7 @@ namespace OfficeIMO.Word {
         private static Dictionary<int, List<WordParagraph>> GroupListItemsByNumberId(WordDocument document) {
             var groups = new Dictionary<int, List<WordParagraph>>();
             foreach (WordParagraph paragraph in document.EnumerateAllParagraphs()) {
-                if (!paragraph.IsListItem || paragraph._listNumberId is not int numberId) continue;
+                if (paragraph._listNumberId is not int numberId) continue;
                 if (!groups.TryGetValue(numberId, out List<WordParagraph>? items)) groups.Add(numberId, items = new List<WordParagraph>());
                 items.Add(paragraph);
             }
@@ -645,6 +646,7 @@ namespace OfficeIMO.Word {
         private List<WordList> GetLists() {
             List<WordList> allLists = GetAllDocumentsLists(_document);
 
+            using var numberingPass = WordListNumberingResolver.BeginReadOnlyPass(_document);
             List<WordList> lists = new List<WordList>();
             var usedNumbers = this.ParagraphListItemsNumbers;
             foreach (var list in allLists) {

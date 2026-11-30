@@ -8,12 +8,12 @@ namespace OfficeIMO.Word {
         private readonly WordParagraph _owner;
         private readonly OfficeXmlNode _run;
         private readonly OfficeXmlNode _break;
-        private OfficeXmlNode Run => _owner._document.ReadRetainedNode(_run);
-        private OfficeXmlNode BreakElement => _owner._document.ReadRetainedNode(_break);
+        private OfficeXmlNode Run => _owner._document?.ReadRetainedNode(_run) ?? _run;
+        private OfficeXmlNode BreakElement => _owner._document?.ReadRetainedNode(_break) ?? _break;
 
         internal WordBreak(WordParagraph owner, OfficeXmlNode run, OfficeXmlNode selectedBreak) {
             _owner = owner;
-            _run = owner._document.TrackRetainedNode(run);
+            _run = owner._document?.TrackRetainedNode(run) ?? run;
             _break = selectedBreak;
         }
 

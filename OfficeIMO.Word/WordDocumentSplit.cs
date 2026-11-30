@@ -115,6 +115,7 @@ namespace OfficeIMO.Word {
         /// element closes the body, and the first section inherits the headers and footers it had in the source.
         /// </summary>
         private static void CutBody(OfficeXmlNode body, int start, int end) {
+            WordOwnedSave.EnsureBodySectionProperties(body.Tree!, body.Node);
             List<OfficeXmlNode> content = GetContent(body);
             OfficeXmlNode finalSection = body.WElements("sectPr").LastOrDefault();
 

@@ -295,6 +295,23 @@ namespace OfficeIMO.Word {
             }
         }
 
+        internal static OfficeXmlNode FindOuterEnd(IEnumerable<OfficeXmlNode> runs, out bool hasSeparator) {
+            var visibility = new WordComplexFieldRunVisibility();
+            foreach (OfficeXmlNode run in runs) {
+                foreach (OfficeXmlNode marker in run.SelectedChildren()) {
+                    if (!marker.Is(W, "fldChar")) continue;
+                    FieldState? before = visibility.CurrentState;
+                    visibility.Observe(marker);
+                    if (before != null && !visibility.HasOpenField) {
+                        hasSeparator = before.IsResult;
+                        return marker;
+                    }
+                }
+            }
+            hasSeparator = false;
+            return default;
+        }
+
         internal static WordComplexFieldRunVisibility BeforeRun(OfficeXmlNode paragraph, OfficeXmlNode run) {
             WordComplexFieldRunVisibility visibility = ForParagraph(paragraph);
             using var content = WordFieldInventory.EnumerateFieldContent(paragraph).GetEnumerator();

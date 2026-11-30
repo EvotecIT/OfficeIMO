@@ -335,6 +335,33 @@ namespace OfficeIMO.Word {
             }
         }
 
+        internal void SetEquationResultText(string value) {
+            WordPackageModel? model = ResolveNodes();
+            value ??= string.Empty;
+            List<OfficeXmlNode> result = ResultChildren()
+                .Where(child => child.Is(W, "t") || WordOwnedText.ReadVisibleRunControl(child) != null).ToList();
+            if (result.Count > 0) {
+                WordOwnedText.Write(result[0].Parent, value, sourceChildren: result);
+            } else if (_simpleField.Exists) {
+                OfficeXmlNode run = WordParagraph.InsertBeforeTerminalExtension(_simpleField, _simpleField.CreateElement(W, "r"));
+                _runs.Add(run);
+                WordOwnedText.Write(run, value);
+            } else {
+                OfficeXmlNode end = WordComplexFieldRunVisibility.FindOuterEnd(_runs, out bool hasSeparator);
+                if (end.IsNone) return;
+                OfficeXmlNode run = end.Parent;
+                if (!hasSeparator) {
+                    OfficeXmlNode separator = run.CreateElement(W, "fldChar");
+                    separator.SetAttribute(W, "fldCharType", "separate");
+                    run.InsertBefore(separator, end);
+                }
+                // Seed the result at the exact boundary, even when markers share the closing run.
+                OfficeXmlNode text = run.InsertBefore(run.CreateElement(W, "t"), end);
+                WordOwnedText.Write(run, value, sourceChildren: new[] { text });
+            }
+            model?.MarkChanged();
+        }
+
         private IEnumerable<OfficeXmlNode> ResultChildren() =>
             WordComplexFieldRunVisibility.EnumerateResultChildren(_runs, simpleField: _simpleField.Exists);
 
