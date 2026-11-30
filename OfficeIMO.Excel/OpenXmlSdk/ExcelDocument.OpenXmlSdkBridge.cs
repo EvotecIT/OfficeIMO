@@ -75,6 +75,29 @@ namespace OfficeIMO.Excel {
             _sharedStringTablePart = null;
         }
 
+        private static bool IsMaterializedUnknownElement(OfficeXmlNode node) => node.SdkElement is OpenXmlUnknownElement;
+
+        private static bool HasMaterializedUnknownDescendants(OfficeXmlNode root) =>
+            root.SdkElement is OpenXmlElement element && element.Descendants<OpenXmlUnknownElement>().Any();
+
+        private static bool CanWriteSimplePackage(SpreadsheetDocument document, WorkbookPart workbookPart, out string? skipReason) =>
+            CanWriteSimplePackage(document.Parts.Select(pair => ExcelPartRef.FromSdk(pair.OpenXmlPart)), ExcelPartRef.FromSdk(workbookPart),
+                new[] { ExcelPartRef.FromSdk(document.CoreFilePropertiesPart), ExcelPartRef.FromSdk(document.ExtendedFilePropertiesPart),
+                    ExcelPartRef.FromSdk(document.CustomFilePropertiesPart) }, document.HyperlinkRelationships.Any(),
+                document.ExternalRelationships.Any(), document.DataPartReferenceRelationships.Any(), out skipReason);
+
+        private static bool CanWriteSimpleWorksheet(WorksheetPart part, Worksheet worksheet, ExcelWorksheetGrid grid, out string? skipReason,
+            bool allowDrawings = false, bool allowPivotTables = false) => CanWriteSimpleWorksheet(ExcelPartRef.FromSdk(part),
+                OfficeXmlNode.FromSdk(worksheet), grid, out skipReason, allowDrawings, allowPivotTables);
+
+        private static bool HasOnlyExpectedChildParts(OpenXmlPartContainer container, IEnumerable<OpenXmlPart> expected,
+            string scope, out string? skipReason) => HasOnlyExpectedChildParts(
+                container.Parts.Select(pair => ExcelPartRef.FromSdk(pair.OpenXmlPart)), expected.Select(ExcelPartRef.FromSdk), scope, out skipReason);
+
+        private static bool HasUnsupportedReferenceRelationships(OpenXmlPartContainer container, bool allowHyperlinks,
+            string scope, out string? skipReason) => HasUnsupportedReferenceRelationships(container.HyperlinkRelationships.Any(),
+                container.ExternalRelationships.Any(), container.DataPartReferenceRelationships.Any(), allowHyperlinks, scope, out skipReason);
+
         private static bool HasMaterializedCarriageReturnText(OfficeXmlNode root) =>
             root.SdkElement is OpenXmlElement element && ExcelWorksheetMetadataScan.HasCarriageReturnText(element);
 
