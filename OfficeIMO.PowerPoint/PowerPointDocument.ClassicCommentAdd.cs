@@ -21,11 +21,14 @@ namespace OfficeIMO.PowerPoint {
         private OfficeOpcEditablePackage? GetEditableClassicCommentPackage(PowerPointSlide slide) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(slide);
-            if (EditablePackage is not { } package || !CanReadClassicCommentsInPackage(package)) return null;
+            if (EditablePackage is not { } package) return null;
             if (slide.OwnerDocument != this || slide.RemovedFromPackage) {
                 throw new ArgumentException("The slide does not belong to this presentation.", nameof(slide));
             }
-            return slide.PackagePartName is { } part && GetPackageSlideEntry(part) != null ? package : null;
+            if (slide.PackagePartName is not { } part) return null;
+            if (package.PartExists(part) && !string.Equals(package.GetContentType(part), SlideContentType, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("The presentation slide list contains an invalid slide reference.");
+            return CanReadClassicCommentsInPackage(package) && GetPackageSlideEntry(part) != null ? package : null;
         }
 
         private PowerPointClassicComment? TryAddPackageClassicComment(OfficeOpcEditablePackage package, PowerPointSlide slide,

@@ -142,9 +142,8 @@ public sealed partial class PowerPointDocument {
             }
             properties.Restore(document);
         }
-        if (processMarkupCompatibility && _sdkDocument != null) {
-            ApplyMarkupCompatibility(package, start, _sdkDocument.MarkupCompatibilityProcessSettings, ConfiguredPartCharacterLimit);
-        }
+        if (processMarkupCompatibility && _deferredOpenSettings is { MarkupCompatibilityMode: not OfficeOpenXmlMarkupCompatibilityMode.NoProcess } settings)
+            ApplyMarkupCompatibility(package, start, settings.MarkupCompatibilityTargetVersion, ConfiguredPartCharacterLimit);
     }
 
     /// <summary>
@@ -218,55 +217,6 @@ public sealed partial class PowerPointDocument {
 
     private static bool SameDate(DateTime? left, DateTime? right) =>
         left.HasValue == right.HasValue && (!left.HasValue || left.Value.Ticks == right!.Value.Ticks && left.Value.Kind == right.Value.Kind);
-
-    // With markup compatibility processing, the SDK rewrites a part's markup when it loads the part, so a typed read sees
-    // the selected branches whether or not the part was read before. The copy gets the same: it is opened with the
-    // document's processing settings and every XML part is loaded, which saves the processed markup into the copy only.
-    // The document and its own saves keep the markup as stored.
-    private static void ApplyMarkupCompatibility(Stream package, long start,
-        DocumentFormat.OpenXml.Packaging.MarkupCompatibilityProcessSettings settings, long maximumCharactersInPart) {
-        if (settings.ProcessMode == DocumentFormat.OpenXml.Packaging.MarkupCompatibilityProcessMode.NoProcess) return;
-        package.Position = start;
-        HashSet<string> markupParts;
-        using (var view = LegacyPpt.Internal.LegacyPptPackageView.Open(package, leaveOpen: true)) {
-            markupParts = new HashSet<string>(view.PackageParts
-                .Where(part => part.Definition.Markup).Select(part => part.View.Name), StringComparer.OrdinalIgnoreCase);
-        }
-        package.Position = start;
-        // The part limit applies before processing drops a branch, as it does when the document reads the part.
-        var openSettings = new OpenSettings { MarkupCompatibilityProcessSettings = settings, MaxCharactersInPart = maximumCharactersInPart };
-        using (PresentationDocument copy = PresentationDocument.Open(package, true, openSettings)) {
-            // The save that writes the processed parts must not change the core properties part.
-            CoreFilePropertiesPart? corePart = copy.CoreFilePropertiesPart;
-            byte[]? coreBytes = corePart == null ? null : ReadPartBytes(corePart);
-            var seen = new HashSet<OpenXmlPart>();
-            var pending = new Stack<OpenXmlPartContainer>();
-            pending.Push(copy);
-            while (pending.Count > 0) {
-                foreach (IdPartPair pair in pending.Pop().Parts) {
-                    OpenXmlPart part = pair.OpenXmlPart;
-                    if (!seen.Add(part)) continue;
-                    if (markupParts.Contains(part.Uri.OriginalString)) LoadForMarkupCompatibility(part);
-                    pending.Push(part);
-                }
-            }
-            if (corePart != null && coreBytes != null) {
-                using var original = new MemoryStream(coreBytes, writable: false);
-                corePart.FeedData(original);
-            }
-        }
-        package.Position = start;
-    }
-
-    // A part that can't be loaded (over the part limit or malformed) keeps its stored markup in the copy; the reader then
-    // reports it only if it reads that part, as reading it through the document would.
-    private static void LoadForMarkupCompatibility(OpenXmlPart part) {
-        try {
-            _ = part.RootElement;
-        } catch (Exception exception) when (exception is System.Xml.XmlException or InvalidDataException
-                                                or DocumentFormat.OpenXml.Packaging.OpenXmlPackageException) {
-        }
-    }
 
     // Writes the content of each edited part into the same part of the copy.
     private static void CopyEditedParts(DocumentFormat.OpenXml.Packaging.OpenXmlPartContainer source, DocumentFormat.OpenXml.Packaging.OpenXmlPartContainer target,

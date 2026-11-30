@@ -163,11 +163,11 @@ public partial class PowerPointLegacyPptTests {
         using PowerPointDocument document = PowerPointDocument.Load(input, new PowerPointLoadOptions {
             OpenSettings = LoadedPartsCompatibility
         });
-        _ = document.OpenXmlDocument;
         using LegacyPptPackageView snapshot = LegacyPptPackageView.Capture(document);
 
         Assert.False(snapshot.Part(childName).Root.Child(childNamespace, childElement).IsNone);
         Assert.Contains(document.AnalyzeLegacyPptWrite().Findings, finding => finding.Code == "ppt-write-package-part");
+        Assert.False(document.IsSdkLoaded);
     }
 
     [Fact]
@@ -186,15 +186,18 @@ public partial class PowerPointLegacyPptTests {
         using PowerPointDocument document = PowerPointDocument.Load(input, new PowerPointLoadOptions {
             OpenSettings = LoadedPartsCompatibility
         });
-        _ = document.OpenXmlDocument;
 
         Assert.False(document.TryGetCompatibilitySourcePayload(out var payload, out string? error));
         Assert.Null(payload);
         Assert.Null(error);
+        Assert.False(document.IsSdkLoaded);
     }
 
-    [Fact]
-    public void NativeWriter_PreflightLeavesUnreadCompatibilityMarkupInLaterPptxSave() {
+    [Theory]
+    [InlineData(DocumentAccessMode.ReadWrite, OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly)]
+    [InlineData(DocumentAccessMode.ReadOnly, OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts)]
+    public void NativeWriter_PreflightLeavesSourceCompatibilityMarkupInLaterPptxSave(DocumentAccessMode access,
+        OfficeOpenXmlMarkupCompatibilityMode mode) {
         byte[] package;
         using (PowerPointDocument source = PowerPointDocument.Create()) {
             source.AddSlide();
@@ -207,15 +210,57 @@ public partial class PowerPointLegacyPptTests {
         }
 
         using var input = new MemoryStream(package);
+        OfficeOpenXmlLoadSettings settings = LoadedPartsCompatibility;
+        settings.MarkupCompatibilityMode = mode;
         using PowerPointDocument document = PowerPointDocument.Load(input, new PowerPointLoadOptions {
-            OpenSettings = LoadedPartsCompatibility
+            AccessMode = access,
+            OpenSettings = settings
         });
-        _ = document.OpenXmlDocument;
         document.AnalyzeLegacyPptWrite();
         using var pptx = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
         using var propertiesXml = new StreamReader(pptx.GetEntry("ppt/presProps.xml")!.Open());
 
         Assert.Contains("AlternateContent", propertiesXml.ReadToEnd(), StringComparison.Ordinal);
+        Assert.False(document.IsSdkLoaded);
+    }
+
+    [Theory]
+    [InlineData(OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly, OfficeOpenXmlFileFormatVersion.Office2007, "0")]
+    [InlineData(OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly, OfficeOpenXmlFileFormatVersion.Office2016, "1")]
+    [InlineData(OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts, OfficeOpenXmlFileFormatVersion.Office2016, "1")]
+    public void PackageCapture_SelectsTheTargetBranchOutsideExtensionLists(OfficeOpenXmlMarkupCompatibilityMode mode,
+        OfficeOpenXmlFileFormatVersion target, string expected) {
+        byte[] fixture;
+        using (PowerPointDocument source = PowerPointDocument.Create()) {
+            source.AddSlide();
+            Feed(source.OpenXmlDocument.PresentationPart!.PresentationPropertiesPart!,
+                "<p:presentationPr xmlns:p='http://schemas.openxmlformats.org/presentationml/2006/main' " +
+                "xmlns:mc='http://schemas.openxmlformats.org/markup-compatibility/2006' xmlns:x='urn:example:unknown'>" +
+                "<mc:AlternateContent><mc:Choice Requires='p14' xmlns:p14='http://schemas.microsoft.com/office/powerpoint/2010/main'>" +
+                "<mc:AlternateContent><mc:Choice Requires='p14'><p:showPr loop='1'/></mc:Choice>" +
+                "<mc:Fallback><p:showPr loop='0'/></mc:Fallback></mc:AlternateContent></mc:Choice>" +
+                "<mc:Fallback><p:showPr loop='0'/></mc:Fallback></mc:AlternateContent>" +
+                "<p:extLst><p:ext uri='{60983464-6333-431E-8DED-0FC2DD260579}'><x:payload>" +
+                "<p:showPr loop='2'/><mc:AlternateContent><mc:Choice Requires='x'/><mc:Fallback><p:showPr loop='3'/>" +
+                "</mc:Fallback></mc:AlternateContent></x:payload></p:ext></p:extLst></p:presentationPr>");
+            fixture = source.ToBytes();
+        }
+
+        OfficeOpenXmlLoadSettings settings = LoadedPartsCompatibility;
+        settings.MarkupCompatibilityMode = mode;
+        settings.MarkupCompatibilityTargetVersion = target;
+        using PowerPointDocument document = PowerPointDocument.Load(new MemoryStream(fixture),
+            new PowerPointLoadOptions { OpenSettings = settings });
+        using LegacyPptPackageView snapshot = LegacyPptPackageView.Capture(document);
+        var root = snapshot.Part("/ppt/presProps.xml").Root;
+        const int p = OfficeXmlNamespaces.PresentationML;
+        var show = root.Child(p, "showPr");
+        Assert.Equal(expected, show.Attribute("loop"));
+        Assert.True(show.NextSiblingNamed(p, "showPr").IsNone);
+        var payload = root.Child(p, "extLst").Child(p, "ext").FirstChild;
+        Assert.Equal("2", payload.Child(p, "showPr").Attribute("loop"));
+        Assert.False(payload.Child(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent").IsNone);
+        Assert.False(document.IsSdkLoaded);
     }
 
     private static OfficeOpenXmlLoadSettings LoadedPartsCompatibility => new() {

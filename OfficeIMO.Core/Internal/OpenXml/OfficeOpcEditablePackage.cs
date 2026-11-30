@@ -24,6 +24,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     private OfficeXmlTree? _contentTypes;
     private bool _poolTrees;
     private long _maximumPartXmlCharacters;
+    private Action<string, OfficeXmlTree>? _processXmlPart;
     // Part identity to its Override element, built on first use.
     private Dictionary<string, int>? _overrides;
     // The catalog's change count when the override index last matched it; any other edit rebuilds the index.
@@ -38,6 +39,9 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     /// <summary>Namespace ids shared by every part of the package.</summary>
     internal OfficeXmlNamespaces.Table Namespaces { get; } = new();
+
+    /// <summary>Sets a projection applied when an XML part is first parsed from the package.</summary>
+    internal void SetXmlPartProcessor(Action<string, OfficeXmlTree> processor) => _processXmlPart = processor;
 
     /// <summary>Opens a package from a readable, seekable stream. The stream must stay open until the package is disposed.</summary>
     /// <param name="source">The package.</param>
@@ -129,7 +133,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         reader = default!;
         content = default;
         Part? part = Find(partName);
-        if (part == null || part.Tree != null || part.Content != null || !part.FromSource) return false;
+        if (_processXmlPart != null || part == null || part.Tree != null || part.Content != null || !part.FromSource) return false;
         ValidateStoredXmlLength(part);
         if (!_zip!.TryRead(part.Member, out content)) return false;
         try {
@@ -147,12 +151,12 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         CaptureForEdit(part, partName);
         if (part.Tree != null) return part.Tree;
         if (part.Content != null) {
-            part.Tree = Parse(part.Content, part.ContentLength);
+            part.Tree = Parse(part.Name, part.Content, part.ContentLength);
             return part.Tree;
         }
         if (part.Writer != null || part.StagedContent != null) {
             byte[] bytes = ReadPartBytes(partName);
-            part.Tree = Parse(bytes, bytes.Length);
+            part.Tree = Parse(part.Name, bytes, bytes.Length);
             part.Writer = null;
             part.StagedContent?.Dispose();
             part.StagedContent = null;
@@ -160,9 +164,14 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         }
         ValidateStoredXmlLength(part);
         if (!_zip!.TryRead(part.Member, out OfficePooledBytes content)) throw new InvalidDataException("The package has no part '" + partName + "'.");
-        part.Source = content;
-        part.Tree = Parse(content.Array, content.Length);
-        return part.Tree;
+        try {
+            part.Tree = Parse(part.Name, content.Array, content.Length);
+            part.Source = content;
+            return part.Tree;
+        } catch {
+            content.Dispose();
+            throw;
+        }
     }
 
     private void ValidateStoredXmlLength(Part part) {
@@ -180,8 +189,16 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         while (reader.Read()) { }
     }
 
-    private OfficeXmlTree Parse(byte[] data, int length) =>
-        _poolTrees ? OfficeXmlTree.ParsePooled(data, length, Namespaces) : OfficeXmlTree.Parse(data, length, Namespaces);
+    private OfficeXmlTree Parse(string name, byte[] data, int length) {
+        OfficeXmlTree tree = _poolTrees ? OfficeXmlTree.ParsePooled(data, length, Namespaces) : OfficeXmlTree.Parse(data, length, Namespaces);
+        try {
+            _processXmlPart?.Invoke(name, tree);
+            return tree;
+        } catch {
+            tree.ReleasePooledStorage();
+            throw;
+        }
+    }
 
     /// <summary>Adds an XML part with a content-type override and returns its tree.</summary>
     internal OfficeXmlTree CreateXmlPart(string partName, string contentType, int namespaceId, string rootName, int capacity = 32) {

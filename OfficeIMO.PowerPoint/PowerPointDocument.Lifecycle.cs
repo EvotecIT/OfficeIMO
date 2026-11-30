@@ -556,6 +556,7 @@ namespace OfficeIMO.PowerPoint {
                 var presentation = new PowerPointDocument(document, filePath ?? string.Empty) {
                     _packageStream = packageStream,
                     _sourceStream = associatedStream,
+                    _deferredOpenSettings = options.OpenSettings?.Snapshot(),
                     _persistenceMode = options.PersistenceMode,
                     _maximumSlideXmlCharacters = options.OpenSettings?.MaxCharactersInPart > 0
                         ? Math.Min(PowerPointXmlReader.MaximumPackageXmlCharacters, options.OpenSettings.MaxCharactersInPart)
@@ -590,17 +591,25 @@ namespace OfficeIMO.PowerPoint {
                 _sourceStream = associatedStream,
                 _persistenceMode = options.PersistenceMode,
                 // The caller may change its settings after the load; the SDK opens with them as they were.
-                _deferredOpenSettings = options.OpenSettings == null ? null : new OfficeOpenXmlLoadSettings {
-                    CompatibilityLevel = options.OpenSettings.CompatibilityLevel,
-                    MarkupCompatibilityMode = options.OpenSettings.MarkupCompatibilityMode,
-                    MarkupCompatibilityTargetVersion = options.OpenSettings.MarkupCompatibilityTargetVersion,
-                    MaxCharactersInPart = options.OpenSettings.MaxCharactersInPart
-                },
+                _deferredOpenSettings = options.OpenSettings?.Snapshot(),
                 _maximumSlideXmlCharacters = options.OpenSettings?.MaxCharactersInPart > 0
                     ? Math.Min(PowerPointXmlReader.MaximumPackageXmlCharacters, options.OpenSettings.MaxCharactersInPart)
                     : PowerPointXmlReader.MaximumPackageXmlCharacters
             };
             if (sourceExtension != ".pptx") deferred._loadedDocumentType = GetPresentationDocumentType(sourceExtension!);
+            if (deferred.ProcessesMarkupCompatibility) {
+                try {
+                    OfficeOpcEditablePackage package = deferred.ReadablePackage!;
+                    string? main = FirstRelated(package, null, OfficeOpcPackage.OfficeDocumentRelationshipType, out _);
+                    if (main != null) _ = package.GetXml(main);
+                    deferred._deferredSlideCount = deferred.GetPackageSlides()?.Count
+                        ?? throw new InvalidDataException("The selected compatibility markup has an invalid slide list.");
+                } catch {
+                    deferred._discardChangesOnDispose = true;
+                    deferred.Dispose();
+                    throw;
+                }
+            }
             return deferred;
         }
 

@@ -38,7 +38,6 @@ namespace OfficeIMO.PowerPoint {
                 throw;
             }
             _sdkDeferred = false;
-            _deferredOpenSettings = null;
             _packageSlides = null;
             _packageSlideOrder = null;
             _packageSlideEntries = null;

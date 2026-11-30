@@ -1,0 +1,135 @@
+using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+
+namespace OfficeIMO.PowerPoint.OpenXml;
+
+internal static partial class PowerPointMarkupCompatibility {
+    private const int Mc = OfficeXmlNamespaces.MarkupCompatibility;
+
+    private static readonly Dictionary<string, OfficeOpenXmlFileFormatVersion> ExtensionVersions = new(StringComparer.Ordinal) {
+        ["http://schemas.microsoft.com/office/powerpoint/2010/main"] = OfficeOpenXmlFileFormatVersion.Office2010,
+        ["http://schemas.microsoft.com/office/powerpoint/2012/main"] = OfficeOpenXmlFileFormatVersion.Office2013,
+        ["http://schemas.microsoft.com/office/powerpoint/2018/8/main"] = OfficeOpenXmlFileFormatVersion.Office2021,
+        ["http://schemas.microsoft.com/office/drawing/2007/8/2/chart"] = OfficeOpenXmlFileFormatVersion.Office2010,
+        ["http://schemas.microsoft.com/office/drawing/2008/diagram"] = OfficeOpenXmlFileFormatVersion.Office2010,
+        ["http://schemas.microsoft.com/office/drawing/2010/main"] = OfficeOpenXmlFileFormatVersion.Office2010,
+        ["http://schemas.microsoft.com/office/drawing/2012/chart"] = OfficeOpenXmlFileFormatVersion.Office2013,
+        ["http://schemas.microsoft.com/office/drawing/2012/chartStyle"] = OfficeOpenXmlFileFormatVersion.Office2013,
+        ["http://schemas.microsoft.com/office/drawing/2014/chart"] = OfficeOpenXmlFileFormatVersion.Office2016,
+        ["http://schemas.microsoft.com/office/drawing/2014/main"] = OfficeOpenXmlFileFormatVersion.Office2016,
+        ["http://schemas.microsoft.com/office/drawing/2014/chartex"] = OfficeOpenXmlFileFormatVersion.Office2016,
+        ["http://schemas.microsoft.com/office/drawing/2016/SVG/main"] = OfficeOpenXmlFileFormatVersion.Office2019,
+        ["http://schemas.microsoft.com/office/drawing/2017/03/chart"] = OfficeOpenXmlFileFormatVersion.Office2019,
+        ["http://schemas.microsoft.com/office/drawing/2017/decorative"] = OfficeOpenXmlFileFormatVersion.Office2019,
+        ["http://schemas.microsoft.com/office/drawing/2018/hyperlinkcolor"] = OfficeOpenXmlFileFormatVersion.Office2019
+    };
+
+    internal static void Process(OfficeXmlTree tree, OfficeOpenXmlFileFormatVersion target) {
+        var pending = new Stack<(int Node, Scope? Scope)>();
+        pending.Push((tree.Root, null));
+        while (pending.Count != 0) {
+            (int node, Scope? inherited) = pending.Pop();
+            int ns = tree.NamespaceOf(node);
+            string local = tree.LocalNameOf(node);
+            // Extension payloads are opaque even when their nested names look like ordinary PresentationML.
+            if (local == "extLst" && OfficeXmlNamespaces.IsEcma376(ns)) continue;
+            var element = new OfficeXmlNode(tree, node);
+            Scope? scope = ReadScope(element, inherited);
+            if (ns == Mc && local == "AlternateContent") {
+                CheckMustUnderstand(element, target);
+                OfficeXmlNode branch = SelectBranch(element, uri => Understands(uri, target));
+                if (branch.IsNone) {
+                    tree.RemoveKeepingAdjacentMarkup(node);
+                    continue;
+                }
+                CheckMustUnderstand(branch, target);
+                scope = ReadScope(branch, scope);
+                // Promoting the branch's own children first carries its namespace bindings with them.
+                tree.PromoteChildren(node, child => child == branch.Node);
+                PushPromoted(branch.Node, scope);
+                continue;
+            }
+
+            if (!Understands(element.NamespaceUri, target)) {
+                if (IsIgnorable(scope, element.NamespaceUri) && !Matches(scope, MatchingRule.PreserveElements, element.NamespaceUri, local)) {
+                    if (Matches(scope, MatchingRule.ProcessContent, element.NamespaceUri, local)) {
+                        CheckMustUnderstand(element, target);
+                        PushPromoted(node, scope);
+                    } else tree.RemoveKeepingAdjacentMarkup(node);
+                }
+                continue;
+            }
+
+            CheckMustUnderstand(element, target);
+            for (int index = tree.AttributeCountOf(node) - 1; index >= 0; index--) {
+                OfficeXmlName name = tree.AttributeNameAt(node, index);
+                if (name.NamespaceId is OfficeXmlNamespaces.None or OfficeXmlNamespaces.Xmlns) continue;
+                string uri = tree.Namespaces.GetUri(name.NamespaceId);
+                if (name.NamespaceId == Mc || !Understands(uri, target) && IsIgnorable(scope, uri)
+                    && !Matches(scope, MatchingRule.PreserveAttributes, uri, name.LocalName)) {
+                    tree.RemoveAttribute(node, name.NamespaceId, name.LocalName);
+                }
+            }
+            for (int child = tree.LastChildOf(node); child != OfficeXmlTree.NoNode; child = tree.PreviousSiblingOf(child)) {
+                if (tree.KindOf(child) == OfficeXmlTreeNodeKind.Element) pending.Push((child, scope));
+            }
+        }
+
+        void PushPromoted(int node, Scope? scope) {
+            List<int> children = tree.PromoteChildren(node, _ => true);
+            for (int index = children.Count - 1; index >= 0; index--) {
+                int child = children[index];
+                if (tree.KindOf(child) == OfficeXmlTreeNodeKind.Element) pending.Push((child, scope));
+            }
+        }
+    }
+
+    private enum MatchingRule { Ignorable, ProcessContent, PreserveElements, PreserveAttributes }
+
+    private sealed record Scope(Scope? Parent, List<(MatchingRule Rule, string Uri, string Local)> Names);
+
+    private static Scope? ReadScope(OfficeXmlNode element, Scope? inherited) {
+        Scope? scope = null;
+        ReadNames("Ignorable", MatchingRule.Ignorable);
+        ReadNames("ProcessContent", MatchingRule.ProcessContent);
+        ReadNames("PreserveElements", MatchingRule.PreserveElements);
+        ReadNames("PreserveAttributes", MatchingRule.PreserveAttributes);
+        return scope ?? inherited;
+
+        void ReadNames(string attribute, MatchingRule rule) {
+            if (element.Attribute(Mc, attribute) is not { } values) return;
+            foreach (string value in values.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
+                int colon = value.IndexOf(':');
+                string prefix = colon < 0 ? value : value.Substring(0, colon);
+                if (element.LookupNamespace(prefix) is not { } uri) continue;
+                string localName = colon < 0 ? "*" : value.Substring(colon + 1);
+                (scope ??= new Scope(inherited, new List<(MatchingRule, string, string)>())).Names.Add((rule, uri, localName));
+            }
+        }
+    }
+
+    private static void CheckMustUnderstand(OfficeXmlNode element, OfficeOpenXmlFileFormatVersion target) {
+        if (element.Attribute(Mc, "MustUnderstand") is not { } required) return;
+        foreach (string prefix in required.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
+            if (!Understands(element.LookupNamespace(prefix), target))
+                throw new XmlException($"The presentation part requires an unsupported namespace for prefix '{prefix}'.");
+        }
+    }
+
+    private static bool IsIgnorable(Scope? scope, string uri) => Matches(scope, MatchingRule.Ignorable, uri, "*");
+
+    private static bool Matches(Scope? scope, MatchingRule rule, string uri, string local) {
+        for (; scope != null; scope = scope.Parent) {
+            foreach (var name in scope.Names) {
+                if (name.Rule == rule && name.Uri == uri && (name.Local == local || name.Local == "*")) return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool Understands(string? uri, OfficeOpenXmlFileFormatVersion target) =>
+        uri != null && (uri.Length == 0 ||
+            OfficeXmlNamespaces.TryGetKnownId(uri, out int id) && OfficeXmlNamespaces.IsEcma376(id) ||
+            ExtensionVersions.TryGetValue(uri, out OfficeOpenXmlFileFormatVersion minimum) && target >= minimum);
+}

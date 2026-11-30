@@ -38,6 +38,7 @@ namespace OfficeIMO.PowerPoint {
                 stream.Position = 0;
                 _pendingPackage = OpenModelPackage(stream);
                 _pendingSource = stream;
+                if (ProcessesMarkupCompatibility) ConfigurePackageMarkupCompatibility(_pendingPackage);
             }
             return _pendingPackage;
         }

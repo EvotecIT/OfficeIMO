@@ -22,13 +22,7 @@ namespace OfficeIMO.PowerPoint {
         internal static bool IsSdkUnknownElement(this OfficeXmlNode element) => element.SdkElement is OpenXmlUnknownElement;
 
         internal static string? LookupNamespace(this OfficeXmlNode element, string prefix) {
-            if (element.Tree is { } tree) {
-                string name = prefix.Length == 0 ? "xmlns" : prefix;
-                for (int node = element.Node; node != OfficeXmlTree.NoNode; node = tree.ParentOf(node)) {
-                    if (tree.GetAttribute(node, OfficeXmlNamespaces.Xmlns, name) is { } uri) return uri;
-                }
-                return null;
-            }
+            if (element.Tree is { } tree) return tree.LookupNamespace(element.Node, prefix);
             return (element.SdkElement as OpenXmlElement)?.LookupNamespace(prefix);
         }
 

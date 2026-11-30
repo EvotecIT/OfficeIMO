@@ -719,6 +719,12 @@ internal sealed partial class OfficeXmlTree {
         }
     }
 
+    /// <summary>The URI bound to a prefix, including bindings carried by a promoted element.</summary>
+    internal string? LookupNamespace(int element, string prefix) {
+        if (prefix == "xml") return Namespaces.GetUri(OfficeXmlNamespaces.Xml);
+        return TryFindBinding(element, prefix, out _, out int uriId) ? Namespaces.GetUriById(uriId) : null;
+    }
+
     // The binding of a prefix in scope at the element; the default namespace is no namespace when nothing declares it.
     private bool TryFindBinding(int element, string prefix, out int namespaceId, out int uriId) {
         for (int current = element; current != NoNode; current = _nodes[current].Parent) {
