@@ -152,7 +152,8 @@ namespace OfficeIMO.Excel {
             if (DeferredEntry is { } entry && _excelDocument.FileOpenAccess != FileAccess.Read
                 && _excelDocument.TryEditPageBreakMarkup(entry, edit)) return entry;
 
-            if (edit(WorksheetGridRoot)) {
+            if (_excelDocument.HasDeferredDirectDataSetImport) _excelDocument.MaterializeDeferredDataSetImport();
+            if (edit(ViewWorksheetRoot)) {
                 MarkRequiresSavePreparation();
                 if (save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             }
