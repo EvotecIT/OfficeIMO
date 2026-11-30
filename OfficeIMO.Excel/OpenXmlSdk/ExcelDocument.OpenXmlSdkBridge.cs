@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -50,6 +51,65 @@ namespace OfficeIMO.Excel {
         private bool ReplaceMaterializedVbaProject(byte[] bytes, OfficeVbaWriteOptions options) {
             WorkbookPart workbook = WorkbookPartRoot;
             return OfficeVbaProjectPartEditor.Apply(workbook, workbook.VbaProjectPart, bytes, options, out _);
+        }
+
+        private IDisposable GetMaterializedPackageLifetime() => _spreadSheetDocument;
+
+        private bool HasMaterializedWorkbook() => _spreadSheetDocument != null;
+
+        private void ClearMaterializedPackageReference() => _spreadSheetDocumentValue = null!;
+
+        private bool IsPrivateCopyOnWritePackage() => ReferenceEquals(_spreadSheetDocument, _packageOnCopyOnWriteStream);
+
+        private void StampMaterializedModificationTime() => _spreadSheetDocument.PackageProperties.Modified = DateTime.UtcNow;
+
+        private void CopyMaterializedPackage(Stream destination, bool? isEditable = null) {
+            using var copy = isEditable is bool writable
+                ? _spreadSheetDocument.Clone(destination, writable)
+                : _spreadSheetDocument.Clone(destination);
+        }
+
+        private void ReopenMaterializedPackage(Stream source) {
+            _spreadSheetDocument = SpreadsheetDocument.Open(source, true, new OpenSettings { AutoSave = false });
+            _workBookPart = WorkbookPartRoot;
+            _sharedStringTablePart = null;
+        }
+
+        private static bool HasMaterializedCarriageReturnText(OfficeXmlNode root) =>
+            root.SdkElement is OpenXmlElement element && ExcelWorksheetMetadataScan.HasCarriageReturnText(element);
+
+        // The schema validation callers still take SDK roots until they move to the owned package validator.
+        internal static Dictionary<string, OpenXmlElement> CollectLoadedCarriageReturnParts(WorkbookPart workbookPart) =>
+            CollectLoadedCarriageReturnParts(ExcelPartRef.FromSdk(workbookPart)).ToDictionary(
+                pair => pair.Key, pair => (OpenXmlElement)pair.Value.SdkElement!, StringComparer.Ordinal);
+
+        private static void RewritePackageWithOwnedParts(Stream source, Stream destination,
+            IReadOnlyDictionary<string, OpenXmlElement> affected, IReadOnlyDictionary<string, ExcelWorksheetGrid> grids) =>
+            RewritePackageWithOwnedParts(source, destination, affected.ToDictionary(pair => pair.Key,
+                pair => OfficeXmlNode.FromSdk(pair.Value), StringComparer.Ordinal), grids);
+
+        private static ExcelDocument OpenMaterializedFileBackedPackage(Stream packageStream, string filePath,
+            ExcelLoadOptions options, CancellationToken cancellationToken) {
+            OpenSettings settings = CreateOpenSettings(options.OpenSettings);
+            bool normalized = ExcelPackageUtilities.NormalizeContentTypes(packageStream, leaveOpen: true,
+                maxCharactersInPart: settings.MaxCharactersInPart);
+            cancellationToken.ThrowIfCancellationRequested();
+            packageStream.Position = 0;
+            SpreadsheetDocument package = SpreadsheetDocument.Open(packageStream, options.AccessMode != DocumentAccessMode.ReadOnly, settings);
+            try {
+                cancellationToken.ThrowIfCancellationRequested();
+                ExcelDocument document = CreateDocument(package, filePath, ownedOpenStream: packageStream,
+                    packageContentTypesKnownNormalized: normalized, persistenceMode: options.PersistenceMode);
+                document._sourceMaxCharactersInPart = settings.MaxCharactersInPart;
+                document._usesFileBackedPackage = true;
+                document._readSnapshotAllowed = settings.MaxCharactersInPart == 0
+                    && settings.MarkupCompatibilityProcessSettings.ProcessMode == MarkupCompatibilityProcessMode.NoProcess;
+                cancellationToken.ThrowIfCancellationRequested();
+                return document;
+            } catch {
+                package.Dispose();
+                throw;
+            }
         }
 
         private void CloseMaterializedPackageBeforeReload() {
@@ -158,7 +218,7 @@ namespace OfficeIMO.Excel {
 
         private bool HasMaterializedSignatureOrigin() => _spreadSheetDocument.DigitalSignatureOriginPart != null;
 
-        private bool HasLoadedCarriageReturnParts() => CollectLoadedCarriageReturnParts(WorkbookPartRoot).Count > 0;
+        private bool HasLoadedCarriageReturnParts() => CollectLoadedCarriageReturnParts(ExcelPartRef.Workbook(this)).Count > 0;
 
         private void CommitMaterializedPivotXml() => ExcelPivotParts.CommitLoadedXml(WorkbookPartRoot);
 

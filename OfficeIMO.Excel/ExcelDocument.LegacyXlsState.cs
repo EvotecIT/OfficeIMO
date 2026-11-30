@@ -1,6 +1,6 @@
 using OfficeIMO.Core.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Diagnostics;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -107,7 +107,7 @@ namespace OfficeIMO.Excel {
 
                 using var snapshot = new MemoryStream();
                 CommitPendingPartStreams();
-                using (_spreadSheetDocument.Clone(snapshot)) { }
+                CopyMaterializedPackage(snapshot);
                 return OfficeCompatibilitySourceCarrier.TryReadPackage(
                     snapshot.ToArray(),
                     out payload,
@@ -482,7 +482,8 @@ namespace OfficeIMO.Excel {
             _requiresSavePreflight |= pendingWritesRequireSavePreflight;
             if (_packagePropertiesDirty
                 || _requiresSavePreflight
-                || WorkbookRoot.DefinedNames?.Elements<DocumentFormat.OpenXml.Spreadsheet.DefinedName>().Any() == true
+                || ExcelPartRef.Workbook(this).Root.Child(OfficeXmlNamespaces.SpreadsheetML, "definedNames")
+                    .Child(OfficeXmlNamespaces.SpreadsheetML, "definedName").Exists
                 || HasWorkbookContentOutsideDirectDataSetImport(allowSheets: true)) {
                 return Skip("workbook state requires materialization or preflight.");
             }
@@ -531,7 +532,7 @@ namespace OfficeIMO.Excel {
             using var snapshot = new MemoryStream();
             CommitPendingPartStreams();
             var worksheets = CollectLoadedWorksheetGrids();
-            var carriageReturns = CollectLoadedCarriageReturnParts(WorkbookPartRoot);
+            var carriageReturns = CollectLoadedCarriageReturnParts(ExcelPartRef.Workbook(this));
             using (_spreadSheetDocument.Clone(snapshot)) { }
             if (worksheets.Count == 0 && carriageReturns.Count == 0) return snapshot.ToArray();
             using var rewritten = new MemoryStream();
