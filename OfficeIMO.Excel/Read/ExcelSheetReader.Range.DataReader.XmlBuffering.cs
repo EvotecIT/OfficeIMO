@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (_currentCellPresence != null) _currentCellPresence[ordinal] = true;
-                    _currentValues[ordinal] = ReadBoundedXmlCellValue();
+                    _currentValues[ordinal] = ReadBoundedXmlCellValue(_currentCellPresence, ordinal);
                     _currentPrimitiveKinds[ordinal] = XmlDataReaderPrimitiveKind.None;
                     _currentValueLoaded[ordinal] = true;
                 }
@@ -57,14 +57,15 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (presence != null) presence[ordinal] = true;
-                    values[ordinal] = ReadBoundedXmlCellValue();
+                    values[ordinal] = ReadBoundedXmlCellValue(presence, ordinal);
                 }
             }
 
-            private object? ReadBoundedXmlCellValue() {
+            private object? ReadBoundedXmlCellValue(bool[]? presence, int ordinal) {
                 try {
                     return _owner.ReadXmlCellValue(_reader, ReadXmlCellTypeAttribute(_reader),
-                        preserveDateSerial: true, textBudget: _xmlTextBudget!);
+                        preserveDateSerial: true, textBudget: _xmlTextBudget!,
+                        storedValues: _trackStoredValues ? presence : null, ordinal: ordinal);
                 } catch (OfficeInspectionResourceLimitException) when (_xmlTextBudget!.WasExceeded) {
                     _xmlTextBufferingFailed = true;
                     ReleaseCurrentValueReferences();

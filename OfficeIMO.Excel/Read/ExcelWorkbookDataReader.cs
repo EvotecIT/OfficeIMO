@@ -67,6 +67,7 @@ namespace OfficeIMO.Excel {
 
         private readonly Func<object, Type, CultureInfo, (bool ok, object? value)>? _typeConverter;
         private readonly bool _requireAllColumnsMapped;
+        private readonly bool _skipEmptyMappedRows;
         private readonly DataMappingErrorValuePolicy _mappingErrorValuePolicy;
         private readonly CancellationToken _cancellationToken;
         private CancellationTokenSource? _currentSheetCancellationSource;
@@ -80,6 +81,7 @@ namespace OfficeIMO.Excel {
             CultureInfo culture,
             Func<object, Type, CultureInfo, (bool ok, object? value)>? typeConverter,
             bool requireAllColumnsMapped,
+            bool skipEmptyMappedRows,
             DataMappingErrorValuePolicy mappingErrorValuePolicy,
             CancellationToken cancellationToken) {
             if (sheets.Count == 0) {
@@ -94,6 +96,7 @@ namespace OfficeIMO.Excel {
             _culture = culture;
             _typeConverter = typeConverter;
             _requireAllColumnsMapped = requireAllColumnsMapped;
+            _skipEmptyMappedRows = skipEmptyMappedRows;
             _mappingErrorValuePolicy = mappingErrorValuePolicy;
             _cancellationToken = cancellationToken;
 
@@ -386,6 +389,7 @@ namespace OfficeIMO.Excel {
                     options.Culture,
                     options.TypeConverter,
                     options.StrictTypedMapping,
+                    options.SkipEmptyMappedRows,
                     options.MappingErrorValuePolicy,
                     options.CancellationToken);
             } catch {
@@ -408,6 +412,7 @@ namespace OfficeIMO.Excel {
                     options.Culture,
                     options.TypeConverter,
                     options.StrictTypedMapping,
+                    options.SkipEmptyMappedRows,
                     options.MappingErrorValuePolicy,
                     options.CancellationToken);
             } catch {
@@ -456,6 +461,7 @@ namespace OfficeIMO.Excel {
                     options.Culture,
                     options.TypeConverter,
                     options.StrictTypedMapping,
+                    options.SkipEmptyMappedRows,
                     options.MappingErrorValuePolicy,
                     options.CancellationToken);
             } catch {
@@ -480,6 +486,7 @@ namespace OfficeIMO.Excel {
                     options.Culture,
                     options.TypeConverter,
                     options.StrictTypedMapping,
+                    options.SkipEmptyMappedRows,
                     options.MappingErrorValuePolicy,
                     options.CancellationToken);
             } catch {
