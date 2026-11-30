@@ -470,12 +470,14 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static IEnumerable<OfficeXmlNode> ReadCompatibleMetadataChildren(OfficeXmlNode owner, bool allChoices = false) {
+        private static IEnumerable<OfficeXmlNode> ReadCompatibleMetadataChildren(
+            OfficeXmlNode owner, bool allChoices = false, Action? inspect = null) {
             const int compatibility = OfficeXmlNamespaces.MarkupCompatibility;
             Stack<(OfficeXmlNode Child, int Depth)>? pending = null;
             OfficeXmlNode current = owner.FirstChild;
             int depth = 0;
             while (current.Exists) {
+                inspect?.Invoke();
                 OfficeXmlNode next = current.NextSibling;
                 if (!current.Is(compatibility, "AlternateContent")) {
                     yield return current;
@@ -487,6 +489,7 @@ namespace OfficeIMO.Excel {
                     for (OfficeXmlNode choice = allChoices ? current.LastChild : current.FirstChild;
                         choice.Exists;
                         choice = allChoices ? choice.PreviousSibling : choice.NextSibling) {
+                        inspect?.Invoke();
                         if (!choice.Is(compatibility, "Choice") || (!allChoices && !IsSupportedTableChoice(choice))) continue;
                         if (choice.FirstChild.Exists) {
                             if (next.Exists) (pending ??= new Stack<(OfficeXmlNode Child, int Depth)>()).Push((next, depth));
