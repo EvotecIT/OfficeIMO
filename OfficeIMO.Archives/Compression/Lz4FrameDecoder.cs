@@ -97,17 +97,17 @@ internal sealed class Lz4FrameDecoder {
             int produced;
             if (raw) {
                 CheckOutput(0, packedLength, frame, initial, sizeOffset);
-                EnsureBuffer(ref _decoded, WindowSize + packedLength);
+                EnsureDecodedBuffer(packedLength, history);
                 Read(_decoded, WindowSize, packedLength, "the complete uncompressed block");
                 VerifyBlock(blockHash, _decoded, WindowSize, packedLength);
                 produced = packedLength;
             } else {
-                EnsureBuffer(ref _packed, packedLength);
+                if (_packed.Length < packedLength) _packed = new byte[packedLength];
                 Read(_packed, 0, packedLength, "the complete compressed block");
                 VerifyBlock(blockHash, _packed, 0, packedLength);
                 long remaining = _settings.MaximumOutput - _total;
                 if (frame.ContentSize is long size) remaining = Math.Min(remaining, size - (_total - initial));
-                EnsureBuffer(ref _decoded, WindowSize + (int)Math.Min(frame.BlockSize, remaining));
+                EnsureDecodedBuffer((int)Math.Min(frame.BlockSize, remaining), history);
                 produced = DecodeBlock(packedLength, packedOffset, history, frame, initial);
             }
 
@@ -261,8 +261,15 @@ internal sealed class Lz4FrameDecoder {
         }
     }
 
-    private static void EnsureBuffer(ref byte[] buffer, int length) {
-        if (buffer.Length < length) buffer = new byte[length];
+    private void EnsureDecodedBuffer(int outputCapacity, int history) {
+        int length = WindowSize + outputCapacity;
+        if (_decoded.Length >= length) return;
+        if (history > 0) Charge(0, history);
+        var replacement = new byte[length];
+        // Linked blocks store live history immediately before the shared output offset.
+        if (history > 0)
+            Buffer.BlockCopy(_decoded, WindowSize - history, replacement, WindowSize - history, history);
+        _decoded = replacement;
     }
 
     private static ArchiveCorruptionException Corrupt(long offset, string field) => new(FormatName, offset, field);

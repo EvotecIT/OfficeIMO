@@ -40,6 +40,39 @@ public sealed class Lz4ArchiveTests {
         Assert.Equal("BD7187C18B010A3096C8DBD72DDF0883A7F5C32D8FB405FA97615985B1DF651C", BitConverter.ToString(hash.ComputeHash(output.ToArray())).Replace("-", ""));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LinkedMatchesKeepHistoryWhenRawOrCompressedBlockGrowsTheBuffer(bool growOnRawBlock) {
+        const string prefix = "abcdefghijklmnop";
+        string middle = growOnRawBlock ? new string('z', 32) : string.Empty;
+        byte[] tail = Encoding.ASCII.GetBytes("QRSTU");
+        string expected = prefix + middle + "abcdefghijklQRSTU";
+        using var encoded = new MemoryStream();
+        using (var frame = new BinaryWriter(encoded, Encoding.UTF8, leaveOpen: true)) {
+            frame.Write(new byte[] { 0x04, 0x22, 0x4d, 0x18, 0x40, 0x40, 0xc0 }); // Linked 64 KiB blocks.
+            WriteRaw(prefix);
+            if (growOnRawBlock) WriteRaw(middle);
+            frame.Write(9u);
+            frame.Write((byte)0x08); // Zero literals and a 12-byte match into the first raw block.
+            frame.Write((ushort)(prefix.Length + middle.Length));
+            frame.Write((byte)0x50);
+            frame.Write(tail);
+            frame.Write(0u);
+
+            void WriteRaw(string value) {
+                byte[] bytes = Encoding.ASCII.GetBytes(value);
+                frame.Write(0x80000000u | (uint)bytes.Length);
+                frame.Write(bytes);
+            }
+        }
+
+        encoded.Position = 0;
+        using var output = new MemoryStream();
+        Lz4Archive.Decompress(encoded, output, new ArchiveReadOptions { MaxEntryBytes = expected.Length });
+        Assert.Equal(expected, Encoding.ASCII.GetString(output.ToArray()));
+    }
+
     [Fact]
     public void InspectionDetectsTarLz4AfterSharedSkippableMagicAndReturnsVerifiedMembers() {
         byte[] fixture = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTarWrappers", "archive.tar.lz4"));
