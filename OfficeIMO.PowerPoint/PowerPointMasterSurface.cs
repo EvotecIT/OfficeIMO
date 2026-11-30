@@ -34,7 +34,17 @@ namespace OfficeIMO.PowerPoint {
         internal OfficeXmlNode EditableRoot {
             get {
                 OfficeXmlNode root = Root;
-                return root.IsNone ? Document.EnsureSdkSurfaceRoot(this) : root;
+                if (root.Exists) return root;
+                if (Document.EditablePackage is { } package &&
+                    package.TryGetBinaryLength(PartName, out long length) && length == 0) {
+                    string localName = this is PowerPointSlideLayout ? "sldLayout" : "sldMaster";
+                    OfficeXmlTree empty = OfficeXmlTree.Create(package.Namespaces, P, localName);
+                    byte[] markup = empty.WriteElement(empty.Root);
+                    package.ReplacePart(PartName, markup, markup.Length);
+                    MarkEdited();
+                    return Root;
+                }
+                return Document.EnsureSdkSurfaceRoot(this);
             }
         }
 

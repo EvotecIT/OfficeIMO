@@ -143,6 +143,7 @@ public class PowerPointMastersWithoutSdkTests {
         PowerPointSlideLayout copy = presentation.SlideMasters[0].Layouts[1].Duplicate("Copy");
         Assert.Equal("Copy", copy.Name);
         using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+        Assert.False(presentation.IsSdkLoaded);
         Assert.Equal("Footer", reopened.GetLayoutPlaceholderTextBox(0, 1, PowerPointPlaceholderType.Footer)!.Text);
     }
 
