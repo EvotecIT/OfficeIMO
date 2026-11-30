@@ -75,11 +75,17 @@ namespace OfficeIMO.PowerPoint {
 
             internal bool HasReference(string part) => _references.ContainsKey(PartIdentity(part));
 
-            internal bool CanDelete(ClassicCommentPartDeletion? deletion) =>
-                deletion == null || _references.TryGetValue(PartIdentity(deletion.Part), out var reference) &&
-                !reference.Shared && OfficeAsciiIgnoreCaseComparer.Instance.Equals(reference.Owner, deletion.Owner) &&
-                reference.Id == deletion.Id && (!deletion.DeleteRelationships ||
-                    !_references.ContainsKey(PartIdentity(OfficeOpcPartNames.GetRelationshipsPartName(deletion.Owner))));
+            internal bool IsShared(string part) =>
+                _references.TryGetValue(PartIdentity(part), out var reference) && reference.Shared;
+
+            internal bool CanDelete(ClassicCommentPartDeletion? deletion) {
+                if (deletion == null) return true;
+                if (deletion.DeleteRelationships && HasReference(OfficeOpcPartNames.GetRelationshipsPartName(deletion.Owner))) return false;
+                if (!_references.TryGetValue(PartIdentity(deletion.Part), out var reference)) return false;
+                if (deletion.KeepTarget) return reference.Shared;
+                return !reference.Shared && OfficeAsciiIgnoreCaseComparer.Instance.Equals(reference.Owner, deletion.Owner) &&
+                    reference.Id == deletion.Id;
+            }
 
             internal void RecordDeletion(ClassicCommentPartDeletion deletion, string ownerRelationships) {
                 // The removed part is an unshared leaf. Other relationship targets remain reachable.

@@ -1,10 +1,7 @@
 using System.Globalization;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
-using P = DocumentFormat.OpenXml.Presentation;
-using P188 = DocumentFormat.OpenXml.Office2021.PowerPoint.Comment;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>Identity used when creating or reassigning a PowerPoint review comment.</summary>
@@ -103,147 +100,6 @@ namespace OfficeIMO.PowerPoint {
         Closed
     }
 
-    /// <summary>Editable classic PowerPoint comment.</summary>
-    public sealed partial class PowerPointClassicComment {
-        private readonly PowerPointDocument _presentation;
-        private readonly PowerPointSlide _slide;
-        private readonly P.Comment? _comment;
-        private readonly PowerPointClassicCommentListBinding? _ownedComments;
-        private readonly int _ownedIndex;
-
-        internal PowerPointClassicComment(PowerPointDocument presentation,
-            PowerPointSlide slide, P.Comment comment) {
-            _presentation = presentation;
-            _slide = slide;
-            _comment = comment;
-        }
-
-        internal PowerPointClassicComment(PowerPointDocument presentation, PowerPointSlide slide, PowerPointClassicCommentListBinding comments,
-            int index) {
-            _presentation = presentation;
-            _slide = slide;
-            _ownedComments = comments;
-            _ownedIndex = index;
-        }
-
-        internal static OfficeXmlNode[] ReadSdkCommentsForBinding(PowerPointSlide slide, string partName) {
-            SlideCommentsPart? part = slide.SlidePart.SlideCommentsPart;
-            return part?.CommentList is { } list && string.Equals(part.Uri.OriginalString, partName, StringComparison.OrdinalIgnoreCase)
-                ? list.Elements<P.Comment>().Select(comment => OfficeXmlNode.FromSdk(comment)).ToArray()
-                : Array.Empty<OfficeXmlNode>();
-        }
-
-        /// <summary>Per-author comment index stored by PowerPoint.</summary>
-        public uint Index {
-            get => TryReadOwnedUInt("idx", out uint? index) ? index ?? 0U : RequireAttached().Index?.Value ?? 0U;
-        }
-
-        /// <summary>Comment author.</summary>
-        public PowerPointCommentAuthor Author {
-            get {
-                if (TryReadOwnedUInt("authorId", out uint? id) &&
-                    _presentation.TryReadClassicCommentAuthor(id, out PowerPointCommentAuthor? author)) {
-                    return author!;
-                }
-                return _presentation.ResolveClassicCommentAuthor(RequireAttached().AuthorId?.Value);
-            }
-        }
-
-        /// <summary>Visible review text.</summary>
-        public string Text {
-            get => ReadOwnedText() ?? RequireAttached().Text?.Text ?? string.Empty;
-            set {
-                PowerPointDocument.ValidateClassicCommentText(
-                    value, nameof(value));
-                if (!TrySetOwnedText(value)) RequireAttached().Text = new P.Text(value);
-            }
-        }
-
-        /// <summary>Required creation timestamp.</summary>
-        public DateTime? Created {
-            get => TryReadOwnedCreated(out DateTime? created) ? created : RequireAttached().DateTime?.Value;
-            set {
-                if (!value.HasValue) {
-                    throw new ArgumentNullException(nameof(value),
-                        "Classic comments require a creation timestamp.");
-                }
-                if (!TrySetOwnedCreated(value.Value)) RequireAttached().DateTime = value.Value;
-            }
-        }
-
-        /// <summary>Classic comment X position.</summary>
-        public OfficeLength X {
-            get => PowerPointDocument.ClassicCommentPositionToLength(ReadOwnedPosition("x") ?? RequirePosition().X?.Value ?? 0L);
-            set {
-                long position = PowerPointDocument.LengthToClassicCommentPosition(value);
-                PowerPointDocument.ValidateClassicCommentPosition(
-                    position, nameof(value));
-                if (!TrySetOwnedPosition("x", position)) RequirePosition().X = position;
-            }
-        }
-
-        /// <summary>Classic comment Y position.</summary>
-        public OfficeLength Y {
-            get => PowerPointDocument.ClassicCommentPositionToLength(ReadOwnedPosition("y") ?? RequirePosition().Y?.Value ?? 0L);
-            set {
-                long position = PowerPointDocument.LengthToClassicCommentPosition(value);
-                PowerPointDocument.ValidateClassicCommentPosition(
-                    position, nameof(value));
-                if (!TrySetOwnedPosition("y", position)) RequirePosition().Y = position;
-            }
-        }
-
-        /// <summary>Reassigns the comment to an existing or newly created author.</summary>
-        public void SetAuthor(PowerPointCommentAuthor author) {
-            ArgumentNullException.ThrowIfNull(author);
-            if (TryReassignOwnedComment(author)) return;
-            P.Comment attached = RequireAttached();
-            uint? previousAuthorId = attached.AuthorId?.Value;
-            P.CommentAuthor target = _presentation.GetOrCreateClassicCommentAuthor(author);
-            if (target.Id?.Value == previousAuthorId) return;
-            uint nextIndex = _presentation.AllocateClassicCommentIndex(target);
-            attached.AuthorId = target.Id?.Value ?? 0U;
-            attached.Index = nextIndex;
-            _presentation.RemoveClassicCommentAuthorIfUnused(previousAuthorId);
-        }
-
-        /// <summary>Removes this comment from its slide.</summary>
-        public void Remove() {
-            if (TryRemoveOwnedComment()) return;
-            P.Comment comment = RequireAttached();
-            uint? authorId = comment.AuthorId?.Value;
-            SlideCommentsPart? part = _slide.SlidePart.SlideCommentsPart;
-            comment.Remove();
-            if (part?.CommentList != null && !part.CommentList.Elements<P.Comment>().Any()) {
-                _slide.SlidePart.DeletePart(part);
-            }
-            _presentation.RemoveClassicCommentAuthorIfUnused(authorId);
-        }
-
-        private P.Comment RequireAttached() {
-            _presentation.ThrowIfDisposedForCommentApi();
-            _presentation.EnsureAttachedCommentSlide(_slide);
-            SlideCommentsPart? part = _slide.SlidePart.SlideCommentsPart;
-            P.Comment? comment = _comment ?? (_ownedComments?.SdkCommentAt(_ownedIndex).SdkElement as P.Comment);
-            if (comment == null || comment.Parent == null
-                || part?.CommentList?
-                    .Elements<P.Comment>().Contains(comment) != true) {
-                throw new InvalidOperationException("The classic comment is no longer attached to the presentation.");
-            }
-            return comment;
-        }
-
-        private P.Position RequirePosition() {
-            P.Comment comment = RequireAttached();
-            P.Position? position = comment.Position;
-            if (position != null) return position;
-            position = new P.Position { X = 0L, Y = 0L };
-            comment.InsertAt(position, 0);
-            return position;
-        }
-
-    }
-
     public sealed partial class PowerPointDocument {
         private const int MaxModernCommentTextLength = 32000;
         private const int MaxModernCommentParagraphCount = 1024;
@@ -251,145 +107,49 @@ namespace OfficeIMO.PowerPoint {
         public IReadOnlyList<PowerPointClassicComment> GetClassicComments(PowerPointSlide slide) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(slide);
-            if (TryReadClassicComments(slide) is { } owned) return owned;
-            EnsureCommentSlide(slide);
-            return (IReadOnlyList<PowerPointClassicComment>)(slide.SlidePart.SlideCommentsPart?
-                .CommentList?.Elements<P.Comment>()
-                .Select(comment => new PowerPointClassicComment(this, slide, comment)).ToArray()
-                ?? Array.Empty<PowerPointClassicComment>());
+            return TryReadClassicComments(slide)
+                ?? throw new InvalidDataException("The slide's classic comments could not be read.");
         }
 
         /// <summary>Adds a classic comment that can round-trip through PPTX and binary PPT.</summary>
         public PowerPointClassicComment AddClassicComment(PowerPointSlide slide,
             PowerPointCommentAuthor author, string text, OfficeLength x = default, OfficeLength y = default,
             DateTime? created = null) {
-            OfficeOpcEditablePackage? package = GetEditableClassicCommentPackage(slide);
-            if (package == null) EnsureCommentSlide(slide);
+            OfficeOpcEditablePackage package = GetEditableClassicCommentPackage(slide)
+                ?? throw new InvalidOperationException("The slide is not in an editable presentation.");
             ArgumentNullException.ThrowIfNull(author);
             ValidateClassicCommentText(text, nameof(text));
             long nativeX = LengthToClassicCommentPosition(x);
             long nativeY = LengthToClassicCommentPosition(y);
             ValidateClassicCommentPosition(nativeX, nameof(x));
             ValidateClassicCommentPosition(nativeY, nameof(y));
-            if (package != null && TryAddPackageClassicComment(package, slide, author, text, nativeX, nativeY, created) is { } owned) return owned;
-            P.CommentAuthor commentAuthor = GetOrCreateClassicCommentAuthor(author);
-            var comment = new P.Comment(
-                new P.Position { X = nativeX, Y = nativeY }, new P.Text(text)) {
-                AuthorId = commentAuthor.Id?.Value ?? 0U,
-                Index = AllocateClassicCommentIndex(commentAuthor),
-                DateTime = created ?? DateTime.UtcNow
-            };
-            SlideCommentsPart? commentsPart = slide.SlidePart.SlideCommentsPart;
-            if (commentsPart == null) {
-                commentsPart = slide.SlidePart.AddNewPart<SlideCommentsPart>();
-                commentsPart.CommentList = new P.CommentList();
-            }
-            if (commentsPart.CommentList == null) commentsPart.CommentList = new P.CommentList();
-            commentsPart.CommentList.Append(comment);
-            return new PowerPointClassicComment(this, slide, comment);
+            return TryAddPackageClassicComment(package, slide, author, text, nativeX, nativeY, created)
+                ?? throw new InvalidDataException("The classic comment could not be added safely.");
         }
 
         private PowerPointPartRef EnsureModernCommentPart(PowerPointSlide slide, PowerPointPartRef current) {
-            if (EditablePackage is { } package) {
-                if (!current.IsNone) throw new InvalidDataException("The comment part has no readable comment list.");
-                return CreateModernReviewPart(package, slide.PartRef, ModernReviewCommentsRelationship,
-                    ModernCommentContentType, "comments/modernComment.xml", "cmLst");
-            }
-            SlidePart owner = slide.SlidePart;
-            PowerPointCommentPart part = current.Current.SdkPart as PowerPointCommentPart ?? owner.AddNewPart<PowerPointCommentPart>();
-            part.CommentList ??= new P188.CommentList();
-            return PowerPointPartRef.FromSdk(part);
+            OfficeOpcEditablePackage package = EditablePackage
+                ?? throw new InvalidOperationException("The slide is not in an editable presentation.");
+            if (!current.IsNone) throw new InvalidDataException("The comment part has no readable comment list.");
+            return CreateModernReviewPart(package, slide.PartRef, ModernReviewCommentsRelationship,
+                ModernCommentContentType, "comments/modernComment.xml", "cmLst");
         }
 
         private PowerPointPartRef EnsureModernAuthorPart(PowerPointPartRef current) {
-            if (EditablePackage is { } package) {
-                if (!current.IsNone) throw new InvalidDataException("The review part has no readable author list.");
-                return CreateModernReviewPart(package, PresentationPartRef, ModernReviewAuthorsRelationship,
-                    ModernAuthorsContentType, "authors.xml", "authorLst");
-            }
-            PresentationPart owner = SdkPresentationPart;
-            PowerPointAuthorsPart part = current.Current.SdkPart as PowerPointAuthorsPart ?? owner.AddNewPart<PowerPointAuthorsPart>();
-            part.AuthorList ??= new P188.AuthorList();
-            return PowerPointPartRef.FromSdk(part);
+            OfficeOpcEditablePackage package = EditablePackage
+                ?? throw new InvalidOperationException("The presentation cannot be edited.");
+            if (!current.IsNone) throw new InvalidDataException("The review part has no readable author list.");
+            return CreateModernReviewPart(package, PresentationPartRef, ModernReviewAuthorsRelationship,
+                ModernAuthorsContentType, "authors.xml", "authorLst");
         }
 
         internal void ThrowIfDisposedForCommentApi() => ThrowIfDisposed();
-
-        internal P.CommentAuthor GetOrCreateClassicCommentAuthor(PowerPointCommentAuthor author) {
-            ValidateClassicCommentAuthor(author);
-            CommentAuthorsPart? part = SdkPresentationPart.CommentAuthorsPart;
-            if (part == null) {
-                part = SdkPresentationPart.AddNewPart<CommentAuthorsPart>();
-                part.CommentAuthorList = new P.CommentAuthorList();
-            }
-            if (part.CommentAuthorList == null) part.CommentAuthorList = new P.CommentAuthorList();
-            P.CommentAuthor? existing = part.CommentAuthorList.Elements<P.CommentAuthor>()
-                .FirstOrDefault(candidate => string.Equals(candidate.Name?.Value, author.Name,
-                    StringComparison.Ordinal) && string.Equals(candidate.Initials?.Value,
-                    author.ClassicInitials, StringComparison.Ordinal));
-            if (existing != null) return existing;
-            uint id = AllocateClassicAuthorId(part.CommentAuthorList);
-            var created = new P.CommentAuthor {
-                Id = id,
-                Name = author.Name,
-                Initials = author.ClassicInitials,
-                LastIndex = 0U,
-                ColorIndex = id
-            };
-            part.CommentAuthorList.Append(created);
-            return created;
-        }
-
-        internal uint AllocateClassicCommentIndex(P.CommentAuthor author) {
-            uint? authorId = author.Id?.Value;
-            var usedIndexes = new HashSet<uint>(LoadedSlides.SelectMany(slide =>
-                    slide.SlidePart.SlideCommentsPart?.CommentList?
-                        .Elements<P.Comment>() ?? Enumerable.Empty<P.Comment>())
-                .Where(comment => comment.AuthorId?.Value == authorId)
-                .Where(comment => comment.Index?.Value != null)
-                .Select(comment => comment.Index!.Value));
-            (uint next, uint last) = FindClassicCommentIndexes(usedIndexes, author.LastIndex?.Value);
-            author.LastIndex = last;
-            return next;
-        }
 
         private static (uint Next, uint Last) FindClassicCommentIndexes(HashSet<uint> usedIndexes, uint? lastIndex) {
             const uint maximum = int.MaxValue;
             uint firstCandidate = lastIndex >= maximum ? 0U : (lastIndex ?? 0U) + 1U;
             uint next = FindAvailableUInt32Id(usedIndexes, firstCandidate, "classic-comment", maximum);
             return (next, usedIndexes.Count == 0 ? next : Math.Max(usedIndexes.Max(), next));
-        }
-
-        internal PowerPointCommentAuthor ResolveClassicCommentAuthor(uint? authorId) {
-            P.CommentAuthor? author = SdkPresentationPart.CommentAuthorsPart?.CommentAuthorList?
-                .Elements<P.CommentAuthor>()
-                .FirstOrDefault(candidate => candidate.Id?.Value == authorId);
-            return author == null
-                ? new PowerPointCommentAuthor("Unknown")
-                : PowerPointCommentAuthor.FromImportedClassic(
-                    author.Name?.Value ?? "Unknown", author.Initials?.Value);
-        }
-
-        internal void RemoveClassicCommentAuthorIfUnused(uint? authorId) {
-            if (!authorId.HasValue) return;
-            CommentAuthorsPart? part = SdkPresentationPart.CommentAuthorsPart;
-            P.CommentAuthor? author = part?.CommentAuthorList?
-                .Elements<P.CommentAuthor>()
-                .FirstOrDefault(candidate => candidate.Id?.Value == authorId.Value);
-            uint[] survivingIndexes = LoadedSlides.SelectMany(slide =>
-                    slide.SlidePart.SlideCommentsPart?.CommentList?
-                        .Elements<P.Comment>() ?? Enumerable.Empty<P.Comment>())
-                .Where(comment => comment.AuthorId?.Value == authorId.Value)
-                .Select(comment => comment.Index?.Value ?? 0U)
-                .ToArray();
-            if (survivingIndexes.Length > 0) {
-                if (author != null) author.LastIndex = survivingIndexes.Max();
-                return;
-            }
-            author?.Remove();
-            if (part?.CommentAuthorList == null
-                || part.CommentAuthorList.Elements<P.CommentAuthor>().Any()) return;
-            SdkPresentationPart.DeletePart(part);
         }
 
         internal static string CreateModernCommentId() =>
@@ -501,14 +261,5 @@ namespace OfficeIMO.PowerPoint {
                     "The comment's slide is no longer attached to the presentation.");
             }
         }
-
-        private static uint AllocateClassicAuthorId(P.CommentAuthorList authors) {
-            var usedIds = new HashSet<uint>(authors.Elements<P.CommentAuthor>()
-                .Where(author => author.Id?.Value != null)
-                .Select(author => author.Id!.Value));
-            return FindAvailableUInt32Id(usedIds, 0U,
-                "classic-comment-author");
-        }
-
     }
 }

@@ -47,7 +47,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: true,
                 maximumPartXmlCharacters: _deferredOpenSettings?.MaxCharactersInPart ?? 0);
             try {
-                if (!IsLoadedStandardPresentation && _loadedPackage?.HasInterleavedParts == true)
+                if (_loadedPackage?.HasInterleavedParts == true)
                     AssemblePackagePieces(package, default);
                 return package;
             } catch {

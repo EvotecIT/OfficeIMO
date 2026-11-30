@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint {
                 if (commentDeletion == null) return false;
                 var affected = new HashSet<uint>();
                 foreach (OfficeXmlNode comment in comments.Children(ClassicCommentNamespace, "cm")) {
-                    if (!HasTransitionalClassicCommentName(comment)) return false;
+                    if (!IsClassicCommentMarkup(comment)) return false;
                     if (ReadClassicUnsigned(comment, "authorId") is { } id) affected.Add(id);
                 }
 
@@ -100,7 +100,7 @@ namespace OfficeIMO.PowerPoint {
                 if (!TryReadClassicCommentMutationPart(package, part, ClassicCommentsRelationship, "cmLst",
                     out _, out _, out OfficeXmlNode comments)) return false;
                 foreach (OfficeXmlNode comment in comments.Children(ClassicCommentNamespace, "cm")) {
-                    if (!HasTransitionalClassicCommentName(comment)) return false;
+                    if (!IsClassicCommentMarkup(comment)) return false;
                     if (ReadClassicUnsigned(comment, "authorId") is not { } id || !affected.Contains(id)) continue;
                     surviving.TryGetValue(id, out uint maximum);
                     surviving[id] = Math.Max(maximum, ReadClassicUnsigned(comment, "idx") ?? 0U);
@@ -111,7 +111,7 @@ namespace OfficeIMO.PowerPoint {
             var matched = new HashSet<uint>();
             int remainingAuthors = 0;
             foreach (OfficeXmlNode author in authors.Children(ClassicCommentNamespace, "cmAuthor")) {
-                if (!HasTransitionalClassicCommentName(author)) return false;
+                if (!IsClassicCommentMarkup(author)) return false;
                 remainingAuthors++;
                 uint? id = ReadClassicUnsigned(author, "id");
                 if (!id.HasValue || !affected.Contains(id.Value) || !matched.Add(id.Value)) continue;

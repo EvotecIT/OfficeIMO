@@ -87,9 +87,11 @@ public sealed class PowerPointFinalGeometryLengthTests {
                 y: OfficeLength.Points(((long)int.MaxValue + 1) / 8D)));
             Assert.Throws<ArgumentOutOfRangeException>(() => document.AddModernComment(slide, author, "Invalid",
                 y: OfficeLength.Emus(27273042316901L)));
-            Assert.Null(document.OpenXmlDocument.PresentationPart!.CommentAuthorsPart);
-            Assert.Null(slide.SlidePart.SlideCommentsPart);
-            Assert.Empty(document.OpenXmlDocument.PresentationPart.Parts.Select(pair => pair.OpenXmlPart).OfType<PowerPointAuthorsPart>());
+            using (var before = PresentationDocument.Open(new MemoryStream(document.ToBytes(), writable: false), false)) {
+                Assert.Null(before.PresentationPart!.CommentAuthorsPart);
+                Assert.Null(before.PresentationPart.SlideParts.Single().SlideCommentsPart);
+                Assert.Empty(before.PresentationPart.Parts.Select(pair => pair.OpenXmlPart).OfType<PowerPointAuthorsPart>());
+            }
             Assert.Empty(document.GetClassicComments(slide));
             Assert.Empty(document.GetModernComments(slide));
 
