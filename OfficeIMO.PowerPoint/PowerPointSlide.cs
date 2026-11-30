@@ -1,11 +1,7 @@
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
-using P14 = DocumentFormat.OpenXml.Office2010.PowerPoint;
-using A = DocumentFormat.OpenXml.Drawing;
-using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
@@ -233,7 +229,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             NormalizeHiddenSlideMarkup();
-            SlideRoot.Save();
+            PartRef.SaveRootEdited();
             _notes?.Save();
         }
 
@@ -246,12 +242,12 @@ namespace OfficeIMO.PowerPoint {
             if (_shapeIdsResolved) return;
 
             uint maxId = 1;
-            ShapeTree? tree = TryGetPackageMaxShapeId(out uint packageMax) ? null : SlideRoot.CommonSlideData?.ShapeTree;
-            if (tree == null) maxId = Math.Max(maxId, packageMax);
-            if (tree != null) {
-                foreach (NonVisualDrawingProperties properties in tree.Descendants<NonVisualDrawingProperties>()) {
-                    uint id = properties.Id?.Value ?? 0U;
-                    if (id > maxId) maxId = id;
+            if (TryGetPackageMaxShapeId(out uint packageMax)) {
+                maxId = Math.Max(maxId, packageMax);
+            } else {
+                const int p = OfficeXmlNamespaces.PresentationML;
+                foreach (OfficeXmlNode properties in ReadShapeTree().ContentDescendants(p, "cNvPr")) {
+                    maxId = Math.Max(maxId, properties.UInt32Attribute("id") ?? 0U);
                 }
             }
 
@@ -269,22 +265,26 @@ namespace OfficeIMO.PowerPoint {
                 LoadPackageShapes();
                 return;
             }
-            ShapeTree? tree = SlideRoot.CommonSlideData?.ShapeTree;
-            if (tree == null) {
-                return;
-            }
+            OfficeXmlNode tree = ReadShapeTree();
+            if (tree.IsNone) return;
 
             PowerPointPartRef part = PartRef;
-            foreach (OfficeXmlNode element in OfficeXmlNode.FromSdk(tree).Children()) {
+            foreach (OfficeXmlNode element in tree.Children()) {
                 PowerPointShape? shape = WrapPartShape(element, part);
                 if (shape != null) {
                     TrackShape(shape);
                 }
             }
 
-            if (SlidePart.NotesSlidePart != null) {
+            if (!part.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone) {
                 _notes = new PowerPointNotes(this);
             }
+        }
+        private OfficeXmlNode ReadShapeTree() {
+            const int p = OfficeXmlNamespaces.PresentationML;
+            OfficeXmlNode root = PartRef.Root;
+            if (root.IsNone) throw new InvalidOperationException("Slide is null.");
+            return root.Child(p, "cSld").Child(p, "spTree");
         }
     }
 }

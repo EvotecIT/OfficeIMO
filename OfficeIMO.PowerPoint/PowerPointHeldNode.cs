@@ -49,18 +49,6 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        /// <summary>
-        /// The SDK element, for code that still works on SDK elements; a package node opens the SDK and binds to the same
-        /// element there.
-        /// </summary>
-        internal object RequireSdkElement() {
-            OfficeXmlNode element = Element;
-            if (element.SdkElement is { } sdk) return sdk;
-            if (_packageSlide is { RemovedFromPackage: true }) throw new InvalidOperationException("The slide is no longer part of the presentation.");
-            if (element.Tree != null && !_packagePart.IsNone) return PowerPointSlide.BindPackageNode(_packagePart, element.Tree, element.Node);
-            throw new InvalidOperationException("The element is not held in an SDK part.");
-        }
-
         private void ResolveLayoutMove() {
             if (_element.Tree == null || _packagePart.Document is not { } document ||
                 !document.TryResolveLayoutNodeMove(_element, out OfficeXmlNode element, out PowerPointSlide? slide) || slide == null) return;

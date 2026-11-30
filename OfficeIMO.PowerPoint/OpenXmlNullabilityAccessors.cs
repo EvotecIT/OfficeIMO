@@ -7,12 +7,4 @@ namespace OfficeIMO.PowerPoint {
             set => SdkPresentationPart.Presentation = value;
         }
     }
-
-    public partial class PowerPointSlide {
-        private Slide SlideRoot {
-            get => SlidePart.Slide ?? throw new InvalidOperationException("Slide is null.");
-            set => SlidePart.Slide = value;
-        }
-    }
-
 }

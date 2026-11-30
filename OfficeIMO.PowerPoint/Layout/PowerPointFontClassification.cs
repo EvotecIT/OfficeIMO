@@ -53,12 +53,6 @@ namespace OfficeIMO.PowerPoint {
             font.SetAttribute("charset", characterSet ? "0" : null);
         }
 
-        /// <summary>The same as <see cref="Apply(OfficeXmlNode, string)"/> for a font element of an SDK part, passed as <see cref="object"/>.</summary>
-        internal static void Apply(object font, string typeface) {
-            ArgumentNullException.ThrowIfNull(font);
-            Apply(OfficeXmlNode.FromSdk(font), typeface);
-        }
-
         /// <summary>
         ///     The classification <see cref="Apply(OfficeXmlNode, string)"/> writes: the PANOSE (null when it is
         ///     unknown), the pitch family and whether the character set is written. A theme font reference
