@@ -132,7 +132,7 @@ public sealed partial class PowerPointDocument {
         private bool TryPlanNotes(string slide, OfficeOpcRelationship note, IReadOnlyDictionary<string, string> slides,
             List<CopiedSlidePart> copies, List<CopiedPartRelationship> related) {
             if (note.TargetPartName is not { } source || _source.GetContentType(source) != NotesSlideContentType ||
-                !TryGetDuplicatedPartStem(slide, NotesSlideRelationshipType, out string stem, out string suffix) ||
+                !TryGetDuplicatedPartStem(slide, NotesSlideRelationshipType, NotesSlideContentType, out string stem, out string suffix) ||
                 ReadEditablePackageRelationships(_source, source, strictXml: true) is not { } sourceLinks ||
                 ResolveNotesMaster(copies) is not { } notesMaster) return false;
             string part = Allocate(stem, suffix, NotesSlideContentType);
@@ -245,10 +245,11 @@ public sealed partial class PowerPointDocument {
             } else if (diagramStem != null) {
                 string directory = PartDirectory(PartDirectory(owner).TrimEnd('/')) + "graphics/";
                 part = Allocate(directory + diagramStem, ".xml", type);
-            } else if (TryGetDuplicatedPartStem(owner, edge.Type, out string stem, out string suffix) &&
+            } else if (TryGetDuplicatedPartStem(owner, edge.Type, type, out string stem, out string suffix) &&
                 edge.Type is not NotesSlideRelationshipType) {
                 bool unnumbered = suffix == ".bin" ||
-                    edge.Type is PowerPointChartPart.ChartStyleRelationshipType or ChartColorStyleRelationship or ModernReviewCommentsRelationship;
+                    edge.Type is PowerPointChartPart.ChartStyleRelationshipType or ChartColorStyleRelationship
+                        or ChartColorStyle2012Relationship or ModernReviewCommentsRelationship;
                 part = Allocate(stem, suffix, type, allowUnnumbered: unnumbered);
             } else {
                 return false;
