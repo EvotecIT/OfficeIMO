@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Xml;
 using DocumentFormat.OpenXml;
@@ -440,21 +441,12 @@ namespace OfficeIMO.Excel {
             }
 
             var queryConnectionIds = new HashSet<uint>();
-            foreach (QueryTablePart queryPart in ExcelPackageQueryTableParts.Enumerate(_worksheetPart)) {
+            foreach (ExcelPartRef queryPart in ExcelPackageQueryTableParts.Enumerate(ExcelPartRef.WorksheetForMetadata(this))) {
                 budget.Consume();
-                foreach (OpenXmlElement _ in queryPart.QueryTable?.Descendants()
-                    ?? Enumerable.Empty<OpenXmlElement>()) {
-                    budget.Consume();
-                }
-                queryTableSorts += CountQueryTableSortPlanImpacts(
-                    OfficeXmlNode.FromSdk(queryPart.QueryTable),
-                    kind,
-                    firstRow,
-                    lastRow,
-                    count);
-                if (queryPart.QueryTable?.ConnectionId?.Value is uint connectionId) {
-                    queryConnectionIds.Add(connectionId);
-                }
+                OfficeXmlNode root = queryPart.Root;
+                foreach (OfficeXmlNode _ in ExcelPackageQueryTableParts.Descendants(root)) budget.Consume();
+                queryTableSorts += CountQueryTableSortPlanImpacts(root, kind, firstRow, lastRow, count);
+                if (root.UInt32Attribute("connectionId") is uint connectionId) queryConnectionIds.Add(connectionId);
             }
             foreach (WorkbookConnectionRoot connectionRoot in LoadWorkbookConnectionRoots(budget)) {
                 budget.Consume();

@@ -1,9 +1,10 @@
-using System.Text;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
+        private const string RefreshPivotCacheRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "pivotCacheDefinition";
+
         /// <summary>
         /// Enables or disables workbook refresh-on-open metadata for supported workbook data features.
         /// OfficeIMO writes the metadata request; Excel-compatible applications perform the actual refresh on open.
@@ -18,56 +19,93 @@ namespace OfficeIMO.Excel {
             bool pivotTables = true,
             bool connections = true,
             bool? savePivotSourceData = null) {
-            int pivotCacheCount = 0;
-            int connectionCount = 0;
-
-            if (pivotTables) {
-                foreach (var cachePart in WorkbookPartRoot.GetPartsOfType<PivotTableCacheDefinitionPart>()) {
-                    var cacheDefinition = cachePart.ReadPivotCacheDefinitionXml();
-                    if (cacheDefinition == null) {
-                        continue;
-                    }
-
-                    cacheDefinition.RefreshOnLoad = enabled;
-                    if (savePivotSourceData.HasValue) {
-                        cacheDefinition.SaveData = savePivotSourceData.Value;
-                    }
-
-                    cacheDefinition.Save();
-                    pivotCacheCount++;
+            var counts = Locking.ExecuteWrite(EnsureLock(), () => {
+                if (!pivotTables && !connections) return (PivotCaches: 0, Connections: 0);
+                if (IsSdkDeferred && !RequiresDeferredMaterialization && FileOpenAccess != FileAccess.Read) {
+                    (int PivotCaches, int Connections) edited = default;
+                    TryEditOwnedPackage((package, partName) => {
+                        edited = RefreshOwnedPackageParts(package, partName, enabled, pivotTables, connections, savePivotSourceData);
+                        return edited.PivotCaches != 0 || edited.Connections != 0;
+                    }, preserveCalculationChain: true);
+                    return edited;
                 }
-            }
 
-            if (connections) {
-                foreach (OpenXmlPart part in EnumerateWorkbookConnectionParts()) {
-                    connectionCount += SetConnectionPartRefreshOnOpen(part, enabled);
+                int pivots = 0, connectionCount = 0;
+                if (pivotTables) {
+                    foreach (PivotXml.PivotCacheDefinition pivot in ReadBoundRefreshPivotCacheDefinitions()) {
+                        SetPivotRefreshOptions(pivot, enabled, savePivotSourceData);
+                        pivot.Save();
+                        pivots++;
+                    }
                 }
-            }
-
-            if (pivotCacheCount > 0 || connectionCount > 0) {
-                MarkPackageDirty();
-            }
-
-            return new ExcelRefreshOnOpenResult(enabled, pivotCacheCount, connectionCount);
+                if (connections) {
+                    foreach (var part in ReadBoundRefreshConnectionParts()) {
+                        var (count, markup) = SetConnectionRefreshOptions(part.Read(), enabled);
+                        if (count != 0) part.Write(markup!);
+                        connectionCount += count;
+                    }
+                }
+                if (pivots != 0 || connectionCount != 0) MarkPackageDirty();
+                return (PivotCaches: pivots, Connections: connectionCount);
+            });
+            return new ExcelRefreshOnOpenResult(enabled, counts.PivotCaches, counts.Connections);
         }
 
-        private static int SetConnectionPartRefreshOnOpen(OpenXmlPart part, bool enabled) {
-            XDocument document;
-            document = XDocument.Parse(ReadOpenXmlPartText(part), LoadOptions.PreserveWhitespace);
+        private static (int PivotCaches, int Connections) RefreshOwnedPackageParts(OfficeOpcEditablePackage package,
+            string owner, bool enabled, bool pivotTables, bool connections, bool? savePivotSourceData) {
+            int pivots = 0, connectionCount = 0;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            OfficeXmlTree tree = package.GetRelationships(owner);
+            var relationships = new OfficeXmlNode(tree, tree.Root);
+            foreach (OfficeXmlNode relationship in relationships.Children(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
+                string? id = relationship.Attribute("Id");
+                if (id == null || string.Equals(relationship.Attribute("TargetMode"), "External", StringComparison.OrdinalIgnoreCase)) continue;
+                string? part = package.GetRelationshipTarget(owner, id);
+                if (part == null || !package.PartExists(part) || !seen.Add(part)) continue;
 
+                string? type = relationship.Attribute("Type");
+                if (pivotTables && type == RefreshPivotCacheRelationship) {
+                    using var input = new MemoryStream(package.ReadPartBytes(part), writable: false);
+                    PivotXml.PivotCacheDefinition? pivot = PivotXml.Element.Read<PivotXml.PivotCacheDefinition>(input, 0);
+                    if (pivot == null) continue;
+                    SetPivotRefreshOptions(pivot, enabled, savePivotSourceData);
+                    using var output = new MemoryStream();
+                    pivot.Write(output);
+                    package.ReplacePart(part, output.ToArray(), checked((int)output.Length));
+                    pivots++;
+                } else if (connections && (type == WorkbookConnectionRelationshipType
+                    || package.GetContentType(part)?.IndexOf("connections", StringComparison.OrdinalIgnoreCase) >= 0)) {
+                    if (package.TryGetBinaryLength(part, out long length) && length > MaximumWorkbookConnectionMetadataCharacters * 4L)
+                        throw new InvalidDataException($"Workbook connection metadata exceeds {MaximumWorkbookConnectionMetadataCharacters} characters.");
+                    using var stream = new MemoryStream(package.ReadPartBytes(part), writable: false);
+                    using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+                    string original = reader.ReadToEnd();
+                    if (original.Length > MaximumWorkbookConnectionMetadataCharacters)
+                        throw new InvalidDataException($"Workbook connection metadata exceeds {MaximumWorkbookConnectionMetadataCharacters} characters.");
+                    var (count, markup) = SetConnectionRefreshOptions(original, enabled);
+                    if (count != 0) {
+                        byte[] bytes = Encoding.UTF8.GetBytes(markup!);
+                        package.ReplacePart(part, bytes, bytes.Length);
+                        connectionCount += count;
+                    }
+                }
+            }
+            return (pivots, connectionCount);
+        }
+
+        private static void SetPivotRefreshOptions(PivotXml.PivotCacheDefinition pivot, bool enabled, bool? saveData) {
+            pivot.RefreshOnLoad = enabled;
+            if (saveData.HasValue) pivot.SaveData = saveData.Value;
+        }
+
+        private static (int Count, string? Markup) SetConnectionRefreshOptions(string markup, bool enabled) {
+            XDocument document = XDocument.Parse(markup, LoadOptions.PreserveWhitespace);
             int count = 0;
             foreach (XElement connection in document.Descendants().Where(element => element.Name.LocalName == "connection")) {
                 connection.SetAttributeValue("refreshOnLoad", enabled ? "1" : "0");
                 count++;
             }
-
-            if (count == 0) {
-                return 0;
-            }
-
-            WriteOpenXmlPartText(part, document.ToString(SaveOptions.DisableFormatting));
-
-            return count;
+            return (count, count == 0 ? null : document.ToString(SaveOptions.DisableFormatting));
         }
     }
 }

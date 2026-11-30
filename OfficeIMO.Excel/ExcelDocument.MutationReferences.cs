@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using DocumentFormat.OpenXml;
@@ -200,10 +201,10 @@ namespace OfficeIMO.Excel {
                     if (ownerIsEdited) RewriteMutationAddressAttributes(tablePart.Table, transform);
                     tablePart.Table?.Save();
                 }
-                foreach (QueryTablePart queryPart in ExcelPackageQueryTableParts.Enumerate(worksheetPart)) {
-                    if (!ownerIsEdited) continue;
-                    RewriteMutationAddressAttributes(queryPart.QueryTable, transform);
-                    queryPart.QueryTable?.Save();
+                if (ownerIsEdited) {
+                    foreach (ExcelPartRef queryPart in ExcelPackageQueryTableParts.Enumerate(ExcelPartRef.FromSdk(worksheetPart))) {
+                        RewriteQueryTableMutationReferences(queryPart, transform);
+                    }
                 }
                 RewriteMutationDrawingReferences(
                     worksheetPart.DrawingsPart,
@@ -483,6 +484,31 @@ namespace OfficeIMO.Excel {
                         container.ChildElements.Count.ToString(CultureInfo.InvariantCulture)));
                 }
             }
+        }
+
+        private static void RewriteQueryTableMutationReferences(ExcelPartRef part, Func<ExcelReference, ExcelReference?> transform) {
+            OfficeXmlNode root = part.Root;
+            if (root.IsNone) return;
+            bool changed = false;
+            foreach (OfficeXmlNode element in ExcelPackageQueryTableParts.Descendants(root).Prepend(root).ToList()) {
+                if (element.NamespaceId != OfficeXmlNamespaces.SpreadsheetML
+                    && element.NamespaceUri != "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main") continue;
+                foreach (string attribute in new[] { "ref", "sqref" }) {
+                    if (element.Attribute(attribute) is not string original) continue;
+                    string rewritten = RewriteReferenceList(original, transform);
+                    if (rewritten == original) continue;
+                    if (rewritten.Length == 0) {
+                        if (element == root)
+                            throw new InvalidOperationException($"Structural edit would remove the required '{attribute}' reference from package root '{root.LocalName}'.");
+                        element.Remove();
+                        changed = true;
+                        break;
+                    }
+                    element.SetAttribute(attribute, rewritten);
+                    changed = true;
+                }
+            }
+            if (changed) part.SaveRoot();
         }
 
         private static string RewriteReferenceList(string value, Func<ExcelReference, ExcelReference?> transform) {

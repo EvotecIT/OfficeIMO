@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using System.Globalization;
@@ -10,7 +11,7 @@ using DocumentFormat.OpenXml.Spreadsheet;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private readonly HashSet<uint> _authoredQueryConnectionIds = new HashSet<uint>();
-        private readonly HashSet<QueryTablePart> _authoredQueryTableParts = new HashSet<QueryTablePart>();
+        private readonly HashSet<ExcelPartRef> _authoredQueryTableParts = new HashSet<ExcelPartRef>();
 
         /// <summary>Creates a native query-backed worksheet table without executing its command.</summary>
         public ExcelQueryBackedTableInfo AddQueryBackedTable(ExcelQueryBackedTableOptions options) {
@@ -30,7 +31,7 @@ namespace OfficeIMO.Excel {
             string range = ExcelA1.CellReference(row, column) + ":" + ExcelA1.CellReference(row, column + columns.Length - 1);
             string? tableName = null;
             uint connectionId = 0U;
-            QueryTablePart? authoredQueryPart = null;
+            ExcelPartRef authoredQueryPart = default;
             sheet.ApplyTransactionalMutation(_ => {
                 if (HasQueryBackedTableNameConflict(connectionName, requestedTableName)) {
                     throw new InvalidOperationException("Query connection and table names must be unique.");
@@ -56,21 +57,17 @@ namespace OfficeIMO.Excel {
                     options.RefreshOnOpen);
                 AppendNativeQueryConnection(connection);
 
-                TableDefinitionPart tablePart = sheet.WorksheetPart.TableDefinitionParts.Single(part =>
-                    string.Equals(part.Table?.Name?.Value ?? part.Table?.DisplayName?.Value, tableName, StringComparison.OrdinalIgnoreCase));
-                QueryTablePart queryPart = tablePart.AddNewPart<QueryTablePart>();
-                authoredQueryPart = queryPart;
-                queryPart.QueryTable = CreateNativeQueryTable(
-                    tableName!,
-                    connectionId,
-                    tablePart.Table!.TableColumns!,
-                    columns);
-                queryPart.QueryTable.Save();
+                ExcelPartRef tablePart = ExcelPartRef.Worksheet(sheet).PartsOfKind(ExcelPartKind.Table).Single(part =>
+                    string.Equals(part.Root.Attribute("name") ?? part.Root.Attribute("displayName"), tableName, StringComparison.OrdinalIgnoreCase));
+                authoredQueryPart = tablePart.AddNewPart(ExcelPartKind.QueryTable);
+                OfficeXmlNode query = CreateNativeQueryTable(tableName!, connectionId,
+                    tablePart.Root.Child(OfficeXmlNamespaces.SpreadsheetML, "tableColumns"), columns);
+                authoredQueryPart.Feed(query.OuterXmlPreservingMarkup());
                 return columns.Length;
             }, new ExcelMutationPlanOptions(), CancellationToken.None);
             Locking.ExecuteWrite(EnsureLock(), () => {
                 _authoredQueryConnectionIds.Add(connectionId);
-                _authoredQueryTableParts.Add(authoredQueryPart!);
+                _authoredQueryTableParts.Add(authoredQueryPart);
                 MarkMetadataPartChanged();
             });
 
@@ -90,17 +87,17 @@ namespace OfficeIMO.Excel {
                 string.Equals(connection.Name, connectionName, StringComparison.OrdinalIgnoreCase))) {
                 return true;
             }
-            foreach (WorksheetPart worksheetPart in WorkbookPartRoot.WorksheetParts) {
-                foreach (TableDefinitionPart tablePart in worksheetPart.TableDefinitionParts) {
-                    Table? table = tablePart.Table;
-                    QueryTablePart? queryPart = tablePart.QueryTableParts.FirstOrDefault();
-                    if (table == null
-                        || queryPart?.QueryTable?.ConnectionId?.Value is not uint connectionId
+            foreach (ExcelPartRef worksheetPart in ExcelPartRef.WorksheetParts(this)) {
+                foreach (ExcelPartRef tablePart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
+                    OfficeXmlNode table = tablePart.Root;
+                    ExcelPartRef queryPart = ExcelPackageQueryTableParts.ForOwner(tablePart).FirstOrDefault();
+                    if (table.IsNone
+                        || queryPart.Root.UInt32Attribute("connectionId") is not uint connectionId
                         || !connections.ContainsKey(connectionId)) {
                         continue;
                     }
 
-                    string existingTableName = table.Name?.Value ?? table.DisplayName?.Value ?? string.Empty;
+                    string existingTableName = table.Attribute("name") ?? table.Attribute("displayName") ?? string.Empty;
                     if (string.Equals(existingTableName, tableName, StringComparison.OrdinalIgnoreCase)) {
                         return true;
                     }
@@ -115,20 +112,20 @@ namespace OfficeIMO.Excel {
                 IReadOnlyDictionary<uint, (string Name, string Command)> connections = ReadNativeQueryConnections();
                 var results = new List<ExcelQueryBackedTableInfo>();
                 foreach (ExcelSheet sheet in BuildSheetsWithoutCaching()) {
-                    foreach (TableDefinitionPart tablePart in sheet.WorksheetPart.TableDefinitionParts) {
-                        Table? table = tablePart.Table;
-                        if (table == null) continue;
-                        QueryTablePart? queryPart = tablePart.QueryTableParts.FirstOrDefault();
-                        if (queryPart?.QueryTable?.ConnectionId?.Value is not uint connectionId) continue;
+                    foreach (ExcelPartRef tablePart in ExcelPartRef.Worksheet(sheet).PartsOfKind(ExcelPartKind.Table)) {
+                        OfficeXmlNode table = tablePart.Root;
+                        if (table.IsNone) continue;
+                        ExcelPartRef queryPart = ExcelPackageQueryTableParts.ForOwner(tablePart).FirstOrDefault();
+                        if (queryPart.Root.UInt32Attribute("connectionId") is not uint connectionId) continue;
                         if (!connections.TryGetValue(connectionId, out var connection)) continue;
-                        string tableName = table.Name?.Value ?? table.DisplayName?.Value ?? string.Empty;
+                        string tableName = table.Attribute("name") ?? table.Attribute("displayName") ?? string.Empty;
                         results.Add(new ExcelQueryBackedTableInfo(
                             connectionId,
                             connection.Name ?? string.Empty,
                             connection.Command ?? string.Empty,
                             sheet.Name,
                             tableName,
-                            table.Reference?.Value ?? string.Empty,
+                            table.Attribute("ref") ?? string.Empty,
                             imported: !_authoredQueryTableParts.Contains(queryPart)));
                     }
                 }
@@ -236,8 +233,8 @@ namespace OfficeIMO.Excel {
 
         internal IReadOnlyList<uint> GetWorksheetQueryConnectionIds(WorksheetPart worksheetPart) {
             var result = new HashSet<uint>();
-            foreach (QueryTablePart queryPart in ExcelPackageQueryTableParts.Enumerate(worksheetPart)) {
-                if (queryPart.QueryTable?.ConnectionId?.Value is uint connectionId) result.Add(connectionId);
+            foreach (ExcelPartRef queryPart in ExcelPackageQueryTableParts.Enumerate(ExcelPartRef.FromSdk(worksheetPart))) {
+                if (queryPart.Root.UInt32Attribute("connectionId") is uint connectionId) result.Add(connectionId);
             }
             foreach (TableDefinitionPart tablePart in worksheetPart.TableDefinitionParts) {
                 if (tablePart.Table?.ConnectionId?.Value is uint connectionId) result.Add(connectionId);
@@ -315,9 +312,9 @@ namespace OfficeIMO.Excel {
         }
 
         private bool IsNativeConnectionReferenced(uint connectionId) {
-            if (WorkbookPartRoot.WorksheetParts
+            if (ExcelPartRef.WorksheetParts(this)
                 .SelectMany(ExcelPackageQueryTableParts.Enumerate)
-                .Any(part => part.QueryTable?.ConnectionId?.Value == connectionId)) return true;
+                .Any(part => part.Root.UInt32Attribute("connectionId") == connectionId)) return true;
             if (WorkbookPartRoot.WorksheetParts
                 .SelectMany(part => part.TableDefinitionParts)
                 .Any(part => part.Table?.ConnectionId?.Value == connectionId)) return true;
@@ -503,28 +500,20 @@ namespace OfficeIMO.Excel {
             return connection;
         }
 
-        private static QueryTable CreateNativeQueryTable(
-            string tableName,
-            uint connectionId,
-            TableColumns tableColumns,
-            IReadOnlyList<string> columnNames) {
-            var refresh = new QueryTableRefresh(new QueryTableFields()) {
-                MinimumVersion = 0,
-                NextId = 1U
-            };
-            var queryTable = new QueryTable(refresh) {
-                Name = tableName,
-                ConnectionId = connectionId,
-                AutoFormatId = 16U,
-                ApplyNumberFormats = false,
-                ApplyBorderFormats = false,
-                ApplyFontFormats = false,
-                ApplyPatternFormats = false,
-                ApplyAlignmentFormats = false,
-                ApplyWidthHeightFormats = false
-            };
-            SynchronizeNativeQueryFields(OfficeXmlNode.FromSdk(queryTable), OfficeXmlNode.FromSdk(tableColumns), columnNames);
-            return queryTable;
+        private static OfficeXmlNode CreateNativeQueryTable(string tableName, uint connectionId,
+            OfficeXmlNode tableColumns, IReadOnlyList<string> columnNames) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            var tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), spreadsheet, "queryTable");
+            var query = new OfficeXmlNode(tree, tree.Root);
+            query.SetAttribute("name", tableName);
+            query.SetUInt32Attribute("connectionId", connectionId);
+            query.SetUInt32Attribute("autoFormatId", 16U);
+            foreach (string format in new[] {
+                "applyNumberFormats", "applyBorderFormats", "applyFontFormats", "applyPatternFormats",
+                "applyAlignmentFormats", "applyWidthHeightFormats"
+            }) query.SetBooleanAttribute(format, false);
+            SynchronizeNativeQueryFields(query, tableColumns, columnNames);
+            return query;
         }
 
         internal static void SynchronizeNativeQueryFields(

@@ -594,8 +594,8 @@ namespace OfficeIMO.Excel {
                     ValidateReferenceListDoesNotOverflow(filter.Attribute("ref"), firstRow, count);
                 }
             }
-            foreach (QueryTablePart part in ExcelPackageQueryTableParts.Enumerate(_worksheetPart)) {
-                foreach (string? reference in QueryTableSortStates(OfficeXmlNode.FromSdk(part.QueryTable)).SelectMany(SortStateReferences)) {
+            foreach (ExcelPartRef part in ExcelPackageQueryTableParts.Enumerate(ExcelPartRef.WorksheetForMetadata(this))) {
+                foreach (string? reference in QueryTableSortStates(part.Root).SelectMany(SortStateReferences)) {
                     ValidateReferenceListDoesNotOverflow(reference, firstRow, count);
                 }
             }

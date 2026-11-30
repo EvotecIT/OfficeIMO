@@ -280,11 +280,7 @@ namespace OfficeIMO.Excel {
 
         private void RemapShiftedQueryTableSortStates(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
-            var seen = new HashSet<Uri>();
-            IEnumerable<ExcelPartRef> queryParts = QueryParts(worksheet)
-                .Concat(worksheet.PartsOfKind(ExcelPartKind.Table).SelectMany(QueryParts));
-            foreach (ExcelPartRef part in queryParts) {
-                if (part.Uri is not Uri uri || !seen.Add(uri)) continue;
+            foreach (ExcelPartRef part in ExcelPackageQueryTableParts.Enumerate(worksheet)) {
                 bool changed = false;
                 foreach (OfficeXmlNode refresh in CompatibleRangeChildren(part.Root, "queryTableRefresh")) {
                     changed |= RemapShiftedSortStates(refresh, firstAffectedRow, rowDelta, lastDeletedRow);

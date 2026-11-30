@@ -61,8 +61,11 @@ namespace OfficeIMO.Tests
             }
 
             using (var document = ExcelDocument.Load(filePath)) {
+                Assert.True(document.IsSdkDeferred);
+                document["Data"].Cell(7, 3).SetValue("Pending");
                 ExcelRefreshOnOpenResult refresh = document.SetRefreshOnOpen(pivotTables: false, connections: true);
                 Assert.Equal(2, refresh.ConnectionCount);
+                Assert.True(document.IsSdkDeferred);
 
                 ExcelPowerQueryMetadataResult metadata = document.AddPowerQueryMetadata(new ExcelPowerQueryMetadataOptions {
                     Name = "AddedQuery",
@@ -72,6 +75,10 @@ namespace OfficeIMO.Tests
                 });
                 Assert.Equal(3U, metadata.ConnectionId);
                 document.Save();
+            }
+
+            using (var reopened = ExcelDocument.Load(filePath)) {
+                Assert.Equal("Pending", reopened["Data"].Cell(7, 3).GetValue<string>());
             }
 
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
