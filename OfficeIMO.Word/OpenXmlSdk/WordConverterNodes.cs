@@ -495,7 +495,16 @@ internal static class WordConverterNodes {
     /// return, each as the model types it (a <c>w:tab</c> tab stop is not a tab character). Null for anything else.
     /// </summary>
     internal static string? CodeRunChildText(OfficeXmlNode child) {
-        if (child.NamespaceId != WordXml.W || !child.IsModelElement()) return null;
+        if (child.SdkElement is { } sdk) {
+            return sdk switch {
+                W.Text text => text.Text,
+                W.TabChar => "\t",
+                W.Break lineBreak when lineBreak.Type == null || lineBreak.Type.Value == W.BreakValues.TextWrapping => "\n",
+                W.CarriageReturn => "\n",
+                _ => null
+            };
+        }
+        if (child.NamespaceId != WordXml.W) return null;
         return child.LocalName switch {
             "t" => child.InnerText,
             "tab" when !child.Parent.IsW("tabs") => "\t",

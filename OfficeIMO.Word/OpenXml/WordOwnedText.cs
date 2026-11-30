@@ -172,6 +172,9 @@ internal static class WordOwnedText {
                     break;
                 case "tab":
                 case "ptab":
+                case "cr":
+                case "noBreakHyphen":
+                case "softHyphen":
                     contentNodesEncountered++;
                     break;
                 case "br":
@@ -207,7 +210,8 @@ internal static class WordOwnedText {
         }
     }
 
-    private static bool IsEditableTextChild(OfficeXmlNode child) => child.NamespaceId == W && child.LocalName is "t" or "tab" or "ptab" or "br";
+    private static bool IsEditableTextChild(OfficeXmlNode child) => child.NamespaceId == W &&
+        child.LocalName is "t" or "tab" or "ptab" or "br" or "cr" or "noBreakHyphen" or "softHyphen";
 
     private static bool TrySetSimpleText(OfficeXmlNode run, string value) {
         OfficeXmlNode firstText = default;

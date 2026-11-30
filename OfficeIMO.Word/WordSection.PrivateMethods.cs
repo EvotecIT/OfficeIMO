@@ -330,62 +330,14 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static List<Run> ExtractComplexFieldResultRuns(IReadOnlyList<Run> fieldRuns) {
-            var resultRuns = new List<Run>();
-            bool sawSeparator = false;
-            int fieldDepth = 0;
-
-            foreach (Run run in fieldRuns) {
-                RunProperties? runProperties = run.GetFirstChild<RunProperties>();
-                var currentChildren = new List<OpenXmlElement>();
-
-                void FlushCurrentChildren() {
-                    if (currentChildren.Count == 0) {
-                        return;
-                    }
-
-                    resultRuns.Add(CreateLogicalRun(runProperties, currentChildren));
-                    currentChildren.Clear();
-                }
-
-                foreach (OpenXmlElement child in run.ChildElements) {
-                    if (child is RunProperties) {
-                        continue;
-                    }
-
-                    if (child is FieldChar fieldChar) {
-                        FieldCharValues? fieldCharType = fieldChar.FieldCharType?.Value;
-                        if (fieldCharType == FieldCharValues.Begin) {
-                            fieldDepth++;
-                            continue;
-                        }
-
-                        if (fieldCharType == FieldCharValues.Separate && fieldDepth > 0) {
-                            sawSeparator = true;
-                            continue;
-                        }
-
-                        if (fieldCharType == FieldCharValues.End && fieldDepth > 0) {
-                            FlushCurrentChildren();
-                            fieldDepth--;
-                            if (fieldDepth == 0) {
-                                return resultRuns;
-                            }
-
-                            continue;
-                        }
-                    }
-
-                    if (sawSeparator && fieldDepth > 0) {
-                        currentChildren.Add((OpenXmlElement)child.CloneNode(true));
-                    }
-                }
-
-                FlushCurrentChildren();
-            }
-
-            return resultRuns;
-        }
+        private static List<Run> ExtractComplexFieldResultRuns(IReadOnlyList<Run> fieldRuns) =>
+            WordComplexFieldRunVisibility.EnumerateResultChildren(fieldRuns.Select(OfficeXmlNode.FromSdk))
+                .Where(child => !child.Is(WordXml.W, "rPr"))
+                .GroupBy(child => child.Ancestor(WordXml.W, "r").SdkElement as Run)
+                .Where(children => children.Key != null)
+                .Select(children => CreateLogicalRun(children.Key!.RunProperties,
+                    children.Select(child => child.SdkElement).OfType<OpenXmlElement>().Select(child => child.CloneNode(true))))
+                .ToList();
 
         private static IReadOnlyList<Run> SplitRunByPaginationMarkers(Run run) {
             if (!ContainsPaginationMarker(run)) {

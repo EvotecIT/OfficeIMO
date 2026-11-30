@@ -308,17 +308,14 @@ namespace OfficeIMO.Word {
             get {
                 ResolveNodes();
                 var text = new StringBuilder();
-                IEnumerable<OfficeXmlNode> children = _simpleField.IsNone
-                    ? WordComplexFieldRunVisibility.EnumerateResultChildren(_runs)
-                    : _runs.SelectMany(run => run.Elements());
-                foreach (OfficeXmlNode item in children)
+                foreach (OfficeXmlNode item in ResultChildren())
                     text.Append(WordOwnedText.ReadVisibleFieldRunChild(item));
                 return text.ToString();
             }
             set {
                 WordPackageModel? model = ResolveNodes();
                 bool first = true;
-                foreach (OfficeXmlNode child in EditableResultChildren().ToList()) {
+                foreach (OfficeXmlNode child in ResultChildren().ToList()) {
                     if (child.Is(W, "t")) {
                         if (first) SetResultText(child);
                         else child.SetInnerText(string.Empty);
@@ -338,26 +335,8 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private IEnumerable<OfficeXmlNode> EditableResultChildren() {
-            int depth = 0;
-            bool simple = _simpleField.Exists;
-            bool inResult = simple;
-            foreach (OfficeXmlNode run in _runs) {
-                foreach (OfficeXmlNode child in run.SelectedChildren()) {
-                    if (child.Is(W, "fldChar")) {
-                        switch (child.WAttr("fldCharType")) {
-                            case "begin": depth++; break;
-                            case "separate" when depth == 1: inResult = true; break;
-                            case "end" when depth > 0:
-                                if (--depth == 0 && !simple) yield break;
-                                break;
-                        }
-                    } else if (inResult && depth == (simple ? 0 : 1)) {
-                        yield return child;
-                    }
-                }
-            }
-        }
+        private IEnumerable<OfficeXmlNode> ResultChildren() =>
+            WordComplexFieldRunVisibility.EnumerateResultChildren(_runs, simpleField: _simpleField.Exists);
 
         internal WordField(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode simpleField,
             List<OfficeXmlNode>? runs = null, Action<OfficeXmlNode>? replaceSdkRuns = null) {
