@@ -1,5 +1,7 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -8,7 +10,6 @@ namespace OfficeIMO.Word;
 /// exposes methods to manipulate the list's numbering and style.
 /// </summary>
 public partial class WordList : WordElement {
-    private readonly WordprocessingDocument _wordprocessingDocument;
     private readonly WordDocument _document;
     // private readonly WordSection _section;
     private int _abstractId;
@@ -26,7 +27,8 @@ public partial class WordList : WordElement {
     private WordParagraph? _wordParagraph;
     private readonly bool _replaceInsertionAnchor;
     private readonly WordHeaderFooter? _headerFooter;
-    private readonly TableCell? _tableCell;
+    private readonly OfficeXmlNode _tableCell;
+    private OfficeXmlNode TableCell => _document.ReadRetainedNode(_tableCell);
 
     private readonly List<WordParagraph> _listItems = new();
 
@@ -50,199 +52,114 @@ public partial class WordList : WordElement {
         }
     }
 
-    //if (_wordParagraph != null) {
-    //    var list = new List<Paragraph>();
-    //    var parent = _wordParagraph._paragraph.Parent;
-    //    var elementsAfter = parent.ChildElements.OfType<Paragraph>();
-    //    foreach (var element in elementsAfter) {
-    //        if (element.ParagraphProperties != null && element.ParagraphProperties.NumberingProperties != null) {
-    //            if (element.ParagraphProperties.NumberingProperties.NumberingId.Val == _numberId) {
-    //                list.Add(element);
-    //            }
-    //        }
-    //    }
-    //    var listWord = WordSection.ConvertParagraphsToWordParagraphs(_document, list);
-    //    return listWord;
-    //} else {
-    //    return new List<WordParagraph>();
-    //}
-    //elementsAfter.Where(paragraph => paragraph.IsListItem && paragraph._listNumberId == _numberId).ToList();
-    //return _document.Paragraphs
-    //    .Where(paragraph => paragraph.IsListItem && paragraph._listNumberId == _numberId)
-    //    .ToList();
-
-    /// <summary>
-    /// Restarts numbering of a list after a break. Requires a list to be set to RestartNumbering overall.
-    /// </summary>
+    /// <summary>Gets or sets whether numbering restarts after a section break.</summary>
     public bool RestartNumberingAfterBreak {
-        get {
-            var numbering = _document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
-            var listAbstracts = numbering.ChildElements.OfType<AbstractNum>();
-            foreach (var abstractInstance in listAbstracts) {
-                if (abstractInstance.AbstractNumberId?.Value == _abstractId) {
-                    var currentValue = abstractInstance.GetAttribute("restartNumberingAfterBreak", "http://schemas.microsoft.com/office/word/2012/wordml");
-                    return currentValue.Value != null && currentValue.Value != "0";
-                }
-            }
-            return false;
-        }
+        get => GetAbstractNum().Attr(WordXml.W15, "restartNumberingAfterBreak") is string value && value != "0";
         set {
-            var numbering = _document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
-            EnsureW15Namespace(numbering);
-            var listAbstracts = numbering.ChildElements.OfType<AbstractNum>();
-            foreach (var abstractInstance in listAbstracts) {
-                if (abstractInstance.AbstractNumberId?.Value == _abstractId) {
-                    var setValue = value ? "1" : "0";
-                    abstractInstance.SetAttribute(new OpenXmlAttribute("w15", "restartNumberingAfterBreak", "http://schemas.microsoft.com/office/word/2012/wordml", setValue));
-                }
-            }
+            OfficeXmlNode definition = GetAbstractNum();
+            if (definition.IsNone) return;
+
+            EnsureRestartNumberingCompatibility(definition.Parent);
+            WordXmlNodes.SetAttribute(definition, "w15", WordXml.W15, "restartNumberingAfterBreak", value ? "1" : "0");
+            if (definition.Tree != null) _document._ownedModel?.MarkChanged();
         }
     }
 
-    /// <summary>
-    /// Exposes the numbering properties of the list, allowing for customization.
-    /// </summary>
-    public WordListNumbering Numbering {
-        get {
-            var abstractNum = GetAbstractNum();
-            return new WordListNumbering(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(abstractNum));
-        }
-    }
+    /// <summary>Gets the list's editable numbering definition.</summary>
+    public WordListNumbering Numbering => new(GetAbstractNum(), _document);
 
-    /// <summary>
-    /// Gets or sets a value indicating whether the numbering symbols are bold.
-    /// </summary>
+    /// <summary>Gets or sets whether the numbering symbols are bold.</summary>
     public bool Bold {
-        get { return GetNumberingProperty<bool>(props => props.Elements<Bold>().Any(), false); }
+        get => HasNumberingRunProperty("b");
+        set => SetNumberingRunToggle(value, "b", "bCs");
+    }
+
+    /// <summary>Gets or sets the size of numbering symbols as a physical length.</summary>
+    public OfficeLength? FontSize {
+        get => FirstNumberingRunProperties.Child(WList, "sz").WInt32("val") is int halfPoints
+            ? OfficeLength.Emus(halfPoints * 6350L) : null;
         set {
-            SetNumberingProperty(props => {
-                props.RemoveAllChildren<Bold>();
-                props.RemoveAllChildren<BoldComplexScript>();
-                if (value) {
-                    props.Append(new Bold());
-                    props.Append(new BoldComplexScript());
-                }
-            }, value);
+            string? halfPoints = value.HasValue
+                ? checked((int)value.Value.ToHalfPoints()).ToString(CultureInfo.InvariantCulture)
+                : null;
+            EditNumberingRunProperties(properties => {
+                properties.RemoveChildren(WList, "sz");
+                properties.RemoveChildren(WList, "szCs");
+                if (halfPoints == null) return;
+                AppendNumberingElement(properties, "sz").SetAttribute(WList, "val", halfPoints);
+                AppendNumberingElement(properties, "szCs").SetAttribute(WList, "val", halfPoints);
+            }, create: halfPoints != null);
         }
     }
 
-    /// <summary>
-    /// Gets or sets the font size of the numbering symbols in points.
-    /// </summary>
-    public global::OfficeIMO.OfficeLength? FontSize {
+    /// <summary>Gets or sets the color of the numbering symbols. Null clears the directly assigned color.</summary>
+    public OfficeColor? Color {
         get {
-            return GetNumberingProperty<global::OfficeIMO.OfficeLength?>(props => {
-                var fontSize = props.Elements<FontSize>().FirstOrDefault();
-                if (fontSize?.Val != null && int.TryParse(fontSize.Val, out var size)) {
-                    return global::OfficeIMO.OfficeLength.Emus((long)size * 6350);
-                }
-                return null;
-            });
+            OfficeXmlNode color = FirstNumberingRunProperties.Child(WList, "color");
+            return color.IsNone ? null : WordRunColor.Read(color.Attribute(WList, "themeColor"),
+                color.HasAttribute(WList, "themeTint"), color.HasAttribute(WList, "themeShade"), color.Attribute(WList, "val"));
         }
         set {
-            SetNumberingProperty(props => {
-                props.RemoveAllChildren<FontSize>();
-                props.RemoveAllChildren<FontSizeComplexScript>();
-                if (value.HasValue) {
-                    // Convert from points to half-points
-                    var halfPoints = checked((int)value.Value.ToHalfPoints()).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    props.Append(new FontSize { Val = halfPoints });
-                    props.Append(new FontSizeComplexScript { Val = halfPoints });
-                }
-            }, value.HasValue);
+            string? rgb = value.HasValue ? WordRunColor.Resolve(value.Value, _document).ToRgbHex() : null;
+            string? theme = value.HasValue ? WordRunColor.ThemeColorToken(value.Value) : null;
+            EditNumberingRunProperties(properties => {
+                properties.RemoveChildren(WList, "color");
+                if (rgb == null) return;
+                OfficeXmlNode color = AppendNumberingElement(properties, "color");
+                color.SetAttribute(WList, "val", rgb);
+                if (theme != null) color.SetAttribute(WList, "themeColor", theme);
+            }, create: rgb != null);
         }
     }
 
-    /// <summary>
-    /// Gets or sets the color of the numbering symbols. Setting <see langword="null"/> removes the color.
-    /// </summary>
-    public OfficeIMO.OfficeColor? Color {
-        get => GetNumberingProperty<OfficeColor?>(props =>
-            WordRunColor.Read(props.Elements<DocumentFormat.OpenXml.Wordprocessing.Color>().FirstOrDefault()), null);
-        set {
-            SetNumberingProperty(props => {
-                props.RemoveAllChildren<DocumentFormat.OpenXml.Wordprocessing.Color>();
-                if (value.HasValue) props.Append(WordRunColor.Create(value.Value, _document));
-            }, value.HasValue);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets a value indicating whether the numbering symbols are italicized.
-    /// </summary>
+    /// <summary>Gets or sets whether the numbering symbols are italicized.</summary>
     public bool Italic {
-        get => GetNumberingProperty(props => props.Elements<Italic>().Any(), false);
-        set => SetNumberingProperty(props => {
-            props.RemoveAllChildren<Italic>();
-            props.RemoveAllChildren<ItalicComplexScript>();
-            if (value) {
-                props.Append(new Italic());
-                props.Append(new ItalicComplexScript());
-            }
-        }, value);
+        get => HasNumberingRunProperty("i");
+        set => SetNumberingRunToggle(value, "i", "iCs");
     }
 
-    /// <summary>
-    /// Gets or sets the underline style of the numbering symbols.
-    /// </summary>
+    /// <summary>Gets or sets the underline style of the numbering symbols.</summary>
     public WordUnderlineStyle? Underline {
-        get => GetNumberingProperty<WordUnderlineStyle?>(props =>
-            props.Elements<Underline>().FirstOrDefault()?.Val?.Value.ToOfficeEnum());
-        set => SetNumberingProperty(props => {
-            props.RemoveAllChildren<Underline>();
-            if (value.HasValue) {
-                props.Append(new Underline { Val = value.Value.ToOpenXml() });
-            }
-        }, value.HasValue);
+        get {
+            string? token = FirstNumberingRunProperties.Child(WList, "u").Attribute(WList, "val");
+            return token == null ? null : WordXmlEdits.Token(
+                WordUnderlineStyleTokens.TryParse(token, out WordUnderlineStyle value), value, token);
+        }
+        set {
+            string? token = value.HasValue ? WordUnderlineStyleTokens.ToToken(value.Value) : null;
+            EditNumberingRunProperties(properties => WriteNumberingRunValue(properties, "u", token), create: token != null);
+        }
     }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether the numbering symbols have a strikethrough.
-    /// </summary>
+    /// <summary>Gets or sets whether the numbering symbols have a strikethrough.</summary>
     public bool Strikethrough {
-        get => GetNumberingProperty(props => props.Elements<Strike>().Any(), false);
-        set => SetNumberingProperty(props => {
-            props.RemoveAllChildren<Strike>();
-            if (value) {
-                props.Append(new Strike());
-            }
-        }, value);
+        get => HasNumberingRunProperty("strike");
+        set => SetNumberingRunToggle(value, "strike");
     }
 
-    /// <summary>
-    /// Gets or sets a value indicating whether the numbering symbols have a double strikethrough.
-    /// </summary>
+    /// <summary>Gets or sets whether the numbering symbols have a double strikethrough.</summary>
     public bool DoubleStrikethrough {
-        get => GetNumberingProperty(props => props.Elements<DoubleStrike>().Any(), false);
-        set => SetNumberingProperty(props => {
-            props.RemoveAllChildren<DoubleStrike>();
-            if (value) {
-                props.Append(new DoubleStrike());
-            }
-        }, value);
+        get => HasNumberingRunProperty("dstrike");
+        set => SetNumberingRunToggle(value, "dstrike");
     }
 
-    /// <summary>
-    /// Gets or sets the font family of the numbering symbols; <see langword="null"/> when none is set.
-    /// </summary>
+    /// <summary>Gets or sets the font family of the numbering symbols.</summary>
     public string? FontFamily {
         get {
-            string? value = GetNumberingProperty<string>(props =>
-                props.Elements<RunFonts>().FirstOrDefault()?.Ascii, string.Empty);
-            return string.IsNullOrEmpty(value) ? null : value;
+            string? name = FirstNumberingRunProperties.Child(WList, "rFonts").Attribute(WList, "ascii");
+            return string.IsNullOrEmpty(name) ? null : name;
         }
-        set => SetNumberingProperty(props => {
-            props.RemoveAllChildren<RunFonts>();
-            if (!string.IsNullOrEmpty(value)) {
-                props.Append(new RunFonts { Ascii = value, HighAnsi = value });
-            }
-        }, !string.IsNullOrEmpty(value));
+        set => EditNumberingRunProperties(properties => {
+            properties.RemoveChildren(WList, "rFonts");
+            if (string.IsNullOrEmpty(value)) return;
+            OfficeXmlNode fonts = AppendNumberingElement(properties, "rFonts");
+            fonts.SetAttribute(WList, "ascii", value);
+            fonts.SetAttribute(WList, "hAnsi", value);
+        }, create: !string.IsNullOrEmpty(value));
     }
 
-    /// <summary>
-    /// Gets the list style or <see cref="WordListStyle.Custom"/> when the list does not match a built-in style.
-    /// </summary>
-    public WordListStyle Style => WordListStyles.MatchStyle(GetAbstractNum()?.GetFirstChild<TemplateCode>()?.Val?.Value);
+    /// <summary>Gets the built-in list style, or the custom style when the template is unknown.</summary>
+    public WordListStyle Style => WordListStyles.MatchStyle(GetAbstractNum().Child(WList, "tmpl").Attribute(WList, "val"));
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WordList"/> class.
@@ -251,7 +168,6 @@ public partial class WordList : WordElement {
     /// <param name="isToc">Indicates if the list should be treated as a TOC.</param>
     public WordList(WordDocument wordDocument, bool isToc = false) {
         _document = wordDocument;
-        _wordprocessingDocument = wordDocument._wordprocessingDocument;
         //_section = section;
         _isToc = isToc;
         // section.Lists.Add(this);
@@ -265,7 +181,6 @@ public partial class WordList : WordElement {
     /// <param name="isToc">Indicates if the list should be treated as a TOC.</param>
     public WordList(WordDocument wordDocument, WordParagraph paragraph, bool isToc = false) {
         _document = wordDocument;
-        _wordprocessingDocument = wordDocument._wordprocessingDocument;
         //_section = section;
         _isToc = isToc;
         _wordParagraph = paragraph;
@@ -279,7 +194,6 @@ public partial class WordList : WordElement {
     /// <param name="numberId">The numbering ID.</param>
     public WordList(WordDocument wordDocument, int numberId) {
         _document = wordDocument;
-        _wordprocessingDocument = wordDocument._wordprocessingDocument;
         //  _section = section;
         _numberId = numberId;
         foreach (var p in _document.EnumerateAllParagraphs().Where(p => p.IsListItem && p._listNumberId == _numberId)) {
@@ -291,7 +205,6 @@ public partial class WordList : WordElement {
     /// <summary>Creates the list over items already resolved in document order, so building every list walks the paragraphs once.</summary>
     internal WordList(WordDocument wordDocument, int numberId, List<WordParagraph> items) {
         _document = wordDocument;
-        _wordprocessingDocument = wordDocument._wordprocessingDocument;
         _numberId = numberId;
         foreach (var p in items) {
             p._list = this;
@@ -306,7 +219,6 @@ public partial class WordList : WordElement {
     /// <param name="headerFooter">The header or footer.</param>
     public WordList(WordDocument wordDocument, WordHeaderFooter headerFooter) {
         _document = wordDocument;
-        _wordprocessingDocument = wordDocument._wordprocessingDocument;
         _headerFooter = headerFooter;
     }
 
@@ -315,12 +227,11 @@ public partial class WordList : WordElement {
     /// </summary>
     internal WordList(
         WordDocument wordDocument,
-        TableCell tableCell,
+        OfficeXmlNode tableCell,
         WordParagraph? insertionAnchor = null,
         bool replaceInsertionAnchor = false) {
         _document = wordDocument;
-        _wordprocessingDocument = wordDocument._wordprocessingDocument;
-        _tableCell = tableCell;
+        _tableCell = wordDocument.TrackRetainedNode(tableCell);
         _wordParagraph = insertionAnchor;
         _replaceInsertionAnchor = replaceInsertionAnchor;
     }

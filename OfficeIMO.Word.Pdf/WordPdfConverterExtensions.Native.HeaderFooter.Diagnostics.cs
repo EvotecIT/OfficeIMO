@@ -705,7 +705,7 @@ namespace OfficeIMO.Word.Pdf {
                 return null;
             }
 
-            string text = string.Concat(content.Descendants(WordXml.W, "t").Select(WordConverterNodes.VisibleText));
+            string text = string.Concat(content.Descendants(WordXml.W, "t").Select(WordXml.VisibleText));
             return string.IsNullOrWhiteSpace(text) ? null : text;
         }
 

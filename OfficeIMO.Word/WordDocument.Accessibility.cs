@@ -1,11 +1,8 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
-using A = DocumentFormat.OpenXml.Drawing;
-using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
-using W = DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -15,30 +12,31 @@ public partial class WordDocument {
     /// <summary>Inspects the document body against an accessibility policy: alternative text, headings, tables, links, contrast, floating objects, spacing, title and language.</summary>
     public OfficeAccessibilityReport InspectAccessibility(WordAccessibilityOptions? options = null) {
         options ??= new WordAccessibilityOptions();
-        MainDocumentPart main = _wordprocessingDocument.MainDocumentPart
-            ?? throw new InvalidOperationException("MainDocumentPart is missing.");
-        W.Body? body = main.Document?.Body;
+        bool missingTitle = options.RequireDocumentTitle && string.IsNullOrWhiteSpace(ReadAccessibilityTitle());
+        OfficeXmlNode document = GetAccessibilityDocumentRoot();
+        OfficeXmlNode body = document.WChild("body");
+        OfficeXmlNode styles = GetStyleDefinitionsRoot();
         var findings = new List<OfficeAccessibilityFinding>();
-        var context = new AccessibilityContext(main, options);
+        var context = new AccessibilityContext(document, styles, options);
 
-        if (options.RequireDocumentTitle && string.IsNullOrWhiteSpace(_wordprocessingDocument.PackageProperties.Title)) {
+        if (missingTitle) {
             findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle,
                 "The document does not define a title.", "Document"));
         }
-        if (options.RequireLanguage && GetDefaultLanguage(main) == null) {
+        if (options.RequireLanguage && GetDefaultLanguage(styles) == null) {
             findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingLanguage,
                 "The document does not define a default text language.", "Document"));
         }
-        if (body == null) return new OfficeAccessibilityReport("Word", options.Profile, findings);
+        if (body.IsNone) return new OfficeAccessibilityReport("Word", options.Profile, findings);
 
-        List<W.Paragraph> paragraphs = body.Descendants<W.Paragraph>().ToList();
-        var paragraphIndexes = new Dictionary<W.Paragraph, int>(paragraphs.Count);
+        List<OfficeXmlNode> paragraphs = AccessibilityDescendants(body, WordXml.W, "p").ToList();
+        var paragraphIndexes = new Dictionary<OfficeXmlNode, int>(paragraphs.Count);
         for (int index = 0; index < paragraphs.Count; index++) paragraphIndexes[paragraphs[index]] = index;
         context.ParagraphIndexes = paragraphIndexes;
 
         if (options.CheckHeadings) InspectHeadings(paragraphs, context, findings);
         int tableIndex = 0;
-        foreach (W.Table table in body.Descendants<W.Table>().ToList()) InspectTable(table, ++tableIndex, context, findings);
+        foreach (OfficeXmlNode table in AccessibilityDescendants(body, WordXml.W, "tbl")) InspectTable(table, ++tableIndex, context, findings);
         for (int index = 0; index < paragraphs.Count; index++) InspectParagraph(paragraphs[index], index, context, findings);
         if (options.CheckBlankParagraphs) InspectBlankParagraphs(body, context, findings);
 
@@ -48,61 +46,121 @@ public partial class WordDocument {
     /// <summary>Applies the selected safe fixes (title, language, table header rows) and returns a fresh inspection with default options.</summary>
     public OfficeAccessibilityReport FixAccessibility(WordAccessibilityFixOptions options) {
         ArgumentNullException.ThrowIfNull(options);
-        MainDocumentPart main = _wordprocessingDocument.MainDocumentPart
-            ?? throw new InvalidOperationException("MainDocumentPart is missing.");
-        if (!string.IsNullOrWhiteSpace(options.Title) && string.IsNullOrWhiteSpace(_wordprocessingDocument.PackageProperties.Title)) {
-            _wordprocessingDocument.PackageProperties.Title = options.Title!.Trim();
+        if (!string.IsNullOrWhiteSpace(options.Title) && string.IsNullOrWhiteSpace(ReadAccessibilityTitle())) {
+            WriteAccessibilityTitle(options.Title!.Trim());
         }
-        if (!string.IsNullOrWhiteSpace(options.Language) && GetDefaultLanguage(main) == null) {
-            SetDefaultLanguage(main, options.Language!.Trim());
+        OfficeXmlNode document = GetAccessibilityDocumentRoot();
+        OfficeXmlNode styles = GetStyleDefinitionsRoot();
+        if (!string.IsNullOrWhiteSpace(options.Language) && GetDefaultLanguage(styles) == null) {
+            SetDefaultLanguage(GetStyleDefinitionsRoot(create: true), options.Language!.Trim());
+            MarkStyleDefinitionsEdited();
         }
-        if (options.MarkTableHeaderRows && main.Document?.Body != null) {
-            foreach (W.Table table in main.Document.Body.Descendants<W.Table>().ToList()) {
-                List<W.TableRow> rows = table.Elements<W.TableRow>().ToList();
+        if (options.MarkTableHeaderRows) {
+            foreach (OfficeXmlNode table in AccessibilityDescendants(document.WChild("body"), WordXml.W, "tbl").ToList()) {
+                List<OfficeXmlNode> rows = table.WElements("tr").ToList();
                 if (rows.Count < 2 || HasHeaderRow(rows) || IsLikelyLayoutTable(table, rows)) continue;
-                W.TableRowProperties properties = rows[0].TableRowProperties ?? rows[0].PrependChild(new W.TableRowProperties());
-                properties.AppendChild(new W.TableHeader());
+                OfficeXmlNode row = rows[0];
+                OfficeXmlNode properties = row.GetOrPrependChild(WordXml.W, "trPr");
+                OfficeXmlNode extension = properties.Elements().FirstOrDefault(child => child.LocalName == "extLst");
+                properties.InsertBefore(properties.CreateElement(WordXml.W, "tblHeader"), extension);
+                _ownedModel?.MarkChanged();
             }
         }
+
         return InspectAccessibility();
     }
 
+    private static readonly string[] AccessibilityCorePropertiesRelationship = { OfficeOpcPackage.CorePropertiesRelationshipType };
+
+    private string? ReadAccessibilityTitle() {
+        if (_ownedModel is not { } model) return Properties.Title;
+        return GetAccessibilityCoreProperties(model, create: false).Child(OfficeXmlNamespaces.DublinCore, "title").InnerText;
+    }
+
+    private void WriteAccessibilityTitle(string title) {
+        if (_ownedModel is not { } model) {
+            Properties.Title = title;
+            return;
+        }
+        if (IsOwnedReadOnly) throw new IOException("Cannot modify readonly container");
+        OfficeXmlNode properties = GetAccessibilityCoreProperties(model, create: true);
+        OfficeXmlNode element = properties.Child(OfficeXmlNamespaces.DublinCore, "title");
+        if (element.IsNone) {
+            OfficeXmlNode terminalExtension = properties.Elements().FirstOrDefault(child => child.LocalName == "extLst");
+            element = properties.InsertBefore(properties.CreateElement(OfficeXmlNamespaces.DublinCore, "title"), terminalExtension);
+        }
+        element.SetInnerText(title);
+        model.MarkChanged();
+    }
+
+    private static OfficeXmlNode GetAccessibilityCoreProperties(WordPackageModel model, bool create) {
+        string? name = WordOwnedSave.RelatedParts(model, sourcePart: null, AccessibilityCorePropertiesRelationship).FirstOrDefault();
+        if (name == null && !create) return default;
+        OfficeXmlTree tree;
+        if (name != null) {
+            tree = model.Package.GetXml(name);
+        } else {
+            const string contentType = "application/vnd.openxmlformats-package.core-properties+xml";
+            const string extension = "psmdcp";
+            name = "/package/services/metadata/core-properties/" + Guid.NewGuid().ToString("N") + "." + extension;
+            model.Package.AddDefaultContentType(extension, contentType);
+            // Keep the core-properties part's package spelling and declarations when the title first creates it.
+            const string markup = "\uFEFF<?xml version=\"1.0\" encoding=\"utf-8\"?><coreProperties"
+                + " xmlns:dc=\"http://purl.org/dc/elements/1.1/\""
+                + " xmlns:dcterms=\"http://purl.org/dc/terms/\""
+                + " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""
+                + " xmlns=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\"></coreProperties>";
+            model.Package.CreateBinaryPart(name, null, System.Text.Encoding.UTF8.GetBytes(markup));
+            tree = model.Package.GetXml(name);
+            if (model.Package.GetContentType(name) != contentType) model.Package.SetOverride(name, contentType);
+            model.Package.AddRelationship(null, OfficeOpcPackage.CorePropertiesRelationshipType, name,
+                id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+        }
+        return new OfficeXmlNode(tree, tree.Root);
+    }
+
+    private OfficeXmlNode GetAccessibilityDocumentRoot() {
+        WordPartView main = WordPackageView.For(this).Main ?? throw new InvalidOperationException("MainDocumentPart is missing.");
+        return main.RootNamed(WordXml.W, "document");
+    }
+
+    private static IEnumerable<OfficeXmlNode> AccessibilityDescendants(OfficeXmlNode root, int ns, string name) =>
+        WordStoryContent.Descendants(root).Where(node => node.Is(ns, name));
+
     private sealed class AccessibilityContext {
-        internal AccessibilityContext(MainDocumentPart main, WordAccessibilityOptions options) {
+        internal AccessibilityContext(OfficeXmlNode document, OfficeXmlNode styles, WordAccessibilityOptions options) {
             Options = options;
-            Styles = main.StyleDefinitionsPart?.Styles?.Elements<W.Style>()
-                .Where(style => style.StyleId?.Value != null)
-                .GroupBy(style => style.StyleId!.Value!, StringComparer.Ordinal)
-                .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal)
-                ?? new Dictionary<string, W.Style>(StringComparer.Ordinal);
-            StyleResolver = new WordStyleResolver(main);
-            string? pageColor = main.Document?.DocumentBackground?.Color?.Value;
+            Styles = IndexHeadingStyles(styles);
+            StyleResolver = new WordStyleResolver(styles);
+            string? pageColor = document.WChild("background").WAttr("color");
             PageBackground = TryParseWordColor(pageColor) ?? OfficeColor.White;
         }
 
         internal WordAccessibilityOptions Options { get; }
-        internal Dictionary<string, W.Style> Styles { get; }
+        internal Dictionary<string, OfficeXmlNode> Styles { get; }
         internal WordStyleResolver StyleResolver { get; }
         internal OfficeColor PageBackground { get; }
-        internal Dictionary<W.Paragraph, int> ParagraphIndexes { get; set; } = new();
+        internal Dictionary<OfficeXmlNode, int> ParagraphIndexes { get; set; } = new();
 
         /// <summary>Strict promotes structural warnings to errors; heuristics stay warnings.</summary>
         internal OfficeAccessibilitySeverity Structural =>
             Options.Profile == OfficeAccessibilityPolicyProfile.Strict ? OfficeAccessibilitySeverity.Error : OfficeAccessibilitySeverity.Warning;
 
-        internal int IndexOf(OpenXmlElement element) {
-            W.Paragraph? paragraph = element as W.Paragraph ?? element.Descendants<W.Paragraph>().FirstOrDefault() ?? element.Ancestors<W.Paragraph>().FirstOrDefault();
-            return paragraph != null && ParagraphIndexes.TryGetValue(paragraph, out int index) ? index : -1;
+        internal int IndexOf(OfficeXmlNode element) {
+            OfficeXmlNode paragraph = element.Is(WordXml.W, "p") ? element :
+                AccessibilityDescendants(element, WordXml.W, "p").FirstOrDefault();
+            if (paragraph.IsNone) paragraph = element.Ancestor(WordXml.W, "p");
+            return ParagraphIndexes.TryGetValue(paragraph, out int index) ? index : -1;
         }
     }
 
-    private static void InspectHeadings(List<W.Paragraph> paragraphs, AccessibilityContext context, List<OfficeAccessibilityFinding> findings) {
+    private static void InspectHeadings(List<OfficeXmlNode> paragraphs, AccessibilityContext context, List<OfficeAccessibilityFinding> findings) {
         int previousLevel = 0;
         int headingCount = 0;
         int textParagraphCount = 0;
         for (int index = 0; index < paragraphs.Count; index++) {
-            W.Paragraph paragraph = paragraphs[index];
-            if (!string.IsNullOrWhiteSpace(GetParagraphText(paragraph))) textParagraphCount++;
+            OfficeXmlNode paragraph = paragraphs[index];
+            if (!string.IsNullOrWhiteSpace(ReadPlainStoryText(paragraph))) textParagraphCount++;
             int level = GetHeadingLevel(paragraph, context.Styles);
             if (level == 0) continue;
             headingCount++;
@@ -120,8 +178,8 @@ public partial class WordDocument {
         }
     }
 
-    private static void InspectTable(W.Table table, int tableNumber, AccessibilityContext context, List<OfficeAccessibilityFinding> findings) {
-        List<W.TableRow> rows = table.Elements<W.TableRow>().ToList();
+    private static void InspectTable(OfficeXmlNode table, int tableNumber, AccessibilityContext context, List<OfficeAccessibilityFinding> findings) {
+        List<OfficeXmlNode> rows = table.WElements("tr").ToList();
         if (rows.Count == 0) return;
         int paragraphIndex = context.IndexOf(table);
         string location = "Table " + tableNumber.ToString(CultureInfo.InvariantCulture);
@@ -137,18 +195,19 @@ public partial class WordDocument {
         }
     }
 
-    private static void InspectParagraph(W.Paragraph paragraph, int index, AccessibilityContext context, List<OfficeAccessibilityFinding> findings) {
+    private static void InspectParagraph(OfficeXmlNode paragraph, int index, AccessibilityContext context, List<OfficeAccessibilityFinding> findings) {
         WordAccessibilityOptions options = context.Options;
-        foreach (OpenXmlElement child in paragraph.Descendants().Where(element => element is W.Drawing || element is W.Picture).ToList()) {
-            if (child.Ancestors<W.Paragraph>().FirstOrDefault() != paragraph) continue;
-            if (child is W.Drawing drawing) InspectDrawing(drawing, index, context, findings);
-            else InspectVmlPicture((W.Picture)child, index, context, findings);
+        foreach (OfficeXmlNode child in WordStoryContent.Descendants(paragraph)) {
+            if (child.NamespaceId != WordXml.W || child.LocalName is not ("drawing" or "pict") ||
+                child.Ancestor(WordXml.W, "p") != paragraph) continue;
+            if (child.LocalName == "drawing") InspectDrawing(child, index, context, findings);
+            else InspectVmlPicture(child, index, context, findings);
         }
 
         if (options.CheckMeaningfulLinks) {
-            foreach (W.Hyperlink hyperlink in paragraph.Elements<W.Hyperlink>()) {
-                string label = string.Concat(hyperlink.Descendants<W.Text>().Select(text => text.Text));
-                bool hasImage = hyperlink.Descendants<W.Drawing>().Any();
+            foreach (OfficeXmlNode hyperlink in paragraph.WElements("hyperlink")) {
+                string label = ReadPlainStoryText(hyperlink);
+                bool hasImage = AccessibilityDescendants(hyperlink, WordXml.W, "drawing").Any();
                 if (string.IsNullOrWhiteSpace(label) && !hasImage) {
                     findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityLinkTextMissing,
                         "The hyperlink has no visible text.", ParagraphLocation(index), index));
@@ -162,31 +221,32 @@ public partial class WordDocument {
         if (options.CheckContrast) InspectParagraphContrast(paragraph, index, context, findings);
     }
 
-    private static void InspectDrawing(W.Drawing drawing, int index, AccessibilityContext context, List<OfficeAccessibilityFinding> findings) {
-        DW.Anchor? anchor = drawing.GetFirstChild<DW.Anchor>();
-        DW.DocProperties? properties = anchor?.GetFirstChild<DW.DocProperties>() ?? drawing.GetFirstChild<DW.Inline>()?.GetFirstChild<DW.DocProperties>();
-        if (properties == null) return;
-        string? name = properties.Name?.Value;
-        uint? objectId = properties.Id?.Value;
-        if (IsDecorative(properties)) return;
-        string kind = DescribeGraphic(drawing.Descendants<A.GraphicData>().FirstOrDefault()?.Uri?.Value);
-        bool textShape = kind == "shape" && drawing.Descendants<W.TextBoxContent>().Any(content => !string.IsNullOrWhiteSpace(content.InnerText));
+    private static void InspectDrawing(OfficeXmlNode drawing, int index, AccessibilityContext context, List<OfficeAccessibilityFinding> findings) {
+        OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
+        OfficeXmlNode properties = anchor.Child(WordXml.Wp, "docPr");
+        if (properties.IsNone) properties = drawing.Child(WordXml.Wp, "inline").Child(WordXml.Wp, "docPr");
+        if (properties.IsNone || IsDecorative(properties)) return;
+        string? name = properties.Attribute("name");
+        uint? objectId = properties.UInt32Attribute("id");
+        string kind = DescribeGraphic(AccessibilityDescendants(drawing, WordXml.A, "graphicData").FirstOrDefault().Attribute("uri"));
+        bool textShape = kind == "shape" && AccessibilityDescendants(drawing, WordXml.W, "txbxContent")
+            .Any(content => !string.IsNullOrWhiteSpace(content.InnerText));
 
         if (context.Options.RequireAlternativeText && !textShape &&
-            string.IsNullOrWhiteSpace(properties.Description?.Value) && string.IsNullOrWhiteSpace(properties.Title?.Value)) {
+            string.IsNullOrWhiteSpace(properties.Attribute("descr")) && string.IsNullOrWhiteSpace(properties.Attribute("title"))) {
             findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText,
                 "The " + kind + " is neither decorative nor described with alternative text.", ParagraphLocation(index), index, objectId, name));
         }
-        if (context.Options.CheckFloatingObjects && anchor != null) {
+        if (context.Options.CheckFloatingObjects && anchor.Exists) {
             findings.Add(new OfficeAccessibilityFinding(context.Structural, OfficeDiagnosticCodes.AccessibilityFloatingObject,
                 "The " + kind + " floats over the text instead of sitting inline, so its reading order is unclear.", ParagraphLocation(index), index, objectId, name));
         }
     }
 
-    private static void InspectVmlPicture(W.Picture picture, int index, AccessibilityContext context, List<OfficeAccessibilityFinding> findings) {
-        foreach (OpenXmlElement shape in picture.Elements().Where(element => element.LocalName == "shape")) {
-            if (!shape.Descendants().Any(element => element.LocalName == "imagedata")) continue;
-            string? alt = shape.GetAttributes().FirstOrDefault(attribute => attribute.LocalName == "alt").Value;
+    private static void InspectVmlPicture(OfficeXmlNode picture, int index, AccessibilityContext context, List<OfficeAccessibilityFinding> findings) {
+        foreach (OfficeXmlNode shape in picture.Elements().Where(element => element.LocalName == "shape")) {
+            if (!WordStoryContent.Descendants(shape).Any(element => element.LocalName == "imagedata")) continue;
+            string? alt = shape.Attributes().FirstOrDefault(attribute => attribute.LocalName == "alt").Value;
             if (context.Options.RequireAlternativeText && string.IsNullOrWhiteSpace(alt)) {
                 findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText,
                     "The image is neither decorative nor described with alternative text.", ParagraphLocation(index), index));
@@ -194,16 +254,16 @@ public partial class WordDocument {
         }
     }
 
-    private static void InspectParagraphContrast(W.Paragraph paragraph, int index, AccessibilityContext context, List<OfficeAccessibilityFinding> findings) {
-        foreach (W.Run run in paragraph.Descendants<W.Run>()) {
-            if (run.Ancestors<W.Paragraph>().FirstOrDefault() != paragraph) continue;
-            string text = string.Concat(run.Elements<W.Text>().Select(item => item.Text));
+    private static void InspectParagraphContrast(OfficeXmlNode paragraph, int index, AccessibilityContext context, List<OfficeAccessibilityFinding> findings) {
+        foreach (OfficeXmlNode run in AccessibilityDescendants(paragraph, WordXml.W, "r")) {
+            if (run.Ancestor(WordXml.W, "p") != paragraph) continue;
+            string text = string.Concat(run.WElements("t").Select(item => item.InnerText));
             if (string.IsNullOrWhiteSpace(text)) continue;
             EffectiveWordRunStyle style = context.StyleResolver.Resolve(run);
             if (style.Hidden) continue;
             OfficeColor? foreground = TryParseWordColor(style.Foreground);
             if (!foreground.HasValue) continue;
-            OfficeColor background = TryParseHighlight(run.RunProperties?.Highlight?.Val?.InnerText)
+            OfficeColor background = TryParseHighlight(run.WChild("rPr").WChild("highlight").WVal())
                 ?? TryParseWordColor(style.Background) ?? context.PageBackground;
             double size = style.FontSizePoints ?? 10D;
             bool large = size >= 18D || style.Bold && size >= 14D;
@@ -218,104 +278,116 @@ public partial class WordDocument {
         }
     }
 
-    private static void InspectBlankParagraphs(W.Body body, AccessibilityContext context, List<OfficeAccessibilityFinding> findings) {
-        W.Paragraph? first = null;
+    private static void InspectBlankParagraphs(OfficeXmlNode body, AccessibilityContext context, List<OfficeAccessibilityFinding> findings) {
+        OfficeXmlNode first = default;
         int count = 0;
-        foreach (OpenXmlElement element in body.Elements().Append(null!)) {
-            if (element is W.Paragraph paragraph && IsBlankParagraph(paragraph)) {
-                if (count++ == 0) first = paragraph;
+        foreach (OfficeXmlNode element in body.Elements().Append(default(OfficeXmlNode))) {
+            if (element.Is(WordXml.W, "p") && IsBlankParagraph(element)) {
+                if (count++ == 0) first = element;
                 continue;
             }
-            if (count >= 2 && first != null) {
+            if (count >= 2) {
                 int index = context.IndexOf(first);
                 findings.Add(new OfficeAccessibilityFinding(context.Structural, OfficeDiagnosticCodes.AccessibilityBlankParagraphSpacing,
                     count.ToString(CultureInfo.InvariantCulture) + " consecutive empty paragraphs are used for spacing; use paragraph spacing or a page break instead.",
                     ParagraphLocation(index), index));
             }
             count = 0;
-            first = null;
+            first = default;
         }
     }
 
-    private static bool IsBlankParagraph(W.Paragraph paragraph) {
-        if (paragraph.ParagraphProperties?.SectionProperties != null) return false;
-        foreach (OpenXmlElement element in paragraph.Descendants()) {
-            if (element is W.Text text && text.Text.Length > 0) return false;
-            if (element is W.Drawing || element is W.Picture || element is W.EmbeddedObject || element is W.Break ||
-                element is W.FieldChar || element is W.SimpleField || element is W.TabChar || element is W.SymbolChar) return false;
-            if (element.LocalName == "oMath" || element.LocalName == "oMathPara") return false;
+    private static bool IsBlankParagraph(OfficeXmlNode paragraph) {
+        if (paragraph.WChild("pPr").WChild("sectPr").Exists) return false;
+        foreach (OfficeXmlNode element in WordStoryContent.Descendants(paragraph)) {
+            if (element.NamespaceId == WordXml.W) {
+                if (element.LocalName == "t" && element.InnerText.Length > 0) return false;
+                if (element.LocalName is "drawing" or "pict" or "object" or "br" or "fldChar" or "fldSimple" or "tab" or "sym") return false;
+            }
+            if (element.LocalName is "oMath" or "oMathPara") return false;
         }
         return true;
     }
 
-    private static bool HasHeaderRow(List<W.TableRow> rows) {
-        W.TableHeader? header = rows[0].TableRowProperties?.GetFirstChild<W.TableHeader>();
-        return header != null && header.Val?.Value != W.OnOffOnlyValues.Off;
+    private static bool HasHeaderRow(List<OfficeXmlNode> rows) {
+        OfficeXmlNode header = rows[0].WChild("trPr").WChild("tblHeader");
+        return header.Exists && WordXml.ParseOnOff(header.WVal()) != false;
     }
 
     /// <summary>A table with one row or one column, or a borderless table holding images or nested tables, is probably used for layout.</summary>
-    private static bool IsLikelyLayoutTable(W.Table table, List<W.TableRow> rows) {
-        int columns = rows.Max(row => row.Elements<W.TableCell>().Count());
+    private static bool IsLikelyLayoutTable(OfficeXmlNode table, List<OfficeXmlNode> rows) {
+        int columns = rows.Max(row => row.WElements("tc").Count());
         if (rows.Count == 1 && columns > 1) return true;
-        if (table.Descendants<W.Table>().Any()) return true;
-        bool borderless = IsBorderless(table.GetFirstChild<W.TableProperties>());
-        bool holdsGraphics = table.Descendants<W.Drawing>().Any();
+        if (AccessibilityDescendants(table, WordXml.W, "tbl").Any()) return true;
+        bool borderless = IsBorderless(table.WChild("tblPr"));
+        bool holdsGraphics = AccessibilityDescendants(table, WordXml.W, "drawing").Any();
         return borderless && holdsGraphics;
     }
 
-    private static bool IsBorderless(W.TableProperties? properties) {
-        if (properties?.TableStyle?.Val?.Value != null) return false;
-        W.TableBorders? borders = properties?.TableBorders;
-        if (borders == null) return true;
-        return borders.Elements<W.BorderType>().All(border => border.Val == null || border.Val.Value == W.BorderValues.None || border.Val.Value == W.BorderValues.Nil);
+    private static bool IsBorderless(OfficeXmlNode properties) {
+        if (properties.WChild("tblStyle").WVal() != null) return false;
+        return properties.WChild("tblBorders").Elements()
+            .Where(border => border.NamespaceId == WordXml.W && border.LocalName is
+                "top" or "bottom" or "left" or "right" or "start" or "end" or "insideH" or "insideV")
+            .All(border => border.WVal() is null or "none" or "nil");
     }
 
-    internal static int GetHeadingLevel(W.Paragraph paragraph, Dictionary<string, W.Style> styles) {
-        int? outline = paragraph.ParagraphProperties?.OutlineLevel?.Val?.Value;
-        string? styleId = paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value;
+    internal static Dictionary<string, OfficeXmlNode> IndexHeadingStyles(OfficeXmlNode root) {
+        var styles = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
+        foreach (OfficeXmlNode style in root.WElements("style")) {
+            string? id = style.WAttr("styleId");
+            if (id != null && !styles.ContainsKey(id)) styles.Add(id, style);
+        }
+        return styles;
+    }
+
+    internal static int GetHeadingLevel(OfficeXmlNode paragraph, Dictionary<string, OfficeXmlNode> styles) {
+        OfficeXmlNode properties = paragraph.WChild("pPr");
+        int? outline = properties.WChild("outlineLvl").WInt32("val");
+        string? styleId = properties.WChild("pStyle").WVal();
         var visited = new HashSet<string>(StringComparer.Ordinal);
-        while (outline == null && styleId != null && visited.Add(styleId) && styles.TryGetValue(styleId, out W.Style? style)) {
-            outline = style.StyleParagraphProperties?.OutlineLevel?.Val?.Value;
+        while (outline == null && styleId != null && visited.Add(styleId) && styles.TryGetValue(styleId, out OfficeXmlNode style)) {
+            outline = style.WChild("pPr").WChild("outlineLvl").WInt32("val");
             if (outline == null) {
-                string name = style.StyleName?.Val?.Value ?? styleId;
+                string name = style.WChild("name").WVal() ?? styleId;
                 if (name.StartsWith("heading ", StringComparison.OrdinalIgnoreCase) &&
                     int.TryParse(name.Substring(8), NumberStyles.Integer, CultureInfo.InvariantCulture, out int level) && level is >= 1 and <= 9) {
                     return level;
                 }
             }
-            styleId = style.BasedOn?.Val?.Value;
+            styleId = style.WChild("basedOn").WVal();
         }
         return outline is >= 0 and <= 8 ? outline.Value + 1 : 0;
     }
 
-    private static string? GetDefaultLanguage(MainDocumentPart main) {
-        W.Styles? styles = main.StyleDefinitionsPart?.Styles;
-        string? language = styles?.DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle?.GetFirstChild<W.Languages>()?.Val?.Value;
+    private static string? GetDefaultLanguage(OfficeXmlNode styles) {
+        string? language = styles.WChild("docDefaults").WChild("rPrDefault").WChild("rPr").WChild("lang").WVal();
         if (!string.IsNullOrWhiteSpace(language)) return language;
-        W.Style? normal = styles?.Elements<W.Style>().FirstOrDefault(style => style.Default?.Value == true && style.Type?.Value == W.StyleValues.Paragraph);
-        language = normal?.StyleRunProperties?.GetFirstChild<W.Languages>()?.Val?.Value;
+        OfficeXmlNode normal = styles.WElements("style").FirstOrDefault(style =>
+            WordXml.ParseOnOff(style.WAttr("default")) == true && style.WAttr("type") == "paragraph");
+        language = normal.WChild("rPr").WChild("lang").WVal();
         return string.IsNullOrWhiteSpace(language) ? null : language;
     }
 
-    private static void SetDefaultLanguage(MainDocumentPart main, string language) {
-        StyleDefinitionsPart stylesPart = main.StyleDefinitionsPart ?? main.AddNewPart<StyleDefinitionsPart>();
-        W.Styles styles = stylesPart.Styles ??= new W.Styles();
-        W.DocDefaults defaults = styles.DocDefaults ?? styles.PrependChild(new W.DocDefaults());
-        W.RunPropertiesDefault runDefaults = defaults.RunPropertiesDefault ?? defaults.PrependChild(new W.RunPropertiesDefault());
-        W.RunPropertiesBaseStyle properties = runDefaults.RunPropertiesBaseStyle ?? runDefaults.AppendChild(new W.RunPropertiesBaseStyle());
-        W.Languages? languages = properties.GetFirstChild<W.Languages>();
-        if (languages == null) {
-            languages = new W.Languages();
-            // Schema order puts lang after the size and highlight elements and before eastAsianLayout.
-            OpenXmlElement? before = properties.ChildElements.FirstOrDefault(element => element.LocalName is "eastAsianLayout" or "specVanish" or "oMath");
-            if (before != null) properties.InsertBefore(languages, before); else properties.AppendChild(languages);
+    private static void SetDefaultLanguage(OfficeXmlNode styles, string language) {
+        OfficeXmlNode defaults = styles.GetOrPrependChild(WordXml.W, "docDefaults");
+        OfficeXmlNode runDefaults = defaults.GetOrPrependChild(WordXml.W, "rPrDefault");
+        OfficeXmlNode properties = runDefaults.WChild("rPr");
+        if (properties.IsNone) {
+            OfficeXmlNode extension = runDefaults.Elements().FirstOrDefault(child => child.LocalName == "extLst");
+            properties = runDefaults.InsertBefore(runDefaults.CreateElement(WordXml.W, "rPr"), extension);
         }
-        languages.Val = language;
+        properties.GetOrAddChild(WordXml.W, "lang", WRPrView.Order).SetAttribute(WordXml.W, "val", language);
     }
 
-    private static bool IsDecorative(DW.DocProperties properties) =>
-        properties.Descendants().Any(element => element.LocalName == "decorative" &&
-            element.GetAttributes().Any(attribute => attribute.LocalName == "val" && (attribute.Value == "1" || string.Equals(attribute.Value, "true", StringComparison.OrdinalIgnoreCase))));
+    private static bool IsDecorative(OfficeXmlNode properties) {
+        const string decorativeNamespace = "http://schemas.microsoft.com/office/drawing/2017/decorative";
+        foreach (OfficeXmlNode extension in properties.Child(WordXml.A, "extLst").Elements(WordXml.A, "ext")) {
+            string? value = extension.Elements(decorativeNamespace, "decorative").FirstOrDefault().Attribute("val");
+            if (value == "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
 
     private static string DescribeGraphic(string? uri) {
         if (uri == null) return "object";

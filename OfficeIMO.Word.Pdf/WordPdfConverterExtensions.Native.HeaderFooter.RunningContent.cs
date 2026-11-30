@@ -324,11 +324,12 @@ public static partial class WordPdfConverterExtensions {
             GetNativeHeaderFooterText(story, listMarkers, fontMap) is { HasPageTokens: false };
         WordHeaderFooterResolutionSnapshot? resolutionSnapshot = WordHeaderFooterResolutionSnapshot.Current(section._document);
         WordDocument sourceDocument = section._document;
+        WordDocument originalDocument = options?.ConversionSource ?? sourceDocument;
         WordPdfTrackedChangeView trackedChangeView = CurrentNativeTrackedChangeView;
         return context => content => {
             // Running stories materialize while the PDF is written. Their source
             // document must still be open; report that contract plainly.
-            if (sourceDocument.IsDisposed)
+            if (sourceDocument.IsDisposed || originalDocument.IsDisposed)
                 throw new ObjectDisposedException(nameof(WordDocument),
                     "The source Word document was disposed before its PDF was written. Save or write the PDF before disposing the document.");
             using IDisposable? resolutionScope = resolutionSnapshot?.Use();

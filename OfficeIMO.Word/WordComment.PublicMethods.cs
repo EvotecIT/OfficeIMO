@@ -1,5 +1,6 @@
-﻿using DocumentFormat.OpenXml.Office2013.Word;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     // A wrapper for Word document comments.
@@ -15,85 +16,57 @@ namespace OfficeIMO.Word {
         /// <param name="parent">Optional parent comment when creating a reply.</param>
         /// <returns>The newly created <see cref="WordComment"/>.</returns>
         public static WordComment Create(WordDocument document, string author, string initials, string comment, WordComment? parent = null) {
-            var comments = GetCommentsPart(document);
-            var commentsEx = GetCommentsExPart(document);
-            WordCommentIdentityState identities = WordCommentIdentityState.Get(document, comments, commentsEx);
-            var paraId = identities.NextParagraphId();
-            // Compose a new Comment and add it to the Comments part.
-            Paragraph p = new Paragraph(new Run(new Text(comment))) {
-                ParagraphId = paraId
-            };
-            Comment cmt = new Comment() {
-                Id = identities.NextId(),
-                Author = author,
-                Initials = initials,
-                Date = System.DateTime.Now
-            };
-            cmt.AppendChild(p);
-            comments.AppendChild(cmt);
-
-            CommentEx cmtEx = new CommentEx() { ParaId = paraId };
-            if (parent != null) {
-                cmtEx.ParaIdParent = EnsureCommentParaId(parent, identities, commentsEx);
-            }
-            commentsEx.AppendChild(cmtEx);
-            identities.Added(cmt);
-
-            return new WordComment(document, cmt, cmtEx);
+            OfficeXmlNode paragraph = OfficeXmlNode.None.CreateElement(W, "p");
+            AddWordChild(AddWordChild(paragraph, "r"), "t").SetInnerText(comment);
+            return Create(document, author, initials, new[] { paragraph }, parent);
         }
 
         internal static WordComment Create(WordDocument document, string author, string initials, Action<WordParagraph> content) {
-            WordComment comment = Create(document, author, initials, new[] { new Paragraph() });
-            Paragraph body = comment._comment.Elements<Paragraph>().First();
+            WordComment comment = Create(document, author, initials, new[] { OfficeXmlNode.None.CreateElement(W, "p") });
             try {
-                content(new WordParagraph(document, body));
+                content(WordParagraph.Wrap(document, comment.CommentNode.WChild("p")));
             } catch {
                 comment.Remove();
                 throw;
             }
-            return new WordComment(document, comment._comment, comment._commentEx);
+            return comment;
         }
 
-        internal static WordComment Create(WordDocument document, string author, string initials, IReadOnlyList<Paragraph> paragraphs, WordComment? parent = null) {
+        internal static WordComment Create(WordDocument document, string author, string initials,
+            IReadOnlyList<OfficeXmlNode> paragraphs, WordComment? parent = null) {
+            ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(paragraphs);
 
-            var comments = GetCommentsPart(document);
-            var commentsEx = GetCommentsExPart(document);
-            WordCommentIdentityState identities = WordCommentIdentityState.Get(document, comments, commentsEx);
-            var paraId = identities.NextParagraphId();
-            Comment cmt = new Comment() {
-                Id = identities.NextId(),
-                Author = author,
-                Initials = initials,
-                Date = System.DateTime.Now
-            };
+            OfficeXmlNode comments = GetCommentRoot(document, extended: false, create: true);
+            OfficeXmlNode extensions = GetCommentRoot(document, extended: true, create: true);
+            WordCommentIdentityState identities = WordCommentIdentityState.Get(document, comments, extensions);
+            string paragraphId = identities.NextParagraphId();
+            string id = identities.NextId();
 
+            OfficeXmlNode comment = AddWordChild(comments, "comment");
+            comment.SetAttribute(W, "initials", initials);
+            comment.SetAttribute(W, "author", author);
+            comment.SetAttribute(W, "date", System.Xml.XmlConvert.ToString(System.DateTime.Now, System.Xml.XmlDateTimeSerializationMode.RoundtripKind));
+            comment.SetAttribute(W, "id", id);
             if (paragraphs.Count == 0) {
-                cmt.AppendChild(new Paragraph(new Run(new Text(string.Empty))) {
-                    ParagraphId = paraId
-                });
+                OfficeXmlNode empty = AddWordChild(comment, "p");
+                SetParagraphId(empty, paragraphId);
+                AddWordChild(AddWordChild(empty, "r"), "t");
             } else {
                 for (int index = 0; index < paragraphs.Count; index++) {
-                    Paragraph paragraph = (Paragraph)paragraphs[index].CloneNode(true);
-                    if (index == 0) {
-                        paragraph.ParagraphId = paraId;
-                    }
-                    cmt.AppendChild(paragraph);
+                    OfficeXmlNode paragraph = WordParagraph.InsertBeforeTerminalExtension(comment, paragraphs[index].Clone());
+                    if (index == 0) SetParagraphId(paragraph, paragraphId);
                 }
             }
 
-            comments.AppendChild(cmt);
-
-            CommentEx cmtEx = new CommentEx() { ParaId = paraId };
-            if (parent != null) {
-                cmtEx.ParaIdParent = EnsureCommentParaId(parent, identities, commentsEx);
-            }
-            commentsEx.AppendChild(cmtEx);
-            identities.Added(cmt);
-
-            return new WordComment(document, cmt, cmtEx);
+            string? parentId = parent == null ? null : EnsureCommentParaId(parent, identities, extensions);
+            OfficeXmlNode extension = AppendCommentExtension(extensions);
+            SetMetadata(extension, "paraId", paragraphId);
+            if (parentId != null) SetMetadata(extension, "paraIdParent", parentId);
+            identities.Added(comment);
+            document._ownedModel?.MarkChanged();
+            return new WordComment(document, comment, extension);
         }
-
 
         /// <summary>
         /// Retrieves all comments from the provided document.
@@ -101,45 +74,38 @@ namespace OfficeIMO.Word {
         /// <param name="document">Word document containing comments.</param>
         /// <returns>List of <see cref="WordComment"/> objects.</returns>
         public static List<WordComment> GetAllComments(WordDocument document) {
-            List<WordComment> comments = new List<WordComment>();
-            var part = document._wordprocessingDocument.MainDocumentPart;
-            if (part?.WordprocessingCommentsPart != null && part.WordprocessingCommentsPart.Comments != null) {
-                var commentList = part.WordprocessingCommentsPart.Comments.OfType<Comment>().ToList();
-                var commentExList = part.WordprocessingCommentsExPart?.CommentsEx?.OfType<CommentEx>().ToList() ?? new List<CommentEx>();
-                Dictionary<string, CommentEx> commentsExByParagraphId = IndexCommentExByParagraphId(commentExList);
-                for (int i = 0; i < commentList.Count; i++) {
-                    var ce = FindCommentExForComment(commentList[i], commentExList, commentsExByParagraphId, i)
-                        ?? new CommentEx();
-                    comments.Add(new WordComment(document, commentList[i], ce));
-                }
-            }
-            return comments;
+            ArgumentNullException.ThrowIfNull(document);
+            OfficeXmlNode comments = GetCommentRoot(document, extended: false, create: false);
+            var result = new List<WordComment>();
+            if (comments.IsNone) return result;
+            OfficeXmlNode[] extensions = ReadExtensions(document);
+            var indexed = IndexCommentExByParagraphId(extensions);
+            int position = 0;
+            foreach (OfficeXmlNode node in comments.Children(W, "comment"))
+                result.Add(new WordComment(document, node, FindCommentExForComment(node, extensions, indexed, position++)));
+            return result;
         }
+
+        private static OfficeXmlNode[] ReadExtensions(WordDocument document) =>
+            GetCommentRoot(document, extended: true, create: false).Elements(WordXml.W15, "commentEx").ToArray();
 
         /// <summary>
         /// Deletes this comment and removes all references from the document.
         /// </summary>
         public void Remove() {
-            var commentsPart = _document._wordprocessingDocument.MainDocumentPart?.WordprocessingCommentsPart;
-            var commentsExPart = _document._wordprocessingDocument.MainDocumentPart?.WordprocessingCommentsExPart;
-            int index = -1;
-            if (commentsPart?.Comments != null) {
-                var list = commentsPart.Comments.Elements<Comment>().ToList();
-                index = list.FindIndex(c => c.Id == _comment.Id);
-                var cmt = index >= 0 ? list[index] : null;
-                cmt?.Remove();
-                commentsPart.Comments.Save();
+            if (_removed) return;
+            OfficeXmlNode comment = CommentNode;
+            if (comment.Parent.IsNone) {
+                _removed = true;
+                return;
             }
-            if (index >= 0 && commentsExPart?.CommentsEx != null) {
-                List<CommentEx> commentExList = commentsExPart.CommentsEx.Elements<CommentEx>().ToList();
-                CommentEx? commentEx = FindCommentExForComment(_comment, commentExList, index);
-                commentEx?.Remove();
-                if (commentEx != null) {
-                    commentsExPart.CommentsEx.Save();
-                }
-            }
+            OfficeXmlNode extension = FindCommentEx();
+            if (!extension.IsNone) extension.Remove();
+            comment.Remove();
+            _removed = true;
 
             RemoveReferencesFromAllContentParts();
+            _document._ownedModel?.MarkChanged();
         }
 
         /// <summary>
@@ -172,9 +138,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="resolved">Whether the comment should be marked resolved.</param>
         public WordComment SetResolved(bool resolved) {
-            CommentEx commentEx = EnsureCommentEx();
-            commentEx.Done = resolved;
-            SaveCommentsEx();
+            SetMetadata(EnsureCommentEx(), "done", resolved ? "true" : "false");
+            _document._ownedModel?.MarkChanged();
             return this;
         }
 
@@ -182,101 +147,74 @@ namespace OfficeIMO.Word {
         /// Deletes this comment and all replies in its thread.
         /// </summary>
         public void DeleteThread() {
-            foreach (WordComment reply in Replies.ToList()) {
-                reply.DeleteThread();
+            var replies = _document.Comments.Where(comment => comment.ParentParaId != null)
+                .ToLookup(comment => comment.ParentParaId!, StringComparer.Ordinal);
+            var pending = new Stack<WordComment>();
+            var seen = new HashSet<OfficeXmlNode>();
+            var thread = new List<WordComment>();
+            pending.Push(this);
+            while (pending.Count > 0) {
+                WordComment comment = pending.Pop();
+                if (!seen.Add(comment.CommentNode)) continue;
+                thread.Add(comment);
+                if (comment.ParaId is { } id)
+                    foreach (WordComment reply in replies[id]) pending.Push(reply);
             }
-
-            Remove();
+            for (int index = thread.Count - 1; index >= 0; index--) thread[index].Remove();
         }
 
         private void RemoveReferencesFromAllContentParts() {
-            var mainPart = _document._wordprocessingDocument.MainDocumentPart
-                ?? throw new InvalidOperationException("MainDocumentPart is missing.");
-            string commentId = _comment.Id?.Value ?? string.Empty;
-            if (commentId.Length == 0) {
-                return;
-            }
-
-            foreach (var root in WordFieldInventory.EnumerateFieldRoots(mainPart)) {
-                foreach (var start in root.Root.Descendants<CommentRangeStart>()
-                    .Where(c => string.Equals(c.Id?.Value, commentId, StringComparison.Ordinal))
-                    .ToList()) {
-                    start.Remove();
-                }
-
-                foreach (var end in root.Root.Descendants<CommentRangeEnd>()
-                    .Where(c => string.Equals(c.Id?.Value, commentId, StringComparison.Ordinal))
-                    .ToList()) {
-                    end.Remove();
-                }
-
-                foreach (var reference in root.Root.Descendants<CommentReference>()
-                    .Where(c => string.Equals(c.Id?.Value, commentId, StringComparison.Ordinal))
-                    .ToList()) {
-                    DocumentFormat.OpenXml.OpenXmlElement? parent = reference.Parent;
-                    reference.Remove();
-                    if (parent is Run run && !run.ChildElements.Any(child => child is not RunProperties)) {
-                        run.Remove();
-                    }
+            string? id = Id;
+            if (string.IsNullOrEmpty(id)) return;
+            foreach (var story in WordFieldInventory.EnumerateStories(_document)) {
+                var references = WordFieldInventory.EnumerateFieldContent(story.Root).Where(node =>
+                    node.NamespaceId == W && node.LocalName is "commentRangeStart" or "commentRangeEnd" or "commentReference" &&
+                    node.WAttr("id") == id).ToList();
+                foreach (OfficeXmlNode marker in references) {
+                    OfficeXmlNode parent = marker.Parent;
+                    marker.Remove();
+                    if (marker.Is(W, "commentReference") && parent.Is(W, "r") &&
+                        !parent.Elements().Any(child => !child.Is(W, "rPr"))) parent.Remove();
                 }
             }
         }
 
-        private CommentEx? FindCommentEx() {
-            var commentsPart = _document._wordprocessingDocument.MainDocumentPart?.WordprocessingCommentsPart;
-            var commentsEx = _document._wordprocessingDocument.MainDocumentPart?.WordprocessingCommentsExPart?.CommentsEx;
-            if (commentsPart?.Comments == null || commentsEx == null) {
-                return _commentEx;
+        private int PositionInComments(OfficeXmlNode comments) {
+            OfficeXmlNode current = CommentNode;
+            int position = 0;
+            foreach (OfficeXmlNode comment in comments.Children(W, "comment")) {
+                if (comment == current) return position;
+                position++;
             }
+            return -1;
+        }
 
-            List<Comment> commentList = commentsPart.Comments.Elements<Comment>().ToList();
-            int index = commentList.FindIndex(c => c.Id == _comment.Id);
-            if (index < 0) {
-                return _commentEx;
-            }
-
-            _commentEx = FindCommentExForComment(_comment, commentsEx.Elements<CommentEx>().ToList(), index);
+        private OfficeXmlNode FindCommentEx() {
+            int position = PositionInComments(GetCommentRoot(_document, extended: false, create: false));
+            if (position < 0) return _commentEx;
+            OfficeXmlNode[] extensions = ReadExtensions(_document);
+            _commentEx = FindCommentExForComment(CommentNode, extensions, IndexCommentExByParagraphId(extensions), position);
             return _commentEx;
         }
 
-        private CommentEx EnsureCommentEx() {
-            var mainPart = _document._wordprocessingDocument.MainDocumentPart
-                ?? throw new InvalidOperationException("MainDocumentPart is missing.");
-            var commentsPart = mainPart.WordprocessingCommentsPart;
-            if (commentsPart?.Comments == null) {
-                throw new InvalidOperationException("Comments part is missing.");
-            }
+        private OfficeXmlNode EnsureCommentEx() {
+            OfficeXmlNode comments = GetCommentRoot(_document, extended: false, create: false);
+            if (comments.IsNone) throw new InvalidOperationException("Comments part is missing.");
+            if (PositionInComments(comments) < 0) throw new InvalidOperationException("Comment is no longer present in the document.");
 
-            int index = commentsPart.Comments.Elements<Comment>().ToList().FindIndex(c => c.Id == _comment.Id);
-            if (index < 0) {
-                throw new InvalidOperationException("Comment is no longer present in the document.");
-            }
+            OfficeXmlNode extensions = GetCommentRoot(_document, extended: true, create: true);
+            WordCommentIdentityPlan identities = WordCommentIdentityPlan.Prepare(comments, extensions);
+            identities.Apply(extensions);
 
-            CommentsEx commentsEx = GetCommentsExPart(_document);
-            WordCommentIdentityPlan identities = WordCommentIdentityPlan.Prepare(commentsPart.Comments, commentsEx);
-            identities.Apply(commentsEx);
-            if (identities.HasChanges) commentsPart.Comments.Save();
-            List<CommentEx> commentExList = commentsEx.Elements<CommentEx>().ToList();
-            CommentEx? commentEx = FindCommentExForComment(_comment, commentExList, index);
-            if (commentEx != null) {
-                _commentEx = commentEx;
-                return commentEx;
-            }
+            OfficeXmlNode extension = FindCommentEx();
+            if (!extension.IsNone) return extension;
 
-            string? paragraphId = GetCommentParagraphId(_comment);
-            if (!string.IsNullOrWhiteSpace(paragraphId)) {
-                commentEx = new CommentEx { ParaId = paragraphId };
-                commentsEx.AppendChild(commentEx);
-                _commentEx = commentEx;
-                return commentEx;
-            }
-
-            throw new InvalidOperationException("The comment has no stable paragraph identity.");
-        }
-
-        private void SaveCommentsEx() {
-            var commentsExPart = _document._wordprocessingDocument.MainDocumentPart?.WordprocessingCommentsExPart;
-            commentsExPart?.CommentsEx?.Save();
+            string? id = GetCommentParagraphId(CommentNode);
+            if (id == null) throw new InvalidOperationException("The comment has no stable paragraph identity.");
+            extension = AppendCommentExtension(extensions);
+            SetMetadata(extension, "paraId", id);
+            _commentEx = extension;
+            return extension;
         }
     }
 }

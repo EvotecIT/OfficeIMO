@@ -25,7 +25,7 @@ public partial class Word {
         using var input = new MemoryStream(document.ToBytes());
         using WordDocument reopened = WordDocument.Load(input);
         image = Assert.Single(reopened.Images);
-        string xml = reopened._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = ReadStoredImageStory(reopened);
         Assert.Equal(10000, (image.CropLeftRatio is double cropRatio6 ? (int?)System.Math.Round(cropRatio6 * 100000D, System.MidpointRounding.AwayFromZero) : null));
         Assert.Equal(20000, (image.CropRightRatio is double cropRatio8 ? (int?)System.Math.Round(cropRatio8 * 100000D, System.MidpointRounding.AwayFromZero) : null));
         Assert.Equal(10000, (image.CropTopRatio is double cropRatio10 ? (int?)System.Math.Round(cropRatio10 * 100000D, System.MidpointRounding.AwayFromZero) : null));
@@ -34,7 +34,7 @@ public partial class Word {
         Assert.Equal(168D * displayScale, (image.Height?.ToPixels())!.Value, 3);
         Assert.InRange(Math.Abs((image.CropLeft?.ToCentimeters())!.Value - originalWidth * .1D), 0D, .0001D);
         Assert.InRange(Math.Abs((image.CropBottom?.ToCentimeters())!.Value - originalHeight * .2D), 0D, .0001D);
-        Assert.Equal(xml, reopened._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, ReadStoredImageStory(reopened));
         // Resizing later keeps the same source percentage and original-image crop length.
         image.Width *= 2D;
         Assert.Equal(10000, (image.CropLeftRatio is double cropRatio19 ? (int?)System.Math.Round(cropRatio19 * 100000D, System.MidpointRounding.AwayFromZero) : null));
@@ -91,13 +91,13 @@ public partial class Word {
         var image = document.AddParagraph().AddImage(source,"crop.png");
         image.SetCrop(OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(7.62D), OfficeIMO.OfficeLength.Centimeters(0D));
         image.SetCrop(OfficeIMO.OfficeLength.Centimeters(7.62D), OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(0D));
-        Assert.Same(image._Image, Assert.Single(document.Images)._Image);
+        Assert.Equal(image.ImageDrawingNode, Assert.Single(document.Images).ImageDrawingNode);
         Assert.Equal(80000, (image.CropLeftRatio is double cropRatio51 ? (int?)System.Math.Round(cropRatio51 * 100000D, System.MidpointRounding.AwayFromZero) : null));
         Assert.Equal(0, (image.CropRightRatio is double cropRatio53 ? (int?)System.Math.Round(cropRatio53 * 100000D, System.MidpointRounding.AwayFromZero) : null));
         Assert.Equal(72D, (image.Width?.ToPixels())!.Value, 3);
-        string xml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = ReadStoredImageStory(document);
         Assert.Throws<ArgumentOutOfRangeException>(() => image.SetCrop(OfficeIMO.OfficeLength.Centimeters(7.62D), OfficeIMO.OfficeLength.Centimeters(6.35D), OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(0D)));
-        Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, ReadStoredImageStory(document));
     }
 
     [Theory]
@@ -134,6 +134,7 @@ public partial class Word {
     [Fact]
     public void PhysicalImageCropResolvesMarginAlignmentAndSimplePositionBeforeSaving() {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         var page = document.Sections[0]._sectionProperties.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.PageSize>()!;
         page.Width = 14400U;
         document.Sections[0].PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(54D);
@@ -142,41 +143,49 @@ public partial class Word {
         var image = document.AddParagraph().AddImage(pixels, "crop.png", OfficeIMO.OfficeLength.Pixels(360), OfficeIMO.OfficeLength.Pixels(240));
         image.WrapText = WordImageTextWrapping.InFrontOfText;
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Margin;
-        image.horizontalPosition.RemoveAllChildren();
-        image.horizontalPosition.AppendChild(new DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalAlignment("center"));
+        image.SdkHorizontalPosition().RemoveAllChildren();
+        image.SdkHorizontalPosition().AppendChild(new DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalAlignment("center"));
         image.CropLeft = OfficeIMO.OfficeLength.Centimeters(10D / 72D * 2.54D);
-        Assert.Null(image.horizontalPosition.HorizontalAlignment);
+        Assert.Null(image.SdkHorizontalPosition().HorizontalAlignment);
         Assert.InRange((image.HorizontalPositionOffset?.ToEmus())!.Value / 12700D, 180.999D, 181.002D);
-        image._Image.Anchor!.SimplePos = true;
-        image._Image.Anchor.SimplePosition!.X = 1270000L;
-        image._Image.Anchor.SimplePosition.Y = 1270000L;
+        image.SdkDrawing().Anchor!.SimplePos = true;
+        image.SdkDrawing().Anchor.SimplePosition!.X = 1270000L;
+        image.SdkDrawing().Anchor.SimplePosition.Y = 1270000L;
         image.CropLeft = null;
         using var input = new MemoryStream(document.ToBytes());
         using WordDocument reopened = WordDocument.Load(input);
+        _ = reopened.OpenXmlDocument;
         image = Assert.Single(reopened.Images);
-        Assert.InRange(image._Image.Anchor!.SimplePosition!.X!.Value / 12700D, 89.998D, 90.001D);
-        Assert.Equal(1270000L, image._Image.Anchor.SimplePosition.Y!.Value);
+        Assert.InRange(image.SdkDrawing().Anchor!.SimplePosition!.X!.Value / 12700D, 89.998D, 90.001D);
+        Assert.Equal(1270000L, image.SdkDrawing().Anchor.SimplePosition.Y!.Value);
         Assert.Equal(360D, (image.Width?.ToPixels())!.Value, 3);
     }
 
     [Fact]
     public void PhysicalImageCropRejectsUnresolvedOrMalformedAnchorsWithoutChangingThePackage() {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         using var pixels = new MemoryStream(CreatePhysicalCropTestImage());
         var image = document.AddParagraph().AddImage(pixels, "crop.png", OfficeIMO.OfficeLength.Pixels(360), OfficeIMO.OfficeLength.Pixels(240));
         image.WrapText = WordImageTextWrapping.InFrontOfText;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(0L);
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0L);
-        image.horizontalPosition.PositionOffset!.Text = "bad";
+        image.SdkHorizontalPosition().PositionOffset!.Text = "bad";
         string xml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
         Assert.Throws<InvalidOperationException>(() => image.CropLeft = OfficeIMO.OfficeLength.Centimeters(.5D));
         Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
-        image.horizontalPosition.RemoveAllChildren();
-        image.horizontalPosition.AppendChild(new DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalAlignment("center"));
+        image.SdkHorizontalPosition().RemoveAllChildren();
+        image.SdkHorizontalPosition().AppendChild(new DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalAlignment("center"));
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Character;
         xml = document._wordprocessingDocument.MainDocumentPart.Document.OuterXml;
         Assert.Throws<InvalidOperationException>(() => image.CropLeft = OfficeIMO.OfficeLength.Centimeters(.5D));
         Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+    }
+
+    private static string ReadStoredImageStory(WordDocument document) {
+        using var data = new MemoryStream(document.ToBytes());
+        using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(data, false);
+        return package.MainDocumentPart!.Document.OuterXml;
     }
 
     private static byte[] CreatePhysicalCropTestImage(double dpiX = 96D, double dpiY = 96D) {

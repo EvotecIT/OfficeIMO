@@ -1,9 +1,11 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using System.Text;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Internal;
-using OfficeIMO.OpenXml.Internal;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 
@@ -141,31 +143,31 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            MainDocumentPart? mainPart = _wordprocessingDocument?.MainDocumentPart;
-            Body? body = mainPart?.Document?.Body;
-            if (body == null || mainPart!.HeaderParts.Any() || mainPart.FooterParts.Any() ||
-                mainPart.FootnotesPart?.Footnotes?.Elements<Footnote>().Any(WordNoteResolver.IsOrdinary) == true ||
-                mainPart.EndnotesPart?.Endnotes?.Elements<Endnote>().Any(WordNoteResolver.IsOrdinary) == true) {
+            WordPartView? main = WordPackageView.For(this).Main;
+            OfficeXmlNode body = main?.RootNamed(WordXml.W, "document").WChild("body") ?? default;
+            if (body.IsNone || main!.Relationships.Any(relationship => relationship.Type is
+                    WordPackageView.HeaderRelationshipType or WordPackageView.FooterRelationshipType) ||
+                Notes(main, WordPackageView.FootnotesRelationshipType, "footnote").Any() ||
+                Notes(main, WordPackageView.EndnotesRelationshipType, "endnote").Any()) {
                 return false;
             }
 
             // Template fills call this once per field, so the node list and replacement buffer are reused per thread.
-            List<Text> nodes = t_simpleTextNodes ??= new List<Text>();
+            List<OfficeXmlNode> nodes = t_simpleTextNodes ??= new List<OfficeXmlNode>();
             try {
-                OpenXmlElement? bodyChild = body.FirstChild;
-                while (bodyChild != null) {
-                    if (bodyChild is Paragraph paragraph) {
-                        if (!TryCollectSimpleTextNodes(paragraph, nodes)) return false;
-                    } else if (bodyChild is not SectionProperties) {
+                foreach (OfficeXmlNode child in body.SelectedChildren()) {
+                    if (child.Is(WordXml.W, "p")) {
+                        if (!TryCollectSimpleTextNodes(child, nodes)) return false;
+                    } else if (!child.Is(WordXml.W, "sectPr")) {
                         return false;
                     }
-                    bodyChild = bodyChild.NextSibling();
                 }
                 if (HasCrossParagraphMatch(new VisibleTextList(nodes), textToFind, stringComparison)) return false;
 
                 StringBuilder builder = t_replacementBuilder ??= new StringBuilder();
                 for (int index = 0; index < nodes.Count; index++) {
-                    string value = WordParagraph.ReadVisibleText(nodes[index]);
+                    OfficeXmlNode node = nodes[index];
+                    string value = WordParagraph.ReadVisibleText(node);
                     int found = value.IndexOf(textToFind, stringComparison);
                     if (found < 0) continue;
                     builder.Clear();
@@ -178,12 +180,13 @@ namespace OfficeIMO.Word {
                     }
                     builder.Append(value, start, value.Length - start);
                     string updated = builder.ToString();
-                    nodes[index].Text = updated;
+                    node.SetInnerText(updated);
                     if (updated.Length > 0 &&
                         (char.IsWhiteSpace(updated[0]) || char.IsWhiteSpace(updated[updated.Length - 1]))) {
-                        nodes[index].Space = SpaceProcessingModeValues.Preserve;
+                        node.SetAttribute(WordXml.Xml, "space", "preserve");
                     }
                 }
+                if (count > 0) _ownedModel?.MarkChanged();
                 return true;
             } finally {
                 nodes.Clear();
@@ -191,13 +194,13 @@ namespace OfficeIMO.Word {
             }
         }
 
-        [ThreadStatic] private static List<Text>? t_simpleTextNodes;
+        [ThreadStatic] private static List<OfficeXmlNode>? t_simpleTextNodes;
         [ThreadStatic] private static StringBuilder? t_replacementBuilder;
 
         /// <summary>The visible text of each collected node, read on demand instead of copied into an array.</summary>
         private sealed class VisibleTextList : IReadOnlyList<string> {
-            private readonly List<Text> _nodes;
-            internal VisibleTextList(List<Text> nodes) => _nodes = nodes;
+            private readonly List<OfficeXmlNode> _nodes;
+            internal VisibleTextList(List<OfficeXmlNode> nodes) => _nodes = nodes;
             public string this[int index] => WordParagraph.ReadVisibleText(_nodes[index]);
             public int Count => _nodes.Count;
             public IEnumerator<string> GetEnumerator() {
@@ -206,23 +209,20 @@ namespace OfficeIMO.Word {
             System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
         }
 
-        private static bool TryCollectSimpleTextNodes(OpenXmlElement parent, List<Text> nodes) {
-            OpenXmlElement? child = parent.FirstChild;
-            while (child != null) {
-                if (child is Text text) {
-                    nodes.Add(text);
-                } else if (child is OpenXmlLeafTextElement ||
-                           child is Break ||
-                           child is TabChar ||
-                           child is CarriageReturn) {
-                    return false;
-                } else if (child.HasChildren && !TryCollectSimpleTextNodes(child, nodes)) {
-                    return false;
+        private static bool TryCollectSimpleTextNodes(OfficeXmlNode paragraph, List<OfficeXmlNode> nodes) {
+            foreach (OfficeXmlNode run in paragraph.SelectedChildren()) {
+                if (run.Is(WordXml.W, "pPr")) continue;
+                if (!run.Is(WordXml.W, "r")) return false;
+                foreach (OfficeXmlNode child in run.SelectedChildren()) {
+                    if (child.Is(WordXml.W, "t")) nodes.Add(child);
+                    else if (!child.Is(WordXml.W, "rPr")) return false;
                 }
-                child = child.NextSibling();
             }
             return true;
         }
+
+        private static IEnumerable<OfficeXmlNode> Notes(WordPartView? main, string partType, string noteName) =>
+            (main?.FirstPart(partType)?.Root ?? default).WElements(noteName).Where(WordNoteResolver.IsOrdinary);
 
         /// <summary>
         /// Replaces literal text within the supplied paragraphs, such as the paragraphs of one table cell.
@@ -290,7 +290,7 @@ namespace OfficeIMO.Word {
             if (!replace) {
                 foreach (WordTextSegment segment in segments) {
                     WordParagraph paragraph = paragraphs[segment.BeginIndex];
-                    if (!foundParagraphs.Any(found => ReferenceEquals(found._paragraph, paragraph._paragraph))) {
+                    if (!foundParagraphs.Any(found => found.ParagraphNode == paragraph.ParagraphNode)) {
                         foundParagraphs.Add(paragraph);
                     }
                 }
@@ -467,13 +467,14 @@ namespace OfficeIMO.Word {
 
         private void ForEachSearchScope(SearchScopeVisitor visit, WordSearchResult? result, WordSection? section = null) {
             visit(section?.Paragraphs ?? this.Paragraphs, result?.MutableBodyParagraphs);
-            VisitTables((section?.Tables ?? this.Tables).Select(table => table._table), result?.MutableTableParagraphs);
+            WordPartView? main = WordPackageView.For(this).Main;
+            OfficeXmlNode body = main?.RootNamed(WordXml.W, "document").WChild("body") ?? default;
+            if (!body.WChild("tbl").IsNone)
+                VisitTables((section?.Tables ?? this.Tables).Select(table => table._table), result?.MutableTableParagraphs);
 
             // A document-level operation edits each authored running story once, even when several
             // section references point to the same part. Section searches retain their resolved roles.
-            HashSet<OpenXmlElement>? visitedStories = section == null
-                ? new HashSet<OpenXmlElement>(OfficeReferenceEqualityComparer<OpenXmlElement>.Instance)
-                : null;
+            HashSet<string>? visitedStories = section == null ? new HashSet<string>(StringComparer.OrdinalIgnoreCase) : null;
             if (section != null) {
                 VisitSectionStories(section, resolveLinks: true);
                 return;
@@ -483,9 +484,13 @@ namespace OfficeIMO.Word {
                 VisitSectionStories(current, resolveLinks: false);
             }
 
-            MainDocumentPart? mainPart = _wordprocessingDocument?.MainDocumentPart;
-            VisitNotes(mainPart?.FootnotesPart?.Footnotes?.Elements<Footnote>(), result?.MutableFootnoteParagraphs);
-            VisitNotes(mainPart?.EndnotesPart?.Endnotes?.Elements<Endnote>(), result?.MutableEndnoteParagraphs);
+            main = WordPackageView.For(this).Main;
+            bool hasFootnotes = Notes(main, WordPackageView.FootnotesRelationshipType, "footnote").Any();
+            bool hasEndnotes = Notes(main, WordPackageView.EndnotesRelationshipType, "endnote").Any();
+            if (hasFootnotes)
+                VisitNotes(_wordprocessingDocument.MainDocumentPart?.FootnotesPart?.Footnotes?.Elements<Footnote>(), result?.MutableFootnoteParagraphs);
+            if (hasEndnotes)
+                VisitNotes(_wordprocessingDocument.MainDocumentPart?.EndnotesPart?.Endnotes?.Elements<Endnote>(), result?.MutableEndnoteParagraphs);
 
             void VisitSectionStories(WordSection current, bool resolveLinks) {
                 var headers = current.Headers;
@@ -500,11 +505,16 @@ namespace OfficeIMO.Word {
 
             void VisitHeaderFooter(WordHeaderFooter? part, List<WordParagraph>? destination) {
                 if (part == null) return;
-                OpenXmlElement? root = (OpenXmlElement?)part._header ?? part._footer;
-                if (root == null || (visitedStories != null && !visitedStories.Add(root))) return;
-
+                OfficeXmlNode story = part.StoryRoot;
+                if (story.IsNone) return;
+                if (visitedStories != null && part.StoryPartName is { } name &&
+                    !visitedStories.Add(OfficeOpcPackage.GetPartIdentity(name))) return;
+                bool hasTables = !story.WChild("tbl").IsNone;
                 visit(part.Paragraphs, destination);
-                VisitTables(root.Elements<Table>(), destination);
+                if (hasTables) {
+                    OpenXmlElement? root = (OpenXmlElement?)part._header ?? part._footer;
+                    if (root != null) VisitTables(root.Elements<Table>(), destination);
+                }
             }
 
             void VisitNotes(IEnumerable<FootnoteEndnoteType>? notes, List<WordParagraph>? destination) {

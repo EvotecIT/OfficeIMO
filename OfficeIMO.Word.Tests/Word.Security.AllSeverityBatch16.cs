@@ -87,7 +87,7 @@ public sealed class WordAllSeverityBatch16SecurityTests {
         using WordDocument document = WordDocument.Create();
 
         WordRepeatingSection section = document.AddParagraph().AddRepeatingSection(hostile, hostile, hostile);
-        XElement xml = XElement.Parse(section._sdtRun.OuterXml);
+        XElement xml = XElement.Parse(System.Text.Encoding.UTF8.GetString(section.Node.OuterXml()));
 
         Assert.Equal(hostile, section.Alias);
         Assert.Equal(hostile, section.Tag);

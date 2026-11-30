@@ -1,5 +1,6 @@
 namespace OfficeIMO.Word {
     internal static partial class WordDocumentTraversal {
+        private const int MaximumListNestingDepth = 128;
         /// <summary>
         /// Builds portable marker details for all effective list paragraphs in the document.
         /// </summary>
@@ -53,8 +54,8 @@ namespace OfficeIMO.Word {
                     if (!resolved.HasValue) continue;
                     ListInfo info = resolved.Value;
                     int level = info.Level;
-                    if (level < 0 || level >= WordListTraversal.DefaultMaximumNestingDepth)
-                        throw new System.IO.InvalidDataException($"The Word list level {level} exceeds the {WordListTraversal.DefaultMaximumNestingDepth}-level traversal limit.");
+                    if (level < 0 || level >= MaximumListNestingDepth)
+                        throw new System.IO.InvalidDataException($"The Word list level {level} exceeds the {MaximumListNestingDepth}-level traversal limit.");
                     catalog.ListDefinitions.TryGetValue(numbering.NumberId, out ListNumberingDefinition? definition);
                     var key = definition?.AbstractNumberId is int id ? (true, id) : (false, numbering.NumberId);
                     if (!states.TryGetValue(key, out ListCounterState? state)) states.Add(key, state = new ListCounterState());

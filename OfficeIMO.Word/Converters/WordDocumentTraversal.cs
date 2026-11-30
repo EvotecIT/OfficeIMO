@@ -8,6 +8,7 @@ namespace OfficeIMO.Word {
     /// Provides helper methods for traversing documents and resolving list markers.
     /// </summary>
     internal static partial class WordDocumentTraversal {
+        private const int W = OfficeXmlNamespaces.WordprocessingML;
         private static readonly AsyncLocal<ListInfoSnapshot?> ActiveListInfoSnapshot = new();
 
         private sealed class ListInfoSnapshot {
@@ -106,8 +107,8 @@ namespace OfficeIMO.Word {
             }
             foreach (var alias in copiesToSources) {
                 if (!alias.Key.Is(W, "p") || !alias.Value.Is(W, "p")) continue;
-                WordParagraph source = CreateListParagraph(document, alias.Value);
-                WordParagraph copy = CreateListParagraph(document, alias.Key);
+                WordParagraph source = WordParagraph.Wrap(document, alias.Value);
+                WordParagraph copy = WordParagraph.Wrap(document, alias.Key);
                 if (active.Markers.TryGetValue(source, out ResolvedListMarker marker)) markers[copy] = marker;
                 if (active.RenderMarkers != null && active.RenderMarkers.TryGetValue(source, out var render)) renderMarkers![copy] = render;
             }
@@ -169,6 +170,8 @@ namespace OfficeIMO.Word {
 
             internal bool LegalNumbering { get; }
             internal OfficeXmlNode LevelTabStops { get; }
+
+            internal OfficeXmlNode LevelTabStopsNode() => LevelTabStops;
 
             /// <summary>Zero-based nesting level.</summary>
             public int Level { get; }
@@ -249,16 +252,11 @@ namespace OfficeIMO.Word {
                 return snapshot.Markers.TryGetValue(paragraph, out ResolvedListMarker marker) ? marker.Info : null;
             WordListNumberingResolver.StyleCatalog? activeCatalog = GetActiveListNumberingCatalog(paragraph._document);
             if (activeCatalog != null) return GetListInfo(paragraph, activeCatalog.ListDefinitions, activeCatalog);
-            OfficeXmlNode direct = paragraph.ParagraphNode.WChild("pPr").WChild("numPr");
-            WordListNumberingResolver.StyleCatalog? styleCatalog = ReadChildInteger(direct, "numId") > 0 &&
-                ReadChildInteger(direct, "ilvl").HasValue
-                ? null
-                : WordListNumberingResolver.CreateStyleCatalog(paragraph._document);
-            if (!WordListNumberingResolver.TryResolve(paragraph, out WordListNumberingResolver.ResolvedNumbering numbering, styleCatalog)) {
+            if (!WordListNumberingResolver.TryResolve(paragraph, out WordListNumberingResolver.ResolvedNumbering numbering)) {
                 return null;
             }
 
-            Dictionary<int, ListNumberingDefinition> definitions = BuildListNumberingDefinitions(ReadNumberingRoot(paragraph._document));
+            var definitions = WordListNumberingResolver.GetCachedStyleCatalog(paragraph._document).ListDefinitions;
             return GetListInfo(paragraph, numbering, definitions);
         }
 
@@ -336,10 +334,6 @@ namespace OfficeIMO.Word {
             return new ListInfo(level, ordered, markerVisible, start, numberFormat, levelText, leftIndentTwips, hangingIndentTwips, markerFontFamily, markerBold, markerItalic, markerColorHex, markerFontSize, levelJustification, levelSuffix, pictureBulletId, markerCharacterScale, markerCharacterSpacingTwips, levelTabStops, legalNumbering);
         }
 
-        private static int? ParseOptionalInt32(string? value) {
-            return int.TryParse(value, out int parsed) ? parsed : null;
-        }
-
         /// <summary>
         /// Builds a lookup of list markers for all paragraphs in the document.
         /// </summary>
@@ -397,59 +391,54 @@ namespace OfficeIMO.Word {
             return useTextFont && string.Equals(normalized, marker, StringComparison.Ordinal);
         }
 
-        private static OfficeXmlNode ReadNumberingRoot(WordDocument document) =>
-            WordPackageView.For(document).Main?.FirstPart(WordPackageView.NumberingRelationshipType)?.RootNamed(W, "numbering") ?? default;
-
-        internal static Dictionary<int, ListNumberingDefinition> BuildListNumberingDefinitions(OfficeXmlNode numbering) {
+        internal static Dictionary<int, ListNumberingDefinition> BuildListNumberingDefinitions(OfficeXmlNode numbering,
+            Dictionary<int, OfficeXmlNode> abstracts) {
             var result = new Dictionary<int, ListNumberingDefinition>();
-            if (numbering.IsNone) return result;
-
-            Dictionary<int, OfficeXmlNode> abstracts = WordListNumberingResolver.GetCanonicalAbstractDefinitions(numbering);
             var levelTabSnapshots = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
 
             foreach (OfficeXmlNode instance in numbering.Children(W, "num")) {
                 if (instance.WInt32("numId") is not int numberId) continue;
-                int? abstractId = ReadChildInteger(instance, "abstractNumId");
-                OfficeXmlNode abstractNum = abstractId.HasValue && abstracts.TryGetValue(abstractId.Value, out OfficeXmlNode foundAbstract)
-                    ? foundAbstract : default;
+                OfficeXmlNode abstractNum = default;
+                if (instance.Child(W, "abstractNumId").WInt32("val") is int abstractId)
+                    abstracts.TryGetValue(abstractId, out abstractNum);
 
                 var startOverrides = new Dictionary<int, int>();
                 var levelOverrides = new Dictionary<int, OfficeXmlNode>();
                 foreach (OfficeXmlNode levelOverride in instance.Children(W, "lvlOverride")) {
                     if (levelOverride.WInt32("ilvl") is not int index) continue;
-                    if (ReadChildInteger(levelOverride, "startOverride") is int start && !startOverrides.ContainsKey(index))
+                    if (levelOverride.Child(W, "startOverride").WInt32("val") is int start && !startOverrides.ContainsKey(index))
                         startOverrides.Add(index, start);
-                    OfficeXmlNode overrideLevel = levelOverride.WChild("lvl");
-                    if (overrideLevel.Exists && !levelOverrides.ContainsKey(index)) levelOverrides.Add(index, overrideLevel);
+                    OfficeXmlNode replacement = levelOverride.Child(W, "lvl");
+                    if (!replacement.IsNone && !levelOverrides.ContainsKey(index)) levelOverrides.Add(index, replacement);
                 }
 
                 var levels = new Dictionary<int, ListLevelDefinition>();
                 foreach (OfficeXmlNode level in abstractNum.Children(W, "lvl")) {
                     if (level.WInt32("ilvl") is not int index || levels.ContainsKey(index)) continue;
-                    OfficeXmlNode effectiveLevel = levelOverrides.TryGetValue(index, out OfficeXmlNode replacement) ? replacement : level;
+                    OfficeXmlNode effectiveLevel = levelOverrides.TryGetValue(index, out OfficeXmlNode replacement)
+                        ? replacement : level;
                     levels.Add(index, CreateLevelDefinition(index, effectiveLevel, levelTabSnapshots,
-                        ReadChildInteger(level, "start") ?? 1, ReadChildInteger(level, "lvlRestart")));
+                        level.Child(W, "start").WInt32("val") ?? 1, level.Child(W, "lvlRestart").WInt32("val")));
                 }
-                foreach (var levelOverride in levelOverrides) {
-                    if (!levels.ContainsKey(levelOverride.Key))
-                        levels.Add(levelOverride.Key, CreateLevelDefinition(levelOverride.Key, levelOverride.Value, levelTabSnapshots));
+                foreach (KeyValuePair<int, OfficeXmlNode> replacement in levelOverrides) {
+                    if (!levels.ContainsKey(replacement.Key))
+                        levels.Add(replacement.Key, CreateLevelDefinition(replacement.Key, replacement.Value, levelTabSnapshots));
                 }
 
                 result[numberId] = new ListNumberingDefinition(numberId, abstractNum.WInt32("abstractNumId"),
-                    WordListStyles.MatchStyle(abstractNum.ChildVal("tmpl")), startOverrides, levels);
+                    WordListStyles.MatchStyle(abstractNum.Child(W, "tmpl").WVal()), startOverrides, levels);
             }
             return result;
         }
 
-        private static int? ReadChildInteger(OfficeXmlNode parent, string name) => parent.WChild(name).WInt32("val");
-
         private static ListLevelDefinition CreateLevelDefinition(int level, OfficeXmlNode effectiveLevel,
             Dictionary<OfficeXmlNode, OfficeXmlNode> levelTabSnapshots, int? abstractStart = null, int? restartLevel = null) {
-            // A full w:lvlOverride replaces level formatting. w:startOverride still controls the start.
-            OfficeXmlNode indentation = effectiveLevel.WChild("pPr").WChild("ind");
-            OfficeXmlNode markerProperties = effectiveLevel.WChild("rPr");
+            // A full level override changes formatting, but the separate start override controls where counting begins.
+            OfficeXmlNode paragraphProperties = effectiveLevel.Child(W, "pPr");
+            OfficeXmlNode indentation = paragraphProperties.Child(W, "ind");
+            OfficeXmlNode markerProperties = effectiveLevel.Child(W, "rPr");
             if (!levelTabSnapshots.TryGetValue(effectiveLevel, out OfficeXmlNode levelTabStops)) {
-                levelTabStops = CloneListLevelTabStops(effectiveLevel);
+                levelTabStops = CloneListLevelTabStops(paragraphProperties.Child(W, "tabs"));
                 levelTabSnapshots.Add(effectiveLevel, levelTabStops);
             }
             WordNumberFormat? format = WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(
@@ -457,53 +446,52 @@ namespace OfficeIMO.Word {
             WordListLevelSuffix? suffix = WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(
                 effectiveLevel.ChildVal("suff") ?? string.Empty, out WordListLevelSuffix parsedSuffix) ? parsedSuffix : null;
 
+            OfficeXmlNode fonts = markerProperties.Child(W, "rFonts");
             return new ListLevelDefinition(
                 level: level,
-                start: abstractStart ?? ReadChildInteger(effectiveLevel, "start") ?? 1,
+                start: abstractStart ?? effectiveLevel.Child(W, "start").WInt32("val") ?? 1,
                 numberFormat: format,
-                levelText: effectiveLevel.ChildVal("lvlText"),
-                leftIndentTwips: ParseOptionalInt32(indentation.WAttr("left")),
-                hangingIndentTwips: ParseOptionalInt32(indentation.WAttr("hanging")),
+                levelText: effectiveLevel.Child(W, "lvlText").WVal(),
+                leftIndentTwips: indentation.WInt32("left") ?? indentation.WInt32("start"),
+                hangingIndentTwips: indentation.WInt32("hanging"),
                 sourceIndentation: indentation,
-                markerFontFamily: ResolveListMarkerFontFamily(markerProperties),
-                markerBold: ReadListMarkerOnOff(markerProperties.WChild("b")),
-                markerItalic: ReadListMarkerOnOff(markerProperties.WChild("i")),
-                markerColorHex: markerProperties.ChildVal("color"),
-                markerFontSize: ResolveListMarkerFontSize(markerProperties),
-                markerCharacterScale: OfficeXmlViewValues.ParseInt64(markerProperties.ChildVal("w")),
-                markerCharacterSpacingTwips: ReadChildInteger(markerProperties, "spacing"),
-                levelJustification: WordListLevel.ReadLevelJustification(effectiveLevel.ChildVal("lvlJc")),
+                markerFontFamily: FirstNonWhiteSpace(fonts.WAttr("ascii"), fonts.WAttr("hAnsi")),
+                markerBold: markerProperties.Child(W, "b").OnOff(),
+                markerItalic: markerProperties.Child(W, "i").OnOff(),
+                markerColorHex: markerProperties.Child(W, "color").WVal(),
+                markerFontSize: ResolveListMarkerFontSize(markerProperties.Child(W, "sz").WVal()),
+                markerCharacterScale: OfficeXmlViewValues.ParseInt64(markerProperties.Child(W, "w").WVal()),
+                markerCharacterSpacingTwips: markerProperties.Child(W, "spacing").WInt32("val"),
+                levelJustification: WordListLevel.ReadLevelJustification(effectiveLevel.Child(W, "lvlJc").WVal()),
                 levelSuffix: suffix,
-                pictureBulletId: ReadChildInteger(effectiveLevel, "lvlPicBulletId"),
+                pictureBulletId: effectiveLevel.Child(W, "lvlPicBulletId").WInt32("val"),
                 restartLevel: restartLevel,
                 levelTabStops: levelTabStops,
-                legalNumbering: ReadListMarkerOnOff(effectiveLevel.WChild("isLgl")) == true);
+                legalNumbering: effectiveLevel.Child(W, "isLgl").OnOff() == true);
         }
-
-        private static WordParagraph CreateListParagraph(WordDocument document, OfficeXmlNode paragraph) =>
-            paragraph.Tree is { } tree ? WordParagraph.CreateOwned(document, tree, paragraph.Node) : document.ParagraphView(paragraph);
 
         private static IEnumerable<IEnumerable<WordParagraph>> EnumerateListStories(WordDocument document) {
             var seen = new HashSet<OfficeXmlNode>();
+
             IEnumerable<WordParagraph> EnumerateStory(OfficeXmlNode root) {
-                if (root.IsNone) yield break;
-                foreach (OfficeXmlNode paragraph in EnumerateParagraphs(root)) {
-                    if (seen.Add(paragraph)) yield return CreateListParagraph(document, paragraph);
+                foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(root)) {
+                    if (WordParagraph.IsStoryParagraph(node) && seen.Add(node)) yield return WordParagraph.Wrap(document, node);
                 }
             }
 
-            OfficeXmlNode main = WordPackageView.For(document).Main?.Root ?? default;
-            yield return EnumerateStory(main.WChild("body"));
+            WordPartView? main = WordPackageView.For(document).Main;
+            yield return EnumerateStory(main?.RootNamed(W, "document").Child(W, "body") ?? default);
             foreach (WordSection section in document.Sections) {
-                foreach (WordHeaderFooter? story in new WordHeaderFooter?[] { section.Headers.Default, section.Headers.First,
-                             section.Headers.Even, section.Footers.Default, section.Footers.First, section.Footers.Even }) {
-                    if (story != null) yield return EnumerateStory(story.StoryRoot);
+                foreach (WordHeaderFooter? headerFooter in new WordHeaderFooter?[] {
+                    section.Headers.Default, section.Headers.First, section.Headers.Even,
+                    section.Footers.Default, section.Footers.First, section.Footers.Even }) {
+                    if (headerFooter == null) continue;
+                    OfficeXmlNode root = headerFooter.StoryRoot;
+                    if (root.Tree is { } tree) headerFooter.TrackOwnedParagraphs(tree);
+                    yield return EnumerateStory(root);
                 }
             }
         }
-
-        private static IEnumerable<OfficeXmlNode> EnumerateParagraphs(OfficeXmlNode root) =>
-            WordFieldInventory.EnumerateFieldContent(root).Where(node => node.Is(W, "p") && node.IsModelElement());
 
         internal sealed class ListNumberingDefinition {
             internal ListNumberingDefinition(
@@ -593,8 +581,7 @@ namespace OfficeIMO.Word {
             internal OfficeXmlNode LevelTabStops { get; }
         }
 
-        private static double? ResolveListMarkerFontSize(OfficeXmlNode markerProperties) {
-            string? value = markerProperties.ChildVal("sz");
+        private static double? ResolveListMarkerFontSize(string? value) {
             if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double halfPoints) ||
                 halfPoints <= 0D ||
                 double.IsNaN(halfPoints) ||
@@ -604,14 +591,6 @@ namespace OfficeIMO.Word {
 
             return halfPoints / 2D;
         }
-
-        private static string? ResolveListMarkerFontFamily(OfficeXmlNode markerProperties) {
-            OfficeXmlNode fonts = markerProperties.WChild("rFonts");
-            return FirstNonWhiteSpace(fonts.WAttr("ascii"), fonts.WAttr("hAnsi"));
-        }
-
-        private static bool? ReadListMarkerOnOff(OfficeXmlNode value) =>
-            value.IsNone ? null : value.WVal() is { } token ? ParseOnOff(token) : true;
 
         private static string? FirstNonWhiteSpace(params string?[] values) {
             foreach (string? value in values) {

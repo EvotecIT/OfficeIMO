@@ -1,12 +1,8 @@
-using System.Globalization;
 using OfficeIMO.Drawing;
 using OfficeIMO.IWork;
 using OfficeIMO.IWork.Internal;
 using OfficeIMO.Word.IWork;
-using OpenXmlParagraph = DocumentFormat.OpenXml.Wordprocessing.Paragraph;
-using OpenXmlRun = DocumentFormat.OpenXml.Wordprocessing.Run;
-using OpenXmlParagraphProperties = DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties;
-using DrawingWordprocessing = DocumentFormat.OpenXml.Drawing.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word.IWork;
 
@@ -266,16 +262,10 @@ public static partial class WordIWorkConverter {
         }
         WordImage target = (pageHost ?? document.AddParagraph()).AddImage(image, source.FileName, OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(width)), OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(height)), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Square, AltText = source.AccessibilityDescription ?? "Image imported from Pages" });
         if (source.Geometry is { } geometry) {
-            target.horizontalPosition.RelativeFrom =
-                DrawingWordprocessing.HorizontalRelativePositionValues.Page;
-            target.horizontalPosition.PositionOffset = new DrawingWordprocessing.PositionOffset {
-                Text = ToEmusInt32(geometry.LeftPoints).ToString(CultureInfo.InvariantCulture)
-            };
-            target.verticalPosition.RelativeFrom =
-                DrawingWordprocessing.VerticalRelativePositionValues.Page;
-            target.verticalPosition.PositionOffset = new DrawingWordprocessing.PositionOffset {
-                Text = ToEmusInt32(geometry.TopPoints).ToString(CultureInfo.InvariantCulture)
-            };
+            target.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
+            target.HorizontalPositionOffset = OfficeLength.Emus(ToEmusInt32(geometry.LeftPoints));
+            target.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
+            target.VerticalPositionOffset = OfficeLength.Emus(ToEmusInt32(geometry.TopPoints));
         }
         return target;
     }
@@ -338,18 +328,21 @@ public static partial class WordIWorkConverter {
         }
         textBox.Description = source.AccessibilityDescription;
 
-        DocumentFormat.OpenXml.Wordprocessing.TextBoxContent? content = textBox.Content;
-        if (content == null) return textBox;
-        content.RemoveAllChildren<OpenXmlParagraph>();
+        var content = textBox.BoxContentNode;
+        if (content.IsNone) return textBox;
+        content.RemoveChildren(WordXml.W, "p");
         AddRichText(source.Content, value => {
-            var paragraph = new OpenXmlParagraph();
-            content.Append(paragraph);
-            var result = new WordParagraph(document, paragraph, newRun: false);
-            if (value.Length > 0) result.AddText(value);
-            return result;
+            var liveContent = textBox.BoxContentNode;
+            var node = WordParagraph.InsertBeforeTerminalExtension(liveContent, liveContent.CreateElement(WordXml.W, "p"));
+            WordParagraph paragraph = WordParagraph.Wrap(document, node);
+            if (value.Length > 0) paragraph.AddText(value);
+            return paragraph;
         }, nativeLists, cancellationToken: cancellationToken);
-        if (!content.Elements<OpenXmlParagraph>().Any()) {
-            content.Append(new OpenXmlParagraph(new OpenXmlRun()));
+        content = textBox.BoxContentNode;
+        if (content.Child(WordXml.W, "p").IsNone) {
+            var paragraph = content.CreateElement(WordXml.W, "p");
+            paragraph.Append(paragraph.CreateElement(WordXml.W, "r"));
+            WordParagraph.InsertBeforeTerminalExtension(content, paragraph);
         }
         return textBox;
     }
@@ -425,8 +418,7 @@ public static partial class WordIWorkConverter {
             WordParagraph run;
             if (sourceRun.Hyperlink != null
                 && Uri.TryCreate(sourceRun.Hyperlink, UriKind.Absolute, out Uri? uri)) {
-                paragraph.AddHyperLink(lines[index], uri);
-                run = new WordParagraph(paragraph._document, paragraph._paragraph, paragraph._hyperlink!);
+                run = paragraph.AddHyperLink(lines[index], uri).Runs.Single();
             } else {
                 run = paragraph.AddText(lines[index]);
             }

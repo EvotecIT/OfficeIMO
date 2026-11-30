@@ -1,63 +1,69 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
-    // Provides run enumeration helpers for WordParagraph.
     public partial class WordParagraph {
-        /// <summary>
-        /// Enumerates visible runs in paragraph order, including cached simple-field results and hyperlink runs.
-        /// </summary>
+        /// <summary>Enumerates visible runs, including cached field results and hyperlink runs.</summary>
         public IEnumerable<WordParagraph> GetRuns() {
-            // Defensive: avoid NullReferenceException if a paragraph wrapper was constructed
-            // around a missing OpenXml paragraph (shouldn't happen, but keep ingestion robust).
-            if (_paragraph == null) yield break;
+            OfficeXmlNode paragraph = ParagraphNode;
+            if (paragraph.IsNone) yield break;
 
-            var fieldVisibility = WordComplexFieldRunVisibility.ForParagraph(_paragraph);
-            foreach (WordParagraph run in EnumerateVisibleRuns(_paragraph, null, fieldVisibility)) {
-                yield return run;
-            }
+            var visibility = WordComplexFieldRunVisibility.ForParagraph(paragraph);
+            IEnumerable<WordParagraph> runs = EnumerateVisibleRuns(paragraph, paragraph, default, visibility, depth: 0);
+            // Callers can edit the story as they consume these wrappers. Finish reading the owned tree before yielding.
+            if (paragraph.Tree != null) runs = runs.ToList();
+            foreach (WordParagraph run in runs) yield return run;
         }
 
-        private IEnumerable<WordParagraph> EnumerateVisibleRuns(
-            DocumentFormat.OpenXml.OpenXmlCompositeElement container,
-            Hyperlink? hyperlink,
-            WordComplexFieldRunVisibility fieldVisibility) {
-            foreach (DocumentFormat.OpenXml.OpenXmlElement element in container.ChildElements) {
-                if (element is Run runElement) {
-                    Run? visibleRun = fieldVisibility.GetVisibleRun(runElement, out var visibleSourceChildren);
-                    if (visibleRun != null)
-                        yield return new WordParagraph(_document, _paragraph!, runElement) {
-                            _hyperlink = hyperlink,
-                            _visibleRun = ReferenceEquals(visibleRun, runElement) ? null : visibleRun,
-                            _visibleRunSourceChildren = visibleSourceChildren
-                        };
-                } else if (element is CustomXmlRun customXml) {
-                    foreach (WordParagraph run in EnumerateVisibleRuns(customXml, hyperlink, fieldVisibility)) {
-                        yield return run;
-                    }
-                } else if (element is Hyperlink nestedHyperlink) {
-                    foreach (WordParagraph run in EnumerateVisibleRuns(nestedHyperlink, nestedHyperlink, fieldVisibility)) {
-                        yield return run;
-                    }
-                } else if (element is SimpleField field) {
-                    if (fieldVisibility.IsVisible) {
-                        foreach (WordParagraph run in EnumerateVisibleRuns(field, hyperlink, fieldVisibility)) {
+        private IEnumerable<WordParagraph> EnumerateVisibleRuns(OfficeXmlNode paragraph, OfficeXmlNode container,
+            OfficeXmlNode hyperlink, WordComplexFieldRunVisibility visibility, int depth) {
+            if (depth >= MaximumVisibleTextDepth) throw new InvalidDataException("Word inline runs exceed the supported depth.");
+            foreach (OfficeXmlNode element in container.SelectedChildren()) {
+                if (element.NamespaceId != W) continue;
+
+                OfficeXmlNode nested = default;
+                OfficeXmlNode link = hyperlink;
+                switch (element.LocalName) {
+                    case "r":
+                        if (!element.IsModelElement()) break;
+                        OfficeXmlNode visible = visibility.GetVisibleRun(element, out var visibleSourceChildren);
+                        if (!visible.IsNone) {
+                            WordParagraph run = hyperlink.IsNone ? Wrap(_document, paragraph, element)
+                                : WrapHyperlink(_document, paragraph, hyperlink, element);
+                            if (visible != element) run.VisibleRunNode = visible;
+                            run.VisibleRunSourceChildren = visibleSourceChildren;
                             yield return run;
                         }
-                    } else {
-                        fieldVisibility.ObserveDescendantRuns(field);
-                    }
-                } else if (element is SdtRun sdtRun) {
-                    if (sdtRun.Descendants<FieldChar>().Any()) {
-                        if (sdtRun.SdtContentRun != null) {
-                            foreach (WordParagraph run in EnumerateVisibleRuns(sdtRun.SdtContentRun, hyperlink, fieldVisibility))
-                                yield return run;
+                        break;
+                    case "ins":
+                    case "moveTo":
+                    case "customXml":
+                        nested = element;
+                        break;
+                    case "hyperlink":
+                        nested = element;
+                        link = element;
+                        break;
+                    case "fldSimple":
+                        if (visibility.IsVisible) nested = element;
+                        else visibility.ObserveDescendantRuns(element);
+                        break;
+                    case "sdt":
+                        OfficeXmlNode content = element.Child(W, "sdtContent");
+                        if (element.ContentDescendants(W, "fldChar").Count > 0) {
+                            nested = content;
+                        } else if (visibility.IsVisible && element.IsModelElement()) {
+                            WordParagraph control = WrapContentControl(_document, paragraph, element);
+                            control.SetInlineHyperlink(hyperlink);
+                            yield return control;
                         }
-                    } else if (fieldVisibility.IsVisible) {
-                        yield return new WordParagraph(_document, _paragraph!, sdtRun) { _hyperlink = hyperlink };
-                    }
+                        break;
+                }
+                if (!nested.IsNone) {
+                    foreach (WordParagraph run in EnumerateVisibleRuns(paragraph, nested, link, visibility, depth + 1))
+                        yield return run;
                 }
             }
         }
     }
 }
-

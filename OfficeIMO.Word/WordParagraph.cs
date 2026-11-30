@@ -1,3 +1,6 @@
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Drawing;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -23,6 +26,99 @@ namespace OfficeIMO.Word {
     /// Represents a paragraph within a Word document.
     /// </summary>
     public partial class WordParagraph : WordElement {
+        private OfficeXmlNode CurrentInlineRunNode => OfficeXmlNode.FromSdk(_run);
+
+        private OfficeXmlNode FindInlineBreak(OfficeXmlNode run) {
+            if (VisibleRunSourceChildren is { } sourceChildren) {
+                foreach (OfficeXmlNode child in sourceChildren) {
+                    if (child.Is(W, "br")) return child;
+                }
+                return default;
+            }
+            return run.Child(W, "br");
+        }
+
+        private WordParagraph WrapInlineRun(OfficeXmlNode paragraph, OfficeXmlNode run, bool inheritParent) =>
+            paragraph.Tree is { } tree
+                ? CreateOwned(_document, tree, paragraph.Node, run.Node)
+                : new WordParagraph(_document, (Paragraph)paragraph.SdkElement!, (Run)run.SdkElement!,
+                    inheritParent ? Parent : null);
+
+        internal static bool IsStoryParagraph(OfficeXmlNode node) {
+            if (!node.Is(W, "p")) return false;
+            if (node.IsSdk) return node.SdkElement is Paragraph;
+            OfficeXmlNode parent = node.Parent;
+            while (parent.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility &&
+                parent.LocalName is "Choice" or "Fallback" or "AlternateContent") parent = parent.Parent;
+            return parent.NamespaceId == W &&
+                parent.LocalName is "body" or "hdr" or "ftr" or "tc" or "txbxContent" or "footnote" or "endnote" or "comment" or
+                    "sdtContent" or "customXml";
+        }
+
+        internal static WordParagraph Wrap(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode run = default) =>
+            paragraph.Tree is { } tree
+                ? CreateOwned(document, tree, paragraph.Node, run.IsNone ? OfficeXmlTree.NoNode : run.Node)
+                : run.IsNone
+                    ? new WordParagraph(document, (Paragraph)paragraph.SdkElement!)
+                    : new WordParagraph(document, (Paragraph)paragraph.SdkElement!, (Run)run.SdkElement!);
+
+        private OfficeXmlNode _ownedHyperlink;
+
+        internal OfficeXmlNode InlineHyperlinkNode => !_ownedHyperlink.IsNone
+            ? _document.ReadRetainedNode(_ownedHyperlink) : OfficeXmlNode.FromSdk(_hyperlink);
+
+        private OfficeXmlNode OwnedHyperlinkRun {
+            get {
+                if (_ownedHyperlink.IsNone) return default;
+                var current = new OfficeXmlNode(_ownedTree!, _ownedRunNode);
+                return !current.IsNone && current.AncestorOrSelf(W, "hyperlink") == _ownedHyperlink
+                    ? current : _ownedHyperlink.ContentDescendants(W, "r").FirstOrDefault();
+            }
+        }
+
+        private OfficeXmlNode OwnedControlContent => InlineControl.WChild("sdtContent");
+
+        private OfficeXmlNode OwnedFormattingRun(bool hyperlinkInContentControl = false, bool ignoreContentControl = false) {
+            OfficeXmlNode control = OwnedControlContent;
+            bool useControl = !ignoreContentControl && !control.IsNone && (!hyperlinkInContentControl || _ownedHyperlink.IsNone);
+            if (useControl) return control.ContentDescendants(W, "r").FirstOrDefault();
+            return !_ownedHyperlink.IsNone ? OwnedHyperlinkRun : new OfficeXmlNode(_ownedTree!, _ownedRunNode);
+        }
+
+        private OfficeXmlNode GetOrAddHyperlinkRun() {
+            OfficeXmlNode existing = OwnedHyperlinkRun;
+            return existing.IsNone ? InsertBeforeTerminalExtension(_ownedHyperlink, _ownedHyperlink.CreateElement(W, "r")) : existing;
+        }
+
+        internal void SetInlineHyperlink(OfficeXmlNode hyperlink) {
+            if (OwnedModel != null) _ownedHyperlink = _document.TrackRetainedNode(hyperlink);
+            else _hyperlink = hyperlink.SdkElement as Hyperlink;
+        }
+
+        internal static WordParagraph WrapHyperlink(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode hyperlink,
+            OfficeXmlNode run = default) {
+            if (paragraph.Tree != null) {
+                WordParagraph view = Wrap(document, paragraph, run);
+                view._ownedHyperlink = document.TrackRetainedNode(hyperlink);
+                return view;
+            }
+            if (run.IsNone) return new WordParagraph(document, (Paragraph)paragraph.SdkElement!, (Hyperlink)hyperlink.SdkElement!);
+            WordParagraph result = Wrap(document, paragraph, run);
+            result._hyperlink = (Hyperlink)hyperlink.SdkElement!;
+            return result;
+        }
+
+        internal static WordParagraph WrapEquation(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode equation) =>
+            paragraph.Tree is { } tree
+                ? CreateOwnedEquation(document, tree, paragraph.Node, equation.Node)
+                : equation.SdkElement is OfficeMath math
+                    ? new WordParagraph(document, (Paragraph)paragraph.SdkElement!, math)
+                    : new WordParagraph(document, (Paragraph)paragraph.SdkElement!,
+                        (DocumentFormat.OpenXml.Math.Paragraph)equation.SdkElement!);
+
+        private WordEquation WrapInlineEquation(OfficeXmlNode paragraph, OfficeXmlNode equation) =>
+            new WordEquation(WrapEquation(_document, paragraph, equation), equation);
+
         internal WordDocument _document = null!;
         private Paragraph? _paragraphValue;
 
@@ -55,6 +151,14 @@ namespace OfficeIMO.Word {
         }
 
         internal void RefreshParent() {
+            if (OwnedModel != null && FindTextBox(_document, ParagraphNode) is { } textBox) {
+                Parent = textBox;
+                return;
+            }
+            if (TryResolveOwnedBodyParent(out WordSection? section)) {
+                Parent = section;
+                return;
+            }
             if (_document != null && _paragraph != null) {
                 _parentElement = ResolveParent(_document, _paragraph);
             } else {
@@ -74,34 +178,14 @@ namespace OfficeIMO.Word {
         /// </summary>
         internal string TopParent {
             get {
-                var test = _paragraph.Parent;
-                if (test == null) {
+                OfficeXmlNode parent = ParagraphNode.Parent;
+                if (parent.IsNone) {
                     throw new InvalidOperationException($"Paragraph with text '{Text}' has no parent.");
                 }
-                if (test is Body) {
-                    return "body";
-                }
-                if (test is Header) {
-                    return "header";
-                }
-                if (test is Footer) {
-                    return "footer";
-                }
-                var parent = test;
-                while (!(parent is Header) && !(parent is Footer) && !(parent is Body)) {
-                    parent = parent.Parent;
-                    if (parent == null) {
-                        throw new InvalidOperationException($"Unsupported parent chain for paragraph with text '{Text}'.");
-                    }
-                }
-                if (parent is Body) {
-                    return "body";
-                }
-                if (parent is Footer) {
-                    return "footer";
-                }
-                if (parent is Header) {
-                    return "header";
+                for (; parent.Exists; parent = parent.Parent) {
+                    if (parent.Is(W, "body")) return "body";
+                    if (parent.Is(W, "hdr")) return "header";
+                    if (parent.Is(W, "ftr")) return "footer";
                 }
                 throw new InvalidOperationException($"Unsupported parent chain for paragraph with text '{Text}'.");
             }
@@ -110,33 +194,21 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets a value indicating whether this run is the last run within its parent container.
         /// </summary>
-        public bool IsLastRun {
-            get {
-                if (_run is not null) {
-                    var parent = _run.Parent;
-                    if (parent != null) {
-                        var runs = parent.ChildElements.OfType<Run>();
-                        return runs.LastOrDefault() == _run;
-                    }
-                }
-                return false;
-            }
-        }
+        public bool IsLastRun => IsBoundaryRun(first: false);
 
-        /// <summary>
-        /// Gets a value indicating whether this run is the first run within its parent container.
-        /// </summary>
-        public bool IsFirstRun {
-            get {
-                if (_run is not null) {
-                    var parent = _run.Parent;
-                    if (parent != null) {
-                        var runs = parent.ChildElements.OfType<Run>();
-                        return runs.FirstOrDefault() == _run;
-                    }
-                }
-                return false;
+        /// <summary>Gets a value indicating whether this run is the first run within its parent container.</summary>
+        public bool IsFirstRun => IsBoundaryRun(first: true);
+
+        private bool IsBoundaryRun(bool first) {
+            OfficeXmlNode run = InlineRunNode;
+            if (run.IsNone || run.Parent.IsNone) return false;
+            OfficeXmlNode last = default;
+            foreach (OfficeXmlNode sibling in run.Parent.Children(WordXml.W, "r")) {
+                if (!sibling.IsModelElement()) continue;
+                if (first) return sibling == run;
+                last = sibling;
             }
+            return last == run;
         }
 
         internal RunProperties? _runProperties {
@@ -174,8 +246,8 @@ namespace OfficeIMO.Word {
             set => _runValue = value;
         }
 
-        internal Run? _visibleRun;
-        internal IReadOnlyList<OpenXmlElement>? _visibleRunSourceChildren;
+        internal OfficeXmlNode VisibleRunNode;
+        internal IReadOnlyList<OfficeXmlNode>? VisibleRunSourceChildren;
 
         internal ParagraphProperties? _paragraphProperties {
             get {
@@ -204,21 +276,21 @@ namespace OfficeIMO.Word {
             }
             set {
                 if (!value.HasValue) {
-                    _paragraphProperties?.GetFirstChild<NumberingProperties>()?.GetFirstChild<NumberingLevelReference>()?.Remove();
+                    OfficeXmlNode level = ParagraphPropertiesNode.Child(W, "numPr").Child(W, "ilvl");
+                    if (!level.IsNone) {
+                        level.Remove();
+                        MarkInlineEdit(level);
+                    }
                     return;
                 }
+                if (!WordListNumberingResolver.TryResolve(this, out WordListNumberingResolver.ResolvedNumbering numbering)) return;
 
-                if (!WordListNumberingResolver.TryResolve(this, out WordListNumberingResolver.ResolvedNumbering numbering)) {
-                    return;
-                }
-
-                _paragraph.ParagraphProperties ??= new ParagraphProperties();
-                _paragraph.ParagraphProperties.NumberingProperties ??= new NumberingProperties();
-                NumberingProperties direct = _paragraph.ParagraphProperties.NumberingProperties;
-                direct.NumberingLevelReference ??= new NumberingLevelReference();
-                direct.NumberingLevelReference.Val = value.Value;
-                direct.NumberingId ??= new NumberingId();
-                direct.NumberingId.Val = numbering.NumberId;
+                OfficeXmlNode properties = EditParagraphProperties().GetOrAddChild(W, "numPr", WPPrView.Order);
+                properties.GetOrPrependChild(W, "ilvl").SetAttribute(W, "val",
+                    value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                OfficeXmlNode id = properties.Child(W, "numId");
+                if (id.IsNone) id = InsertBeforeTerminalExtension(properties, properties.CreateElement(W, "numId"));
+                id.SetAttribute(W, "val", numbering.NumberId.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
         }
 
@@ -334,7 +406,7 @@ namespace OfficeIMO.Word {
                 node >= 0 && node < elements.Length ? elements[node] : null;
         }
         internal readonly OfficeMath? _officeMath;
-        internal readonly SdtRun? _stdRun;
+        internal SdtRun? _stdRun => InlineControl.SdkElement as SdtRun;
         internal readonly DocumentFormat.OpenXml.Math.Paragraph? _mathParagraph;
 
 
@@ -456,7 +528,7 @@ namespace OfficeIMO.Word {
         internal WordParagraph(WordDocument document, Paragraph paragraph, SdtRun stdRun) {
             _document = document;
             _paragraph = paragraph;
-            _stdRun = stdRun;
+            InlineControl = OfficeXmlNode.FromSdk(stdRun);
             //this.StructuredDocumentTag = new WordStructuredDocumentTag(document, paragraph, stdRun);
             InvalidateParent();
         }

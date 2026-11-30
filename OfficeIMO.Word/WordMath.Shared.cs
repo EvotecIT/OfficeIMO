@@ -1,7 +1,7 @@
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Drawing;
 using System.Globalization;
 using System.Xml.Linq;
-using M = DocumentFormat.OpenXml.Math;
 
 namespace OfficeIMO.Word {
     internal static partial class WordMath {
@@ -11,9 +11,13 @@ namespace OfficeIMO.Word {
         private const string OfficeImoMathPrefix = "oim";
         private const string OfficeImoTokenKindAttribute = "kind";
 
-        internal static OfficeMathExpression ToExpression(OpenXmlElement element) {
-            ArgumentNullException.ThrowIfNull(element);
-            if (element is M.Text text) return ClassifyToken(text);
+        internal static OfficeMathExpression ToExpression(OfficeXmlNode element) {
+            EnsureMaximumProjectionDepth(element, DefaultMaximumProjectionDepth);
+            return ProjectExpression(element);
+        }
+
+        private static OfficeMathExpression ProjectExpression(OfficeXmlNode element) {
+            if (element.Is(MathNamespaceId, "t")) return ClassifyToken(element);
 
             switch (element.LocalName) {
                 case "f":
@@ -73,9 +77,9 @@ namespace OfficeIMO.Word {
                 case "phant":
                     return OfficeIMO.Drawing.OfficeMath.Phantom(ExpressionFromChild(element, "e"));
                 default:
-                    return CollapseExpressions(element.ChildElements
+                    return CollapseExpressions(MathChildren(element)
                         .Where(child => !child.LocalName.EndsWith("Pr", StringComparison.Ordinal))
-                        .Select(ToExpression));
+                        .Select(ProjectExpression));
             }
         }
 
@@ -91,6 +95,17 @@ namespace OfficeIMO.Word {
             if (!display) return officeMath.ToString(SaveOptions.DisableFormatting);
             var paragraph = new XElement(OmmlNamespace + "oMathPara", new XAttribute(XNamespace.Xmlns + "m", OmmlNamespace), officeMath);
             return paragraph.ToString(SaveOptions.DisableFormatting);
+        }
+
+        internal static void SetAuthoredCompatibilityMetadata(OfficeXmlNode target) {
+            target.DeclareNamespace("m", MathNamespace);
+            target.DeclareNamespace("mc", MarkupCompatibilityNamespace.NamespaceName);
+            target.DeclareNamespace(OfficeImoMathPrefix, OfficeImoMathNamespace.NamespaceName);
+            const int compatibility = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.MarkupCompatibility;
+            string? previous = target.Attribute(compatibility, "Ignorable");
+            string ignorable = string.Join(" ", ((previous ?? string.Empty) + " " + OfficeImoMathPrefix)
+                .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.Ordinal));
+            target.SetAttribute(compatibility, "Ignorable", ignorable);
         }
 
         private static void AppendOmml(XElement parent, OfficeMathExpression expression) {
@@ -235,7 +250,7 @@ namespace OfficeIMO.Word {
             parent.Add(array);
         }
 
-        private static OfficeMathExpression NaryExpression(OpenXmlElement element) {
+        private static OfficeMathExpression NaryExpression(OfficeXmlNode element) {
             string character = ReadCharacter(element, "chr").Present
                 ? ReadCharacter(element, "chr").Value
                 : element.LocalName == "int" ? "∫" : "∑";
@@ -249,11 +264,11 @@ namespace OfficeIMO.Word {
                 upper.ToPlainText().Length == 0 ? null : upper);
         }
 
-        private static OfficeMathExpression DelimitedExpression(OpenXmlElement element) {
+        private static OfficeMathExpression DelimitedExpression(OfficeXmlNode element) {
             MathCharacter begin = ReadCharacter(element, "begChr");
             MathCharacter end = ReadCharacter(element, "endChr");
             string separator = ReadDelimiterSeparator(element);
-            OfficeMathExpression[] content = FindChildren(element, "e").Select(ToExpression).ToArray();
+            OfficeMathExpression[] content = FindChildren(element, "e").Select(ProjectExpression).ToArray();
             if (content.Length > 1) {
                 return OfficeIMO.Drawing.OfficeMath.DelimiterList(
                     begin.Present ? begin.Value : "(",
@@ -267,37 +282,37 @@ namespace OfficeIMO.Word {
                 end.Present ? end.Value : ")");
         }
 
-        private static bool IsSkewedFraction(OpenXmlElement element) {
+        private static bool IsSkewedFraction(OfficeXmlNode element) {
             return ReadFractionType(element) == MathFractionType.Skewed;
         }
 
-        private static OfficeMathExpression MatrixExpression(OpenXmlElement element) {
-            List<OpenXmlElement> rows = FindChildren(element, "mr").ToList();
+        private static OfficeMathExpression MatrixExpression(OfficeXmlNode element) {
+            List<OfficeXmlNode> rows = FindChildren(element, "mr").ToList();
             int columns = rows.Count == 0 ? 1 : Math.Max(1, rows.Max(row => FindChildren(row, "e").Count()));
             var cells = new List<OfficeMathExpression>(Math.Max(1, rows.Count) * columns);
             if (rows.Count == 0) cells.Add(OfficeIMO.Drawing.OfficeMath.Text(string.Empty));
-            foreach (OpenXmlElement row in rows) {
-                List<OpenXmlElement> rowCells = FindChildren(row, "e").ToList();
+            foreach (OfficeXmlNode row in rows) {
+                List<OfficeXmlNode> rowCells = FindChildren(row, "e").ToList();
                 for (int column = 0; column < columns; column++) {
-                    cells.Add(column < rowCells.Count ? ToExpression(rowCells[column]) : OfficeIMO.Drawing.OfficeMath.Text(string.Empty));
+                    cells.Add(column < rowCells.Count ? ProjectExpression(rowCells[column]) : OfficeIMO.Drawing.OfficeMath.Text(string.Empty));
                 }
             }
             return OfficeIMO.Drawing.OfficeMath.Matrix(Math.Max(1, rows.Count), columns, cells.ToArray());
         }
 
-        private static OfficeMathExpression EquationArrayExpression(OpenXmlElement element) {
-            List<OpenXmlElement> rows = FindChildren(element, "e").ToList();
+        private static OfficeMathExpression EquationArrayExpression(OfficeXmlNode element) {
+            List<OfficeXmlNode> rows = FindChildren(element, "e").ToList();
             if (rows.Count == 0) return OfficeIMO.Drawing.OfficeMath.EquationArray(1, 1, OfficeIMO.Drawing.OfficeMath.Text(string.Empty));
             var splitRows = new List<IReadOnlyList<OfficeMathExpression>>(rows.Count);
             int columns = 1;
-            foreach (OpenXmlElement row in rows) {
+            foreach (OfficeXmlNode row in rows) {
                 var cells = new List<OfficeMathExpression>();
                 var current = new List<OfficeMathExpression>();
-                foreach (OpenXmlElement child in row.ChildElements) {
+                foreach (OfficeXmlNode child in MathChildren(row)) {
                     if (IsAlignmentRun(child)) {
                         cells.Add(CollapseExpressions(current));
                         current.Clear();
-                    } else if (!child.LocalName.EndsWith("Pr", StringComparison.Ordinal)) current.Add(ToExpression(child));
+                    } else if (!child.LocalName.EndsWith("Pr", StringComparison.Ordinal)) current.Add(ProjectExpression(child));
                 }
                 cells.Add(CollapseExpressions(current));
                 columns = Math.Max(columns, cells.Count);
@@ -312,17 +327,17 @@ namespace OfficeIMO.Word {
             return OfficeIMO.Drawing.OfficeMath.EquationArray(rows.Count, columns, flattened.ToArray());
         }
 
-        private static bool IsAlignmentRun(OpenXmlElement element) {
+        private static bool IsAlignmentRun(OfficeXmlNode element) {
             if (element.NamespaceUri != MathNamespace) return false;
             if (element.LocalName == "aln") return true;
             if (element.LocalName != "r") return false;
-            OpenXmlElement? properties = FindFirstChild(element, "rPr");
-            return properties != null && FindFirstChild(properties, "aln") != null;
+            OfficeXmlNode properties = FindFirstChild(element, "rPr");
+            return !properties.IsNone && !FindFirstChild(properties, "aln").IsNone;
         }
 
-        private static OfficeMathExpression ExpressionFromChild(OpenXmlElement element, string localName) {
-            OpenXmlElement? child = FindFirstChild(element, localName);
-            return child == null ? OfficeIMO.Drawing.OfficeMath.Text(string.Empty) : ToExpression(child);
+        private static OfficeMathExpression ExpressionFromChild(OfficeXmlNode element, string localName) {
+            OfficeXmlNode child = FindFirstChild(element, localName);
+            return child.IsNone ? OfficeIMO.Drawing.OfficeMath.Text(string.Empty) : ProjectExpression(child);
         }
 
         private static OfficeMathExpression CollapseExpressions(IEnumerable<OfficeMathExpression> expressions) {
@@ -331,12 +346,11 @@ namespace OfficeIMO.Word {
             return values.Length == 1 ? values[0] : OfficeIMO.Drawing.OfficeMath.Row(values);
         }
 
-        private static OfficeMathExpression ClassifyToken(M.Text text) {
-            string value = text.Text ?? string.Empty;
-            string? serializedKind = text.Parent?.ExtendedAttributes
-                .Where(attribute => attribute.LocalName == OfficeImoTokenKindAttribute && attribute.NamespaceUri == OfficeImoMathNamespace.NamespaceName)
-                .Select(attribute => attribute.Value)
-                .FirstOrDefault();
+        private static OfficeMathExpression ClassifyToken(OfficeXmlNode element) {
+            string value = MathTokenText(element);
+            string? serializedKind = element.Parent.Attributes()
+                .FirstOrDefault(attribute => attribute.LocalName == OfficeImoTokenKindAttribute &&
+                    attribute.NamespaceUri == OfficeImoMathNamespace.NamespaceName).Value;
             if (Enum.TryParse(serializedKind, true, out OfficeMathKind kind)) {
                 switch (kind) {
                     case OfficeMathKind.Text: return OfficeIMO.Drawing.OfficeMath.Text(value);

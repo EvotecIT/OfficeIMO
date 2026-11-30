@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -71,7 +72,7 @@ namespace OfficeIMO.Word {
             alignment ??= WordTabAlignment.Left;
             leader ??= WordTabLeader.None;
             var wordTab = new WordTabStop(this);
-            wordTab.AddTab(position, alignment.Value.ToOpenXml(), leader.Value.ToOpenXml());
+            wordTab.AddTab(position, alignment.Value, leader.Value);
             return wordTab;
         }
 
@@ -79,10 +80,7 @@ namespace OfficeIMO.Word {
         /// Adds a Tab to a paragraph
         /// </summary>
         /// <returns>The paragraph this is called on.</returns>
-        public WordParagraph AddTab() {
-            var wordParagraph = WordTabChar.AddTab(this._document, this);
-            return wordParagraph;
-        }
+        public WordParagraph AddTab() => AppendInlineRun("tab", type: null, inheritParent: false);
 
         /// <summary>
         /// Add a list after this paragraph.
@@ -186,22 +184,18 @@ namespace OfficeIMO.Word {
         /// Adds a legacy VML text box to the paragraph.
         /// </summary>
         public WordTextBox AddTextBoxVml(string text) {
-            var run = this.VerifyRun();
-            var shape = new V.Shape() {
-                Id = "TextBox" + Guid.NewGuid().ToString("N"),
-                Style = "mso-wrap-style:square"
-            };
-
-            var textbox = new V.TextBox();
-            var content = new TextBoxContent(new Paragraph(new Run(new Text(text))));
-            textbox.Append(content);
-            shape.Append(textbox);
-
-            Picture pict = new Picture();
-            pict.Append(shape);
-            run.Append(pict);
-
-            return new WordTextBox(this._document, this._paragraph, run, selectedVmlTextBox: textbox);
+            OfficeXmlNode host = ParagraphNode;
+            OfficeXmlNode picture = host.CreateElement(W, "pict");
+            OfficeXmlNode shape = picture.Append(picture.CreateElement(WordXml.V, "shape"));
+            shape.SetAttribute("id", "TextBox" + Guid.NewGuid().ToString("N"));
+            shape.SetAttribute("style", "mso-wrap-style:square");
+            OfficeXmlNode box = shape.Append(shape.CreateElement(WordXml.V, "textbox"));
+            OfficeXmlNode content = box.Append(box.CreateElement(W, "txbxContent"));
+            OfficeXmlNode paragraph = content.Append(content.CreateElement(W, "p"));
+            OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(W, "r"));
+            run.Append(run.CreateElement(W, "t")).SetInnerText(text);
+            OfficeXmlNode attached = AppendInlineDrawing(picture);
+            return new WordTextBox(this, attached.Child(WordXml.V, "shape").Child(WordXml.V, "textbox"));
         }
     }
 }

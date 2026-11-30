@@ -4,16 +4,18 @@ namespace OfficeIMO.Word.OpenXml;
 
 /// <summary>A relationship of a part: an internal one names its target part, an external one its URI as written.</summary>
 internal readonly struct WordPartRelationship {
-    internal WordPartRelationship(string id, string type, string? target, bool isExternal) {
+    internal WordPartRelationship(string id, string type, string? target, bool isExternal, Uri? targetUri = null) {
         Id = id;
         Type = type;
         Target = target;
         IsExternal = isExternal;
+        TargetUri = targetUri;
     }
 
     internal string Id { get; }
     internal string Type { get; }
     internal string? Target { get; }
+    internal Uri? TargetUri { get; }
     internal bool IsExternal { get; }
 }
 
@@ -38,14 +40,16 @@ internal sealed partial class WordPackageView {
     internal const string HyperlinkRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "hyperlink";
 
     private readonly OfficeOpcEditablePackage? _owned;
+    private readonly string? _ownedMainName;
     private readonly Dictionary<string, WordPartView> _ownedParts = new(OfficeAsciiIgnoreCaseComparer.Instance);
     private readonly Dictionary<object, WordPartView> _sdkParts = new(OfficeIMO.Internal.OfficeReferenceEqualityComparer<object>.Instance);
     private WordPartView? _main;
     private bool _mainRead;
 
-    private WordPackageView(WordDocument? document, OfficeOpcEditablePackage? owned, object? sdkDocument) {
+    private WordPackageView(WordDocument? document, WordPackageModel? owned, object? sdkDocument) {
         Document = document;
-        _owned = owned;
+        _owned = owned?.Package;
+        _ownedMainName = owned?.MainPartName;
         SdkDocument = sdkDocument;
     }
 
@@ -65,8 +69,29 @@ internal sealed partial class WordPackageView {
     /// new view; elements read through this one belong to the package it was made over.
     /// </summary>
     internal static WordPackageView For(WordDocument document) {
-        if (document._ownedModel is { } model) return new WordPackageView(document, model.Package, null);
+        WordPackageModel? model = document._ownedModel ?? (document.IsDisposed ? document.DisposedReadModel : null);
+        if (model != null) return new WordPackageView(document, model, null);
         return new WordPackageView(document, null, SdkPackageOf(document));
+    }
+
+    /// <summary>Looks up the owning story by its root element, without changing how the package is held.</summary>
+    internal static WordPartView? PartContaining(WordDocument document, OfficeXmlNode paragraph) {
+        WordPackageView package = For(document);
+        WordPartView? main = package.Main;
+        if (main == null) return null;
+        OfficeXmlNode root = paragraph;
+        while (!root.Parent.IsNone) root = root.Parent;
+        if (package.IsSdk && root.NamespaceId == WordXml.W && root.LocalName is "p" or "tbl")
+            return package.SdkPart(WordPartOwnership.ResolveOwner(document, root));
+        string? relationshipType = root.NamespaceId == WordXml.W ? root.LocalName switch {
+            "hdr" => HeaderRelationshipType,
+            "ftr" => FooterRelationshipType,
+            "footnotes" => FootnotesRelationshipType,
+            "endnotes" => EndnotesRelationshipType,
+            "comments" => CommentsRelationshipType,
+            _ => null
+        } : null;
+        return relationshipType == null ? main : main.Parts(relationshipType).FirstOrDefault(part => part.Root == root);
     }
 
     /// <summary>An SDK package read on its own, for engine code that holds only the SDK package.</summary>
@@ -77,8 +102,8 @@ internal sealed partial class WordPackageView {
         get {
             if (!_mainRead) {
                 _mainRead = true;
-                if (_owned != null) {
-                    _main = Document?._ownedModel is { } model ? OwnedPart(model.MainPartName) : null;
+                if (_ownedMainName != null) {
+                    _main = OwnedPart(_ownedMainName);
                 } else if (SdkDocument != null) {
                     object? part = SdkMainPart(SdkDocument);
                     _main = part == null ? null : SdkPart(part);
@@ -117,7 +142,7 @@ internal sealed partial class WordPackageView {
 }
 
 /// <summary>One part of a <see cref="WordPackageView"/>: its root element, relationships and content.</summary>
-internal sealed class WordPartView {
+internal sealed partial class WordPartView {
     private OfficeXmlNode _root;
     private bool _rootRead;
     private List<WordPartRelationship>? _relationships;
@@ -267,15 +292,27 @@ internal sealed class WordPartView {
     /// <summary>A hyperlink relationship's target as its URI reads, and whether it is external; null when there is none.</summary>
     internal string? HyperlinkTarget(string? id, out bool isExternal) {
         isExternal = false;
-        if (string.IsNullOrEmpty(id) || !TryFindRelationship(id!, out WordPartRelationship relationship)
-            || !string.Equals(relationship.Type, WordPackageView.HyperlinkRelationshipType, StringComparison.Ordinal)) {
-            return null;
-        }
+        if (!TryGetHyperlink(id, out WordPartRelationship relationship)) return null;
         isExternal = relationship.IsExternal;
-        return WordPackageView.UriText(relationship.Target ?? string.Empty);
+        return relationship.TargetUri?.ToString() ?? WordPackageView.UriText(relationship.Target ?? string.Empty);
     }
 
     internal string? HyperlinkTarget(string? id) => HyperlinkTarget(id, out _);
+
+    /// <summary>Reads the hyperlink URI with the original relationship target spelling.</summary>
+    internal Uri? HyperlinkUri(string? id, out bool isExternal) {
+        isExternal = false;
+        if (!TryGetHyperlink(id, out WordPartRelationship relationship)) return null;
+        isExternal = relationship.IsExternal;
+        if (relationship.TargetUri is { } original) return original;
+        return Uri.TryCreate(relationship.Target ?? string.Empty, UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : null;
+    }
+
+    private bool TryGetHyperlink(string? id, out WordPartRelationship relationship) {
+        relationship = default;
+        return !string.IsNullOrEmpty(id) && TryFindRelationship(id!, out relationship)
+            && string.Equals(relationship.Type, WordPackageView.HyperlinkRelationshipType, StringComparison.Ordinal);
+    }
 
     /// <summary>An external relationship that is not a hyperlink: its type and target URI text; false when there is none.</summary>
     internal bool TryGetExternalRelationship(string id, out string type, out string uri) {
@@ -305,14 +342,10 @@ internal sealed class WordPartView {
         return buffer.ToArray();
     }
 
-    /// <summary>The part's content as a stream, without copying the content of an SDK part; the caller disposes it.</summary>
-    internal Stream OpenRead() {
-        if (SdkPart != null) return WordPackageView.SdkOpenRead(SdkPart);
-        OfficeOpcEditablePackage package = Package.OwnedPackage;
-        return package.GetParsedXml(PartName) == null
-            ? new PooledContentStream(package.ReadPart(PartName))
-            : new MemoryStream(package.ReadPartBytes(PartName), writable: false);
-    }
+    /// <summary>The part's content as a read-only stream. The caller disposes it.</summary>
+    internal Stream OpenRead() => SdkPart != null
+        ? WordPackageView.SdkOpenRead(SdkPart)
+        : Package.OwnedPackage.OpenPartRead(PartName);
 
     internal void ReplaceContent(byte[] content) {
         if (SdkPart != null) {
@@ -323,21 +356,6 @@ internal sealed class WordPartView {
         }
         _root = default;
         _rootRead = false;
-    }
-
-    /// <summary>A read-only stream over a part's rented bytes, which it returns when it is disposed.</summary>
-    private sealed class PooledContentStream : MemoryStream {
-        private OfficePooledBytes _content;
-
-        internal PooledContentStream(OfficePooledBytes content) : base(content.Array, 0, content.Length, writable: false) => _content = content;
-
-        protected override void Dispose(bool disposing) {
-            if (disposing) {
-                _content.Dispose();
-                _content = default;
-            }
-            base.Dispose(disposing);
-        }
     }
 
     internal string AddImagePart(string contentType, Stream content) {
@@ -358,11 +376,15 @@ internal sealed class WordPartView {
         return Added(package.AddRelationship(PartName, WordPackageView.ImageRelationshipType, partName));
     }
 
-    internal string AddExternalRelationship(string type, string uri) => Added(WordPackageView.SdkAddExternalRelationship(RequireSdkPart(), type, uri));
+    internal string AddExternalRelationship(string type, string uri) => Added(SdkPart == null
+        ? Package.OwnedPackage.AddRelationship(PartName, type, uri, external: true,
+            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16))
+        : WordPackageView.SdkAddExternalRelationship(SdkPart, type, uri));
 
     internal string AddHyperlinkRelationship(string uri, bool isExternal) {
         if (SdkPart != null) return Added(WordPackageView.SdkAddHyperlinkRelationship(SdkPart, uri, isExternal));
-        string id = Package.OwnedPackage.AddRelationship(PartName, WordPackageView.HyperlinkRelationshipType, uri, isExternal);
+        string id = Package.OwnedPackage.AddRelationship(PartName, WordPackageView.HyperlinkRelationshipType, uri, isExternal,
+            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
         Package.Document?._ownedModel?.MarkChanged();
         return Added(id);
     }

@@ -1,6 +1,8 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using System.Text;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>Identifies the native representation that backs a Word equation.</summary>
@@ -16,54 +18,28 @@ namespace OfficeIMO.Word {
     /// </summary>
     public class WordEquation : WordElement {
         /// <summary>Gets the paragraph handle containing this equation.</summary>
-        public WordParagraph Paragraph => _mathParagraph != null
-            ? new WordParagraph(_document, _paragraph, _mathParagraph)
-            : _officeMath != null ? new WordParagraph(_document, _paragraph, _officeMath)
-            : FieldParagraph ?? throw new InvalidOperationException("The equation has no attached paragraph.");
+        public WordParagraph Paragraph { get; private set; }
 
-        private readonly WordDocument _document;
-        private readonly Paragraph _paragraph;
-        private DocumentFormat.OpenXml.Math.OfficeMath? _officeMath;
-        private readonly DocumentFormat.OpenXml.Math.Paragraph? _mathParagraph;
-        private SimpleField? _simpleField;
-        private List<Run>? _runs;
+        private OfficeXmlNode _math;
+        private readonly OfficeXmlNode _mathContainer;
+        private WordField? _field;
+        private const int M = OfficeXmlNamespaces.Math;
+        private const int W = OfficeXmlNamespaces.WordprocessingML;
+        private const int MaximumInlineDepth = 128;
 
-        /// <summary>Initializes an equation backed by an Office Math element.</summary>
-        internal WordEquation(WordDocument document, Paragraph paragraph, DocumentFormat.OpenXml.Math.OfficeMath officeMath) {
-            _document = document;
-            _paragraph = paragraph;
-            _officeMath = officeMath;
+        internal WordEquation(WordParagraph paragraph, OfficeXmlNode equation, OfficeXmlNode mathContainer = default) {
+            Paragraph = paragraph;
+            _math = paragraph._document.TrackRetainedNode(equation);
+            _mathContainer = mathContainer;
         }
 
-        /// <summary>Initializes an equation backed by an Office Math paragraph.</summary>
-        internal WordEquation(WordDocument document, Paragraph paragraph, DocumentFormat.OpenXml.Math.Paragraph mathParagraph) {
-            _document = document;
-            _paragraph = paragraph;
-            _mathParagraph = mathParagraph;
-        }
-
-        /// <summary>Initializes an equation backed by an Office Math element and its paragraph.</summary>
-        internal WordEquation(WordDocument document, Paragraph paragraph, DocumentFormat.OpenXml.Math.OfficeMath officeMath, DocumentFormat.OpenXml.Math.Paragraph mathParagraph) {
-            _document = document;
-            _paragraph = paragraph;
-            _officeMath = officeMath;
-            _mathParagraph = mathParagraph;
-        }
-
-        internal WordEquation(WordDocument document, Paragraph paragraph, SimpleField simpleField) {
-            _document = document;
-            _paragraph = paragraph;
-            _simpleField = simpleField;
-        }
-
-        internal WordEquation(WordDocument document, Paragraph paragraph, List<Run> runs) {
-            _document = document;
-            _paragraph = paragraph;
-            _runs = runs;
+        internal WordEquation(WordParagraph paragraph, WordField field) {
+            Paragraph = paragraph;
+            _field = field;
         }
 
         /// <summary>Gets the native equation representation.</summary>
-        public WordEquationRepresentation Representation => MathElement == null
+        public WordEquationRepresentation Representation => MathNode.IsNone
             ? WordEquationRepresentation.EquationField
             : WordEquationRepresentation.Omml;
 
@@ -73,51 +49,61 @@ namespace OfficeIMO.Word {
         /// </summary>
         public string Text {
             get {
-                OpenXmlElement? math = MathElement;
-                if (math != null) return WordMath.GetText(math);
-                return FieldParagraph?.Text ?? string.Empty;
+                OfficeXmlNode math = MathNode;
+                if (!math.IsNone) return WordMath.GetText(math);
+                return _field?.Text ?? string.Empty;
             }
             set {
-                OpenXmlElement? math = MathElement;
-                if (math != null) {
+                OfficeXmlNode math = MathNode;
+                if (!math.IsNone) {
+                    Paragraph.MarkInlineEdit(math);
                     WordMath.SetText(math, value);
                     return;
                 }
-                if (FieldParagraph != null) FieldParagraph.Text = value;
+                _field?.SetEquationResultText(value);
             }
         }
 
-        internal string GetText(int maxDepth) => MathElement != null
-            ? WordMath.GetText(MathElement, maxDepth)
-            : FieldParagraph?.Text ?? string.Empty;
+        internal string GetText(int maxDepth) => !MathNode.IsNone
+            ? WordMath.GetText(MathNode, maxDepth)
+            : _field?.Text ?? string.Empty;
 
-        internal string GetText(long maxCharacters, int maxDepth) => MathElement != null
-            ? WordMath.GetText(MathElement, maxCharacters, maxDepth)
-            : FieldParagraph?.Text ?? string.Empty;
+        internal string GetText(long maxCharacters, int maxDepth) => !MathNode.IsNone
+            ? WordMath.GetText(MathNode, maxCharacters, maxDepth)
+            : _field?.Text ?? string.Empty;
 
         /// <summary>Gets raw OMML when the equation is backed by DOCX math markup; otherwise <c>null</c>.</summary>
-        public string? Omml => MathElement?.OuterXml;
+        public string? Omml {
+            get {
+                OfficeXmlNode math = MathNode;
+                if (math.IsNone) return null;
+                string markup = Encoding.UTF8.GetString(math.OuterXml());
+                if (math.Tree == null) return markup;
+                return System.Xml.Linq.XElement.Parse(markup, System.Xml.Linq.LoadOptions.PreserveWhitespace)
+                    .ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
+            }
+        }
 
         /// <summary>Gets the raw EQ field instruction when the equation is field-backed; otherwise <c>null</c>.</summary>
-        public string? FieldInstruction => FieldParagraph?.Field?.Field;
+        public string? FieldInstruction => _field?.Field;
 
         /// <summary>Projects the equation to LaTeX. Field-backed equations fall back to their cached display text.</summary>
-        public string ToLatex() => MathElement != null ? WordMath.ToLatex(MathElement) : Text;
+        public string ToLatex() => !MathNode.IsNone ? WordMath.ToLatex(MathNode) : Text;
 
         /// <summary>Projects the equation to MathML. Field-backed equations use a safe <c>mtext</c> fallback.</summary>
         public string ToMathMl() => ToMathMl(long.MaxValue);
 
-        internal string ToMathMl(long maxCharacters) => MathElement != null
-            ? WordMath.ToMathMl(MathElement, maxCharacters)
+        internal string ToMathMl(long maxCharacters) => !MathNode.IsNone
+            ? WordMath.ToMathMl(MathNode, maxCharacters)
             : WordMath.ToMathMlText(Text, maxCharacters);
 
-        internal string ToMathMl(long maxCharacters, int maxDepth) => MathElement != null
-            ? WordMath.ToMathMl(MathElement, maxCharacters, maxDepth)
+        internal string ToMathMl(long maxCharacters, int maxDepth) => !MathNode.IsNone
+            ? WordMath.ToMathMl(MathNode, maxCharacters, maxDepth)
             : WordMath.ToMathMlText(Text, maxCharacters);
 
         /// <summary>Projects this equation into the reusable OfficeIMO math expression tree.</summary>
-        public OfficeMathExpression ToExpression() => MathElement != null
-            ? WordMath.ToExpression(MathElement)
+        public OfficeMathExpression ToExpression() => !MathNode.IsNone
+            ? WordMath.ToExpression(MathNode)
             : OfficeIMO.Drawing.OfficeMath.Text(Text);
 
         /// <summary>Renders this equation through the shared dependency-free math renderer.</summary>
@@ -126,421 +112,270 @@ namespace OfficeIMO.Word {
         /// <summary>Replaces this equation with an editable OMML representation of a shared expression.</summary>
         public WordEquation SetExpression(OfficeMathExpression expression) {
             ArgumentNullException.ThrowIfNull(expression);
-            var replacement = new DocumentFormat.OpenXml.Math.OfficeMath(WordMathMarkup.ToOmml(expression));
-            if (_officeMath != null) {
-                _officeMath.RemoveAllChildren();
-                foreach (OpenXmlElement child in replacement.ChildElements.ToList()) _officeMath.Append(child.CloneNode(true));
-                CopyCompatibilityMetadata(replacement, _officeMath);
-                return this;
-            }
-            if (_mathParagraph != null) {
-                OpenXmlElement[] existingEquations = _mathParagraph.ChildElements
-                    .Where(child => child.LocalName == "oMath")
-                    .ToArray();
-                if (existingEquations.Length > 0) {
-                    _mathParagraph.InsertBefore(replacement, existingEquations[0]);
-                    foreach (OpenXmlElement existing in existingEquations) existing.Remove();
-                } else {
-                    OpenXmlElement? paragraphProperties = _mathParagraph.ChildElements
-                        .FirstOrDefault(child => child.LocalName == "oMathParaPr");
-                    if (paragraphProperties != null) _mathParagraph.InsertAfter(replacement, paragraphProperties);
-                    else _mathParagraph.Append(replacement);
-                }
+            string omml = WordMathMarkup.ToOmml(expression);
+            OfficeXmlNode target = MathNode;
+            if (!target.IsNone) {
+                OfficeXmlNode authored = WordMathMarkup.ParseFragment(omml);
+                Paragraph.MarkInlineEdit(target);
+                WordMath.ReplaceWithExpression(target, authored);
                 return this;
             }
 
-            OpenXmlElement? firstBacking = (OpenXmlElement?)_simpleField ?? _runs?.FirstOrDefault();
-            OpenXmlCompositeElement insertionParent = ResolveReplacementParent(firstBacking);
-            OpenXmlElement insertionAnchor = ResolveReplacementAnchor(insertionParent, firstBacking);
-            insertionParent.InsertBefore(replacement, insertionAnchor);
-            _simpleField?.Remove();
-            if (_runs != null) foreach (Run run in _runs.ToList()) run.Remove();
-            _officeMath = replacement;
-            _simpleField = null;
-            _runs = null;
+            (OfficeXmlNode simple, List<OfficeXmlNode> runs) = _field!.CurrentNodes();
+            OfficeXmlNode paragraph = Paragraph.ParagraphNode;
+            OfficeXmlNode first = simple.IsNone ? runs.FirstOrDefault() : simple;
+            OfficeXmlNode parent = first.Parent;
+            if (runs.Any(run => run.Parent != parent)) parent = paragraph;
+            OfficeXmlNode anchor = GetDirectChild(parent, first);
+            if (parent.IsNone || anchor.IsNone) throw new InvalidOperationException("The EQ field is detached from its paragraph.");
+            Paragraph.MarkInlineEdit(anchor);
+            _math = parent.InsertBefore(WordMathMarkup.ParseFragment(omml), anchor);
+            RemoveField(simple, runs);
+            _field = null;
+            Paragraph = WordParagraph.WrapEquation(Paragraph._document, paragraph, _math);
             return this;
         }
 
-        private static void CopyCompatibilityMetadata(OpenXmlElement source, OpenXmlElement target) {
-            foreach (KeyValuePair<string, string> declaration in source.NamespaceDeclarations) {
-                if (target.NamespaceDeclarations.Any(existing => existing.Key == declaration.Key)) {
-                    target.RemoveNamespaceDeclaration(declaration.Key);
-                }
-                target.AddNamespaceDeclaration(declaration.Key, declaration.Value);
-            }
-            string? sourceIgnorable = source.MCAttributes?.Ignorable?.Value;
-            if (string.IsNullOrWhiteSpace(sourceIgnorable)) return;
-            MarkupCompatibilityAttributes attributes = target.MCAttributes ?? new MarkupCompatibilityAttributes();
-            attributes.Ignorable = string.Join(" ",
-                ((attributes.Ignorable?.Value ?? string.Empty) + " " + sourceIgnorable)
-                    .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
-                    .Distinct(StringComparer.Ordinal));
-            target.MCAttributes = attributes;
-        }
-
-        private OpenXmlCompositeElement ResolveReplacementParent(OpenXmlElement? firstBacking) {
-            if (firstBacking?.Parent is OpenXmlCompositeElement directParent &&
-                (_runs == null || _runs.All(run => ReferenceEquals(run.Parent, directParent)))) {
-                return directParent;
-            }
-            return _paragraph;
-        }
-
-        private OpenXmlElement ResolveReplacementAnchor(OpenXmlCompositeElement parent, OpenXmlElement? firstBacking) {
-            OpenXmlElement? anchor = firstBacking;
-            while (anchor != null && !ReferenceEquals(anchor.Parent, parent)) anchor = anchor.Parent;
-            return anchor ?? throw new InvalidOperationException("The EQ field is detached from its paragraph.");
-        }
-
         /// <summary>Projects OMML to a legacy Word EQ instruction, or returns the existing EQ instruction.</summary>
-        public string ToEquationFieldInstruction() => MathElement != null
-            ? WordMath.ToEquationFieldInstruction(MathElement)
+        public string ToEquationFieldInstruction() => !MathNode.IsNone
+            ? WordMath.ToEquationFieldInstruction(MathNode)
             : FieldInstruction ?? " EQ ";
 
         /// <summary>Removes the equation and its backing markup from the document.</summary>
         public void Remove() {
-            _officeMath?.Remove();
-            _mathParagraph?.Remove();
-            _simpleField?.Remove();
-            if (_runs != null) {
-                foreach (Run run in _runs.ToList()) run.Remove();
+            OfficeXmlNode math = MathContainer.IsNone ? MathNode : MathContainer;
+            if (!math.IsNone) {
+                Paragraph.MarkInlineEdit(math);
+                math.Remove();
+            } else if (_field != null) {
+                (OfficeXmlNode simple, List<OfficeXmlNode> runs) = _field.CurrentNodes();
+                Paragraph.MarkInlineEdit(simple.IsNone ? runs.FirstOrDefault() : simple);
+                RemoveField(simple, runs);
             }
         }
 
-        internal OpenXmlElement? MathElement => (OpenXmlElement?)_officeMath ?? _mathParagraph;
+        private static void RemoveField(OfficeXmlNode simple, List<OfficeXmlNode> runs) {
+            if (!simple.IsNone) simple.Remove();
+            foreach (OfficeXmlNode run in runs) run.Remove();
+        }
 
-        internal static IReadOnlyList<WordEquationOccurrence> GetOccurrences(WordDocument document, Paragraph paragraph) {
-            ArgumentNullException.ThrowIfNull(document);
-            ArgumentNullException.ThrowIfNull(paragraph);
+        private OfficeXmlNode MathNode => Paragraph._document.ReadRetainedNode(_math);
+        private OfficeXmlNode MathContainer => Paragraph._document.ReadRetainedNode(_mathContainer);
 
-            List<OpenXmlElement> children = paragraph.ChildElements.ToList();
-            var occurrences = new List<WordEquationOccurrence>();
-            foreach (WordEquation equation in GetVisibleEquations(document, paragraph, paragraph)) {
-                if (equation.TryGetChildRange(children, out int startIndex, out int endIndex)) {
-                    occurrences.Add(new WordEquationOccurrence(equation, startIndex, endIndex));
-                }
+        internal void TransformMathText(OfficeTextCase textCase, System.Globalization.CultureInfo? culture) {
+            OfficeXmlNode math = MathNode;
+            if (math.IsNone) return;
+            List<OfficeXmlNode> text = math.ContentDescendants(M, "t");
+            IReadOnlyList<string> transformed = OfficeTextCaseTransformer.ApplySegments(
+                text.Select(node => node.InnerText).ToArray(), textCase, culture);
+            Paragraph.MarkInlineEdit(math);
+            for (int index = 0; index < text.Count; index++) text[index].SetInnerText(transformed[index]);
+        }
+
+        internal static List<WordEquation> Collect(WordDocument document, IEnumerable<WordParagraph> paragraphs) {
+            var equations = new List<WordEquation>();
+            var seenParagraphs = new HashSet<OfficeXmlNode>();
+            foreach (WordParagraph paragraph in paragraphs) {
+                OfficeXmlNode node = paragraph.ParagraphNode;
+                if (node.IsNone || !seenParagraphs.Add(node)) continue;
+                foreach (WordEquationOccurrence occurrence in GetOccurrences(document, node))
+                    equations.Add(occurrence.Equation);
             }
+            return equations;
+        }
 
-            return occurrences
-                .OrderBy(occurrence => occurrence.StartChildIndex)
-                .ToList();
+        internal static IReadOnlyList<WordEquationOccurrence> GetOccurrences(WordDocument document, OfficeXmlNode paragraph) {
+            ArgumentNullException.ThrowIfNull(document);
+            if (paragraph.IsNone) return Array.Empty<WordEquationOccurrence>();
+
+            List<OfficeXmlNode> children = WordConverterNodes.ChildNodesIncludingMarkup(paragraph);
+            var occurrences = new List<WordEquationOccurrence>();
+            foreach (WordEquation equation in GetVisibleEquations(document, paragraph)) {
+                if (equation.TryGetChildRange(children, out int startIndex, out int endIndex))
+                    occurrences.Add(new WordEquationOccurrence(equation, startIndex, endIndex));
+            }
+            return occurrences.OrderBy(occurrence => occurrence.StartChildIndex).ToList();
         }
 
         internal static IReadOnlyList<WordEquationContentSegment> GetVisibleContentSegments(
-            OpenXmlElement container,
-            IReadOnlyList<WordEquationOccurrence> occurrences,
-            Func<OpenXmlElement, bool>? includeElement = null) {
-            ArgumentNullException.ThrowIfNull(container);
-            ArgumentNullException.ThrowIfNull(occurrences);
-
+            OfficeXmlNode container, IReadOnlyList<WordEquationOccurrence> occurrences,
+            Func<OfficeXmlNode, bool>? includeElement = null) {
             var segments = new List<WordEquationContentSegment>();
             var emittedEquations = new HashSet<WordEquation>();
-            var emittedControlArtifacts = new HashSet<SdtRun>();
-            AppendVisibleContentSegments(
-                segments,
-                container,
-                occurrences,
-                emittedEquations,
-                emittedControlArtifacts,
-                includeElement,
-                null,
-                null);
+            var emittedControlArtifacts = new HashSet<OfficeXmlNode>();
+            AppendVisibleContentSegments(container, default, default, 0);
             return segments;
+
+            void AppendVisibleContentSegments(OfficeXmlNode element, OfficeXmlNode source, OfficeXmlNode artifactControl, int depth) {
+                if (depth >= MaximumInlineDepth || !element.Exists ||
+                    (element.NamespaceId == W && element.LocalName is "del" or "moveFrom") || includeElement?.Invoke(element) == false) return;
+                if ((element.NamespaceId == W && element.LocalName is "hyperlink" or "r") || WordConverterNodes.IsInlineContentControl(element)) source = element;
+                if (WordConverterNodes.IsInlineContentControl(element) && HasSupportedSdtArtifact(element)) artifactControl = element;
+
+                WordEquation? equation = occurrences.Select(item => item.Equation)
+                    .FirstOrDefault(item => item.IsBackingElement(element));
+                if (equation != null) {
+                    if (emittedEquations.Add(equation))
+                        segments.Add(WordEquationContentSegment.FromEquation(equation, source));
+                    return;
+                }
+                if (IsSupportedRunArtifactElement(element) && source.Is(W, "r")) {
+                    segments.Add(WordEquationContentSegment.FromRunArtifact(source, element));
+                    return;
+                }
+
+                string? text = element.NamespaceId != W ? null : element.LocalName switch {
+                    "t" => element.InnerText,
+                    "tab" => "\t",
+                    "noBreakHyphen" => "\u2011",
+                    "softHyphen" => "\u00ad",
+                    _ => null
+                };
+                if (text != null) {
+                    if (text.Length == 0) return;
+                    if (artifactControl.IsNone) {
+                        AppendVisibleTextSegment(segments, text, source);
+                    } else if (emittedControlArtifacts.Add(artifactControl)) {
+                        string artifactText = string.Concat(artifactControl.ContentDescendants(W, "t")
+                            .Where(node => !IsHiddenArtifactText(node, artifactControl, occurrences))
+                            .Select(node => node.InnerText));
+                        segments.Add(WordEquationContentSegment.FromRunArtifact(artifactControl, artifactControl,
+                            artifactText.Length == 0 ? text : artifactText));
+                    }
+                    return;
+                }
+
+                foreach (OfficeXmlNode child in element.SelectedChildren())
+                    AppendVisibleContentSegments(child, source, artifactControl, depth + 1);
+            }
         }
 
-        internal static string GetVisibleTextOutsideEquations(
-            OpenXmlElement container,
-            IReadOnlyList<WordEquationOccurrence> occurrences) =>
-            string.Concat(GetVisibleContentSegments(container, occurrences)
-                .Where(segment => segment.Equation == null)
-                .Select(segment => segment.VisibleText));
-
         internal static string GetVisibleTextWithEquations(
-            OpenXmlElement container,
-            IReadOnlyList<WordEquationOccurrence> occurrences,
-            Func<OpenXmlElement, bool>? includeElement = null) =>
-            string.Concat(GetVisibleContentSegments(container, occurrences, includeElement)
+            OfficeXmlNode container, IReadOnlyList<WordEquationOccurrence> occurrences) =>
+            string.Concat(GetVisibleContentSegments(container, occurrences)
                 .Select(segment => segment.Equation?.Text ?? segment.VisibleText));
 
         internal static WordEquation? GetFirstOccurrenceForContainer(
-            WordDocument document,
-            Paragraph paragraph,
-            OpenXmlElement container) {
-            OpenXmlElement? directChild = GetDirectParagraphChild(paragraph, container);
-            if (directChild == null) return null;
-
-            int childIndex = IndexOfReference(paragraph.ChildElements.ToList(), directChild);
+            WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode container) {
+            OfficeXmlNode directChild = GetDirectChild(paragraph, container);
+            if (directChild.IsNone) return null;
+            int childIndex = WordConverterNodes.ChildNodesIncludingMarkup(paragraph).IndexOf(directChild);
             return GetOccurrences(document, paragraph)
-                .FirstOrDefault(occurrence => occurrence.ContainsChildIndex(childIndex))?
-                .Equation;
+                .FirstOrDefault(occurrence => occurrence.ContainsChildIndex(childIndex))?.Equation;
         }
 
-        private static void AppendVisibleContentSegments(
-            List<WordEquationContentSegment> segments,
-            OpenXmlElement element,
-            IReadOnlyList<WordEquationOccurrence> occurrences,
-            HashSet<WordEquation> emittedEquations,
-            HashSet<SdtRun> emittedControlArtifacts,
-            Func<OpenXmlElement, bool>? includeElement,
-            OpenXmlElement? sourceElement,
-            SdtRun? artifactControl) {
-            if (element is DeletedRun || element is MoveFromRun) return;
-            if (includeElement != null && !includeElement(element)) return;
-            if (element is Hyperlink || element is SdtRun) sourceElement = element;
-            if (element is Run run) {
-                sourceElement = run;
-            } else if (element is SdtRun sdtRun && HasSupportedSdtArtifact(sdtRun)) {
-                artifactControl = sdtRun;
-            }
+        private static bool IsSupportedRunArtifactElement(OfficeXmlNode element) =>
+            (element.NamespaceId == W && element.LocalName is "br" or "cr" or "footnoteReference" or "endnoteReference" or "commentReference") ||
+            (element.Is(W, "drawing") && !element.ContentDescendants(W, "drawing").Any()) ||
+            element.Is(OfficeXmlNamespaces.Vml, "imagedata");
 
-            WordEquation? backedEquation = occurrences
-                .Select(occurrence => occurrence.Equation)
-                .FirstOrDefault(equation => equation.IsBackingElement(element));
-            if (backedEquation != null) {
-                if (emittedEquations.Add(backedEquation)) {
-                    segments.Add(WordEquationContentSegment.FromEquation(backedEquation, sourceElement));
-                }
-                return;
-            }
-
-            if (IsSupportedRunArtifactElement(element) && sourceElement is Run artifactRun) {
-                segments.Add(WordEquationContentSegment.FromRunArtifact(artifactRun, element));
-                return;
-            }
-
-            if (element is Text text) {
-                AppendVisibleTextOrControlArtifact(
-                    segments,
-                text.Text,
-                sourceElement,
-                artifactControl,
-                emittedControlArtifacts,
-                occurrences);
-                return;
-            }
-            if (element is TabChar) {
-                AppendVisibleTextOrControlArtifact(
-                    segments,
-                    "\t",
-                    sourceElement,
-                    artifactControl,
-                    emittedControlArtifacts,
-                    occurrences);
-                return;
-            }
-            if (element is NoBreakHyphen) {
-                AppendVisibleTextOrControlArtifact(
-                    segments,
-                    "\u2011",
-                    sourceElement,
-                    artifactControl,
-                    emittedControlArtifacts,
-                    occurrences);
-                return;
-            }
-            if (element is SoftHyphen) {
-                AppendVisibleTextOrControlArtifact(
-                    segments,
-                    "\u00ad",
-                    sourceElement,
-                    artifactControl,
-                    emittedControlArtifacts,
-                    occurrences);
-                return;
-            }
-
-            foreach (OpenXmlElement child in WordAlternateContentResolver.EnumerateEffectiveChildren(element)) {
-                AppendVisibleContentSegments(
-                    segments,
-                    child,
-                    occurrences,
-                    emittedEquations,
-                    emittedControlArtifacts,
-                    includeElement,
-                    sourceElement,
-                    artifactControl);
-            }
+        private static bool HasSupportedSdtArtifact(OfficeXmlNode sdt) {
+            OfficeXmlNode properties = sdt.WChild("sdtPr");
+            return properties.Elements(WordXml.W14, "checkbox").Any() || properties.SelectedChildren()
+                .Any(child => (child.NamespaceId == W && child.LocalName is "dropDownList" or "comboBox" or "date"));
         }
 
-        private static void AppendVisibleTextOrControlArtifact(
-            List<WordEquationContentSegment> segments,
-            string? text,
-            OpenXmlElement? sourceElement,
-            SdtRun? artifactControl,
-            HashSet<SdtRun> emittedControlArtifacts,
-            IReadOnlyList<WordEquationOccurrence> occurrences) {
-            if (string.IsNullOrEmpty(text)) return;
-            if (artifactControl != null) {
-                if (!emittedControlArtifacts.Add(artifactControl)) return;
-                string visibleArtifactText = string.Concat(artifactControl
-                    .Descendants<Text>()
-                    .Where(value => !value.Ancestors<DeletedRun>().Any())
-                    .Where(value => !value.Ancestors<MoveFromRun>().Any())
-                    .Where(value => !IsInsideEquationBackingElement(value, occurrences))
-                    .Select(value => value.Text));
-                segments.Add(WordEquationContentSegment.FromRunArtifact(
-                    artifactControl,
-                    artifactControl,
-                    string.IsNullOrEmpty(visibleArtifactText) ? text : visibleArtifactText));
-                return;
-            }
+        internal static bool IsVisibleEquationContentContainer(OfficeXmlNode element) =>
+            (element.NamespaceId == W && element.LocalName is "hyperlink" or "ins" or "moveTo") || WordConverterNodes.IsInlineContentControl(element);
 
-            AppendVisibleTextSegment(segments, text, sourceElement);
-        }
-
-        private static bool IsSupportedRunArtifactElement(OpenXmlElement element) =>
-            element is Break ||
-            element is CarriageReturn ||
-            element is FootnoteReference ||
-            element is EndnoteReference ||
-            element is CommentReference ||
-            element is DocumentFormat.OpenXml.Wordprocessing.Drawing drawing &&
-                !drawing.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any() ||
-            element is DocumentFormat.OpenXml.Vml.ImageData;
-
-        private static bool HasSupportedSdtArtifact(SdtRun sdtRun) =>
-            sdtRun.SdtProperties?.Elements<DocumentFormat.OpenXml.Office2010.Word.SdtContentCheckBox>().Any() == true ||
-            sdtRun.SdtProperties?.Elements<SdtContentDropDownList>().Any() == true ||
-            sdtRun.SdtProperties?.Elements<SdtContentComboBox>().Any() == true ||
-            sdtRun.SdtProperties?.Elements<SdtContentDate>().Any() == true;
-
-        internal static bool IsVisibleEquationContentContainer(OpenXmlElement element) =>
-            element is Hyperlink ||
-            element is SdtRun ||
-            element is InsertedRun ||
-            element is MoveToRun;
-
-        private static bool IsInsideEquationBackingElement(
-            OpenXmlElement element,
-            IReadOnlyList<WordEquationOccurrence> occurrences) {
-            for (OpenXmlElement? current = element.Parent; current != null; current = current.Parent) {
-                if (occurrences.Any(occurrence => occurrence.Equation.IsBackingElement(current))) {
+        private static bool IsHiddenArtifactText(OfficeXmlNode node, OfficeXmlNode control, IReadOnlyList<WordEquationOccurrence> occurrences) {
+            for (OfficeXmlNode parent = node.Parent; parent.Exists && parent != control; parent = parent.Parent) {
+                if ((parent.NamespaceId == W && parent.LocalName is "del" or "moveFrom") || occurrences.Any(item => item.Equation.IsBackingElement(parent)))
                     return true;
-                }
             }
             return false;
         }
 
-        private static void AppendVisibleTextSegment(List<WordEquationContentSegment> segments, string? text, OpenXmlElement? sourceElement) {
-            if (string.IsNullOrEmpty(text)) return;
-            if (segments.Count > 0 &&
-                segments[segments.Count - 1].Equation == null &&
-                !segments[segments.Count - 1].IsRunArtifact &&
-                ReferenceEquals(segments[segments.Count - 1].SourceElement, sourceElement)) {
-                WordEquationContentSegment previous = segments[segments.Count - 1];
-                segments[segments.Count - 1] = WordEquationContentSegment.FromText((previous.Text ?? string.Empty) + text, sourceElement);
-                return;
+        private static void AppendVisibleTextSegment(List<WordEquationContentSegment> segments, string text, OfficeXmlNode source) {
+            if (segments.Count > 0 && segments[segments.Count - 1] is { } previous &&
+                previous.Equation == null && !previous.IsRunArtifact && previous.SourceElement == source) {
+                segments[segments.Count - 1] = WordEquationContentSegment.FromText((previous.Text ?? string.Empty) + text, source);
+            } else {
+                segments.Add(WordEquationContentSegment.FromText(text, source));
             }
-
-            segments.Add(WordEquationContentSegment.FromText(text!, sourceElement));
         }
 
         // Format adapters select the equation itself without excluding its
         // enclosing hyperlink or content control and their unrelated siblings.
-        internal bool IsBackingElement(OpenXmlElement element) =>
-            ReferenceEquals(element, _mathParagraph) ||
-            ReferenceEquals(element, _officeMath) ||
-            ReferenceEquals(element, _simpleField) ||
-            (_runs?.Any(run => ReferenceEquals(run, element)) ?? false);
+        internal bool IsBackingElement(OfficeXmlNode element) {
+            OfficeXmlNode math = MathNode;
+            if (!math.IsNone) return element == math || element == MathContainer;
+            if (_field == null) return false;
+            (OfficeXmlNode simple, List<OfficeXmlNode> runs) = _field.CurrentNodes();
+            return !simple.IsNone ? element == simple : runs.Contains(element);
+        }
 
-        private static IEnumerable<WordEquation> GetVisibleEquations(
-            WordDocument document,
-            Paragraph paragraph,
-            OpenXmlElement container) {
+        private static IEnumerable<WordEquation> GetVisibleEquations(WordDocument document, OfficeXmlNode paragraph) {
             var candidates = new List<(int Order, WordEquation Equation)>();
-            var complexFields = new List<(int Order, List<Run> Runs)>();
+            var fieldStack = new List<(int Order, List<OfficeXmlNode> Runs)>();
             int order = 0;
 
-            foreach (OpenXmlElement element in EnumerateVisibleInlineContent(container)) {
+            foreach (OfficeXmlNode element in EnumerateVisibleInlineContent(paragraph, 0)) {
                 int elementOrder = order++;
-                if (element is DocumentFormat.OpenXml.Math.Paragraph mathParagraph) {
-                    candidates.Add((elementOrder, new WordEquation(document, paragraph, mathParagraph)));
-                    continue;
-                }
-
-                if (element is DocumentFormat.OpenXml.Math.OfficeMath officeMath) {
-                    candidates.Add((elementOrder, new WordEquation(document, paragraph, officeMath)));
-                    continue;
-                }
-
-                if (element is SimpleField simpleField) {
-                    var field = WordParagraph.WrapSdkField(document, paragraph, simpleField, null);
-                    if (field.FieldType == WordFieldType.EQ) {
-                        candidates.Add((elementOrder, new WordEquation(document, paragraph, simpleField)));
-                    }
-                    continue;
-                }
-
-                if (element is not Run run) continue;
-
-                foreach ((int _, List<Run> runs) in complexFields) runs.Add(run);
-                FieldChar? fieldCharacter = run.Elements<FieldChar>().FirstOrDefault();
-                if (fieldCharacter?.FieldCharType?.Value == FieldCharValues.Begin) {
-                    complexFields.Add((elementOrder, new List<Run> { run }));
-                } else if (fieldCharacter?.FieldCharType?.Value == FieldCharValues.End && complexFields.Count > 0) {
-                    (int fieldOrder, List<Run> fieldRuns) = complexFields[complexFields.Count - 1];
-                    complexFields.RemoveAt(complexFields.Count - 1);
-                    var field = WordParagraph.WrapSdkField(document, paragraph, null, fieldRuns);
-                    if (field.FieldType == WordFieldType.EQ) {
-                        candidates.Add((fieldOrder, new WordEquation(document, paragraph, fieldRuns)));
+                if (IsMath(element)) {
+                    var equation = new WordEquation(WordParagraph.WrapEquation(document, paragraph, element), element);
+                    candidates.Add((elementOrder, equation));
+                } else if (element.Is(W, "fldSimple")) {
+                    AddField(elementOrder, element, null);
+                } else {
+                    foreach ((int _, List<OfficeXmlNode> runs) in fieldStack) runs.Add(element);
+                    string? marker = element.WChild("fldChar").Attribute(W, "fldCharType");
+                    if (marker == "begin") {
+                        if (fieldStack.Count >= MaximumInlineDepth) break;
+                        fieldStack.Add((elementOrder, new List<OfficeXmlNode> { element }));
+                    } else if (marker == "end" && fieldStack.Count > 0) {
+                        (int fieldOrder, List<OfficeXmlNode> fieldRuns) = fieldStack[fieldStack.Count - 1];
+                        fieldStack.RemoveAt(fieldStack.Count - 1);
+                        AddField(fieldOrder, default, fieldRuns);
                     }
                 }
             }
 
-            return candidates
-                .OrderBy(candidate => candidate.Order)
-                .Select(candidate => candidate.Equation);
+            return candidates.OrderBy(candidate => candidate.Order).Select(candidate => candidate.Equation);
+
+            void AddField(int fieldOrder, OfficeXmlNode simple, List<OfficeXmlNode>? runs) {
+                var field = new WordField(document, paragraph, simple, runs);
+                if (field.FieldType == WordFieldType.EQ)
+                    candidates.Add((fieldOrder, new WordEquation(WordParagraph.WrapField(document, paragraph, simple, runs), field)));
+            }
         }
 
-        private static IEnumerable<OpenXmlElement> EnumerateVisibleInlineContent(OpenXmlElement container) {
-            foreach (OpenXmlElement child in container.ChildElements) {
-                if (child is DeletedRun || child is MoveFromRun) continue;
-                if (child is Run ||
-                    child is SimpleField ||
-                    child is DocumentFormat.OpenXml.Math.OfficeMath ||
-                    child is DocumentFormat.OpenXml.Math.Paragraph) {
+        private static bool IsMath(OfficeXmlNode element) =>
+            element.NamespaceId == M && element.LocalName is "oMath" or "oMathPara";
+
+        private static IEnumerable<OfficeXmlNode> EnumerateVisibleInlineContent(OfficeXmlNode container, int depth) {
+            if (depth >= MaximumInlineDepth) yield break;
+            foreach (OfficeXmlNode child in container.SelectedChildren()) {
+                if ((child.NamespaceId == W && child.LocalName is "del" or "moveFrom")) continue;
+                if ((child.NamespaceId == W && child.LocalName is "r" or "fldSimple") || IsMath(child)) {
                     yield return child;
-                    continue;
-                }
-
-                foreach (OpenXmlElement nested in EnumerateVisibleInlineContent(child)) {
-                    yield return nested;
+                } else {
+                    foreach (OfficeXmlNode nested in EnumerateVisibleInlineContent(child, depth + 1)) yield return nested;
                 }
             }
         }
 
-        private bool TryGetChildRange(IReadOnlyList<OpenXmlElement> children, out int startIndex, out int endIndex) {
-            OpenXmlElement? start = (OpenXmlElement?)_mathParagraph
-                ?? _officeMath
-                ?? _simpleField
-                ?? (OpenXmlElement?)_runs?.FirstOrDefault();
-            OpenXmlElement? end = (OpenXmlElement?)_runs?.LastOrDefault() ?? start;
-            start = GetDirectParagraphChild(_paragraph, start);
-            end = GetDirectParagraphChild(_paragraph, end);
-            startIndex = start == null ? -1 : IndexOfReference(children, start);
-            endIndex = end == null ? -1 : IndexOfReference(children, end);
+        private bool TryGetChildRange(List<OfficeXmlNode> children, out int startIndex, out int endIndex) {
+            OfficeXmlNode first = MathContainer.IsNone ? MathNode : MathContainer;
+            OfficeXmlNode last = first;
+            if (_field != null) {
+                (OfficeXmlNode simple, List<OfficeXmlNode> runs) = _field.CurrentNodes();
+                first = simple.IsNone ? runs.FirstOrDefault() : simple;
+                last = simple.IsNone ? runs.LastOrDefault() : simple;
+            }
+            OfficeXmlNode paragraph = Paragraph.ParagraphNode;
+            startIndex = children.IndexOf(GetDirectChild(paragraph, first));
+            endIndex = children.IndexOf(GetDirectChild(paragraph, last));
             return startIndex >= 0 && endIndex >= startIndex;
         }
 
-        internal static OpenXmlElement? GetDirectParagraphChild(Paragraph paragraph, OpenXmlElement? element) {
-            while (element != null && !ReferenceEquals(element.Parent, paragraph)) {
-                element = element.Parent;
+        internal static OfficeXmlNode GetDirectChild(OfficeXmlNode parent, OfficeXmlNode element) {
+            if (parent.IsNone) return default;
+            for (int depth = 0; element.Exists && depth < MaximumInlineDepth; depth++, element = element.Parent) {
+                if (element.Parent == parent) return element;
             }
-
-            return element;
+            return default;
         }
-
-        private static int IndexOfReference(IReadOnlyList<OpenXmlElement> elements, OpenXmlElement target) {
-            for (int i = 0; i < elements.Count; i++) {
-                if (ReferenceEquals(elements[i], target)) return i;
-            }
-
-            return -1;
-        }
-
-        private WordParagraph? FieldParagraph => _simpleField != null
-            ? new WordParagraph(_document, _paragraph, _simpleField)
-            : _runs != null ? new WordParagraph(_document, _paragraph, _runs) : null;
     }
 
     internal sealed class WordEquationOccurrence {
@@ -559,66 +394,47 @@ namespace OfficeIMO.Word {
     }
 
     internal sealed class WordEquationContentSegment {
-        private WordEquationContentSegment(
-            string? text,
-            WordEquation? equation,
-            OpenXmlElement? sourceElement,
-            OpenXmlElement? artifactElement,
-            string? artifactVisibleText = null) {
+        private WordEquationContentSegment(string? text, WordEquation? equation, OfficeXmlNode source,
+            OfficeXmlNode artifact, string? artifactVisibleText = null) {
             Text = text;
             Equation = equation;
-            SourceElement = sourceElement;
-            ArtifactElement = artifactElement;
+            SourceElement = source;
+            ArtifactElement = artifact;
             ArtifactVisibleText = artifactVisibleText;
         }
 
         internal string? Text { get; }
         internal WordEquation? Equation { get; }
-        internal OpenXmlElement? SourceElement { get; }
-        internal Run? SourceRun => SourceElement as Run;
-        internal OpenXmlElement? ArtifactElement { get; }
+        internal OfficeXmlNode SourceElement { get; }
+        internal OfficeXmlNode ArtifactElement { get; }
         internal string? ArtifactVisibleText { get; }
-        internal bool IsRunArtifact => ArtifactElement != null;
-        internal string VisibleText {
-            get {
-                if (Text != null) return Text;
-                if (!IsRunArtifact || SourceElement == null) return string.Empty;
-                if (ArtifactElement is Break || ArtifactElement is CarriageReturn) {
-                    return "\n";
-                }
-                return ArtifactVisibleText ?? string.Empty;
-            }
-        }
+        internal bool IsRunArtifact => ArtifactElement.Exists;
+        internal string VisibleText => Text ?? (!IsRunArtifact ? string.Empty
+            : (ArtifactElement.NamespaceId == W && ArtifactElement.LocalName is "br" or "cr") ? "\n" : ArtifactVisibleText ?? string.Empty);
 
-        internal WordParagraph CreateSourceParagraph(WordDocument document, Paragraph paragraph, WordParagraph fallback) {
-            if (SourceElement == null) return fallback;
-
+        internal WordParagraph CreateSourceParagraph(WordDocument document, OfficeXmlNode paragraph, WordParagraph fallback) {
+            if (!SourceElement.IsModelElement()) return fallback;
+            if (SourceElement.Is(W, "hyperlink")) return WordParagraph.WrapHyperlink(document, paragraph, SourceElement);
             WordParagraph source;
-            if (SourceElement is Hyperlink sourceHyperlink) {
-                source = new WordParagraph(document, paragraph, sourceHyperlink);
-            } else if (SourceElement is SdtRun sourceSdtRun) {
-                source = new WordParagraph(document, paragraph, sourceSdtRun);
-            } else if (SourceElement is Run sourceRun) {
-                source = new WordParagraph(document, paragraph, sourceRun);
+            if (WordConverterNodes.IsInlineContentControl(SourceElement)) {
+                source = WordParagraph.WrapContentControl(document, paragraph, SourceElement);
+            } else if (SourceElement.Is(W, "r")) {
+                source = WordParagraph.Wrap(document, paragraph, SourceElement);
             } else {
                 return fallback;
             }
-
-            for (OpenXmlElement? ancestor = SourceElement.Parent; ancestor != null; ancestor = ancestor.Parent) {
-                if (ancestor is Hyperlink hyperlink) {
-                    source._hyperlink = hyperlink;
-                    break;
-                }
-                if (ReferenceEquals(ancestor, paragraph)) break;
+            for (OfficeXmlNode ancestor = SourceElement.Parent; ancestor.Exists && ancestor != paragraph; ancestor = ancestor.Parent) {
+                if (!ancestor.Is(W, "hyperlink") || !ancestor.IsModelElement()) continue;
+                source.SetInlineHyperlink(ancestor);
+                break;
             }
             return source;
         }
 
-        internal static WordEquationContentSegment FromText(string text, OpenXmlElement? sourceElement) => new(text, null, sourceElement, null);
-        internal static WordEquationContentSegment FromEquation(WordEquation equation, OpenXmlElement? sourceElement) => new(null, equation, sourceElement, null);
-        internal static WordEquationContentSegment FromRunArtifact(
-            OpenXmlElement sourceElement,
-            OpenXmlElement artifactElement,
-            string? visibleText = null) => new(null, null, sourceElement, artifactElement, visibleText);
+        private const int W = OfficeXmlNamespaces.WordprocessingML;
+        internal static WordEquationContentSegment FromText(string text, OfficeXmlNode source) => new(text, null, source, default);
+        internal static WordEquationContentSegment FromEquation(WordEquation equation, OfficeXmlNode source) => new(null, equation, source, default);
+        internal static WordEquationContentSegment FromRunArtifact(OfficeXmlNode source, OfficeXmlNode artifact,
+            string? visibleText = null) => new(null, null, source, artifact, visibleText);
     }
 }

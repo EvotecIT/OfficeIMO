@@ -1,90 +1,57 @@
-using DocumentFormat.OpenXml.Drawing;
-using DocumentFormat.OpenXml.Wordprocessing;
-using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
-using System.Text;
-using Break = DocumentFormat.OpenXml.Wordprocessing.Break;
-using Hyperlink = DocumentFormat.OpenXml.Wordprocessing.Hyperlink;
-using OfficeMath = DocumentFormat.OpenXml.Math.OfficeMath;
-using Ovml = DocumentFormat.OpenXml.Vml.Office;
-using Paragraph = DocumentFormat.OpenXml.Wordprocessing.Paragraph;
-using ParagraphProperties = DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties;
-using Run = DocumentFormat.OpenXml.Wordprocessing.Run;
-using RunProperties = DocumentFormat.OpenXml.Wordprocessing.RunProperties;
-using SdtContentPicture = DocumentFormat.OpenXml.Wordprocessing.SdtContentPicture;
-using TabStop = DocumentFormat.OpenXml.Wordprocessing.TabStop;
-using Text = DocumentFormat.OpenXml.Wordprocessing.Text;
-using V = DocumentFormat.OpenXml.Vml;
-using W15 = DocumentFormat.OpenXml.Office2013.Word;
-using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public partial class WordParagraph {
-        /// <summary>
-        /// Get PageBreaks within Paragraph
-        /// </summary>
-        public WordBreak? PageBreak {
-            get {
-                if (_run != null) {
-                    var brake = (_visibleRunSourceChildren ?? _run.ChildElements).OfType<Break>().FirstOrDefault();
-                    if (brake != null && brake.Type != null && brake.Type.Value == BreakValues.Page) {
-                        return new WordBreak(_document, _paragraph, _run, brake);
-                    }
-                }
+        /// <summary>Gets the break in this run if it is a page break.</summary>
+        public WordBreak? PageBreak => Break is { BreakType: WordBreakType.Page } pageBreak ? pageBreak : null;
 
-                return null;
-            }
-        }
-
-        /// <summary>
-        /// Get Breaks within Paragraph
-        /// </summary>
+        /// <summary>Gets the first visible break in this run.</summary>
         public WordBreak? Break {
             get {
-                if (_run != null) {
-                    var brake = (_visibleRunSourceChildren ?? _run.ChildElements).OfType<Break>().FirstOrDefault();
-                    if (brake != null) {
-                        return new WordBreak(_document, _paragraph, _run, brake);
-                    }
-                }
-
-                return null;
+                OfficeXmlNode run = InlineRunNode;
+                if (run.IsNone) return null;
+                OfficeXmlNode selected = FindInlineBreak(run);
+                return selected.IsNone ? null : new WordBreak(this, run, selected);
             }
         }
 
-        /// <summary>
-        /// Gets the <see cref="WordTabChar"/> representing a tab character in the current run, or <c>null</c> if none is present.
-        /// </summary>
+        /// <summary>Gets the first tab character in this run.</summary>
         public WordTabChar? Tab {
             get {
-                if (_run != null) {
-                    var tabChar = _run.ChildElements.OfType<TabChar>().FirstOrDefault();
-                    if (tabChar != null) {
-                        return new WordTabChar(_document, _paragraph, _run);
-                    }
-                }
-
-                return null;
+                OfficeXmlNode run = InlineRunNode;
+                OfficeXmlNode tab = run.Child(W, "tab");
+                return tab.IsNone ? null : new WordTabChar(this, run, tab);
             }
         }
-        /// <summary>
-        /// Gets a value indicating whether the run within the paragraph contains a tab character.
-        /// </summary>
+
+        /// <summary>Gets a value indicating whether this run contains a tab character.</summary>
         public bool IsTab => Tab is not null;
-        /// <summary>
-        /// Gets all tab stops defined on the paragraph.
-        /// </summary>
+
+        /// <summary>Gets all tab stops defined on the paragraph.</summary>
         public List<WordTabStop> TabStops {
             get {
-                List<WordTabStop> list = new List<WordTabStop>();
-                if (_paragraph is not null && _paragraphProperties is not null) {
-                    if (_paragraphProperties.Tabs is not null) {
-                        foreach (TabStop tab in _paragraphProperties.Tabs) {
-                            list.Add(new WordTabStop(this, tab));
-                        }
-                    }
-                }
-                return list;
+                var result = new List<WordTabStop>();
+                OfficeXmlNode tabs = TabStopCollection;
+                foreach (OfficeXmlNode stop in tabs.Children(W, "tab")) result.Add(new WordTabStop(this, stop));
+                return result;
             }
+        }
+
+        internal OfficeXmlNode TabStopCollection => ParagraphPropertiesNode.Child(W, "tabs");
+
+        internal OfficeXmlNode EditTabStopCollection() =>
+            EditParagraphProperties().GetOrAddChild(W, "tabs", WPPrView.Order);
+
+        private WordParagraph AppendInlineRun(string name, string? type, bool inheritParent) {
+            OfficeXmlNode paragraph = EditParagraphForField();
+            OfficeXmlNode run = paragraph.CreateElement(W, "r");
+            OfficeXmlNode element = run.CreateElement(W, name);
+            if (type != null) element.SetAttribute(W, "type", type);
+            run.Append(element);
+            run = InsertBeforeTerminalExtension(paragraph, run);
+            MarkInlineEdit(run);
+            return WrapInlineRun(paragraph, run, inheritParent);
         }
     }
 }

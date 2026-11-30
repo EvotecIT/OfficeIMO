@@ -1,16 +1,7 @@
-using DocumentFormat.OpenXml.Drawing;
-using DocumentFormat.OpenXml.Drawing.Wordprocessing;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
-using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
-using Anchor = DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor;
-using ShapeProperties = DocumentFormat.OpenXml.Drawing.Pictures.ShapeProperties;
-using V = DocumentFormat.OpenXml.Vml;
 using OfficeIMO.Drawing;
 
-using DocumentFormat.OpenXml.Office2010.Word.Drawing;
-using Pic = DocumentFormat.OpenXml.Drawing.Pictures;
-using A = DocumentFormat.OpenXml.Drawing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     // Represents an image contained in a WordDocument and provides
@@ -26,7 +17,7 @@ namespace OfficeIMO.Word {
             using var imageStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
             shape ??= OfficePresetShapeType.Rectangle;
             compressionQuality ??= WordImageCompressionQuality.Print;
-            AddImage(document, paragraph, imageStream, fileName, width, height, shape.Value.ToOpenXml(), compressionQuality.Value.ToOpenXml(), description, wrapImage);
+            AddImage(document, paragraph, imageStream, fileName, width, height, shape.Value, compressionQuality.Value, description, wrapImage);
         }
 
         /// <summary>
@@ -36,7 +27,7 @@ namespace OfficeIMO.Word {
             FilePath = fileName;
             shape ??= OfficePresetShapeType.Rectangle;
             compressionQuality ??= WordImageCompressionQuality.Print;
-            AddImage(document, paragraph, imageStream, fileName, width, height, shape.Value.ToOpenXml(), compressionQuality.Value.ToOpenXml(), description, wrapImage);
+            AddImage(document, paragraph, imageStream, fileName, width, height, shape.Value, compressionQuality.Value, description, wrapImage);
         }
 
         /// <summary>
@@ -48,7 +39,7 @@ namespace OfficeIMO.Word {
             compressionQuality ??= WordImageCompressionQuality.Print;
             var bytes = Convert.FromBase64String(base64String);
             using var ms = new MemoryStream(bytes);
-            AddImage(document, paragraph, ms, fileName, width, height, shape.Value.ToOpenXml(), compressionQuality.Value.ToOpenXml(), description, wrapImage);
+            AddImage(document, paragraph, ms, fileName, width, height, shape.Value, compressionQuality.Value, description, wrapImage);
         }
 
         /// <summary>
@@ -63,272 +54,132 @@ namespace OfficeIMO.Word {
             FilePath = externalUri.ToString();
             shape ??= OfficePresetShapeType.Rectangle;
             compressionQuality ??= WordImageCompressionQuality.Print;
-            AddExternalImage(document, paragraph, externalUri, width, height, shape.Value.ToOpenXml(), compressionQuality.Value.ToOpenXml(), description, wrapImage, allowFileUri);
+            AddExternalImage(document, paragraph, externalUri, width, height, shape.Value, compressionQuality.Value, description, wrapImage, allowFileUri);
         }
 
-        private Graphic GetGraphic(double emuWidth, double emuHeight, uint picturePropertiesId, string fileName, string relationshipId, ShapeTypeValues shape, BlipCompressionValues compressionQuality, string description = "", bool external = false, string? svgRelationshipId = null) {
-            var shapeProperties = new ShapeProperties();
-            var transform2D = new Transform2D();
-            var newOffset = new Offset() { X = 0L, Y = 0L };
-            var extents = new Extents() { Cx = (Int64Value)emuWidth, Cy = (Int64Value)emuHeight };
-            transform2D.Append(newOffset);
-            transform2D.Append(extents);
-            var presetGeometry = new PresetGeometry(new AdjustValueList()) { Preset = shape };
-            shapeProperties.Append(transform2D);
-            shapeProperties.Append(presetGeometry);
+        private const string PictureNamespace = "http://schemas.openxmlformats.org/drawingml/2006/picture";
+        private const string SvgNamespace = WordAlternateContentResolver.SvgNamespaceUri;
 
-            var graphic = new Graphic();
-            var graphicData = new GraphicData() { Uri = "http://schemas.openxmlformats.org/drawingml/2006/picture" };
+        internal static bool ContainsPicture(OfficeXmlNode drawing) => !ReadPicture(drawing).IsNone;
 
-            var nvDrawingProps = new DocumentFormat.OpenXml.Drawing.Pictures.NonVisualDrawingProperties() {
-                Id = picturePropertiesId,
-                Name = fileName,
-                Description = description
-            };
-            if (!string.IsNullOrEmpty(_title)) nvDrawingProps.Title = _title;
-            if (_hidden != null) nvDrawingProps.Hidden = _hidden;
+        private static OfficeXmlNode ReadPicture(OfficeXmlNode drawing) {
+            OfficeXmlNode frame = drawing.Child(WordXml.Wp, "inline");
+            if (frame.IsNone) frame = drawing.Child(WordXml.Wp, "anchor");
+            return frame.Child(WordXml.A, "graphic").Child(WordXml.A, "graphicData").Child(WordXml.Pic, "pic");
+        }
 
-            var nvPicProps = new Pic.NonVisualPictureDrawingProperties();
-            if (_preferRelativeResize != null) nvPicProps.PreferRelativeResize = _preferRelativeResize;
-            if (_noChangeAspect != null || _noCrop != null || _noMove != null || _noResize != null || _noRotation != null || _noSelection != null) {
-                var locks = new A.PictureLocks();
-                if (_noChangeAspect != null) locks.NoChangeAspect = _noChangeAspect;
-                if (_noCrop != null) locks.NoCrop = _noCrop;
-                if (_noMove != null) locks.NoMove = _noMove;
-                if (_noResize != null) locks.NoResize = _noResize;
-                if (_noRotation != null) locks.NoRotation = _noRotation;
-                if (_noSelection != null) locks.NoSelection = _noSelection;
-                nvPicProps.Append(locks);
-            }
-
-            var nonVisualPictureProperties = new DocumentFormat.OpenXml.Drawing.Pictures.NonVisualPictureProperties(nvDrawingProps, nvPicProps);
-
-            var blipFlip = new DocumentFormat.OpenXml.Drawing.Pictures.BlipFill();
-
-            var blip = new Blip() { CompressionState = compressionQuality };
-            if (external) {
-                blip.Link = relationshipId;
+        private OfficeXmlNode CreateDrawing(WordParagraph paragraph, uint firstId, long width, long height, string imageName,
+            string fileName, string relation, OfficePresetShapeType shape, WordImageCompressionQuality compression,
+            string description, WordImageTextWrapping wrapping, bool external, string? svgRelationship) {
+            OfficeXmlNode drawing = paragraph.ParagraphNode.CreateElement(WordXml.W, "drawing");
+            bool inline = wrapping == WordImageTextWrapping.InLineWithText;
+            OfficeXmlNode frame = Add(drawing, WordXml.Wp, inline ? "inline" : "anchor");
+            frame.SetAttribute("distT", "0");
+            frame.SetAttribute("distB", "0");
+            frame.SetAttribute("distL", inline ? "0" : "114300");
+            frame.SetAttribute("distR", inline ? "0" : "114300");
+            if (inline) {
+                WordXmlNodes.SetAttribute(frame, "wp14", WordXml.Wp14, "editId", "50D07946");
             } else {
-                blip.Embed = relationshipId;
-            }
-            if (_fixedOpacity != null) {
-                blip.Append(new AlphaReplace() { Alpha = _fixedOpacity.Value * 1000 });
-            }
-            if (_alphaInversionColorValue != null) {
-                blip.Append(new AlphaInverse(new RgbColorModelHex { Val = _alphaInversionColorValue }));
-            }
-            if (_blackWhiteThreshold != null) {
-                blip.Append(new BiLevel { Threshold = _blackWhiteThreshold.Value * 1000 });
-            }
-            if (_blurRadius != null || _blurGrow != null) {
-                blip.Append(new Blur { Radius = _blurRadius ?? 0, Grow = _blurGrow ?? false });
-            }
-            if (_colorChangeFromValue != null || _colorChangeToValue != null) {
-                var cc = new ColorChange();
-                if (_colorChangeFromValue != null) cc.ColorFrom = new ColorFrom(new RgbColorModelHex { Val = _colorChangeFromValue });
-                if (_colorChangeToValue != null) cc.ColorTo = new ColorTo(new RgbColorModelHex { Val = _colorChangeToValue });
-                blip.Append(cc);
-            }
-            if (_colorReplacementValue != null) {
-                blip.Append(new ColorReplacement(new RgbColorModelHex { Val = _colorReplacementValue }));
-            }
-            if (_duotoneColor1Value != null || _duotoneColor2Value != null) {
-                var duo = new Duotone();
-                if (_duotoneColor1Value != null) duo.Append(new RgbColorModelHex { Val = _duotoneColor1Value });
-                if (_duotoneColor2Value != null) duo.Append(new RgbColorModelHex { Val = _duotoneColor2Value });
-                blip.Append(duo);
-            }
-            if (_grayScale == true) {
-                blip.Append(new Grayscale());
-            }
-            if (_luminanceBrightness != null || _luminanceContrast != null) {
-                blip.Append(new LuminanceEffect {
-                    Brightness = _luminanceBrightness != null ? new Int32Value(_luminanceBrightness.Value * 1000) : null,
-                    Contrast = _luminanceContrast != null ? new Int32Value(_luminanceContrast.Value * 1000) : null
-                });
-            }
-            if (_tintAmount != null || _tintHue != null) {
-                blip.Append(new TintEffect {
-                    Amount = _tintAmount != null ? new Int32Value(_tintAmount.Value * 1000) : null,
-                    Hue = _tintHue != null ? new Int32Value(_tintHue.Value * 60000) : null
-                });
+                frame.SetAttribute("simplePos", "0");
+                frame.SetAttribute("relativeHeight", "251658240");
+                frame.SetAttribute("behindDoc", wrapping == WordImageTextWrapping.BehindText ? "1" : "0");
+                frame.SetAttribute("locked", "0");
+                frame.SetAttribute("layoutInCell", "1");
+                frame.SetAttribute("allowOverlap", "1");
+                WordXmlNodes.SetAttribute(frame, "wp14", WordXml.Wp14, "editId", "554B0A79");
+                WordXmlNodes.SetAttribute(frame, "wp14", WordXml.Wp14, "anchorId", "7FB8C9EF");
+
+                OfficeXmlNode point = Add(frame, WordXml.Wp, "simplePos");
+                point.SetAttribute("x", "0");
+                point.SetAttribute("y", "0");
+                AddPosition(frame, "positionH", "column");
+                AddPosition(frame, "positionV", "paragraph");
             }
 
-            // https://stackoverflow.com/questions/33521914/value-of-blipextension-schema-uri-28a0092b-c50c-407e-a947-70e740481c1c
-            var blipExtensionList = new BlipExtensionList();
-            blip.Append(blipExtensionList);
+            SetExtent(Add(frame, WordXml.Wp, "extent"), width, height);
+            OfficeXmlNode effect = Add(frame, WordXml.Wp, "effectExtent");
+            effect.SetAttribute("l", "0");
+            effect.SetAttribute("t", "0");
+            effect.SetAttribute("r", "0");
+            effect.SetAttribute("b", "0");
+            if (!inline) WordWrapTextImage.AppendWrap(frame, wrapping);
 
-            var blipExtension1 = new BlipExtension() {
-                Uri = "{28A0092B-C50C-407E-A947-70E740481C1C}"
-            };
+            WriteDrawingProperties(Add(frame, WordXml.Wp, "docPr"), firstId, imageName, description);
+            OfficeXmlNode locks = Add(Add(frame, WordXml.Wp, "cNvGraphicFramePr"), WordXml.A, "graphicFrameLocks");
+            if (!inline) locks.DeclareNamespace("a", locks.NamespaceUri);
+            locks.SetAttribute("noChangeAspect", "1");
+            AddGraphic(frame, checked(firstId + 1), width, height, fileName, relation, shape, compression,
+                description, external, svgRelationship);
+            if (!inline) {
+                AddRelativeSize(frame, "sizeRelH", "pctWidth");
+                AddRelativeSize(frame, "sizeRelV", "pctHeight");
+            }
+            return drawing;
+        }
 
-            DocumentFormat.OpenXml.Office2010.Drawing.UseLocalDpi useLocalDpi1 = new DocumentFormat.OpenXml.Office2010.Drawing.UseLocalDpi() { Val = _useLocalDpi ?? false };
-            useLocalDpi1.AddNamespaceDeclaration("a14", "http://schemas.microsoft.com/office/drawing/2010/main");
-            blipExtension1.Append(useLocalDpi1);
+        private static void AddGraphic(OfficeXmlNode frame, uint id, long width, long height, string fileName,
+            string relation, OfficePresetShapeType shape, WordImageCompressionQuality compression, string description,
+            bool external, string? svgRelationship) {
+            OfficeXmlNode data = Add(Add(frame, WordXml.A, "graphic"), WordXml.A, "graphicData");
+            data.SetAttribute("uri", PictureNamespace);
+            OfficeXmlNode picture = Add(data, WordXml.Pic, "pic");
+            OfficeXmlNode nonVisual = Add(picture, WordXml.Pic, "nvPicPr");
+            WriteDrawingProperties(Add(nonVisual, WordXml.Pic, "cNvPr"), id, fileName, description);
+            Add(nonVisual, WordXml.Pic, "cNvPicPr");
 
-            blipExtensionList.Append(blipExtension1);
+            OfficeXmlNode fill = Add(picture, WordXml.Pic, "blipFill");
+            OfficeXmlNode blip = Add(fill, WordXml.A, "blip");
+            blip.SetAttribute("cstate", compression.ToOpenXmlToken());
+            blip.SetAttribute(WordXml.R, external ? "link" : "embed", relation);
+            OfficeXmlNode extensions = Add(blip, WordXml.A, "extLst");
+            OfficeXmlNode dpiExtension = Add(extensions, WordXml.A, "ext");
+            dpiExtension.SetAttribute("uri", UseLocalDpiExtension);
+            OfficeXmlNode dpi = dpiExtension.Append(dpiExtension.CreateElement(WordXml.A14, "useLocalDpi", "a14"));
+            dpi.DeclareNamespace("a14", WordXml.A14);
+            dpi.SetAttribute("val", "0");
 
-            string? svgId = svgRelationshipId ?? (OfficeImageReader.FromExtension(fileName) == OfficeImageFormat.Svg ? relationshipId : null);
+            string? svgId = svgRelationship ?? (OfficeImageReader.FromExtension(fileName) == OfficeImageFormat.Svg ? relation : null);
             if (svgId != null) {
-                // Office 2016 asvg:svgBlip extension: the SVG part draws in Office, while the ordinary blip
-                // carries a PNG fallback for older Word versions and other consumers.
-                var svgExt = new BlipExtension() {
-                    Uri = OfficeIMO.Core.Internal.OfficeSvgPictureFallback.BlipExtensionUri
-                };
-                var svgBlip = new OpenXmlUnknownElement(
-                    "asvg",
-                    "svgBlip",
-                    "http://schemas.microsoft.com/office/drawing/2016/SVG/main");
-                svgBlip.SetAttribute(new OpenXmlAttribute(
-                    "r",
-                    "embed",
-                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
-                    svgId));
-                svgExt.Append(svgBlip);
-                blipExtensionList.Append(svgExt);
+                OfficeXmlNode extension = Add(extensions, WordXml.A, "ext");
+                extension.SetAttribute("uri", OfficeIMO.Core.Internal.OfficeSvgPictureFallback.BlipExtensionUri);
+                OfficeXmlNode svg = extension.Append(extension.CreateElement(SvgNamespace, "svgBlip", "asvg"));
+                svg.SetAttribute(WordXml.R, "embed", svgId);
             }
+            Add(Add(fill, WordXml.A, "stretch"), WordXml.A, "fillRect");
 
-            blipFlip.Append(blip);
-            if (_cropTop != null || _cropBottom != null || _cropLeft != null || _cropRight != null) {
-                var srcRect = new SourceRectangle();
-                if (_cropTop != null) srcRect.Top = _cropTop;
-                if (_cropBottom != null) srcRect.Bottom = _cropBottom;
-                if (_cropLeft != null) srcRect.Left = _cropLeft;
-                if (_cropRight != null) srcRect.Right = _cropRight;
-                blipFlip.Append(srcRect);
-            }
-
-            switch (_fillMode) {
-                case WordImageFillMode.Stretch:
-                    blipFlip.Append(new Stretch(new FillRectangle()));
-                    break;
-                case WordImageFillMode.Tile:
-                    blipFlip.AppendChild(new Tile());
-                    break;
-                case WordImageFillMode.Fit:
-                    blipFlip.Append(new Stretch());
-                    break;
-                case WordImageFillMode.Center:
-                    blipFlip.AppendChild(new Tile { Alignment = RectangleAlignmentValues.Center });
-                    break;
-            }
-
-            var picture = new DocumentFormat.OpenXml.Drawing.Pictures.Picture();
-
-            picture.Append(nonVisualPictureProperties);
-            picture.Append(blipFlip);
-            picture.Append(shapeProperties);
-
-            graphic.Append(graphicData);
-            graphicData.Append(picture);
-
-            return graphic;
+            OfficeXmlNode shapeProperties = Add(picture, WordXml.Pic, "spPr");
+            OfficeXmlNode transform = Add(shapeProperties, WordXml.A, "xfrm");
+            OfficeXmlNode offset = Add(transform, WordXml.A, "off");
+            offset.SetAttribute("x", "0");
+            offset.SetAttribute("y", "0");
+            SetExtent(Add(transform, WordXml.A, "ext"), width, height);
+            OfficeXmlNode preset = Add(shapeProperties, WordXml.A, "prstGeom");
+            preset.SetAttribute("prst", shape.ToOpenXmlToken());
+            Add(preset, WordXml.A, "avLst");
         }
 
-        private Inline GetInline(double emuWidth, double emuHeight, UInt32Value docPropertiesId, uint picturePropertiesId, string imageName, string fileName, string relationshipId, ShapeTypeValues shape, BlipCompressionValues compressionQuality, string description = "", bool external = false, string? svgRelationshipId = null) {
-            var inline = new Inline() {
-                DistanceFromTop = (UInt32Value)0U,
-                DistanceFromBottom = (UInt32Value)0U,
-                DistanceFromLeft = (UInt32Value)0U,
-                DistanceFromRight = (UInt32Value)0U,
-                EditId = "50D07946"
-            };
-            inline.Append(new Extent() { Cx = (Int64Value)emuWidth, Cy = (Int64Value)emuHeight });
-            inline.Append(new EffectExtent() { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L });
-            inline.Append(new DocProperties() {
-                Id = docPropertiesId,
-                Name = imageName,
-                Description = description,
-                Title = string.IsNullOrEmpty(_title) ? null : new StringValue(_title),
-                Hidden = _hidden
-            });
-            inline.Append(new DocumentFormat.OpenXml.Drawing.Wordprocessing.NonVisualGraphicFrameDrawingProperties(
-                    new GraphicFrameLocks() { NoChangeAspect = true }));
-            inline.Append(GetGraphic(emuWidth, emuHeight, picturePropertiesId, fileName, relationshipId, shape, compressionQuality, description, external, svgRelationshipId));
-
-            return inline;
+        private static void WriteDrawingProperties(OfficeXmlNode properties, uint id, string name, string description) {
+            properties.SetUInt32Attribute("id", id);
+            properties.SetAttribute("name", name);
+            properties.SetAttribute("descr", description);
         }
 
-        private Anchor GetAnchor(double emuWidth, double emuHeight, UInt32Value docPropertiesId, Graphic graphic, string imageName, string description, WordImageTextWrapping wrapImage) {
-            Anchor anchor1 = new Anchor() {
-                DistanceFromTop = (UInt32Value)0U,
-                DistanceFromBottom = (UInt32Value)0U,
-                DistanceFromLeft = (UInt32Value)114300U,
-                DistanceFromRight = (UInt32Value)114300U,
-                SimplePos = false,
-                RelativeHeight = (UInt32Value)251658240U,
-                BehindDoc = wrapImage == WordImageTextWrapping.BehindText,
-                Locked = false,
-                LayoutInCell = true,
-                AllowOverlap = true,
-                EditId = "554B0A79",
-                AnchorId = "7FB8C9EF"
-            };
-
-            SimplePosition simplePosition1 = new SimplePosition() { X = 0L, Y = 0L };
-            anchor1.Append(simplePosition1);
-
-            HorizontalPosition horizontalPosition1 = new HorizontalPosition() { RelativeFrom = HorizontalRelativePositionValues.Column };
-            PositionOffset positionOffset1 = new PositionOffset { Text = "0" };
-            horizontalPosition1.Append(positionOffset1);
-            anchor1.Append(horizontalPosition1);
-
-            VerticalPosition verticalPosition1 = new VerticalPosition() { RelativeFrom = VerticalRelativePositionValues.Paragraph };
-            PositionOffset positionOffset2 = new PositionOffset { Text = "0" };
-            verticalPosition1.Append(positionOffset2);
-            anchor1.Append(verticalPosition1);
-
-            Extent extent1 = new Extent() { Cx = (Int64Value)emuWidth, Cy = (Int64Value)emuHeight };
-            anchor1.Append(extent1);
-
-            EffectExtent effectExtent1 = new EffectExtent() { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L };
-            anchor1.Append(effectExtent1);
-
-            WordWrapTextImage.AppendWrapTextImage(anchor1, wrapImage);
-
-            DocProperties docProperties1 = new DocProperties() {
-                Id = docPropertiesId,
-                Name = imageName,
-                Description = description,
-                Title = string.IsNullOrEmpty(_title) ? null : new StringValue(_title),
-                Hidden = _hidden
-            };
-            anchor1.Append(docProperties1);
-
-            var nonVisualGraphicFrameDrawingProperties1 = new DocumentFormat.OpenXml.Drawing.Wordprocessing.NonVisualGraphicFrameDrawingProperties();
-            GraphicFrameLocks graphicFrameLocks1 = new GraphicFrameLocks() { NoChangeAspect = true };
-            graphicFrameLocks1.AddNamespaceDeclaration("a", "http://schemas.openxmlformats.org/drawingml/2006/main");
-            nonVisualGraphicFrameDrawingProperties1.Append(graphicFrameLocks1);
-            anchor1.Append(nonVisualGraphicFrameDrawingProperties1);
-
-            anchor1.Append(graphic);
-
-            RelativeWidth relativeWidth1 = new RelativeWidth() { ObjectId = SizeRelativeHorizontallyValues.Page };
-            PercentageWidth percentageWidth1 = new PercentageWidth { Text = "0" };
-            relativeWidth1.Append(percentageWidth1);
-            anchor1.Append(relativeWidth1);
-
-            RelativeHeight relativeHeight1 = new RelativeHeight() { RelativeFrom = SizeRelativeVerticallyValues.Page };
-            PercentageHeight percentageHeight1 = new PercentageHeight { Text = "0" };
-            relativeHeight1.Append(percentageHeight1);
-            anchor1.Append(relativeHeight1);
-
-            return anchor1;
+        private static void SetExtent(OfficeXmlNode extent, long width, long height) {
+            extent.SetInt64Attribute("cx", width);
+            extent.SetInt64Attribute("cy", height);
         }
 
-        private Blip? GetBlip() {
-            if (_Image.Inline != null) {
-                var picture = _Image.Inline.Graphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                return picture?.BlipFill?.Blip;
-            } else if (_Image.Anchor != null) {
-                var anchorGraphic = _Image.Anchor.OfType<Graphic>().FirstOrDefault();
-                if (anchorGraphic?.GraphicData != null) {
-                    var picture = anchorGraphic.GraphicData.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    return picture?.BlipFill?.Blip;
-                }
-            }
-            return null;
+        private static void AddPosition(OfficeXmlNode frame, string name, string relativeFrom) {
+            OfficeXmlNode position = Add(frame, WordXml.Wp, name);
+            position.SetAttribute("relativeFrom", relativeFrom);
+            Add(position, WordXml.Wp, "posOffset").SetInnerText("0");
         }
 
+        private static void AddRelativeSize(OfficeXmlNode frame, string name, string percentage) {
+            OfficeXmlNode size = frame.Append(frame.CreateElement(WordXml.Wp14, name, "wp14"));
+            size.SetAttribute("relativeFrom", "page");
+            size.Append(size.CreateElement(WordXml.Wp14, percentage, "wp14")).SetInnerText("0");
+        }
     }
 }

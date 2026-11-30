@@ -11,8 +11,8 @@ namespace OfficeIMO.Word;
 /// </summary>
 /// <remarks>
 /// The text follows the Word model's inspection snapshot: field instructions are hidden and their results kept, with
-/// field state carried across the paragraphs of a story; paragraphs the snapshot drops are dropped; insertions,
-/// deletions, moves and smart tags contribute no text; text boxes contribute their text inline from the compatibility
+/// field state carried across the paragraphs of a story; paragraphs the snapshot drops are dropped; insertions and
+/// moved-to text are kept, while deletions, moved-from text and smart tags contribute no text; text boxes contribute their text inline from the compatibility
 /// branch the model selects; content controls contribute their content, or their runs when they hold a field; block
 /// content controls, alternative-format chunks, paragraph-level math, nested tables in cells and merged-cell markup are
 /// left out the way the snapshot leaves them out. Constructs whose text needs more of the model (math inside runs or
@@ -311,7 +311,7 @@ internal static class WordStreamedBodyText {
             : id;
 
     // Text is null when the model drops the paragraph: a paragraph whose children give the model no part to keep, such
-    // as one whose only runs follow a field begin that does not end in the same paragraph.
+    // as one whose only runs are inside the instruction of a field that continues into the next paragraph.
     private static bool ReadParagraph(OfficeXmlPullReader reader, Context context, ParagraphState fields, bool recordNotes, bool canDrop,
         out string? text, out SectionReferences? section) {
         text = null;
@@ -322,7 +322,8 @@ internal static class WordStreamedBodyText {
         int noteMark = context.NoteReferences.Count;
         int children = 0;
         string? first = null, second = null;
-        bool hasPart = false, buffering = false;
+        bool hasPart = false;
+        int fieldPartDepth = 0;
         int hyperlinkDepth = -1;
         if (!reader.IsEmptyElement) {
             int depth = reader.Depth;
@@ -362,14 +363,14 @@ internal static class WordStreamedBodyText {
                         break;
                     case "r":
                         if (!ReadRun(reader, context, builder, fields, out string? fieldChar)) return false;
-                        if (partsCount) TrackRunPart(fieldChar, ref buffering, ref hasPart);
+                        if (partsCount) TrackRunPart(fieldChar, ref fieldPartDepth, ref hasPart);
                         break;
                     case "hyperlink":
                         // Its runs are part of the paragraph's text; the loop reads them as it descends.
                         if (partsCount) hasPart = true;
                         if (partsCount && !reader.IsEmptyElement) hyperlinkDepth = reader.Depth;
                         break;
-                    case "customXml":
+                    case "customXml": case "ins": case "moveTo":
                         break;
                     case "fldSimple":
                         // A simple field shows its result runs; references inside it do not collect notes.
@@ -379,10 +380,6 @@ internal static class WordStreamedBodyText {
                     case "sdt":
                         if (partsCount) hasPart = true;
                         if (!ReadInlineContentControl(reader, context, builder, fields)) return false;
-                        break;
-                    case "ins": case "moveTo":
-                        // The model reads no text from them, but their runs decide whether it keeps the paragraph.
-                        if (!ScanRevisionParts(reader, context, partsCount, ref buffering, ref hasPart)) return false;
                         break;
                     case "bookmarkStart":
                         if (partsCount) hasPart = true;
@@ -402,6 +399,7 @@ internal static class WordStreamedBodyText {
         }
         // The model keeps an empty paragraph, a lone run or properties, and properties followed by one run as they are.
         bool kept = !canDrop || children == 0 || hasPart
+            || fieldPartDepth > 0 && (builder.Length > 0 || context.NoteReferences.Count > noteMark)
             || children == 1 && (first == "r" || first == "pPr")
             || children == 2 && first == "pPr" && second == "r";
         if (!kept) {
@@ -412,44 +410,10 @@ internal static class WordStreamedBodyText {
         return true;
     }
 
-    // Runs after a field begin wait for its end in the same paragraph; runs still waiting when the paragraph ends give
-    // the model no part. Only the first field character of a run counts, as in the model.
-    private static void TrackRunPart(string? fieldChar, ref bool buffering, ref bool hasPart) {
-        if (buffering) {
-            if (fieldChar == "end") {
-                buffering = false;
-                hasPart = true;
-            }
-        } else if (fieldChar == "begin") {
-            buffering = true;
-        } else {
-            hasPart = true;
-        }
-    }
-
-    private static bool ScanRevisionParts(OfficeXmlPullReader reader, Context context, bool partsCount, ref bool buffering, ref bool hasPart) {
-        if (reader.IsEmptyElement) return true;
-        int depth = reader.Depth;
-        while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth)) {
-            if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
-            if (reader.NamespaceId != W) return context.Decline(Outside(reader));
-            switch (reader.LocalName) {
-                case "r":
-                    string? fieldChar = FirstFieldChar(reader);
-                    if (partsCount) TrackRunPart(fieldChar, ref buffering, ref hasPart);
-                    break;
-                case "hyperlink": case "fldSimple": case "sdt": case "bookmarkStart":
-                    if (partsCount) hasPart = true;
-                    reader.SkipElement();
-                    break;
-                case "customXml": case "ins": case "moveTo":
-                    break;
-                default:
-                    reader.SkipElement();
-                    break;
-            }
-        }
-        return true;
+    // Only the first field character of a run counts toward grouping paragraph parts, as in the model.
+    private static void TrackRunPart(string? fieldChar, ref int fieldDepth, ref bool hasPart) {
+        if (fieldChar == "begin") fieldDepth++;
+        else if (fieldDepth == 0 || fieldChar == "end" && --fieldDepth == 0) hasPart = true;
     }
 
     // The model follows complex field markers through every paragraph of a story, those inside skipped block
@@ -463,19 +427,6 @@ internal static class WordStreamedBodyText {
             }
         }
         return true;
-    }
-
-    private static string? FirstFieldChar(OfficeXmlPullReader reader) {
-        string? fieldChar = null;
-        if (reader.IsEmptyElement) return null;
-        int depth = reader.Depth;
-        while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth)) {
-            if (fieldChar == null && reader.NodeKind == OfficeXmlNodeKind.StartElement && reader.Depth == depth + 1
-                && reader.NamespaceId == W && reader.LocalName == "fldChar") {
-                fieldChar = reader.TryGetAttribute(W, "fldCharType", out string type) ? type : string.Empty;
-            }
-        }
-        return fieldChar;
     }
 
     // List numbering never reaches the text; a section break inside a paragraph returns its references.
@@ -512,8 +463,8 @@ internal static class WordStreamedBodyText {
         return inner.Balanced || context.Decline("field inside a simple field");
     }
 
-    // A content control that holds a field contributes its content's runs with the story's field state, inserted runs
-    // left out; any other contributes the visible text of its whole content when the field state shows it, and a check
+    // A content control that holds a field contributes its content's runs with the story's field state.
+    // Any other contributes the visible text of its whole content when the field state shows it, and a check
     // box contributes nothing. Which applies depends on the whole control, so a forked reader looks ahead first.
     private static bool ReadInlineContentControl(OfficeXmlPullReader reader, Context context, OfficeCharBuffer builder, ParagraphState state) {
         if (reader.IsEmptyElement) return true;
@@ -549,8 +500,7 @@ internal static class WordStreamedBodyText {
         return ReadContentControlRuns(reader, context, builder, state);
     }
 
-    // Enumerates runs the way the model's run list does: through custom XML, hyperlinks, simple fields and nested
-    // content controls, but not inserted runs.
+    // Enumerates runs through the same wrappers the model's run list visits.
     private static bool ReadContentControlRuns(OfficeXmlPullReader reader, Context context, OfficeCharBuffer builder, ParagraphState state) {
         if (reader.IsEmptyElement) return true;
         int depth = reader.Depth;
@@ -562,7 +512,7 @@ internal static class WordStreamedBodyText {
                 continue;
             }
             switch (reader.LocalName) {
-                case "sdtContent": case "customXml": case "hyperlink":
+                case "sdtContent": case "customXml": case "hyperlink": case "ins": case "moveTo":
                     if (!ReadContentControlRuns(reader, context, builder, state)) return false;
                     break;
                 case "r":

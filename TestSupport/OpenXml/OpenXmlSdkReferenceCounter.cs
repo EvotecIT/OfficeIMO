@@ -50,14 +50,23 @@ internal static class OpenXmlSdkReferenceCounter {
         var files = new SortedSet<string>(StringComparer.Ordinal);
 
         string? mappedRoot = FindMappedSourceRoot(projectRoot);
+        string? projectSegment = mappedRoot == null ? null
+            : "/" + Path.GetRelativePath(mappedRoot, projectRoot).Replace('\\', '/').TrimEnd('/') + "/";
         foreach (string document in FindDocumentsUsing(assemblyPath, dependency)) {
             // Deterministic builds record source paths under /_/, the repository root's PathMap.
-            string path = mappedRoot != null && document.StartsWith(MappedSourcePrefix, StringComparison.Ordinal)
-                ? Path.Combine(mappedRoot, document.Substring(MappedSourcePrefix.Length))
-                : document;
+            string sourcePath = document.Replace('\\', '/');
+            string path = mappedRoot != null && sourcePath.StartsWith(MappedSourcePrefix, StringComparison.Ordinal)
+                ? Path.Combine(mappedRoot, sourcePath.Substring(MappedSourcePrefix.Length))
+                : sourcePath;
             string full = NormalizePath(path);
-            if (!full.StartsWith(projectRoot, StringComparison.Ordinal)) continue;
-            files.Add(full);
+            if (!full.StartsWith(projectRoot, StringComparison.Ordinal) && projectSegment != null) {
+                // PDBs can outlive their checkout. Resolve the original project-relative suffix in the current tree.
+                int start = sourcePath.LastIndexOf(projectSegment, StringComparison.Ordinal);
+                if (start >= 0) {
+                    full = NormalizePath(Path.Combine(projectRoot, sourcePath.Substring(start + projectSegment.Length)));
+                }
+            }
+            if (full.StartsWith(projectRoot, StringComparison.Ordinal)) files.Add(full);
         }
 
         foreach (string source in Directory.EnumerateFiles(projectRoot, "*.cs", SearchOption.AllDirectories)) {

@@ -19,7 +19,7 @@ public partial class WordTableStyleDetails {
         new[] { "top", "left", "start", "bottom", "right", "end", "insideH", "insideV" });
 
     // Only the table's own w:tblBorders counts, not one inside extension markup.
-    private OfficeXmlNode Borders => _properties.Child(W, "tblBorders");
+    private OfficeXmlNode Borders => Properties.Child(W, "tblBorders");
 
     /// <summary>
     /// Creates and sets a TableBorders object with the specified border settings
@@ -53,7 +53,7 @@ public partial class WordTableStyleDetails {
         // The new borders replace any the table had.
         _table.CheckTableProperties();
         Borders.Remove();
-        OfficeXmlNode borders = _properties.AddOrdered(W, "tblBorders", WTblPrView.Order);
+        OfficeXmlNode borders = Properties.AddOrdered(W, "tblBorders", WTblPrView.Order);
         foreach (string side in new[] { "top", "left", "bottom", "right" }) {
             WriteBorder(borders.AddOrdered(W, side, BorderOrder), outsideToken, nativeOutsideSize, outsideRgb);
         }
@@ -104,7 +104,7 @@ public partial class WordTableStyleDetails {
         }
 
         _table.CheckTableProperties();
-        OfficeXmlNode borders = _properties.GetOrAddChild(W, "tblBorders", WTblPrView.Order);
+        OfficeXmlNode borders = Properties.GetOrAddChild(W, "tblBorders", WTblPrView.Order);
         for (int side = 0; side < SideNames.Length; side++) {
             if (tokens[side] == null && sizes[side] == null && colors[side] == null) continue;
             OfficeXmlNode border = borders.GetOrAddChild(W, SideNames[side], BorderOrder);

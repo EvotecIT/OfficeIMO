@@ -4,6 +4,6 @@ namespace OfficeIMO.Word {
         /// <param name="snapshot">The package-geometry snapshot when this is a DrawingML shape with a supported frame.</param>
         /// <returns><see langword="true"/> for DrawingML shapes with persisted frame geometry; VML-only shapes return false.</returns>
         public bool TryGetLayoutSnapshot(out WordDrawingLayoutInfo snapshot) =>
-            WordDrawingLayoutReader.TryRead(_drawing, out snapshot);
+            WordDrawingLayoutReader.TryRead(ShapeDrawingNode, out snapshot);
     }
 }

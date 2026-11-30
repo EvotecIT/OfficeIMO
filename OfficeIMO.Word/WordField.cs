@@ -308,27 +308,21 @@ namespace OfficeIMO.Word {
             get {
                 ResolveNodes();
                 var text = new StringBuilder();
-                foreach (OfficeXmlNode run in _runs) {
-                    foreach (OfficeXmlNode item in run.Children()) {
-                        text.Append(WordOwnedText.ReadVisibleFieldRunChild(item));
-                    }
-                }
+                foreach (OfficeXmlNode item in ResultChildren())
+                    text.Append(WordOwnedText.ReadVisibleFieldRunChild(item));
                 return text.ToString();
             }
             set {
                 WordPackageModel? model = ResolveNodes();
                 bool first = true;
-                foreach (OfficeXmlNode run in _runs) {
-                    for (OfficeXmlNode child = run.FirstChild; child.Exists;) {
-                        OfficeXmlNode next = child.NextSibling;
-                        if (child.Is(W, "t")) {
-                            if (first) SetResultText(child);
-                            else child.SetInnerText(string.Empty);
-                        } else if (WordOwnedText.ReadVisibleRunControl(child) != null) {
-                            if (first) SetResultText(run.InsertBefore(run.CreateElement(W, "t"), child));
-                            child.Remove();
-                        }
-                        child = next;
+                foreach (OfficeXmlNode child in ResultChildren().ToList()) {
+                    if (child.Is(W, "t")) {
+                        if (first) SetResultText(child);
+                        else child.SetInnerText(string.Empty);
+                    } else if (WordOwnedText.ReadVisibleRunControl(child) != null) {
+                        OfficeXmlNode parent = child.Parent;
+                        if (first) SetResultText(parent.InsertBefore(parent.CreateElement(W, "t"), child));
+                        child.Remove();
                     }
                 }
 
@@ -340,6 +334,36 @@ namespace OfficeIMO.Word {
                 }
             }
         }
+
+        internal void SetEquationResultText(string value) {
+            WordPackageModel? model = ResolveNodes();
+            value ??= string.Empty;
+            List<OfficeXmlNode> result = ResultChildren()
+                .Where(child => child.Is(W, "t") || WordOwnedText.ReadVisibleRunControl(child) != null).ToList();
+            if (result.Count > 0) {
+                WordOwnedText.Write(result[0].Parent, value, sourceChildren: result);
+            } else if (_simpleField.Exists) {
+                OfficeXmlNode run = WordParagraph.InsertBeforeTerminalExtension(_simpleField, _simpleField.CreateElement(W, "r"));
+                _runs.Add(run);
+                WordOwnedText.Write(run, value);
+            } else {
+                OfficeXmlNode end = WordComplexFieldRunVisibility.FindOuterEnd(_runs, out bool hasSeparator);
+                if (end.IsNone) return;
+                OfficeXmlNode run = end.Parent;
+                if (!hasSeparator) {
+                    OfficeXmlNode separator = run.CreateElement(W, "fldChar");
+                    separator.SetAttribute(W, "fldCharType", "separate");
+                    run.InsertBefore(separator, end);
+                }
+                // Seed the result at the exact boundary, even when markers share the closing run.
+                OfficeXmlNode text = run.InsertBefore(run.CreateElement(W, "t"), end);
+                WordOwnedText.Write(run, value, sourceChildren: new[] { text });
+            }
+            model?.MarkChanged();
+        }
+
+        private IEnumerable<OfficeXmlNode> ResultChildren() =>
+            WordComplexFieldRunVisibility.EnumerateResultChildren(_runs, simpleField: _simpleField.Exists);
 
         internal WordField(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode simpleField,
             List<OfficeXmlNode>? runs = null, Action<OfficeXmlNode>? replaceSdkRuns = null) {

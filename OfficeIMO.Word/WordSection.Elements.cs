@@ -196,7 +196,8 @@ public partial class WordSection {
             if (!boundary.Is(SectionNamespace, "p")) return false;
             stop = boundary.NextSibling;
         }
-        return WordOwnedParagraphs.TryCollectRegion(_document, model.Document, first.Node, stop.Node, out paragraphs);
+        paragraphs = WordOwnedParagraphs.CollectRegion(_document, model.Document, first.Node, stop.Node);
+        return true;
     }
 
     private OfficeXmlNode FindOwnedBodyBoundary(OfficeXmlNode body) {
