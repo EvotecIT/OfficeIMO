@@ -1,4 +1,6 @@
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.Xlsb.Biff12;
+using Reader = OfficeIMO.Excel.Xlsb.Read.XlsbWorksheetCommentReader;
 using System.IO.Compression;
 using Xunit;
 
@@ -103,6 +105,9 @@ public sealed class ExcelXlsbCommentTests {
             sheet.SetComment("C3", "Unchanged", "Bob");
         }));
 
+        var guid = new Guid("1b019023-c812-4e84-b157-230aeacf0ac6");
+        source = SetFirstNativeNoteIdentity(source, guid);
+
         byte[] edited;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
             loaded["Data"].SetComment("B2", "Revised", "Carol");
@@ -110,6 +115,10 @@ public sealed class ExcelXlsbCommentTests {
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 
+        using var native = new MemoryStream(ReadEntry(edited, CommentsPart), writable: false);
+        XlsbRecord note = Assert.Single(XlsbRecordReader.ReadAll(native), record => record.Type == Reader.BrtBeginComment
+            && BitConverter.ToUInt32(record.Data, 4) == 1U && BitConverter.ToUInt32(record.Data, 12) == 1U);
+        Assert.Equal(guid.ToByteArray(), note.Data.Skip(20).Take(16).ToArray());
         Assert.NotEqual(ReadEntry(source, CommentsPart), ReadEntry(edited, CommentsPart));
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
         Assert.Equal(
@@ -147,6 +156,22 @@ public sealed class ExcelXlsbCommentTests {
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsx));
         NotSupportedException error = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("threaded comments", error.Message);
+    }
+
+    private static byte[] SetFirstNativeNoteIdentity(byte[] package, Guid guid) {
+        using var revised = new MemoryStream();
+        revised.Write(package, 0, package.Length);
+        using (var archive = new ZipArchive(revised, ZipArchiveMode.Update, leaveOpen: true)) {
+            var entry = archive.GetEntry(CommentsPart)!;
+            IReadOnlyList<XlsbRecord> records;
+            using (Stream contents = entry.Open()) records = XlsbRecordReader.ReadAll(contents);
+            var first = records.First(record => record.Type == Reader.BrtBeginComment);
+            Buffer.BlockCopy(guid.ToByteArray(), 0, first.Data, 20, 16);
+            entry.Delete();
+            using Stream output = archive.CreateEntry(CommentsPart).Open();
+            foreach (XlsbRecord record in records) XlsbRecordWriter.Write(output, record.Type, record.Data);
+        }
+        return revised.ToArray();
     }
 
     private static byte[] CreateXlsx(Action<ExcelDocument> build) {

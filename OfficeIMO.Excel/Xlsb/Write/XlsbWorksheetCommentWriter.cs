@@ -178,14 +178,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbWorksheetCommentModel.TryParseCell(comment.Attribute("ref"), out int row, out int column);
                 int authorIndex = checked((int)(XlsbWorkbookMarkup.ReadUInt32(comment, "authorId") ?? 0U));
                 OfficeXmlNode text = comment.Child(Spreadsheet, "text");
-                if (nativeByCell != null && nativeByCell.TryGetValue((row, column), out XlsbComment? source)
-                    && !comment.HasAttribute("guid")
+                XlsbComment? source = null;
+                nativeByCell?.TryGetValue((row, column), out source);
+                if (source != null && !comment.HasAttribute("guid")
                     && string.Equals(native!.Authors[source.AuthorIndex], authors[authorIndex], StringComparison.Ordinal)
                     && XlsbProjectionXmlComparer.SameContent(text, XlsbWorksheetCommentProjector.CreateText(source, nativeStyles))) {
                     WriteNativeComment(output, source.Records, authorIndex);
                     continue;
                 }
-                WriteComment(output, comment, row, column, authorIndex, text, fonts, sheetName);
+                WriteComment(output, comment, row, column, authorIndex, text, fonts, sheetName, source);
             }
             XlsbRecordWriter.Write(output, Reader.BrtEndCommentList);
             if (native != null && native.TrailingRecords.Length != 0) output.Write(native.TrailingRecords, 0, native.TrailingRecords.Length);
@@ -194,12 +195,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         private static void WriteComment(Stream output, OfficeXmlNode comment, int row, int column, int authorIndex, OfficeXmlNode text,
-            XlsbRichTextFontTable fonts, string sheetName) {
+            XlsbRichTextFontTable fonts, string sheetName, XlsbComment? original) {
+            byte[] guid = original == null ? new byte[16] : WriteOriginalIdentity(output, original.Records);
             using (var begin = new MemoryStream(36)) {
                 XlsbPayloadWriter.WriteInt32(begin, authorIndex);
                 XlsbPayloadWriter.WriteRfX(begin, row, column, row, column);
                 // The GUID (MS-DTYP 2.3.4, the little-endian layout Guid.ToByteArray produces) matters only to shared workbooks.
-                byte[] guid = new byte[16];
                 if (comment.Attribute("guid") is string guidText) {
                     if (!System.Guid.TryParse(guidText, out Guid parsed)) {
                         throw new NotSupportedException($"Native XLSB generation found the invalid comment GUID '{guidText}' on worksheet '{sheetName}'.");
@@ -228,6 +229,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbRecordWriter.Write(output, Reader.BrtCommentText, payload.ToArray());
             }
             XlsbRecordWriter.Write(output, Reader.BrtEndComment);
+        }
+
+        private static byte[] WriteOriginalIdentity(Stream output, byte[] records) {
+            using var input = new MemoryStream(records, writable: false);
+            foreach (XlsbRecord record in XlsbRecordReader.ReadAll(input)) {
+                if (record.Type == Reader.BrtBeginComment) {
+                    var guid = new byte[16];
+                    Buffer.BlockCopy(record.Data, 20, guid, 0, guid.Length);
+                    return guid;
+                }
+                XlsbRecordWriter.Write(output, record.Type, record.Data);
+            }
+            throw new InvalidDataException("A retained native note has no BrtBeginComment record.");
         }
 
         private static void WriteNativeComment(Stream output, byte[] records, int authorIndex) {

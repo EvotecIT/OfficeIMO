@@ -63,6 +63,9 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             string? displayName = null;
             bool partial = false, sawColumns = false, sawStyle = false, ended = false;
             int depthAc = 0, depthFrt = 0;
+            List<XlsbRecord>? pendingRevision = null;
+            IReadOnlyList<XlsbRecord>? tableRevision = null;
+            Dictionary<uint, IReadOnlyList<XlsbRecord>>? columnRevisions = null;
             OfficeXmlNode columns = default;
             OfficeXmlNode column = default;
             var captions = new List<string>();
@@ -73,10 +76,28 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             foreach (XlsbRecord record in records) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (ended) throw Invalid("contains records after BrtEndList");
-                // ACUID revision identifiers carry no table content.
-                if (record.Type == BrtACBegin) { depthAc++; continue; }
-                if (record.Type == BrtACEnd) { if (--depthAc < 0) throw Invalid("contains an unmatched BrtACEnd"); continue; }
-                if (depthAc > 0) continue;
+                // ACUID is attached to the immediately following table or column record.
+                if (record.Type == BrtACBegin) {
+                    if (depthAc++ == 0) {
+                        if (pendingRevision != null) partial = true;
+                        pendingRevision = new List<XlsbRecord>();
+                    }
+                    pendingRevision!.Add(record);
+                    continue;
+                }
+                if (record.Type == BrtACEnd) {
+                    if (--depthAc < 0) throw Invalid("contains an unmatched BrtACEnd");
+                    pendingRevision!.Add(record);
+                    continue;
+                }
+                if (depthAc > 0) {
+                    pendingRevision!.Add(record);
+                    continue;
+                }
+                if (pendingRevision != null && record.Type is not (XlsbWorksheetTableWriter.BrtBeginList or XlsbWorksheetTableWriter.BrtBeginListCol)) {
+                    partial = true;
+                    pendingRevision = null;
+                }
                 if (record.Type == BrtFRTBegin) { depthFrt++; partial = true; continue; }
                 if (record.Type == BrtFRTEnd) { if (--depthFrt < 0) throw Invalid("contains an unmatched BrtFRTEnd"); continue; }
                 if (depthFrt > 0) continue;
@@ -151,6 +172,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         partial |= listType != 0U || (flags & 0x02U) != 0 || hasDxf || connection != 0U || hasCellStyles;
                         var tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), Spreadsheet, "table");
                         table = new OfficeXmlNode(tree, tree.Root);
+                        tableRevision = pendingRevision;
+                        pendingRevision = null;
                         table.SetUInt32Attribute("id", id);
                         if (name != null) table.SetAttribute("name", name);
                         table.SetAttribute("displayName", displayName);
@@ -195,6 +218,12 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         if (columnId < 1U || string.IsNullOrEmpty(caption) || ilta > 9U) throw Invalid("declares an invalid table column");
                         partial |= hasDxf || queryField != 0U || uniqueName != null || hasCellStyles;
                         column = columns.CreateElement(Spreadsheet, "tableColumn");
+                        if (pendingRevision != null) {
+                            columnRevisions ??= new Dictionary<uint, IReadOnlyList<XlsbRecord>>();
+                            if (columnRevisions.ContainsKey(columnId)) partial = true;
+                            else columnRevisions.Add(columnId, pendingRevision);
+                            pendingRevision = null;
+                        }
                         column.SetUInt32Attribute("id", columnId);
                         column.SetAttribute("name", caption);
                         if (ilta != 0U) column.SetAttribute("totalsRowFunction", XlsbWorksheetTableWriter.TotalsFunctionTokens[(int)ilta]);
@@ -254,7 +283,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             }
             if (captions.Count != range!.LastColumn - range.FirstColumn + 1) throw Invalid("does not define one column per range column");
 
-            var result = new XlsbTable(relationshipId, partName, table, id, displayName!, range, headerRows, totalsRows, captions, partial);
+            var result = new XlsbTable(relationshipId, partName, table, id, displayName!, range, headerRows, totalsRows, captions, partial, tableRevision, columnRevisions);
             foreach (var formula in columnFormulas) {
                 pending.Add(new PendingFormula(result, formula.Column, formula.Totals, formula.Array, formula.Tokens, formula.Extra, sheetIndex));
             }

@@ -1,8 +1,11 @@
+using OfficeIMO.Excel.Xlsb.Biff12;
+
 namespace OfficeIMO.Excel.Xlsb.Model {
     /// <summary>A worksheet table decoded from a native Table part (MS-XLSB 2.1.7.51).</summary>
     internal sealed class XlsbTable {
         internal XlsbTable(string relationshipId, string partName, OfficeXmlNode definition, uint id, string displayName,
-            XlsbCellRange range, uint headerRows, uint totalsRows, IReadOnlyList<string> columns, bool hasUnsupportedContent) {
+            XlsbCellRange range, uint headerRows, uint totalsRows, IReadOnlyList<string> columns, bool hasUnsupportedContent,
+            IReadOnlyList<XlsbRecord>? revision, IReadOnlyDictionary<uint, IReadOnlyList<XlsbRecord>>? columnRevisions) {
             RelationshipId = relationshipId;
             PartName = partName;
             Definition = definition;
@@ -13,6 +16,8 @@ namespace OfficeIMO.Excel.Xlsb.Model {
             TotalsRows = totalsRows;
             Columns = columns;
             HasUnsupportedContent = hasUnsupportedContent;
+            Revision = revision;
+            ColumnRevisions = columnRevisions;
         }
 
         /// <summary>The worksheet relationship id that BrtListPart names.</summary>
@@ -36,6 +41,10 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         /// <summary>The column captions in table order.</summary>
         internal IReadOnlyList<string> Columns { get; }
+
+        /// <summary>The original ACUID sequence associated with the table and those associated with its columns.</summary>
+        internal IReadOnlyList<XlsbRecord>? Revision { get; }
+        internal IReadOnlyDictionary<uint, IReadOnlyList<XlsbRecord>>? ColumnRevisions { get; }
 
         /// <summary>True when the part holds records the projection does not represent (sort state, XML maps, extensions).</summary>
         internal bool HasUnsupportedContent { get; set; }

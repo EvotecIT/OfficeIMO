@@ -127,7 +127,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (!sourceColumns.SequenceEqual(currentColumns)) {
                     throw new NotSupportedException($"Native XLSB rewriting cannot add, remove or reorder columns of table '{table.DisplayName}' on worksheet '{context.Sheet.Name}'; formulas refer to table columns by position.");
                 }
-                replacements[table.PartName] = CreateTablePart(context, current);
+                replacements[table.PartName] = CreateTablePart(context, current, table);
                 generatedParts.Add(table.PartName);
             }
         }
@@ -136,7 +136,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             .Children(Spreadsheet, "tableColumn").ToList().Select(column => XlsbWorkbookMarkup.ReadUInt32(column, "id")).ToArray();
 
         /// <summary>Encodes one CT_Table as the TABLE record sequence of a Table part.</summary>
-        internal static byte[] CreateTablePart(XlsbWorksheetFeatureContext context, OfficeXmlNode table) {
+        internal static byte[] CreateTablePart(XlsbWorksheetFeatureContext context, OfficeXmlNode table, Model.XlsbTable? original = null) {
             string sheetName = context.Sheet.Name;
             string label = table.Attribute("displayName") ?? table.Attribute("name") ?? "(unnamed)";
             NotSupportedException Refuse(string detail) =>
@@ -185,6 +185,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             var records = new List<XlsbGeneratedRecord>();
+            AppendRevision(records, original?.Revision);
             using (var payload = new MemoryStream(96 + (displayName.Length + (name?.Length ?? 0)) * 2)) {
                 XlsbPayloadWriter.WriteRfX(payload, firstRow, firstColumn, lastRow, lastColumn);
                 XlsbPayloadWriter.WriteUInt32(payload, 0U); // lt: LTRANGE
@@ -217,7 +218,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var ids = new HashSet<uint>();
             var captions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int index = 0; index < columns.Count; index++) {
-                records.AddRange(CreateColumn(context, displayName, columns[index], firstColumn + index, firstRow, lastRow, headerRows, totalsRows, ids, captions, Refuse));
+                OfficeXmlNode column = columns[index];
+                if (original?.ColumnRevisions is { } revisions && XlsbWorkbookMarkup.ReadUInt32(column, "id") is uint columnId
+                    && revisions.TryGetValue(columnId, out var revision)) AppendRevision(records, revision);
+                records.AddRange(CreateColumn(context, displayName, column, firstColumn + index, firstRow, lastRow, headerRows, totalsRows, ids, captions, Refuse));
             }
             records.Add(new XlsbGeneratedRecord(BrtEndListCols, Array.Empty<byte>()));
             records.Add(new XlsbGeneratedRecord(BrtTableStyleClient, CreateStyle(table.Child(Spreadsheet, "tableStyleInfo"), Refuse)));
@@ -226,6 +230,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             using var output = new MemoryStream();
             foreach (XlsbGeneratedRecord record in records) Biff12.XlsbRecordWriter.Write(output, record.Type, record.Payload);
             return output.ToArray();
+        }
+
+        private static void AppendRevision(List<XlsbGeneratedRecord> output, IReadOnlyList<Biff12.XlsbRecord>? revision) {
+            if (revision == null) return;
+            foreach (Biff12.XlsbRecord record in revision) output.Add(new XlsbGeneratedRecord(record.Type, record.Data));
         }
 
         private static IEnumerable<XlsbGeneratedRecord> CreateColumn(XlsbWorksheetFeatureContext context, string tableName, OfficeXmlNode column, int sheetColumn,
@@ -287,7 +296,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static XlsbGeneratedRecord CreateFormulaRecord(XlsbWorksheetFeatureContext context, string tableName, int type, OfficeXmlNode formula, string purpose,
             Func<string, NotSupportedException> refuse) {
-            if (formula.FirstChild.Exists || ExcelDocument.HasMiscellaneousPartChildren(formula) || XlsbOpenXmlAttributeValidator.FindUnsupported(formula, new[] { "array" }).HasValue) {
+            if (ExcelBinaryMarkup.HasUnsupportedScalarContent(formula)
+                || XlsbOpenXmlAttributeValidator.FindUnsupported(formula, new[] { "array" }).HasValue) {
                 throw refuse($"the {purpose} formula carries unsupported attributes");
             }
             bool array = XlsbWorkbookMarkup.ReadBoolean(formula, "array") == true;
