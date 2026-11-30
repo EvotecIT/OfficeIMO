@@ -1,4 +1,3 @@
-using System.Buffers;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives.Rar5;
@@ -125,30 +124,26 @@ internal sealed partial class Rar5Archive {
             whole.Check(member.Path, finalPart.Offset, token);
             return;
         }
-        byte[] buffer = ArrayPool<byte>.Shared.Rent((int)Math.Min(65536, size));
-        try {
-            for (int index = 0; index < member.Parts.Count; index++) {
+        var buffer = new byte[(int)Math.Min(65536, size)];
+        for (int index = 0; index < member.Parts.Count; index++) {
+            token.ThrowIfCancellationRequested();
+            Part part = member.Parts[index];
+            var piece = index < member.Parts.Count - 1 && part.Integrity.IsVerifiable
+                ? new PayloadVerification(part.Integrity) : null;
+            part.Source.Position = part.Offset;
+            long remaining = part.Length;
+            while (remaining > 0) {
+                int count = (int)Math.Min(buffer.Length, remaining);
+                Rar5HeaderReader.Fill(part.Source, buffer, count, token);
+                piece?.Append(buffer, count);
+                whole.Append(buffer, count);
                 token.ThrowIfCancellationRequested();
-                Part part = member.Parts[index];
-                var piece = index < member.Parts.Count - 1 && part.Integrity.IsVerifiable
-                    ? new PayloadVerification(part.Integrity) : null;
-                part.Source.Position = part.Offset;
-                long remaining = part.Length;
-                while (remaining > 0) {
-                    int count = (int)Math.Min(buffer.Length, remaining);
-                    Rar5HeaderReader.Fill(part.Source, buffer, count, token);
-                    piece?.Append(buffer, count);
-                    whole.Append(buffer, count);
-                    token.ThrowIfCancellationRequested();
-                    privateSink.Write(buffer, 0, count);
-                    remaining -= count;
-                }
-                piece?.Check(member.Path, part.Offset, token);
+                privateSink.Write(buffer, 0, count);
+                remaining -= count;
             }
-            whole.Check(member.Path, finalPart.Offset, token);
-        } finally {
-            ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
+            piece?.Check(member.Path, part.Offset, token);
         }
+        whole.Check(member.Path, finalPart.Offset, token);
     }
 
     private sealed class PayloadVerification {
