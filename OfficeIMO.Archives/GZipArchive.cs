@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
@@ -151,8 +150,8 @@ internal static class GZipContent {
             if (selected) limits.Operation.Select(expected);
             uint crc = OfficePngCrc32.Begin();
             long produced = 0;
-            using (var window = new SeekableReadWindowStream(source, start, consumed))
-            using (var inflater = new DeflateStream(window, CompressionMode.Decompress, leaveOpen: true)) {
+            using (var inflater = OfficeDeflateStreamValidator.OpenInflateStream(
+                new SeekableReadWindowStream(source, start, consumed, cancellationToken: token), expected, token)) {
                 int read;
                 while ((read = inflater.Read(buffer, 0, buffer.Length)) > 0) {
                     token.ThrowIfCancellationRequested();
