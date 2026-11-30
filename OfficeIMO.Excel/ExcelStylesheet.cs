@@ -280,13 +280,9 @@ namespace OfficeIMO.Excel {
 
         internal uint? EditDifferentialFormat(uint? index, Action<OfficeXmlNode> edit) {
             OfficeXmlNode current = index.HasValue ? DifferentialFormat(index.Value) : default;
-            OfficeXmlTree fragment;
-            if (current.Exists) {
-                byte[] markup = current.OuterXmlPreservingMarkup();
-                fragment = OfficeXmlTree.Parse(markup, markup.Length, _tree.Namespaces);
-            } else {
-                fragment = OfficeXmlTree.Create(_tree.Namespaces, Spreadsheet, "dxf", 8);
-            }
+            OfficeXmlTree fragment = current.Exists
+                ? _tree.CopyFragment(current.Node)
+                : OfficeXmlTree.Create(_tree.Namespaces, Spreadsheet, "dxf", 8);
             var candidate = new OfficeXmlNode(fragment, fragment.Root);
             if (current.Exists) CopyCompatibilityContext(current, candidate);
             edit(candidate);

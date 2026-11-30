@@ -13,10 +13,16 @@ internal sealed partial class OfficeXmlTree {
         return copy;
     }
 
-    /// <summary>Writes a standalone element with its comments, instructions and inherited compatibility prefixes.</summary>
-    internal byte[] WriteFragment(int element) {
+    /// <summary>Copies an element into a standalone tree with its comments, instructions and inherited compatibility prefixes.</summary>
+    internal OfficeXmlTree CopyFragment(int element) {
         OfficeXmlTree fragment = new(Namespaces, 32, 32);
         fragment.Root = fragment.ImportFragment(this, element);
+        return fragment;
+    }
+
+    /// <summary>Writes a standalone element with its comments, instructions and inherited compatibility prefixes.</summary>
+    internal byte[] WriteFragment(int element) {
+        OfficeXmlTree fragment = CopyFragment(element);
         return fragment.WriteElement(fragment.Root);
     }
 
