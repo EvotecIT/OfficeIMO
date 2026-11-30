@@ -94,6 +94,19 @@ namespace OfficeIMO.Excel {
             if (markDirty) MarkPackageDirty();
         }
 
+        internal string? ReadMaterializedCorePropertiesXml() {
+            SpreadsheetDocument package = _spreadSheetDocument;
+            var properties = package.PackageProperties;
+            bool hasValues = !string.IsNullOrEmpty(properties.Title) || !string.IsNullOrEmpty(properties.Subject)
+                || !string.IsNullOrEmpty(properties.Creator) || !string.IsNullOrEmpty(properties.Keywords)
+                || !string.IsNullOrEmpty(properties.Description) || !string.IsNullOrEmpty(properties.LastModifiedBy)
+                || !string.IsNullOrEmpty(properties.Revision) || !string.IsNullOrEmpty(properties.Category)
+                || !string.IsNullOrEmpty(properties.Version) || !string.IsNullOrEmpty(properties.ContentStatus)
+                || !string.IsNullOrEmpty(properties.Identifier) || !string.IsNullOrEmpty(properties.Language)
+                || properties.LastPrinted.HasValue || properties.Created.HasValue || properties.Modified.HasValue;
+            return hasValues ? CreateCorePropertiesXml(package) : null;
+        }
+
         internal ExcelPartRef GetMaterializedPropertiesPart(ExcelPartKind kind, bool create = false) {
             SpreadsheetDocument package = _spreadSheetDocument;
             switch (kind) {
