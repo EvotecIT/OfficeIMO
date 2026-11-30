@@ -363,6 +363,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument source =
                 PowerPointDocument.Create();
             PowerPointSlide requested = source.AddSlide();
+            requested.Notes.Text = "Preserved notes";
             SlideLayoutPart sourceLayout = requested.SlidePart
                 .SlideLayoutPart!;
             sourceLayout.SlideLayout!.CommonSlideData!.Name =
@@ -379,7 +380,6 @@ namespace OfficeIMO.Tests {
                 });
             sourceMaster.SlideMaster.Save();
 
-            requested.Notes.Text = "Preserved notes";
             NotesSlidePart sourceNotes = requested.SlidePart
                 .NotesSlidePart!;
             string backlinkRelationshipId = sourceNotes.GetIdOfPart(
@@ -410,7 +410,8 @@ namespace OfficeIMO.Tests {
                     imported.SlidePart));
             Assert.Empty(importedNotes.NotesSlide!
                 .Descendants<A.HyperlinkOnClick>());
-            Assert.Equal("Preserved notes", imported.Notes.Text);
+            Assert.True(imported.Notes.TryGetText(out string notesText));
+            Assert.Equal("Preserved notes", notesText);
             Assert.Empty(target.ValidateDocument());
         }
 

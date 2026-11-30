@@ -242,14 +242,19 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void NativeWriter_ReportsOpenXmlSignatureBeforeMutationPolicyRuns() {
-            using PowerPointDocument presentation =
-                PowerPointDocument.Create();
-            presentation.AddSlide().AddTextBox("Signed package preflight");
-            DigitalSignatureOriginPart origin = presentation.OpenXmlDocument
-                .AddDigitalSignatureOriginPart();
-            XmlSignaturePart signature = origin.AddNewPart<XmlSignaturePart>();
-            Feed(signature,
-                "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\" />");
+            using var input = new MemoryStream();
+            using (PowerPointDocument source = PowerPointDocument.Create()) {
+                source.AddSlide().AddTextBox("Signed package preflight");
+                source.Save(input);
+            }
+            input.Position = 0;
+            using (PresentationDocument fixture = PresentationDocument.Open(input, isEditable: true)) {
+                DigitalSignatureOriginPart origin = fixture.AddDigitalSignatureOriginPart();
+                XmlSignaturePart signature = origin.AddNewPart<XmlSignaturePart>();
+                Feed(signature, "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\" />");
+            }
+            input.Position = 0;
+            using var presentation = PowerPointDocument.Load(input);
 
             LegacyPptWritePreflightReport report =
                 presentation.AnalyzeLegacyPptWrite();
@@ -266,6 +271,7 @@ namespace OfficeIMO.Tests {
             });
             Assert.NotEmpty(bytes);
             Assert.False(presentation.InspectSignatures().HasSignatureMetadata);
+            Assert.False(presentation.IsSdkLoaded);
         }
 
         private static void Feed(OpenXmlPart part, string xml) =>

@@ -1,5 +1,4 @@
 using System.Text;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Security;
 
@@ -98,16 +97,9 @@ namespace OfficeIMO.PowerPoint {
             if (policy == OfficeSignatureMutationPolicy.BlockSave) {
                 action = PowerPointSignatureMutationAction.Blocked;
             } else if (policy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures) {
-                if (EditablePackage is { } editable) {
-                    RemoveOwnedSignatureCarriers(editable);
-                } else {
-                    DigitalSignatureOriginPart? origin = SdkDocument!.DigitalSignatureOriginPart;
-                    if (origin != null) SdkDocument.DeletePart(origin);
-                    if (SdkDocument.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null) {
-                        SdkDocument.ExtendedFilePropertiesPart.Properties.DigitalSignature = null;
-                        SdkDocument.ExtendedFilePropertiesPart.Properties.Save();
-                    }
-                }
+                OfficeOpcEditablePackage editable = EditablePackage
+                    ?? throw new InvalidOperationException("The presentation does not have an editable package.");
+                RemoveOwnedSignatureCarriers(editable);
                 action = PowerPointSignatureMutationAction.Removed;
             } else {
                 action = PowerPointSignatureMutationAction.Preserved;
@@ -138,78 +130,23 @@ namespace OfficeIMO.PowerPoint {
 
         private PowerPointSignatureReport CreateSignatureReport(OfficeSignatureMutationPolicy policy,
             PowerPointSignatureMutationAction action) {
-            OfficePackageSignatureInfo? shared = null;
-            if (_legacyPptPackage == null && _sdkDocument == null) {
-                if (_loadedWithSignatureCarrier) {
-                    var options = new OfficePackageSignatureInspectionOptions { VerifyDigests = false };
-                    shared = !_pendingEdits && _packageStream is { CanRead: true, CanSeek: true } source
-                        ? OfficePackageSignatureService.Inspect(source, options)
-                        : OfficePackageSignatureService.Inspect(CapturePackageBytes(), options);
-                }
-                return CreateSignatureReport(shared, policy, action);
+            if (_legacyPptPackage is { } legacy) {
+                return new PowerPointSignatureReport(false, 0, false,
+                    legacy.HasBinarySignatureStream, legacy.HasXmlSignatureStorage, policy, action);
             }
-            // A binary presentation is projected into a temporary Open XML package. Cloning that
-            // projection can materialize deferred DOM state and invalidate the exact-no-op
-            // preservation fingerprint, so its original binary signature carriers are inspected
-            // directly below without serializing the projection.
-            if (_legacyPptPackage == null) {
-                // Before the SDK opens, the package is as it was loaded, and a signed one opens the SDK at load.
-                bool hasLiveSignatureCarrier = _sdkDocument != null
-                    && (_sdkDocument.DigitalSignatureOriginPart != null
-                        || _sdkDocument.ExtendedFilePropertiesPart?.Properties?.DigitalSignature != null);
 
-                // Inspect the encoded package directly for read-only documents, since
-                // a clone can omit unreferenced signature parts. For editable packages,
-                // an unsigned stream can skip cloning. A live carrier still needs a
-                // snapshot because the stream may not yet reflect unsaved edits.
-                bool readOnly = AccessMode == DocumentAccessMode.ReadOnly;
-                if ((readOnly || !hasLiveSignatureCarrier)
-                    && _packageStream is { CanRead: true, CanSeek: true } currentPackage) {
-                    try {
-                        shared = OfficePackageSignatureService.Inspect(
-                            currentPackage,
-                            new OfficePackageSignatureInspectionOptions {
-                                VerifyDigests = false
-                            });
-                        if (readOnly || !shared.HasSignatures) {
-                            return CreateSignatureReport(shared, policy, action);
-                        }
-                    } catch (InvalidDataException) {
-                        // A package that cannot be inspected from its current
-                        // stream state is handled by the existing clone path.
-                    } catch (IOException) {
-                        // Preserve the fail-closed snapshot fallback.
-                    } catch (System.Xml.XmlException) {
-                        // Some package implementations expose a structurally
-                        // open stream before all XML parts are finalized.
-                    }
-                }
-
-                using var snapshot = new MemoryStream();
-                using (SdkDocument.Clone(snapshot)) { }
-                shared = OfficePackageSignatureService.Inspect(
-                    snapshot.ToArray(),
-                    new OfficePackageSignatureInspectionOptions { VerifyDigests = false });
+            OfficePackageSignatureInfo? signature = null;
+            if (_loadedWithSignatureCarrier || IsSdkLoaded) {
+                var options = new OfficePackageSignatureInspectionOptions { VerifyDigests = false };
+                bool storedPackageIsCurrent = !_pendingEdits && (!IsSdkLoaded || _accessMode == DocumentAccessMode.ReadOnly);
+                signature = storedPackageIsCurrent && _packageStream is { CanRead: true, CanSeek: true } source
+                    ? OfficePackageSignatureService.Inspect(source, options)
+                    : OfficePackageSignatureService.Inspect(CapturePackageBytes(processMarkupCompatibility: false), options);
             }
-            bool legacyBinarySignature = _legacyPptPackage?.HasBinarySignatureStream == true;
-            bool legacyXmlSignature = _legacyPptPackage?.HasXmlSignatureStorage == true;
-            return CreateSignatureReport(shared, policy, action,
-                legacyBinarySignature, legacyXmlSignature);
+
+            return new PowerPointSignatureReport(signature?.HasDigitalSignatureOriginPart == true,
+                signature?.SignatureParts.Count ?? 0, signature?.HasApplicationSignatureMetadata == true,
+                false, false, policy, action);
         }
-
-        private PowerPointSignatureReport CreateSignatureReport(
-            OfficePackageSignatureInfo? shared,
-            OfficeSignatureMutationPolicy policy,
-            PowerPointSignatureMutationAction action,
-            bool? hasLegacyBinarySignature = null,
-            bool? hasLegacyXmlSignature = null) =>
-            new PowerPointSignatureReport(shared?.HasDigitalSignatureOriginPart == true,
-                shared?.SignatureParts.Count ?? 0,
-                shared?.HasApplicationSignatureMetadata == true,
-                hasLegacyBinarySignature
-                    ?? _legacyPptPackage?.HasBinarySignatureStream == true,
-                hasLegacyXmlSignature
-                    ?? _legacyPptPackage?.HasXmlSignatureStorage == true,
-                policy, action);
     }
 }

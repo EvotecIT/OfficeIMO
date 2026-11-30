@@ -98,6 +98,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide(
                 PowerPointSlideLayoutType.Blank);
+            slide.Notes.Text = "Handout topology note";
             HandoutMasterPart handoutMasterPart = CreateHandoutMaster(presentation);
             P.CommonSlideData commonSlideData = handoutMasterPart.HandoutMaster!
                 .CommonSlideData!;
@@ -123,7 +124,6 @@ namespace OfficeIMO.Tests {
                 new P.BackgroundProperties(
                     new A.SolidFill(
                         new A.RgbColorModelHex { Val = "334455" })));
-            slide.Notes.Text = "Handout topology note";
 
             LegacyPptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -190,6 +190,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide(
                 PowerPointSlideLayoutType.Blank);
+            slide.Notes.Text = string.Empty;
             PresentationPart presentationPart = presentation.OpenXmlDocument
                 .PresentationPart!;
             NotesMasterPart notesMasterPart = presentationPart
@@ -200,9 +201,7 @@ namespace OfficeIMO.Tests {
                 presentation);
             SetPictureBackground(handoutMasterPart,
                 handoutMasterPart.HandoutMaster!.CommonSlideData!, imageBytes);
-            slide.Notes.Text = "Temporary notes body";
             NotesSlidePart notesPart = slide.SlidePart.NotesSlidePart!;
-            slide.Notes.Text = string.Empty;
             SetPictureBackground(notesPart,
                 notesPart.NotesSlide!.CommonSlideData!, imageBytes);
 
@@ -256,6 +255,7 @@ namespace OfficeIMO.Tests {
                    PowerPointDocument.Create()) {
                 PowerPointSlide slide = created.AddSlide(
                     PowerPointSlideLayoutType.Blank);
+                slide.Notes.Text = "Preserved picture background note";
                 PresentationPart presentationPart = created.OpenXmlDocument
                     .PresentationPart!;
                 SlideMasterPart mainMaster = presentationPart.SlideMasterParts
@@ -268,7 +268,6 @@ namespace OfficeIMO.Tests {
                 HandoutMasterPart handoutMaster = CreateHandoutMaster(created);
                 handoutMaster.HandoutMaster!.CommonSlideData!.Background =
                     CreateSolidBackground("334455");
-                slide.Notes.Text = "Preserved picture background note";
                 slide.SlidePart.NotesSlidePart!.NotesSlide!.CommonSlideData!
                     .Background = CreateSolidBackground("445566");
                 sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });

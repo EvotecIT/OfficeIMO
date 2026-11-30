@@ -144,10 +144,8 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        /// <summary>Writes the notes slide of a slide the SDK holds; notes on the package are written with it.</summary>
-        internal void Save() {
-            if (_slide.OwnerDocument is { IsSdkLoaded: true }) PowerPointUtils.SaveNotesSlide(_slide.SdkSlidePart);
-        }
+        /// <summary>Persists edits to the existing speaker notes part.</summary>
+        internal void Save() => ExistingNotesPart.SaveRootEdited();
 
         // The notes slide's shape tree, with the group properties the model adds when they are missing.
         private static OfficeXmlNode EnsureShapeTree(OfficeXmlNode root) {

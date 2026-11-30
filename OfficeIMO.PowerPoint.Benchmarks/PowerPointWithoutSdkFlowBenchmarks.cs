@@ -37,7 +37,11 @@ public class PowerPointWithoutSdkFlowBenchmarks {
         if (!UncheckedFlows.Contains("TextBoxes")) Check(TextBoxes);
         if (!UncheckedFlows.Contains("Appearance")) Check(Appearance, compareParts: "ppt/slides/slide");
         if (!UncheckedFlows.Contains("Tables")) Check(Tables, compareParts: "ppt/slides/slide");
-        if (!UncheckedFlows.Contains("Notes")) Check(Notes, compareParts: "ppt/notesSlides/");
+        if (!UncheckedFlows.Contains("Notes")) {
+            using var savedNotes = PowerPointDocument.Load(new MemoryStream(NotesWithoutSdk(), writable: false));
+            if (savedNotes.Slides.Count != Slides || savedNotes.Slides.Any(slide => !slide.Notes.TryGetText(out _)))
+                throw new InvalidOperationException("The speaker notes did not survive the save.");
+        }
         if (!UncheckedFlows.Contains("Layouts")) Check(Layouts, compareParts: "ppt/slideMasters/slideMaster");
         if (!UncheckedFlows.Contains("Themes")) Check(Themes, compareParts: "ppt/theme/theme");
         if (!UncheckedFlows.Contains("Extract")) CheckExtract();
@@ -78,10 +82,6 @@ public class PowerPointWithoutSdkFlowBenchmarks {
     [Benchmark]
     [BenchmarkCategory("Tables")]
     public byte[] TablesWithoutSdk() => Run(sdk: false, Tables);
-
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("Notes")]
-    public byte[] NotesWithSdk() => Run(sdk: true, Notes);
 
     [Benchmark]
     [BenchmarkCategory("Notes")]
@@ -289,7 +289,6 @@ public class PowerPointWithoutSdkFlowBenchmarks {
             ("TextBoxes", benchmark.TextBoxesWithSdk, benchmark.TextBoxesWithoutSdk),
             ("Appearance", benchmark.AppearanceWithSdk, benchmark.AppearanceWithoutSdk),
             ("Tables", benchmark.TablesWithSdk, benchmark.TablesWithoutSdk),
-            ("Notes", benchmark.NotesWithSdk, benchmark.NotesWithoutSdk),
             ("Layouts", benchmark.LayoutsWithSdk, benchmark.LayoutsWithoutSdk),
             ("Themes", benchmark.ThemesWithSdk, benchmark.ThemesWithoutSdk),
             ("Extract", () => benchmark.ExtractWithSdk(), () => benchmark.ExtractWithoutSdk())

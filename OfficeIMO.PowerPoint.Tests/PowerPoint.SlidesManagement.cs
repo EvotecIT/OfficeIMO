@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -364,9 +365,10 @@ namespace OfficeIMO.Tests {
                                PersistenceMode = OfficeIMO.DocumentPersistenceMode.Explicit
                            }))
                 using (PowerPointDocument target = PowerPointDocument.Create(targetPath)) {
-                    ChartPart sourceChartPart = source.OpenXmlDocument.PresentationPart!
-                        .SlideParts.Single().ChartParts.Single();
-                    sourceChartPart.ChartSpace!.RoundedCorners = new C.RoundedCorners { Val = true };
+                    PowerPointChart chart = Assert.Single(source.Slides[0].Charts);
+                    CBooleanView corners = new CChartSpaceView(chart.ChartSpaceNode).GetOrAddRoundedCorners();
+                    corners.Val = true;
+                    chart.MarkChartEdited();
                     PowerPointSlide imported = target.ImportSlide(source, 0);
 
                     Assert.Equal("Read-only source", imported.TextBoxes.Single().Text);

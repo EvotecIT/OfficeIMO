@@ -219,7 +219,7 @@ namespace OfficeIMO.Tests {
             const int masterCount = 12;
             using PowerPointDocument presentation = PowerPointDocument.Create();
             presentation.SetThemeColor(PowerPointThemeColor.Accent1, "010101");
-            presentation.AddSlide();
+            presentation.AddSlide().Notes.Text = "Expanded topology note";
 
             for (int index = 1; index < masterCount; index++) {
                 using PowerPointDocument source = PowerPointDocument.Create();
@@ -233,7 +233,6 @@ namespace OfficeIMO.Tests {
                 layout.SlideLayout.Save();
                 presentation.ImportSlide(source, 0);
             }
-            presentation.Slides[0].Notes.Text = "Expanded topology note";
             CreateHandoutMaster(presentation);
 
             Assert.Equal(masterCount, presentation.OpenXmlDocument
@@ -262,8 +261,7 @@ namespace OfficeIMO.Tests {
 
             using var stream = new MemoryStream(bytes);
             using PowerPointDocument reopened = PowerPointDocument.Load(stream);
-            Assert.Equal(masterCount, reopened.OpenXmlDocument.PresentationPart!
-                .SlideMasterParts.Count());
+            Assert.Equal(masterCount, reopened.SlideMasters.Count);
             Assert.Equal(masterCount, reopened.Slides.Count);
             Assert.Equal("Expanded topology note", reopened.Slides[0].Notes.Text);
             Assert.NotNull(reopened.OpenXmlDocument.PresentationPart!

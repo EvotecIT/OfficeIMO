@@ -410,7 +410,8 @@ namespace OfficeIMO.Tests {
             presentation.RemoveSlide(0);
             Assert.Same(duplicate.SlidePart,
                 duplicate.SlidePart.NotesSlidePart!.SlidePart);
-            Assert.Equal("Duplicated notes", duplicate.Notes.Text);
+            Assert.True(duplicate.Notes.TryGetText(out string note));
+            Assert.Equal("Duplicated notes", note);
             Assert.Empty(presentation.ValidateDocument());
         }
 

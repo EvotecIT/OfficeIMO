@@ -13,6 +13,7 @@ public class PowerPointContentWithoutSdkTests {
 
     private const string AddImages = "add images to the first slide";
     private const string AddImageToNewSlide = "add a slide with a text box and an image";
+    private const string EditNotes = "read and replace the first slide's notes";
 
     // Each scenario edits a presentation and returns what it read.
     private static readonly (string Name, Func<PowerPointDocument, string> Run)[] Scenarios = {
@@ -54,7 +55,7 @@ public class PowerPointContentWithoutSdkTests {
             table.GetCell(0, 0).Text = "Replaced";
             return table.GetCell(0, 0).Text;
         }),
-        ("read and replace the first slide's notes", presentation => {
+        (EditNotes, presentation => {
             if (presentation.Slides.Count == 0) return string.Empty;
             PowerPointNotes notes = presentation.Slides[0].Notes;
             string before = notes.Text;
@@ -196,6 +197,15 @@ public class PowerPointContentWithoutSdkTests {
     private static List<string> Differences(byte[] source) {
         var differences = new List<string>();
         foreach ((string name, Func<PowerPointDocument, string> run) in Scenarios) {
+            if (name == EditNotes) {
+                using var authored = PowerPointDocument.Load(new MemoryStream(source));
+                if (authored.Slides.Count == 0) continue;
+                run(authored);
+                using var reopened = PowerPointDocument.Load(new MemoryStream(authored.ToBytes(), writable: false));
+                if (authored.IsSdkLoaded || reopened.Slides[0].Notes.Text != "Speaker notes" + Environment.NewLine + "second line")
+                    differences.Add(name + ": the authored notes or their line breaks did not survive");
+                continue;
+            }
             if (name is AddImages or AddImageToNewSlide) {
                 // Picture authoring has one implementation. Check the saved picture geometry on reopen.
                 using var authored = PowerPointDocument.Load(new MemoryStream(source));

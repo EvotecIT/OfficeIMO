@@ -114,7 +114,12 @@ public class PowerPointReplaceWithoutSdkTests {
 
         Assert.False(presentation.IsSdkLoaded);
         Assert.Equal(variant == "notes" ? 2 : 1, count);
-        if (variant == "notes") Assert.Equal("Opening notes", presentation.Slides[0].Notes.Text);
+        if (variant == "notes") {
+            using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+            Assert.Equal("Opening notes", reopened.Slides[0].Notes.Text);
+            Assert.Equal("Opening slide", reopened.Slides[0].TextBoxes.Single().Text);
+            return;
+        }
         if (variant == "split text") {
             // The SDK reads only the text before the CDATA section; the package keeps all of it.
             using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));

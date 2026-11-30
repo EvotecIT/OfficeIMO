@@ -9,12 +9,12 @@ namespace OfficeIMO.PowerPoint {
         /// A slide's notes slide part, created as the notes model first uses it when the slide has none.
         /// </summary>
         internal PowerPointPartRef EnsureNotesSlidePart(PowerPointSlide slide) {
-            if (!IsSdkLoaded && slide is { IsPackageBacked: true, RemovedFromPackage: false, PackagePartName: { } slidePart }
-                && (GetPackageNotes(slidePart) ?? TryRepairPackageNotes(slidePart) ?? TryCreatePackageNotes(slidePart)) != null) {
-                PowerPointPartRef notes = slide.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
-                if (!notes.IsNone) return notes;
-            }
-            return PowerPointPartRef.FromSdk(PowerPointUtils.EnsureNotesSlidePart(slide.SdkSlidePart));
+            if (slide is not { IsPackageBacked: true, RemovedFromPackage: false, PackagePartName: { } slidePart })
+                throw new InvalidOperationException("The slide does not belong to an editable presentation package.");
+            if ((GetPackageNotes(slidePart) ?? TryRepairPackageNotes(slidePart) ?? TryCreatePackageNotes(slidePart)) == null)
+                throw new InvalidDataException("The speaker notes part or its relationships could not be prepared.");
+            PowerPointPartRef notes = slide.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
+            return !notes.IsNone ? notes : throw new InvalidDataException("The slide has no speaker notes relationship.");
         }
 
         private const string NotesMasterContentType = "application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml";

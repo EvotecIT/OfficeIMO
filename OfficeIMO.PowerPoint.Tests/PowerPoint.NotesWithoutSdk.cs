@@ -132,24 +132,21 @@ public class PowerPointNotesWithoutSdkTests {
     }
 
     [Fact]
-    public void NotesEditsWriteTheSameNotesWithoutTheSdk() {
-        byte[] source = CreateDeck();
+    public void SavedNotesKeepTheirTextAndSlideBacklinks() {
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()));
+        Edit(presentation);
+        byte[] saved = presentation.ToBytes();
 
-        byte[] throughSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            _ = presentation.OpenXmlDocument;
-            Edit(presentation);
-            throughSdk = presentation.ToBytes();
-        }
-        byte[] withoutSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            Edit(presentation);
-            Assert.False(presentation.IsSdkLoaded, string.Join("; ", presentation.Diagnostics.Select(diagnostic => diagnostic.Message)));
-            withoutSdk = presentation.ToBytes();
-        }
-
-        Assert.Equal(PowerPointTablesWithoutSdkTests.Parts(throughSdk, "ppt/notesSlides/notesSlide"), PowerPointTablesWithoutSdkTests.Parts(withoutSdk, "ppt/notesSlides/notesSlide"));
-        Assert.Equal(SlideRelationships(throughSdk), SlideRelationships(withoutSdk));
+        Assert.False(presentation.IsSdkLoaded);
+        using var package = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+        SlidePart[] slides = package.PresentationPart!.SlideParts.ToArray();
+        Assert.Equal(3, slides.Length);
+        Assert.Same(slides[0], slides[0].NotesSlidePart!.SlidePart);
+        Assert.Same(slides[1], slides[1].NotesSlidePart!.SlidePart);
+        Assert.Null(slides[2].NotesSlidePart);
+        Assert.Contains("First pointSecond point", slides[0].NotesSlidePart!.NotesSlide!.InnerText);
+        Assert.Contains("OpeningClosingAdded", slides[1].NotesSlidePart!.NotesSlide!.InnerText);
+        Assert.Empty(new OpenXmlValidator().Validate(package));
     }
 
     [Fact]
@@ -168,30 +165,22 @@ public class PowerPointNotesWithoutSdkTests {
     }
 
     [Fact]
-    public void NotesOnAPresentationWithoutANotesMasterAddTheSameMasterWithoutTheSdk() {
+    public void AddingNotesCreatesTheMissingMasterAndRelatesItToThePresentation() {
         byte[] source = WithoutNotesMaster(CreateDeck());
+        using var presentation = PowerPointDocument.Load(new MemoryStream(source));
+        presentation.Slides[0].Notes.Text = "Speaker notes";
+        byte[] saved = presentation.ToBytes();
 
-        byte[] throughSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            _ = presentation.OpenXmlDocument;
-            presentation.Slides[0].Notes.Text = "Speaker notes";
-            throughSdk = presentation.ToBytes();
-        }
-        byte[] withoutSdk;
-        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
-            presentation.Slides[0].Notes.Text = "Speaker notes";
-            Assert.False(presentation.IsSdkLoaded, string.Join("; ", presentation.Diagnostics.Select(diagnostic => diagnostic.Message)));
-            withoutSdk = presentation.ToBytes();
-        }
-
-        Assert.Equal(PowerPointTablesWithoutSdkTests.Parts(throughSdk, "ppt/notesMasters/notesMaster"), PowerPointTablesWithoutSdkTests.Parts(withoutSdk, "ppt/notesMasters/notesMaster"));
-        using var reopened = PowerPointDocument.Load(new MemoryStream(withoutSdk));
-        var presentationPart = reopened.OpenXmlDocument.PresentationPart!;
+        Assert.False(presentation.IsSdkLoaded);
+        using var oracle = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
+        var presentationPart = oracle.PresentationPart!;
         var master = presentationPart.NotesMasterPart!;
         Assert.NotNull(master.ThemePart?.Theme);
         Assert.Equal(presentationPart.GetIdOfPart(master), Assert.Single(presentationPart.Presentation!.NotesMasterIdList!.ChildElements).GetAttribute("id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships").Value);
-        Assert.Same(master, presentationPart.SlideParts.Single(slide => slide.NotesSlidePart != null).NotesSlidePart!.NotesMasterPart);
-        Assert.Equal("Speaker notes", reopened.Slides[0].Notes.Text);
+        NotesSlidePart notes = presentationPart.SlideParts.Single(slide => slide.NotesSlidePart != null).NotesSlidePart!;
+        Assert.Same(master, notes.NotesMasterPart);
+        Assert.Contains("Speaker notes", notes.NotesSlide!.InnerText);
+        Assert.Empty(new OpenXmlValidator().Validate(oracle));
     }
 
     [Fact]
@@ -336,23 +325,6 @@ public class PowerPointNotesWithoutSdkTests {
         using var presentation = PowerPointDocument.Create();
         for (int index = 0; index < 3; index++) presentation.AddSlide().AddTextBox("Slide " + index);
         return presentation.ToBytes();
-    }
-
-    // Each slide's relationships as id, type and the part they resolve to; the SDK writes absolute targets where the
-    // package writes relative ones.
-    private static string[] SlideRelationships(byte[] package) {
-        using var archive = new ZipArchive(new MemoryStream(package));
-        var result = new List<string>();
-        foreach (ZipArchiveEntry entry in archive.Entries.Where(entry => entry.FullName.StartsWith("ppt/slides/_rels/", StringComparison.Ordinal)).OrderBy(entry => entry.FullName, StringComparer.Ordinal)) {
-            XElement root;
-            using (Stream stream = entry.Open()) root = XElement.Load(stream);
-            foreach (XElement relationship in root.Elements().OrderBy(element => (string?)element.Attribute("Id"), StringComparer.Ordinal)) {
-                string target = (string)relationship.Attribute("Target")!;
-                string resolved = target.StartsWith("/", StringComparison.Ordinal) ? target : new Uri(new Uri("http://package/ppt/slides/"), target).AbsolutePath;
-                result.Add(entry.FullName + "|" + (string?)relationship.Attribute("Id") + "|" + (string?)relationship.Attribute("Type") + "|" + resolved);
-            }
-        }
-        return result.ToArray();
     }
 
     // The deck without its notes master: the parts, their relationships, content types and the presentation's list.

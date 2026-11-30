@@ -443,6 +443,7 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(binary, writable: false);
             using PowerPointDocument imported =
                 PowerPointDocument.Load(input);
+            if (targetKind >= 2) imported.Slides[0].Notes.Text = "Speaker note";
             imported.Slides[0].SlidePart.Slide!
                 .Descendants<A.HyperlinkOnClick>()
                 .ToList()
@@ -452,7 +453,6 @@ namespace OfficeIMO.Tests {
             DocumentFormat.OpenXml.OpenXmlPartRootElement root;
             OpenXmlPart targetPart;
             if (targetKind >= 2) {
-                imported.Slides[0].Notes.Text = "Speaker note";
                 NotesSlidePart notesPart = imported.Slides[0].SlidePart
                     .NotesSlidePart!;
                 if (targetKind == 2) {
