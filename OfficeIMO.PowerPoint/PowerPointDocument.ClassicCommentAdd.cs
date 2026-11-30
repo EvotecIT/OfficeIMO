@@ -2,6 +2,7 @@ using System.Xml;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
@@ -41,6 +42,7 @@ namespace OfficeIMO.PowerPoint {
             string? newCommentsRelId = null;
             string? newAuthorsRelId = null;
             string? newCommentTarget = null;
+            int? initialCommentPartCount = null;
             bool foundSlide = false;
             OfficeXmlNode authors, comments = default, matching;
             uint authorId;
@@ -58,7 +60,7 @@ namespace OfficeIMO.PowerPoint {
                 foreach ((_, _, string part) in slides.Entries) {
                     if (!TryReadClassicCommentMutationPart(package, part, ClassicCommentsRelationship, "cmLst",
                         out var links, out string? entryPart, out OfficeXmlNode entries)) return null;
-                    if (entryPart != null) linkedParts.Add(entryPart);
+                    if (entryPart != null) linkedParts.Add(PartIdentity(entryPart));
                     if (PartIdentity(part).Equals(PartIdentity(slideName), StringComparison.OrdinalIgnoreCase)) {
                         foundSlide = true;
                         targetLinks = links;
@@ -73,8 +75,15 @@ namespace OfficeIMO.PowerPoint {
                     }
                 }
                 if (!foundSlide || targetLinks == null ||
-                    package.CountParts(ClassicAuthorContentType, includeDeleted: false) != (authorsPart == null ? 0 : 1) ||
-                    package.CountParts(ClassicCommentContentType, includeDeleted: false) != linkedParts.Count) return null;
+                    package.CountParts(ClassicAuthorContentType, includeDeleted: false) != (authorsPart == null ? 0 : 1)) return null;
+                int storedCommentParts = package.CountParts(ClassicCommentContentType, includeDeleted: false);
+                if (storedCommentParts != linkedParts.Count) {
+                    using var graph = LegacyPptPackageView.Inspect(this);
+                    // Unreachable parts keep their bytes and names without advancing the comment part sequence.
+                    if (graph.PresentationParts.Any(part => part.Definition.Markup && part.RelationshipType == ClassicCommentsRelationship &&
+                        !linkedParts.Contains(PartIdentity(part.View.Name)))) return null;
+                    initialCommentPartCount = package.CountParts(ClassicCommentContentType) - storedCommentParts + linkedParts.Count;
+                }
                 if (authorsPart == null) newAuthorsRelId = ReservePackageMutationRelationshipId(mainLinks!);
                 if (commentPart == null) {
                     newCommentsRelId = ReservePackageMutationRelationshipId(targetLinks);
@@ -94,7 +103,7 @@ namespace OfficeIMO.PowerPoint {
             }
             if (newCommentsRelId != null) {
                 string target = newCommentTarget!;
-                commentPart = NextPartName(package, ClassicCommentContentType, target.Substring(0, target.Length - 4), ".xml");
+                commentPart = NextPartName(package, ClassicCommentContentType, target.Substring(0, target.Length - 4), ".xml", initialCommentPartCount);
             }
 
             if (newAuthorsRelId != null) {

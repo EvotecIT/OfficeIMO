@@ -245,9 +245,10 @@ namespace OfficeIMO.PowerPoint {
 
         // The SDK's name for a new part. It numbers the parts of a content type on from how many the package had when it
         // opened, skipping names in use; a deleted part's name is free again.
-        private string NextPartName(OfficeOpcEditablePackage package, string contentType, string prefix, string extension) {
+        private string NextPartName(OfficeOpcEditablePackage package, string contentType, string prefix, string extension,
+            int? existingPartCount = null) {
             _packagePartSequence ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            if (!_packagePartSequence.TryGetValue(contentType, out int sequence)) sequence = package.CountParts(contentType);
+            if (!_packagePartSequence.TryGetValue(contentType, out int sequence)) sequence = existingPartCount ?? package.CountParts(contentType);
             string name = NextFreePartName(package, prefix, extension, ref sequence);
             _packagePartSequence[contentType] = sequence;
             return name;

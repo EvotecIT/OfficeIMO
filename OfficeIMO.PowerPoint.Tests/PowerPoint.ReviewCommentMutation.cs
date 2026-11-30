@@ -513,6 +513,8 @@ namespace OfficeIMO.Tests {
                 if (openSdk) _ = presentation.OpenXmlDocument;
                 presentation.AddClassicComment(presentation.Slides[0], new PowerPointCommentAuthor("Reviewer"), "Added");
                 using var result = OfficeOpcPackage.Open(new MemoryStream(presentation.ToBytes(), writable: false));
+                if (!openSdk) Assert.False(presentation.IsSdkLoaded);
+                Assert.True(result.PartExists("/ppt/comments/archive.xml"));
                 string main = result.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
                 string slide = result.GetRelatedPartName(main, OfficeOpcPackage.SlideRelationshipType)!;
                 return result.GetRelatedPartName(slide, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "comments")!;
