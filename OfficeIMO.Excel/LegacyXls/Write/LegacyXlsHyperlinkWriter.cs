@@ -2,6 +2,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using System.Text;
+using System.Xml;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsHyperlinkWriter {
@@ -126,10 +127,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool SupportsHyperlinksCollection(OfficeXmlNode hyperlinks) {
-            byte[] markup = hyperlinks.OuterXmlPreservingMarkup();
-            if (OfficeXmlTree.HasCommentsOrInstructions(markup, 0, markup.Length)) return false;
-            foreach (OfficeXmlNode child in hyperlinks.Children()) {
-                if (!child.Is(Spreadsheet, "hyperlink")) return false;
+            // The XML-node child iterator skips non-element content. The BIFF writer cannot retain it.
+            using var stream = new MemoryStream(hyperlinks.OuterXmlPreservingMarkup(), writable: false);
+            using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null,
+                IgnoreWhitespace = true
+            });
+            while (reader.Read()) {
+                if (reader.NodeType == XmlNodeType.EndElement) continue;
+                if (reader.NodeType != XmlNodeType.Element) return false;
+                if (reader.Depth != 0 && (reader.Depth != 1 || reader.LocalName != "hyperlink"
+                    || reader.NamespaceURI != hyperlinks.NamespaceUri)) return false;
             }
 
             foreach (OfficeXmlAttribute attribute in hyperlinks.Attributes()) {

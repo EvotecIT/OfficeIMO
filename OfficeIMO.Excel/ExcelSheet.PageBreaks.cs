@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel {
 
         private bool RemoveManualPageBreak(uint index, bool isRowBreak, bool save) {
             bool changed = false;
-            EditWorksheetObject(worksheet => {
+            EditPageBreaks(worksheet => {
                 OfficeXmlNode breaks = worksheet.Child(WorksheetMarkup, PageBreakCollectionName(isRowBreak));
                 OfficeXmlNode element = FindPageBreak(breaks, index, manualOnly: true);
                 if (element.IsNone) return false;
@@ -105,12 +105,24 @@ namespace OfficeIMO.Excel {
 
         private bool ClearManualPageBreaks(bool rows, bool columns, bool save) {
             bool changed = false;
-            EditWorksheetObject(worksheet => {
+            EditPageBreaks(worksheet => {
                 if (rows) changed = ClearManualPageBreaks(worksheet.Child(WorksheetMarkup, "rowBreaks"));
                 if (columns) changed |= ClearManualPageBreaks(worksheet.Child(WorksheetMarkup, "colBreaks"));
                 return changed;
             }, save);
             return changed;
+        }
+
+        private void EditPageBreaks(Func<OfficeXmlNode, bool> edit, bool save) {
+            if (_excelDocument.IsSdkDeferred && _excelDocument.FileOpenAccess == FileAccess.Read) {
+                // A read-only file can still answer a no-op removal or hold edits made with save: false.
+                WriteLock(() => {
+                    if (edit(WorksheetGridRoot) && save) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
+                });
+                return;
+            }
+
+            EditWorksheetObject(edit, save);
         }
 
         private static bool ClearManualPageBreaks(OfficeXmlNode breaks) {

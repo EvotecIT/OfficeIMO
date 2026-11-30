@@ -149,6 +149,19 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyXls_ExportRejectsOpaqueHyperlinkCollectionContent() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Links");
+            sheet.SetHyperlink(1, 1, "https://example.com", "Example", style: false);
+            Hyperlinks links = sheet.WorksheetPart.Worksheet!.Elements<Hyperlinks>().Single();
+            links.InnerXml += "<![CDATA[Opaque hyperlink metadata]]>";
+
+            var error = Assert.Throws<NotSupportedException>(() =>
+                document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+            Assert.Contains("hyperlink collection metadata", error.Message, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void LegacyXls_Corpus_OpenPreserveValid_PreservesVbaProjectShape() {
             string workbookPath = Path.Combine(
                 GetTestsProjectRoot(),

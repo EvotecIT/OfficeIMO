@@ -76,6 +76,16 @@ public partial class Excel {
     }
 
     [Fact]
+    public void ReadOnlyWorksheetWithoutPageBreaksAllowsNoOpRemovalAndClear() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Documents", "BasicExcel.xlsx");
+        using var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        ExcelSheet sheet = document.Sheets[1];
+        Assert.False(sheet.RemoveManualRowPageBreak(4));
+        Assert.False(sheet.RemoveManualColumnPageBreak(4));
+        Assert.False(sheet.ClearManualPageBreaks());
+    }
+
+    [Fact]
     public void AddedMacro_ReturnsTheAttachedOpaqueProjectAndRejectsReplacement() {
         using var document = ExcelDocument.Create();
         document.AddSheet("Data");

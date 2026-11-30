@@ -46,7 +46,8 @@ internal static class ExcelPackageReferenceNormalizer {
             };
         }
         if (node.Is(OfficeXmlNamespaces.Chart, "f"))
-            return parent.IsNone || parent.NamespaceId == OfficeXmlNamespaces.Chart;
+            return parent.IsNone || parent.NamespaceId == OfficeXmlNamespaces.Chart
+                && parent.LocalName is "numRef" or "strRef" or "multiLvlStrRef";
         return node.Is(ExcelExtension, "f") && (parent.IsNone || parent.NamespaceUri == ExcelExtension);
     }
 

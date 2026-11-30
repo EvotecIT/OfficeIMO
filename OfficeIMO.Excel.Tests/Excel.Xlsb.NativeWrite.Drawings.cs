@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using System.IO.Compression;
 using System.Text;
+using System.Xml.Linq;
 using Xunit;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 
@@ -107,11 +108,18 @@ public sealed class ExcelXlsbDrawingTests {
 
     [Fact]
     public void Editing_and_renaming_a_loaded_xlsb_keeps_its_drawing_parts() {
+        const string chartNamespace = "http://schemas.openxmlformats.org/drawingml/2006/chart";
+        const string opaqueFormula = "Values!$A$1";
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
             WriteSales(sheet);
             sheet.AddImage(8, 1, Png(), new ExcelImageOptions { ContentType = "image/png" });
             sheet.AddChart(OfficeChartType.Column, "A1:C4", new ExcelChartOptions { Row = 6, Column = 4 });
+            var payload = new C.Formula(opaqueFormula);
+            var extension = new C.ChartSpaceExtension { Uri = "urn:officeimo:test:rename-payload" };
+            extension.Append(payload);
+            ChartPart part = sheet.WorksheetPart.DrawingsPart!.ChartParts.Single();
+            part.ChartSpace!.AddChild(new C.ChartSpaceExtensionList(extension), true);
         });
         byte[] source = SaveAsXlsb(xlsx);
 
@@ -130,6 +138,10 @@ public sealed class ExcelXlsbDrawingTests {
         string media = Assert.Single(EntryNames(source), name => name.StartsWith("xl/media/", StringComparison.Ordinal));
         Assert.Equal(ReadEntry(source, drawing), ReadEntry(edited, drawing));
         Assert.Equal(ReadEntry(source, media), ReadEntry(edited, media));
+        string chart = Assert.Single(EntryNames(edited), name => name.EndsWith("/charts/chart1.xml", StringComparison.Ordinal));
+        var chartXml = XDocument.Parse(Encoding.UTF8.GetString(ReadEntry(edited, chart)));
+        XNamespace c = chartNamespace;
+        Assert.Equal(opaqueFormula, Assert.Single(chartXml.Root!.Element(c + "extLst")!.Descendants(c + "f")).Value);
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
         ExcelSheet values = reloaded["Values"];
         Assert.Single(values.Images);
