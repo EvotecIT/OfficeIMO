@@ -5,7 +5,8 @@ namespace OfficeIMO.Archives.Tests;
 
 /// <summary>Checks that independent tools accept the writers' output. Opt in with OFFICEIMO_RUN_ARCHIVE_TOOL_INTEROP=1;
 /// it needs unzip, tar (GNU tar or bsdtar), gzip and python3 on PATH. For Zstandard, set
-/// OFFICEIMO_RUN_ZSTANDARD_TOOL_INTEROP=1 and provide zstd and a tar that supports .tar.zst.</summary>
+/// OFFICEIMO_RUN_ZSTANDARD_TOOL_INTEROP=1 and provide zstd and a tar that supports .tar.zst. Set OFFICEIMO_7Z_TOOL for 7z checks or
+/// OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 for ar and cpio checks.</summary>
 public sealed class ArchiveToolInteropTests {
     [ToolInteropFact]
     public void UnzipTarGzipAndPythonAcceptWrittenArchives() {
@@ -80,6 +81,22 @@ public sealed class ArchiveToolInteropTests {
         }
     }
 
+    [PackageToolInteropFact]
+    public void GnuArAndCpioReadTheManagedWriterArtifacts() {
+        using var fixture = new ArchiveFixtures();
+        string ar = Path.Combine(fixture.Root, "out.a");
+        ArArchiveWriter.Create(ar, PackageContainerWriterTests.ArEntries());
+        Assert.Contains(PackageContainerWriterTests.ArLongName, Run("ar", "t", ar));
+        Assert.Equal(PackageContainerWriterTests.Payload, Run("ar", "p", ar, PackageContainerWriterTests.ArLongName));
+        foreach (CpioArchiveFormat format in Enum.GetValues<CpioArchiveFormat>()) {
+            string cpio = Path.Combine(fixture.Root, format + ".cpio");
+            CpioArchiveWriter.Create(cpio, PackageContainerWriterTests.CpioEntries(), new() { Format = format });
+            Assert.Contains(PackageContainerWriterTests.CpioName, Run("cpio", "-it", "--quiet", "-F", cpio));
+            Assert.Equal(PackageContainerWriterTests.Payload,
+                Run("cpio", "-i", "--to-stdout", "--quiet", "-F", cpio, PackageContainerWriterTests.CpioName));
+        }
+    }
+
     private static string Run(string tool, params string[] arguments) {
         var start = new ProcessStartInfo(tool) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
             StandardOutputEncoding = Encoding.UTF8 };
@@ -96,6 +113,13 @@ public sealed class ArchiveToolInteropTests {
         public ZstandardToolInteropFactAttribute() {
             if (Environment.GetEnvironmentVariable("OFFICEIMO_RUN_ZSTANDARD_TOOL_INTEROP") != "1")
                 Skip = "Set OFFICEIMO_RUN_ZSTANDARD_TOOL_INTEROP=1 to check output with zstd and a tar that supports .tar.zst.";
+        }
+    }
+
+    private sealed class PackageToolInteropFactAttribute : FactAttribute {
+        public PackageToolInteropFactAttribute() {
+            if (Environment.GetEnvironmentVariable("OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP") != "1")
+                Skip = "Set OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 to check the output with GNU ar and cpio.";
         }
     }
 

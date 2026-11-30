@@ -40,11 +40,11 @@ internal static class ArArchiveDirectory {
             } else {
                 string name = ReadName(archive, header, tokenLength, identifier, nameTable, end, offset, token);
                 if (offset != Magic.Length || !IsBsdSymbolIndex(name)) {
-                    long seconds = archive.Number(header, 16, 12, 10, offset + 16, allowBlank: true);
+                    long seconds = ReadTime(archive, header, offset);
                     archive.Number(header, 28, 6, 10, offset + 28, allowBlank: true);
                     archive.Number(header, 34, 6, 10, offset + 34, allowBlank: true);
                     int mode = (int)archive.Number(header, 40, 8, 8, offset + 40, allowBlank: true) & 4095;
-                    DateTimeOffset? time = seconds > 253402300799 ? null : DateTimeOffset.FromUnixTimeSeconds(seconds);
+                    DateTimeOffset? time = seconds is < -62135596800 or > 253402300799 ? null : DateTimeOffset.FromUnixTimeSeconds(seconds);
                     archive.Add(name, archive.Position, end - archive.Position, ArchiveEntryKind.File, time, mode);
                 }
             }
@@ -107,7 +107,19 @@ internal static class ArArchiveDirectory {
         return result;
     }
 
-    private static bool IsBsdSymbolIndex(string name) =>
+    private static long ReadTime(PackageArchiveIndex archive, byte[] header, long headerOffset) {
+        int start = 16;
+        while (start < 28 && header[start] == ' ') start++;
+        int end = 28;
+        while (end > start && header[end - 1] == ' ') end--;
+        if (start == end) return 0;
+        bool negative = header[start] == '-';
+        if (negative && ++start == end) throw archive.Corrupt(headerOffset + start, "an ar modification time");
+        long seconds = archive.Number(header, start, end - start, 10, headerOffset + start);
+        return negative ? -seconds : seconds;
+    }
+
+    internal static bool IsBsdSymbolIndex(string name) =>
         name is "__.SYMDEF" or "__.SYMDEF SORTED" or "__.SYMDEF_64" or "__.SYMDEF_64 SORTED";
 
     private static bool Matches(byte[] data, int length, byte[] signature) {

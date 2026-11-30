@@ -262,3 +262,17 @@ Explorer UI acceptance are separate checks. Neither installers nor extracted
 executables run. Optional allocation probes are excluded from net472; the
 ordinary packed-consumer contracts run on that target. The net472 target on
 .NET Framework 4.8 does not establish execution on an installed 4.7.2 runtime.
+
+## ar and cpio interoperability
+
+Run the managed writer output check on a host with GNU ar and GNU cpio.
+The test lists the BSD ar and ASCII cpio files and reads their complete payloads
+with those tools.
+
+```sh
+OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 dotnet test OfficeIMO.Archives.Tests/OfficeIMO.Archives.Tests.csproj -c Release -f net10.0 --filter FullyQualifiedName~GnuArAndCpioReadTheManagedWriterArtifacts
+```
+
+To regenerate the independent reader fixtures with GNU ar, GNU cpio, GCC,
+bsdtar and dpkg-deb, run `sh Build/Archives/New-PackageContainerFixtures.sh OfficeIMO.Archives.Tests/Fixtures/IndependentPackages`.
+The fixture manifest records the producer versions and SHA-256 values.
