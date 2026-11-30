@@ -126,36 +126,66 @@ namespace OfficeIMO.Excel {
             const int compatibility = OfficeXmlNamespaces.MarkupCompatibility;
             SortedSet<string>? process = null;
             SortedSet<string>? ignorable = null;
+            HashSet<string>? localProcessNamespaces = null;
             for (OfficeXmlNode ancestor = source.Parent; ancestor.Exists; ancestor = ancestor.Parent) {
+                if (ancestor.Attribute(compatibility, "Ignorable") is string inheritedIgnorable) {
+                    // ProcessContent already on the clone can still depend on an ancestor's Ignorable declaration.
+                    localProcessNamespaces ??= ReadProcessContentNamespaces(fragment);
+                    foreach (string prefix in Tokens(inheritedIgnorable)) {
+                        if (ResolvePrefix(ancestor, prefix) is string uri && localProcessNamespaces.Contains(uri))
+                            AddIgnorablePrefix(prefix, uri);
+                    }
+                }
+
                 if (ancestor.Attribute(compatibility, "ProcessContent") is not string names) continue;
                 foreach (string name in Tokens(names)) {
-                    int colon = name.IndexOf(':');
-                    if (colon <= 0 || colon == name.Length - 1 || name.IndexOf(':', colon + 1) >= 0) continue;
-                    string originalPrefix = name.Substring(0, colon);
-                    string? uri = ResolvePrefix(ancestor, originalPrefix);
-                    if (string.IsNullOrEmpty(uri) || !NeedsProcessContent(fragment, uri!, name.Substring(colon + 1))) continue;
+                    int colon = QualifiedNameColon(name);
+                    if (colon < 0) continue;
+                    string? uri = ResolvePrefix(ancestor, name.Substring(0, colon));
+                    string localName = name.Substring(colon + 1);
+                    if (string.IsNullOrEmpty(uri) || !StyleSubtree(fragment).Any(child =>
+                        child.NamespaceUri == uri && (localName == "*" || child.LocalName == localName) && !ProcessesContent(child))) continue;
 
-                    string prefix = originalPrefix;
-                    for (int suffix = 1; ResolvePrefix(fragment, prefix) is string binding && binding != uri; suffix++) {
-                        prefix = originalPrefix + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    }
-                    if (ResolvePrefix(fragment, prefix) == null) fragment.SetAttribute(OfficeXmlNamespaces.Xmlns, prefix, uri!);
+                    string prefix = AddIgnorablePrefix(name.Substring(0, colon), uri!);
                     (process ??= new SortedSet<string>(Tokens(fragment.Attribute(compatibility, "ProcessContent") ?? ""), StringComparer.Ordinal))
                         .Add(prefix + name.Substring(colon));
-                    (ignorable ??= new SortedSet<string>(Tokens(fragment.Attribute(compatibility, "Ignorable") ?? ""), StringComparer.Ordinal))
-                        .Add(prefix);
                 }
             }
-            if (process == null) return;
-            fragment.SetAttribute(compatibility, "ProcessContent", string.Join(" ", process));
-            fragment.SetAttribute(compatibility, "Ignorable", string.Join(" ", ignorable!));
+            if (process != null) fragment.SetAttribute(compatibility, "ProcessContent", string.Join(" ", process));
+            if (ignorable != null) fragment.SetAttribute(compatibility, "Ignorable", string.Join(" ", ignorable));
 
-            static bool NeedsProcessContent(OfficeXmlNode root, string uri, string localName) {
+            string AddIgnorablePrefix(string requested, string uri) {
+                string prefix = requested;
+                for (int suffix = 1; ResolvePrefix(fragment, prefix) is string binding && binding != uri; suffix++) {
+                    prefix = requested + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+                if (ResolvePrefix(fragment, prefix) == null) fragment.SetAttribute(OfficeXmlNamespaces.Xmlns, prefix, uri);
+                (ignorable ??= new SortedSet<string>(Tokens(fragment.Attribute(compatibility, "Ignorable") ?? ""), StringComparer.Ordinal))
+                    .Add(prefix);
+                return prefix;
+            }
+
+            static HashSet<string> ReadProcessContentNamespaces(OfficeXmlNode root) {
+                var namespaces = new HashSet<string>(StringComparer.Ordinal);
+                foreach (OfficeXmlNode element in StyleSubtree(root)) {
+                    if (element.Attribute(OfficeXmlNamespaces.MarkupCompatibility, "ProcessContent") is not string names) continue;
+                    foreach (string name in Tokens(names)) {
+                        int colon = QualifiedNameColon(name);
+                        if (colon >= 0 && ResolvePrefix(element, name.Substring(0, colon)) is string uri) namespaces.Add(uri);
+                    }
+                }
+                return namespaces;
+            }
+
+            static int QualifiedNameColon(string name) {
+                int colon = name.IndexOf(':');
+                return colon > 0 && colon < name.Length - 1 && name.IndexOf(':', colon + 1) < 0 ? colon : -1;
+            }
+
+            static IEnumerable<OfficeXmlNode> StyleSubtree(OfficeXmlNode root) {
                 OfficeXmlNode child = root;
                 while (child.Exists) {
-                    if (child.NamespaceUri == uri && (localName == "*" || child.LocalName == localName)
-                        && !ProcessesContent(child)) return true;
-
+                    yield return child;
                     OfficeXmlNode next = child.FirstChild;
                     if (next.IsNone) {
                         for (OfficeXmlNode ancestor = child; ancestor != root; ancestor = ancestor.Parent) {
@@ -165,7 +195,6 @@ namespace OfficeIMO.Excel {
                     }
                     child = next;
                 }
-                return false;
             }
         }
 

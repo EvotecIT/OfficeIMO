@@ -46,17 +46,12 @@ namespace OfficeIMO.Excel {
 
         private static void ApplyConditionalColors(OfficeXmlNode differential, ExcelStyleColor? fontColor, ExcelStyleColor? fillColor) {
             if (fontColor is { } text) {
-                OfficeXmlNode font = differential.Child(ConditionalStylesNamespace, "font");
+                OfficeXmlNode font = ExcelStylesheet.StyleCollection(differential, "font");
                 if (font.IsNone) font = InsertDifferentialStyleChild(differential, differential.CreateElement(ConditionalStylesNamespace, "font"));
-                font.RemoveChildren(ConditionalStylesNamespace, "color");
-                OfficeXmlNode color = font.CreateElement(ConditionalStylesNamespace, "color");
-                color.SetAttribute(text.Attribute, text.Value);
-                OfficeXmlNode reference = font.Children().ToList().FirstOrDefault(child => child.NamespaceId == ConditionalStylesNamespace
-                    && child.LocalName is "name" or "family" or "charset" or "scheme");
-                font.InsertBefore(color, reference);
+                ExcelStylesheet.SetFontColor(font, text);
             }
             if (fillColor is { } background) {
-                differential.Child(ConditionalStylesNamespace, "fill").Remove();
+                ExcelStylesheet.StyleCollection(differential, "fill").Remove();
                 AddConditionalFill(differential, background);
             }
         }

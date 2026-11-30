@@ -44,15 +44,25 @@ public sealed class ExcelStylesheetTransactionTests {
         Assert.True(edited.Italic);
     }
 
-    [Fact]
-    public void EditingAlignmentRetainsPropertiesInInheritedProcessContent() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EditingAlignmentRetainsPropertiesInInheritedProcessContent(bool onWrappedFormat) {
         using MemoryStream input = CreateWorkbook(styles => {
+            XNamespace properties = "urn:officeimo:test:format-properties";
             styles.SetAttributeValue(XNamespace.Xmlns + "vendor", Unknown.NamespaceName);
-            styles.SetAttributeValue(Compatibility + "Ignorable", "vendor");
-            styles.SetAttributeValue(Compatibility + "ProcessContent", "vendor:formatProperties");
+            styles.SetAttributeValue(XNamespace.Xmlns + "props", properties.NamespaceName);
+            styles.SetAttributeValue(Compatibility + "Ignorable", onWrappedFormat ? "vendor" : "props");
+            styles.SetAttributeValue(Compatibility + "ProcessContent", onWrappedFormat ? "vendor:entry" : "props:formatProperties");
             XElement format = styles.Element(Spreadsheet + "cellXfs")!.Element(Spreadsheet + "xf")!;
-            format.Add(new XElement(Unknown + "formatProperties", new XElement(Spreadsheet + "alignment",
+            format.Add(new XElement(properties + "formatProperties", new XElement(Spreadsheet + "alignment",
                 new XAttribute("wrapText", "1"), new XAttribute("vertical", "top"))));
+            if (onWrappedFormat) {
+                var wrapper = new XElement(Unknown + "entry", new XAttribute(Compatibility + "Ignorable", "props"));
+                format.SetAttributeValue(Compatibility + "ProcessContent", "props:formatProperties");
+                format.ReplaceWith(wrapper);
+                wrapper.Add(format);
+            }
         });
         var options = new ExcelLoadOptions {
             OpenSettings = new OfficeOpenXmlLoadSettings {
@@ -70,6 +80,37 @@ public sealed class ExcelStylesheetTransactionTests {
         Assert.Equal(HorizontalAlignmentValues.Center, alignment.Horizontal!.Value);
         Assert.True(alignment.WrapText!.Value);
         Assert.Equal(VerticalAlignmentValues.Top, alignment.Vertical!.Value);
+    }
+
+    [Fact]
+    public void EditingConditionalColorKeepsPropertiesInInheritedProcessContent() {
+        using MemoryStream input = CreateWorkbook(styles => {
+            styles.SetAttributeValue(XNamespace.Xmlns + "vendor", Unknown.NamespaceName);
+            styles.SetAttributeValue(Compatibility + "Ignorable", "vendor");
+            styles.SetAttributeValue(Compatibility + "ProcessContent", "vendor:formatProperties");
+            XElement formats = styles.Element(Spreadsheet + "dxfs")!;
+            formats.Add(new XElement(Spreadsheet + "dxf", new XElement(Unknown + "formatProperties",
+                new XElement(Spreadsheet + "font", new XElement(Spreadsheet + "b"),
+                    new XElement(Spreadsheet + "color", new XAttribute("rgb", "FFFF0000"))))));
+            formats.SetAttributeValue("count", 1);
+        });
+        using ExcelDocument document = OpenUnprocessed(input);
+        ExcelSheet sheet = document.Sheets[0];
+        var nativeRule = new ConditionalFormattingRule(new Formula("A1>0")) {
+            Type = ConditionalFormatValues.Expression, FormatId = 0U, Priority = 1
+        };
+        sheet.WorksheetPart.Worksheet!.Append(new ConditionalFormatting(nativeRule) {
+            SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }
+        });
+        ExcelConditionalFormattingInfo initial = Assert.Single(sheet.GetConditionalFormattingRules("A1"));
+        Assert.Equal("FFFF0000", initial.DifferentialFontColorArgb);
+
+        sheet.SetConditionalFormattingColors(initial, OfficeColor.Parse("#0000FF"));
+
+        using ExcelDocument reopened = OpenUnprocessed(new MemoryStream(document.ToBytes()));
+        ExcelConditionalFormattingInfo edited = Assert.Single(reopened.Sheets[0].GetConditionalFormattingRules("A1"));
+        Assert.Equal("FF0000FF", edited.DifferentialFontColorArgb);
+        Assert.True(edited.DifferentialFontBold);
     }
 
     [Fact]
