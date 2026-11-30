@@ -66,6 +66,24 @@ def dbx_variants(source):
         bytes(no_record),
         "The message record's self-address marker is cleared; the index still lists it and its fragments are intact.",
     )
+
+    mixed = bytearray(source)
+    put_u32(mixed, DBX_FIRST_FRAGMENT, 0)
+    tail = len(mixed)
+    assert tail % 4 == 0
+    for index in range(20):
+        offset = fragment(index)
+        block = bytearray(source[offset : offset + DBX_FRAGMENT_STRIDE])
+        put_u32(block, 0, tail + index * DBX_FRAGMENT_STRIDE)
+        put_u32(block, 12, tail + (index + 1) * DBX_FRAGMENT_STRIDE if index < 19 else 0)
+        if index == 0:
+            block = block.replace(b"Welcome to Outlook Express 6", b"Recovered! Outlook Express 6")
+        assert len(block) == DBX_FRAGMENT_STRIDE
+        mixed.extend(block)
+    variants["Inbox-lost-body-with-unindexed.dbx"] = (
+        bytes(mixed),
+        "The indexed body's first fragment marker is cleared. A distinct complete, unindexed message is appended.",
+    )
     return variants
 
 
@@ -124,6 +142,15 @@ def olm_variants(source):
         bytes(bad_contact),
         "The case of the first character of the contact's display name is flipped; the XML stays well formed "
         "but its CRC-32 no longer matches.",
+    )
+
+    bad_local_crc = bytearray(source)
+    message_offset, _, _ = entries[message]
+    local_crc = struct.unpack_from("<I", source, message_offset + 14)[0]
+    put_u32(bad_local_crc, message_offset + 14, local_crc ^ 1)
+    variants["native-outlook-message-local-crc.olm"] = (
+        bytes(bad_local_crc),
+        "Only the mail item's local header checksum is changed; the central directory and item bytes are intact.",
     )
 
     with zipfile.ZipFile(io.BytesIO(source)) as archive:
