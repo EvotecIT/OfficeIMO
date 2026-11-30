@@ -1,4 +1,6 @@
+using System.Runtime.InteropServices;
 using OfficeIMO.Core.Internal.IO;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Core.Internal {
     internal static partial class OfficeFileCommit {
@@ -28,6 +30,17 @@ namespace OfficeIMO.Core.Internal {
             using (claim) {
                 if (File.Exists(targetPath)) return false;
                 if (applyDefaultPermissions) OfficeTemporaryFile.ApplyDefaultCreationPermissions(sourcePath);
+                bool darwin = OfficePathIdentity.IsDarwinFileSystem;
+                if (darwin || RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) {
+                    string fullSourcePath = Path.GetFullPath(sourcePath);
+                    string? sourceParent = Path.GetDirectoryName(fullSourcePath);
+                    string? targetParent = Path.GetDirectoryName(targetPath);
+                    if (sourceParent != null && targetParent != null &&
+                        (string.Equals(sourceParent, targetParent, StringComparison.Ordinal) ||
+                         OfficePathIdentity.AreEquivalent(sourceParent, targetParent))) {
+                        return TryRenameUnixIfAbsent(fullSourcePath, targetPath, darwin);
+                    }
+                }
                 try {
                     ExecuteWithRetry(() => File.Move(sourcePath, targetPath));
                     return true;

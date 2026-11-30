@@ -6,6 +6,7 @@ on:
       - '.github/workflows/ci-coverage.yml'
       - '.github/workflows/path-identity-contracts.yml'
       - 'OfficeIMO.Core/IO/**'
+      - 'OfficeIMO.Core/Internal/OfficeFileCommit*.cs'
       - 'OfficeIMO.Core/Internal/OfficeTemporaryFile.cs'
       - 'OfficeIMO.Core/OfficeIMO.Core.csproj'
       - 'OfficeIMO.Email/OfficeIMO.Email.csproj'
