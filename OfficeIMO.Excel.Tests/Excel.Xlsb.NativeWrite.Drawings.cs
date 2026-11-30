@@ -117,7 +117,7 @@ public sealed class ExcelXlsbDrawingTests {
             sheet.AddChart(OfficeChartType.Column, "A1:C4", new ExcelChartOptions { Row = 6, Column = 4 });
             var payload = new C.Formula(opaqueFormula);
             var extension = new C.ChartSpaceExtension { Uri = "urn:officeimo:test:rename-payload" };
-            extension.Append(payload);
+            extension.Append(payload, new C.NumberReference(new C.Formula(opaqueFormula)));
             ChartPart part = sheet.WorksheetPart.DrawingsPart!.ChartParts.Single();
             part.ChartSpace!.AddChild(new C.ChartSpaceExtensionList(extension), true);
         });
@@ -141,7 +141,9 @@ public sealed class ExcelXlsbDrawingTests {
         string chart = Assert.Single(EntryNames(edited), name => name.EndsWith("/charts/chart1.xml", StringComparison.Ordinal));
         var chartXml = XDocument.Parse(Encoding.UTF8.GetString(ReadEntry(edited, chart)));
         XNamespace c = chartNamespace;
-        Assert.Equal(opaqueFormula, Assert.Single(chartXml.Root!.Element(c + "extLst")!.Descendants(c + "f")).Value);
+        XElement extensionMarkup = chartXml.Root!.Element(c + "extLst")!;
+        Assert.Equal(2, extensionMarkup.Descendants(c + "f").Count());
+        Assert.All(extensionMarkup.Descendants(c + "f"), formula => Assert.Equal(opaqueFormula, formula.Value));
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
         ExcelSheet values = reloaded["Values"];
         Assert.Single(values.Images);

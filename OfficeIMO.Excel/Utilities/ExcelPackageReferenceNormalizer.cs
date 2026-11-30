@@ -6,6 +6,7 @@ namespace OfficeIMO.Excel.Utilities;
 internal static class ExcelPackageReferenceNormalizer {
     private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
     private const string ExcelExtension = "http://schemas.microsoft.com/office/excel/2006/main";
+    private const string Excel2010 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
 
     internal static OfficeXmlNode Copy(OfficeXmlNode root, IReadOnlyDictionary<string, string>? names) {
         OfficeXmlNode clone = root.Clone(preserveMarkup: true);
@@ -47,8 +48,17 @@ internal static class ExcelPackageReferenceNormalizer {
         }
         if (node.Is(OfficeXmlNamespaces.Chart, "f"))
             return parent.IsNone || parent.NamespaceId == OfficeXmlNamespaces.Chart
-                && parent.LocalName is "numRef" or "strRef" or "multiLvlStrRef";
-        return node.Is(ExcelExtension, "f") && (parent.IsNone || parent.NamespaceUri == ExcelExtension);
+                && parent.LocalName is "numRef" or "strRef" or "multiLvlStrRef"
+                && !IsInChartExtension(parent);
+        return node.Is(ExcelExtension, "f") && (parent.IsNone || parent.NamespaceUri == ExcelExtension
+            || parent.NamespaceUri == Excel2010 && parent.LocalName is "formula1" or "formula2" or "cfRule" or "sparkline");
+    }
+
+    private static bool IsInChartExtension(OfficeXmlNode node) {
+        for (OfficeXmlNode ancestor = node.Parent; ancestor.Exists; ancestor = ancestor.Parent) {
+            if (ancestor.Is(OfficeXmlNamespaces.Chart, "extLst") || ancestor.Is(OfficeXmlNamespaces.Chart, "ext")) return true;
+        }
+        return false;
     }
 
     private static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode root) {

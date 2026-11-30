@@ -2,6 +2,8 @@ using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Xlsb;
+using OfficeIMO.Excel.Utilities;
+using System.Xml.Linq;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Projection;
 using OfficeIMO.Excel.Xlsb.Write;
@@ -43,6 +45,30 @@ public sealed class ExcelXlsbCalculationSaveTests {
         } else {
             Assert.Empty(records);
         }
+    }
+
+    [Theory]
+    [InlineData("formula1")]
+    [InlineData("formula2")]
+    [InlineData("cfRule")]
+    [InlineData("sparkline")]
+    public void Retained_sheet_references_normalize_supported_office_2010_formula_parents(string parent) {
+        const string excel2006 = "http://schemas.microsoft.com/office/excel/2006/main";
+        byte[] markup = Encoding.UTF8.GetBytes($"""
+            <root xmlns:xm="{excel2006}" xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main">
+              <x14:{parent}><xm:f>'New Name'!A1</xm:f></x14:{parent}>
+              <unrelated><xm:f>'New Name'!A1</xm:f></unrelated>
+            </root>
+            """);
+        OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
+        var root = new OfficeXmlNode(tree, tree.Root);
+        OfficeXmlNode normalized = ExcelPackageReferenceNormalizer.Copy(root,
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["New Name"] = "Old Name" });
+
+        XNamespace xm = excel2006;
+        var copy = XElement.Parse(Encoding.UTF8.GetString(normalized.OuterXmlPreservingMarkup()));
+        Assert.Equal(new[] { "'Old Name'!A1", "'New Name'!A1" }, copy.Descendants(xm + "f").Select(element => element.Value));
+        Assert.Equal("'New Name'!A1", root.FirstChild.FirstChild.InnerText);
     }
 
     [Fact]
