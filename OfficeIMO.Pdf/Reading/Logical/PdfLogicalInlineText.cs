@@ -112,6 +112,7 @@ internal static class PdfLogicalInlineText {
         }
         if (candidates.Count == 0) return owners;
 
+        double horizontalPadding = exactLinkBoundaries ? 0D : 1D;
         int cursor = 0;
         bool unmeasured = line.Spans.Count == 0;
         foreach (PdfTextSpan span in line.Spans) {
@@ -130,20 +131,27 @@ internal static class PdfLogicalInlineText {
             string spanText = span.Text;
             bool measured = PdfTextAdvanceProjection.TryGetResolvedBoundaries(span, out double[] boundaries) &&
                 boundaries.Length == spanText.Length + 1;
+            if (exactLinkBoundaries && !measured) {
+                boundaries = span.LeadingTrimmedCharacterBoundaries ?? Array.Empty<double>();
+                measured = boundaries.Length == spanText.Length + 1;
+                bool singleCharacter = spanText.Length == 1 || spanText.Length == 2 && char.IsSurrogatePair(spanText, 0);
+                if (!measured && (!singleCharacter || !(span.Advance > 0D))) continue;
+            }
+
             int source = 0;
             for (int index = start; index < end; index++) {
                 if (char.IsWhiteSpace(text[index])) continue;
                 // Non-space characters of the line and the span correspond one to one (TryFindNormalizedSpan).
                 while (source < spanText.Length && char.IsWhiteSpace(spanText[source])) source++;
                 int width = exactLinkBoundaries && index + 1 < end && char.IsSurrogatePair(text, index) ? 2 : 1;
-                // Without resolved glyph advances, characters share the span advance evenly; a link boundary falls
-                // between words, so the estimate only needs to land on the right side of a space.
+                // A single character can use its whole span's advance. Only word-level placement estimates
+                // interior positions when a span has no resolved character boundaries.
                 double center = measured && source + width <= spanText.Length
                     ? span.X + (boundaries[source] + boundaries[source + width]) / 2D
-                    : span.X + span.Advance * ((index - start) + width / 2D) / count;
+                    : span.X + (exactLinkBoundaries ? span.Advance / 2D : span.Advance * ((index - start) + width / 2D) / count);
                 source += width;
                 foreach (PdfLogicalLinkAnnotation link in candidates) {
-                    if (center >= link.X1 - 1D && center <= link.X2 + 1D) {
+                    if (center >= link.X1 - horizontalPadding && center <= link.X2 + horizontalPadding) {
                         for (int offset = 0; offset < width; offset++) owners[index + offset] = link;
                         break;
                     }

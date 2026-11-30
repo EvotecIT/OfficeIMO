@@ -1696,6 +1696,10 @@ internal static partial class TextContentParser {
                     fontDescriptorFlags: fontDescriptorFlagsForResource?.Invoke(font),
                     embeddedLineBreakCounts: GetEmbeddedLineBreakCounts(rawText, normalizedText.Length),
                     adoptEvidenceArrays: true);
+                if (actualTextState is null && spanCharacterAdvances is null && transformedCharacterAdvances != null) {
+                    span.LeadingTrimmedCharacterBoundaries = PdfTextAdvanceProjection.GetLeadingTrimmedBoundaries(
+                        paintedText, spanText, transformedCharacterAdvances, characterAdvanceDirection);
+                }
                 PdfTextDecodingEvidence decodingEvidence = wholeRunMappingFailure is not null
                     ? new PdfTextDecodingEvidence(PdfTextDecodingSource.Unmappable,
                         wholeRunMappingFailure.EncodingName, wholeRunMappingFailure.HasDeclaredToUnicode)

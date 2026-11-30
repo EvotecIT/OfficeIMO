@@ -2026,10 +2026,54 @@ public sealed class HtmlPdfTests {
     }
 
     [Fact]
+    public void Pdf_ToSemanticHtml_LeavesNarrowGlyphOutsideLinkRectangle() {
+        const string uri = "https://example.com/wide-glyph";
+        // At six points Helvetica's W advances 5.664 points and i advances 1.332 points.
+        byte[] bytes = CreateTextWithLinkPdf("BT /F1 6 Tf 20 100 Td (Wi) Tj ET", "20 98 25.664 106", uri);
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+
+        string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
+        var anchor = Assert.Single(parsed.QuerySelectorAll("a[href='" + uri + "']"));
+        Assert.Equal("W", anchor.TextContent);
+        Assert.Equal("i", anchor.NextSibling?.TextContent);
+        Assert.Equal("Wi", anchor.ParentElement!.TextContent);
+    }
+
+    [Fact]
+    public void Pdf_ToSemanticHtml_LeavesLinkSeparateWhenActualTextHasNoCharacterBoundaries() {
+        const string uri = "https://example.com/replacement";
+        // The two characters in ActualText replace one painted glyph, which has no interior boundary.
+        const string content = "BT /F1 20 Tf 20 100 Td /Span << /ActualText <FEFF00570069> >> BDC (W) Tj EMC ET";
+        byte[] bytes = CreateTextWithLinkPdf(content, "20 98 30 117", uri);
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+
+        string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
+        var anchor = Assert.Single(parsed.QuerySelectorAll("a[href='" + uri + "']"));
+        Assert.True(anchor.ParentElement!.ClassList.Contains("pdf-link"));
+        Assert.Contains(parsed.QuerySelectorAll("p:not(.pdf-link)"), paragraph => paragraph.TextContent == "Wi");
+    }
+
+    [Fact]
     public void Pdf_ToSemanticHtml_KeepsSupplementaryCharacterTogetherAtLinkEdge() {
         const string uri = "https://example.com/symbol";
         const string content = "BT /F1 20 Tf 20 100 Td /Span << /ActualText <FEFFD83DDE00> >> BDC (W) Tj EMC ( end) Tj ET";
-        byte[] bytes = Encoding.ASCII.GetBytes($"""
+        byte[] bytes = CreateTextWithLinkPdf(content, "20 98 30 117", uri);
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+
+        string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
+        var anchor = Assert.Single(parsed.QuerySelectorAll("a[href='" + uri + "']"));
+        Assert.Equal("😀", anchor.TextContent);
+        Assert.Equal("😀 end", anchor.ParentElement!.TextContent);
+    }
+
+    private static byte[] CreateTextWithLinkPdf(string content, string rectangle, string uri) {
+        return Encoding.ASCII.GetBytes($"""
             %PDF-1.4
             1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
             2 0 obj << /Type /Pages /Count 1 /Kids [3 0 R] >> endobj
@@ -2041,18 +2085,10 @@ public sealed class HtmlPdfTests {
             endstream
             endobj
             5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
-            6 0 obj << /Type /Annot /Subtype /Link /Rect [20 98 30 117] /A << /S /URI /URI ({uri}) >> >> endobj
+            6 0 obj << /Type /Annot /Subtype /Link /Rect [{rectangle}] /A << /S /URI /URI ({uri}) >> >> endobj
             trailer << /Root 1 0 R >>
             %%EOF
             """);
-        var options = PdfHtmlExportOptions.CreateSemanticProfile();
-        options.IncludeLinkAnnotations = true;
-
-        string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
-        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
-        var anchor = Assert.Single(parsed.QuerySelectorAll("a[href='" + uri + "']"));
-        Assert.Equal("😀", anchor.TextContent);
-        Assert.Equal("😀 end", anchor.ParentElement!.TextContent);
     }
 
     [Fact]
