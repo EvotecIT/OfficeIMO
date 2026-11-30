@@ -493,11 +493,11 @@ jobs:
 
       - name: Upload PDF compliance proof
         uses: actions/upload-artifact@v7
-        if: always()
+        if: ${{ !cancelled() && (failure() || github.event_name != 'pull_request') }}
         with:
           name: officeimo-pdf-compliance-proof
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 3
           path: |
             ${{ env.PROOF_PATH }}/index.md
             ${{ env.PROOF_PATH }}/proof.json
