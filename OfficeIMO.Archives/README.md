@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, stored RAR5, CAB, ordinary MSI, TAR and standalone gzip, Zstandard, xz and lzip files. TAR can be plain or wrapped in any of those four codecs. It creates deterministic ZIP, TAR, .tar.gz and gzip files, writes WinZip AES-256 ZIP members, and updates existing ZIP files without recompressing retained members. The engine runs in managed .NET. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, stored RAR5, CAB, ordinary MSI, TAR and standalone gzip, Zstandard, xz and lzip files. TAR can be plain or wrapped in any of those four codecs. It creates deterministic ZIP, MSZIP CAB, TAR, .tar.gz and gzip files, writes WinZip AES-256 ZIP members, and updates existing ZIP files without recompressing retained members. The engine runs in managed .NET. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -152,6 +152,20 @@ ZipArchiveEditor.Update("bundle.zip", edits => {
 The callback sees the source central-directory order. Use `Remove` or `Replace` with an original ordinal. Renaming or removing a directory record leaves its descendants' names unchanged. Retained entries use supported ZIP flags and stored, Deflate, or unencrypted Zstandard compression. Stored and Deflate entries may use ZipCrypto or WinZip AES. They keep their compressed payloads, descriptors and entry metadata. Editing adjusts names and ZIP64 coordinates and preserves the declared archive comment. An update refuses to rewrite a ZIP with bytes after the end record and comment. A central-directory signed ZIP requires a separate signing workflow.
 
 Set `ZipArchiveWriterOptions.WinZipAesPassword` to create AES-256 AE-2 files or to encrypt files added or replaced during an update. Directory records remain clear. A fresh salt per file makes encrypted output vary between runs. Set `ZipPassword` on the reader for decryption.
+
+## Write MSZIP cabinets
+
+```csharp
+CabArchiveWriter.CreateFromDirectory("site", "site.cab");
+CabArchiveWriter.Create("report.cab", new[] {
+    ArchiveWriteEntry.File("docs/report.txt", reportBytes),
+    ArchiveWriteEntry.File("empty.txt", Array.Empty<byte>())
+});
+```
+
+`CabArchiveWriter` creates one self-contained CAB with one MSZIP folder. Files may share 32 KiB compression frames, and each frame carries its CAB checksum. Portable member names can use Unicode and contain up to 255 UTF-8 bytes. Nested paths and empty files are preserved. Directory input records files in ordinal path order and omits empty directories. CAB stores DOS timestamps with two-second precision, starting at 1980-01-01 UTC by default.
+
+The writer stages compressed data in memory and spills to a private temporary file above 8 MiB. File destinations are published atomically, and an existing path is preserved. Stream destinations may be nonseekable and remain caller-owned. Cancellation before final publication leaves the stream untouched. Once publication begins, a destination I/O failure can leave a partial write on that stream.
 
 ## Read and extract 7z archives
 

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Archives;
 
-/// <summary>One file or directory to write into a ZIP or TAR archive.</summary>
+/// <summary>One file or directory to write into an archive that supports that entry kind.</summary>
 public sealed class ArchiveWriteEntry {
     private readonly byte[]? _content;
     private readonly Func<Stream>? _open;

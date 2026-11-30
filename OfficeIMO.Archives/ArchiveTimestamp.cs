@@ -4,6 +4,9 @@ namespace OfficeIMO.Archives;
 
 /// <summary>Timestamp helpers for reproducible archives.</summary>
 public static class ArchiveTimestamp {
+    private static readonly DateTime DosEpoch = new(1980, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime DosLatest = new(2107, 12, 31, 23, 59, 58, DateTimeKind.Utc);
+
     /// <summary>The environment variable defined by the reproducible-builds specification.</summary>
     public const string SourceDateEpochVariable = "SOURCE_DATE_EPOCH";
 
@@ -20,6 +23,14 @@ public static class ArchiveTimestamp {
         } catch (ArgumentOutOfRangeException) {
             return null;
         }
+    }
+
+    internal static (ushort Time, ushort Date) WriteDos(DateTimeOffset? time) {
+        DateTime value = time?.UtcDateTime ?? DosEpoch;
+        if (value < DosEpoch) value = DosEpoch;
+        if (value > DosLatest) value = DosLatest;
+        return ((ushort)(value.Hour << 11 | value.Minute << 5 | value.Second / 2),
+            (ushort)((value.Year - 1980) << 9 | value.Month << 5 | value.Day));
     }
 
     internal static DateTimeOffset? ParseSourceDateEpoch(string? value) {
