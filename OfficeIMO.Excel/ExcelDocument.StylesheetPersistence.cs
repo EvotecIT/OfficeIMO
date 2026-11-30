@@ -68,13 +68,47 @@ namespace OfficeIMO.Excel {
                 stylesheet.EnsureStableCellStyleIndexes();
                 int version = stylesheet.Version;
                 T result = edit(stylesheet);
-                if (stylesheet.Version != version && stylesheet.Changed) {
-                    state.Styles = stylesheet;
-                    state.Pending = true;
-                    state.BorrowedRootPendingSave = false;
-                    PublishBorrowedStyles(workbook, state, deferExposed);
-                }
+                TrackStyleEdits(workbook, state, stylesheet, version, deferExposed);
                 return result;
+            }
+        }
+
+        private static void TrackStyleEdits(WorkbookPart workbook, WorkbookStylesState state, ExcelStylesheet styles,
+            int version, bool deferExposed) {
+            if (styles.Version == version || !styles.Changed) return;
+            state.Styles = styles;
+            state.Pending = true;
+            state.BorrowedRootPendingSave = false;
+            PublishBorrowedStyles(workbook, state, deferExposed);
+        }
+
+        internal uint? EditConditionalDifferentialFormat(uint? id, Action<OfficeXmlNode> edit) =>
+            Locking.ExecuteWrite(EnsureLock(), () => {
+                WorkbookPart workbook = WorkbookPartRoot;
+                // Exposed packages can have in-place edits to their SDK stylesheet.
+                if (IsPackageExposed(workbook.OpenXmlPackage)) {
+                    return EditWorkbookStyles(stylesheet => stylesheet.EditDifferentialFormat(id, edit));
+                }
+                WorkbookStylesState state = StylesState(workbook);
+                lock (state) {
+                    LoadWorkbookStyles(workbook, state);
+                    if (state.Styles is not { } styles) {
+                        return EditWorkbookStyles(stylesheet => stylesheet.EditDifferentialFormat(id, edit));
+                    }
+
+                    int version = styles.Version;
+                    uint? result = styles.EditDifferentialFormat(id, edit);
+                    TrackStyleEdits(workbook, state, styles, version, deferExposed: false);
+                    return result;
+                }
+            });
+
+        internal static OfficeXmlNode ReadDifferentialFormat(WorkbookPart workbook, uint id, out OfficeXmlNode root) {
+            WorkbookStylesState state = StylesState(workbook);
+            lock (state) {
+                LoadWorkbookStyles(workbook, state);
+                root = state.Styles?.Root ?? default;
+                return state.Styles?.DifferentialFormat(id) ?? default;
             }
         }
 

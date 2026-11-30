@@ -275,14 +275,16 @@ namespace OfficeIMO.Excel {
 
         private static string[] Tokens(string value) => value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
+        internal OfficeXmlNode DifferentialFormat(uint index) =>
+            IndexedEntry(StyleCollection(Root, "dxfs"), "dxf", index);
+
         internal uint? EditDifferentialFormat(uint? index, Action<OfficeXmlNode> edit) {
-            EnsureStylePrimitives();
-            OfficeXmlNode formats = StyleCollection(Root, "dxfs");
-            OfficeXmlNode current = index.HasValue ? EntryAt(formats, "dxf", index.Value) : default;
-            OfficeXmlNode candidate = current.IsNone ? formats.CreateElement(Spreadsheet, "dxf") : CloneStyleForEdit(current);
+            OfficeXmlNode current = index.HasValue ? DifferentialFormat(index.Value) : default;
+            OfficeXmlNode candidate = current.IsNone ? OfficeXmlNode.None.CreateElement(Spreadsheet, "dxf") : CloneStyleForEdit(current);
             edit(candidate);
+            EnsureStylePrimitives();
             return candidate.FirstChild.Exists || candidate.Attributes().Count != 0
-                ? FindOrAppend(formats, "dxf", candidate)
+                ? FindOrAppend(StyleCollection(Root, "dxfs"), "dxf", candidate)
                 : null;
         }
 

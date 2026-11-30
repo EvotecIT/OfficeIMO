@@ -27,8 +27,8 @@ namespace OfficeIMO.Excel {
                 ExcelStyleColor? font = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.ColorTheme) : null;
                 ExcelStyleColor? fill = fillColor.HasValue ? ExcelStyleColor.From(fillColor.Value, _excelDocument.ColorTheme) : null;
                 if (backing is ConditionalFormattingRule standard) {
-                    standard.FormatId = _excelDocument.EditWorkbookStyles(styles =>
-                        styles.EditDifferentialFormat(standard.FormatId?.Value, candidate => ApplyConditionalColors(candidate, font, fill)));
+                    standard.FormatId = _excelDocument.EditConditionalDifferentialFormat(standard.FormatId?.Value,
+                        candidate => ApplyConditionalColors(candidate, font, fill));
                     string range = (standard.Parent as ConditionalFormatting)?.SequenceOfReferences?.InnerText ?? rule.Range;
                     updated = ReadConditionalFormattingInfo(standard, range, workbook);
                 } else if (backing is X14.ConditionalFormattingRule extension) {

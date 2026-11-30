@@ -207,6 +207,57 @@ public sealed class ExcelStylesheetTransactionTests {
         Assert.True(style.Bold);
     }
 
+#if NET
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void DistinctConditionalFormatsAllocateProportionallyToTheBatchSize() {
+        _ = AddStyledRules(20);
+        long small = AddStyledRules(150);
+        long large = AddStyledRules(450);
+        Assert.True(large < 5 * small, $"150 rules allocated {small:N0} bytes; 450 rules allocated {large:N0} bytes.");
+
+        static long AddStyledRules(int count) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            sheet.Batch(batch => {
+                for (int i = 0; i < count; i++) {
+                    string color = (0xFF000000U + (uint)i).ToString("X8");
+                    ExcelConditionalFormattingInfo rule = AddSolidFill(batch, color, i + 1);
+                    Assert.Equal((uint)i, rule.DifferentialFormatId);
+                    Assert.Equal(color, rule.DifferentialFillColorArgb);
+                }
+            });
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+    }
+
+#endif
+
+    [Fact]
+    public void ConditionalFormatIndexReusesEntriesAndReadsLaterSdkEdits() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Batch(batch => {
+            Assert.Equal(0U, AddSolidFill(batch, "FFFF0000", 1).DifferentialFormatId);
+            Assert.Equal(1U, AddSolidFill(batch, "FF00FF00", 2).DifferentialFormatId);
+            Assert.Equal(0U, AddSolidFill(batch, "FFFF0000", 3).DifferentialFormatId);
+        });
+
+        var formats = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.DifferentialFormats!;
+        formats.Elements<DifferentialFormat>().First().Descendants<ForegroundColor>().Single().Rgb = new HexBinaryValue("FF0000FF");
+
+        ExcelConditionalFormattingInfo added = AddSolidFill(sheet, "FFFF0000", 4);
+        Assert.Equal(2U, added.DifferentialFormatId);
+        Assert.Equal("FFFF0000", added.DifferentialFillColorArgb);
+
+        using var saved = new MemoryStream(document.ToBytes());
+        using ExcelDocument reopened = OpenUnprocessed(saved);
+        var stored = reopened.Sheets[0].GetConditionalFormattingRules().OrderBy(rule => rule.Range, StringComparer.Ordinal).ToArray();
+        Assert.Equal(new[] { "FF0000FF", "FF00FF00", "FF0000FF", "FFFF0000" },
+            stored.Select(rule => rule.DifferentialFillColorArgb));
+    }
+
     [Fact]
     public void DifferentialStyleIndexesIncludeSelectedEntriesAndKeepHeldFonts() {
         using MemoryStream input = CreateWorkbook(styles => styles.Element(Spreadsheet + "dxfs")!.Add(
@@ -438,12 +489,13 @@ public sealed class ExcelStylesheetTransactionTests {
             }
         });
 
-    private static ExcelConditionalFormattingInfo AddSolidFill(ExcelSheet sheet) =>
+    private static ExcelConditionalFormattingInfo AddSolidFill(ExcelSheet sheet, string color = "FFFF0000", int priority = 1) =>
         sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
-            Range = "A1",
+            Range = $"A{priority}",
             Type = "Expression",
             Formulas = new[] { "A1>0" },
-            DifferentialFillColorArgb = "FFFF0000"
+            Priority = priority,
+            DifferentialFillColorArgb = color
         });
 
     private static XElement Alternate(params XElement[] selected) =>

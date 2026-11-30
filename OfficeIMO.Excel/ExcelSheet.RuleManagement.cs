@@ -154,10 +154,11 @@ namespace OfficeIMO.Excel {
 
         private ExcelConditionalFormattingInfo ReadConditionalFormattingInfo(
             OpenXmlElement rule, string range, WorkbookPart workbookPart) {
-            OfficeXmlNode stylesheet = rule is ConditionalFormattingRule { FormatId: not null }
-                ? ExcelDocument.ReadWorkbookStyles(ExcelPartRef.FromSdk(workbookPart))
-                : default;
-            return ReadConditionalFormattingInfo(rule, range, stylesheet, workbookPart);
+            if (rule is ConditionalFormattingRule { FormatId: { Value: uint formatId } } standard) {
+                OfficeXmlNode format = ExcelDocument.ReadDifferentialFormat(workbookPart, formatId, out OfficeXmlNode stylesheet);
+                return ReadConditionalFormattingInfo(standard, range, stylesheet, workbookPart, format);
+            }
+            return ReadConditionalFormattingInfo(rule, range, default, workbookPart);
         }
 
         private ExcelConditionalFormattingInfo ReadConditionalFormattingInfo(
@@ -176,11 +177,12 @@ namespace OfficeIMO.Excel {
             ConditionalFormattingRule rule,
             string range,
             OfficeXmlNode stylesheet,
-            WorkbookPart workbookPart) {
+            WorkbookPart workbookPart,
+            OfficeXmlNode? indexedFormat = null) {
             uint? differentialFormatId = rule.FormatId?.Value;
-            OfficeXmlNode differential = differentialFormatId.HasValue
+            OfficeXmlNode differential = indexedFormat ?? (differentialFormatId.HasValue
                 ? ExcelStylesheet.StyleEntry(stylesheet, "dxfs", "dxf", differentialFormatId.Value)
-                : default;
+                : default);
             OfficeXmlNode font = ExcelStylesheet.StyleCollection(differential, "font");
             OfficeXmlNode fill = ExcelStylesheet.StyleCollection(differential, "fill");
             OfficeXmlNode border = ExcelStylesheet.StyleCollection(differential, "border");
@@ -661,8 +663,7 @@ namespace OfficeIMO.Excel {
 
         private uint GetOrCreateDifferentialFillFormatId(OfficeColor fillColor) {
             ExcelStyleColor value = ExcelStyleColor.From(fillColor, _excelDocument.ColorTheme);
-            return _excelDocument.EditWorkbookStyles(styles =>
-                styles.EditDifferentialFormat(null, candidate => AddConditionalFill(candidate, value))!.Value);
+            return _excelDocument.EditConditionalDifferentialFormat(null, candidate => AddConditionalFill(candidate, value))!.Value;
         }
 
         private static bool IsDirectRgbSolidFillOnlyDifferentialStyle(
