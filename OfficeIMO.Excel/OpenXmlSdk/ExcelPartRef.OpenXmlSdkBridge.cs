@@ -23,7 +23,10 @@ namespace OfficeIMO.Excel.OpenXml {
         ThemeOverride,
         Pivot,
         Table,
-        QueryTable
+        QueryTable,
+        WorksheetComments,
+        ThreadedComments,
+        VmlDrawing
     }
 
     /// <summary>
@@ -91,6 +94,7 @@ namespace OfficeIMO.Excel.OpenXml {
         internal string? RelationshipType => _part?.RelationshipType;
         internal bool IsReadOnly => _part?.OpenXmlPackage.FileOpenAccess == FileAccess.Read;
         internal bool ProcessesMarkupCompatibility => _part?.OpenXmlPackage.MarkupCompatibilityProcessSettings.ProcessMode != MarkupCompatibilityProcessMode.NoProcess;
+        internal bool HasExternalRelationships => _part?.ExternalRelationships.Any() == true;
         internal bool IsRootLoaded => _part?.IsRootElementLoaded == true;
         internal ExcelPartKind Kind => _part switch {
             WorkbookPart => ExcelPartKind.Workbook,
@@ -109,6 +113,9 @@ namespace OfficeIMO.Excel.OpenXml {
             PivotTablePart => ExcelPartKind.Pivot,
             TableDefinitionPart => ExcelPartKind.Table,
             QueryTablePart => ExcelPartKind.QueryTable,
+            WorksheetCommentsPart => ExcelPartKind.WorksheetComments,
+            WorksheetThreadedCommentsPart => ExcelPartKind.ThreadedComments,
+            VmlDrawingPart => ExcelPartKind.VmlDrawing,
             _ => ExcelPartKind.Other
         };
 

@@ -46,10 +46,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
         internal static void ValidateUnchanged(ExcelSheet sheet, XlsbSheet sourceSheet) {
             Worksheet worksheet = sheet.WorksheetRoot
                 ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
-            OpenXmlElement? unsupportedChild = Write.XlsbWorksheetContent.FindUnsupported(worksheet);
-            if (unsupportedChild != null) {
-                ThrowGeometryMutation(sheet, unsupportedChild.LocalName);
-            }
+            string? unsupportedChild = Write.XlsbWorksheetContent.FindUnsupported(sheet);
+            if (unsupportedChild != null) ThrowGeometryMutation(sheet, unsupportedChild);
 
             ValidateDimension(worksheet, sourceSheet, sheet);
             // Tab selection is written from the document model by the rewrite; it is not pane geometry.

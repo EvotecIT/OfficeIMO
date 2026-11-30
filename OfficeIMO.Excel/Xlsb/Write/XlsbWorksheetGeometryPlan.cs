@@ -1,13 +1,14 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.Xlsb.Projection;
+using System.Xml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
     /// <summary>Builds validated BIFF12 worksheet geometry records for a newly generated sheet.</summary>
     internal sealed class XlsbWorksheetGeometryPlan {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const int BrtColInfo = 60;
         private const int BrtBeginWsViews = 133;
         private const int BrtEndWsViews = 134;
@@ -49,46 +50,42 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ArgumentNullException.ThrowIfNull(cells);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cellFormatCount);
 
-            Worksheet worksheet = sheet.WorksheetRoot
-                ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
+            OfficeXmlNode worksheet = XlsbWorksheetMarkup.Root(sheet);
             ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
             ValidateWorksheetChildren(worksheet, sheet.Name);
             EnsureOnlyAttributes(grid.Root, sheet.Name);
 
             List<XlsbCellRange> merges = ReadMergedRanges(worksheet, sheet.Name);
-            byte[] dimension = CreateDimensionPayload(worksheet.GetFirstChild<SheetDimension>(), cells, merges, sheet.Name);
+            byte[] dimension = CreateDimensionPayload(worksheet.Child(Spreadsheet, "dimension"), cells, merges, sheet.Name);
             var prefix = new List<XlsbGeneratedRecord>();
-            AppendPaneRecord(prefix, worksheet.GetFirstChild<SheetViews>(), sheet.Name);
-            AppendFormatRecord(prefix, worksheet.GetFirstChild<SheetFormatProperties>(), sheet.Name);
-            AppendColumnRecords(prefix, worksheet.GetFirstChild<Columns>(), cellFormatCount, sheet.Name);
+            AppendPaneRecord(prefix, worksheet.Child(Spreadsheet, "sheetViews"), sheet.Name);
+            AppendFormatRecord(prefix, worksheet.Child(Spreadsheet, "sheetFormatPr"), sheet.Name);
+            AppendColumnRecords(prefix, worksheet.Child(Spreadsheet, "cols"), cellFormatCount, sheet.Name);
             Dictionary<int, byte[]> rows = CreateRowProperties(grid, cellFormatCount, sheet.Name);
             List<XlsbGeneratedRecord> suffix = CreateMergeRecords(merges);
             return new XlsbWorksheetGeometryPlan(dimension, prefix, rows, suffix);
         }
 
-        private static void ValidateWorksheetChildren(Worksheet worksheet, string sheetName) {
-            var counts = new Dictionary<Type, int>();
-            foreach (OpenXmlElement child in worksheet.ChildElements) {
+        private static void ValidateWorksheetChildren(OfficeXmlNode worksheet, string sheetName) {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode child in worksheet.Children()) {
                 if (!XlsbWorksheetContent.IsSupported(child)) {
                     throw new NotSupportedException($"Native XLSB generation does not yet support worksheet metadata '{child.LocalName}' on worksheet '{sheetName}'.");
                 }
                 if (XlsbWorksheetContent.IsRepeatable(child)) continue;
 
-                Type type = child.GetType();
-                counts.TryGetValue(type, out int count);
-                if (count != 0) {
+                if (!seen.Add(child.LocalName)) {
                     throw new NotSupportedException($"Native XLSB generation requires at most one '{child.LocalName}' element on worksheet '{sheetName}'.");
                 }
-                counts[type] = 1;
             }
 
             EnsureOnlyAttributes(worksheet, sheetName);
-            SheetDimension? dimension = worksheet.GetFirstChild<SheetDimension>();
-            if (dimension != null) EnsureOnlyAttributes(dimension, sheetName, "ref");
+            OfficeXmlNode dimension = worksheet.Child(Spreadsheet, "dimension");
+            if (dimension.Exists) EnsureOnlyAttributes(dimension, sheetName, "ref");
         }
 
         private static byte[] CreateDimensionPayload(
-            SheetDimension? dimension,
+            OfficeXmlNode dimension,
             IReadOnlyList<XlsbWriteCell> cells,
             IReadOnlyList<XlsbCellRange> merges,
             string sheetName) {
@@ -97,7 +94,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             int lastRow = 0;
             int lastColumn = 0;
 
-            if (dimension?.Reference?.Value is string reference && reference.Length != 0) {
+            if (dimension.Attribute("ref") is string reference && reference.Length != 0) {
                 if (!TryParseRange(reference, out int dimensionFirstRow, out int dimensionFirstColumn, out int dimensionLastRow, out int dimensionLastColumn)) {
                     throw new NotSupportedException($"Native XLSB generation cannot encode invalid worksheet dimension '{reference}' on worksheet '{sheetName}'.");
                 }
@@ -125,24 +122,24 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static void AppendFormatRecord(
             List<XlsbGeneratedRecord> records,
-            SheetFormatProperties? format,
+            OfficeXmlNode format,
             string sheetName) {
-            if (format == null) return;
+            if (format.IsNone) return;
             EnsureOnlyAttributes(format, sheetName,
                 "baseColWidth", "defaultColWidth", "defaultRowHeight", "customHeight", "zeroHeight", "outlineLevelRow", "outlineLevelCol");
-            if (format.HasChildren) ThrowUnsupportedContent(format, sheetName);
+            if (format.FirstChild.Exists) ThrowUnsupportedContent(format, sheetName);
 
-            double? columnWidth = format.DefaultColumnWidth?.Value;
-            uint baseColumnWidth = format.BaseColumnWidth?.Value ?? 8U;
-            double rowHeight = format.DefaultRowHeight?.Value ?? 15D;
+            double? columnWidth = ReadDouble(format, "defaultColWidth");
+            uint baseColumnWidth = ReadUInt32(format, "baseColWidth") ?? 8U;
+            double rowHeight = ReadDouble(format, "defaultRowHeight") ?? 15D;
             if (columnWidth.HasValue) {
                 ValidateFiniteRange(columnWidth.Value, 0D, ushort.MaxValue / 256D, "default column width", sheetName);
             } else if (baseColumnWidth > byte.MaxValue) {
                 throw new NotSupportedException($"Native XLSB generation cannot encode base column width {baseColumnWidth} on worksheet '{sheetName}'.");
             }
             ValidateFiniteRange(rowHeight, 0D, ushort.MaxValue / 20D, "default row height", sheetName);
-            byte rowOutline = format.OutlineLevelRow?.Value ?? 0;
-            byte columnOutline = format.OutlineLevelColumn?.Value ?? 0;
+            byte rowOutline = ReadByte(format, "outlineLevelRow") ?? 0;
+            byte columnOutline = ReadByte(format, "outlineLevelCol") ?? 0;
             if (rowOutline > 7 || columnOutline > 7) {
                 throw new NotSupportedException($"Native XLSB generation supports worksheet outline levels from 0 through 7 on worksheet '{sheetName}'.");
             }
@@ -152,53 +149,52 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteUInt32(payload, columnWidth.HasValue ? checked((uint)Math.Floor(columnWidth.Value * 256D)) : uint.MaxValue);
             WriteUInt16(payload, columnWidth.HasValue ? (ushort)8 : checked((ushort)baseColumnWidth));
             WriteUInt16(payload, checked((ushort)Math.Round(rowHeight * 20D, MidpointRounding.AwayFromZero)));
-            uint flags = (format.CustomHeight?.Value == true ? 0x01U : 0U)
-                | (format.ZeroHeight?.Value == true ? 0x02U : 0U)
+            uint flags = (ReadBoolean(format, "customHeight") == true ? 0x01U : 0U)
+                | (ReadBoolean(format, "zeroHeight") == true ? 0x02U : 0U)
                 | ((uint)rowOutline << 16)
                 | ((uint)columnOutline << 24);
             WriteUInt32(payload, flags);
             records.Add(new XlsbGeneratedRecord(BrtWsFmtInfo, payload.ToArray()));
         }
 
-        private static void AppendPaneRecord(List<XlsbGeneratedRecord> records, SheetViews? views, string sheetName) {
-            if (views == null) return;
+        private static void AppendPaneRecord(List<XlsbGeneratedRecord> records, OfficeXmlNode views, string sheetName) {
+            if (views.IsNone) return;
             EnsureOnlyAttributes(views, sheetName);
-            SheetView[] sheetViews = views.Elements<SheetView>().ToArray();
-            if (sheetViews.Length != 1 || views.ChildElements.Count != 1) {
+            OfficeXmlNode view = views.Child(Spreadsheet, "sheetView");
+            if (view.IsNone || views.Children().Count != 1) {
                 throw new NotSupportedException($"Native XLSB generation supports one sheet view on worksheet '{sheetName}'.");
             }
 
-            SheetView view = sheetViews[0];
             OfficeXmlAttribute? unsupportedView = XlsbOpenXmlAttributeValidator.FindUnsupported(
-                OfficeXmlNode.FromSdk(view), SheetViewAttributes);
+                view, SheetViewAttributes);
             if (unsupportedView.HasValue) {
                 throw new NotSupportedException($"Native XLSB generation does not yet support attribute '{unsupportedView.Value.LocalName}' with value '{unsupportedView.Value.Value}' on worksheet element 'sheetView' in worksheet '{sheetName}'.");
             }
-            if ((view.WorkbookViewId?.Value ?? 0U) != 0U) {
+            if ((ReadUInt32(view, "workbookViewId") ?? 0U) != 0U) {
                 throw new NotSupportedException($"Native XLSB generation supports workbookViewId 0 on worksheet '{sheetName}'.");
             }
-            Pane[] panes = view.Elements<Pane>().ToArray();
-            if (panes.Length > 1 || view.ChildElements.Any(child => child is not Pane && child is not Selection)) {
+            List<OfficeXmlNode> panes = view.Children(Spreadsheet, "pane").ToList();
+            if (panes.Count > 1 || view.Children().ToList().Any(child => !child.Is(Spreadsheet, "pane") && !child.Is(Spreadsheet, "selection"))) {
                 throw new NotSupportedException($"Native XLSB generation supports one pane and standard selections on worksheet '{sheetName}'.");
             }
-            foreach (Selection selection in view.Elements<Selection>()) {
+            foreach (OfficeXmlNode selection in view.Children(Spreadsheet, "selection")) {
                 EnsureOnlyAttributes(selection, sheetName, "pane", "activeCell", "activeCellId", "sqref");
-                if (selection.HasChildren) ThrowUnsupportedContent(selection, sheetName);
+                if (selection.FirstChild.Exists) ThrowUnsupportedContent(selection, sheetName);
             }
 
             records.Add(new XlsbGeneratedRecord(BrtBeginWsViews, Array.Empty<byte>()));
             records.Add(new XlsbGeneratedRecord(BrtBeginWsView, CreateSheetViewPayload(view, sheetName)));
 
-            Pane? pane = panes.FirstOrDefault();
-            if (pane != null) AppendPane(records, pane, sheetName);
+            OfficeXmlNode pane = panes.FirstOrDefault();
+            if (pane.Exists) AppendPane(records, pane, sheetName);
 
-            Selection[] selections = view.Elements<Selection>()
-                .OrderBy(selection => selection.Pane == null ? 0 : 1)
+            OfficeXmlNode[] selections = view.Children(Spreadsheet, "selection").ToList()
+                .OrderBy(selection => selection.Attribute("pane") == null ? 0 : 1)
                 .ToArray();
             if (selections.Length == 0) {
-                records.Add(new XlsbGeneratedRecord(BrtSelection, CreateSelectionPayload(null, sheetName)));
+                records.Add(new XlsbGeneratedRecord(BrtSelection, CreateSelectionPayload(default, sheetName)));
             } else {
-                foreach (Selection selection in selections) {
+                foreach (OfficeXmlNode selection in selections) {
                     records.Add(new XlsbGeneratedRecord(BrtSelection, CreateSelectionPayload(selection, sheetName)));
                 }
             }
@@ -207,36 +203,39 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             records.Add(new XlsbGeneratedRecord(BrtEndWsViews, Array.Empty<byte>()));
         }
 
-        private static void AppendPane(List<XlsbGeneratedRecord> records, Pane pane, string sheetName) {
+        private static void AppendPane(List<XlsbGeneratedRecord> records, OfficeXmlNode pane, string sheetName) {
 
             EnsureOnlyAttributes(pane, sheetName, "xSplit", "ySplit", "topLeftCell", "activePane", "state");
-            if (pane.HasChildren) ThrowUnsupportedContent(pane, sheetName);
-            double horizontalSplit = pane.HorizontalSplit?.Value ?? 0D;
-            double verticalSplit = pane.VerticalSplit?.Value ?? 0D;
+            if (pane.FirstChild.Exists) ThrowUnsupportedContent(pane, sheetName);
+            double horizontalSplit = ReadDouble(pane, "xSplit") ?? 0D;
+            double verticalSplit = ReadDouble(pane, "ySplit") ?? 0D;
             ValidateFiniteRange(horizontalSplit, 0D, int.MaxValue, "horizontal pane split", sheetName);
             ValidateFiniteRange(verticalSplit, 0D, int.MaxValue, "vertical pane split", sheetName);
 
             int topRow;
             int leftColumn;
-            if (!string.IsNullOrWhiteSpace(pane.TopLeftCell?.Value)) {
-                if (!ExcelA1.TryParseCellReferenceFast(pane.TopLeftCell!.Value!, out topRow, out leftColumn)) {
-                    throw new NotSupportedException($"Native XLSB generation cannot encode pane top-left cell '{pane.TopLeftCell.Value}' on worksheet '{sheetName}'.");
+            if (!string.IsNullOrWhiteSpace(pane.Attribute("topLeftCell"))) {
+                if (!ExcelA1.TryParseCellReferenceFast(pane.Attribute("topLeftCell")!, out topRow, out leftColumn)) {
+                    throw new NotSupportedException($"Native XLSB generation cannot encode pane top-left cell '{pane.Attribute("topLeftCell")}' on worksheet '{sheetName}'.");
                 }
             } else {
                 topRow = checked((int)Math.Truncate(verticalSplit)) + 1;
                 leftColumn = checked((int)Math.Truncate(horizontalSplit)) + 1;
             }
 
-            PaneValues? paneValue = pane.ActivePane?.Value;
-            uint activePane = paneValue == PaneValues.TopRight
+            string? paneValue = ReadPane(pane, "activePane", sheetName);
+            uint activePane = paneValue == "topRight"
                 ? 1U
-                : paneValue == PaneValues.BottomLeft
+                : paneValue == "bottomLeft"
                     ? 2U
-                    : paneValue == PaneValues.TopLeft ? 3U : 0U;
-            PaneStateValues? stateValue = pane.State?.Value;
-            byte flags = stateValue == PaneStateValues.Frozen
+                    : paneValue == "topLeft" ? 3U : 0U;
+            string? stateValue = pane.Attribute("state");
+            if (stateValue is not (null or "split" or "frozen" or "frozenSplit")) {
+                throw new NotSupportedException($"Native XLSB generation cannot encode pane state '{stateValue}' on worksheet '{sheetName}'.");
+            }
+            byte flags = stateValue == "frozen"
                 ? (byte)0x01
-                : stateValue == PaneStateValues.FrozenSplit ? (byte)0x03 : (byte)0x00;
+                : stateValue == "frozenSplit" ? (byte)0x03 : (byte)0x00;
 
             using var payload = new MemoryStream(29);
             WriteDouble(payload, horizontalSplit);
@@ -256,28 +255,31 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         // BrtBeginWsView (MS-XLSB 2.4.307): flags, xlView, rwTop, colLeft, icvHdr, two reserved fields, wScale,
         // wScaleNormal, wScaleSLV, wScalePLV and iWbkView.
-        private static byte[] CreateSheetViewPayload(SheetView view, string sheetName) {
+        private static byte[] CreateSheetViewPayload(OfficeXmlNode view, string sheetName) {
             ushort flags = 0;
-            if (view.WindowProtection?.Value == true) flags |= 0x0001;
-            if (view.ShowFormulas?.Value == true) flags |= 0x0002;
-            if (view.ShowGridLines?.Value != false) flags |= 0x0004;
-            if (view.ShowRowColHeaders?.Value != false) flags |= 0x0008;
-            if (view.ShowZeros?.Value != false) flags |= 0x0010;
-            if (view.RightToLeft?.Value == true) flags |= 0x0020;
-            if (view.TabSelected?.Value == true) flags |= 0x0040;
-            if (view.ShowRuler?.Value != false) flags |= 0x0080;
-            if (view.ShowOutlineSymbols?.Value != false) flags |= 0x0100;
-            if (view.DefaultGridColor?.Value != false) flags |= 0x0200;
-            if (view.ShowWhiteSpace?.Value == false) flags |= 0x0400;
+            if (ReadBoolean(view, "windowProtection") == true) flags |= 0x0001;
+            if (ReadBoolean(view, "showFormulas") == true) flags |= 0x0002;
+            if (ReadBoolean(view, "showGridLines") != false) flags |= 0x0004;
+            if (ReadBoolean(view, "showRowColHeaders") != false) flags |= 0x0008;
+            if (ReadBoolean(view, "showZeros") != false) flags |= 0x0010;
+            if (ReadBoolean(view, "rightToLeft") == true) flags |= 0x0020;
+            if (ReadBoolean(view, "tabSelected") == true) flags |= 0x0040;
+            if (ReadBoolean(view, "showRuler") != false) flags |= 0x0080;
+            if (ReadBoolean(view, "showOutlineSymbols") != false) flags |= 0x0100;
+            if (ReadBoolean(view, "defaultGridColor") != false) flags |= 0x0200;
+            if (ReadBoolean(view, "showWhiteSpace") == false) flags |= 0x0400;
 
-            SheetViewValues? viewType = view.View?.Value;
-            uint xlView = viewType == SheetViewValues.PageBreakPreview ? 1U : viewType == SheetViewValues.PageLayout ? 2U : 0U;
-            int topRow = 1, leftColumn = 1;
-            if (!string.IsNullOrEmpty(view.TopLeftCell?.Value)
-                && !ExcelA1.TryParseCellReferenceFast(view.TopLeftCell!.Value!, out topRow, out leftColumn)) {
-                throw new NotSupportedException($"Native XLSB generation cannot encode sheet view top-left cell '{view.TopLeftCell.Value}' on worksheet '{sheetName}'.");
+            string? viewType = view.Attribute("view");
+            if (viewType is not (null or "normal" or "pageBreakPreview" or "pageLayout")) {
+                throw new NotSupportedException($"Native XLSB generation cannot encode view '{viewType}' on worksheet '{sheetName}'.");
             }
-            uint gridColor = view.ColorId?.Value ?? 64U;
+            uint xlView = viewType == "pageBreakPreview" ? 1U : viewType == "pageLayout" ? 2U : 0U;
+            int topRow = 1, leftColumn = 1;
+            if (!string.IsNullOrEmpty(view.Attribute("topLeftCell"))
+                && !ExcelA1.TryParseCellReferenceFast(view.Attribute("topLeftCell")!, out topRow, out leftColumn)) {
+                throw new NotSupportedException($"Native XLSB generation cannot encode sheet view top-left cell '{view.Attribute("topLeftCell")}' on worksheet '{sheetName}'.");
+            }
+            uint gridColor = ReadUInt32(view, "colorId") ?? 64U;
             if (gridColor > byte.MaxValue) {
                 throw new NotSupportedException($"Native XLSB generation cannot encode sheet view grid color {gridColor} on worksheet '{sheetName}'.");
             }
@@ -290,10 +292,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             payload.WriteByte((byte)gridColor);
             payload.WriteByte(0);
             WriteUInt16(payload, 0);
-            WriteUInt16(payload, ToZoom(view.ZoomScale?.Value, 100U, "zoomScale", sheetName));
-            WriteUInt16(payload, ToZoom(view.ZoomScaleNormal?.Value, 0U, "zoomScaleNormal", sheetName));
-            WriteUInt16(payload, ToZoom(view.ZoomScaleSheetLayoutView?.Value, 0U, "zoomScaleSheetLayoutView", sheetName));
-            WriteUInt16(payload, ToZoom(view.ZoomScalePageLayoutView?.Value, 0U, "zoomScalePageLayoutView", sheetName));
+            WriteUInt16(payload, ToZoom(ReadUInt32(view, "zoomScale"), 100U, "zoomScale", sheetName));
+            WriteUInt16(payload, ToZoom(ReadUInt32(view, "zoomScaleNormal"), 0U, "zoomScaleNormal", sheetName));
+            WriteUInt16(payload, ToZoom(ReadUInt32(view, "zoomScaleSheetLayoutView"), 0U, "zoomScaleSheetLayoutView", sheetName));
+            WriteUInt16(payload, ToZoom(ReadUInt32(view, "zoomScalePageLayoutView"), 0U, "zoomScalePageLayoutView", sheetName));
             WriteUInt32(payload, 0U);
             return payload.ToArray();
         }
@@ -308,18 +310,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return (ushort)zoom;
         }
 
-        private static byte[] CreateSelectionPayload(Selection? selection, string sheetName) {
-            uint pane = selection?.Pane?.Value == PaneValues.TopRight
-                ? 1U
-                : selection?.Pane?.Value == PaneValues.BottomLeft
-                    ? 2U
-                    : selection?.Pane?.Value == PaneValues.BottomRight ? 0U : 3U;
-            string activeCellReference = selection?.ActiveCell?.Value ?? "A1";
+        private static byte[] CreateSelectionPayload(OfficeXmlNode selection, string sheetName) {
+            uint pane = ReadPane(selection, "pane", sheetName) switch {
+                "topRight" => 1U,
+                "bottomLeft" => 2U,
+                "bottomRight" => 0U,
+                _ => 3U
+            };
+            string activeCellReference = selection.Attribute("activeCell") ?? "A1";
             if (!ExcelA1.TryParseCellReferenceFast(activeCellReference, out int activeRow, out int activeColumn)) {
                 throw new NotSupportedException($"Native XLSB generation cannot encode active selection cell '{activeCellReference}' on worksheet '{sheetName}'.");
             }
 
-            string selectedReference = selection?.SequenceOfReferences?.InnerText?.Trim() ?? activeCellReference;
+            string selectedReference = selection.Attribute("sqref")?.Trim() ?? activeCellReference;
             if (selectedReference.IndexOf(' ') >= 0
                 || !TryParseRange(selectedReference, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
                 throw new NotSupportedException($"Native XLSB generation currently supports one contiguous selection range on worksheet '{sheetName}'.");
@@ -329,7 +332,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteUInt32(payload, pane);
             WriteUInt32(payload, checked((uint)(activeRow - 1)));
             WriteUInt32(payload, checked((uint)(activeColumn - 1)));
-            WriteUInt32(payload, selection?.ActiveCellId?.Value ?? 0U);
+            WriteUInt32(payload, ReadUInt32(selection, "activeCellId") ?? 0U);
             WriteUInt32(payload, 1U);
             WriteUInt32(payload, checked((uint)(firstRow - 1)));
             WriteUInt32(payload, checked((uint)(lastRow - 1)));
@@ -340,44 +343,44 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static void AppendColumnRecords(
             List<XlsbGeneratedRecord> records,
-            Columns? columns,
+            OfficeXmlNode columns,
             int cellFormatCount,
             string sheetName) {
-            if (columns == null) return;
+            if (columns.IsNone) return;
             EnsureOnlyAttributes(columns, sheetName);
-            Column[] definitions = columns.Elements<Column>().ToArray();
-            if (definitions.Length != columns.ChildElements.Count) ThrowUnsupportedContent(columns, sheetName);
-            if (definitions.Length == 0) return;
+            List<OfficeXmlNode> definitions = columns.Children(Spreadsheet, "col").ToList();
+            if (definitions.Count != columns.Children().Count) ThrowUnsupportedContent(columns, sheetName);
+            if (definitions.Count == 0) return;
 
             records.Add(new XlsbGeneratedRecord(BrtBeginColInfos, Array.Empty<byte>()));
             uint previousLast = 0;
             bool hasPrevious = false;
-            foreach (Column column in definitions) {
+            foreach (OfficeXmlNode column in definitions) {
                 EnsureOnlyAttributes(column, sheetName,
                     "min", "max", "width", "style", "hidden", "bestFit", "customWidth", "phonetic", "outlineLevel", "collapsed");
-                if (column.HasChildren) ThrowUnsupportedContent(column, sheetName);
-                uint first = column.Min?.Value ?? 0U;
-                uint last = column.Max?.Value ?? 0U;
+                if (column.FirstChild.Exists) ThrowUnsupportedContent(column, sheetName);
+                uint first = ReadUInt32(column, "min") ?? 0U;
+                uint last = ReadUInt32(column, "max") ?? 0U;
                 if (first < 1U || first > last || last > ExcelA1.MaxColumns || (hasPrevious && first <= previousLast)) {
                     throw new NotSupportedException($"Native XLSB generation requires ordered, non-overlapping column ranges on worksheet '{sheetName}'.");
                 }
                 previousLast = last;
                 hasPrevious = true;
-                double width = column.Width?.Value ?? 0D;
+                double width = ReadDouble(column, "width") ?? 0D;
                 ValidateFiniteRange(width, 0D, 255D, "column width", sheetName);
-                uint style = column.Style?.Value ?? 0U;
+                uint style = ReadUInt32(column, "style") ?? 0U;
                 ValidateStyleIndex(style, cellFormatCount, $"column {first}", sheetName);
-                byte outline = column.OutlineLevel?.Value ?? 0;
+                byte outline = ReadByte(column, "outlineLevel") ?? 0;
                 if (outline > 7) {
                     throw new NotSupportedException($"Native XLSB generation supports column outline levels from 0 through 7 on worksheet '{sheetName}'.");
                 }
 
-                ushort flags = (ushort)((column.Hidden?.Value == true ? 0x0001 : 0)
-                    | (column.CustomWidth?.Value == true ? 0x0002 : 0)
-                    | (column.BestFit?.Value == true ? 0x0004 : 0)
-                    | (column.Phonetic?.Value == true ? 0x0008 : 0)
+                ushort flags = (ushort)((ReadBoolean(column, "hidden") == true ? 0x0001 : 0)
+                    | (ReadBoolean(column, "customWidth") == true ? 0x0002 : 0)
+                    | (ReadBoolean(column, "bestFit") == true ? 0x0004 : 0)
+                    | (ReadBoolean(column, "phonetic") == true ? 0x0008 : 0)
                     | (outline << 8)
-                    | (column.Collapsed?.Value == true ? 0x1000 : 0));
+                    | (ReadBoolean(column, "collapsed") == true ? 0x1000 : 0));
                 using var payload = new MemoryStream(18);
                 WriteUInt32(payload, first - 1U);
                 WriteUInt32(payload, last - 1U);
@@ -433,20 +436,20 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return result;
         }
 
-        private static List<XlsbCellRange> ReadMergedRanges(Worksheet worksheet, string sheetName) {
-            MergeCells? mergeCells = worksheet.GetFirstChild<MergeCells>();
+        private static List<XlsbCellRange> ReadMergedRanges(OfficeXmlNode worksheet, string sheetName) {
+            OfficeXmlNode mergeCells = worksheet.Child(Spreadsheet, "mergeCells");
             var result = new List<XlsbCellRange>();
-            if (mergeCells == null) return result;
+            if (mergeCells.IsNone) return result;
             EnsureOnlyAttributes(mergeCells, sheetName, "count");
-            MergeCell[] definitions = mergeCells.Elements<MergeCell>().ToArray();
-            if (definitions.Length != mergeCells.ChildElements.Count) ThrowUnsupportedContent(mergeCells, sheetName);
-            if (mergeCells.Count?.Value is uint declared && declared != definitions.Length) {
+            List<OfficeXmlNode> definitions = mergeCells.Children(Spreadsheet, "mergeCell").ToList();
+            if (definitions.Count != mergeCells.Children().Count) ThrowUnsupportedContent(mergeCells, sheetName);
+            if (ReadUInt32(mergeCells, "count") is uint declared && declared != definitions.Count) {
                 throw new NotSupportedException($"Native XLSB generation found a mismatched merged-cell count on worksheet '{sheetName}'.");
             }
-            foreach (MergeCell merge in definitions) {
+            foreach (OfficeXmlNode merge in definitions) {
                 EnsureOnlyAttributes(merge, sheetName, "ref");
-                if (merge.HasChildren || !TryParseRange(merge.Reference?.Value, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
-                    throw new NotSupportedException($"Native XLSB generation cannot encode merged range '{merge.Reference?.Value}' on worksheet '{sheetName}'.");
+                if (merge.FirstChild.Exists || !TryParseRange(merge.Attribute("ref"), out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
+                    throw new NotSupportedException($"Native XLSB generation cannot encode merged range '{merge.Attribute("ref")}' on worksheet '{sheetName}'.");
                 }
                 result.Add(new XlsbCellRange(firstRow, lastRow, firstColumn, lastColumn));
             }
@@ -521,16 +524,28 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
         }
 
-        private static void EnsureOnlyAttributes(OpenXmlElement element, string sheetName, params string[] allowedNames) {
-            OfficeXmlAttribute? unsupported =
-                XlsbOpenXmlAttributeValidator.FindUnsupported(OfficeXmlNode.FromSdk(element), allowedNames);
-            if (unsupported.HasValue) {
-                throw new NotSupportedException($"Native XLSB generation does not yet support attribute '{unsupported.Value.LocalName}' on worksheet element '{element.LocalName}' in worksheet '{sheetName}'.");
+        private static void ThrowUnsupportedContent(OfficeXmlNode element, string sheetName) =>
+            throw new NotSupportedException($"Native XLSB generation does not yet support child content in worksheet element '{element.LocalName}' on worksheet '{sheetName}'.");
+
+        private static string? ReadPane(OfficeXmlNode node, string name, string sheetName) {
+            string? value = node.Attribute(name);
+            if (value is not (null or "topLeft" or "topRight" or "bottomLeft" or "bottomRight")) {
+                throw new NotSupportedException($"Native XLSB generation cannot encode pane '{value}' on worksheet '{sheetName}'.");
             }
+            return value;
         }
 
-        private static void ThrowUnsupportedContent(OpenXmlElement element, string sheetName) =>
-            throw new NotSupportedException($"Native XLSB generation does not yet support child content in worksheet element '{element.LocalName}' on worksheet '{sheetName}'.");
+        private static uint? ReadUInt32(OfficeXmlNode node, string name) =>
+            node.Attribute(name) is string value ? XmlConvert.ToUInt32(value) : null;
+
+        private static byte? ReadByte(OfficeXmlNode node, string name) =>
+            node.Attribute(name) is string value ? XmlConvert.ToByte(value) : null;
+
+        private static double? ReadDouble(OfficeXmlNode node, string name) =>
+            node.Attribute(name) is string value ? XmlConvert.ToDouble(value) : null;
+
+        private static bool? ReadBoolean(OfficeXmlNode node, string name) =>
+            node.Attribute(name) is string value ? XmlConvert.ToBoolean(value) : null;
 
         private static void WriteDouble(Stream stream, double value) {
             byte[] bytes = BitConverter.GetBytes(value);
