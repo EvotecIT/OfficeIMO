@@ -311,6 +311,13 @@ namespace OfficeIMO.Excel {
         public bool StrictTypedMapping { get; set; } = false;
 
         /// <summary>
+        /// When automatically mapping worksheet rows to typed objects, omit data rows with no value
+        /// in any column bound to the destination type. Formatting and values in unmapped columns
+        /// do not keep a row. Defaults to false.
+        /// </summary>
+        public bool SkipEmptyMappedRows { get; set; }
+
+        /// <summary>
         /// Optional cell-level converter hook. If provided and it returns a handled value,
         /// the built-in conversion pipeline is skipped and the returned value is used.
         /// </summary>

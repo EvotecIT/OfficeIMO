@@ -42,6 +42,13 @@ internal sealed partial class AutomaticRowMappingPlan<
         }
     }
 
+    internal bool HasMappedValue(DbDataReader reader) {
+        foreach (int ordinal in _qualificationOrdinals) {
+            if (!reader.IsDBNull(ordinal)) return true;
+        }
+        return false;
+    }
+
     internal static AutomaticRowMappingPlan<T> Create(
         IReadOnlyList<string> headers,
         bool requireAllColumnsMapped = false) {

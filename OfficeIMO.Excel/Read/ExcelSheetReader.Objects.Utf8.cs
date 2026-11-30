@@ -87,14 +87,18 @@ namespace OfficeIMO.Excel {
             bool canCancel = ct.CanBeCanceled;
             for (int rowIndex = r1 + 1; rowIndex <= r2; rowIndex++) {
                 if (canCancel && ((rowIndex - r1) & 1023) == 0) ct.ThrowIfCancellationRequested();
-                var target = new T();
-                if (source.SelectRow(rowIndex, ct, ct)) {
-                    for (int columnOffset = 0; columnOffset < bindings.Length; columnOffset++) {
-                        TypedPropertyBinding<T>? binding = bindings[columnOffset];
-                        if (binding != null) ReadUtf8ValueIntoTypedObject(source, columnOffset, binding, target);
-                    }
+                if (!source.SelectRow(rowIndex, ct, ct)) {
+                    if (!_opt.SkipEmptyMappedRows) yield return new T();
+                    continue;
                 }
-                yield return target;
+
+                var target = new T();
+                bool hasMappedValue = false;
+                for (int columnOffset = 0; columnOffset < bindings.Length; columnOffset++) {
+                    TypedPropertyBinding<T>? binding = bindings[columnOffset];
+                    if (binding != null) hasMappedValue |= ReadUtf8ValueIntoTypedObject(source, columnOffset, binding, target);
+                }
+                if (hasMappedValue || !_opt.SkipEmptyMappedRows) yield return target;
             }
         }
 
@@ -120,7 +124,7 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private void ReadUtf8ValueIntoTypedObject<T>(
+        private bool ReadUtf8ValueIntoTypedObject<T>(
             ExcelUtf8RangeRowSource source,
             int columnOffset,
             TypedPropertyBinding<T> binding,
@@ -148,19 +152,19 @@ namespace OfficeIMO.Excel {
                         binding.SetDouble(target, doubleValue);
                     }
 
-                    return;
+                    return true;
                 case XmlDataReaderPrimitiveKind.DateTime:
                     if (binding.BindingKind == TypedBindingKind.DateTime && binding.SetDateTime != null) {
                         binding.SetDateTime(target, dateTimeValue);
                     }
 
-                    return;
+                    return true;
                 case XmlDataReaderPrimitiveKind.Boolean:
                     if (binding.BindingKind == TypedBindingKind.Boolean && binding.SetBoolean != null) {
                         binding.SetBoolean(target, booleanValue);
                     }
 
-                    return;
+                    return true;
             }
 
             if (isFormulaText) {
@@ -168,22 +172,22 @@ namespace OfficeIMO.Excel {
                     binding.SetString(target, objectValue as string);
                 }
 
-                return;
+                return true;
             }
 
             if (objectValue == null) {
                 if (binding.IsNullable && source.IsCellPresent(columnOffset)) binding.SetValue(target, null);
-                return;
+                return false;
             }
 
             // The decision uses the stored text: with display text on, a valid date arrives here as formatted text.
             if (objectValue is string && source.GetStoredDateText(columnOffset) is { } storedDateText
                 && ApplyRejectedDateCell(ClassifyDateCell(storedDateText, binding), storedDateText, binding, target)) {
-                return;
+                return true;
             }
 
             if (objectValue is string text && TrySetStringTextBinding(text, binding, target)) {
-                return;
+                return true;
             }
 
             if (objectValue is double number) {
@@ -193,30 +197,30 @@ namespace OfficeIMO.Excel {
                     && number <= int.MaxValue
                     && Math.Truncate(number) == number) {
                     binding.SetInt32(target, (int)number);
-                    return;
+                    return true;
                 }
 
                 if (binding.BindingKind == TypedBindingKind.Double && binding.SetDouble != null) {
                     binding.SetDouble(target, number);
-                    return;
+                    return true;
                 }
 
                 if (binding.BindingKind == TypedBindingKind.Boolean
                     && binding.SetBoolean != null
                     && (number == 0d || number == 1d)) {
                     binding.SetBoolean(target, number == 1d);
-                    return;
+                    return true;
                 }
             } else if (objectValue is DateTime dateValue
                 && binding.BindingKind == TypedBindingKind.DateTime
                 && binding.SetDateTime != null) {
                 binding.SetDateTime(target, dateValue);
-                return;
+                return true;
             } else if (objectValue is bool boolValue
                 && binding.BindingKind == TypedBindingKind.Boolean
                 && binding.SetBoolean != null) {
                 binding.SetBoolean(target, boolValue);
-                return;
+                return true;
             }
 
             object? converted = ExcelTemporalValueConversion.Handles(binding.DestinationType)
@@ -225,6 +229,7 @@ namespace OfficeIMO.Excel {
             if (converted != null || binding.IsNullable) {
                 binding.SetValue(target, converted);
             }
+            return true;
         }
 
         private static XmlDataReaderTargetKind GetUtf8TargetKind(TypedBindingKind bindingKind) =>

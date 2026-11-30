@@ -1,7 +1,8 @@
 using System.Data.Common;
 
 namespace OfficeIMO.Excel {
-    public sealed partial class ExcelWorkbookDataReader : IDataReaderFastMappingValues, IDataReaderTypedMappingCompatibility, IDataReaderMappingRowSource {
+    public sealed partial class ExcelWorkbookDataReader : IDataReaderFastMappingValues, IDataReaderTypedMappingCompatibility, IDataReaderMappingRowSource, IDataReaderMappedRowFilter {
+        bool IDataReaderMappedRowFilter.SkipEmptyMappedRows => _skipEmptyMappedRows;
         // Typed mapping reads the open worksheet reader directly after each successful Read.
         DbDataReader? IDataReaderMappingRowSource.CurrentRowReader => _closed || _isOwnedMappingBatch ? null : _activeReader;
 

@@ -33,16 +33,22 @@ namespace OfficeIMO.Excel {
             // and follows the fresh object's normal default-value mapping.
             for (int rowIndex = r1 + 1; rowIndex <= r2; rowIndex++) {
                 ct.ThrowIfCancellationRequested();
+                if (!pendingRows.TryGetValue(rowIndex, out CellRaw?[]? cells)) {
+                    if (!_opt.SkipEmptyMappedRows) yield return new T();
+                    continue;
+                }
+
+                pendingRows.Remove(rowIndex);
                 var target = new T();
-                if (pendingRows.TryGetValue(rowIndex, out CellRaw?[]? cells)) {
-                    pendingRows.Remove(rowIndex);
-                    for (int column = 0; column < cols; column++) {
-                        if ((column & 1023) == 0) ct.ThrowIfCancellationRequested();
-                        if (cells[column] is CellRaw cell && bindings[column] is { } binding)
-                            TrySetRawCellForBinding(cell, binding, target);
+                bool hasMappedValue = false;
+                for (int column = 0; column < cols; column++) {
+                    if ((column & 1023) == 0) ct.ThrowIfCancellationRequested();
+                    if (cells[column] is CellRaw cell && bindings[column] is { } binding) {
+                        hasMappedValue |= HasStoredTypedValue(cell);
+                        TrySetRawCellForBinding(cell, binding, target);
                     }
                 }
-                yield return target;
+                if (hasMappedValue || !_opt.SkipEmptyMappedRows) yield return target;
             }
         }
 

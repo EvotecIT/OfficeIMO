@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void ReadXmlRowIntoTypedObject<T>(
+        private bool ReadXmlRowIntoTypedObject<T>(
             XmlReader rowReader,
             int rowIndex,
             int c1,
@@ -78,9 +78,10 @@ namespace OfficeIMO.Excel {
             T target,
             CancellationToken ct) {
             if (rowReader.IsEmptyElement) {
-                return;
+                return false;
             }
 
+            bool hasMappedValue = false;
             int depth = rowReader.Depth;
             bool canCancel = ct.CanBeCanceled;
             int nextColumnIndex = 1;
@@ -94,7 +95,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (rowReader.NodeType == XmlNodeType.EndElement && rowReader.Depth == depth && rowReader.LocalName == "row") {
-                    return;
+                    return hasMappedValue;
                 }
 
                 if (!SpreadsheetXmlContent.IsDirectChildElement(rowReader, depth, "c")) {
@@ -125,24 +126,25 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                ReadXmlCellIntoTypedObject(rowReader, rowIndex, columnIndex, binding, target);
+                hasMappedValue |= ReadXmlCellIntoTypedObject(rowReader, rowIndex, columnIndex, binding, target);
                 if (canUseOrderedAllMappedExit) {
                     nextExpectedMappedColumn++;
                 }
 
                 if (canUseOrderedAllMappedExit && columnIndex >= c2) {
                     SkipXmlElementContent(rowReader, depth);
-                    return;
+                    return hasMappedValue;
                 }
 
                 if (canTrackMappedColumns && !canUseOrderedAllMappedExit) {
                     seenMappedColumns |= 1UL << (columnIndex - c1);
                     if (seenMappedColumns == mappedColumns) {
                         SkipXmlElementContent(rowReader, depth);
-                        return;
+                        return hasMappedValue;
                     }
                 }
             }
+            return hasMappedValue;
         }
 
         private static bool TryGetMappedColumnMask<T>(TypedPropertyBinding<T>?[] bindings, out ulong mask) {
@@ -252,11 +254,11 @@ namespace OfficeIMO.Excel {
             return ReadXmlCellRaw(cellReader, rowIndex, columnIndex, cellKind, readStyleIndex);
         }
 
-        private void ReadXmlCellIntoTypedObject<TTarget>(XmlReader cellReader, int rowIndex, int columnIndex, TypedPropertyBinding<TTarget> binding, TTarget target) {
+        private bool ReadXmlCellIntoTypedObject<TTarget>(XmlReader cellReader, int rowIndex, int columnIndex, TypedPropertyBinding<TTarget> binding, TTarget target) {
             if (_opt.CellValueConverter != null || _opt.TypeConverter != null) {
                 CellRaw converterRaw = ReadXmlCellRaw(cellReader, rowIndex, columnIndex, binding);
                 TrySetRawCellForBinding(converterRaw, binding, target);
-                return;
+                return HasStoredTypedValue(converterRaw);
             }
 
             XmlCellKind cellKind = ParseXmlCellKind(ReadXmlCellTypeAttribute(cellReader));
@@ -272,7 +274,7 @@ namespace OfficeIMO.Excel {
 
             if (cellReader.IsEmptyElement) {
                 TrySetRawCellForBinding(CreateRawCell(rowIndex, columnIndex, cellKind, styleIndex, hasFormula: false, formulaText: null, rawText: null, inlineText: null), binding, target);
-                return;
+                return false;
             }
 
             int depth = cellReader.Depth;
@@ -297,7 +299,7 @@ namespace OfficeIMO.Excel {
                             && _opt.UseCachedFormulaResult) {
                             bool parsedSharedStringIndex = TryReadXmlSharedStringIndexValueAndSkipCell(cellReader, depth, out int sstIndex, out rawText);
                             binding.SetString(target, parsedSharedStringIndex ? GetSharedString(sstIndex) : rawText);
-                            return;
+                            return true;
                         }
 
                         rawText = cellReader.ReadElementContentAsString();
@@ -305,7 +307,7 @@ namespace OfficeIMO.Excel {
                             && cellReader.Depth == depth
                             && cellReader.LocalName == "c"
                             && TrySetSimpleRawTextCell(cellKind, styleIndex, rawText, binding, target)) {
-                            return;
+                            return true;
                         }
 
                         hasNode = true;
@@ -318,7 +320,7 @@ namespace OfficeIMO.Excel {
                         if (!_opt.UseCachedFormulaResult) {
                             SkipXmlElementContent(cellReader, depth, "c");
                             TrySetRawCellForBinding(CreateRawCell(rowIndex, columnIndex, cellKind, styleIndex, hasFormula: true, formulaText, rawText: null, inlineText: null), binding, target);
-                            return;
+                            return true;
                         }
 
                         hasNode = true;
@@ -343,10 +345,10 @@ namespace OfficeIMO.Excel {
                 && inlineText == null
                 && rawText != null
                 && TrySetSimpleRawTextCell(cellKind, styleIndex, rawText, binding, target)) {
-                return;
+                return true;
             }
 
-            TrySetRawCellForBinding(CreateRawCell(
+            CellRaw raw = CreateRawCell(
                 rowIndex,
                 columnIndex,
                 cellKind,
@@ -354,9 +356,9 @@ namespace OfficeIMO.Excel {
                 hasFormula,
                 formulaText,
                 preferFormulaText ? null : rawText,
-                preferFormulaText ? null : inlineText),
-                binding,
-                target);
+                preferFormulaText ? null : inlineText);
+            TrySetRawCellForBinding(raw, binding, target);
+            return HasStoredTypedValue(raw);
         }
 
         private bool TrySetSimpleRawTextCell<TTarget>(

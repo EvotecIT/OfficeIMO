@@ -31,7 +31,8 @@ public static partial class ParallelRowMappingExtensions {
         RowSnapshotPool snapshots,
         Action<DbDataReader, object?[]>? captureValues,
         CancellationToken cancellationToken,
-        out bool reachedEnd) {
+        out bool reachedEnd,
+        Func<DbDataReader, bool>? includeRow = null) {
         RowSnapshotBatch batch = snapshots.Rent();
         reachedEnd = false;
         try {
@@ -41,7 +42,7 @@ public static partial class ParallelRowMappingExtensions {
                     reachedEnd = true;
                     break;
                 }
-                batch.Add(reader, captureValues);
+                if (includeRow == null || includeRow(reader)) batch.Add(reader, captureValues);
             }
             return batch;
         } catch {

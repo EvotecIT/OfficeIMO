@@ -158,6 +158,7 @@ namespace OfficeIMO.Excel {
 
             int dataRowCount = rows - 1;
             var result = new List<T>(dataRowCount);
+            bool[]? populatedRows = _opt.SkipEmptyMappedRows ? new bool[dataRowCount] : null;
             for (int r = 0; r < dataRowCount; r++) {
                 if (canCancel && (r & 1023) == 0) {
                     ct.ThrowIfCancellationRequested();
@@ -187,6 +188,10 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
+                if (populatedRows != null && HasStoredTypedValue(cell)) {
+                    populatedRows[rr] = true;
+                }
+
                 if (ApplyRejectedDateCell(ClassifyDateCell(cell, binding), cell.RawText!, binding, result[rr])) {
                     continue;
                 }
@@ -202,8 +207,15 @@ namespace OfficeIMO.Excel {
                 }
             }
 
+            if (populatedRows != null) {
+                int rowOffset = 0;
+                result.RemoveAll(_ => !populatedRows[rowOffset++]);
+            }
             return result;
         }
+
+        private static bool HasStoredTypedValue(CellRaw cell) =>
+            cell.RawText != null || cell.InlineText != null || cell.FormulaText != null;
 
         private bool TryReadObjectsParallelFast<
             [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
@@ -237,14 +249,16 @@ namespace OfficeIMO.Excel {
                 CultureInfo culture = _opt.Culture;
                 bool calendarLimitsCellDates = ExcelCellValueText.CalendarLimitsCellDates(culture);
 
-                result = dbDataReader.RowsAsParallelValues(
-                    values => MapBufferedExcelValues(values, bindings),
-                    new ParallelRowMappingOptions {
-                        MaxDegreeOfParallelism = _opt.Execution.MaxDegreeOfParallelism,
-                        BatchSize = 2048
-                    },
-                    ct,
-                    (source, values) => CaptureBufferedExcelValues(source, values, bindings, culture, calendarLimitsCellDates)).ToList();
+                var mappingOptions = new ParallelRowMappingOptions {
+                    MaxDegreeOfParallelism = _opt.Execution.MaxDegreeOfParallelism,
+                    BatchSize = 2048
+                };
+                void Capture(DbDataReader source, object?[] values) =>
+                    CaptureBufferedExcelValues(source, values, bindings, culture, calendarLimitsCellDates);
+
+                result = dbDataReader.RowsAsParallelValues(values => MapBufferedExcelValues(values, bindings),
+                    mappingOptions, ct, Capture,
+                    _opt.SkipEmptyMappedRows ? source => HasBufferedMappedValue(source, bindings) : null).ToList();
                 return true;
             } catch (NotSupportedException) {
                 result = [];
@@ -252,6 +266,13 @@ namespace OfficeIMO.Excel {
             } finally {
                 dataReader?.Dispose();
             }
+        }
+
+        private static bool HasBufferedMappedValue<T>(DbDataReader reader, TypedPropertyBinding<T>?[] bindings) {
+            for (int ordinal = 0; ordinal < bindings.Length; ordinal++) {
+                if (bindings[ordinal] != null && !reader.IsDBNull(ordinal)) return true;
+            }
+            return false;
         }
 
         private T MapBufferedExcelValues<T>(
@@ -333,8 +354,9 @@ namespace OfficeIMO.Excel {
             }
 
             int dataRowCount = rows - 1;
-            result = new List<T>(dataRowCount);
-            for (int i = 0; i < dataRowCount; i++) {
+            bool skipEmptyRows = _opt.SkipEmptyMappedRows;
+            result = skipEmptyRows ? new List<T>() : new List<T>(dataRowCount);
+            for (int i = 0; !skipEmptyRows && i < dataRowCount; i++) {
                 result.Add(new T());
             }
 
@@ -384,12 +406,15 @@ namespace OfficeIMO.Excel {
                 }
 
                 int resultIndex = rowIndex - r1 - 1;
-                if ((uint)resultIndex >= (uint)result.Count) {
+                if ((uint)resultIndex >= (uint)dataRowCount) {
                     SkipXmlElement(reader, "row");
                     continue;
                 }
 
-                ReadXmlRowIntoTypedObject(reader, rowIndex, c1, c2, bindings, canTrackMappedColumns, mappedColumns, result[resultIndex], ct);
+                T target = skipEmptyRows ? new T() : result[resultIndex];
+                bool hasMappedValue = ReadXmlRowIntoTypedObject(reader, rowIndex, c1, c2, bindings,
+                    canTrackMappedColumns, mappedColumns, target, ct);
+                if (skipEmptyRows && hasMappedValue) result.Add(target);
             }
 
             if (!sawRow) {
@@ -434,6 +459,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 var target = new T();
+                bool hasMappedValue = false;
                 for (int c = 0; c < cols; c++) {
                     var binding = bindings[c];
                     if (binding == null) {
@@ -449,6 +475,7 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
+                    hasMappedValue = true;
                     if (_opt.TreatDatesUsingNumberFormat
                         && value is DateTime
                         && IsNumericBindingDestination(binding.BindingKind)) {
@@ -470,7 +497,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                result.Add(target);
+                if (hasMappedValue || !_opt.SkipEmptyMappedRows) result.Add(target);
             }
 
             return true;

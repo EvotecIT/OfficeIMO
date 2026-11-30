@@ -99,6 +99,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
+            bool skipEmptyRows = _opt.SkipEmptyMappedRows;
             bool[]? assignedRows = null;
             int assignedRowCount = 0;
             TypedPropertyBinding<T>?[]? bindings = null;
@@ -159,7 +160,12 @@ namespace OfficeIMO.Excel {
                     }
 
                     var target = new T();
-                    ReadXmlRowIntoTypedObject(reader, rowIndex, c1, c2, bindings, canTrackMappedColumns, mappedColumns, target, ct);
+                    bool hasMappedValue = ReadXmlRowIntoTypedObject(reader, rowIndex, c1, c2, bindings,
+                        canTrackMappedColumns, mappedColumns, target, ct);
+                    if (skipEmptyRows) {
+                        if (hasMappedValue) results[assignedRowCount++] = target;
+                        continue;
+                    }
                     results[dataRowOffset] = target;
                     if (assignedRows == null && dataRowOffset == assignedRowCount) {
                         assignedRowCount++;
@@ -172,6 +178,10 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
+                if (skipEmptyRows) {
+                    Array.Resize(ref results, assignedRowCount);
+                    return true;
+                }
                 if (assignedRowCount != results.Length) {
                     if (assignedRows == null) {
                         for (int i = assignedRowCount; i < results.Length; i++) {
@@ -272,7 +282,7 @@ namespace OfficeIMO.Excel {
                         ct.ThrowIfCancellationRequested();
                     }
 
-                    yield return new T();
+                    if (!_opt.SkipEmptyMappedRows) yield return new T();
                     nextDataRow++;
                 }
 
@@ -282,8 +292,10 @@ namespace OfficeIMO.Excel {
                 }
 
                 var target = new T();
-                ReadXmlRowIntoTypedObject(reader, rowIndex, c1, c2, bindings, canTrackMappedColumns, mappedColumns, target, ct);
-                yield return target;
+                if (ReadXmlRowIntoTypedObject(reader, rowIndex, c1, c2, bindings, canTrackMappedColumns, mappedColumns, target, ct)
+                    || !_opt.SkipEmptyMappedRows) {
+                    yield return target;
+                }
                 nextDataRow = rowIndex + 1;
             }
 
@@ -293,7 +305,7 @@ namespace OfficeIMO.Excel {
                     ct.ThrowIfCancellationRequested();
                 }
 
-                yield return new T();
+                if (!_opt.SkipEmptyMappedRows) yield return new T();
                 nextDataRow++;
             }
         }
