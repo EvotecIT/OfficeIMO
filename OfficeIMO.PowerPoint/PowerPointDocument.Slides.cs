@@ -28,59 +28,10 @@ namespace OfficeIMO.PowerPoint {
         public void RemoveSlide(int index) {
             ArgumentOutOfRangeException.ThrowIfNegative(index);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Slides.Count);
-            if (TryRemoveSlideWithoutSdk(index)) return;
-
-            SlideIdList? slideIdList = PresentationRoot.SlideIdList;
-            if (slideIdList == null) {
-                throw new InvalidOperationException("Presentation has no slides.");
-            }
-
-            SlideId slideId = slideIdList.Elements<SlideId>().ElementAt(index);
-            string? relIdValue = PowerPointUtils.GetRelationshipIdValue(slideId);
-            PowerPointSlide removedSlide = LoadedSlides[index];
-            GetCommentAuthorIdsForSlideRemoval(removedSlide,
-                out uint[] removedClassicAuthorIds,
-                out string[] removedModernAuthorIds);
-
-            LoadedSlides.RemoveAt(index);
-            slideId.Remove();
-            _slideRelationshipSearchStart = 1;
-
-            if (!string.IsNullOrWhiteSpace(relIdValue)) {
-                string relId = relIdValue!;
-                RemoveSdkCustomShowSlideEntries(id => string.Equals(id, relId, StringComparison.Ordinal));
-                OpenXmlPart part = SdkPresentationPart.GetPartById(relId);
-                if (part is SlidePart targetSlidePart) {
-                    RemoveInboundSlideLinks(targetSlidePart);
-                }
-                MediaDataPart[] referencedMedia =
-                    PowerPointEmbeddedSound.GetReferencedMediaDataParts(part);
-                SdkPresentationPart.DeletePart(part);
-                PowerPointEmbeddedSound.RemoveUnreferencedMediaDataParts(
-                    SdkDocument!, referencedMedia);
-            }
-
-            ReconcileCommentAuthorsAfterSlideRemoval(
-                removedClassicAuthorIds, removedModernAuthorIds);
-
-            SyncSectionsWithSlides();
-            PresentationRoot.Save();
-        }
-
-        private void RemoveSdkCustomShowSlideEntries(Func<string, bool> removesSlide) {
-            if (PresentationRoot.CustomShowList is not { } list) return;
-            var affectedShows = new HashSet<CustomShow>();
-            foreach (SlideListEntry entry in list.Descendants<SlideListEntry>().ToArray()) {
-                if (entry.Id?.Value is not { } id || !removesSlide(id)) continue;
-                if (entry.Ancestors<CustomShow>().FirstOrDefault() is { } show) affectedShows.Add(show);
-                entry.Remove();
-            }
-            foreach (CustomShow show in affectedShows) {
-                if (show.SlideList == null || show.Elements<SlideList>().Any(slides => slides.ChildElements.Count != 0)) continue;
-                if (show.Id?.Value is uint id) RemoveCustomShowLinks(id);
-                show.Remove();
-            }
-            if (list.ChildElements.Count == 0) list.Remove();
+            EnsureWritableForSave();
+            if (EditablePackage == null) throw new InvalidOperationException("The presentation does not have an editable package.");
+            if (!TryRemoveSlideWithoutSdk(index))
+                throw new InvalidDataException("The slide or its related parts could not be removed safely.");
         }
 
         private void RemoveCustomShowLinks(uint customShowId) {
@@ -123,58 +74,6 @@ namespace OfficeIMO.PowerPoint {
                     PowerPointEmbeddedSound.RemoveIfUnused(part,
                         relationshipId);
                 }
-            }
-        }
-
-        private void RemoveInboundSlideLinks(SlidePart targetSlidePart) {
-            var visited = new HashSet<OpenXmlPart>();
-            var pending = new Stack<OpenXmlPart>();
-            pending.Push(SdkPresentationPart);
-            while (pending.Count > 0) {
-                OpenXmlPart ownerPart = pending.Pop();
-                if (!visited.Add(ownerPart)) continue;
-                foreach (IdPartPair child in ownerPart.Parts) {
-                    if (!ReferenceEquals(child.OpenXmlPart,
-                            targetSlidePart)) {
-                        pending.Push(child.OpenXmlPart);
-                    }
-                }
-                if (ReferenceEquals(ownerPart, SdkPresentationPart)
-                    || ReferenceEquals(ownerPart, targetSlidePart)
-                    || ownerPart.RootElement == null) {
-                    continue;
-                }
-                string[] relationshipIds = ownerPart.Parts
-                    .Where(pair => ReferenceEquals(pair.OpenXmlPart,
-                        targetSlidePart))
-                    .Select(pair => pair.RelationshipId)
-                    .ToArray();
-                bool changed = false;
-                foreach (string relationshipId in relationshipIds) {
-                    A.HyperlinkType[] hyperlinks = ownerPart.RootElement
-                        .Descendants<A.HyperlinkType>()
-                        .Where(link => string.Equals(link.Id?.Value,
-                            relationshipId, StringComparison.Ordinal))
-                        .ToArray();
-                    string[] soundRelationshipIds = hyperlinks
-                        .SelectMany(link => link.Elements<A.HyperlinkSound>())
-                        .Select(sound => sound.Embed?.Value)
-                        .Where(id => !string.IsNullOrEmpty(id))
-                        .Cast<string>()
-                        .Distinct(StringComparer.Ordinal)
-                        .ToArray();
-                    foreach (A.HyperlinkType hyperlink in hyperlinks) {
-                        hyperlink.Remove();
-                    }
-                    ownerPart.DeletePart(relationshipId);
-                    foreach (string soundRelationshipId in
-                             soundRelationshipIds) {
-                        PowerPointEmbeddedSound.RemoveIfUnused(ownerPart,
-                            soundRelationshipId);
-                    }
-                    changed |= hyperlinks.Length > 0;
-                }
-                if (changed) ownerPart.RootElement.Save();
             }
         }
 

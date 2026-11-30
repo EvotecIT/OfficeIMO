@@ -376,8 +376,6 @@ namespace OfficeIMO.PowerPoint {
             EnsureSectionCoverage(sectionList, slideIds);
         }
 
-        private void SyncSectionsWithSlides() => SyncSectionsWithSlides(PresentationPartRef);
-
         private static void SyncSectionsWithSlides(PowerPointPartRef presentation) {
             OfficeXmlNode sectionList = GetSectionList(presentation.Root, create: false);
             if (sectionList.IsNone) {

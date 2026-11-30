@@ -33,7 +33,11 @@ public class PowerPointWithoutSdkFlowBenchmarks {
             if (appended.Slides.Count != Slides + 1 || appended.Slides[Slides].TextBoxes.Single().Text != "Quarterly results")
                 throw new InvalidOperationException("The added slide did not survive the save.");
         }
-        if (!UncheckedFlows.Contains("Edit")) Check(Edit);
+        if (!UncheckedFlows.Contains("Edit")) {
+            using var edited = PowerPointDocument.Load(new MemoryStream(EditWithoutSdk(), writable: false));
+            if (edited.Slides.Count != Slides - 1 || !edited.Slides.SelectMany(slide => slide.TextBoxes).Any(box => box.Text == "Edited title"))
+                throw new InvalidOperationException("The slide edits did not survive the save.");
+        }
         if (!UncheckedFlows.Contains("TextBoxes")) Check(TextBoxes);
         if (!UncheckedFlows.Contains("Appearance")) Check(Appearance, compareParts: "ppt/slides/slide");
         if (!UncheckedFlows.Contains("Tables")) Check(Tables, compareParts: "ppt/slides/slide");
@@ -50,10 +54,6 @@ public class PowerPointWithoutSdkFlowBenchmarks {
     [Benchmark]
     [BenchmarkCategory("Add")]
     public byte[] AddWithoutSdk() => Run(sdk: false, Add);
-
-    [Benchmark(Baseline = true)]
-    [BenchmarkCategory("Edit")]
-    public byte[] EditWithSdk() => Run(sdk: true, Edit);
 
     [Benchmark]
     [BenchmarkCategory("Edit")]
@@ -140,8 +140,7 @@ public class PowerPointWithoutSdkFlowBenchmarks {
         box.Text = "Edited title";
         presentation.ReplaceAll("point", "item");
         presentation.RemoveSlide(10);
-        if (presentation.IsSdkLoaded) PowerPointSlideOrderWithoutSdkBenchmarks.MoveSdkSlideToFront(presentation, 20);
-        else presentation.MoveSlide(20, 0);
+        presentation.MoveSlide(20, 0);
     }
 
     // Rewrites and formats the text boxes of every slide: two paragraphs, run formatting, a colour, margins and auto-fit.
@@ -285,7 +284,6 @@ public class PowerPointWithoutSdkFlowBenchmarks {
         var benchmark = new PowerPointWithoutSdkFlowBenchmarks { Slides = 200, UncheckedFlows = uncheckedFlows ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase) };
         benchmark.Setup();
         var flows = new (string Name, Func<object> WithSdk, Func<object> WithoutSdk)[] {
-            ("Edit", benchmark.EditWithSdk, benchmark.EditWithoutSdk),
             ("TextBoxes", benchmark.TextBoxesWithSdk, benchmark.TextBoxesWithoutSdk),
             ("Appearance", benchmark.AppearanceWithSdk, benchmark.AppearanceWithoutSdk),
             ("Tables", benchmark.TablesWithSdk, benchmark.TablesWithoutSdk),

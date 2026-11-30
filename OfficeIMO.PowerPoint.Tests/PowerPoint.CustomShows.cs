@@ -837,17 +837,12 @@ namespace OfficeIMO.Tests {
             input.Save(invalidPackage);
             byte[] bytes = invalidPackage.ToArray();
 
-            using var sdk = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
-            sdk.RenameCustomShow(Assert.Single(sdk.CustomShows), "Pending SDK edit");
-            _ = sdk.OpenXmlDocument;
-            Exception expected = Assert.ThrowsAny<Exception>(() => sdk.RemoveSlide(1));
-            Assert.IsNotType<ArgumentOutOfRangeException>(expected);
-
             using var presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
-            presentation.RenameCustomShow(Assert.Single(presentation.CustomShows), "Pending SDK edit");
+            presentation.RenameCustomShow(Assert.Single(presentation.CustomShows), "Pending rename");
+            Assert.Throws<InvalidDataException>(() => presentation.RemoveSlide(1));
+            Assert.Equal(2, presentation.Slides.Count);
+            Assert.Equal("Pending rename", Assert.Single(presentation.CustomShows).Name);
             Assert.False(presentation.IsSdkLoaded);
-            Exception actual = Assert.ThrowsAny<Exception>(() => presentation.RemoveSlide(1));
-            Assert.IsType(expected.GetType(), actual);
         }
 
         private static CustomShow GetSdkShow(PowerPointDocument presentation, PowerPointCustomShow show) {

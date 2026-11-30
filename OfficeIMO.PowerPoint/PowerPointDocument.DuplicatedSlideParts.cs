@@ -19,6 +19,7 @@ namespace OfficeIMO.PowerPoint {
             var active = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { PartIdentity(destination) };
             var sequences = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var copiedTargets = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
             PackageSlideImportParts? importedAssets = null;
             if (!Plan(source, destination, contentType, 0)) return null;
             importedAssets?.RetargetOpaqueHyperlinks(new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance) {
@@ -56,23 +57,27 @@ namespace OfficeIMO.PowerPoint {
                             continue;
                         }
                         string relatedTarget = relatedName;
-                        if (!SharesPart(edge.Type)) {
+                        string identity = PartIdentity(relatedName);
+                        if (copiedTargets.TryGetValue(identity, out string? copiedName)) {
+                            relatedTarget = copiedName;
+                        } else if (!SharesPart(edge.Type)) {
                             if (!TryGetDuplicatedPartStem(target, edge.Type, out string stem, out string extension)) {
                                 importedAssets ??= new PackageSlideImportParts(package, package, includeLinkedSlides: false,
                                     strictSource: false, reservedClearedSlideTargets: null);
                                 if (!importedAssets.TryPlanSlideChild(target, edge, relatedName, relatedType, planned, depth + 1,
                                     out CopiedPartRelationship copied)) return false;
-                                relationships.Add(copied);
-                                continue;
+                                relatedTarget = copied.Target;
+                            } else {
+                                if (!sequences.TryGetValue(relatedType, out int index)) index = package.CountParts(relatedType, includeDeleted: false);
+                                do {
+                                    index++;
+                                    relatedTarget = stem + index.ToString(CultureInfo.InvariantCulture) + extension;
+                                } while (package.PartExists(relatedTarget) ||
+                                    package.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(relatedTarget)) || !reserved.Add(PartIdentity(relatedTarget)));
+                                sequences[relatedType] = index;
+                                if (!Plan(relatedName, relatedTarget, relatedType, depth + 1)) return false;
                             }
-                            if (!sequences.TryGetValue(relatedType, out int index)) index = package.CountParts(relatedType, includeDeleted: false);
-                            do {
-                                index++;
-                                relatedTarget = stem + index.ToString(CultureInfo.InvariantCulture) + extension;
-                            } while (package.PartExists(relatedTarget) ||
-                                package.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(relatedTarget)) || !reserved.Add(PartIdentity(relatedTarget)));
-                            sequences[relatedType] = index;
-                            if (!Plan(relatedName, relatedTarget, relatedType, depth + 1)) return false;
+                            copiedTargets.Add(identity, relatedTarget);
                         }
                         relationships.Add(new CopiedPartRelationship(edge.Id, edge.Type, relatedTarget, false));
                     }

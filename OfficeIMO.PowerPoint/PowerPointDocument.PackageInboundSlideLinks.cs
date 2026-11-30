@@ -89,6 +89,9 @@ namespace OfficeIMO.PowerPoint {
                 edit.Owner.MarkEdited();
             }
             InvalidatePackageRelationships();
+        }
+
+        private static void PruneUnusedInboundSlideSounds(List<InboundSlideLinkEdit> edits) {
             foreach (InboundSlideLinkEdit edit in edits) {
                 foreach (string sound in edit.Sounds) edit.Owner.RemoveRelationshipIfUnused(sound, edit.Owner);
             }

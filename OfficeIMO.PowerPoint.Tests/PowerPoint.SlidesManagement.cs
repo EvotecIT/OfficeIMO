@@ -1,8 +1,10 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenXml;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
@@ -46,16 +48,13 @@ namespace OfficeIMO.Tests {
             PowerPointSlide target = presentation.AddSlide();
             target.AddTextBox("Removed target content");
             run.SetHyperlink(target, "Target slide");
-            Assert.Contains(source.SlidePart.Parts, pair =>
-                ReferenceEquals(pair.OpenXmlPart, target.SlidePart));
+            Assert.Equal(target.PartRef, source.PartRef.RelatedPart(PowerPointPartRef.SlideRelationshipType));
 
             presentation.RemoveSlide(1);
 
             Assert.Single(presentation.Slides);
-            Assert.DoesNotContain(source.SlidePart.Parts, pair =>
-                ReferenceEquals(pair.OpenXmlPart, target.SlidePart));
-            Assert.Empty(source.SlidePart.Slide
-                .Descendants<A.HyperlinkOnClick>());
+            Assert.Empty(source.PartRef.RelatedParts(PowerPointPartRef.SlideRelationshipType));
+            Assert.Empty(source.PartRef.Root.Descendants(OfficeXmlNamespaces.DrawingML, "hlinkClick"));
             Assert.Empty(presentation.ValidateDocument());
             byte[] bytes = presentation.ToBytes();
             using var stream = new MemoryStream(bytes, writable: false);
@@ -200,8 +199,8 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Load(input)) {
                 PowerPointSlide duplicate = presentation.DuplicateSlide(0);
                 Assert.True(duplicate.Hidden);
-                ImagePart sourceImage = presentation.Slides[0].SlidePart.ImageParts.Single();
-                Assert.Same(sourceImage, duplicate.SlidePart.ImageParts.Single());
+                const string imageType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image";
+                Assert.Equal(presentation.Slides[0].PartRef.RelatedPart(imageType), duplicate.PartRef.RelatedPart(imageType));
 
                 presentation.RemoveSlide(0);
                 saved = presentation.ToBytes();

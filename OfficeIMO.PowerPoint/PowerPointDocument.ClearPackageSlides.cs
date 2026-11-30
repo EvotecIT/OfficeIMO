@@ -65,6 +65,7 @@ namespace OfficeIMO.PowerPoint {
                 package.DeletePart(part);
                 PackageSlidesChanged(part);
             }
+            PruneUnusedCustomShowSounds(package, customShows?.LinkEdits);
             PackageSlidesChanged();
             InvalidatePackageRelationships();
             _deferredSlideCount = 0;

@@ -161,7 +161,7 @@ namespace OfficeIMO.PowerPoint {
 
                 if (!TryPlanPackageSlideCustomShows(package, slides, relationship, out SlideCustomShowPruning? customShows)) return false;
 
-                presentation.Remove(entry);
+                presentation.RemoveKeepingAdjacentMarkup(entry);
                 if (customShows != null) ApplyPackageSlideCustomShows(customShows);
                 if (inboundLinks != null) ApplyPackageInboundSlideLinks(inboundLinks);
                 OfficeXmlTree relationships = package.GetXml(presentationRelationships);
@@ -176,6 +176,8 @@ namespace OfficeIMO.PowerPoint {
                     if (package.PartExists(partRelationships)) package.DeletePart(partRelationships);
                     package.DeletePart(part);
                 }
+                if (inboundLinks != null) PruneUnusedInboundSlideSounds(inboundLinks);
+                PruneUnusedCustomShowSounds(package, customShows?.LinkEdits);
                 if (classicComments != null) ApplyPackageSlideClassicCommentRemoval(package, classicComments);
                 if (sections != null) PowerPointTreeSections.Apply(sections);
                 _deferredSlideCount = ids.Count;

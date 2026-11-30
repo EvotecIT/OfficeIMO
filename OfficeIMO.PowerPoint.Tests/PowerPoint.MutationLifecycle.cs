@@ -158,8 +158,10 @@ namespace OfficeIMO.Tests {
                     .Single(edge => (string?)edge.Attribute("Id") == relationshipId).Attribute("Target")!.Value);
         }
 
-        [Fact]
-        public void RemovingOnlyCustomShowSlideRemovesShowAndActions() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void RemovingOnlyCustomShowSlideRemovesShowAndActions(bool soundSharedWithRemovedSlide) {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide source = presentation.AddSlide();
@@ -169,31 +171,50 @@ namespace OfficeIMO.Tests {
             using (var sound = new MemoryStream(CreateWave(), writable: false)) {
                 actionShape.SetClickSound(sound, "Removed show sound");
             }
-            PresentationPart presentationPart = presentation
-                .OpenXmlDocument.PresentationPart!;
-            const uint customShowId = 17U;
-            presentationPart.Presentation!.CustomShowList =
-                new CustomShowList(new CustomShow(
-                    new SlideList(new SlideListEntry {
-                        Id = presentationPart.GetIdOfPart(target.SlidePart)
-                    })) {
-                    Id = customShowId,
-                    Name = "Removed show"
-                });
-            NonVisualDrawingProperties properties = ((Shape)actionShape.Element)
-                .NonVisualShapeProperties!.NonVisualDrawingProperties!;
-            A.HyperlinkOnClick action = properties
-                .GetFirstChild<A.HyperlinkOnClick>()!;
-            action.Action = "PPAction://CustomShow?id=17&return=true";
+            if (soundSharedWithRemovedSlide) {
+                const string audioType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio";
+                string audioPart = source.PartRef.RelatedPart(audioType).Name;
+                presentation.EditablePackage!.AddRelationship(target.PartRef.Name, audioType, audioPart, id: "rIdSharedSoundFixture");
+                presentation.InvalidatePackageRelationships();
+            }
+            PowerPointCustomShow show = presentation.AddCustomShow("Removed show", new[] { target });
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode action = actionShape.XmlElement.Child(p, "nvSpPr").Child(p, "cNvPr").Child(a, "hlinkClick");
+            action.SetAttribute("action", "PPAction://CustomShow?id=" + show.Id + "&return=true");
+            source.PartRef.MarkEdited();
 
             presentation.RemoveSlide(1);
 
-            Assert.Null(presentationPart.Presentation.CustomShowList);
-            Assert.Empty(source.SlidePart.Slide!
-                .Descendants<A.HyperlinkOnClick>());
-            Assert.Empty(source.SlidePart.DataPartReferenceRelationships);
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            Assert.Empty(presentation.CustomShows);
+            Assert.False(presentation.IsSdkLoaded);
+            using var package = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false);
+            SlidePart slidePart = Assert.Single(package.PresentationPart!.SlideParts);
+            Assert.Empty(slidePart.Slide!.Descendants<A.HyperlinkOnClick>());
+            Assert.Empty(slidePart.DataPartReferenceRelationships);
+            Assert.Empty(package.DataParts);
             Assert.Empty(presentation.ValidateDocument());
+        }
+
+        [Fact]
+        public void SlideRemovalPrunesAnInboundLinkSoundSharedWithTheRemovedSlide() {
+            using var presentation = PowerPointDocument.Create();
+            PowerPointSlide source = presentation.AddSlide();
+            PowerPointSlide target = presentation.AddSlide();
+            PowerPointTextBox linked = source.AddTextBox("Go to the removed slide");
+            linked.SetHyperlink(target);
+            using var sound = new MemoryStream(CreateWave(), writable: false);
+            linked.SetClickSound(sound, "Link sound");
+            const string type = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio";
+            string audio = source.PartRef.RelatedPart(type).Name;
+            OfficeOpcEditablePackage package = presentation.EditablePackage!;
+            package.AddRelationship(target.PartRef.Name, type, audio, id: "rIdSharedSoundFixture");
+            presentation.InvalidatePackageRelationships();
+
+            presentation.RemoveSlide(1);
+
+            Assert.False(presentation.IsSdkLoaded);
+            Assert.False(package.PartExists(audio));
+            Assert.Null(linked.GetClickSoundBytes());
         }
 
         [Fact]
@@ -447,6 +468,32 @@ namespace OfficeIMO.Tests {
             Assert.True(copy.TransitionSoundLoops);
             Assert.Equal("Classic review", Assert.Single(reopened.GetClassicComments(copy)).Text);
             Assert.Equal("Modern review", Assert.Single(reopened.GetModernComments(copy)).Text);
+        }
+
+        [Fact]
+        public void DuplicateSlideCopiesASharedChartWorkbookOnce() {
+            using var presentation = PowerPointDocument.Create();
+            PowerPointSlide slide = presentation.AddSlide();
+            PowerPointChart first = slide.AddChart();
+            PowerPointChart second = slide.AddChart();
+            const string type = PowerPointChartPart.PackageRelationshipType;
+            string original = first.ChartPartRef.RelatedPart(type).Name;
+            OfficeXmlTree rels = presentation.EditablePackage!.GetRelationships(second.ChartPartRef.Name);
+            var root = new OfficeXmlNode(rels, rels.Root);
+            OfficeXmlNode secondWorkbook = Assert.Single(root.Children(OfficeXmlNamespaces.PackageRelationships, "Relationship").ToList(),
+                edge => edge.Attribute("Type") == type);
+            secondWorkbook.SetAttribute("Target", original);
+            second.ChartPartRef.MarkEdited();
+
+            presentation.DuplicateSlide(0);
+            byte[] saved = presentation.ToBytes();
+
+            Assert.False(presentation.IsSdkLoaded);
+            using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+            PowerPointPartRef[] workbooks = reopened.Slides[1].Charts.Select(chart => chart.ChartPartRef.RelatedPart(type)).ToArray();
+            Assert.Equal(2, workbooks.Length);
+            Assert.Equal(workbooks[0].Name, workbooks[1].Name);
+            Assert.NotEqual(original, workbooks[0].Name);
         }
 
         [Fact]

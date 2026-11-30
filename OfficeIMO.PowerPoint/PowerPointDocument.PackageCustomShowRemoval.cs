@@ -30,6 +30,7 @@ namespace OfficeIMO.PowerPoint {
             tree.RemoveKeepingAdjacentMarkup(node.Node);
             if (KnownCustomShowChild(list, "custShow").IsNone) tree.RemoveKeepingAdjacentMarkup(list.Node);
             ApplyOwnedCustomShowLinkEdits(edits);
+            PruneUnusedCustomShowSounds(package, edits);
             presentation.MarkEdited();
             return true;
         }
@@ -46,8 +47,20 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        private void PruneUnusedCustomShowSounds(OfficeOpcEditablePackage package, List<CustomShowLinkEdit>? edits) {
+            if (edits == null) return;
+            HashSet<string>? pruned = null;
+            foreach (CustomShowLinkEdit edit in edits) {
+                if (edit.DetachedSounds == null) continue;
+                pruned ??= new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
+                foreach (string target in edit.DetachedSounds) {
+                    if (pruned.Add(target) && package.PartExists(target)) PruneDetachedPartGraph(package, target);
+                }
+            }
+        }
+
         private sealed record CustomShowLinkEdit(PowerPointPartRef Owner, List<OfficeXmlNode> Actions,
-            OfficeXmlTree? Relationships, List<int>? RemovedRelationships);
+            OfficeXmlTree? Relationships, List<int>? RemovedRelationships, List<string>? DetachedSounds);
 
         private bool TryPlanOwnedCustomShowLinks(OfficeOpcEditablePackage package, PowerPointPartRef presentation,
             ICollection<uint> showIds, out List<CustomShowLinkEdit>? edits) {
@@ -71,21 +84,30 @@ namespace OfficeIMO.PowerPoint {
                     PowerPointPartRef owner = PowerPointPartRef.Package(this, partName);
                     var actions = new List<OfficeXmlNode>();
                     var relationships = new HashSet<string>(StringComparer.Ordinal);
+                    Dictionary<string, string>? sounds = null;
                     foreach (OfficeXmlNode action in FindCustomShowLinks(root, showIds)) {
                         OfficeXmlNode extension = LinkOpaqueAncestor(action);
                         if (extension.Exists && IsUnknownSlideAction(action, extension)) continue;
-                        if (!drawingPart || !IsOwnedSlideLink(action) ||
-                            action.Child(LinkDrawingNamespace, "snd").Exists) return false;
+                        if (!drawingPart || !IsOwnedSlideLink(action)) return false;
 
                         string? relationship = action.Attribute(LinkRelationshipNamespace, "id");
                         if (!string.IsNullOrEmpty(relationship) && !PlanOwnedCustomShowRelationship(owner, presentation, relationship!, relationships)) {
                             return false;
                         }
+                        foreach (OfficeXmlNode sound in action.Children(LinkDrawingNamespace, "snd")) {
+                            string? id = sound.Attribute(LinkRelationshipNamespace, "embed");
+                            if (string.IsNullOrEmpty(id) || !owner.TryGetRelationship(id!, out PowerPointRelationship link) ||
+                                link.IsExternal || link.TargetPart.IsNone ||
+                                link.Type != OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio") continue;
+                            relationships.Add(id!);
+                            (sounds ??= new Dictionary<string, string>(StringComparer.Ordinal))[id!] = link.TargetPart.Name;
+                        }
                         actions.Add(action);
                     }
                     if (actions.Count != 0) {
-                        (OfficeXmlTree? relationshipTree, List<int>? remove) = PlanUnusedCustomShowRelationships(package, owner, root, actions, relationships);
-                        (edits ??= new List<CustomShowLinkEdit>()).Add(new CustomShowLinkEdit(owner, actions, relationshipTree, remove));
+                        (OfficeXmlTree? relationshipTree, List<int>? remove, List<string>? detachedSounds) =
+                            PlanUnusedCustomShowRelationships(package, owner, root, actions, relationships, sounds);
+                        (edits ??= new List<CustomShowLinkEdit>()).Add(new CustomShowLinkEdit(owner, actions, relationshipTree, remove, detachedSounds));
                     }
                 }
                 return true;
@@ -219,20 +241,24 @@ namespace OfficeIMO.PowerPoint {
             return parent;
         }
 
-        private static (OfficeXmlTree? Tree, List<int>? Remove) PlanUnusedCustomShowRelationships(OfficeOpcEditablePackage package,
-            PowerPointPartRef owner, OfficeXmlNode root, List<OfficeXmlNode> actions, HashSet<string> candidateIds) {
+        private static (OfficeXmlTree? Tree, List<int>? Remove, List<string>? DetachedSounds) PlanUnusedCustomShowRelationships(
+            OfficeOpcEditablePackage package, PowerPointPartRef owner, OfficeXmlNode root, List<OfficeXmlNode> actions,
+            HashSet<string> candidateIds, Dictionary<string, string>? sounds) {
             if (candidateIds.Count == 0) return default;
 
             // Decoding malformed attributes can fail, so resolve usage before any action, show or slide is removed.
             var removedActions = new HashSet<int>(actions.Select(action => action.Node));
             OfficeXmlTree relationships = package.GetRelationships(owner.Name);
             var remove = new List<int>();
+            List<string>? detachedSounds = null;
             foreach (string id in candidateIds) {
                 if (PowerPointPartRef.ReferencesRelationship(root, id, removedActions)) continue;
                 int node = FindRelationship(relationships, id);
-                if (node != OfficeXmlTree.NoNode) remove.Add(node);
+                if (node == OfficeXmlTree.NoNode) continue;
+                remove.Add(node);
+                if (sounds?.TryGetValue(id, out string? part) == true) (detachedSounds ??= new List<string>()).Add(part);
             }
-            return remove.Count == 0 ? default : (relationships, remove);
+            return remove.Count == 0 ? default : (relationships, remove, detachedSounds);
         }
 
         private static bool PlanOwnedCustomShowRelationship(PowerPointPartRef owner, PowerPointPartRef presentation,

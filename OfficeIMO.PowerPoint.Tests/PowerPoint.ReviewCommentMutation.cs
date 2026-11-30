@@ -1159,7 +1159,7 @@ namespace OfficeIMO.Tests {
         [InlineData("dual slide relationship namespaces")]
         [InlineData("malformed surviving slide")]
         [InlineData("wrong root on surviving slide")]
-        public void RemovingACommentedSlideKeepsSdkBehaviorForUnusualSlideInventories(string problem) {
+        public void RemovingACommentedSlideValidatesUnusualSlideInventoriesBeforeEditing(string problem) {
             const int p = OfficeXmlNamespaces.PresentationML;
             const int relationships = OfficeXmlNamespaces.PackageRelationships;
             const int none = OfficeXmlNamespaces.None;
@@ -1236,24 +1236,20 @@ namespace OfficeIMO.Tests {
             using var changed = new MemoryStream();
             package.Save(changed);
             byte[] source = changed.ToArray();
-            using var reference = PowerPointDocument.Load(new MemoryStream(source, writable: false));
-            Exception? expected = Record.Exception(() => {
-                _ = reference.OpenXmlDocument;
-                reference.RemoveSlide(0);
-            });
             using var actual = PowerPointDocument.Load(new MemoryStream(source, writable: false));
-            Assert.False(actual.IsSdkLoaded);
-            Exception? error = Record.Exception(() => actual.RemoveSlide(0));
-            Assert.Equal(expected?.GetType(), error?.GetType());
-            if (expected != null) return;
-
-            Assert.Equal(reference.Slides.Count, actual.Slides.Count);
             if (problem is "escaped shared image owner" or "escaped removed slide") {
-                Assert.False(actual.IsSdkLoaded);
+                actual.RemoveSlide(0);
+                Assert.Single(actual.Slides);
                 using var saved = OfficeOpcEditablePackage.Open(new MemoryStream(actual.ToBytes(), writable: false));
                 Assert.True(saved.PartExists(photo));
                 Assert.Equal(problem == "escaped shared image owner", saved.PartExists(aliased));
+            } else {
+                int before = actual.Slides.Count;
+                Assert.Throws<InvalidDataException>(() => actual.RemoveSlide(0));
+                Assert.Equal(before, actual.Slides.Count);
+                Assert.Equal(source, actual.CapturePackageBytes());
             }
+            Assert.False(actual.IsSdkLoaded);
         }
 
         [Fact]
