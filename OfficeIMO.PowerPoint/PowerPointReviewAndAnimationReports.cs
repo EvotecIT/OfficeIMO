@@ -458,7 +458,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode reply = default;
             while (node.Exists) {
                 if ((visited++ & 0xFF) == 0) cancellationToken.ThrowIfCancellationRequested();
-                bool extension = node.IsExtensionMarkup();
+                bool extension = node.LocalName == "extLst";
                 if (!extension) {
                     if (reply.IsNone && node.Is(ModernReviewNamespace, "reply")) reply = node;
                     if (reply.IsNone && node.Is(OfficeXmlNamespaces.DrawingML, "t")) text.Append(node.InnerText);

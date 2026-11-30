@@ -41,17 +41,23 @@ namespace OfficeIMO.PowerPoint {
 
         private static int CountTransitionAndActionSounds(PowerPointSlide slide) {
             OfficeXmlNode root = slide.PartRef.Root;
-            return root.Child(FeaturePresentation, "transition").ContentDescendants(FeaturePresentation, "snd").Count +
-                root.ContentDescendants(FeatureDrawing, "snd").Count(sound => sound.Parent.LocalName is "hlinkClick" or "hlinkMouseOver" or "hlinkHover");
+            return ReportDescendants(root.Child(FeaturePresentation, "transition"), FeaturePresentation, "snd").Count() +
+                ReportDescendants(root, FeatureDrawing, "snd").Count(IsReportHyperlinkSound);
+        }
+
+        private static bool IsReportHyperlinkSound(OfficeXmlNode sound) {
+            OfficeXmlNode parent = sound.Parent;
+            while (parent.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility) parent = parent.Parent;
+            return parent.NamespaceId == FeatureDrawing && parent.LocalName is "hlinkClick" or "hlinkMouseOver" or "hlinkHover";
         }
 
         private static int CountSlideTextBoxes(PowerPointSlide slide) {
-            int local = slide.PartRef.Root.ContentDescendants(FeaturePresentation, "sp")
+            int local = ReportDescendants(slide.PartRef.Root, FeaturePresentation, "sp")
                 .Count(shape => shape.Child(FeaturePresentation, "txBody").Exists);
             return local + slide.GetInheritedShapesForExport().Sum(shape => {
                 OfficeXmlNode node = shape.XmlElement;
                 return (node.Is(FeaturePresentation, "sp") && HasVisibleText(node) ? 1 : 0) +
-                    node.ContentDescendants(FeaturePresentation, "sp").Count(HasVisibleText);
+                    ReportDescendants(node, FeaturePresentation, "sp").Count(HasVisibleText);
             });
         }
 
@@ -64,12 +70,12 @@ namespace OfficeIMO.PowerPoint {
         private static int CountSlideMedia(PowerPointSlide slide) => CountSlidePictures(slide, media: true);
 
         private static int CountSlidePictures(PowerPointSlide slide, bool media) {
-            int local = slide.PartRef.Root.ContentDescendants(FeaturePresentation, "pic")
+            int local = ReportDescendants(slide.PartRef.Root, FeaturePresentation, "pic")
                 .Count(picture => PowerPointMedia.ReadKind(picture).HasValue == media);
             return local + slide.GetInheritedShapesForExport().Sum(shape => {
                 OfficeXmlNode node = shape.XmlElement;
                 return (node.Is(FeaturePresentation, "pic") && PowerPointMedia.ReadKind(node).HasValue == media ? 1 : 0) +
-                    node.ContentDescendants(FeaturePresentation, "pic").Count(picture => PowerPointMedia.ReadKind(picture).HasValue == media);
+                    ReportDescendants(node, FeaturePresentation, "pic").Count(picture => PowerPointMedia.ReadKind(picture).HasValue == media);
             });
         }
 
@@ -91,20 +97,20 @@ namespace OfficeIMO.PowerPoint {
             slide.GetInheritedShapesForExport().Sum(shape => CountShapeFillImageElements(shape.XmlElement));
 
         private static int CountShapeFillImageElements(OfficeXmlNode element) =>
-            element.ContentDescendants(FeatureDrawing, "blipFill")
+            ReportDescendants(element, FeatureDrawing, "blipFill")
                 .Count(fill => fill.Child(FeatureDrawing, "blip").Exists &&
                     fill.AncestorOrSelf(FeaturePresentation, "bgPr").IsNone);
 
         private static int CountSlideTables(PowerPointSlide slide) => EnumerateSlideTables(slide).Count();
 
         private static int CountSlideSmartArt(PowerPointSlide slide) =>
-            slide.PartRef.Root.ContentDescendants(FeaturePresentation, "graphicFrame")
+            ReportDescendants(slide.PartRef.Root, FeaturePresentation, "graphicFrame")
                 .Count(frame => frame.Child(FeatureDrawing, "graphic").Child(FeatureDrawing, "graphicData")
                     .Child(OfficeXmlNamespaces.Diagram, "relIds").Exists);
 
         private static IEnumerable<OfficeXmlNode> EnumerateSlideTables(PowerPointSlide slide) =>
-            slide.PartRef.Root.ContentDescendants(FeatureDrawing, "tbl").Concat(slide.GetInheritedShapesForExport()
-                .SelectMany(shape => shape.XmlElement.ContentDescendants(FeatureDrawing, "tbl")));
+            ReportDescendants(slide.PartRef.Root, FeatureDrawing, "tbl").Concat(slide.GetInheritedShapesForExport()
+                .SelectMany(shape => ReportDescendants(shape.XmlElement, FeatureDrawing, "tbl")));
 
         private static PowerPointPartRef NotesPartForReport(PowerPointSlide slide) =>
             slide.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
@@ -119,13 +125,13 @@ namespace OfficeIMO.PowerPoint {
 
         private static IEnumerable<string> DescribeRichNotesContent(OfficeXmlNode notes, string scope) {
             if (notes.IsNone) yield break;
-            int pictures = notes.ContentDescendants(FeaturePresentation, "pic").Count(picture => !PowerPointMedia.ReadKind(picture).HasValue);
+            int pictures = ReportDescendants(notes, FeaturePresentation, "pic").Count(picture => !PowerPointMedia.ReadKind(picture).HasValue);
             int fillImages = CountShapeFillImageElements(notes);
-            int tables = notes.ContentDescendants(FeatureDrawing, "tbl").Count;
-            List<OfficeXmlNode> frames = notes.ContentDescendants(FeaturePresentation, "graphicFrame");
+            int tables = ReportDescendants(notes, FeatureDrawing, "tbl").Count();
+            OfficeXmlNode[] frames = ReportDescendants(notes, FeaturePresentation, "graphicFrame").ToArray();
             int charts = frames.Count(frame => FrameData(frame).Child(OfficeXmlNamespaces.Chart, "chart").Exists);
             int smartArt = frames.Count(frame => FrameData(frame).Child(OfficeXmlNamespaces.Diagram, "relIds").Exists);
-            int text = notes.ContentDescendants(FeaturePresentation, "sp").Count(shape => HasVisibleText(shape) &&
+            int text = ReportDescendants(notes, FeaturePresentation, "sp").Count(shape => HasVisibleText(shape) &&
                 shape.Child(FeaturePresentation, "nvSpPr").Child(FeaturePresentation, "nvPr").Child(FeaturePresentation, "ph").IsNone);
             if (pictures > 0) yield return $"{scope}: {pictures} picture(s)";
             if (fillImages > 0) yield return $"{scope}: {fillImages} shape fill image(s)";

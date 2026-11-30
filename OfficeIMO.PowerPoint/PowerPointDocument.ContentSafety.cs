@@ -113,11 +113,10 @@ public sealed partial class PowerPointDocument {
         OfficeXmlNode root = part.Root;
         if (root.IsNone) throw new InvalidDataException("A slide part has no slide root.");
         string slideLocation = "Slide[" + slideNumber.ToString(CultureInfo.InvariantCulture) + "]";
-        string slideText = string.Concat(root.ContentDescendants(SafetyDrawing, "t").Select(item => item.InnerText));
-        if (slide.Hidden && !string.IsNullOrWhiteSpace(slideText)) {
+        if (slide.Hidden && ReportDescendants(root, SafetyDrawing, "t").Any(item => !string.IsNullOrWhiteSpace(item.InnerText))) {
             int shapeIndex = 0;
             foreach (PowerPointShape shape in slide.Shapes) {
-                string text = string.Concat(shape.XmlElement.ContentDescendants(SafetyDrawing, "t").Select(item => item.InnerText));
+                string text = string.Concat(ReportDescendants(shape.XmlElement, SafetyDrawing, "t").Select(item => item.InnerText));
                 if (string.IsNullOrWhiteSpace(text)) continue;
                 OfficeContentCleanupCapability capability = shape is PowerPointTextBox
                     ? OfficeContentCleanupCapability.RemoveText
@@ -131,7 +130,7 @@ public sealed partial class PowerPointDocument {
                     capability,
                     inspectTextIntegrityEvidence: false);
                 if (targets != null) targets[finding.Id] = PowerPointCleanupTarget.ForShapeContent(shape);
-                InspectPowerPointChargedText(shape.OwnerPartRef, shape.XmlElement.ContentDescendants(SafetyDrawing, "t"), finding.Location, builder, targets);
+                InspectPowerPointChargedText(shape.OwnerPartRef, ReportDescendants(shape.XmlElement, SafetyDrawing, "t"), finding.Location, builder, targets);
             }
         } else {
             InspectPowerPointSlideRuns(slide, slideLocation, slideWidth, slideHeight, builder, targets);
@@ -156,7 +155,7 @@ public sealed partial class PowerPointDocument {
         OfficeXmlNode scheme = PowerPointChartPart.HostScheme(part, "clrScheme");
         var concealedOwners = new HashSet<OfficeXmlNode>();
         int runIndex = 0;
-        foreach (OfficeXmlNode run in root.ContentDescendants(SafetyDrawing, "r")) {
+        foreach (OfficeXmlNode run in ReportDescendants(root, SafetyDrawing, "r")) {
             OfficeXmlNode textNode = run.Child(SafetyDrawing, "t");
             string text = textNode.InnerText;
             if (string.IsNullOrWhiteSpace(text)) continue;
@@ -164,7 +163,7 @@ public sealed partial class PowerPointDocument {
             string location = slideLocation + "/Run[" + (++runIndex).ToString(CultureInfo.InvariantCulture) + "]";
             if (owner.Exists && TryGetPowerPointOwnerConcealment(owner, slideWidth, slideHeight, out OfficeContentConcealmentKind ownerKind, out string ownerEvidence)) {
                 if (!concealedOwners.Add(owner)) continue;
-                string ownerText = string.Concat(owner.ContentDescendants(SafetyDrawing, "t").Select(item => item.InnerText));
+                string ownerText = string.Concat(ReportDescendants(owner, SafetyDrawing, "t").Select(item => item.InnerText));
                 OfficeContentSafetyFinding ownerFinding = builder.Add(
                     ownerKind,
                     OfficeContentSafetyRisk.ContextDependent,
@@ -174,7 +173,7 @@ public sealed partial class PowerPointDocument {
                     OfficeContentCleanupCapability.RemoveElement,
                     inspectTextIntegrityEvidence: false);
                 if (targets != null) targets[ownerFinding.Id] = PowerPointCleanupTarget.ForElement(part, owner);
-                InspectPowerPointChargedText(part, owner.ContentDescendants(SafetyDrawing, "t"), ownerFinding.Location, builder, targets);
+                InspectPowerPointChargedText(part, ReportDescendants(owner, SafetyDrawing, "t"), ownerFinding.Location, builder, targets);
                 continue;
             }
 
@@ -213,7 +212,7 @@ public sealed partial class PowerPointDocument {
             }
         }
 
-        foreach (OfficeXmlNode field in root.ContentDescendants(SafetyDrawing, "fld")) {
+        foreach (OfficeXmlNode field in ReportDescendants(root, SafetyDrawing, "fld")) {
             OfficeXmlNode textNode = field.Child(SafetyDrawing, "t");
             string text = textNode.InnerText;
             if (!string.IsNullOrWhiteSpace(text)) {
@@ -249,7 +248,7 @@ public sealed partial class PowerPointDocument {
         out OfficeContentConcealmentKind kind,
         out string evidence) {
         for (OfficeXmlNode candidate = owner; candidate.Exists; candidate = candidate.Parent) {
-            OfficeXmlNode nonVisual = FindSafetyDescendant(candidate, SafetyPresentation, "cNvPr");
+            OfficeXmlNode nonVisual = PowerPointShape.NonVisualDrawingElement(candidate, create: false);
             if (nonVisual.BooleanAttribute("hidden") == true) {
                 kind = OfficeContentConcealmentKind.HiddenByProperty;
                 evidence = "The owning PowerPoint shape or group has its native hidden flag enabled.";
@@ -290,12 +289,8 @@ public sealed partial class PowerPointDocument {
     private static string GetPowerPointShapeName(OfficeXmlNode owner) =>
         FindSafetyDescendant(owner, SafetyPresentation, "cNvPr").Attribute("name") ?? owner.LocalName;
 
-    private static OfficeXmlNode FindSafetyDescendant(OfficeXmlNode parent, int namespaceId, string name) {
-        for (OfficeXmlNode node = parent.FirstChild; node.Exists; node = NextFeatureElement(node, parent, descend: !node.IsExtensionMarkup())) {
-            if (node.Is(namespaceId, name)) return node;
-        }
-        return default;
-    }
+    private static OfficeXmlNode FindSafetyDescendant(OfficeXmlNode parent, int namespaceId, string name) =>
+        ReportDescendants(parent, namespaceId, name).FirstOrDefault();
 
     private static bool IsPowerPointTransparent(OfficeXmlNode fill) {
         int? alpha = FindSafetyDescendant(fill, SafetyDrawing, "alpha").Int32Attribute("val");
@@ -303,7 +298,7 @@ public sealed partial class PowerPointDocument {
     }
 
     private static bool TryResolvePowerPointBackground(OfficeXmlNode owner, PowerPointSlide slide, OfficeXmlNode scheme, out OfficeColor color) {
-        OfficeXmlNode ownerFill = owner.ContentDescendants(SafetyDrawing, "solidFill")
+        OfficeXmlNode ownerFill = ReportDescendants(owner, SafetyDrawing, "solidFill")
             .FirstOrDefault(fill => fill.Parent.AncestorOrSelf(SafetyDrawing, "rPr").IsNone);
         OfficeColor? resolved = OfficeOpenXmlThemeColorResolver.ResolveColor(ownerFill, scheme);
         if (resolved.HasValue) { color = resolved.Value; return true; }
@@ -320,7 +315,7 @@ public sealed partial class PowerPointDocument {
         OfficeContentSafetyBuilder builder,
         IDictionary<string, PowerPointCleanupTarget>? targets) {
         int index = 0;
-        foreach (OfficeXmlNode properties in root.ContentDescendants(SafetyPresentation, "cNvPr")) {
+        foreach (OfficeXmlNode properties in ReportDescendants(root, SafetyPresentation, "cNvPr")) {
             foreach ((string Attribute, string Text) item in new[] {
                 ("descr", properties.Attribute("descr") ?? string.Empty),
                 ("title", properties.Attribute("title") ?? string.Empty)
@@ -344,7 +339,7 @@ public sealed partial class PowerPointDocument {
         OfficeContentSafetyBuilder builder,
         IDictionary<string, PowerPointCleanupTarget>? targets) {
         PowerPointPartRef notes = slide.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
-        string text = string.Concat(notes.Root.ContentDescendants(SafetyDrawing, "t").Select(item => item.InnerText));
+        string text = string.Concat(ReportDescendants(notes.Root, SafetyDrawing, "t").Select(item => item.InnerText));
         if (string.IsNullOrWhiteSpace(text)) return;
         OfficeContentSafetyFinding finding = builder.Add(
             OfficeContentConcealmentKind.NonPrimaryContent,
@@ -412,8 +407,7 @@ public sealed partial class PowerPointDocument {
         foreach (OfficeXmlNode paragraph in comment.Child(ModernReviewNamespace, "txBody").Children(SafetyDrawing, "p")) {
             if (hasParagraph) text.Append('\n');
             hasParagraph = true;
-            for (OfficeXmlNode item = paragraph.FirstChild; item.Exists;
-                 item = NextFeatureElement(item, paragraph, descend: !item.IsExtensionMarkup())) {
+            foreach (OfficeXmlNode item in ReportDescendants(paragraph)) {
                 if (item.Is(SafetyDrawing, "t")) text.Append(item.InnerText);
                 else if (item.Is(SafetyDrawing, "br")) text.Append('\n');
             }
@@ -480,7 +474,7 @@ public sealed partial class PowerPointDocument {
                     else _shape!.Remove();
                     return;
                 case PowerPointCleanupOperation.DescendantText:
-                    foreach (OfficeXmlNode text in _element.ContentDescendants(SafetyDrawing, "t")) text.Remove();
+                    foreach (OfficeXmlNode text in ReportDescendants(_element, SafetyDrawing, "t").ToArray()) text.Remove();
                     break;
                 case PowerPointCleanupOperation.Attribute:
                     _element.RemoveAttribute(_attribute!);

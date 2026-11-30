@@ -130,11 +130,10 @@ namespace OfficeIMO.PowerPoint {
                 .Select(edge => $"{part.Name}: {edge.Id} -> {FormatFeatureTarget(edge.Target)}")));
 
         private static bool HasFeatureHyperlinkReference(OfficeXmlNode root, string id) {
-            for (OfficeXmlNode node = root; node.Exists;
-                 node = NextFeatureElement(node, root, descend: !node.IsExtensionMarkup())) {
-                if (string.Equals(node.Attribute(OfficeXmlNamespaces.Relationships, "id"), id, StringComparison.OrdinalIgnoreCase)) return true;
-            }
-            return false;
+            return HasReference(root) || ReportDescendants(root).Any(HasReference);
+
+            bool HasReference(OfficeXmlNode node) =>
+                string.Equals(node.Attribute(OfficeXmlNamespaces.Relationships, "id"), id, StringComparison.OrdinalIgnoreCase);
         }
 
         private static List<string> DescribeExternalPackageRelationships(IEnumerable<FeaturePart> parts) =>

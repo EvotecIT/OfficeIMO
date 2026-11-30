@@ -20,7 +20,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             bool isReferenced = !chartSpace.IsNone
-                && chartSpace.ContentDescendants(OfficeXmlNamespaces.Chart, "externalData")
+                && ReportDescendants(chartSpace, OfficeXmlNamespaces.Chart, "externalData")
                     .Any(externalData => string.Equals(
                         externalData.Attribute(OfficeXmlNamespaces.Relationships, "id"), relationshipId, StringComparison.Ordinal));
             if (!isReferenced) {

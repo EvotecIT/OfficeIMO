@@ -94,8 +94,7 @@ namespace OfficeIMO.PowerPoint {
             foreach (PowerPointSlide slide in Slides) {
                 LegacyPptPartView slidePart = view.Part(slide.PartRef.Name);
                 OfficeXmlNode root = slidePart.Root;
-                for (OfficeXmlNode hyperlink = root.FirstChild; hyperlink.Exists;
-                    hyperlink = NextFeatureElement(hyperlink, root, descend: !hyperlink.IsExtensionMarkup())) {
+                foreach (OfficeXmlNode hyperlink in ReportDescendants(root)) {
                     if (!hyperlink.Is(LegacyPptXml.A, "hlinkClick")
                         && !hyperlink.Is(LegacyPptXml.A, "hlinkHover")
                         && !hyperlink.Is(LegacyPptXml.A, "hlinkMouseOver")) continue;

@@ -10,8 +10,7 @@ namespace OfficeIMO.PowerPoint {
         private static int CountTypedTimelineActions(PowerPointSlide slide) {
             OfficeXmlNode timing = slide.PartRef.Root.Child(FeaturePresentation, "timing");
             int count = 0;
-            for (OfficeXmlNode node = timing.FirstChild; node.Exists;
-                 node = NextFeatureElement(node, timing, descend: !node.IsExtensionMarkup())) {
+            foreach (OfficeXmlNode node in ReportDescendants(timing)) {
                 string name = node.LocalName;
                 if (name is ("animMotion" or "animRot" or "cmd") && node.Is(FeaturePresentation, name)) count++;
             }
@@ -72,7 +71,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static HashSet<string> GetSlideMediaShapeIds(PowerPointSlide slide) {
-            var pictures = slide.PartRef.Root.ContentDescendants(FeaturePresentation, "pic").Concat(
+            var pictures = ReportDescendants(slide.PartRef.Root, FeaturePresentation, "pic").Concat(
                 slide.GetInheritedShapesForExport().SelectMany(shape => EnumerateShapePictures(shape.XmlElement)));
             var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (OfficeXmlNode picture in pictures) {
@@ -85,7 +84,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static IEnumerable<OfficeXmlNode> EnumerateShapePictures(OfficeXmlNode node) {
             if (node.Is(FeaturePresentation, "pic")) yield return node;
-            foreach (OfficeXmlNode picture in node.ContentDescendants(FeaturePresentation, "pic")) yield return picture;
+            foreach (OfficeXmlNode picture in ReportDescendants(node, FeaturePresentation, "pic")) yield return picture;
         }
     }
 }
