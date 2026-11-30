@@ -124,6 +124,22 @@ namespace OfficeIMO.Excel {
         internal IEnumerable<ExcelPartRef> ReadPackageRootParts() =>
             OpenXmlDocument.Parts.Select(pair => ExcelPartRef.FromSdk(pair.OpenXmlPart));
 
+        private IEnumerable<(string Id, ExcelPartRef Part)> ReadPackageRootPartRelationships() =>
+            _spreadSheetDocument.Parts.Select(pair => (pair.RelationshipId, ExcelPartRef.FromSdk(pair.OpenXmlPart)));
+
+        private IEnumerable<(string Id, string Type, string Target, bool External)> ReadPackageRootReferenceRelationships() =>
+            ExcelPartRef.ReadReferenceRelationships(_spreadSheetDocument);
+
+        private bool HasPackageRootDataPartReferences() => _spreadSheetDocument.DataPartReferenceRelationships.Any();
+
+        private bool HasMaterializedSignatureOrigin() => _spreadSheetDocument.DigitalSignatureOriginPart != null;
+
+        private bool HasLoadedCarriageReturnParts() => CollectLoadedCarriageReturnParts(WorkbookPartRoot).Count > 0;
+
+        private void CommitMaterializedPivotXml() => ExcelPivotParts.CommitLoadedXml(WorkbookPartRoot);
+
+        private void FlushMaterializedPackage() => _spreadSheetDocument.Save();
+
         internal static bool HasPartRelationships(OpenXml.ExcelPartRef part, bool includeHyperlinks = true) =>
             part.SdkPart is OpenXmlPart sdk && (sdk.Parts.Any() || sdk.ExternalRelationships.Any()
                 || includeHyperlinks && sdk.HyperlinkRelationships.Any());

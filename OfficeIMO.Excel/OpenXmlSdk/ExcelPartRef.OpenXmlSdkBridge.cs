@@ -205,6 +205,8 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>Opens the part's bytes for reading.</summary>
         internal Stream OpenRead() => _part!.GetStream(FileMode.Open, FileAccess.Read);
 
+        internal Stream OpenWrite() => _part!.GetStream(FileMode.Create, FileAccess.Write);
+
         /// <summary>Reads the current worksheet, including changes still held in its grid.</summary>
         internal Stream OpenWorksheetSnapshot() {
             if (_part is not WorksheetPart worksheet || !ExcelSheet.TryGetLoadedGrid(worksheet, out ExcelWorksheetGrid grid)) {
@@ -251,6 +253,18 @@ namespace OfficeIMO.Excel.OpenXml {
             using XmlReader reader = XmlReader.Create(source, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
             reader.MoveToContent();
             writer.WriteNode(reader, true);
+        }
+
+        internal bool HasDataPartReferences => _part?.DataPartReferenceRelationships.Any() == true;
+
+        internal IEnumerable<(string Id, string Type, string Target, bool External)> ReferenceRelationships() =>
+            _part == null ? Enumerable.Empty<(string, string, string, bool)>() : ReadReferenceRelationships(_part);
+
+        internal static IEnumerable<(string Id, string Type, string Target, bool External)> ReadReferenceRelationships(OpenXmlPartContainer part) {
+            foreach (ExternalRelationship relationship in part.ExternalRelationships)
+                yield return (relationship.Id, relationship.RelationshipType, relationship.Uri.OriginalString, true);
+            foreach (HyperlinkRelationship relationship in part.HyperlinkRelationships)
+                yield return (relationship.Id, relationship.RelationshipType, relationship.Uri.OriginalString, relationship.IsExternal);
         }
 
         internal IEnumerable<(string Id, string Type, string Target)> FingerprintReferenceRelationships() {
