@@ -589,9 +589,16 @@ internal static partial class TableDetector {
                 if (rule.Top > y + LatticeAxisTolerance) break;
                 ruleIndex++;
                 if (rule.Top < y - LatticeAxisTolerance) continue;
+                if (rule.Left <= columns[0] + LatticeTouchTolerance &&
+                    rule.Right >= columns[columnCount] - LatticeTouchTolerance) {
+                    closesTwoCells = true;
+                    for (int column = 0; column < columnCount; column++) ruled[column] = true;
+                    continue;
+                }
+                if (outer) continue;
                 int first = FindDivider(rule.Left);
                 int last = FindDivider(rule.Right);
-                if (first < 0 || last <= first || (outer && (first != 0 || last != columnCount))) continue;
+                if (first < 0 || last <= first) continue;
                 closesTwoCells |= last - first >= 2;
                 for (int column = first; column < last; column++) ruled[column] = true;
             }
@@ -606,11 +613,16 @@ internal static partial class TableDetector {
         return true;
 
         int FindDivider(double endpoint) {
+            int match = -1;
+            double nearest = LatticeTouchTolerance;
             for (int index = 0; index < columns.Length; index++) {
                 context.ConsumeWork();
-                if (Math.Abs(endpoint - columns[index]) <= LatticeTouchTolerance) return index;
+                double distance = Math.Abs(endpoint - columns[index]);
+                if (distance > nearest) continue;
+                match = index;
+                nearest = distance;
             }
-            return -1;
+            return match;
         }
     }
 
