@@ -307,12 +307,16 @@ internal sealed partial class ExcelStylesheet {
         return index < (uint)entries.Count ? entries[(int)index] : default;
     }
 
-    private uint FindOrAppend(OfficeXmlNode table, string name, OfficeXmlNode entry) {
+    private uint FindOrAppend(OfficeXmlNode table, string name, OfficeXmlNode entry, bool preserveFragmentMarkup = false) {
         StyleEntries index = GetStyleEntries(table, name);
         string key = StyleEntryKey(entry);
         if (index.Keys.TryGetValue(key, out uint existing)) return existing;
         uint position = (uint)index.Nodes.Count;
-        index.Nodes.Add(table.InsertBefore(entry, TerminalExtension(table)));
+        OfficeXmlNode extension = TerminalExtension(table);
+        OfficeXmlNode attached = preserveFragmentMarkup
+            ? table.InsertFragment(entry.Tree!, extension, default)
+            : table.InsertBefore(entry, extension);
+        index.Nodes.Add(attached);
         index.Keys.Add(key, position);
         table.SetUInt32Attribute("count", position + 1U);
         return position;
