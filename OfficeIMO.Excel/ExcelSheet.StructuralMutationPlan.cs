@@ -278,17 +278,6 @@ namespace OfficeIMO.Excel {
                             externalConditionalFormattingImpacts,
                             externalSparklineImpacts);
                     }
-                    if (element is DataReference source
-                        && string.IsNullOrWhiteSpace(source.Id?.Value)
-                        && string.Equals(source.Sheet?.Value, Name, StringComparison.OrdinalIgnoreCase)
-                        && ReferenceListChangesForPlan(
-                            source.Reference?.Value,
-                            kind,
-                            firstRow,
-                            lastRow,
-                            count)) {
-                        dataConsolidation++;
-                    }
                     if (!rewriteUnqualified) {
                         continue;
                     }
@@ -334,9 +323,13 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
+                OfficeXmlNode worksheet = OfficeXmlNode.FromSdk(worksheetPart.Worksheet);
+                dataConsolidation += DataConsolidationCollections(worksheet).SelectMany(LocalDataConsolidationSources)
+                    .Count(source => ReferenceListChangesForPlan(source.Attribute("ref"), kind, firstRow, lastRow, count));
+
                 if (rewriteUnqualified) {
                     worksheetRangeMetadata += CountWorksheetRangeMetadataPlanImpacts(
-                        OfficeXmlNode.FromSdk(worksheetPart.Worksheet),
+                        worksheet,
                         worksheetElements,
                         kind,
                         firstRow,
