@@ -26,7 +26,8 @@ namespace OfficeIMO.Excel.OpenXml {
         QueryTable,
         WorksheetComments,
         ThreadedComments,
-        VmlDrawing
+        VmlDrawing,
+        ExternalWorkbook
     }
 
     /// <summary>
@@ -116,6 +117,7 @@ namespace OfficeIMO.Excel.OpenXml {
             WorksheetCommentsPart => ExcelPartKind.WorksheetComments,
             WorksheetThreadedCommentsPart => ExcelPartKind.ThreadedComments,
             VmlDrawingPart => ExcelPartKind.VmlDrawing,
+            ExternalWorkbookPart => ExcelPartKind.ExternalWorkbook,
             _ => ExcelPartKind.Other
         };
 
