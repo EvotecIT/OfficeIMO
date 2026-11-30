@@ -15,12 +15,14 @@ namespace OfficeIMO.PowerPoint {
             SlideCustomShowPruning? customShows = null;
             int[] removedRelationships = Array.Empty<int>();
             string[] removedParts = Array.Empty<string>();
+            bool hasInternalPartAlias;
             try {
                 AssemblePackagePieces(package, default);
                 slides = PackageSlideList.Read(package);
                 if (slides == null) return false;
                 var excluded = new HashSet<string>(slides.Entries.Select(entry => entry.Relationship), StringComparer.Ordinal);
-                if (!TryPlanClearedSlideParts(package, slides.Main, excluded, requireTransitionalTypes, out removedParts)) return false;
+                if (!TryPlanClearedSlideParts(package, slides.Main, excluded, requireTransitionalTypes,
+                    out removedParts, out hasInternalPartAlias)) return false;
                 if (slides.Entries.Count > 0) {
                     var removedIdentities = new HashSet<string>(removedParts.Select(PartIdentity), OfficeAsciiIgnoreCaseComparer.Instance);
                     if (slides.Entries.Any(entry => !removedIdentities.Contains(PartIdentity(entry.Part)))) return false;
@@ -30,8 +32,9 @@ namespace OfficeIMO.PowerPoint {
                         !TryPlanPackageSlideCustomShows(package, slides, excluded.Contains, out customShows)) return false;
                     if (hadHeldContent) retainedContent = ReadClearedSlideContent(package, slides);
                 }
-            } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException or ArgumentException
-                or NotSupportedException or InvalidOperationException or OverflowException) {
+            } catch (Exception exception) when (requireTransitionalTypes &&
+                exception is (InvalidDataException or XmlException or IOException or ArgumentException or NotSupportedException
+                    or InvalidOperationException or OverflowException)) {
                 return false;
             }
 
@@ -64,7 +67,7 @@ namespace OfficeIMO.PowerPoint {
             PackageSlidesChanged();
             InvalidatePackageRelationships();
             _deferredSlideCount = 0;
-            _rootedAuthoringTargets |= hadHeldContent;
+            _rootedAuthoringTargets |= hadHeldContent || hasInternalPartAlias;
             SyncSectionsWithSlides(PowerPointPartRef.Package(this, slides.Main));
             MarkPackageEdited();
             return true;
@@ -84,8 +87,10 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static bool TryPlanClearedSlideParts(OfficeOpcEditablePackage package, string main,
-            HashSet<string> excluded, bool requireTransitionalTypes, out string[] removedParts) {
+            HashSet<string> excluded, bool requireTransitionalTypes, out string[] removedParts, out bool hasInternalPartAlias) {
             removedParts = Array.Empty<string>();
+            hasInternalPartAlias = false;
+            bool foundInternalPartAlias = false;
             string mainIdentity = PartIdentity(main);
             var linksByOwner = new Dictionary<string, IReadOnlyList<OfficeOpcRelationship>>(OfficeAsciiIgnoreCaseComparer.Instance);
             IReadOnlyList<OfficeOpcRelationship>? ReadRelationships(string? owner) {
@@ -95,10 +100,10 @@ namespace OfficeIMO.PowerPoint {
                 if (links == null) return null;
                 foreach (OfficeOpcRelationship edge in links) {
                     if (edge.IsExternal) continue;
-                    // A hyperlink can alias a physical part without owning it. Media relationships are validated
-                    // by the graph but their payloads belong to the package, not to a slide.
+                    // Hyperlinks do not own their targets. The former package path switched to
+                    // rooted targets for new parts when a hyperlink resolved to an existing part.
                     if (edge.Type == PowerPointPartRef.HyperlinkRelationshipType &&
-                        edge.TargetPartName is { } target && package.PartExists(target)) return null;
+                        edge.TargetPartName is { } target && package.PartExists(target)) foundInternalPartAlias = true;
                     if (OfficeAsciiIgnoreCaseComparer.Instance.Equals(key, mainIdentity) && excluded.Contains(edge.Id)
                         && edge.Type != OfficeOpcPackage.SlideRelationshipType) return null;
                 }
@@ -109,7 +114,8 @@ namespace OfficeIMO.PowerPoint {
             var before = new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance);
             if (!TryVisitPackageGraph(ReadRelationships, package.GetPartName, package.GetContentType, default, edge => {
                     if (!IsReferenceRelationship(edge.Type)) before[PartIdentity(edge.Part)] = edge.Part;
-                }, validateForSave: true)) return false;
+                }, validateForSave: true, allowUnknownPartTypes: true, rejectInvalidTargets: !requireTransitionalTypes)) return false;
+            hasInternalPartAlias = foundInternalPartAlias;
             if (excluded.Count == 0) return true;
 
             var kept = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
@@ -118,7 +124,8 @@ namespace OfficeIMO.PowerPoint {
                     IReadOnlyList<OfficeOpcRelationship> links = linksByOwner[key];
                     return OfficeAsciiIgnoreCaseComparer.Instance.Equals(key, mainIdentity)
                         ? links.Where(edge => !excluded.Contains(edge.Id)).ToArray() : links;
-                }, package.GetPartName, package.GetContentType, default, edge => kept.Add(PartIdentity(edge.Part)), validateForSave: true)) return false;
+                }, package.GetPartName, package.GetContentType, default, edge => kept.Add(PartIdentity(edge.Part)),
+                validateForSave: true, allowUnknownPartTypes: true)) return false;
 
             removedParts = before.Where(part => !kept.Contains(part.Key)).Select(part => part.Value).ToArray();
             return true;

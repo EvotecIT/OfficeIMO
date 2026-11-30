@@ -1,6 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -151,28 +148,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Removes all slides while preserving reusable template masters, layouts, themes, and assets.</summary>
         public void ClearSlides() {
             ThrowIfDisposed();
-            if (TryClearPackageSlides()) return;
-            SlideIdList? slideIdList = PresentationRoot.SlideIdList;
-            if (slideIdList != null) {
-                SlideId[] slides = slideIdList.Elements<SlideId>().ToArray();
-                var removedIds = new HashSet<string?>(slides.Select(PowerPointUtils.GetRelationshipIdValue), StringComparer.Ordinal);
-                RemoveSdkCustomShowSlideEntries(removedIds.Contains);
-                foreach (SlideId slideId in slides) {
-                    string? relationshipId = PowerPointUtils.GetRelationshipIdValue(slideId);
-                    slideId.Remove();
-                    if (string.IsNullOrWhiteSpace(relationshipId)) continue;
-                    try {
-                        OpenXmlPart part = SdkPresentationPart.GetPartById(relationshipId!);
-                        SdkPresentationPart.DeletePart(part);
-                    } catch (ArgumentOutOfRangeException) {
-                        // Damaged source templates can carry stale slide relationships; the ID is still removed.
-                    }
-                }
+            if (!TryClearPackageSlides()) {
+                throw new InvalidDataException("The presentation relationships could not be resolved while clearing the slides.");
             }
-
-            LoadedSlides.Clear();
-            SyncSectionsWithSlides();
-            PresentationRoot.Save();
         }
 
         /// <summary>Adds a slide using a layout selected from a template inventory.</summary>
