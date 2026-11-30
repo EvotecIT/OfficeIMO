@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
@@ -8,6 +9,58 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
+        // Keep the index with the live stylesheet so cell-style writes and conditional formats share one root.
+        private static readonly ConditionalWeakTable<Stylesheet, ExcelDifferentialFormatIndex> DifferentialFormatIndexes = new();
+
+        internal uint? EditConditionalDifferentialFormat(uint? id, Action<OfficeXmlNode> edit) =>
+            Locking.ExecuteWrite(EnsureLock(), () => {
+                WorkbookPart workbook = WorkbookPartRoot;
+                if (ExcelSheet.IsPackageExposed(workbook.OpenXmlPackage)) {
+                    // The caller can change a format in place without updating the collection count.
+                    return EditWorkbookStyles(styles => styles.EditDifferentialFormat(id, edit));
+                }
+
+                WorkbookStylesPart? part = workbook.WorkbookStylesPart;
+                Stylesheet? root = part?.Stylesheet;
+                if (root == null || !DifferentialFormatIndexes.TryGetValue(root, out ExcelDifferentialFormatIndex? index)) {
+                    uint? first = EditWorkbookStyles(styles => styles.EditDifferentialFormat(id, edit));
+                    if (workbook.WorkbookStylesPart?.Stylesheet is { } attached) {
+                        index = DifferentialFormatIndexes.GetValue(attached, static stylesheet => new ExcelDifferentialFormatIndex(OfficeXmlNode.FromSdk(stylesheet)));
+                        index.Refresh();
+                    }
+                    return first;
+                }
+
+                index.Refresh();
+                if (!index.CanEdit) return EditWorkbookStyles(styles => styles.EditDifferentialFormat(id, edit));
+                OfficeXmlNode current = id.HasValue ? index.At(id.Value) : default;
+                OfficeXmlNode candidate = current.IsNone
+                    ? index.Table.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "dxf")
+                    : current.Clone();
+                edit(candidate);
+                if (candidate.FirstChild.IsNone && candidate.Attributes().Count == 0) return null;
+
+                uint result = index.GetOrAppend(candidate, out bool appended);
+                if (appended) ExcelSheet.SaveStylesheet(part!);
+                return result;
+            });
+
+        internal static bool TryReadIndexedDifferentialFormat(WorkbookPart workbook, uint id,
+            out OfficeXmlNode root, out OfficeXmlNode format) {
+            root = default;
+            format = default;
+            if (ExcelSheet.IsPackageExposed(workbook.OpenXmlPackage)) return false;
+            WorkbookStylesPart? part = workbook.WorkbookStylesPart;
+            if (part?.IsRootElementLoaded != true || part.Stylesheet is not { } stylesheet
+                || !DifferentialFormatIndexes.TryGetValue(stylesheet, out ExcelDifferentialFormatIndex? index)) return false;
+
+            index.Refresh();
+            if (!index.CanEdit) return false;
+            root = OfficeXmlNode.FromSdk(stylesheet);
+            format = index.At(id);
+            return true;
+        }
+
         /// <summary>Applies an edit to a private stylesheet and publishes its bytes only after the edit succeeds.</summary>
         internal T EditWorkbookStyles<T>(Func<ExcelStylesheet, T> edit, bool createDefaults = false, bool loadForSave = false) => Locking.ExecuteWrite(EnsureLock(), () => {
             WorkbookPart workbook = WorkbookPartRoot;
@@ -35,6 +88,7 @@ namespace OfficeIMO.Excel {
                 // The attached package may have handed this root to a caller or a running style batch.
                 // Reconcile the changed collections without detaching unchanged objects held by callers.
                 var replacement = new Stylesheet(ReadStylesheetRoot(bytes));
+                DifferentialFormatIndexes.Remove(loaded);
                 SynchronizeStyleChildren(loaded, replacement);
                 ExcelSheet.SaveStylesheet(part);
                 return;

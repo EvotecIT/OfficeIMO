@@ -356,7 +356,7 @@ namespace OfficeIMO.Excel {
             return collection;
         }
 
-        private static OfficeXmlNode TerminalExtension(OfficeXmlNode node) {
+        internal static OfficeXmlNode TerminalExtension(OfficeXmlNode node) {
             OfficeXmlNode last = node.LastChild;
             return last.Is(Spreadsheet, "extLst") ? last : default;
         }

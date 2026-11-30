@@ -8,8 +8,8 @@ namespace OfficeIMO.Excel {
 
         private uint? CreateOrReuseStandardConditionalDifferentialFormat(ExcelConditionalFormattingInfo definition) {
             if (!HasProjectedConditionalFormattingStyle(definition) && !definition.DifferentialFormatId.HasValue) return null;
-            return _excelDocument.EditWorkbookStyles(styles =>
-                styles.EditDifferentialFormat(definition.DifferentialFormatId, candidate => ApplyProjectedConditionalFormattingStyle(candidate, definition)));
+            return _excelDocument.EditConditionalDifferentialFormat(definition.DifferentialFormatId,
+                candidate => ApplyProjectedConditionalFormattingStyle(candidate, definition));
         }
 
         private static void ApplyOffice2010ConditionalDifferentialFormat(
