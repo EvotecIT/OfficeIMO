@@ -555,6 +555,7 @@ namespace OfficeIMO.Tests {
             workbook.MutableWorksheets.Add(new LegacyXlsWorksheet("DataBefore", streamOffset: 100, visibility: 0x00, sheetType: 0x00));
             workbook.MutableChartSheets.Add(new LegacyXlsChartSheet("ChartBetween", streamOffset: 200, visibility: 0x00, sheetType: 0x02));
             workbook.MutableWorksheets.Add(new LegacyXlsWorksheet("DataAfter", streamOffset: 300, visibility: 0x00, sheetType: 0x00));
+            workbook.SetSheetTabIds(new LegacyXlsSheetTabIdCollection(new ushort[] { 7, 9, 12 }));
 
             string outputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
 
@@ -567,6 +568,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(
                     new[] { "DataBefore", "ChartBetween", "DataAfter" },
                     spreadsheet.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().Select(sheet => sheet.Name?.Value).ToArray());
+                Assert.Equal(new uint?[] { 7U, 9U, 12U },
+                    spreadsheet.WorkbookPart.Workbook.Sheets!.Elements<Sheet>().Select(sheet => sheet.SheetId?.Value));
                 Assert.Single(spreadsheet.WorkbookPart.ChartsheetParts);
                 Assert.Equal(2, spreadsheet.WorkbookPart.WorksheetParts.Count());
                 Assert.Empty(new OpenXmlValidator().Validate(spreadsheet));

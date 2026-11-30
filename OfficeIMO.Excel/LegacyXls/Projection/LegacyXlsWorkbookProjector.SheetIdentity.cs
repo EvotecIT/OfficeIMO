@@ -1,5 +1,6 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.LegacyXls.Model;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.LegacyXls.Projection;
 
@@ -10,8 +11,7 @@ internal static partial class LegacyXlsWorkbookProjector {
             ExcelDocument document,
             CancellationToken cancellationToken) {
             if (!string.IsNullOrWhiteSpace(workbook.CodeName)) {
-                WorkbookProperties properties = GetOrCreateWorkbookProperties(document);
-                properties.CodeName = workbook.CodeName;
+                GetOrCreateWorkbookProperties(ExcelPartRef.Workbook(document).Root).SetAttribute("codeName", workbook.CodeName);
             }
 
             var targets = document.Sheets.ToDictionary(sheet => sheet.Name, StringComparer.OrdinalIgnoreCase);
@@ -23,18 +23,44 @@ internal static partial class LegacyXlsWorkbookProjector {
                     continue;
                 }
 
-                Worksheet worksheet = target.WorksheetPart.Worksheet!;
-                SheetProperties properties = worksheet.GetFirstChild<SheetProperties>() ?? new SheetProperties();
-                if (properties.Parent == null) {
-                    SheetDimension? dimension = worksheet.GetFirstChild<SheetDimension>();
-                    if (dimension != null) {
-                        worksheet.InsertBefore(properties, dimension);
-                    } else {
-                        worksheet.InsertAt(properties, 0);
-                    }
+                OfficeXmlNode worksheet = ExcelPartRef.Worksheet(target).Root;
+                OfficeXmlNode properties = worksheet.Child(Main, "sheetPr");
+                if (properties.IsNone) {
+                    OfficeXmlNode dimension = worksheet.Child(Main, "dimension");
+                    properties = worksheet.InsertBefore(worksheet.CreateElement(Main, "sheetPr"),
+                        dimension.Exists ? dimension : worksheet.FirstChild);
                 }
 
-                properties.CodeName = codeName;
+                properties.SetAttribute("codeName", codeName);
+            }
+        }
+
+        private static void ProjectSheetTabIds(
+            LegacyXlsWorkbook workbook,
+            ExcelDocument document,
+            CancellationToken cancellationToken) {
+            IReadOnlyList<ushort>? tabIds = workbook.SheetTabIds?.TabIds;
+            if (tabIds == null) {
+                return;
+            }
+
+            var uniqueTabIds = new HashSet<ushort>();
+            foreach (ushort tabId in tabIds) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (tabId == 0 || !uniqueTabIds.Add(tabId)) {
+                    return;
+                }
+            }
+
+            OfficeXmlNode sheets = ExcelPartRef.Workbook(document).Root.Child(Main, "sheets");
+            List<OfficeXmlNode> entries = sheets.Children(Main, "sheet").ToList();
+            if (entries.Count != tabIds.Count) {
+                return;
+            }
+
+            for (int i = 0; i < entries.Count; i++) {
+                cancellationToken.ThrowIfCancellationRequested();
+                entries[i].SetUInt32Attribute("sheetId", tabIds[i]);
             }
         }
 
@@ -58,29 +84,40 @@ internal static partial class LegacyXlsWorkbookProjector {
             int active = MapNativeTab(projectedTabByNativeIndex, window.ActiveSheetIndex);
             if (active < ordered.Count && ordered[active].Worksheet is { Visibility: 0 } activeSheet) document.SetActiveWorksheet(activeSheet.Name);
 
-            BookViews workbookViews = GetOrCreateWorkbookViews(document);
-            workbookViews.RemoveAllChildren<WorkbookView>();
+            OfficeXmlNode root = ExcelPartRef.Workbook(document).Root;
+            OfficeXmlNode workbookViews = root.Child(Main, "bookViews");
+            if (workbookViews.IsNone) {
+                workbookViews = root.CreateElement(Main, "bookViews");
+                OpenXmlWorkbookElementOrder.InsertInOrder(root, workbookViews);
+            }
+
+            OfficeXmlNode existing = workbookViews.Child(Main, "workbookView");
+            while (existing.Exists) {
+                OfficeXmlNode next = existing.NextSiblingNamed(Main, "workbookView");
+                existing.Remove();
+                existing = next;
+            }
             foreach (LegacyXlsWorkbookWindow legacyWindow in workbook.Windows) {
                 cancellationToken.ThrowIfCancellationRequested();
-                WorkbookView workbookView = workbookViews.AppendChild(new WorkbookView());
+                OfficeXmlNode workbookView = workbookViews.Append(workbookViews.CreateElement(Main, "workbookView"));
                 ProjectWorkbookWindowView(legacyWindow, workbookView, projectedTabByNativeIndex);
             }
         }
 
-        private static void ProjectWorkbookWindowView(LegacyXlsWorkbookWindow window, WorkbookView workbookView,
+        private static void ProjectWorkbookWindowView(LegacyXlsWorkbookWindow window, OfficeXmlNode view,
             IReadOnlyDictionary<int, int> projectedTabByNativeIndex) {
-            workbookView.XWindow = window.HorizontalPositionTwips;
-            workbookView.YWindow = window.VerticalPositionTwips;
-            workbookView.WindowWidth = checked((uint)Math.Max(0, (int)window.WidthTwips));
-            workbookView.WindowHeight = checked((uint)Math.Max(0, (int)window.HeightTwips));
-            workbookView.Visibility = ToWorkbookViewVisibility(window);
-            workbookView.Minimized = window.Minimized;
-            workbookView.ActiveTab = checked((uint)MapNativeTab(projectedTabByNativeIndex, window.ActiveSheetIndex));
-            workbookView.FirstSheet = checked((uint)MapNativeTab(projectedTabByNativeIndex, window.FirstVisibleSheetTabIndex));
-            workbookView.ShowHorizontalScroll = window.HorizontalScrollBarVisible;
-            workbookView.ShowVerticalScroll = window.VerticalScrollBarVisible;
-            workbookView.ShowSheetTabs = window.SheetTabsVisible;
-            workbookView.TabRatio = window.SheetTabRatio;
+            view.SetInt32Attribute("xWindow", window.HorizontalPositionTwips);
+            view.SetInt32Attribute("yWindow", window.VerticalPositionTwips);
+            view.SetUInt32Attribute("windowWidth", (uint)Math.Max(0, (int)window.WidthTwips));
+            view.SetUInt32Attribute("windowHeight", (uint)Math.Max(0, (int)window.HeightTwips));
+            view.SetAttribute("visibility", window.VeryHidden ? "veryHidden" : window.Hidden ? "hidden" : "visible");
+            view.SetBooleanAttribute("minimized", window.Minimized);
+            view.SetUInt32Attribute("activeTab", (uint)MapNativeTab(projectedTabByNativeIndex, window.ActiveSheetIndex));
+            view.SetUInt32Attribute("firstSheet", (uint)MapNativeTab(projectedTabByNativeIndex, window.FirstVisibleSheetTabIndex));
+            view.SetBooleanAttribute("showHorizontalScroll", window.HorizontalScrollBarVisible);
+            view.SetBooleanAttribute("showVerticalScroll", window.VerticalScrollBarVisible);
+            view.SetBooleanAttribute("showSheetTabs", window.SheetTabsVisible);
+            view.SetUInt32Attribute("tabRatio", window.SheetTabRatio);
         }
 
         private static int MapNativeTab(IReadOnlyDictionary<int, int> projectedTabByNativeIndex, int nativeIndex) =>
