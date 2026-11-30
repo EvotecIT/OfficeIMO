@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Provenance;
 using OfficeIMO.Core.Internal.OpenXml;
 
@@ -30,25 +29,19 @@ public partial class WordDocument {
     private static void ValidatePackage(byte[] data, string fileName, OfficeProvenanceOptions options) {
         OfficeProvenanceZip.ValidateForOwningPackageMutation(data, options);
         using var stream = new MemoryStream(data, writable: false);
-        using WordprocessingDocument document = WordprocessingDocument.Open(stream, false);
-        string expectedExtension = WordFormatCatalog.GetByExtension(fileName).Extension;
-        string actualExtension = WordFormatCatalog.GetDescriptor(document.DocumentType).Extension;
-        if (!string.Equals(expectedExtension, actualExtension, StringComparison.OrdinalIgnoreCase)) {
-            throw new InvalidDataException($"The Word package subtype '{actualExtension}' does not match filename extension '{expectedExtension}'.");
-        }
-        if (options.RequireStandardOpenXmlDocument && document.DocumentType != DocumentFormat.OpenXml.WordprocessingDocumentType.Document)
-            throw new InvalidDataException("The memory-only workflow requires a DOCX document, not a macro-enabled document or template.");
-        if (document.MainDocumentPart == null || !IsSupportedMainPartContentType(document.MainDocumentPart.ContentType)) {
-            throw new InvalidDataException("The package is not a Word document.");
-        }
-    }
+        using OfficeOpcPackage package = OfficeOpcPackage.Open(stream, leaveOpen: true);
+        string? main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
+        OfficeFormatDescriptor? actual = main == null || !package.PartExists(main) ? null
+            : WordFormatCatalog.GetOpenXmlDescriptor(package.GetContentType(main));
+        if (actual == null) throw new InvalidDataException("The package is not a Word document.");
 
-    private static bool IsSupportedMainPartContentType(string contentType) => new[] {
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml",
-        "application/vnd.ms-word.document.macroEnabled.main+xml",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml",
-        "application/vnd.ms-word.template.macroEnabledTemplate.main+xml"
-    }.Contains(contentType, StringComparer.OrdinalIgnoreCase);
+        string expectedExtension = WordFormatCatalog.GetByExtension(fileName).Extension;
+        if (!string.Equals(expectedExtension, actual.Extension, StringComparison.OrdinalIgnoreCase)) {
+            throw new InvalidDataException($"The Word package subtype '{actual.Extension}' does not match filename extension '{expectedExtension}'.");
+        }
+        if (options.RequireStandardOpenXmlDocument && actual.Extension != ".docx")
+            throw new InvalidDataException("The memory-only workflow requires a DOCX document, not a macro-enabled document or template.");
+    }
 
     private static bool HasPackageSignatures(byte[] data, OfficeProvenanceRemovalOptions options) =>
         OfficeProvenanceZip.HasNativePackageSignature(data, options) ||

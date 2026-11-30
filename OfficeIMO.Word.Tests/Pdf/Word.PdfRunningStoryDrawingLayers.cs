@@ -188,7 +188,7 @@ public sealed class PdfRunningStoryDrawingLayersTests {
     [InlineData(false)]
     public void SaveAsPdf_WrappedHeaderPictureKeepsItsZOrderOverInFrontDrawings(bool wrappedOnTop) {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         document.AddParagraph("BODYTEXT");
         _ = document.PageSetup.Header;
         WordParagraph anchor = document.PageSetup.GetHeader(WordHeaderFooterType.Default)!.AddParagraph("ANCHORLINE");

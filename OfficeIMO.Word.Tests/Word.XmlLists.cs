@@ -32,7 +32,7 @@ public sealed class WordMlListMigrationTests {
         using WordDocument reopened = WordDocument.Load(output);
         Assert.Equal(expected, Markers(reopened));
         Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Edited separator");
-        MainDocumentPart main = reopened.OpenXmlDocument.MainDocumentPart!;
+        MainDocumentPart main = reopened._wordprocessingDocument.MainDocumentPart!;
         Numbering numbering = main.NumberingDefinitionsPart!.Numbering!;
         Assert.Equal(5, numbering.Elements<AbstractNum>().Count());
         Assert.Equal(5, numbering.Elements<NumberingInstance>().Count());
@@ -45,7 +45,7 @@ public sealed class WordMlListMigrationTests {
         TabStop bulletTab = Assert.Single(bullet.PreviousParagraphProperties!.Tabs!.Elements<TabStop>());
         Assert.Equal(TabStopValues.Number, bulletTab.Val!.Value);
         Assert.Equal(360, bulletTab.Position!.Value);
-        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(reopened.OpenXmlDocument));
+        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(reopened._wordprocessingDocument));
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class WordMlListMigrationTests {
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Location == (Word + "lvlPicBulletId").ToString() &&
             diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Equal("Picture list text", document.Paragraphs.Single().Text);
-        Assert.Empty(document.OpenXmlDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!.Descendants<LevelPictureBulletId>());
+        Assert.Empty(document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!.Descendants<LevelPictureBulletId>());
         Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true }));
     }
 
@@ -100,7 +100,7 @@ public sealed class WordMlListMigrationTests {
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Message.Contains("unresolved"));
         Assert.Empty(Markers(document));
         Assert.Equal("Retained list text", document.Paragraphs.Single().Text);
-        Assert.Null(document.OpenXmlDocument.MainDocumentPart!.Document!.Body!.GetFirstChild<Paragraph>()!.ParagraphProperties?.NumberingProperties);
+        Assert.Null(document._wordprocessingDocument.MainDocumentPart!.Document!.Body!.GetFirstChild<Paragraph>()!.ParagraphProperties?.NumberingProperties);
         Assert.Throws<OfficeConversionException>(() => WordDocument.Load(input, new WordLoadOptions { FailOnLoss = true, ReportUnsupportedContent = false }));
     }
 

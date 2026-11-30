@@ -41,7 +41,7 @@ public partial class Word {
     [InlineData("warp")]
     public void SaveAsPdf_UnsupportedRunningTextBoxBodyLayoutRetainsWarnedContent(string layout) {
         using WordDocument document = CreateCompactRunningTextBoxPaintControl();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         WordTextBox box = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single();
         Wps.TextBodyProperties body = box.SdkTextBoxAnchor().Descendants<Wps.TextBodyProperties>().Single();
         // This run fits the full frame but exceeds one of two equal-width columns.
@@ -78,7 +78,7 @@ public partial class Word {
 
     private static WordDocument CreateCompactRunningTextBoxPaintControl() {
         WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         // Keep the 51.84pt frame and its ordinary 2pt outline above the body.
         // Unsupported paint, rather than the body-overlap guard, must decide admission.
         var anchor = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().SdkTextBoxAnchor();

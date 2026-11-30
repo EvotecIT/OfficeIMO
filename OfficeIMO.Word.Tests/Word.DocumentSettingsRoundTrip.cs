@@ -121,6 +121,147 @@ public sealed class WordDocumentSettingsRoundTripTests {
         Assert.Equal("kept", (string?)alternate.Element(Mc + "Fallback")?.Element(Custom + "fallback"));
     }
 
+    [Fact]
+    public void CorePropertiesKeepPendingEditsAndUneditedDatesAcrossASectionInsertion() {
+        using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
+        using var document = WordDocument.Load(fixture);
+        WordBuiltinDocumentProperties retained = document.Properties;
+        DateTime? creation = retained.Created;
+        WordParagraph paragraph = document.Paragraphs.First(item => item.Text == "This is more");
+        paragraph.Text = "Pending properties edit";
+        retained.Title = "Quarterly notes";
+        document.AddSection();
+        var modified = new DateTime(2026, 2, 17, 15, 20, 0, DateTimeKind.Utc);
+        retained.Modified = modified;
+        Assert.Equal(DateTimeKind.Utc, retained.Modified?.Kind);
+        Assert.Equal(modified, retained.Modified);
+        retained.Keywords = null;
+
+        byte[] saved = document.ToBytes();
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        using var reopened = WordDocument.Load(new MemoryStream(saved));
+        Assert.Equal("Quarterly notes", reopened.Properties.Title);
+        Assert.Equal(creation, reopened.Properties.Created);
+        Assert.Equal(retained.Modified?.ToUniversalTime(), reopened.Properties.Modified?.ToUniversalTime());
+        Assert.Null(reopened.Properties.Keywords);
+        Assert.Contains(reopened.Paragraphs, item => item.Text == "Pending properties edit");
+    }
+
+    [Fact]
+    public void SavedBodyTablesKeepCellContentAndPendingBodyText() {
+        using MemoryStream fixture = CopyFixture("DocumentWithTables.docx");
+        using var document = WordDocument.Load(fixture);
+        WordParagraph retained = document.AddParagraph("A pending edit");
+        retained.Text = "Pending table fixture edit";
+        document.AddSection();
+        retained.Text = "Retained body edit";
+
+        byte[] saved = document.ToBytes();
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        using var reopened = WordDocument.Load(new MemoryStream(saved));
+        Assert.Contains(reopened.Paragraphs, item => item.Text == "Retained body edit");
+
+        using var originalPackage = WordprocessingDocument.Open(fixture, false);
+        using var savedPackage = WordprocessingDocument.Open(new MemoryStream(saved), false);
+        XName table = W + "tbl";
+        XElement originalBody = XElement.Parse(originalPackage.MainDocumentPart!.Document.Body!.OuterXml);
+        XElement savedBody = XElement.Parse(savedPackage.MainDocumentPart!.Document.Body!.OuterXml);
+        Assert.NotEmpty(originalBody.Descendants(table));
+        Assert.Equal(originalBody.Descendants(table).Select(element => element.Value),
+            savedBody.Descendants(table).Select(element => element.Value));
+    }
+
+    [Theory]
+    [InlineData("word", false)]
+    [InlineData("custom", true)]
+    public void RelocatedMainPartKeepsItsSettingsRelationshipAndPendingEdits(string directory, bool createSettings) {
+        using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
+        string mainPart = $"{directory}/report.xml";
+        string mainRelationships = $"{directory}/_rels/report.xml.rels";
+        using (var archive = new ZipArchive(fixture, ZipArchiveMode.Update, leaveOpen: true)) {
+            Move("word/document.xml", mainPart);
+            Move("word/_rels/document.xml.rels", mainRelationships);
+            if (createSettings) archive.GetEntry("word/settings.xml")!.Delete();
+
+            void Move(string oldName, string newName) {
+                ZipArchiveEntry entry = archive.GetEntry(oldName)!;
+                using (Stream input = entry.Open())
+                using (Stream output = archive.CreateEntry(newName).Open()) input.CopyTo(output);
+                entry.Delete();
+            }
+        }
+        EditPart(fixture, "[Content_Types].xml", root => {
+            Assert.Single(root.Elements(), item => (string?)item.Attribute("PartName") == "/word/document.xml")
+                .SetAttributeValue("PartName", "/" + mainPart);
+            if (createSettings) Assert.Single(root.Elements(), item => (string?)item.Attribute("PartName") == "/word/settings.xml").Remove();
+        });
+        EditPart(fixture, "_rels/.rels", root => {
+            XElement main = Assert.Single(root.Elements(), item => ((string?)item.Attribute("Type"))?.EndsWith("/officeDocument", StringComparison.Ordinal) == true);
+            main.SetAttributeValue("Target", mainPart);
+        });
+        if (directory != "word") EditPart(fixture, mainRelationships, root => {
+            foreach (XElement relationship in root.Elements().ToArray()) {
+                if (createSettings && ((string?)relationship.Attribute("Type"))?.EndsWith("/settings", StringComparison.Ordinal) == true) {
+                    relationship.Remove();
+                    continue;
+                }
+                if ((string?)relationship.Attribute("TargetMode") == "External") continue;
+                string target = (string)relationship.Attribute("Target")!;
+                if (!target.StartsWith("/", StringComparison.Ordinal)) relationship.SetAttributeValue("Target", "../word/" + target);
+            }
+        });
+
+        using var document = WordDocument.Load(fixture);
+        WordParagraph retained = document.AddParagraph("Pending edit");
+        document.AddSection();
+        document.EndnoteSettings.Position = WordEndnotePosition.SectionEnd;
+        document.DocumentVariables["Draft"] = "Pending";
+        retained.Text = "Retained edit";
+
+        byte[] saved = document.ToBytes();
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        using var reopened = WordDocument.Load(new MemoryStream(saved));
+        Assert.Contains(reopened.Paragraphs, item => item.Text == "Retained edit");
+        Assert.All(reopened.Sections, section => Assert.Equal(WordEndnotePosition.SectionEnd, section.EndnoteSettings.Position));
+        Assert.Equal("Pending", reopened.DocumentVariables["Draft"]);
+        using var package = WordprocessingDocument.Open(new MemoryStream(saved), false);
+        Assert.Equal("/" + mainPart, package.MainDocumentPart!.Uri.ToString());
+        Assert.NotNull(package.MainDocumentPart!.DocumentSettingsPart);
+        Assert.NotNull(package.MainDocumentPart.FootnotesPart);
+    }
+
+    [Fact]
+    public void SaveKeepsTableRowsAndCellsInNoteCompatibilityMarkup() {
+        using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
+        XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+        XNamespace vendor = "urn:officeimo:test:note";
+        EditPart(fixture, "word/footnotes.xml", root => {
+            XElement note = root.Elements(W + "footnote").First(item => item.Attribute(W + "type") == null);
+            XElement Cell(string text) => new XElement(W + "tc",
+                new XElement(W + "p", new XElement(W + "r", new XElement(W + "t", text))));
+            var choice = new XElement(mc + "Choice", new XAttribute("Requires", "noteVendor"),
+                new XElement(W + "tr", Cell("Unselected row")));
+            var fallback = new XElement(mc + "Fallback", new XElement(W + "tr",
+                new XElement(vendor + "cellWrapper", Cell("Opaque cell"))));
+            note.Add(new XElement(W + "tbl", new XElement(mc + "AlternateContent",
+                new XAttribute(XNamespace.Xmlns + "noteVendor", vendor), choice, fallback)));
+        });
+
+        using var document = WordDocument.Load(fixture);
+        WordParagraph paragraph = document.AddParagraph("Pending edit");
+        document.AddSection();
+        paragraph.Text = "Retained note fixture edit";
+        byte[] bytes = document.ToBytes();
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+        using var reopened = WordDocument.Load(new MemoryStream(bytes));
+        Assert.Contains(reopened.Paragraphs, item => item.Text == "Retained note fixture edit");
+        using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        using Stream notes = zip.GetEntry("word/footnotes.xml")!.Open();
+        XElement table = Assert.Single(XDocument.Load(notes).Descendants(W + "tbl"));
+        Assert.Equal("Unselected row", table.Descendants(mc + "Choice").Single().Value);
+        Assert.Equal("Opaque cell", table.Descendants(vendor + "cellWrapper").Single().Value);
+    }
+
     private static MemoryStream CopyFixture(string name) {
         var stream = new MemoryStream();
         using FileStream file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Documents", name));

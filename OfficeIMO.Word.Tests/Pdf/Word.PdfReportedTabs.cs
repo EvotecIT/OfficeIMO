@@ -19,7 +19,7 @@ public sealed class WordPdfReportedTabTests {
         using WordDocument document = WordDocument.Create();
         document.CompatibilitySettings.CompatibilityMode = (WordCompatibilityMode)compatibilityMode;
         if (noTabHangInd) document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = true;
-        var main = document.OpenXmlDocument.MainDocumentPart!;
+        var main = document._wordprocessingDocument.MainDocumentPart!;
         W.Settings settings = main.DocumentSettingsPart!.Settings!;
         settings.GetFirstChild<W.DefaultTabStop>()?.Remove();
         settings.AddChild(new W.DefaultTabStop { Val = 720 }, true);
@@ -68,7 +68,7 @@ public sealed class WordPdfReportedTabTests {
             new W.Indentation { Left = "720", Hanging = "720" }),
             TabRun("1.", new W.TabChar(), new W.Text("AFTERTAB"), new W.Break(),
                 new W.Text("X"), new W.TabChar(), new W.Text("LATERLINE")));
-        var main = document.OpenXmlDocument.MainDocumentPart!;
+        var main = document._wordprocessingDocument.MainDocumentPart!;
         if (container == "body") {
             document.AddParagraph("BODY");
             main.Document.Body!.InsertBefore(source, main.Document.Body.GetFirstChild<W.SectionProperties>());
@@ -108,11 +108,11 @@ public sealed class WordPdfReportedTabTests {
         W.Paragraph source;
         if (container == "body") {
             document.AddParagraph("SEED");
-            source = document.OpenXmlDocument.MainDocumentPart!.Document.Body!.Elements<W.Paragraph>().Last();
+            source = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<W.Paragraph>().Last();
         } else {
             WordHeaderFooter story = container == "header" ? document.PageSetup.Header : document.PageSetup.Footer;
             story.AddParagraph("SEED");
-            var main = document.OpenXmlDocument.MainDocumentPart!;
+            var main = document._wordprocessingDocument.MainDocumentPart!;
             source = container == "header"
                 ? main.HeaderParts.SelectMany(part => part.Header.Elements<W.Paragraph>()).Single(p => p.InnerText == "SEED")
                 : main.FooterParts.SelectMany(part => part.Footer.Elements<W.Paragraph>()).Single(p => p.InnerText == "SEED");
@@ -167,7 +167,7 @@ public sealed class WordPdfReportedTabTests {
     }
 
     private static byte[] ConvertReportedTabDocument(WordDocument document) {
-        var main = document.OpenXmlDocument.MainDocumentPart!;
+        var main = document._wordprocessingDocument.MainDocumentPart!;
         var roots = new List<OpenXmlPartRootElement> { main.Document };
         if (main.FootnotesPart?.Footnotes is { } notes) roots.Add(notes);
         if (main.StyleDefinitionsPart?.Styles is { } styles) roots.Add(styles);

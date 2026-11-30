@@ -190,7 +190,7 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_HeaderTextBoxWithPageBreakBeforeKeepsFlowedLayout(bool inherited) {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         document.AddParagraph("Body");
         WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "First", WordImageTextWrapping.InFrontOfText);
         W.Paragraph second = (W.Paragraph)box.SdkTextBoxContent().Elements<W.Paragraph>().Single().CloneNode(true);
@@ -230,7 +230,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_OutlinedHeaderTextBoxCountsTheOutlineAgainstItsIndents() {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         document.AddParagraph("Body");
         WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "Indented", WordImageTextWrapping.InFrontOfText, width: 75D);
         var properties = box.SdkTextBoxShape();
@@ -281,7 +281,7 @@ public partial class Word {
     [InlineData(WordImageTextWrapping.InFrontOfText)]
     public void SaveAsPdf_HeaderTextBoxesInSeparateParagraphsStackByZOrder(WordImageTextWrapping wrap) {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         document.AddParagraph("Body");
         WordHeader header = document.PageSetup.Header;
         WordTextBox front = AddPlacedHeaderBox(header.AddParagraph("First header paragraph"), "Red", wrap,
@@ -309,7 +309,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_UnpaintedSquareWrappedHeaderTextBoxStillPushesTextAside() {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         document.AddParagraph("Body");
         WordParagraph line = document.PageSetup.Header.AddParagraph("Header words keep clear of the box and wrap beside it on the right side of the page");
         WordTextBox box = AddPlacedHeaderBox(line, "Box", WordImageTextWrapping.Square, left: 72D, top: 30D, height: 60D);
@@ -332,7 +332,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_HeaderTextBoxLinksStayInsideTheVisibleFrame() {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         document.AddParagraph("Body");
         WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "Shown ", WordImageTextWrapping.InFrontOfText, height: 22D);
         WordParagraph inner = box.Paragraphs.Single();
@@ -354,7 +354,7 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_HeaderTextBoxPaintDecidesThePlacedRouteBeforeLayout(bool gradient) {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         document.AddParagraph("Body");
         WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "PAINTED", WordImageTextWrapping.InFrontOfText);
         var properties = box.SdkTextBoxShape();

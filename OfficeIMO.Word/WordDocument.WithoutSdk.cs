@@ -114,7 +114,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static WordDocument? TryLoadWithoutSdk(byte[] sourceBytes, WordLoadOptions options, string? filePath, Stream? originalStream) {
             if (DisableOwnedOpenXmlForTesting.Value || options.OverrideStyles && options.AccessMode != DocumentAccessMode.ReadOnly
-                || options.FailOnLoss || !IsPlainOpenSettings(options.OpenSettings) || RequiresLegacyRuntimeSignatureSnapshot()) {
+                || options.FailOnLoss || !IsPlainOpenSettings(options.OpenSettings)) {
                 return null;
             }
             WordPackageModel? model = WordPackageModel.TryOpen(sourceBytes, options.OpenSettings?.MaxCharactersInPart ?? 0);
@@ -136,7 +136,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static WordDocument? TryCreateWithoutSdk(string? filePath, Stream? stream, DocumentPersistenceMode persistenceMode,
             byte[] defaultPackage) {
-            if (DisableOwnedOpenXmlForTesting.Value || RequiresLegacyRuntimeSignatureSnapshot()) return null;
+            if (DisableOwnedOpenXmlForTesting.Value) return null;
             WordPackageModel? model = WordPackageModel.TryOpen(defaultPackage, 0);
             if (model == null) return null;
             return new WordDocument {
@@ -248,15 +248,11 @@ namespace OfficeIMO.Word {
             // A document imported from a legacy DOC with content it couldn't project saves only when loss is allowed.
             EnsureLegacyDocSaveDoesNotDropImportedContent(options);
 
-            if (WordOwnedSave.FindSaveBlocker(model) is string blocker) {
-                OpenSdkPackage("Save: " + blocker);
+            if (WordOwnedSave.DeclaresBibliography(model)) {
+                OpenSdkPackage("Save: bibliography sources");
                 return false;
             }
-            RefreshGeneratedTableOfContent();
-            if (!ReferenceEquals(_ownedModel, model)) return false;
-            if (_customProperties != null || model.HasCustomProperties) WordCustomProperties.Write(this);
-            if (_documentVariables != null || model.SettingsHave("docVars")) WordDocumentVariables.Write(this);
-            WordOwnedSave.PrepareForSave(model);
+            if (!PrepareOwnedDocumentForSave(model)) return false;
             if (!model.IsChanged) {
                 bytes = model.SourceBytes;
                 return true;
@@ -266,6 +262,19 @@ namespace OfficeIMO.Word {
             bytes = buffer.ToArray();
             model.LastSavedBytes = bytes;
             model.LastSavedVersion = model.Document.Version;
+            return true;
+        }
+
+        /// <summary>Applies pending package changes before either the DOCX or the native DOC writer reads them.</summary>
+        private bool PrepareOwnedDocumentForSave(WordPackageModel model) {
+            NormalizeTablesForOnline(RepairEmptyTableStructure());
+            if (!ReferenceEquals(_ownedModel, model)) return false;
+            RefreshGeneratedTableOfContent();
+            if (!ReferenceEquals(_ownedModel, model)) return false;
+            if (_customProperties != null || model.HasCustomProperties) WordCustomProperties.Write(this);
+            if (_documentVariables != null || model.SettingsHave("docVars")) WordDocumentVariables.Write(this);
+            if (!ReferenceEquals(_ownedModel, model)) return false;
+            WordOwnedSave.PrepareForSave(model);
             return true;
         }
 

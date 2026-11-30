@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml;
 using DocumentFormat.OpenXml;
@@ -302,25 +301,13 @@ internal static class WordStyleDefinitionsReader {
         }
     }
 
-    private static readonly ConditionalWeakTable<OpenXmlPackage, object> HandedOutPackages = new();
-
-    /// <summary>
-    /// Stops streaming every part of <paramref name="package"/>, including parts added or replaced later. Once the
-    /// raw package has been handed out, its parts can be rewritten without OfficeIMO noticing, so they are read
-    /// from their DOM.
-    /// </summary>
-    internal static void StopStreaming(OpenXmlPackage? package) {
-        if (package != null) HandedOutPackages.GetValue(package, _ => new object());
-    }
-
     /// <summary>
     /// Whether <paramref name="part"/> can be read from its stream with the same meaning as its DOM: it is not
-    /// loaded, its package does not process markup compatibility, and the raw package was not handed out.
+    /// loaded and its package does not process markup compatibility.
     /// </summary>
     internal static bool CanStream(OpenXmlPart part) =>
         !part.IsRootElementLoaded &&
-        part.OpenXmlPackage.MarkupCompatibilityProcessSettings.ProcessMode == MarkupCompatibilityProcessMode.NoProcess &&
-        !HandedOutPackages.TryGetValue(part.OpenXmlPackage, out _);
+        part.OpenXmlPackage.MarkupCompatibilityProcessSettings.ProcessMode == MarkupCompatibilityProcessMode.NoProcess;
 
     /// <summary>
     /// Reader settings that match how the package loads <paramref name="part"/>, or null when a streaming read

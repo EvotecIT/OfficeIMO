@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net472' Or '$(TargetFramework)' == 'netstandard2.0'">
+    <DefineConstants>$(DefineConstants);OFFICEIMO_CORE_PORTABLE_ZIP</DefineConstants>
+  </PropertyGroup>
 
   <PropertyGroup>
     <Description>Shared zero-dependency document, security, drawing, color, image, and font primitives for OfficeIMO projects.</Description>
@@ -105,7 +108,8 @@
     <Compile Include="..\OfficeIMO.SharedSource\Compound\*.cs" Link="Internal\Compound\%(Filename)%(Extension)" />
     <Compile Include="..\OfficeIMO.SharedSource\Numerics\*.cs" Link="Internal\Numerics\%(Filename)%(Extension)" />
     <!-- The shared package writer needs spans; netstandard2.0 and net472 writers fall back to ZipArchive. -->
-    <Compile Include="..\OfficeIMO.SharedSource\Packaging\*.cs" Link="Internal\Packaging\%(Filename)%(Extension)" Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net10.0'" />
+    <Compile Include="..\OfficeIMO.SharedSource\Packaging\OfficeZipWriter.cs;..\OfficeIMO.SharedSource\Packaging\OfficeCrc32Combine.cs" Link="Internal\Packaging\%(Filename)%(Extension)" />
+    <Compile Include="..\OfficeIMO.SharedSource\Packaging\OfficeDeflateEncoder.cs" Link="Internal\Packaging\%(Filename)%(Extension)" Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net10.0'" />
     <None Include="..\Assets\OfficeIMO.png">
       <Pack>True</Pack>
       <PackagePath>\</PackagePath>

@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
                 Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
                 Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -144,7 +144,7 @@ namespace OfficeIMO.Tests {
                 AssertGeneratedEntries(toc, "Outline root", "Outline child");
                 Assert.DoesNotContain("Outline appendix", TocText(toc));
                 Assert.DoesNotContain("Plain body text", TocText(toc));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(new[] { "First Section", "Second Section", "Third Section", "Continuous Section" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 2, 3, 3 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -224,7 +224,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -329,7 +329,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -382,7 +382,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -421,7 +421,7 @@ namespace OfficeIMO.Tests {
                 AssertGeneratedEntries(toc, "Text-box TOC overview", "Text-box TOC detail");
                 Assert.DoesNotContain("Text-box TOC appendix", TocText(toc));
                 Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -453,7 +453,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Anchored text-box heading", entry.Text);
                 Assert.Equal(2, entry.PageNumber);
                 Assert.Contains("Anchored text-box heading", TocText(toc));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
             }
         }
 
@@ -476,7 +476,7 @@ namespace OfficeIMO.Tests {
                 BookmarkStart parentBookmark = Assert.Single(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == parentEntry.BookmarkName);
                 Assert.False(parentBookmark.Ancestors<TextBoxContent>().Any());
                 Assert.Equal(2, report.Entries.Select(entry => entry.BookmarkName).Distinct(StringComparer.Ordinal).Count());
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
             }
         }
 
@@ -519,7 +519,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -573,7 +573,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -620,7 +620,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -670,7 +670,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\f \"A\"", StringComparison.Ordinal));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -742,7 +742,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain("Excluded case-distinct body", TocText(toc));
                 Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\t \"included,1,CustomOnly,4\"", StringComparison.Ordinal));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
                 document.Save();
             }
 
@@ -814,7 +814,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\t \"Custom TOC Root,1,Custom TOC Detail,2,Custom TOC Appendix,4\"", StringComparison.Ordinal));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -867,7 +867,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain("Scoped appendix outside range", tocText);
                 Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\b \"ScopedToc\"", StringComparison.Ordinal));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -922,7 +922,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\b \"OfficeIMO_TocScope\"", StringComparison.Ordinal));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -960,7 +960,7 @@ namespace OfficeIMO.Tests {
                 AssertTocEntryPageNumberState(toc, "Suppressed page detail", expectedStyleId: "TOC3", shouldContainPageNumber: false);
                 Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\n \"2-3\"", StringComparison.Ordinal));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -994,7 +994,7 @@ namespace OfficeIMO.Tests {
                 AssertTocEntryPageNumberState(toc, "All suppressed child", expectedStyleId: "TOC2", shouldContainPageNumber: false);
                 Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\n", StringComparison.Ordinal));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1040,7 +1040,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\n \"2-3\"", StringComparison.Ordinal));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1087,7 +1087,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\p \" -> \"", StringComparison.Ordinal));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1121,7 +1121,7 @@ namespace OfficeIMO.Tests {
                 AssertTocEntryPageNumberSeparator(toc, "Separator child", expectedStyleId: "TOC2", expectedSeparator: " -> ", expectedPageNumber: "2");
                 Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\p \" -> \"", StringComparison.Ordinal));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1158,7 +1158,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.DoesNotContain("Signal summary", TocText(list));
                 Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1248,7 +1248,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain("Separator excluded table", TocText(list));
                 Assert.Contains(list.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\p \" :: \"", StringComparison.Ordinal));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1286,7 +1286,7 @@ namespace OfficeIMO.Tests {
                 AssertTocEntryPageNumberState(list, "Figure 1 No-page network diagram", expectedStyleId: "TOC1", shouldContainPageNumber: false);
                 AssertTocEntryPageNumberState(list, "Figure 2 No-page latency chart", expectedStyleId: "TOC1", shouldContainPageNumber: false);
                 Assert.DoesNotContain("Still excluded", TocText(list));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1334,7 +1334,7 @@ namespace OfficeIMO.Tests {
                 Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
                 Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1388,7 +1388,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(footer.Descendants<BookmarkStart>(), bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name));
                 Assert.Equal(3, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1440,7 +1440,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(endnote.Descendants<BookmarkStart>(), bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name));
                 Assert.Equal(3, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1486,7 +1486,7 @@ namespace OfficeIMO.Tests {
                     table.Descendants<BookmarkStart>().Any(bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name)));
                 Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1532,7 +1532,7 @@ namespace OfficeIMO.Tests {
                     control.Descendants<BookmarkStart>().Any(bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name)));
                 Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1578,7 +1578,7 @@ namespace OfficeIMO.Tests {
                     textBox.Descendants<BookmarkStart>().Any(bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name)));
                 Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1625,7 +1625,7 @@ namespace OfficeIMO.Tests {
                         textBox.Descendants<BookmarkStart>().Any(bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name))));
                 Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1668,7 +1668,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain("Excluded table", TocText(list));
                 Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1718,7 +1718,7 @@ namespace OfficeIMO.Tests {
                 Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
                 Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1767,7 +1767,7 @@ namespace OfficeIMO.Tests {
                 Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
                 Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1804,7 +1804,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("List of Tables", TocText(list));
                 Assert.DoesNotContain("Network diagram", TocText(list));
                 Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1852,7 +1852,7 @@ namespace OfficeIMO.Tests {
                 Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
                 Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1901,7 +1901,7 @@ namespace OfficeIMO.Tests {
                 Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
                 Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -1977,7 +1977,7 @@ namespace OfficeIMO.Tests {
                     string.Concat(paragraph.Descendants<Text>().Select(text => text.Text)).Contains("Deep Dive", StringComparison.Ordinal));
                 Assert.True(index.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2045,7 +2045,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { 1, 1 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
                 Assert.Contains("Figure 1 Parent deployment map", TocText(list));
                 Assert.Contains("Figure 2 Text-box fallback map", TocText(list));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
             }
         }
 
@@ -2156,7 +2156,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("TableTopic", indexText);
                 Assert.Contains("ControlTopic", indexText);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2208,7 +2208,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("FootnoteTopic", indexText);
                 Assert.Contains("EndnoteTopic", indexText);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2266,7 +2266,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("WordGamma", indexText);
                 Assert.Contains("See WordBeta", indexText);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2323,7 +2323,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("WordTable", indexText);
                 Assert.Contains("WordControl", indexText);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2374,7 +2374,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("WordTextBox", indexText);
                 Assert.DoesNotContain("WordExcludedTail", indexText);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2425,7 +2425,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("WordBody", indexText);
                 Assert.Contains("WordTableTextBox", indexText);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2475,7 +2475,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("WordRange", indexText);
                 Assert.Contains("1-2", indexText);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2532,7 +2532,7 @@ namespace OfficeIMO.Tests {
                            instruction.Contains("\\k \" -> \"", StringComparison.Ordinal);
                 });
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2587,7 +2587,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain("Loose", indexText);
                 Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\f \"A\"", StringComparison.Ordinal));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2645,7 +2645,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain("OutsideAfter", indexText);
                 Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\b \"ScopedIndex\"", StringComparison.Ordinal));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2696,7 +2696,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Range Topic", indexText);
                 Assert.Contains("1-2", indexText);
                 Assert.DoesNotContain("Missing Range", indexText);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2739,7 +2739,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { "1" }, entry.PageReferences);
                 Assert.Equal("1", entry.PageNumbersText);
                 Assert.Contains("Table Range", TocText(index));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2796,7 +2796,7 @@ namespace OfficeIMO.Tests {
                            instruction.Contains("\\g \" to \"", StringComparison.Ordinal) &&
                            instruction.Contains("\\k \" -> \"", StringComparison.Ordinal);
                 });
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2848,7 +2848,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("1Number", indexText);
                 Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\h \"--A--\"", StringComparison.Ordinal));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2887,7 +2887,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\c \"2\"", StringComparison.Ordinal));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -2981,7 +2981,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Delta", indexText);
                 Assert.Contains("TextBoxes", indexText);
                 Assert.Contains("Epsilon", indexText);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -3024,7 +3024,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain("1Number", indexText);
                 Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\p \"A-M\"", StringComparison.Ordinal));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -3070,7 +3070,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain("Cobalt", indexText);
                 Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\p \"!--B\"", StringComparison.Ordinal));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -3091,7 +3091,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1, report.SkippedEntryCount);
                 Assert.Contains("Generated Index", TocText(index));
                 Assert.Contains("No index entries found.", TocText(index));
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
             }
         }
 

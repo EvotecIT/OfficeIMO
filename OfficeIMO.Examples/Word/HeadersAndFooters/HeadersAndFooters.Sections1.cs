@@ -91,7 +91,6 @@ namespace OfficeIMO.Examples.Word {
                 document.Save();
                 if (openWord) document.OpenInApplication();
 
-                Console.WriteLine("IsValid: " + document.DocumentIsValid);
 
                 Console.WriteLine("Section 0 DifferentOddAndEventPages: " + document.Sections[0].PageSetup.DifferentOddAndEvenPages);
                 Console.WriteLine("Section 0 DifferentFirstPage: " + document.Sections[0].PageSetup.DifferentFirstPage);

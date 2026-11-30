@@ -268,25 +268,25 @@ namespace OfficeIMO.Word {
 
             switch (parsed.FieldType) {
                 case WordFieldType.Author:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Creator, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Creator, parsed, out value, out status, out message);
                 case WordFieldType.Title:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Title, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Title, parsed, out value, out status, out message);
                 case WordFieldType.Subject:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Subject, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Subject, parsed, out value, out status, out message);
                 case WordFieldType.Keywords:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Keywords, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Keywords, parsed, out value, out status, out message);
                 case WordFieldType.Comments:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Description, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Description, parsed, out value, out status, out message);
                 case WordFieldType.LastSavedBy:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.LastModifiedBy, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.LastModifiedBy, parsed, out value, out status, out message);
                 case WordFieldType.CreateDate:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Created, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Created, parsed, out value, out status, out message);
                 case WordFieldType.Date:
                     return TrySetDate(updateDateTime, parsed, "Updated from field update date/time.", out value, out status, out message);
                 case WordFieldType.PrintDate:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.LastPrinted, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.LastPrinted, parsed, out value, out status, out message);
                 case WordFieldType.SaveDate:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Modified, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Modified, parsed, out value, out status, out message);
                 case WordFieldType.Time:
                     return TrySetDate(updateDateTime, parsed, "Updated from field update date/time.", out value, out status, out message);
                 case WordFieldType.FileName:
@@ -325,7 +325,7 @@ namespace OfficeIMO.Word {
                     usedLayout = state.Layout != null;
                     return TryFormatIntegerField(state.Layout?.PageCount ?? (state.EstimatedTotalPages ??= EstimateTotalPages(document)), parsed, state.Layout != null ? "Updated from OfficeIMO page layout." : "Updated from OfficeIMO page-break count.", out value, out status, out message);
                 case WordFieldType.RevNum:
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Revision, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Revision, parsed, out value, out status, out message);
                 case WordFieldType.Section:
                     return TryEvaluateSectionNumber(document, candidate, parsed, out value, out status, out message);
                 case WordFieldType.SectionPages:
@@ -616,35 +616,35 @@ namespace OfficeIMO.Word {
             switch (propertyName.Replace(" ", string.Empty).ToUpperInvariant()) {
                 case "AUTHOR":
                 case "CREATOR":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Creator, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Creator, parsed, out value, out status, out message);
                 case "TITLE":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Title, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Title, parsed, out value, out status, out message);
                 case "SUBJECT":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Subject, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Subject, parsed, out value, out status, out message);
                 case "CATEGORY":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Category, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Category, parsed, out value, out status, out message);
                 case "KEYWORDS":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Keywords, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Keywords, parsed, out value, out status, out message);
                 case "COMMENTS":
                 case "DESCRIPTION":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Description, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Description, parsed, out value, out status, out message);
                 case "LASTSAVEDBY":
                 case "LASTMODIFIEDBY":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.LastModifiedBy, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.LastModifiedBy, parsed, out value, out status, out message);
                 case "LASTPRINTED":
                 case "PRINTDATE":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.LastPrinted, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.LastPrinted, parsed, out value, out status, out message);
                 case "CREATED":
                 case "CREATEDATE":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Created, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Created, parsed, out value, out status, out message);
                 case "MODIFIED":
                 case "SAVEDATE":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Modified, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Modified, parsed, out value, out status, out message);
                 case "REVISION":
                 case "REVNUM":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Revision, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Revision, parsed, out value, out status, out message);
                 case "VERSION":
-                    return TryEvaluateCoreProperty(document, CoreFieldProperty.Version, parsed, out value, out status, out message);
+                    return TryEvaluateCoreProperty(document, WordCoreProperty.Version, parsed, out value, out status, out message);
                 default:
                     return false;
             }

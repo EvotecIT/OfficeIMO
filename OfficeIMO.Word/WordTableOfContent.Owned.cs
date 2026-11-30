@@ -68,7 +68,7 @@ public partial class WordTableOfContent {
                 partName = "/word/glossary/document" + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".xml";
             _ = model.Package.GetRelationships(model.MainPartName);
             tree = model.Package.CreateXmlPart(partName, contentType, TocNamespace, "glossaryDocument");
-            model.Package.AddRelationship(model.MainPartName, relationshipType, partName.Substring("/word/".Length),
+            model.Package.AddRelationship(model.MainPartName, relationshipType, OfficeOpcPartNames.GetRelativeTarget(model.MainPartName, partName),
                 id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
             model.MarkChanged();
         }

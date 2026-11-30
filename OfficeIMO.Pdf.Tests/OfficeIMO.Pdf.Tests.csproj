@@ -126,4 +126,8 @@
   <ItemGroup><ProjectReference Include="../OfficeIMO.Pdf.Word/OfficeIMO.Pdf.Word.csproj" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../OfficeIMO.Pdf.Excel/OfficeIMO.Pdf.Excel.csproj" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../OfficeIMO.Pdf.PowerPoint/OfficeIMO.Pdf.PowerPoint.csproj" /></ItemGroup>
+  <ItemGroup>
+    <Using Include="OfficeIMO.Word" />
+    <Compile Include="..\TestSupport\OpenXml\WordSchemaChecks.cs" Link="Shared\WordSchemaChecks.cs" />
+  </ItemGroup>
 </Project>

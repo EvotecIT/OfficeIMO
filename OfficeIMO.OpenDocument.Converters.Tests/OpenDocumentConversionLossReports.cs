@@ -309,7 +309,7 @@ public sealed class OpenDocumentConversionLossReportTests {
             word.AddParagraph().AddImage(image, "imported.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
         }
         using (var image = new MemoryStream(webp, writable: false)) {
-            word.OpenXmlDocument.MainDocumentPart!.ImageParts.Single().FeedData(image);
+            word._wordprocessingDocument.MainDocumentPart!.ImageParts.Single().FeedData(image);
         }
         OdfConversionResult<OdtDocument> wordConversion = word.ConvertToOpenDocumentWithEvidence();
         Assert.Empty(wordConversion.Value.Paragraphs.SelectMany(paragraph => paragraph.Images));
@@ -341,7 +341,7 @@ public sealed class OpenDocumentConversionLossReportTests {
             word.AddParagraph().AddImage(image, "imported.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
         }
         using (var image = new MemoryStream(webp, writable: false)) {
-            word.OpenXmlDocument.MainDocumentPart!.ImageParts.Single().FeedData(image);
+            word._wordprocessingDocument.MainDocumentPart!.ImageParts.Single().FeedData(image);
         }
         OdfConversionResult<OdtDocument> wordConversion = word.ConvertToOpenDocumentWithEvidence();
         Assert.Single(wordConversion.Value.Paragraphs.SelectMany(paragraph => paragraph.Images));

@@ -43,7 +43,7 @@ public partial class Word {
         Assert.Equal(new[] { "\tE1 first paragraph.", "E1 second paragraph." }, document.EndNotes[0].TextParagraphs);
         Assert.Equal(new[] { "\t" + (edited ? "Edited E2 text." : "E2 independent text.") }, document.EndNotes[1].TextParagraphs);
         Assert.Equal(new[] { "!\tCustom endnote text." }, document.EndNotes[2].TextParagraphs);
-        W.Body body = document.OpenXmlDocument.MainDocumentPart!.Document.Body!;
+        W.Body body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
         string[] text = body.Elements<W.Paragraph>().Select(paragraph => string.Concat(paragraph.Descendants().Select(element => element switch {
             W.Text literal => literal.Text,
             W.FootnoteReference note => "[F" + note.Id!.Value + "]",
@@ -57,7 +57,7 @@ public partial class Word {
         }, text);
         Assert.Equal(new[] { false, false, true }, body.Descendants<W.FootnoteReference>().Select(note => note.CustomMarkFollows?.Value ?? false));
         Assert.Equal(new[] { false, false, true }, body.Descendants<W.EndnoteReference>().Select(note => note.CustomMarkFollows?.Value ?? false));
-        var main = document.OpenXmlDocument.MainDocumentPart;
+        var main = document._wordprocessingDocument.MainDocumentPart;
         Assert.Equal(2, main.FootnotesPart!.Footnotes.Descendants<W.FootnoteReferenceMark>().Count());
         Assert.Equal(2, main.EndnotesPart!.Endnotes.Descendants<W.EndnoteReferenceMark>().Count());
         Assert.Empty(main.EndnotesPart.Endnotes.Descendants<W.FootnoteReferenceMark>());

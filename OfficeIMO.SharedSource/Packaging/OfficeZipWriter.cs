@@ -1,9 +1,15 @@
+#if !OFFICEIMO_CORE_PORTABLE_ZIP
 using System.Buffers.Binary;
+#endif
 using System.IO.Compression;
 using System.Text;
 using OfficeIMO.Drawing;
 
+#if OFFICEIMO_CORE_PORTABLE_ZIP
+namespace OfficeIMO.Core.Internal.Packaging;
+#else
 namespace OfficeIMO.SharedSource.Packaging;
+#endif
 
 /// <summary>A forward-writing ZIP archive (PKWARE APPNOTE 6.3, section 4.3) for newly created packages.</summary>
 /// <remarks>
@@ -79,7 +85,7 @@ internal sealed class OfficeZipWriter : IDisposable {
         uint prefixCrc = OfficePngCrc32.Complete(OfficePngCrc32.Append(OfficePngCrc32.Begin(), bytes, 0, bytes.Length));
         part.Crc = OfficeCrc32Combine.Combine(prefixCrc, part.RestCrc, part.RestSize);
         byte[] crc = new byte[4];
-        BinaryPrimitives.WriteUInt32LittleEndian(crc, part.Crc);
+        WriteUInt32(crc, 0, part.Crc);
         Overwrite(part.DescriptorOffset >= 0 ? part.DescriptorOffset + 4 : part.HeaderOffset + 14, crc);
     }
 
@@ -326,20 +332,19 @@ internal sealed class OfficeZipWriter : IDisposable {
     private void WriteLocalHeader(Part part) {
         part.HeaderOffset = _offset;
         byte[] header = new byte[30 + part.Name.Length];
-        Span<byte> span = header;
-        BinaryPrimitives.WriteUInt32LittleEndian(span, 0x0403_4B50);
-        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(4), Version20);
-        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(6), part.Flags);
-        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(8), part.Method);
-        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(10), part.DosTime ?? _dosTime);
-        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(12), part.DosDate ?? _dosDate);
+        WriteUInt32(header, 0, 0x0403_4B50);
+        WriteUInt16(header, 4, Version20);
+        WriteUInt16(header, 6, part.Flags);
+        WriteUInt16(header, 8, part.Method);
+        WriteUInt16(header, 10, part.DosTime ?? _dosTime);
+        WriteUInt16(header, 12, part.DosDate ?? _dosDate);
         if (part.HeaderComplete) {
-            BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(14), part.Crc);
-            BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(18), (uint)part.CompressedSize);
-            BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(22), (uint)part.Size);
+            WriteUInt32(header, 14, part.Crc);
+            WriteUInt32(header, 18, (uint)part.CompressedSize);
+            WriteUInt32(header, 22, (uint)part.Size);
         }
         // Otherwise CRC-32 and both sizes (offsets 14-25) stay zero until the entry completes.
-        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(26), checked((ushort)part.Name.Length));
+        WriteUInt16(header, 26, checked((ushort)part.Name.Length));
         part.Name.CopyTo(header, 30);
         _sink.Write(header, 0, header.Length);
     }
@@ -350,28 +355,28 @@ internal sealed class OfficeZipWriter : IDisposable {
         if ((part.Flags & DescriptorFlag) == 0 && large) {
             part.Flags |= DescriptorFlag;
             byte[] versionAndFlags = new byte[4];
-            BinaryPrimitives.WriteUInt16LittleEndian(versionAndFlags, Version45);
-            BinaryPrimitives.WriteUInt16LittleEndian(versionAndFlags.AsSpan(2), part.Flags);
+            WriteUInt16(versionAndFlags, 0, Version45);
+            WriteUInt16(versionAndFlags, 2, part.Flags);
             Overwrite(part.HeaderOffset + 4, versionAndFlags);
         }
         if ((part.Flags & DescriptorFlag) != 0) {
             part.DescriptorOffset = _offset;
             byte[] descriptor = new byte[large ? 24 : 16];
-            BinaryPrimitives.WriteUInt32LittleEndian(descriptor, 0x0807_4B50);
-            BinaryPrimitives.WriteUInt32LittleEndian(descriptor.AsSpan(4), part.Crc);
+            WriteUInt32(descriptor, 0, 0x0807_4B50);
+            WriteUInt32(descriptor, 4, part.Crc);
             if (large) {
-                BinaryPrimitives.WriteUInt64LittleEndian(descriptor.AsSpan(8), (ulong)part.CompressedSize);
-                BinaryPrimitives.WriteUInt64LittleEndian(descriptor.AsSpan(16), (ulong)part.Size);
+                WriteUInt64(descriptor, 8, (ulong)part.CompressedSize);
+                WriteUInt64(descriptor, 16, (ulong)part.Size);
             } else {
-                BinaryPrimitives.WriteUInt32LittleEndian(descriptor.AsSpan(8), (uint)part.CompressedSize);
-                BinaryPrimitives.WriteUInt32LittleEndian(descriptor.AsSpan(12), (uint)part.Size);
+                WriteUInt32(descriptor, 8, (uint)part.CompressedSize);
+                WriteUInt32(descriptor, 12, (uint)part.Size);
             }
             _sink.Write(descriptor, 0, descriptor.Length);
         } else if (!part.HeaderComplete) {
             byte[] crcAndSizes = new byte[12];
-            BinaryPrimitives.WriteUInt32LittleEndian(crcAndSizes, part.Crc);
-            BinaryPrimitives.WriteUInt32LittleEndian(crcAndSizes.AsSpan(4), (uint)part.CompressedSize);
-            BinaryPrimitives.WriteUInt32LittleEndian(crcAndSizes.AsSpan(8), (uint)part.Size);
+            WriteUInt32(crcAndSizes, 0, part.Crc);
+            WriteUInt32(crcAndSizes, 4, (uint)part.CompressedSize);
+            WriteUInt32(crcAndSizes, 8, (uint)part.Size);
             Overwrite(part.HeaderOffset + 14, crcAndSizes);
         }
         _parts.Add(part);
@@ -394,34 +399,33 @@ internal sealed class OfficeZipWriter : IDisposable {
         int zip64Length = (largeSizes ? 16 : 0) + (largeOffset ? 8 : 0);
         int extraLength = zip64Length == 0 ? 0 : 4 + zip64Length;
         byte[] header = new byte[46 + part.Name.Length + extraLength];
-        Span<byte> span = header;
-        BinaryPrimitives.WriteUInt32LittleEndian(span, 0x0201_4B50);
-        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(4), Version45);
-        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(6), zip64Length == 0 ? Version20 : Version45);
-        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(8), part.Flags);
-        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(10), part.Method);
-        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(12), part.DosTime ?? _dosTime);
-        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(14), part.DosDate ?? _dosDate);
-        BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(16), part.Crc);
-        BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(20), largeSizes ? uint.MaxValue : (uint)part.CompressedSize);
-        BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(24), largeSizes ? uint.MaxValue : (uint)part.Size);
-        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(28), checked((ushort)part.Name.Length));
-        BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(30), checked((ushort)extraLength));
+        WriteUInt32(header, 0, 0x0201_4B50);
+        WriteUInt16(header, 4, Version45);
+        WriteUInt16(header, 6, zip64Length == 0 ? Version20 : Version45);
+        WriteUInt16(header, 8, part.Flags);
+        WriteUInt16(header, 10, part.Method);
+        WriteUInt16(header, 12, part.DosTime ?? _dosTime);
+        WriteUInt16(header, 14, part.DosDate ?? _dosDate);
+        WriteUInt32(header, 16, part.Crc);
+        WriteUInt32(header, 20, largeSizes ? uint.MaxValue : (uint)part.CompressedSize);
+        WriteUInt32(header, 24, largeSizes ? uint.MaxValue : (uint)part.Size);
+        WriteUInt16(header, 28, checked((ushort)part.Name.Length));
+        WriteUInt16(header, 30, checked((ushort)extraLength));
         // Comment length, disk number, internal and external attributes (32-41) stay zero.
-        BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(42), largeOffset ? uint.MaxValue : (uint)part.HeaderOffset);
+        WriteUInt32(header, 42, largeOffset ? uint.MaxValue : (uint)part.HeaderOffset);
         part.Name.CopyTo(header, 46);
         if (zip64Length != 0) {
-            Span<byte> extra = span.Slice(46 + part.Name.Length);
-            BinaryPrimitives.WriteUInt16LittleEndian(extra, 0x0001);
-            BinaryPrimitives.WriteUInt16LittleEndian(extra.Slice(2), (ushort)zip64Length);
+            int extraOffset = 46 + part.Name.Length;
+            WriteUInt16(header, extraOffset, 0x0001);
+            WriteUInt16(header, extraOffset + 2, (ushort)zip64Length);
             int field = 4;
             // Section 4.5.3: only the fields set to 0xFFFFFFFF appear, in this order.
             if (largeSizes) {
-                BinaryPrimitives.WriteUInt64LittleEndian(extra.Slice(field), (ulong)part.Size);
-                BinaryPrimitives.WriteUInt64LittleEndian(extra.Slice(field + 8), (ulong)part.CompressedSize);
+                WriteUInt64(header, extraOffset + field, (ulong)part.Size);
+                WriteUInt64(header, extraOffset + field + 8, (ulong)part.CompressedSize);
                 field += 16;
             }
-            if (largeOffset) BinaryPrimitives.WriteUInt64LittleEndian(extra.Slice(field), (ulong)part.HeaderOffset);
+            if (largeOffset) WriteUInt64(header, extraOffset + field, (ulong)part.HeaderOffset);
         }
         directory.Write(header, 0, header.Length);
     }
@@ -432,28 +436,27 @@ internal sealed class OfficeZipWriter : IDisposable {
         if (zip64) {
             long recordOffset = directoryStart + directoryLength;
             byte[] record = new byte[56 + 20];
-            Span<byte> span = record;
-            BinaryPrimitives.WriteUInt32LittleEndian(span, 0x0606_4B50);
-            BinaryPrimitives.WriteUInt64LittleEndian(span.Slice(4), 56 - 12);
-            BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(12), Version45);
-            BinaryPrimitives.WriteUInt16LittleEndian(span.Slice(14), Version45);
-            BinaryPrimitives.WriteUInt64LittleEndian(span.Slice(24), (ulong)count);
-            BinaryPrimitives.WriteUInt64LittleEndian(span.Slice(32), (ulong)count);
-            BinaryPrimitives.WriteUInt64LittleEndian(span.Slice(40), (ulong)directoryLength);
-            BinaryPrimitives.WriteUInt64LittleEndian(span.Slice(48), (ulong)directoryStart);
+            WriteUInt32(record, 0, 0x0606_4B50);
+            WriteUInt64(record, 4, 56 - 12);
+            WriteUInt16(record, 12, Version45);
+            WriteUInt16(record, 14, Version45);
+            WriteUInt64(record, 24, (ulong)count);
+            WriteUInt64(record, 32, (ulong)count);
+            WriteUInt64(record, 40, (ulong)directoryLength);
+            WriteUInt64(record, 48, (ulong)directoryStart);
             // Locator: disk with the ZIP64 end record, its offset, total disks.
-            BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(56), 0x0706_4B50);
-            BinaryPrimitives.WriteUInt64LittleEndian(span.Slice(64), (ulong)recordOffset);
-            BinaryPrimitives.WriteUInt32LittleEndian(span.Slice(72), 1);
+            WriteUInt32(record, 56, 0x0706_4B50);
+            WriteUInt64(record, 64, (ulong)recordOffset);
+            WriteUInt32(record, 72, 1);
             directory.Write(record, 0, record.Length);
         }
         byte[] end = new byte[22];
         ushort entries = (ushort)Math.Min(count, ushort.MaxValue);
-        BinaryPrimitives.WriteUInt32LittleEndian(end, 0x0605_4B50);
-        BinaryPrimitives.WriteUInt16LittleEndian(end.AsSpan(8), entries);
-        BinaryPrimitives.WriteUInt16LittleEndian(end.AsSpan(10), entries);
-        BinaryPrimitives.WriteUInt32LittleEndian(end.AsSpan(12), directoryLength >= uint.MaxValue ? uint.MaxValue : (uint)directoryLength);
-        BinaryPrimitives.WriteUInt32LittleEndian(end.AsSpan(16), directoryStart >= uint.MaxValue ? uint.MaxValue : (uint)directoryStart);
+        WriteUInt32(end, 0, 0x0605_4B50);
+        WriteUInt16(end, 8, entries);
+        WriteUInt16(end, 10, entries);
+        WriteUInt32(end, 12, directoryLength >= uint.MaxValue ? uint.MaxValue : (uint)directoryLength);
+        WriteUInt32(end, 16, directoryStart >= uint.MaxValue ? uint.MaxValue : (uint)directoryStart);
         directory.Write(end, 0, end.Length);
     }
 
@@ -493,6 +496,33 @@ internal sealed class OfficeZipWriter : IDisposable {
     }
 
     /// <summary>Forwards to the destination and advances the archive offset, so offsets stay exact on forward-only outputs.</summary>
+    private static void WriteUInt16(byte[] output, int offset, ushort value) {
+#if !OFFICEIMO_CORE_PORTABLE_ZIP
+        BinaryPrimitives.WriteUInt16LittleEndian(output.AsSpan(offset), value);
+#else
+        output[offset] = (byte)value;
+        output[offset + 1] = (byte)(value >> 8);
+#endif
+    }
+
+    private static void WriteUInt32(byte[] output, int offset, uint value) {
+#if !OFFICEIMO_CORE_PORTABLE_ZIP
+        BinaryPrimitives.WriteUInt32LittleEndian(output.AsSpan(offset), value);
+#else
+        WriteUInt16(output, offset, (ushort)value);
+        WriteUInt16(output, offset + 2, (ushort)(value >> 16));
+#endif
+    }
+
+    private static void WriteUInt64(byte[] output, int offset, ulong value) {
+#if !OFFICEIMO_CORE_PORTABLE_ZIP
+        BinaryPrimitives.WriteUInt64LittleEndian(output.AsSpan(offset), value);
+#else
+        WriteUInt32(output, offset, (uint)value);
+        WriteUInt32(output, offset + 4, (uint)(value >> 32));
+#endif
+    }
+
     private sealed class CountingSink(OfficeZipWriter owner) : Stream {
         public override void Write(byte[] buffer, int offset, int count) {
             owner._destination.Write(buffer, offset, count);
@@ -518,18 +548,23 @@ internal sealed class OfficeZipWriter : IDisposable {
     /// <summary>Hashes and compresses one entry as it is written; dispose completes it.</summary>
     /// <remarks>The owned encoder hashes what it compresses, on the threads that compress it.</remarks>
     private sealed class PartStream(OfficeZipWriter owner, Part part, bool background) : Stream {
+#if !OFFICEIMO_CORE_PORTABLE_ZIP
         private OfficeDeflateEncoder? _encoder;
+#endif
         private DeflateStream? _deflate;
         private uint _crc = OfficePngCrc32.Begin();
         private long _size;
         private long _contentStart;
         private bool _failed;
         private bool _disposed;
+#if !OFFICEIMO_CORE_PORTABLE_ZIP
         private uint _prefixCrc;
         private int _prefixLength = -1;
+#endif
 
         internal bool TryWritePatchablePrefix(byte[] bytes, out PatchablePrefix? prefix) {
             prefix = null;
+#if !OFFICEIMO_CORE_PORTABLE_ZIP
             if (_disposed || _failed || part.HeaderOffset >= 0 || part.Level != CompressionLevel.Fastest) return false;
             try {
                 owner.WriteLocalHeader(part);
@@ -553,6 +588,9 @@ internal sealed class OfficeZipWriter : IDisposable {
                 _failed = true;
                 throw;
             }
+#else
+            return false;
+#endif
         }
 
 #if NET8_0_OR_GREATER
@@ -585,10 +623,12 @@ internal sealed class OfficeZipWriter : IDisposable {
             if (_disposed) throw new ObjectDisposedException(nameof(PartStream));
             try {
                 Start();
+#if !OFFICEIMO_CORE_PORTABLE_ZIP
                 if (_encoder != null) {
                     _encoder.Write(new ReadOnlySpan<byte>(buffer, offset, count));
                     return;
                 }
+#endif
                 _crc = OfficePngCrc32.Append(_crc, buffer, offset, count);
                 _size += count;
                 if (_deflate != null) _deflate.Write(buffer, offset, count);
@@ -605,8 +645,15 @@ internal sealed class OfficeZipWriter : IDisposable {
             owner.WriteLocalHeader(part);
             _contentStart = owner._offset;
             if (part.Method == Stored) return;
-            if (part.Level == CompressionLevel.Fastest) _encoder = new OfficeDeflateEncoder(owner._sink, background);
-            else _deflate = new DeflateStream(owner._sink, part.Level, leaveOpen: true);
+#if !OFFICEIMO_CORE_PORTABLE_ZIP
+            if (part.Level == CompressionLevel.Fastest) {
+                _encoder = new OfficeDeflateEncoder(owner._sink, background);
+                return;
+            }
+#else
+            _ = background;
+#endif
+            _deflate = new DeflateStream(owner._sink, part.Level, leaveOpen: true);
         }
 
         protected override void Dispose(bool disposing) {
@@ -617,12 +664,22 @@ internal sealed class OfficeZipWriter : IDisposable {
                 if (_failed) { owner.FailPart(); return; }
                 try {
                     Start();
+#if !OFFICEIMO_CORE_PORTABLE_ZIP
                     _encoder?.Finish();
+#endif
                     _deflate?.Dispose();
+#if OFFICEIMO_CORE_PORTABLE_ZIP
+                    if (_deflate != null && owner._offset == _contentStart) {
+                        // Framework DeflateStream can omit the final block when it receives no input.
+                        owner._sink.WriteByte(0x03);
+                        owner._sink.WriteByte(0x00);
+                    }
+#endif
                 } catch {
                     owner.FailPart();
                     throw;
                 }
+#if !OFFICEIMO_CORE_PORTABLE_ZIP
                 part.Crc = _encoder?.Crc ?? OfficePngCrc32.Complete(_crc);
                 part.Size = _encoder?.Size ?? _size;
                 if (_prefixLength >= 0) {
@@ -631,10 +688,16 @@ internal sealed class OfficeZipWriter : IDisposable {
                     part.Crc = OfficeCrc32Combine.Combine(_prefixCrc, part.RestCrc, part.RestSize);
                     part.Size += _prefixLength;
                 }
+#else
+                part.Crc = OfficePngCrc32.Complete(_crc);
+                part.Size = _size;
+#endif
                 part.CompressedSize = owner._offset - _contentStart;
                 owner.CompletePart(part);
             } finally {
+#if !OFFICEIMO_CORE_PORTABLE_ZIP
                 _encoder?.Dispose();
+#endif
                 base.Dispose(disposing);
             }
         }

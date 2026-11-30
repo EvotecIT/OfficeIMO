@@ -12,30 +12,10 @@ namespace OfficeIMO.Word.OpenXml;
 internal static class WordOwnedSave {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
     private const string PackageRelationshipsPart = "/_rels/.rels";
-    private const string MainDocumentRelationshipsPart = "/word/_rels/document.xml.rels";
 
-    /// <summary>
-    /// Why the save has to go through the SDK, or null when the owned layer writes what the SDK path would. Tables are
-    /// repaired and their grids normalised on that path's save, which the owned layer doesn't do yet.
-    /// </summary>
-    internal static string? FindSaveBlocker(WordPackageModel model) {
-        if (ContainsElement(model.Document, model.Document.Root, "tbl")) return "tables in the document body";
-        if (model.Package.PartExists("/[Content_Types].xml") && DeclaresBibliography(model)) return "bibliography sources";
-        // The same parts the SDK path repairs tables in.
-        foreach (string part in RelatedParts(model, HeaderRelationshipType, FooterRelationshipType, FootnotesRelationshipType, EndnotesRelationshipType)) {
-            OfficeXmlTree tree = model.Package.GetXml(part);
-            if (ContainsElement(tree, tree.Root, "tbl")) return "tables in a header, footer, footnote or endnote";
-        }
-        return null;
-    }
-
-    private const string HeaderRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "header";
-    private const string FooterRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "footer";
-    private const string FootnotesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "footnotes";
-    private const string EndnotesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "endnotes";
     private const string BibliographyContentType = "application/bibliography+xml";
 
-    private static bool DeclaresBibliography(WordPackageModel model) {
+    internal static bool DeclaresBibliography(WordPackageModel model) {
         OfficeXmlTree types = model.Package.ContentTypes;
         for (int child = types.FirstChildOf(types.Root); child != OfficeXmlTree.NoNode; child = types.NextSiblingOf(child)) {
             if (types.KindOf(child) == OfficeXmlTreeNodeKind.Element
@@ -45,26 +25,6 @@ internal static class WordOwnedSave {
     }
 
     private const string NumberingRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "numbering";
-
-    private static bool ContainsElement(OfficeXmlTree tree, int root, string localName) {
-        int node = tree.FirstChildOf(root);
-        while (node != OfficeXmlTree.NoNode) {
-            if (tree.KindOf(node) == OfficeXmlTreeNodeKind.Element) {
-                if (tree.IsElement(node, W, localName)) return true;
-                if (tree.LocalNameOf(node) != "extLst" &&
-                    (tree.NamespaceOf(node) == W || WordXml.IsWordStoryMarkup(new OfficeXmlNode(tree, node)))) {
-                    int child = tree.FirstChildOf(node);
-                    if (child != OfficeXmlTree.NoNode) {
-                        node = child;
-                        continue;
-                    }
-                }
-            }
-            while (node != root && tree.NextSiblingOf(node) == OfficeXmlTree.NoNode) node = tree.ParentOf(node);
-            node = node == root ? OfficeXmlTree.NoNode : tree.NextSiblingOf(node);
-        }
-        return false;
-    }
 
     internal static IEnumerable<string> RelatedParts(WordPackageModel model, params string[] types) =>
         RelatedParts(model, model.MainPartName, types);
@@ -89,8 +49,10 @@ internal static class WordOwnedSave {
         EnsureBodySectionProperties(model);
         EnsureSectionRevisionIds(model);
         PlaceFinalSectionProperties(model);
-        NormalizeRelationshipTargets(model, PackageRelationshipsPart, prefix: "/", strip: 1);
-        NormalizeRelationshipTargets(model, MainDocumentRelationshipsPart, prefix: "/word/", strip: 6);
+        NormalizeRelationshipTargets(model, PackageRelationshipsPart, "/");
+        string mainPart = model.MainPartName;
+        string mainDirectory = mainPart.Substring(0, mainPart.LastIndexOf('/') + 1);
+        NormalizeRelationshipTargets(model, OfficeOpcPartNames.GetRelationshipsPartName(mainPart), mainDirectory);
     }
 
     /// <summary>
@@ -193,7 +155,7 @@ internal static class WordOwnedSave {
         };
     }
 
-    private static void NormalizeRelationshipTargets(WordPackageModel model, string relationshipsPart, string prefix, int strip) {
+    private static void NormalizeRelationshipTargets(WordPackageModel model, string relationshipsPart, string prefix) {
         if (!model.Package.PartExists(relationshipsPart)) return;
         OfficeXmlTree relationships = model.Package.GetXml(relationshipsPart);
         int root = relationships.Root;
@@ -205,7 +167,7 @@ internal static class WordOwnedSave {
                 || !target.StartsWith(prefix, StringComparison.Ordinal)) continue;
             if (target.EndsWith(".psmdcp", StringComparison.OrdinalIgnoreCase)
                 && relationships.AttributeEquals(child, OfficeXmlNamespaces.None, "Type", OfficeOpcPackage.CorePropertiesRelationshipType)) continue;
-            relationships.SetAttribute(child, OfficeXmlNamespaces.None, "Target", prefix.Length == 1 ? target.TrimStart('/') : target.Substring(strip));
+            relationships.SetAttribute(child, OfficeXmlNamespaces.None, "Target", prefix.Length == 1 ? target.TrimStart('/') : target.Substring(prefix.Length));
             model.MarkChanged();
         }
     }

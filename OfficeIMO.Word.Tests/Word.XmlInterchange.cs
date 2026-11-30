@@ -121,7 +121,7 @@ public sealed class WordXmlInterchangeTests {
             .Replace("2006/main\">", "2006/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" mc:Ignorable=\"w14\">");
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(xml));
         using WordDocument document = WordDocument.Load(source);
-        using Stream part = document.OpenXmlDocument.MainDocumentPart.GetStream();
+        using Stream part = document._wordprocessingDocument.MainDocumentPart.GetStream();
         XElement root = XElement.Load(part);
         XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
         Assert.Equal("w14", (string?)root.Attribute(mc + "Ignorable"));
@@ -143,7 +143,7 @@ public sealed class WordXmlInterchangeTests {
             MaxInputBytes = bytes.Length,
             PackageSecurity = new OfficePackageSecurityOptions { MaxPackageBytes = bytes.Length }
         });
-        Break lineBreak = Assert.Single(document.OpenXmlDocument.MainDocumentPart.Document.Descendants<Break>());
+        Break lineBreak = Assert.Single(document._wordprocessingDocument.MainDocumentPart.Document.Descendants<Break>());
         Assert.Equal(BreakTextRestartLocationValues.All, lineBreak.Clear!.Value);
     }
 
@@ -324,6 +324,7 @@ public sealed class WordXmlInterchangeTests {
     [InlineData("AB!D", null)]
     [InlineData("A=BC", null)]
     [InlineData("AA=A", null)]
+    [InlineData("", "")]
     [InlineData("QUJD", "ABC")]
     [InlineData("QUI=", "AB")]
     [InlineData(" Q Q = = \r\n\t", "A")]
@@ -407,7 +408,7 @@ public sealed class WordXmlInterchangeTests {
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>
             """);
         using WordDocument document = WordDocument.Create();
-        ImagePart part = document.OpenXmlDocument.MainDocumentPart!.AddImagePart(ImagePartType.Svg);
+        ImagePart part = document._wordprocessingDocument.MainDocumentPart!.AddImagePart(ImagePartType.Svg);
         using (var input = new MemoryStream(image)) part.FeedData(input);
 
         using var exported = new MemoryStream(document.ExportFlatOpc());

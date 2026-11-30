@@ -17,7 +17,7 @@ public partial class HtmlWordGapClosure {
             """;
 
         using WordDocument document = HtmlConversionDocument.Parse(html).ToWord();
-        OpenXmlElement[] blocks = document.OpenXmlDocument.MainDocumentPart!.Document.Body!
+        OpenXmlElement[] blocks = document._wordprocessingDocument.MainDocumentPart!.Document.Body!
             .ChildElements
             .Where(element => element is Paragraph or Table)
             .ToArray();

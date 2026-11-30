@@ -1,5 +1,7 @@
 using System.IO.Compression;
-#if NET8_0_OR_GREATER
+#if OFFICEIMO_CORE_PORTABLE_ZIP
+using OfficeIMO.Core.Internal.Packaging;
+#else
 using OfficeIMO.SharedSource.Packaging;
 #endif
 
@@ -488,18 +490,21 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     internal void Save(Stream destination, IReadOnlyDictionary<string, OutputPart>? outputParts) {
         ArgumentNullException.ThrowIfNull(destination);
         var xml = new OfficeXmlUtf8Writer();
-#if NET8_0_OR_GREATER
         if (BitConverter.IsLittleEndian) {
             using var zip = new OfficeZipWriter(destination, _modified);
+#if NET8_0_OR_GREATER
             // Large replaced parts are deflated side by side first, then appended in package order.
             Dictionary<Part, OfficeZipWriter.PreparedEntry>? prepared = PrepareLargeParts();
             try {
+#endif
                 foreach (Part part in _parts) {
                     if (part.Deleted || !TryGetOutputPart(part, outputParts, out string member, out OfficeXmlTree? tree)) continue;
+#if NET8_0_OR_GREATER
                     if (tree == null && prepared != null && prepared.TryGetValue(part, out OfficeZipWriter.PreparedEntry? preparedEntry)) {
                         zip.WritePrepared(member, preparedEntry);
                         continue;
                     }
+#endif
                     bool unchanged = part.FromSource && tree == part.Tree && (tree == null || !tree.IsChanged);
                     if (unchanged && _zip!.TryReadStored(part.Member, out OfficeZipStoredMember stored)) {
                         using (stored) {
@@ -511,15 +516,16 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
                     using Stream entry = zip.OpenEntry(member, CompressionLevel.Fastest);
                     WritePart(part, entry, xml, tree);
                 }
+#if NET8_0_OR_GREATER
             } finally {
                 // Entries a failed write never reached go back to the pool too; releasing one twice does nothing.
                 if (prepared != null) {
                     foreach (OfficeZipWriter.PreparedEntry preparedEntry in prepared.Values) preparedEntry.Content.Release();
                 }
             }
+#endif
             return;
         }
-#endif
         using var archive = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
         foreach (Part part in _parts) {
             if (part.Deleted || !TryGetOutputPart(part, outputParts, out string member, out OfficeXmlTree? tree)) continue;

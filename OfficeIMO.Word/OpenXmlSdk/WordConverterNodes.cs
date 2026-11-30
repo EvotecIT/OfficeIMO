@@ -864,19 +864,6 @@ internal static class WordConverterNodes {
     }
 
     /// <summary>
-    /// Opens the Word package in <paramref name="package"/> read-only and validates it with the validator's default
-    /// file format version.
-    /// </summary>
-    internal static List<OfficeOpenXmlValidationError> ValidatePackage(Stream package) {
-        using WordprocessingDocument document = WordprocessingDocument.Open(package, false);
-        var errors = new List<OfficeOpenXmlValidationError>();
-        foreach (DocumentFormat.OpenXml.Validation.ValidationErrorInfo error in new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(document)) {
-            errors.Add(error.ToOfficeValidationError());
-        }
-        return errors;
-    }
-
-    /// <summary>
     /// The identifier the main document part gives the header part (<paramref name="header"/>) or footer part of the
     /// story, or null when the story has no such part or the main part doesn't reference it.
     /// </summary>

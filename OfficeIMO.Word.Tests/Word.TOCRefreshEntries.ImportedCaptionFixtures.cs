@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(footer.Descendants<BookmarkStart>(), bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name));
                 Assert.Equal(3, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(endnote.Descendants<BookmarkStart>(), bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name));
                 Assert.Equal(3, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
-                Assert.True(document.DocumentIsValid, FormatValidationErrors(document.DocumentValidationErrors));
+                Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
             }

@@ -37,7 +37,7 @@ public sealed partial class IWorkBoundaryTests {
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWordResult();
         using var reopened = WordDocument.Load(new MemoryStream(result.Value.ToBytes()));
 
-        var main = reopened.OpenXmlDocument.MainDocumentPart!;
+        var main = reopened._wordprocessingDocument.MainDocumentPart!;
         var body = main.Document!.Body!;
         var text = inTextBox ? Assert.Single(body.Descendants<TextBoxContent>()).Elements<Paragraph>()
             : body.Elements<Paragraph>();

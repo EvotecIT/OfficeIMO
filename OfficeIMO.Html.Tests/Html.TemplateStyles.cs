@@ -155,7 +155,7 @@ namespace OfficeIMO.Tests {
             document.AddHtml("<blockquote><p>First</p></blockquote>");
             Assert.Equal("Citation", document.Paragraphs.Single(paragraph => paragraph.Text == "First").StyleId);
 
-            document.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>()
+            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>()
                 .Single(style => style.StyleId == "Citation").Remove();
             document.AddHtml("<blockquote><p>Second</p></blockquote>");
 

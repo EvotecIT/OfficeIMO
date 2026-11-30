@@ -717,5 +717,10 @@ OfficeIMO.Word.WordChart.ToImage(OfficeIMO.Drawing.OfficeChartImageExportOptions
 OfficeIMO.Word.WordDocument.AllCharts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordChart!>!
 OfficeIMO.Word.WordDocument.OpenXmlSdkFallbacks.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static OfficeIMO.Word.WordFontResolver.ToDocumentFont(string? fontFamily) -> string?
+*REMOVED*OfficeIMO.Word.WordDocument.OpenXmlDocument.get -> DocumentFormat.OpenXml.Packaging.WordprocessingDocument!
 *REMOVED*OfficeIMO.Word.WordHeaderFooter._footer -> DocumentFormat.OpenXml.Wordprocessing.Footer?
 *REMOVED*OfficeIMO.Word.WordHeaderFooter._header -> DocumentFormat.OpenXml.Wordprocessing.Header?
+
+*REMOVED*OfficeIMO.Word.WordDocument.DocumentIsValid.get -> bool
+*REMOVED*OfficeIMO.Word.WordDocument.DocumentValidationErrors.get -> System.Collections.Generic.List<OfficeIMO.OfficeOpenXmlValidationError!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ValidateDocument(OfficeIMO.OfficeOpenXmlFileFormatVersion fileFormatVersion = OfficeIMO.OfficeOpenXmlFileFormatVersion.Microsoft365) -> System.Collections.Generic.List<OfficeIMO.OfficeOpenXmlValidationError!>!

@@ -143,7 +143,7 @@ public partial class Word {
     private static WordDocument CreateCellTextBoxDiagnosticControl(string scope, bool includeBox, bool hidden,
         out WordParagraph cell) {
         WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         document.Settings.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         document.AddParagraph("BODY").FontFamily = ManagedTextShapingTestAssets.FamilyName;
         WordTable table = scope switch {

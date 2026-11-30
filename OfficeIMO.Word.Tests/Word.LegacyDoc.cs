@@ -3117,7 +3117,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    _ = document.OpenXmlDocument;
+                    _ = document._wordprocessingDocument;
                     WordParagraph paragraph = document.AddParagraph("Mixed ");
                     paragraph.AddHyperLink("A", new Uri("https://officeimo.net/mixed"), addStyle: true);
                     Hyperlink hyperlink = paragraph.Hyperlink!._hyperlink;
@@ -3643,7 +3643,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using WordDocument document = WordDocument.Create();
-                _ = document.OpenXmlDocument;
+                _ = document._wordprocessingDocument;
                 WordParagraph paragraph = document.AddParagraph("Open ");
                 paragraph.AddHyperLink("site", new Uri("https://officeimo.net/docs"), addStyle: true);
                 paragraph.Hyperlink!._hyperlink.AppendChild(new Run(new FootnoteReference { Id = 1 }));
@@ -3684,7 +3684,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    _ = document.OpenXmlDocument;
+                    _ = document._wordprocessingDocument;
                     WordParagraph bodyParagraph = document.AddParagraph("Body ");
                     bodyParagraph.AddHyperLink("placeholder", new Uri("https://officeimo.net/body-inline-control"), addStyle: true);
                     ReplaceHyperlinkDisplayWithInlineContentControl(bodyParagraph.Hyperlink!._hyperlink, "Legacy DOC body hyperlink inline content control", "BodyLinkOne", "BodyLinkNested", "BodyLinkTwo");
@@ -4255,7 +4255,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    _ = document.OpenXmlDocument;
+                    _ = document._wordprocessingDocument;
                     document.AddParagraph("Body with linked header footer");
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
@@ -4390,7 +4390,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    _ = document.OpenXmlDocument;
+                    _ = document._wordprocessingDocument;
                     WordParagraph paragraph = document.AddParagraph("Body with linked notes");
 
                     WordParagraph footnoteReference = paragraph.AddFootNote("footnote ").Paragraph;
@@ -6138,7 +6138,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    _ = document.OpenXmlDocument;
+                    _ = document._wordprocessingDocument;
                     WordParagraph body = document.AddParagraph("Body");
                     body._paragraph.Append(
                         new Run(new NoBreakHyphen()),
@@ -6194,7 +6194,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    _ = document.OpenXmlDocument;
+                    _ = document._wordprocessingDocument;
                     WordParagraph body = document.AddParagraph("Body");
                     body._paragraph.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After")));
 
@@ -6246,7 +6246,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    _ = document.OpenXmlDocument;
+                    _ = document._wordprocessingDocument;
                     WordParagraph body = document.AddParagraph("Body");
                     body._paragraph.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd });
                     WordParagraph bodyLink = document.AddParagraph("BodyLink ");

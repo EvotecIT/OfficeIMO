@@ -39,8 +39,8 @@ namespace OfficeIMO.Tests {
                 document.PageBreaks[7].Remove(includingParagraph: false);
                 document.PageBreaks[6].Remove(true);
 
-                Assert.True(document.DocumentIsValid);
-                Assert.Empty(document.DocumentValidationErrors);
+                Assert.True(document.IsWordSchemaValid());
+                Assert.Empty(document.ValidateDocument());
 
                 document.Save();
             }
@@ -93,8 +93,8 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.False(document.DocumentIsValid);
-                Assert.NotEmpty(document.DocumentValidationErrors);
+                Assert.False(document.IsWordSchemaValid());
+                Assert.NotEmpty(document.ValidateDocument());
 
                 var list = document.Lists[0];
                 list.RestartNumberingAfterBreak = true;
@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(ignorable);
                 Assert.Contains("w15", ignorable.Split(' '));
                 Assert.DoesNotContain(
-                    document.DocumentValidationErrors.Select(e => e.Description),
+                    document.ValidateDocument().Select(e => e.Description),
                     d => d.Contains("restartNumberingAfterBreak"));
             }
         }

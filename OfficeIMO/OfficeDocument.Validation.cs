@@ -123,12 +123,12 @@ public static partial class OfficeDocument {
                         ValidateExcel(excel, options.Excel, diagnostics, evidence, cancellationToken);
                     else {
                         IReadOnlyList<OfficeOpenXmlValidationError>? errors = document switch {
-                            WordDocument word => word.ValidateDocument(),
                             ExcelDocument schemaWorkbook => schemaWorkbook.ValidateDocument(),
                             PowerPointDocument schemaPresentation => schemaPresentation.ValidateDocument(),
                             _ => null
                         };
-                        if (errors == null) ValidationNotApplicable(diagnostics, check, document.GetType().Name);
+                        if (errors == null) ValidationNotApplicable(diagnostics, check, document.GetType().Name,
+                            document is WordDocument ? "Use the Security check for Word package admission or Accessibility for document findings." : null);
                         else {
                             evidence.Add(errors);
                             foreach (var error in errors) diagnostics.Add(new OfficeDiagnostic("OpenXml." + error.Id,

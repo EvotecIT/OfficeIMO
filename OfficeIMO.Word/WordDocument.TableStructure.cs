@@ -20,7 +20,7 @@ public partial class WordDocument {
         return tablesByRoot;
 
         void Repair(WordPartView part) {
-            OfficeXmlNode root = part.RootIfLoaded;
+            OfficeXmlNode root = _ownedModel != null ? part.Root : part.RootIfLoaded;
             if (root.IsNone) return;
             int version = root.Tree?.Version ?? 0;
             tablesByRoot[root] = RepairEmptyTableStructure(root);
@@ -39,11 +39,12 @@ public partial class WordDocument {
             OfficeXmlNode table = tables[index];
             if (HasOnlyRowsWithCells(table)) continue;
             foreach (OfficeXmlNode row in WordTableXml.Rows(table).ToArray()) {
-                if (WordTableXml.Cells(row).Any()) continue;
+                if (!ContainsOnlyProperties(row, "trPr", "tblPrEx")) continue;
                 row.Remove();
                 removed = true;
             }
-            if (!WordTableXml.Rows(table).Any()) {
+            // A compatibility branch or producer extension may contain rows or cells outside the modeled structure.
+            if (ContainsOnlyProperties(table, "tblPr", "tblGrid")) {
                 table.Remove();
                 removed = true;
             }
@@ -59,6 +60,13 @@ public partial class WordDocument {
             if (!HasCellContent(cell)) WordTableXml.AppendContent(cell, "p");
         }
         return tables;
+    }
+
+    private static bool ContainsOnlyProperties(OfficeXmlNode container, string first, string second) {
+        foreach (OfficeXmlNode child in container.Children()) {
+            if (!child.Is(W, first) && !child.Is(W, second)) return false;
+        }
+        return true;
     }
 
     private static bool HasOnlyRowsWithCells(OfficeXmlNode table) {

@@ -70,54 +70,11 @@ public partial class WordDocument {
         return InspectAccessibility();
     }
 
-    private static readonly string[] AccessibilityCorePropertiesRelationship = { OfficeOpcPackage.CorePropertiesRelationshipType };
+    private string? ReadAccessibilityTitle() => _ownedModel is { } model
+        ? WordOwnedCoreProperties.GetRoot(model, create: false).Child(OfficeXmlNamespaces.DublinCore, "title").InnerText
+        : Properties.Title;
 
-    private string? ReadAccessibilityTitle() {
-        if (_ownedModel is not { } model) return Properties.Title;
-        return GetAccessibilityCoreProperties(model, create: false).Child(OfficeXmlNamespaces.DublinCore, "title").InnerText;
-    }
-
-    private void WriteAccessibilityTitle(string title) {
-        if (_ownedModel is not { } model) {
-            Properties.Title = title;
-            return;
-        }
-        if (IsOwnedReadOnly) throw new IOException("Cannot modify readonly container");
-        OfficeXmlNode properties = GetAccessibilityCoreProperties(model, create: true);
-        OfficeXmlNode element = properties.Child(OfficeXmlNamespaces.DublinCore, "title");
-        if (element.IsNone) {
-            OfficeXmlNode terminalExtension = properties.Elements().FirstOrDefault(child => child.LocalName == "extLst");
-            element = properties.InsertBefore(properties.CreateElement(OfficeXmlNamespaces.DublinCore, "title"), terminalExtension);
-        }
-        element.SetInnerText(title);
-        model.MarkChanged();
-    }
-
-    private static OfficeXmlNode GetAccessibilityCoreProperties(WordPackageModel model, bool create) {
-        string? name = WordOwnedSave.RelatedParts(model, sourcePart: null, AccessibilityCorePropertiesRelationship).FirstOrDefault();
-        if (name == null && !create) return default;
-        OfficeXmlTree tree;
-        if (name != null) {
-            tree = model.Package.GetXml(name);
-        } else {
-            const string contentType = "application/vnd.openxmlformats-package.core-properties+xml";
-            const string extension = "psmdcp";
-            name = "/package/services/metadata/core-properties/" + Guid.NewGuid().ToString("N") + "." + extension;
-            model.Package.AddDefaultContentType(extension, contentType);
-            // Keep the core-properties part's package spelling and declarations when the title first creates it.
-            const string markup = "\uFEFF<?xml version=\"1.0\" encoding=\"utf-8\"?><coreProperties"
-                + " xmlns:dc=\"http://purl.org/dc/elements/1.1/\""
-                + " xmlns:dcterms=\"http://purl.org/dc/terms/\""
-                + " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""
-                + " xmlns=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\"></coreProperties>";
-            model.Package.CreateBinaryPart(name, null, System.Text.Encoding.UTF8.GetBytes(markup));
-            tree = model.Package.GetXml(name);
-            if (model.Package.GetContentType(name) != contentType) model.Package.SetOverride(name, contentType);
-            model.Package.AddRelationship(null, OfficeOpcPackage.CorePropertiesRelationshipType, name,
-                id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
-        }
-        return new OfficeXmlNode(tree, tree.Root);
-    }
+    private void WriteAccessibilityTitle(string title) => Properties.Title = title;
 
     private OfficeXmlNode GetAccessibilityDocumentRoot() {
         WordPartView main = WordPackageView.For(this).Main ?? throw new InvalidOperationException("MainDocumentPart is missing.");

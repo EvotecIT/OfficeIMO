@@ -216,9 +216,9 @@ public sealed class RtfEquationTests {
         Assert.DoesNotContain(roundTrip.ValidateDocument(), IsHyperlinkValidationError);
     }
 
-    private static bool IsHyperlinkValidationError(OfficeOpenXmlValidationError error) =>
-        string.Equals(error.NodeName, "hyperlink", StringComparison.OrdinalIgnoreCase) ||
-        error.Path?.Contains("hyperlink", StringComparison.OrdinalIgnoreCase) == true;
+    private static bool IsHyperlinkValidationError(DocumentFormat.OpenXml.Validation.ValidationErrorInfo error) =>
+        string.Equals(error.Node?.LocalName, "hyperlink", StringComparison.OrdinalIgnoreCase) ||
+        error.Path?.XPath.Contains("hyperlink", StringComparison.OrdinalIgnoreCase) == true;
 
     [Fact]
     public void WordToRtf_CapturesOmmlInsideActiveComplexHyperlinkResult() {

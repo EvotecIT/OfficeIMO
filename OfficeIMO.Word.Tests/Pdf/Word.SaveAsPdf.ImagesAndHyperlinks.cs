@@ -43,7 +43,7 @@ public partial class Word {
         const string altText = "Red status picture";
         using var source = new MemoryStream();
         using (WordDocument document = WordDocument.Create()) {
-            _ = document.OpenXmlDocument;
+            _ = document._wordprocessingDocument;
             WordTable table = document.AddTable(2, 1);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Status";
             using var image = new MemoryStream(OfficePngWriter.Encode(new OfficeRasterImage(16, 12, OfficeColor.Red)));
@@ -65,7 +65,7 @@ public partial class Word {
 
         source.Position = 0;
         using WordDocument loaded = WordDocument.Load(source);
-        _ = loaded.OpenXmlDocument;
+        _ = loaded._wordprocessingDocument;
         using var destination = new MemoryStream();
         loaded.SaveAsPdf(destination, new WordPdfExportOptions { IncludePageNumbers = false });
         byte[] bytes = destination.ToArray();

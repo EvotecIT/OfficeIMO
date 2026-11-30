@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.OpenXml.Internal;
@@ -18,45 +17,6 @@ namespace OfficeIMO.Word {
         }
 
         private WordBackground? _background;
-
-        /// <summary>
-        /// Indicates whether the document passes Open XML validation.
-        /// </summary>
-        public bool DocumentIsValid {
-            get {
-                if (DocumentValidationErrors.Count > 0) {
-                    return false;
-                }
-
-                return true;
-            }
-        }
-
-        /// <summary>
-        /// Gets the list of validation errors for the document.
-        /// </summary>
-        public List<OfficeOpenXmlValidationError> DocumentValidationErrors {
-            get {
-                return ValidateDocument();
-            }
-        }
-
-        /// <summary>
-        /// Validates the document using the specified file format version.
-        /// </summary>
-        /// <param name="fileFormatVersion">File format version to validate against.</param>
-        /// <returns>List of validation errors.</returns>
-        public List<OfficeOpenXmlValidationError> ValidateDocument(
-            OfficeOpenXmlFileFormatVersion fileFormatVersion = OfficeOpenXmlFileFormatVersion.Microsoft365) {
-            var listErrors = new List<OfficeOpenXmlValidationError>();
-            OpenXmlValidator validator = new OpenXmlValidator(fileFormatVersion.ToOpenXml());
-            foreach (ValidationErrorInfo error in validator.Validate(this._wordprocessingDocument)) {
-                listErrors.Add(error.ToOfficeValidationError());
-            }
-            return listErrors;
-        }
-
-
 
         /// <summary>
         /// Gets or sets compatibility settings for the document.

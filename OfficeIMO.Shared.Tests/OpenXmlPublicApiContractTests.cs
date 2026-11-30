@@ -5,7 +5,6 @@ namespace OfficeIMO.Tests;
 
 public class OpenXmlPublicApiContractTests {
     private static readonly HashSet<string> AllowedOpenXmlEscapeHatches = new(StringComparer.Ordinal) {
-        "OfficeIMO.Word.WordDocument.OpenXmlDocument property type",
         "OfficeIMO.Excel.ExcelDocument.OpenXmlDocument property type",
         "OfficeIMO.PowerPoint.PowerPointDocument.OpenXmlDocument property type"
     };
@@ -96,7 +95,7 @@ public class OpenXmlPublicApiContractTests {
         }
 
         Assert.True(leaks.Count == 0,
-            "OfficeIMO public APIs expose Open XML SDK types outside the three document-level escape hatches:" + Environment.NewLine +
+            "OfficeIMO public APIs expose Open XML SDK types outside the Excel and PowerPoint document-level escape hatches:" + Environment.NewLine +
             string.Join(Environment.NewLine, leaks.OrderBy(value => value, StringComparer.Ordinal)));
     }
 

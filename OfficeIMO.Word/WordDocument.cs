@@ -32,7 +32,6 @@ namespace OfficeIMO.Word {
         private bool _tableNormalizationRequired = true;
         private bool _normalizeOpenOfficeRelationshipsOnSave = true;
         private bool _disposed;
-        internal bool _openXmlDocumentAccessed;
         private DocumentPersistenceMode _persistenceMode = DocumentPersistenceMode.Explicit;
     }
 }

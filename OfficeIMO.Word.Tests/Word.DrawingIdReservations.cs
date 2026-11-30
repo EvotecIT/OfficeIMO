@@ -6,26 +6,23 @@ using Xunit;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 
 namespace OfficeIMO.Tests {
-    /// <summary>
-    /// Drawing ids reserved after the package was handed out: parts nobody loaded are skipped once they're known to hold
-    /// no ids, and ids added to them through the package afterwards are still never reused.
-    /// </summary>
     public class WordDrawingIdReservations {
         [Fact]
-        public void IdsAddedToASkippedPartAfterwardsAreNotReused() {
-            using WordDocument document = WordDocument.Create();
-            WordprocessingDocument package = document.OpenXmlDocument;
-            FootnotesPart footnotes = package.MainDocumentPart!.FootnotesPart!;
-            document.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20));
-            Assert.False(footnotes.IsRootElementLoaded);
+        public void NewDrawingIdsAreReservedAfterExistingIdsInFootnotes() {
+            byte[] fixture;
+            using (WordDocument source = WordDocument.Create()) {
+                FootnotesPart footnotes = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!;
+                footnotes.Footnotes!.AppendChild(new Footnote(new Paragraph(new Run(new DocumentFormat.OpenXml.Wordprocessing.Drawing(
+                    new DW.Inline(new DW.DocProperties { Id = 500U, Name = "Existing drawing" }))))) { Id = 5 });
+                fixture = source.ToBytes();
+            }
 
-            footnotes.Footnotes!.AppendChild(new Footnote(new Paragraph(new Run(new DocumentFormat.OpenXml.Wordprocessing.Drawing(
-                new DW.Inline(new DW.DocProperties { Id = 500U, Name = "Added through the package" }))))) { Id = 5 });
+            using WordDocument document = WordDocument.Load(new MemoryStream(fixture));
             document.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20));
-
-            uint[] ids = package.MainDocumentPart.Document!.Descendants<DW.DocProperties>().Select(properties => properties.Id!.Value).ToArray();
-            Assert.Equal(2, ids.Length);
-            Assert.True(ids[1] > 500U, $"The second shape got id {ids[1]}, which the footnote already uses or precedes.");
+            using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+            var main = package.MainDocumentPart!;
+            Assert.Equal(500U, Assert.Single(main.FootnotesPart!.Footnotes.Descendants<DW.DocProperties>()).Id!.Value);
+            Assert.True(Assert.Single(main.Document.Descendants<DW.DocProperties>()).Id!.Value > 500U);
         }
 
 #if NET
@@ -33,7 +30,7 @@ namespace OfficeIMO.Tests {
         [Trait("Category", "Performance")]
         public void ALargePartWithoutIdsIsReadOnceAcrossReservations() {
             using WordDocument document = WordDocument.Create();
-            WordprocessingDocument package = document.OpenXmlDocument;
+            WordprocessingDocument package = document._wordprocessingDocument;
             WordprocessingCommentsPart comments = package.MainDocumentPart!.WordprocessingCommentsPart
                 ?? package.MainDocumentPart.AddNewPart<WordprocessingCommentsPart>();
             var markup = new StringBuilder("<w:comments xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">");

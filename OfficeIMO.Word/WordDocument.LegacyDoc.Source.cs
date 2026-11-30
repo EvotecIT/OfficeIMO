@@ -11,10 +11,9 @@ namespace OfficeIMO.Word {
         /// </summary>
         internal LegacyDocSourcePackage OpenLegacyDocSource() {
             if (_ownedModel is { } model) {
-                if (WordOwnedSave.FindSaveBlocker(model) is string blocker) {
-                    OpenSdkPackage("Save: " + blocker);
-                } else {
-                    WordOwnedSave.PrepareForSave(model);
+                if (WordOwnedSave.DeclaresBibliography(model)) {
+                    OpenSdkPackage("Save: bibliography sources");
+                } else if (PrepareOwnedDocumentForSave(model)) {
                     return LegacyDocSourcePackage.FromModel(model);
                 }
             }
@@ -30,8 +29,8 @@ namespace OfficeIMO.Word {
             WordPackageModel? model = _ownedModel;
             // The owned layer holds only unsigned packages, so the signature policy has nothing to act on.
             if (model == null || ResolveSavePassword(options) != null || AutoUpdateToc) return false;
-            if (WordOwnedSave.FindSaveBlocker(model) is string blocker) {
-                OpenSdkPackage("Save: " + blocker);
+            if (WordOwnedSave.DeclaresBibliography(model)) {
+                OpenSdkPackage("Save: bibliography sources");
                 return false;
             }
             bytes = LegacyDocWriter.WriteDocument(this, options, isTemplate);

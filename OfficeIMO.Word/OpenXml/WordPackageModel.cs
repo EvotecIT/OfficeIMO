@@ -14,7 +14,6 @@ internal sealed class WordPackageModel : IDisposable {
     internal const string DigitalSignatureOriginRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin";
     private const string CustomPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "custom-properties";
     private const string ExtendedPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extended-properties";
-    private const string MainDocumentPartName = "/word/document.xml";
     private const string CompatibilityMetadataPart = "/OfficeIMOCompatibility/SourceMetadata";
     private const string CompatibilityPayloadPart = "/OfficeIMOCompatibility/SourcePayload";
     private const string XmlSignatureContentType = "application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml";
@@ -168,10 +167,11 @@ internal sealed class WordPackageModel : IDisposable {
         for (int index = 2; Package.PartExists("/word/" + fileName); index++) {
             fileName = name + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".xml";
         }
-        OfficeXmlTree tree = Package.CreateXmlPart("/word/" + fileName,
+        string partName = "/word/" + fileName;
+        OfficeXmlTree tree = Package.CreateXmlPart(partName,
             "application/vnd.openxmlformats-officedocument.wordprocessingml." + name + "+xml",
             OfficeXmlNamespaces.WordprocessingML, name);
-        Package.AddRelationship(MainPartName, relationship, fileName);
+        Package.AddRelationship(MainPartName, relationship, OfficeOpcPartNames.GetRelativeTarget(MainPartName, partName));
         MarkChanged();
         return tree;
     }
@@ -248,8 +248,7 @@ internal sealed class WordPackageModel : IDisposable {
     }
 
     /// <summary>
-    /// Opens a plain, unsigned Transitional Word document: the usual main content type, a main part named as Word names
-    /// it, no signature, and a <c>w:document</c> root in the Transitional namespace. Returns null for anything else, which
+    /// Opens an unsigned Transitional Word document: the usual main content type, no signature, and a <c>w:document</c> root in the Transitional namespace. Returns null for anything else, which
     /// the SDK then opens exactly as before.
     /// </summary>
     internal static WordPackageModel? TryOpen(byte[] bytes, long maximumCharactersInPart) {
@@ -295,8 +294,7 @@ internal sealed class WordPackageModel : IDisposable {
         // A package carrying a compatibility source keeps it through the SDK path, which restores it on save.
         if (package.PartExists(CompatibilityMetadataPart) && package.PartExists(CompatibilityPayloadPart)) return null;
         string? main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
-        // The engine's save path names the main part by its usual URI, so other names keep going through the SDK.
-        if (main == null || !string.Equals(main, MainDocumentPartName, StringComparison.Ordinal) || !package.PartExists(main)
+        if (main == null || !package.PartExists(main)
             || !string.Equals(package.GetContentType(main), DocumentMainContentType, StringComparison.OrdinalIgnoreCase)) {
             return null;
         }

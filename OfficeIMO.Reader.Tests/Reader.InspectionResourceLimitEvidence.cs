@@ -112,7 +112,7 @@ public sealed class ReaderInspectionResourceLimitEvidenceTests {
     private static byte[] HiddenWord() {
         using var memory = new MemoryStream();
         using (WordDocument document = WordDocument.Create(memory)) {
-            document.OpenXmlDocument!.MainDocumentPart!.Document!.Body!.Append(new W.Paragraph(
+            document._wordprocessingDocument!.MainDocumentPart!.Document!.Body!.Append(new W.Paragraph(
                 Enumerable.Range(1, 4).Select(index => new W.Run(new W.RunProperties(new W.Vanish()), new W.Text("Hidden source " + index)))));
             document.Save();
         }

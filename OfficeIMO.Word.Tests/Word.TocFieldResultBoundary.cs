@@ -48,7 +48,7 @@ public sealed class WordTocFieldResultBoundaryTests {
         else reopened.TableOfContent.RefreshEntries();
         var field = Assert.Single(reopened.InspectFields(), item => item.FieldType == (kind == "index" ? WordFieldType.Index : WordFieldType.TOC));
         Assert.Contains(headings == 0 ? "No chapters available" : "Chapter", field.ResultText);
-        Assert.True(reopened.DocumentIsValid, string.Join("; ", reopened.DocumentValidationErrors));
+        Assert.True(reopened.IsWordSchemaValid(), string.Join("; ", reopened.ValidateDocument()));
         WordTableOfContent detached = reopened.TableOfContent!;
         reopened.Dispose();
         Assert.Equal("No chapters available", detached.TextNoContent);
@@ -114,6 +114,6 @@ public sealed class WordTocFieldResultBoundaryTests {
             Assert.Contains(entry, field.ResultText);
             Assert.Equal(1, field.ResultText.Split(new[] { entry }, StringSplitOptions.None).Length - 1);
         }
-        Assert.True(reopened.DocumentIsValid, string.Join("; ", reopened.DocumentValidationErrors));
+        Assert.True(reopened.IsWordSchemaValid(), string.Join("; ", reopened.ValidateDocument()));
     }
 }

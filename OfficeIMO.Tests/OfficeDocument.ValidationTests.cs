@@ -109,7 +109,7 @@ public sealed class OfficeDocumentValidationTests {
         using var document = WordDocument.Create();
         document.AddParagraph("Unsaved content");
         var report = OfficeDocument.Validate(document, new[] { OfficeDocumentCheck.Schema, OfficeDocumentCheck.Security, OfficeDocumentCheck.Accessibility });
-        Assert.Contains(report.NativeReports, evidence => evidence is IReadOnlyList<OfficeOpenXmlValidationError>);
+        Assert.Contains(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable" && finding.Location == "Schema");
         Assert.Contains(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable" && finding.Location == "Security");
         Assert.DoesNotContain(report.Diagnostics, finding => finding.Code == "Validation.NotApplicable" && finding.Location == "Accessibility");
         Assert.Contains(report.NativeReports, evidence => evidence is OfficeAccessibilityReport { Format: "Word" });

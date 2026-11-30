@@ -514,7 +514,7 @@ namespace OfficeIMO.Word {
         private OfficeIMO.OpenXml.Internal.OfficeXmlNode GetIndexedRowNode(int rowIndex) {
             ArgumentOutOfRangeException.ThrowIfNegative(rowIndex);
             OfficeXmlNode row;
-            if (TableNode.SdkElement is not Table sdkTable || _document._openXmlDocumentAccessed) {
+            if (TableNode.SdkElement is not Table sdkTable) {
                 row = WordTableXml.Rows(TableNode).ElementAtOrDefault(rowIndex);
             } else {
                 List<OfficeXmlNode> rows = IndexedRows.GetValue(sdkTable, static table =>

@@ -135,7 +135,7 @@ public partial class WordDocument {
             if (catalog.IsStreamed) return new CatalogLookup(catalog);
         }
         // Once the raw package is handed out, edits to the styles DOM can't be observed, so the index is not reused.
-        BuiltInStyleIndex? index = _openXmlDocumentAccessed ? null : _builtInStyleIndex;
+        BuiltInStyleIndex? index = _builtInStyleIndex;
         Styles? styles = part?.Styles;
         // Over the loaded DOM the catalog scans every style per lookup, and paragraph styles are classified for every
         // paragraph, so a small index is kept. Adding, removing and renaming styles through OfficeIMO invalidates it,

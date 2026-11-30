@@ -46,4 +46,8 @@
   <ItemGroup>
     <None Include="../OfficeIMO.TestAssets/Documents/Provenance/unsigned-credential-12-actions.png" Link="Fixtures/unsigned-credential-12-actions.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="OfficeIMO.Word" />
+    <Compile Include="..\TestSupport\OpenXml\WordSchemaChecks.cs" Link="Shared\WordSchemaChecks.cs" />
+  </ItemGroup>
 </Project>

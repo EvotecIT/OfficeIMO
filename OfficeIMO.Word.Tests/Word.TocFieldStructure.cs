@@ -139,7 +139,7 @@ namespace OfficeIMO.Tests {
             Assert.True(document.IsSdkDeferred);
 #endif
 
-            var body = document.OpenXmlDocument.MainDocumentPart!.Document.Body!;
+            var body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
             Paragraph[] paragraphs = body.Elements<Paragraph>().ToArray();
             Assert.Equal(3, paragraphs.Length);
             Assert.Equal("Text before index", paragraphs[0].InnerText);

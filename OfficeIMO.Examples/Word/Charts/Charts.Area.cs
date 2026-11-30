@@ -17,16 +17,6 @@ namespace OfficeIMO.Examples.Word {
             areaChart.AddLegend(OfficeChartLegendPosition.Top);
             document.Save();
 
-            var valid = document.ValidateDocument();
-            if (valid.Count > 0) {
-                Console.WriteLine("Document has validation errors:");
-                foreach (var error in valid) {
-                    Console.WriteLine(error.Id + ": " + error.Description);
-                }
-            } else {
-                Console.WriteLine("Document is valid.");
-            }
-
             if (openWord) document.OpenInApplication();
         }
     }

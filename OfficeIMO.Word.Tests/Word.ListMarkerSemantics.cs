@@ -201,7 +201,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void TextBoxListParagraphsKeepTheirOwnNumberingAndRenderOnce() {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordTextBox box = document.AddTextBox("First box line ");
@@ -228,7 +228,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void EmptyTextBoxListParagraphsStillAdvanceAndRenderNumbering() {
         using WordDocument document = WordDocument.Create();
-        _ = document.OpenXmlDocument;
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordTextBox box = document.AddTextBox("First line");
@@ -507,7 +507,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         item._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510RawLink" });
         Assert.False(item.IsListItem);
 
-        var package = document.OpenXmlDocument;
+        var package = document._wordprocessingDocument;
         Level level = package.MainDocumentPart!.NumberingDefinitionsPart!.Numbering
             .Elements<AbstractNum>().Single(abstractNum => abstractNum.AbstractNumberId?.Value == list.Numbering.AbstractNumberId)
             .Elements<Level>().Single();
@@ -540,7 +540,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.Contains("- Linked square", document.ToMarkdown().ToMarkdown(), StringComparison.Ordinal);
         Assert.Contains("<ul", document.ToHtml(), StringComparison.OrdinalIgnoreCase);
 
-        Numbering numbering = document.OpenXmlDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering;
+        Numbering numbering = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering;
         NumberingInstance instance = numbering.Elements<NumberingInstance>()
             .Single(candidate => candidate.NumberID?.Value == list.NumberId);
         instance.Elements<LevelOverride>().FirstOrDefault(level => level.LevelIndex?.Value == 2)?.Remove();

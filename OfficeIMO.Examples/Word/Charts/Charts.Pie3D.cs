@@ -12,16 +12,6 @@ namespace OfficeIMO.Examples.Word {
             pie3d.AddPie3D("Brazil", 20);
             document.Save();
 
-            var valid = document.ValidateDocument();
-            if (valid.Count > 0) {
-                Console.WriteLine("Document has validation errors:");
-                foreach (var error in valid) {
-                    Console.WriteLine(error.Id + ": " + error.Description);
-                }
-            } else {
-                Console.WriteLine("Document is valid.");
-            }
-
             if (openWord) document.OpenInApplication();
         }
     }
