@@ -17,6 +17,8 @@ on:
       - 'OfficeIMO.GoogleWorkspace.Drive/**'
       - 'OfficeIMO.Shared.Tests/PathIdentityContracts.cs'
       - 'OfficeIMO.Shared.Tests/PathIdentityPublicationContracts.cs'
+      - 'OfficeIMO.Shared.Tests/UnixPublicationRaceContracts.cs'
+      - 'OfficeIMO.Shared.Tests/Native/UnixPublicationRace.c'
       - 'OfficeIMO.Tool/OfficeImoToolPathSafety.cs'
   push:
     branches:
@@ -82,6 +84,17 @@ jobs:
 
       - name: Run physical identity contracts
         run: dotnet test OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj -c Release -f ${{ matrix.framework }} ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }} --no-restore --filter "FullyQualifiedName~PathIdentityContracts|FullyQualifiedName~PathIdentityPublicationContracts" --nologo
+
+      # The resolver is specific to this test process.
+      - name: Run Linux publication race contracts
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          probe="$RUNNER_TEMP/officeimo-publication-race.so"
+          cc -Wall -Wextra -Werror -shared -fPIC OfficeIMO.Shared.Tests/Native/UnixPublicationRace.c -o "$probe"
+          OFFICEIMO_UNIX_PUBLICATION_PROBE="$probe" dotnet test OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj \
+            -c Release -f ${{ matrix.framework }} --no-build --no-restore \
+            --filter FullyQualifiedName~UnixPublicationRaceContracts --nologo
 
       - name: Run PST mutation contracts
         run: dotnet test OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj -c Release -f ${{ matrix.framework }} ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }} --no-restore --filter FullyQualifiedName~PstMutationTransactionTests --nologo
