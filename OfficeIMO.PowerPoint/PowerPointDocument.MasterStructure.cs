@@ -30,9 +30,12 @@ namespace OfficeIMO.PowerPoint {
             return master;
         }
 
-        internal PowerPointSlideMaster CloneMaster(PowerPointSlideMaster source) =>
-            (EditablePackage is { } package ? TryCopyPackageMaster(package, package, source.PartName) : null)
-            ?? GetMaster(PowerPointPartRef.FromSdk(CloneSlideMasterPart(SdkMasterPart(source))));
+        internal PowerPointSlideMaster CloneMaster(PowerPointSlideMaster source) {
+            OfficeOpcEditablePackage package = EditablePackage
+                ?? throw new InvalidOperationException("The presentation cannot be edited.");
+            return TryCopyPackageMaster(package, package, source.PartName)
+                ?? throw new InvalidDataException("The slide master or its related parts could not be copied.");
+        }
 
         internal void RemoveMaster(PowerPointSlideMaster master) {
             if (MasterPartRefs().Count <= 1) {
@@ -82,30 +85,10 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal PowerPointSlideLayout DuplicateLayout(PowerPointSlideLayout source) {
-            if (EditablePackage is { } package && TryCopyPackageLayout(package, source) is { } copied) return copied;
-            var sourcePart = (SlideLayoutPart)SdkPartOf(source);
-            var copy = (SlideLayout)(sourcePart.SlideLayout ??= new SlideLayout()).CloneNode(true);
-            copy.Preserve = true;
-            copy.UserDrawn = true;
-            return GetLayout(PowerPointPartRef.FromSdk(AttachLayout(SdkMasterPart(source.Master), copy, sourcePart)));
-        }
-
-        private SlideLayoutPart AttachLayout(SlideMasterPart masterPart, SlideLayout layout, SlideLayoutPart? source) {
-            string relationshipId = GetNextRelationshipId(masterPart);
-            SlideLayoutPart layoutPart;
-            if (source != null) {
-                layoutPart = CloneSlideLayoutPart(source, masterPart, relationshipId);
-                layoutPart.SlideLayout = layout;
-            } else {
-                layoutPart = masterPart.AddNewPart<SlideLayoutPart>(relationshipId);
-                layoutPart.SlideLayout = layout;
-                layoutPart.AddPart(masterPart);
-            }
-
-            SlideMaster root = masterPart.SlideMaster ??= new SlideMaster();
-            SlideLayoutIdList list = root.SlideLayoutIdList ??= new SlideLayoutIdList();
-            list.Append(new SlideLayoutId { Id = NextMasterOrLayoutId(), RelationshipId = relationshipId });
-            return layoutPart;
+            OfficeOpcEditablePackage package = EditablePackage
+                ?? throw new InvalidOperationException("The presentation cannot be edited.");
+            return TryCopyPackageLayout(package, source)
+                ?? throw new InvalidDataException("The slide layout or its related parts could not be copied.");
         }
 
         internal uint NextMasterOrLayoutId() {
@@ -171,6 +154,5 @@ namespace OfficeIMO.PowerPoint {
             return surface.PartRef.SdkPart as OpenXmlPart ?? throw new InvalidOperationException("The slide master or layout is no longer part of the presentation.");
         }
 
-        private SlideMasterPart SdkMasterPart(PowerPointSlideMaster master) => (SlideMasterPart)SdkPartOf(master);
     }
 }

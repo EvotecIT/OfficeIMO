@@ -1,8 +1,13 @@
 using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.PowerPoint;
 using Xunit;
+using C = DocumentFormat.OpenXml.Drawing.Charts;
+using P = DocumentFormat.OpenXml.Presentation;
 
 namespace OfficeIMO.Tests;
 
@@ -145,6 +150,52 @@ public class PowerPointMastersWithoutSdkTests {
         using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
         Assert.False(presentation.IsSdkLoaded);
         Assert.Equal("Footer", reopened.GetLayoutPlaceholderTextBox(0, 1, PowerPointPlaceholderType.Footer)!.Text);
+    }
+
+    [Fact]
+    public void CopyingALayoutOrMasterCopiesItsChartPart() {
+        const string relationship = "rIdLayoutChart";
+        using var seed = PowerPointDocument.Create();
+        PowerPointSlide slide = seed.AddSlide();
+        slide.AddChart();
+        byte[] authored = seed.ToBytes();
+        using var fixture = new MemoryStream();
+        fixture.Write(authored, 0, authored.Length);
+        fixture.Position = 0;
+        using (PresentationDocument package = PresentationDocument.Open(fixture, true)) {
+            SlidePart slidePart = Assert.Single(package.PresentationPart!.SlideParts);
+            SlideLayoutPart layout = slidePart.SlideLayoutPart!;
+            layout.AddPart(Assert.Single(slidePart.ChartParts), relationship);
+            P.GraphicFrame frame = (P.GraphicFrame)Assert.Single(slidePart.Slide.Descendants<P.GraphicFrame>()).CloneNode(true);
+            Assert.Single(frame.Descendants<C.ChartReference>()).Id = relationship;
+            P.ShapeTree shapes = layout.SlideLayout.CommonSlideData!.ShapeTree!;
+            shapes.InsertBefore(frame, shapes.GetFirstChild<P.ExtensionListWithModification>());
+        }
+        fixture.Position = 0;
+        using var presentation = PowerPointDocument.Load(fixture);
+        PowerPointSlideLayout original = presentation.Slides[0].Layout!;
+        PowerPointSlideLayout layoutCopy = original.Duplicate("Copied layout");
+        PowerPointSlideMaster masterCopy = original.Master.Duplicate("Copied master");
+        byte[] bytes = presentation.ToBytes();
+
+        Assert.False(presentation.IsSdkLoaded);
+        using var saved = PresentationDocument.Open(new MemoryStream(bytes, writable: false), false);
+        SlideMasterPart[] masters = saved.PresentationPart!.SlideMasterParts.ToArray();
+        SlideLayoutPart[] copiedLayouts = {
+            masters[0].SlideLayoutParts.Single(part => part.Uri.OriginalString == layoutCopy.PartName),
+            masters[1].SlideLayoutParts.Single(part => part.SlideLayout.CommonSlideData!.Name?.Value == original.Name)
+        };
+        Assert.Equal(masterCopy.PartName, masters[1].Uri.OriginalString);
+        ChartPart sourceChart = Assert.Single(saved.PresentationPart.SlideParts).ChartParts.Single();
+        var chartNames = new HashSet<Uri> { sourceChart.Uri };
+        foreach (SlideLayoutPart copiedLayout in copiedLayouts) {
+            C.ChartReference reference = Assert.Single(copiedLayout.SlideLayout.Descendants<C.ChartReference>());
+            Assert.Equal(relationship, reference.Id?.Value);
+            ChartPart chart = Assert.IsType<ChartPart>(copiedLayout.GetPartById(relationship));
+            Assert.True(chartNames.Add(chart.Uri));
+            Assert.Equal(sourceChart.ChartSpace.OuterXml, chart.ChartSpace.OuterXml);
+        }
+        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(saved));
     }
 
     private static byte[] RewritePart(byte[] package, string name, Action<XElement> change) =>

@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -84,53 +83,5 @@ namespace OfficeIMO.PowerPoint {
             input.CopyTo(output);
             return output.ToArray();
         }
-
-        internal static void RemoveIfUnused(OpenXmlPart ownerPart,
-            string? relationshipId) {
-            ArgumentNullException.ThrowIfNull(ownerPart);
-            string id = relationshipId ?? string.Empty;
-            if (id.Length == 0) return;
-            if (ReferencesRelationship(ownerPart.RootElement,
-                    id)) return;
-            AudioReferenceRelationship? relationship = ownerPart
-                .DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>()
-                .FirstOrDefault(candidate => string.Equals(candidate.Id,
-                    id, StringComparison.Ordinal));
-            if (relationship == null) return;
-            MediaDataPart? mediaPart = relationship.DataPart
-                as MediaDataPart;
-            ownerPart.DeleteReferenceRelationship(relationship);
-            if (mediaPart != null
-                && !mediaPart.GetDataPartReferenceRelationships().Any()
-                && ownerPart.OpenXmlPackage is PresentationDocument document) {
-                document.DeletePart(mediaPart);
-            }
-        }
-
-        internal static void RemoveIfUnused(OpenXmlPart? ownerPart,
-            IEnumerable<string> relationshipIds) {
-            if (ownerPart == null) return;
-            ArgumentNullException.ThrowIfNull(relationshipIds);
-            foreach (string relationshipId in relationshipIds.Distinct(
-                         StringComparer.Ordinal)) {
-                RemoveIfUnused(ownerPart, relationshipId);
-            }
-        }
-
-        private static bool ReferencesRelationship(
-            OpenXmlPartRootElement? root, string relationshipId) =>
-            root != null && (root.GetAttributes().Any(attribute =>
-                string.Equals(attribute.NamespaceUri,
-                    PowerPointUtils.RelationshipIdNamespace,
-                    StringComparison.Ordinal)
-                && string.Equals(attribute.Value, relationshipId,
-                    StringComparison.Ordinal))
-                || root.Descendants().Any(element => element.GetAttributes()
-                    .Any(attribute => string.Equals(attribute.NamespaceUri,
-                            PowerPointUtils.RelationshipIdNamespace,
-                            StringComparison.Ordinal)
-                        && string.Equals(attribute.Value, relationshipId,
-                            StringComparison.Ordinal))));
     }
 }

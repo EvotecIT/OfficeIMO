@@ -25,7 +25,12 @@ namespace OfficeIMO.PowerPoint {
             PowerPointSlideMaster master = source.Master;
             string layout = NextLayoutPartName(package);
             var copies = new List<CopiedSlidePart>();
-            if (!PlanLayoutCopy(package, package, source.PartName, layout, master.PartName, copies, markAsUserLayout: true)) return null;
+            var assets = new PackageSlideImportParts(package, package, includeLinkedSlides: false,
+                strictSource: false, reservedClearedSlideTargets: null);
+            if (!PlanLayoutCopy(package, package, source.PartName, layout, master.PartName, copies, assets, markAsUserLayout: true)) return null;
+            assets.RetargetOpaqueHyperlinks(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+                [PartIdentity(source.PartName)] = layout
+            });
             return AttachPackageLayout(package, master, layout, id, copies);
         }
 
@@ -37,6 +42,7 @@ namespace OfficeIMO.PowerPoint {
             string layout, uint id, IReadOnlyList<CopiedSlidePart> copies) {
             string relationship = LegacyPptImportParts.SmallestFreeRelationshipId(package, master.PartName);
             WriteDuplicatedSlideParts(package, copies);
+            RememberOpaqueCopies(copies);
             package.AddRelationship(master.PartName, SlideLayoutRelationshipType, layout, id: relationship);
             PSlideLayoutIdListEntryView entry = new PSlideMasterView(master.Root).GetOrAddSldLayoutIdLst().AddSldLayoutId();
             entry.Id = id;
@@ -54,17 +60,21 @@ namespace OfficeIMO.PowerPoint {
                 PartDirectory(presentation) + "slideMasters/slideMaster", ".xml");
             var relationships = new List<CopiedPartRelationship>();
             var copies = new List<CopiedSlidePart>();
+            var assets = new PackageSlideImportParts(target, source, includeLinkedSlides: false,
+                strictSource: false, reservedClearedSlideTargets: null);
+            var surfaces = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [PartIdentity(sourceMaster)] = master };
             foreach (OfficeOpcRelationship link in sourceLinks) {
                 if (CopyReferenceLink(target, source, link, relationships)) continue;
                 if (link.TargetPartName is not { } original || source.GetPartName(original) is not { } part) return null;
-                string destination;
                 if (link.Type == SlideLayoutRelationshipType) {
-                    destination = NextLayoutPartName(target);
-                    if (!PlanLayoutCopy(target, source, part, destination, master, copies)) return null;
-                } else if (!TryCopyMasterAsset(target, source, master, part, link.Type, copies, out destination)) {
-                    return null;
+                    string destination = NextLayoutPartName(target);
+                    if (!PlanLayoutCopy(target, source, part, destination, master, copies, assets)) return null;
+                    surfaces.Add(PartIdentity(part), destination);
+                    relationships.Add(new CopiedPartRelationship(link.Id, link.Type, destination, false));
+                } else {
+                    if (!TryCopyMasterAsset(source, master, part, link, copies, assets, out CopiedPartRelationship copied)) return null;
+                    relationships.Add(copied);
                 }
-                relationships.Add(new CopiedPartRelationship(link.Id, link.Type, destination, false));
             }
 
             byte[] masterBytes = source.ReadPartBytes(sourceMaster);
@@ -85,7 +95,9 @@ namespace OfficeIMO.PowerPoint {
             long next = 1;
             string relationship = ReserveSlideRelationshipId(used, ref next);
             copies.Insert(0, new CopiedSlidePart(master, PowerPointPackageModel.SlideMasterContentType, markup.WriteElement(markup.Root), relationships));
+            assets.RetargetOpaqueHyperlinks(surfaces);
             WriteDuplicatedSlideParts(target, copies);
+            RememberOpaqueCopies(copies);
             target.AddRelationship(presentation, SlideMasterRelationshipType, master, id: relationship);
             PSlideMasterIdListEntryView item = new PPresentationView(PresentationPartRef.Root).GetOrAddSldMasterIdLst().AddSldMasterId();
             item.Id = id;
@@ -95,14 +107,14 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private bool PlanLayoutCopy(OfficeOpcEditablePackage target, OfficeOpcEditablePackage source, string sourceLayout,
-            string layout, string master, List<CopiedSlidePart> copies, bool markAsUserLayout = false) {
+            string layout, string master, List<CopiedSlidePart> copies, PackageSlideImportParts assets, bool markAsUserLayout = false) {
             if (ReadEditablePackageRelationships(source, sourceLayout, strictXml: true) is not { } links) return false;
             var relationships = new List<CopiedPartRelationship>();
             foreach (OfficeOpcRelationship link in links) {
                 if (link.Type == SlideMasterRelationshipType || CopyReferenceLink(target, source, link, relationships)) continue;
                 if (link.TargetPartName is not { } original || source.GetPartName(original) is not { } part ||
-                    !TryCopyMasterAsset(target, source, layout, part, link.Type, copies, out string destination)) return false;
-                relationships.Add(new CopiedPartRelationship(link.Id, link.Type, destination, false));
+                    !TryCopyMasterAsset(source, layout, part, link, copies, assets, out CopiedPartRelationship copied)) return false;
+                relationships.Add(copied);
             }
             relationships.Add(new CopiedPartRelationship(NewRelationshipId(), SlideMasterRelationshipType, master, false));
             byte[] bytes = source.ReadPartBytes(sourceLayout);
@@ -116,22 +128,26 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
-        private bool TryCopyMasterAsset(OfficeOpcEditablePackage target, OfficeOpcEditablePackage source, string owner,
-            string original, string relationship, List<CopiedSlidePart> copies, out string destination) {
-            destination = string.Empty;
-            if (ReadEditablePackageRelationships(source, original, strictXml: true) is not { Count: 0 } ||
-                source.GetContentType(original) is not { } contentType) return false;
-
-            if (relationship == MasterThemeRelationship && contentType == MasterThemeContentType) {
-                destination = NextPartName(target, contentType, PartDirectory(owner) + "theme/theme", ".xml");
-            } else if (relationship == ImageRelationshipType) {
-                string extension = Path.GetExtension(original);
-                if (extension.Length == 0) return false;
-                destination = NextPartName(target, contentType, PartDirectory(PresentationPartRef.Name) + "media/image", extension);
-            } else {
-                return false;
+        private bool TryCopyMasterAsset(OfficeOpcEditablePackage source, string owner, string original,
+            OfficeOpcRelationship edge, List<CopiedSlidePart> copies, PackageSlideImportParts assets, out CopiedPartRelationship copied) {
+            copied = default;
+            if (source.GetContentType(original) is not { } contentType) return false;
+            if (edge.Type == PowerPointPartRef.SlideRelationshipType) {
+                // A link from a master or layout still points to the same slide when copied within the presentation.
+                if (!ReferenceEquals(EditablePackage, source)) return false;
+                copied = new CopiedPartRelationship(edge.Id, edge.Type, original, false);
+                return true;
             }
+            if (edge.Type != ImageRelationshipType ||
+                ReadEditablePackageRelationships(source, original, strictXml: true) is not { Count: 0 }) {
+                return assets.TryPlanSlideChild(owner, edge, original, contentType, copies, 0, out copied);
+            }
+
+            string extension = Path.GetExtension(original);
+            if (extension.Length == 0) return false;
+            string destination = assets.Allocate(PartDirectory(PresentationPartRef.Name) + "media/image", extension, contentType);
             copies.Add(new CopiedSlidePart(destination, contentType, source.ReadPartBytes(original), Array.Empty<CopiedPartRelationship>()));
+            copied = new CopiedPartRelationship(edge.Id, edge.Type, destination, false);
             return true;
         }
 
