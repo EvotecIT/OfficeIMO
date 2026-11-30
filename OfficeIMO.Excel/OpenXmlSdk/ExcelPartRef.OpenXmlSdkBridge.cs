@@ -301,6 +301,7 @@ namespace OfficeIMO.Excel.OpenXml {
         internal ExcelPartRef AddNewPart(ExcelPartKind kind, string? id = null) {
             if (_part == null) throw new InvalidOperationException("There is no part to add a part to.");
             OpenXmlPart added = kind switch {
+                ExcelPartKind.VmlDrawing => id == null ? _part.AddNewPart<VmlDrawingPart>() : _part.AddNewPart<VmlDrawingPart>(id),
                 ExcelPartKind.Connections => id == null ? _part.AddNewPart<ConnectionsPart>() : _part.AddNewPart<ConnectionsPart>(id),
                 ExcelPartKind.CustomXml when id == null => ((WorkbookPart)_part).AddCustomXmlPart(CustomXmlPartType.CustomXml),
                 ExcelPartKind.QueryTable => id == null ? _part.AddNewPart<QueryTablePart>() : _part.AddNewPart<QueryTablePart>(id),
@@ -329,6 +330,9 @@ namespace OfficeIMO.Excel.OpenXml {
             if (_part?.RootElement is OpenXmlPartRootElement root)
                 ExcelSheet.MeasureMutationSnapshotRoot(root, maximumCharacters, maximumCharacters);
         }
+
+        internal ExcelPartRef AddVmlImagePart(string contentType, string extension) =>
+            new ExcelPartRef(((VmlDrawingPart)_part!).AddImagePart(new PartTypeInfo(contentType, extension)));
 
         /// <summary>Adds an image part with the given content type to a drawing part.</summary>
         internal ExcelPartRef AddImagePart(string contentType, string? id = null) {
