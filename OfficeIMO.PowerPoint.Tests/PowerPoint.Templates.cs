@@ -499,6 +499,7 @@ namespace OfficeIMO.Tests {
                             Assert.Equal(expected.GetRelationships(null).Select(edge => (edge.Id, edge.Type, edge.Target)),
                                 actual.GetRelationships(null).Select(edge => (edge.Id, edge.Type, edge.Target)));
                         }
+                        if (carrierCase != null) Assert.Equal(TemplateContentTypes(expected), TemplateContentTypes(actual));
                         if (carrierCase == "mixed relationship types") {
                             string slide = expected.GetRelatedPartName(expectedMain.TargetPartName, OfficeOpcPackage.SlideRelationshipType)!;
                             string part = OfficeOpcPartNames.GetRelationshipsPartName(slide);
@@ -565,6 +566,12 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream(bytes.Array, 0, bytes.Length, writable: false);
             return XElement.Load(stream);
         }
+
+        private static IEnumerable<(string Form, string? Name, string? MediaType)> TemplateContentTypes(OfficeOpcPackage package) =>
+            ReadTemplateXml(package, "/[Content_Types].xml").Elements()
+                .Select(node => (node.Name.LocalName, (string?)(node.Attribute("PartName") ?? node.Attribute("Extension")),
+                    (string?)node.Attribute("ContentType")))
+                .OrderBy(entry => entry.Item1, StringComparer.Ordinal).ThenBy(entry => entry.Item2, StringComparer.Ordinal);
 
         private static void EditTemplateCarrierFixture(string path, string carrierCase) {
             byte[] data = File.ReadAllBytes(path);
