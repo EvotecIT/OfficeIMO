@@ -120,6 +120,7 @@ namespace OfficeIMO.Excel {
             private Dictionary<(uint BaseIndex, string Operation, string? Argument), uint>? _derivedFormatIndexes;
             private OpenXmlCompositeElement? _cellFormatsElement;
             private OpenXmlElement? _lastCellFormat;
+            private uint? _declaredCellFormatCount;
             private int _numberFormatCount = -1;
             // Held wider than an ID, so the successor of the last one is not kept as a wrapped value.
             private ulong _nextNumberFormatId;
@@ -195,7 +196,8 @@ namespace OfficeIMO.Excel {
                 _cellFormats.Add(candidate);
                 _lastCellFormat = formats.LastChild;
                 _cellFormatIndexes.Add(key, index);
-                SetCellFormatCount(formats, (uint)_cellFormats.Count);
+                _declaredCellFormatCount = (uint)_cellFormats.Count;
+                SetCellFormatCount(formats, _declaredCellFormatCount.Value);
                 _modified = true;
                 return index;
             }
@@ -304,14 +306,17 @@ namespace OfficeIMO.Excel {
             }
 
             private void RefreshCellFormats() {
-                // The formats are append-only here, so the last child is an O(1) change check;
-                // replacements in place go through InvalidateCellFormats.
+                // Writers update the count even when appending before a terminal extension.
+                // Replacements in place go through InvalidateCellFormats.
                 var formats = FindCellFormatsElement(Stylesheet) ?? (Stylesheet.CellFormats = new CellFormats(new CellFormat()));
+                uint? declaredCount = OfficeXmlNode.FromSdk(formats).UInt32Attribute("count");
                 if (_cellFormats is not null
                     && ReferenceEquals(formats, _cellFormatsElement)
-                    && ReferenceEquals(formats.LastChild, _lastCellFormat)) return;
+                    && ReferenceEquals(formats.LastChild, _lastCellFormat)
+                    && declaredCount == _declaredCellFormatCount) return;
                 _cellFormatsElement = formats;
                 _lastCellFormat = formats.LastChild;
+                _declaredCellFormatCount = declaredCount;
                 _cellFormats = EnumerateCellFormats(formats).ToList();
                 _cellFormatIndexes = IndexXml(_cellFormats);
                 _derivedFormatIndexes = new Dictionary<(uint BaseIndex, string Operation, string? Argument), uint>();
