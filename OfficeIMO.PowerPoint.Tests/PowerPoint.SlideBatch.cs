@@ -307,6 +307,7 @@ public sealed class PowerPointSlideBatchTests {
         using var reopened = PowerPointDocument.Load(saved);
         Assert.Equal("Original", Assert.Single(Assert.Single(reopened.Slides).TextBoxes).Text);
         Assert.Equal("Original notes", reopened.Slides[0].Notes.Text);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened.OpenXmlDocument));
+        using var package = PowerPointPackageFixture.Open(reopened);
+        Assert.Empty(new OpenXmlValidator().Validate(package));
     }
 }

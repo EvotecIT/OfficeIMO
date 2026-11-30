@@ -119,7 +119,6 @@ namespace OfficeIMO.Tests {
             byte[] authored;
             using (var source = PowerPointDocument.Create()) {
                 source.AddSlide();
-                var sdkSlide = source.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide;
                 var branch = new AlternateContentChoice(new Animate()) { Requires = "feature" };
                 var alternate = new AlternateContent(branch, new AlternateContentFallback());
                 alternate.AddNamespaceDeclaration("feature", "urn:officeimo:test:inspection-extension");
@@ -127,8 +126,8 @@ namespace OfficeIMO.Tests {
                 var extension = new ExtensionListWithModification(new DocumentFormat.OpenXml.Presentation.Extension(new Animate()) {
                     Uri = "{A8F1DFF0-FB3A-4BD5-B3AF-67D042AC9515}"
                 });
-                sdkSlide.Timing = new Timing(timingNodes, extension);
-                authored = source.ToBytes();
+                authored = PowerPointPackageFixture.Edit(source, package =>
+                    package.PresentationPart!.SlideParts.Single().Slide.Timing = new Timing(timingNodes, extension));
             }
 
             using var reopened = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
@@ -780,18 +779,19 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void SignatureCarrierAddedThroughOpenXmlDocumentStillBlocksSave() {
+        public void SignatureOriginWithoutSignaturePartsStillBlocksAnEditedSave() {
+            using var seed = PowerPointDocument.Create();
+            seed.AddSlide().AddTitle("Signature origin");
+            using var presentation = PowerPointPackageFixture.LoadEdited(seed, package => package.AddDigitalSignatureOriginPart());
             using var destination = new MemoryStream();
-            using PowerPointDocument presentation =
-                PowerPointDocument.Create(destination);
-            presentation.AddSlide().AddTitle("Live signature carrier");
-            presentation.OpenXmlDocument.AddDigitalSignatureOriginPart();
+            presentation.Slides[0].AddTextBox("Changed content");
 
             PowerPointSignatureReport inspection = presentation.InspectSignatures();
 
             Assert.True(inspection.HasOriginPart);
             Assert.Throws<PowerPointSignedDocumentMutationException>(
-                () => presentation.Save());
+                () => presentation.Save(destination));
+            Assert.Equal(0, destination.Length);
         }
 
         [Theory]

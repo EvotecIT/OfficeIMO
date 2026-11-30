@@ -43,7 +43,6 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument authored = PowerPointDocument.Create()) {
                 authored.AddSlide();
                 authored.AddSection("Real section", 0);
-                Presentation root = authored.OpenXmlDocument.PresentationPart!.Presentation;
                 var unrelated = new PresentationExtension {
                     Uri = "{F3EC6F12-A251-47E0-A79D-077002535716}"
                 };
@@ -51,8 +50,8 @@ namespace OfficeIMO.Tests {
                     Id = "{B01E31F0-FF45-49CE-A1C5-44B7843073BA}",
                     Name = "Unrelated section"
                 }));
-                root.GetFirstChild<PresentationExtensionList>()!.PrependChild(unrelated);
-                bytes = authored.ToBytes();
+                bytes = PowerPointPackageFixture.Edit(authored, package =>
+                    package.PresentationPart!.Presentation.GetFirstChild<PresentationExtensionList>()!.PrependChild(unrelated));
             }
 
             using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));

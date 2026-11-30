@@ -17,10 +17,11 @@ namespace OfficeIMO.Tests {
             byte[] authored;
             using (var presentation = PowerPointDocument.Create()) {
                 presentation.AddSlide();
-                var slide = presentation.OpenXmlDocument.PresentationPart!.SlideParts.Single().Slide;
-                slide.Transition = new Transition(new FadeTransition(), new ExtensionListWithModification());
-                Assert.Empty(new OpenXmlValidator().Validate(slide));
-                authored = presentation.ToBytes();
+                authored = PowerPointPackageFixture.Edit(presentation, package => {
+                    var slide = package.PresentationPart!.SlideParts.Single().Slide;
+                    slide.Transition = new Transition(new FadeTransition(), new ExtensionListWithModification());
+                    Assert.Empty(new OpenXmlValidator().Validate(slide));
+                });
             }
 
             using var loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
@@ -115,13 +116,12 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void MorphTransitionKeepsTypedBranchesOnAnOpenSdkSlide() {
+        public void MorphTransitionWritesTypedBranchesToTheSavedSlide() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            var package = presentation.OpenXmlDocument;
-
             slide.Transition = PowerPointSlideTransition.Morph;
 
+            using var package = PowerPointPackageFixture.Open(presentation);
             Transition[] transitions = GetAlternateTransitions(package.PresentationPart!.SlideParts.Single());
             Assert.Equal(2, transitions.Length);
             Assert.IsType<FadeTransition>(transitions[1].FirstChild);

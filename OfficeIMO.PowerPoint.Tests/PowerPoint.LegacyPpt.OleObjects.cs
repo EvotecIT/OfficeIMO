@@ -299,10 +299,12 @@ namespace OfficeIMO.Tests {
 
             Assert.Empty(slide.Shapes);
             Assert.Empty(slide.ClassicAnimations);
-            Assert.Empty(slide.SlidePart.EmbeddedObjectParts);
-            Assert.Empty(slide.SlidePart.ImageParts);
-            Assert.Empty(slide.SlidePart.DataPartReferenceRelationships);
-            Assert.Empty(presentation.OpenXmlDocument.DataParts);
+            using var package = PowerPointPackageFixture.Open(presentation);
+            var slidePart = package.PresentationPart!.SlideParts.Single();
+            Assert.Empty(slidePart.EmbeddedObjectParts);
+            Assert.Empty(slidePart.ImageParts);
+            Assert.Empty(slidePart.DataPartReferenceRelationships);
+            Assert.Empty(package.DataParts);
             Assert.Empty(presentation.ValidateDocument());
         }
 

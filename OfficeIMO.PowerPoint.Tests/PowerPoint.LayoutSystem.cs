@@ -61,7 +61,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NewPresentation_WritesThemeTextStylesAndPlaceholders() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            PresentationPart part = presentation.OpenXmlDocument.PresentationPart!;
+            using var package = PowerPointPackageFixture.Open(presentation);
+            PresentationPart part = package.PresentationPart!;
             SlideMasterPart master = part.SlideMasterParts.First();
             P.TextStyles styles = master.SlideMaster!.TextStyles!;
             PowerPointLayoutTheme theme = PowerPointLayoutTheme.From(OfficeTheme.Default);
@@ -92,18 +93,26 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ThemeFonts_CarryMatchingPanoseAndFamily() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            A.FontScheme scheme = presentation.OpenXmlDocument.PresentationPart!.SlideMasterParts.First().ThemePart!.Theme!.ThemeElements!.FontScheme!;
+            using var original = PowerPointPackageFixture.Open(presentation);
+            A.FontScheme scheme = ReadFontScheme(original);
             Assert.Equal("Aptos", scheme.MajorFont!.LatinFont!.Typeface!.Value);
             Assert.Equal("020B0004020202020204", scheme.MajorFont.LatinFont.Panose!.Value);
 
             presentation.SetThemeLatinFonts("Georgia", "Segoe UI");
+            using var knownFonts = PowerPointPackageFixture.Open(presentation);
+            scheme = ReadFontScheme(knownFonts);
             Assert.Equal("02040502050405020303", scheme.MajorFont.LatinFont!.Panose!.Value);
             Assert.Equal("020B0502040204020203", scheme.MinorFont!.LatinFont!.Panose!.Value);
 
             presentation.SetThemeLatinFonts("Unknown Brand Sans", "Aptos");
+            using var unknownFont = PowerPointPackageFixture.Open(presentation);
+            scheme = ReadFontScheme(unknownFont);
             Assert.Null(scheme.MajorFont.LatinFont!.Panose);
             Assert.Equal(0x22, (byte)scheme.MajorFont.LatinFont.PitchFamily!.Value);
         }
+
+        private static A.FontScheme ReadFontScheme(PresentationDocument package) =>
+            package.PresentationPart!.SlideMasterParts.First().ThemePart!.Theme!.ThemeElements!.FontScheme!;
 
         [Fact]
         public void CreateOptionsTheme_DrivesThemePartAndTextStyles() {

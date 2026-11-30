@@ -734,8 +734,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal(3, presentation.LegacyPptProjectionMap.Slides[0].Shapes.Count);
             Assert.Equal(legacy.Slides[0].MasterId,
                 presentation.LegacyPptProjectionMap.Slides[0].MasterId);
+            using var package = PowerPointPackageFixture.Open(presentation);
             Assert.Equal(legacy.Masters.Count(master => master.IsMainMaster),
-                presentation.OpenXmlDocument.PresentationPart!.SlideMasterParts.Count());
+                package.PresentationPart!.SlideMasterParts.Count());
             Assert.Empty(presentation.ValidateDocument());
             PowerPointSlide slide = Assert.Single(presentation.Slides);
             Assert.Equal("FFFFFF", presentation.GetThemeColor(PowerPointThemeColor.Light1));

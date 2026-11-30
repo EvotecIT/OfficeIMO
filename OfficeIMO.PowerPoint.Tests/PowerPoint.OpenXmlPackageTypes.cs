@@ -59,10 +59,10 @@ namespace OfficeIMO.Tests {
                         "OfficeIMO-path-pass");
                 Assert.Contains(decrypted.Slides[0].TextBoxes, box => box.Text == "Saved package type");
                 Assert.False(decrypted.IsSdkLoaded);
-                Assert.Equal(expectedType,
-                    decrypted.OpenXmlDocument.DocumentType);
+                using var decryptedPackage = PowerPointPackageFixture.Open(decrypted);
+                Assert.Equal(expectedType, decryptedPackage.DocumentType);
                 VbaProjectPart? encryptedVbaPart =
-                    decrypted.OpenXmlDocument.PresentationPart!
+                    decryptedPackage.PresentationPart!
                         .VbaProjectPart;
                 Assert.Equal(hasVba, encryptedVbaPart != null);
                 if (hasVba) {
@@ -102,15 +102,15 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument decrypted =
                 PowerPointDocument.LoadEncrypted(encrypted,
                     "OfficeIMO-stream-pass");
-            Assert.Equal(PresentationDocumentType.Presentation,
-                decrypted.OpenXmlDocument.DocumentType);
-            Assert.Null(decrypted.OpenXmlDocument.PresentationPart!
+            using var decryptedPackage = PowerPointPackageFixture.Open(decrypted);
+            Assert.Equal(PresentationDocumentType.Presentation, decryptedPackage.DocumentType);
+            Assert.Null(decryptedPackage.PresentationPart!
                 .VbaProjectPart);
 
-            Assert.Equal(sourceType,
-                presentation.OpenXmlDocument.DocumentType);
+            using var sourcePackage = PowerPointPackageFixture.Open(presentation);
+            Assert.Equal(sourceType, sourcePackage.DocumentType);
             Assert.Equal(vbaBytes, ReadVbaBytes(
-                presentation.OpenXmlDocument.PresentationPart!
+                sourcePackage.PresentationPart!
                     .VbaProjectPart));
         }
 

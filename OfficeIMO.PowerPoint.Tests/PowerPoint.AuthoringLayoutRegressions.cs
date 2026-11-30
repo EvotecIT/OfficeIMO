@@ -111,7 +111,8 @@ public sealed class PowerPointAuthoringLayoutRegressions {
     public void DarkDefaultTableKeepsReadableBodyColorWithoutDirectOverrides() {
         using var document = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Dark });
         var table = document.AddSlide().AddTable(new[] { new { Quarter = "Q1", Revenue = 12 } });
-        var style = document.OpenXmlDocument.PresentationPart!.TableStylesPart!.TableStyleList!.Elements<A.TableStyleEntry>()
+        using var package = PowerPointPackageFixture.Open(document);
+        var style = package.PresentationPart!.TableStylesPart!.TableStyleList!.Elements<A.TableStyleEntry>()
             .Single(item => item.StyleId!.Value == "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}");
         var color = style.GetFirstChild<A.WholeTable>()!.GetFirstChild<A.TableCellTextStyle>()!.GetFirstChild<A.RgbColorModelHex>();
         Assert.Equal(OfficeTheme.Dark.Palette.Background.ToRgbHex(), color!.Val!.Value);
