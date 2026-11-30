@@ -41,7 +41,8 @@ namespace OfficeIMO.Excel {
                     CanEdit = false;
                     return;
                 }
-                _byMarkup.TryAdd(Markup(entry), (uint)_entries.Count);
+                string key = Markup(entry);
+                if (!_byMarkup.ContainsKey(key)) _byMarkup.Add(key, (uint)_entries.Count);
                 _entries.Add(entry);
             }
         }
