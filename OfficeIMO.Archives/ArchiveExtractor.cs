@@ -7,8 +7,8 @@ namespace OfficeIMO.Archives;
 /// <summary>Extracts one managed archive container into a fresh directory without executing its contents.</summary>
 public static partial class ArchiveExtractor {
     private const int StagingCopyBufferSize = 81920;
-    /// <summary>Verifies and extracts selected files from a ZIP, 7z, RAR5, CAB, ordinary MSI, TAR, or a gzip, Zstandard, xz, lzip or LZ4 stream.
-    /// TAR symbolic links, hard links and device records are never created; selecting one fails the extraction.
+    /// <summary>Verifies and extracts selected files from a ZIP, 7z, RAR5, CAB, ordinary MSI, ar, ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip or LZ4 stream.
+    /// TAR and cpio links and device records are never created. Selecting one fails the extraction.
     /// A gzip file is extracted under its stored name, or the package name without ".gz".
     /// The destination must be absent or empty. A completed staging directory is published by a same-volume move.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
@@ -63,6 +63,8 @@ public static partial class ArchiveExtractor {
                 case ArchiveFormat.SevenZip: ExtractSevenZip(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.Rar5: total = StageRar5(Rar5Archive.Open(source, limits, cancellationToken), staging, limits, files, cancellationToken); break;
                 case ArchiveFormat.Zip: ExtractZip(source, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormat.Ar:
+                case ArchiveFormat.Cpio: ExtractPackage(source, format, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.Tar: ExtractTar(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormat.TarGZip:
                 case ArchiveFormat.TarZstandard:
@@ -129,18 +131,19 @@ public static partial class ArchiveExtractor {
             var header = new byte[1024];
             int headerLength = Fill(source, header, 8, token);
             StreamCodec codec = StreamCodecs.Detect(header, headerLength);
-            if (codec != StreamCodec.None) {
+            if (codec != StreamCodec.None || CpioArchiveDirectory.HasSignature(header, headerLength)) {
                 // A checksum-valid header wins over magic bytes, so a plain TAR whose first member is named LZIP-notes.txt stays a TAR.
                 headerLength = Fill(source, header, 512, token, start: headerLength);
                 if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormat.Tar;
-                return StreamCodecs.FileFormat(StreamCodecs.ResolveSkippable(codec, header, headerLength, source, token));
+                return codec == StreamCodec.None ? ArchiveFormat.Cpio
+                    : StreamCodecs.FileFormat(StreamCodecs.ResolveSkippable(codec, header, headerLength, source, token));
             }
             if (TryDetectMagic(header, headerLength, out ArchiveFormat format)) return format;
             if (headerLength == 8) headerLength = Fill(source, header, header.Length, token, start: 8);
             if (TarArchiveContent.IsHeader(header, headerLength)) return ArchiveFormat.Tar;
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormat.Rar5;
             if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormat.Tar;
-            throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, Cabinet, Windows Installer, TAR, gzip, Zstandard, xz, lzip or LZ4 container.");
+            throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, Cabinet, Windows Installer, TAR, ar, cpio, gzip, Zstandard, xz, lzip or LZ4 container.");
         } finally {
             source.Position = originalPosition;
         }
@@ -168,6 +171,9 @@ public static partial class ArchiveExtractor {
         return length;
     }
     private static bool TryDetectMagic(byte[] bytes, int length, out ArchiveFormat format) {
+        if (ArArchiveDirectory.HasSignature(bytes, length)) { format = ArchiveFormat.Ar; return true; }
+        if (ArArchiveDirectory.IsThin(bytes, length)) throw new NotSupportedException("Thin ar references external files.");
+        if (CpioArchiveDirectory.HasSignature(bytes, length)) { format = ArchiveFormat.Cpio; return true; }
         if (SevenZipArchive.HasSignature(bytes, length)) { format = ArchiveFormat.SevenZip; return true; }
         if (Rar5Signature.IsRar5(bytes, length)) { format = ArchiveFormat.Rar5; return true; }
         if (Rar5Signature.IsRar4(bytes, length)) throw Rar5Signature.Legacy(0);

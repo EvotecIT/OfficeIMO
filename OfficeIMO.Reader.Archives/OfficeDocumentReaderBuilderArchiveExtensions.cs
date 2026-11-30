@@ -12,7 +12,7 @@ public static class OfficeDocumentReaderBuilderArchiveExtensions {
     public const string HandlerId = "officeimo.reader.archives";
 
     /// <summary>
-    /// Adds archive ingestion to an isolated reader builder: ZIP, 7z, stored RAR5, Microsoft Cabinet, TAR plain or compressed with gzip,
+    /// Adds archive ingestion to an isolated reader builder: ZIP, 7z, stored RAR5, Microsoft Cabinet, ar, cpio, TAR plain or compressed with gzip,
     /// Zstandard, xz, lzip or LZ4, single compressed files and, when <see cref="ReaderArchiveOptions.ReadInstallerPackages"/> is
     /// set, Windows Installer packages. Nested archives of these kinds are read through the same limits.
     /// </summary>
@@ -35,7 +35,7 @@ public static class OfficeDocumentReaderBuilderArchiveExtensions {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,
             DisplayName = "Archive Reader Adapter",
-            Description = "Modular archive adapter that reads ZIP, 7z, stored RAR5, CAB, plain and compressed TAR, single compressed files and optionally MSI packages, including nested archives, and emits Reader chunks.",
+            Description = "Modular archive adapter that reads ZIP, 7z, stored RAR5, CAB, ar, cpio, plain and compressed TAR, single compressed files and optionally MSI packages, including nested archives, and emits Reader chunks.",
             Kind = ReaderInputKind.Zip,
             Extensions = Extensions(registeredReaderArchiveOptions),
             ReadPath = (path, readerOptions, ct) => ArchiveReaderAdapter.Read(
@@ -82,7 +82,7 @@ public static class OfficeDocumentReaderBuilderArchiveExtensions {
     }
 
     private static string[] Extensions(ReaderArchiveOptions? options) {
-        var extensions = new List<string> { ".zip", ".7z", ".rar", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz", ".lz4" };
+        var extensions = new List<string> { ".zip", ".7z", ".rar", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz", ".lz4", ".a", ".ar", ".deb", ".cpio" };
         if (options?.ReadInstallerPackages == true) extensions.Add(".msi");
         return extensions.ToArray();
     }

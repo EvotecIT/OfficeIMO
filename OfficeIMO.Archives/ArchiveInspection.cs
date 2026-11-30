@@ -10,7 +10,8 @@ public sealed partial class ArchiveInspection : IDisposable {
     private Stream? _snapshot;
     private SevenZipArchive? _sevenZip;
     private Rar5Archive? _rar5;
-    private bool HasIndependentMembers => _tar != null || _rar5 != null;
+    private PackageArchiveIndex? _package;
+    private bool HasIndependentMembers => _tar != null || _rar5 != null || _package != null;
 
     private readonly object _gate = new();
     private readonly ArchiveLimits _limits;
@@ -61,6 +62,9 @@ public sealed partial class ArchiveInspection : IDisposable {
             } else if (format == ArchiveFormat.Rar5) {
                 _rar5 = Rar5Archive.Open(snapshot, limits, token);
                 Entries = ReadRar5Inventory(_rar5, token);
+            } else if (format is ArchiveFormat.Ar or ArchiveFormat.Cpio) {
+                _package = PackageArchiveIndex.Open(snapshot, limits, format, boundDeclaredTarMembers, token);
+                Entries = _package.Entries;
             } else {
                 _tar = TarSource.OpenContent(snapshot, limits, token);
                 _tarWorkBytes = _tar.DecodeWork;
@@ -90,7 +94,7 @@ public sealed partial class ArchiveInspection : IDisposable {
     /// <summary>Cumulative CAB frame or ZIP processing work charged across member reads, including failed attempts after charging.
     /// Units bound frame setup and processing rather than exact CPU time or expanded payload size.</summary>
     public long DecompressionWorkBytes { get { lock (_gate) return _limits.DecompressionWork.ConsumedBytes + _zipWorkBytes + _tarWorkBytes
-        + (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + _retiredContainerWork; } }
+        + (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + (_package?.Work ?? 0) + _retiredContainerWork; } }
 
     /// <summary>Returns a read-only stream containing one complete length-validated member. Every nonzero CAB frame checksum
     /// in its containing folder is checked; absent checksums do not establish authenticity. The source ordinal selects duplicate names
@@ -109,6 +113,7 @@ public sealed partial class ArchiveInspection : IDisposable {
                 throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
             if (Format == ArchiveFormat.Zip) return OpenZipMember(ordinal, cancellationToken);
             if (_tar != null) return OpenTarMember(ordinal, cancellationToken);
+            if (_package != null) return OpenPackageMember(ordinal, cancellationToken);
             if (_rar5 != null) return OpenRar5Member(ordinal, cancellationToken);
             if (_sevenZip != null) return OpenSevenZipMember(ordinal, cancellationToken);
             var cabinet = ReserveCabinetRead(entry, out long remaining);
@@ -161,7 +166,8 @@ public sealed partial class ArchiveInspection : IDisposable {
             _disposed = true; _database?.Dispose(); _databaseSource?.Dispose();
             _database = null; _databaseSource = null; _cabinets.Clear();
             _tar?.Dispose(); _tar = null; _tarOffsets = null;
-            _retiredContainerWork = (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0);
+            _retiredContainerWork = (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + (_package?.Work ?? 0);
+            _package = null;
             _sevenZip = null; _rar5 = null;
             (_snapshot ?? _zipSource)?.Dispose(); _snapshot = null; _zipSource = null; _zipRecords = null;
         }

@@ -55,6 +55,8 @@ namespace OfficeIMO.Archives {
             }
             if (_tar != null)
                 return _tar.Checksummed ? structure | checksum : structure;
+            if (_package != null)
+                return _package.HasChecksum(entry.Ordinal) ? structure | checksum : structure;
             if (_sevenZip != null)
                 return _sevenZip.HasMemberChecksum(entry.Ordinal) ? structure | checksum : structure;
             if (_rar5 != null)

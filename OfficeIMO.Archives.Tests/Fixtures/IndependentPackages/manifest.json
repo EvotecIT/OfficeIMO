@@ -1,0 +1,21 @@
+{
+  "fixtureGenerator": "Build/Archives/New-PackageContainerFixtures.sh",
+  "producerPlatform": "Ubuntu 24.04 amd64",
+  "sourceDateEpoch": 1700000000,
+  "producers": {
+    "gnuAr": "GNU Binutils 2.42",
+    "bsdAr": "bsdtar and libarchive 3.7.2",
+    "debian": "dpkg-deb 1.22.6",
+    "cpio": "GNU cpio 2.15",
+    "objectMember": "GCC 13.3.0"
+  },
+  "files": {
+    "bsd.a": "ea5ec60822d8a0b9b8ef080c25fc815a9fc115b14319bf63b4c46cf5870968a1",
+    "gnu.a": "2af90d173ba9ce46e2c96dfbb28b6d01a57cdb3ae2dd5bd8a189fd244538ce6e",
+    "thin.a": "39d08454722c9f6eb015576491834b982c46eee3f89f5b5171f4c39c4e2b26ba",
+    "debian.deb": "10ee8fc62c26a77a6376c83f452f138046dba3a134df087bac50354f1651b7c9",
+    "newc.cpio": "5a4f2f47097f6e44a03dabddbaf8eae0a92e5a089f13a0cae66c26ce85fb1ec6",
+    "crc.cpio": "7329f114b033a997c13031eaf2d36b938d0eb6469f28b032d99f5e2898c8a62f",
+    "odc.cpio": "7abe4ddbe19ab05e0f831a3f769030259decd444e3c8e44a9644e6d0ee3bbdda"
+  }
+}

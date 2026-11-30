@@ -33,6 +33,7 @@ namespace OfficeIMO.Archives {
         private void CopyMemberToPrivateSink(ArchiveInspectionEntry entry, long selectedBytes, Stream sink, CancellationToken token) {
             if (Format == ArchiveFormat.Zip) VerifyZipMember(entry.Ordinal, sink, token);
             else if (_tar != null) CopyTarMember(entry.Ordinal, sink, token);
+            else if (_package != null) CopyPackageMember(entry.Ordinal, sink, token);
             else if (_rar5 != null) CopyRar5Member(entry, sink, token);
             else if (_sevenZip != null) CopySevenZipMember(entry, selectedBytes, sink, token);
             else {
