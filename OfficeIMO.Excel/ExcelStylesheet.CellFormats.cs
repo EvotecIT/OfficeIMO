@@ -151,7 +151,7 @@ internal sealed partial class ExcelStylesheet {
 
     internal OfficeXmlNode CloneCellFormat(uint baseStyle) {
         OfficeXmlNode format = IndexedEntry(StyleCollection(Root, "cellXfs"), "xf", baseStyle);
-        return format.Exists ? format.Clone() : CreateDefaultFormat(cellFormat: true);
+        return format.Exists ? CloneStyleForEdit(format) : CreateDefaultFormat(cellFormat: true);
     }
 
     internal uint DeriveAlignment(uint baseStyle, Action<OfficeXmlNode> edit) =>
@@ -180,14 +180,9 @@ internal sealed partial class ExcelStylesheet {
     private uint DerivePrimitive(OfficeXmlNode format, string collection, string entry, string idAttribute, Action<OfficeXmlNode> edit) {
         OfficeXmlNode table = GetOrAddCollection(collection);
         OfficeXmlNode primitive = IndexedEntry(table, entry, format.UInt32Attribute(idAttribute) ?? 0U);
-        if (primitive.IsNone) {
-            primitive = table.CreateElement(Spreadsheet, entry);
-        } else if (entry == "border") {
-            OfficeXmlTree tree = primitive.Tree!;
-            primitive = new OfficeXmlNode(tree, tree.ImportFragment(tree, primitive.Node));
-        } else {
-            primitive = CloneFontForEdit(primitive);
-        }
+        primitive = primitive.IsNone
+            ? table.CreateElement(Spreadsheet, entry)
+            : CloneStyleForEdit(primitive, preserveFragmentMarkup: entry == "border");
         edit(primitive);
         return FindOrAppend(table, entry, primitive);
     }

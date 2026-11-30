@@ -105,9 +105,15 @@ namespace OfficeIMO.Excel {
         internal static IEnumerable<OfficeXmlNode> StyleChildren(OfficeXmlNode parent, string name) =>
             StyleChildren(parent, name, CompatibilityVersion(parent));
 
-        private static OfficeXmlNode CloneFontForEdit(OfficeXmlNode font) {
-            OfficeXmlNode clone = font.Clone();
-            CopyCompatibilityContext(font, clone);
+        private static OfficeXmlNode CloneStyleForEdit(OfficeXmlNode source, bool preserveFragmentMarkup = false) {
+            OfficeXmlNode clone;
+            if (preserveFragmentMarkup) {
+                OfficeXmlTree tree = source.Tree!;
+                clone = new OfficeXmlNode(tree, tree.ImportFragment(tree, source.Node));
+            } else {
+                clone = source.Clone();
+            }
+            CopyCompatibilityContext(source, clone);
             return clone;
         }
 
@@ -244,7 +250,7 @@ namespace OfficeIMO.Excel {
             EnsureStylePrimitives();
             OfficeXmlNode formats = StyleCollection(Root, "dxfs");
             OfficeXmlNode current = index.HasValue ? EntryAt(formats, "dxf", index.Value) : default;
-            OfficeXmlNode candidate = current.IsNone ? formats.CreateElement(Spreadsheet, "dxf") : current.Clone();
+            OfficeXmlNode candidate = current.IsNone ? formats.CreateElement(Spreadsheet, "dxf") : CloneStyleForEdit(current);
             edit(candidate);
             return candidate.FirstChild.Exists || candidate.Attributes().Count != 0
                 ? FindOrAppend(formats, "dxf", candidate)

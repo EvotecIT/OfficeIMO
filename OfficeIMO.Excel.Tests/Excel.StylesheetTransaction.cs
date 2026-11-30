@@ -45,6 +45,34 @@ public sealed class ExcelStylesheetTransactionTests {
     }
 
     [Fact]
+    public void EditingAlignmentRetainsPropertiesInInheritedProcessContent() {
+        using MemoryStream input = CreateWorkbook(styles => {
+            styles.SetAttributeValue(XNamespace.Xmlns + "vendor", Unknown.NamespaceName);
+            styles.SetAttributeValue(Compatibility + "Ignorable", "vendor");
+            styles.SetAttributeValue(Compatibility + "ProcessContent", "vendor:formatProperties");
+            XElement format = styles.Element(Spreadsheet + "cellXfs")!.Element(Spreadsheet + "xf")!;
+            format.Add(new XElement(Unknown + "formatProperties", new XElement(Spreadsheet + "alignment",
+                new XAttribute("wrapText", "1"), new XAttribute("vertical", "top"))));
+        });
+        var options = new ExcelLoadOptions {
+            OpenSettings = new OfficeOpenXmlLoadSettings {
+                MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts
+            }
+        };
+        using ExcelDocument document = ExcelDocument.Load(input, options);
+        document.Sheets[0].Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+
+        using var saved = new MemoryStream(document.ToBytes());
+        using ExcelDocument reopened = ExcelDocument.Load(saved, options);
+        uint index = reopened.Sheets[0].Cell(1, 1).GetStyle().StyleIndex;
+        CellFormats formats = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!;
+        var alignment = Assert.Single(formats.Elements<CellFormat>().ElementAt((int)index).Elements<Alignment>());
+        Assert.Equal(HorizontalAlignmentValues.Center, alignment.Horizontal!.Value);
+        Assert.True(alignment.WrapText!.Value);
+        Assert.Equal(VerticalAlignmentValues.Top, alignment.Vertical!.Value);
+    }
+
+    [Fact]
     public void BoldStyleAppendedAfterSelectedCellFormatsSurvivesSave() {
         using MemoryStream input = CreateWorkbook(styles => {
             XElement cellFormats = styles.Element(Spreadsheet + "cellXfs")!;

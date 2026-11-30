@@ -32,10 +32,10 @@ namespace OfficeIMO.Excel {
 
         internal ExcelNamedStyleInfo DefineNamedStyle(string name, ExcelStyleDefinition definition, bool hidden, OfficeTheme? theme) {
             EnsureStylePrimitives();
-            OfficeXmlNode format = StyleChildren(StyleCollection(Root, "cellXfs"), "xf").First().Clone();
+            OfficeXmlNode format = CloneStyleForEdit(StyleChildren(StyleCollection(Root, "cellXfs"), "xf").First());
             OfficeXmlNode fonts = StyleCollection(Root, "fonts");
             OfficeXmlNode baseFont = EntryAt(fonts, "font", format.UInt32Attribute("fontId") ?? 0U);
-            OfficeXmlNode font = baseFont.IsNone ? fonts.CreateElement(Spreadsheet, "font") : CloneFontForEdit(baseFont);
+            OfficeXmlNode font = baseFont.IsNone ? fonts.CreateElement(Spreadsheet, "font") : CloneStyleForEdit(baseFont);
             SetFontChild(font, "b", definition.Bold, null);
             SetFontChild(font, "i", definition.Italic, null);
             SetFontChild(font, "u", definition.Underline is { } underline && underline != ExcelUnderlineStyle.None,
