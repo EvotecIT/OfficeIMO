@@ -627,7 +627,7 @@ public static partial class PdfHtmlConverterExtensions {
 
             string html = RenderPageItemWithinBudget(options, retainedHtmlCharacters, builder => {
                 builder.Append("<p>");
-                AppendHtmlText(builder, paragraph.Text);
+                AppendSemanticInlineText(builder, paragraph.Text, paragraph.Lines, options.IncludeInlineEmphasis);
                 builder.Append("</p>");
             });
             AddHtmlItem(items, new HtmlItem(paragraph.YTop, paragraph.XStart, sequence++, html, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.Paragraph, i)), options, ref retainedHtmlCharacters);
@@ -638,7 +638,7 @@ public static partial class PdfHtmlConverterExtensions {
             PdfCore.PdfLogicalListItem listItem = page.ListItems[i];
             // Only the item content is rendered here; the page writer nests consecutive items into <ul>/<ol> lists.
             string html = RenderPageItemWithinBudget(options, retainedHtmlCharacters, builder => {
-                AppendHtmlText(builder, listItem.Text);
+                AppendSemanticInlineText(builder, listItem.Text, listItem.Lines, options.IncludeInlineEmphasis, listItem.Runs);
                 if (listItem.IsContentsEntry && !string.IsNullOrEmpty(listItem.TargetPageLabel)) {
                     AppendHtmlText(builder, " \u2014 " + listItem.TargetPageLabel);
                 }
@@ -1114,7 +1114,7 @@ public static partial class PdfHtmlConverterExtensions {
                 _ => ("<p>", "</p>")
             };
             builder.Append(Prefix);
-            AppendHtmlText(builder, block.Text);
+            AppendSemanticInlineText(builder, block.Text, new[] { block }, options.IncludeInlineEmphasis);
             builder.Append(Suffix);
         });
 

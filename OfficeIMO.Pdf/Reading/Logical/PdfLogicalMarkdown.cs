@@ -40,6 +40,9 @@ public sealed class PdfLogicalMarkdownOptions {
     /// </summary>
     public PdfLogicalMarkdownLinkStyle LinkStyle { get; set; } = PdfLogicalMarkdownLinkStyle.Inline;
 
+    /// <summary>Preserve bold and italic styling in reflowed text and list items when the PDF style runs match the logical text.</summary>
+    public bool IncludeInlineEmphasis { get; set; }
+
     /// <summary>Emit a form widget section for AcroForm widgets placed on pages.</summary>
     public bool IncludeFormWidgets { get; set; }
 
@@ -157,19 +160,19 @@ public static partial class PdfLogicalMarkdownExtensions {
                     break;
                 case PdfLogicalReadingOrderKind.Paragraph:
                     PdfLogicalParagraph paragraph = page.Paragraphs[item.SourceIndex];
-                    markdown = RenderInline(paragraph.Text, paragraph.Lines, inlineLinks);
+                    markdown = RenderInline(paragraph.Text, paragraph.Lines, inlineLinks, includeEmphasis: options.IncludeInlineEmphasis);
                     break;
                 case PdfLogicalReadingOrderKind.ListItem:
                     PdfLogicalListItem listItem = page.ListItems[item.SourceIndex];
                     listParents ??= new Stack<(int Level, int ContentIndent)>();
-                    markdown = RenderListItem(listItem, listParents, inlineLinks, out requiresBlankLine);
+                    markdown = RenderListItem(listItem, listParents, inlineLinks, options.IncludeInlineEmphasis, out requiresBlankLine);
                     break;
                 case PdfLogicalReadingOrderKind.Table:
                     markdown = RenderTable(page.Tables[item.SourceIndex], options);
                     break;
                 case PdfLogicalReadingOrderKind.TextBlock:
                     PdfLogicalTextBlock textBlock = page.TextBlocks[item.SourceIndex];
-                    markdown = RenderInline(textBlock.Text, new[] { textBlock }, inlineLinks);
+                    markdown = RenderInline(textBlock.Text, new[] { textBlock }, inlineLinks, includeEmphasis: options.IncludeInlineEmphasis);
                     break;
                 case PdfLogicalReadingOrderKind.Image when writeImages &&
                     item.HasGeometry && !item.IsClipped && item.PlacementIndex >= 0:
@@ -460,7 +463,7 @@ public static partial class PdfLogicalMarkdownExtensions {
     }
 
     private static string RenderListItem(PdfLogicalListItem item, Stack<(int Level, int ContentIndent)> parents,
-        PdfLogicalMarkdownInlineLinks? inlineLinks, out bool requiresBlankLine) {
+        PdfLogicalMarkdownInlineLinks? inlineLinks, bool includeEmphasis, out bool requiresBlankLine) {
         int level = Math.Max(item.Level, 1);
         string marker = FormatListMarker(item.Marker, item.MarkerInfo);
         bool startsNestedList = parents.Count > 0 && parents.Peek().Level < level;
@@ -476,25 +479,30 @@ public static partial class PdfLogicalMarkdownExtensions {
 
         parents.Push((level, indent + marker.Length + 1));
         return new string(' ', indent) + marker + " " +
-            (item.IsContentsEntry ? RenderContentsEntry(item) : RenderInline(item.Text, item.Lines, inlineLinks));
+            (item.IsContentsEntry ? RenderContentsEntry(item) :
+                RenderInline(item.Text, item.Lines, inlineLinks, includeEmphasis: includeEmphasis, bodyRuns: item.Runs));
     }
 
-    /// <summary>Escapes body text and, when inline links are active, wraps the text each web link covers in a Markdown link.</summary>
+    /// <summary>Escapes body text and applies the requested emphasis and web links.</summary>
     private static string RenderInline(string text, IReadOnlyList<PdfLogicalTextBlock> lines, PdfLogicalMarkdownInlineLinks? inlineLinks,
-        bool escapeLinePrefix = true) {
+        bool escapeLinePrefix = true, bool includeEmphasis = false, IReadOnlyList<PdfLogicalTextRun>? bodyRuns = null) {
         List<(int Start, int End, string Target)>? ranges = inlineLinks?.Place(text, lines);
-        if (ranges is null || ranges.Count == 0) return EscapeInline(text, escapeLinePrefix);
+        List<(int Start, int End, string Marker)>? emphasis = includeEmphasis ? GetInlineEmphasis(text, lines, bodyRuns) : null;
+        if (ranges is null && emphasis is null) return EscapeInline(text, escapeLinePrefix);
 
-        var builder = new StringBuilder(text.Length + ranges.Count * 32);
+        var builder = new StringBuilder(text.Length);
         int position = 0;
-        foreach ((int start, int end, string target) in ranges) {
-            AppendEscaped(builder, text, position, start);
-            builder.Append('[');
-            AppendEscaped(builder, text, start, end);
-            builder.Append("](").Append(EscapeLinkTarget(target)).Append(')');
-            position = end;
+        int emphasisIndex = 0;
+        if (ranges is not null) {
+            foreach ((int start, int end, string target) in ranges) {
+                AppendInlineEmphasis(builder, text, position, start, emphasis, ref emphasisIndex);
+                builder.Append('[');
+                AppendInlineEmphasis(builder, text, start, end, emphasis, ref emphasisIndex);
+                builder.Append("](").Append(EscapeLinkTarget(target)).Append(')');
+                position = end;
+            }
         }
-        AppendEscaped(builder, text, position, text.Length);
+        AppendInlineEmphasis(builder, text, position, text.Length, emphasis, ref emphasisIndex);
 
         string value = builder.ToString().Trim();
         if (!escapeLinePrefix || value.Length == 0) return value;

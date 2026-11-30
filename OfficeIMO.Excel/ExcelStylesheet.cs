@@ -104,6 +104,12 @@ namespace OfficeIMO.Excel {
         internal static IEnumerable<OfficeXmlNode> StyleChildren(OfficeXmlNode parent, string name) =>
             StyleChildren(parent, name, CompatibilityVersion(parent));
 
+        internal static void CopyCompatibilityTarget(OfficeXmlNode source, OfficeXmlTree fragment) {
+            if (source.Tree is { } tree && CompatibilityTargets.TryGetValue(tree, out CompatibilityTarget? target)) {
+                CompatibilityTargets.Add(fragment, target);
+            }
+        }
+
         private static OfficeOpenXmlFileFormatVersion CompatibilityVersion(OfficeXmlNode node) =>
             node.Tree is { } tree && CompatibilityTargets.TryGetValue(tree, out CompatibilityTarget? target)
                 ? target.Version : OfficeOpenXmlFileFormatVersion.Office2007;

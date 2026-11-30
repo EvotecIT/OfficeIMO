@@ -22137,6 +22137,20 @@
       "limitation":"Reflowable book projects retain a publication and versioned import review state with bounded ZIP validation. Edits are atomic with one session-only undo/redo step. Failed imports cannot be accepted as export-ready. Hosts own safe destination publication; full EPUB schema and accessibility certification require independent review."
     },
     {
+      "id":"conversion:ebook-cb7-cbz",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Comic book 7z",
+      "targetFormatId":"Comic book ZIP",
+      "capabilityId":"ebook-cb7-cbz",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"Independent TAR, 7z and RAR producer fixtures exercise the CBZ route. The emitted ZIP is reopened independently and its page paths, bytes and ComicInfo are checked.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".cb7"],
+      "limitation":"Exports supported raster pages and valid root ComicInfo. Other members are reported as omitted. The source comic container's existing support limits apply. See OfficeIMO.Comic/SUPPORT.md."
+    },
+    {
       "id":"conversion:ebook-cb7-epub",
       "packageId":"OfficeIMO.Workflows",
       "formatId":"Comic book 7z",
@@ -22193,6 +22207,20 @@
       "limitation":"Reads unencrypted 7z comic archives with Copy, LZMA or LZMA2 and supported raster pages. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
+      "id":"conversion:ebook-cbr-cbz",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Comic book RAR 5 (stored)",
+      "targetFormatId":"Comic book ZIP",
+      "capabilityId":"ebook-cbr-cbz",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"Independent TAR, 7z and RAR producer fixtures exercise the CBZ route. The emitted ZIP is reopened independently and its page paths, bytes and ComicInfo are checked.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".cbr"],
+      "limitation":"Exports supported raster pages and valid root ComicInfo. Other members are reported as omitted. The source comic container's existing support limits apply. See OfficeIMO.Comic/SUPPORT.md."
+    },
+    {
       "id":"conversion:ebook-cbr-epub",
       "packageId":"OfficeIMO.Workflows",
       "formatId":"Comic book RAR 5 (stored)",
@@ -22247,6 +22275,76 @@
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbr"],
       "limitation":"Reads single-volume, unencrypted RAR 5 comic archives with stored pages. Compressed entries, encrypted archives and RAR 4 are rejected. See OfficeIMO.Comic/SUPPORT.md."
+    },
+    {
+      "id":"conversion:ebook-cbt-cbz",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Comic book TAR",
+      "targetFormatId":"Comic book ZIP",
+      "capabilityId":"ebook-cbt-cbz",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"Independent TAR, 7z and RAR producer fixtures exercise the CBZ route. The emitted ZIP is reopened independently and its page paths, bytes and ComicInfo are checked.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".cbt"],
+      "limitation":"Exports supported raster pages and valid root ComicInfo. Other members are reported as omitted. The source comic container's existing support limits apply. See OfficeIMO.Comic/SUPPORT.md."
+    },
+    {
+      "id":"conversion:ebook-cbt-epub",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Comic book TAR",
+      "targetFormatId":"EPUB",
+      "capabilityId":"ebook-cbt-epub",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"An independent TAR fixture verifies numeric page order, ComicInfo metadata, cover, bookmarks and fixed EPUB and PDF page sizes.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".cbt"],
+      "limitation":"Reads supported TAR profiles with raster pages and root ComicInfo. A TAR link or special file selected as a page or ComicInfo fails the conversion. See OfficeIMO.Comic/SUPPORT.md."
+    },
+    {
+      "id":"conversion:ebook-cbt-html",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Comic book TAR",
+      "targetFormatId":"HTML",
+      "capabilityId":"ebook-cbt-html",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"An independent TAR fixture verifies numeric page order, ComicInfo metadata, cover, bookmarks and fixed EPUB and PDF page sizes.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".cbt"],
+      "limitation":"Reads supported TAR profiles with raster pages and root ComicInfo. A TAR link or special file selected as a page or ComicInfo fails the conversion. See OfficeIMO.Comic/SUPPORT.md."
+    },
+    {
+      "id":"conversion:ebook-cbt-markdown",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Comic book TAR",
+      "targetFormatId":"Markdown",
+      "capabilityId":"ebook-cbt-markdown",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"An independent TAR fixture verifies numeric page order, ComicInfo metadata, cover, bookmarks and fixed EPUB and PDF page sizes.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".cbt"],
+      "limitation":"Reads supported TAR profiles with raster pages and root ComicInfo. A TAR link or special file selected as a page or ComicInfo fails the conversion. See OfficeIMO.Comic/SUPPORT.md."
+    },
+    {
+      "id":"conversion:ebook-cbt-pdf",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Comic book TAR",
+      "targetFormatId":"PDF",
+      "capabilityId":"ebook-cbt-pdf",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"An independent TAR fixture verifies numeric page order, ComicInfo metadata, cover, bookmarks and fixed EPUB and PDF page sizes.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".cbt"],
+      "limitation":"Reads supported TAR profiles with raster pages and root ComicInfo. A TAR link or special file selected as a page or ComicInfo fails the conversion. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbz-epub",

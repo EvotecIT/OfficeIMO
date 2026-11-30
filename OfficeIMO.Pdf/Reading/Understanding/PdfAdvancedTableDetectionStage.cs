@@ -53,12 +53,14 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             }
         }
         if (latticeRulings.Count > 0) {
-            foreach (PdfStructuredTable lattice in TableDetector.RecoverRulingLatticeTables(nativeLines, latticeRulings, context)) {
+            List<PdfStructuredTable> lattices = TableDetector.RecoverRulingLatticeTables(nativeLines, latticeRulings, context);
+            foreach (PdfStructuredTable lattice in lattices) {
                 context.ConsumeWork();
-                ReconcileLattice(tables, lattice, context);
+                ReconcileLattice(tables, lattice, allowAdjacentProse: lattices.Count == 1, context);
             }
         }
         result.Capacity = tables.Count;
+        List<PdfUnderstandingWord>? ownedWords = null;
         foreach (PdfStructuredTable table in tables) {
             context.ConsumeWork();
             bool ruledGrid = table.Kind == "closed-ruling-cells" ||
@@ -76,7 +78,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 context.ConsumeWork();
                 PdfUnderstandingLine line = understandingLines[lineIndex];
                 if (line.SourceKind != PdfLogicalContentSourceKind.Native) continue;
-                var ownedWords = new List<PdfUnderstandingWord>();
+                ownedWords?.Clear();
                 for (int wordIndex = 0; wordIndex < line.Words.Count; wordIndex++) {
                     PdfUnderstandingWord word = line.Words[wordIndex];
                     IReadOnlyList<PdfTextSpan> sourceRuns = word.SourceRuns;
@@ -87,9 +89,10 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                         owned = true;
                         break;
                     }
-                    if (owned) ownedWords.Add(word);
+                    if (owned) (ownedWords ??= new List<PdfUnderstandingWord>()).Add(word);
                 }
-                if (ownedWords.Count > 0) {
+                // CreateLineSubset either returns the original line or snapshots its words.
+                if (ownedWords is { Count: > 0 }) {
                     matchedLines.Add(PdfAdvancedUnderstandingStages.CreateLineSubset(
                         context,
                         line,
@@ -179,7 +182,8 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
     /// A drawn grid outranks tables inferred from text alignment: those sharing its runs give way to it.
     /// A grid that overlaps a closed-grid table or another grid is left out instead.
     /// </summary>
-    private static void ReconcileLattice(List<PdfStructuredTable> tables, PdfStructuredTable lattice, PdfUnderstandingPageContext context) {
+    private static void ReconcileLattice(List<PdfStructuredTable> tables, PdfStructuredTable lattice,
+        bool allowAdjacentProse, PdfUnderstandingPageContext context) {
         var latticeRuns = new HashSet<PdfTextSpan>();
         foreach (PdfTextSpan run in lattice.SourceRuns) {
             context.ConsumeWork();
@@ -210,8 +214,14 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             // A text table that carries on past the grid with rows of its own (ruled header rows, unruled body
             // rows) would lose them if the grid replaced it.
             int outsideRows = 0;
+            bool[]? columnsWithGridText = null;
             foreach (TextLayoutEngine.TextLine line in table.SourceLines) {
                 context.ConsumeWork();
+                // A standalone grid may inherit a column with prose beside it. Lines spanning columns or
+                // filling an unruled column still protect the text table, as do lines on pages with rival grids.
+                if (allowAdjacentProse && line.Y <= lattice.YTop && line.Y >= lattice.YBottom &&
+                    (line.XEnd <= left || line.XStart >= right) &&
+                    IsDisjointLineInGridColumn(table, line, latticeRuns, context, ref columnsWithGridText)) continue;
                 bool owned = false;
                 foreach (PdfTextSpan run in line.Spans) {
                     if (latticeRuns.Contains(run)) { owned = true; break; }
@@ -221,6 +231,28 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         }
         foreach (PdfStructuredTable table in covered) tables.Remove(table);
         tables.Add(lattice);
+    }
+
+    private static bool IsDisjointLineInGridColumn(PdfStructuredTable table, TextLayoutEngine.TextLine line,
+        HashSet<PdfTextSpan> latticeRuns, PdfUnderstandingPageContext context, ref bool[]? columnsWithGridText) {
+        List<PdfStructuredTableColumn> columns = table.Columns;
+        int column = FindColumnStartingAtOrBefore(columns, line.XStart);
+        if (column + 1 < columns.Count && columns[column + 1].From < line.XEnd) return false;
+
+        if (columnsWithGridText is null) {
+            columnsWithGridText = new bool[columns.Count];
+            foreach (PdfTextSpan run in table.SourceRuns) {
+                context.ConsumeWork();
+                if (latticeRuns.Contains(run)) columnsWithGridText[FindColumnStartingAtOrBefore(columns, run.X)] = true;
+            }
+        }
+        return columnsWithGridText[column];
+    }
+
+    private static int FindColumnStartingAtOrBefore(List<PdfStructuredTableColumn> columns, double x) {
+        int column = 0;
+        while (column + 1 < columns.Count && columns[column + 1].From <= x) column++;
+        return column;
     }
 
     private static bool HasEquivalentGridProjection(PdfStructuredTable table, PdfStructuredTable ruled, int ruledRunCount,
@@ -270,54 +302,72 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         PdfUnderstandingPageContext context,
         IReadOnlyList<PdfUnderstandingLine> lines) {
         bool hasNativeLines = false;
-        bool hasNonNativeLines = false;
-        var sourceRuns = new List<PdfTextSpan>();
-        var seen = new HashSet<PdfTextSpan>();
+        bool collectWordRuns = false;
+        for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
+            if ((lineIndex & 255) == 0) context.ThrowIfCancellationRequested();
+            if (lines[lineIndex].SourceKind == PdfLogicalContentSourceKind.Native) continue;
+            collectWordRuns = true;
+            break;
+        }
+
+        // Complete native input uses decoded runs, including the positioning carried by whitespace.
+        // Only a mixed-source page needs to collect and deduplicate runs from the accepted words.
+        List<PdfTextSpan>? sourceRuns = collectWordRuns ? new List<PdfTextSpan>() : null;
+        HashSet<PdfTextSpan>? seen = collectWordRuns ? new HashSet<PdfTextSpan>() : null;
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             context.ConsumeWork();
             PdfUnderstandingLine line = lines[lineIndex];
-            if (line.SourceKind != PdfLogicalContentSourceKind.Native) {
-                hasNonNativeLines = true;
-                continue;
-            }
+            if (line.SourceKind != PdfLogicalContentSourceKind.Native) continue;
             hasNativeLines = true;
             if (string.IsNullOrWhiteSpace(line.Text) || !IsHorizontalBaseline(line.RotationDegrees)) continue;
 
             for (int wordIndex = 0; wordIndex < line.Words.Count; wordIndex++) {
                 IReadOnlyList<PdfTextSpan> wordRuns = line.Words[wordIndex].SourceRuns;
+                if (sourceRuns is null) {
+                    // Keep the inspection budget charge even though the decoded list supplies the runs.
+                    if (wordRuns.Count > 0) context.ConsumeWork(wordRuns.Count);
+                    continue;
+                }
                 for (int runIndex = 0; runIndex < wordRuns.Count; runIndex++) {
                     context.ConsumeWork();
                     PdfTextSpan sourceRun = wordRuns[runIndex];
                     if (sourceRun.IsArtifactContent) continue;
-                    if (seen.Add(sourceRun)) sourceRuns.Add(sourceRun);
+                    if (seen!.Add(sourceRun)) sourceRuns.Add(sourceRun);
                 }
             }
         }
 
         if (!hasNativeLines) return new List<TextLayoutEngine.TextLine>();
 
-        // A native decode also contains positioned whitespace runs. Word grouping deliberately
-        // omits whitespace-only words, but the runs still carry gap geometry required by the
-        // table detector. When the complete input is native, retain that evidence verbatim.
-        if (!hasNonNativeLines) {
-            sourceRuns.Clear();
-            sourceRuns.Capacity = Math.Max(sourceRuns.Capacity, context.DecodedRuns.Count);
-            for (int runIndex = 0; runIndex < context.DecodedRuns.Count; runIndex++) {
-                context.ConsumeWork();
-                PdfTextSpan sourceRun = context.DecodedRuns[runIndex];
-                if (!sourceRun.IsArtifactContent) sourceRuns.Add(sourceRun);
-            }
-        }
-
         // Table inference needs the original positioned runs. Reconstructing table rows from
         // already-grouped understanding lines changes the baseline and gap evidence and can
         // collapse rows emitted by Office producers. Reuse the shared layout primitive over
         // the native runs owned by the accepted lines instead.
         return TextLayoutEngine.BuildLines(
-            sourceRuns,
+            (IReadOnlyList<PdfTextSpan>?)sourceRuns ?? GetNonArtifactDecodedRuns(context),
             context.LayoutOptions.ToEngineOptions(),
             context.ConsumeWork,
             context.ThrowIfCancellationRequested);
+    }
+
+    private static IReadOnlyList<PdfTextSpan> GetNonArtifactDecodedRuns(PdfUnderstandingPageContext context) {
+        IReadOnlyList<PdfTextSpan> runs = context.DecodedRuns;
+        List<PdfTextSpan>? filtered = null;
+        for (int index = 0; index < runs.Count; index++) {
+            context.ConsumeWork();
+            PdfTextSpan run = runs[index];
+            if (run.IsArtifactContent) {
+                if (filtered is not null) continue;
+                filtered = new List<PdfTextSpan>(runs.Count - 1);
+                for (int prior = 0; prior < index; prior++) {
+                    if ((prior & 255) == 0) context.ThrowIfCancellationRequested();
+                    filtered.Add(runs[prior]);
+                }
+            } else {
+                filtered?.Add(run);
+            }
+        }
+        return (IReadOnlyList<PdfTextSpan>?)filtered ?? runs;
     }
 
     private static bool IsHorizontalBaseline(double rotationDegrees) {

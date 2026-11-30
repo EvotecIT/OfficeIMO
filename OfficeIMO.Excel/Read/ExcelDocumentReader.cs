@@ -186,11 +186,14 @@ namespace OfficeIMO.Excel {
         private ExcelSheetReader CreateSheetReader(string sheetName, string partName, ExcelPartRef? livePart) {
             ExcelPartRef worksheet = livePart.GetValueOrDefault();
             ExcelPartRef workbook = _liveWorkbook.GetValueOrDefault();
+            bool useLiveStyles = _snapshot != null
+                && (workbook.WorkbookStyles.IsRootLoaded || ExcelDocument.HasPendingWorkbookStyles(workbook));
+            StylesCacheProvider styles = useLiveStyles ? _editedStyles ??= new StylesCacheProvider(workbook) : _styles;
             if (livePart == null || (_snapshot != null && !worksheet.IsRootLoaded && _package!.PartExists(partName))) {
                 bool canStream = !_qualifyWorksheets || _snapshot!.QualifiesForTabularReaders(partName, _opt);
-                if (canStream || livePart == null || (!workbook.WorkbookStyles.IsRootLoaded
+                if (canStream || livePart == null || (!useLiveStyles
                     && !workbook.FindWorkbookPart(ExcelReadWorkbookParts.SharedStrings).IsRootLoaded)) {
-                    return new ExcelSheetReader(sheetName, partName, _sst, _styles, _opt, _dateSystem,
+                    return new ExcelSheetReader(sheetName, partName, _sst, styles, _opt, _dateSystem,
                         _package!.Parts, _richValueErrors, package: _package, canStreamWorksheetPart: canStream,
                         readOnlySnapshot: _readOnlySnapshot);
                 }
@@ -199,9 +202,6 @@ namespace OfficeIMO.Excel {
             SharedStringCache strings = _snapshot != null && workbook.FindWorkbookPart(ExcelReadWorkbookParts.SharedStrings).IsRootLoaded
                 ? _editedSharedStrings ??= SharedStringCache.Build(workbook, _opt)
                 : _sst;
-            StylesCacheProvider styles = _snapshot != null && workbook.WorkbookStyles.IsRootLoaded
-                ? _editedStyles ??= new StylesCacheProvider(workbook)
-                : _styles;
             Lazy<RichValueErrorLookup> richValues = _snapshot == null ? _richValueErrors
                 : _editedRichValueErrors ??= new Lazy<RichValueErrorLookup>(() => RichValueErrorLookup.FromWorkbook(workbook, RichValuePartLimit));
             return new ExcelSheetReader(sheetName, worksheet, strings, styles, _opt, _dateSystem,

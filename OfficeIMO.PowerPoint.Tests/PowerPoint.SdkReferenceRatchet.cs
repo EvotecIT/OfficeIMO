@@ -52,7 +52,7 @@ public class PowerPointSdkReferenceRatchetTests {
 
     [Fact]
     public void TheSharedSdkElementBridgeDoesNotGrow() {
-        const int sharedElementBridgeBaseline = 382;
+        const int sharedElementBridgeBaseline = 377;
         string path = Path.Combine(FindRepositoryRoot(), "OfficeIMO.SharedSource", "OpenXmlSdk", "OfficeSdkXml.cs");
         int lines = File.ReadLines(path).Count();
         Assert.True(lines <= sharedElementBridgeBaseline,

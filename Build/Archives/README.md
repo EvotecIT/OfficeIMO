@@ -65,6 +65,23 @@ independent input identities, private package hashes, executed runtimes and
 remaining acceptance gaps. The [verified-copy benchmark](../../OfficeIMO.Archives.Benchmarks/README.md#verified-member-copying)
 is opt-in and checks equal payload hashes before reporting allocations or time.
 
+## Large CBT repack evidence
+
+The large CBT fixture uses David Revoy's
+[Pepper & Carrot Book 1 print PDF](https://www.peppercarrot.com/extras/print/2020-08-13_B0A_inside_72pages_8.5x11_final.pdf)
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The source PDF
+SHA-256 is `3779797879ce88fd0e974f52c965bcc360f0be628a53168c85b0e7db2c011167`.
+Poppler rasterized the pages at 170 DPI. Python's `tarfile` wrote a 170,967,040-byte
+USTAR file with 73 PNG pages in reverse physical order and a root `ComicInfo.xml`
+declaring the cover. The art and archives stay in scratch and are excluded from packages.
+
+The CLI, `ComicWriter`, `OfficeConverter` and `OfficeWorkflowRunner` produced the
+same CBZ bytes. Python's ZIP reader checked every member CRC, compared the SHA-256
+of every page and `ComicInfo.xml` with the TAR members, and checked natural order
+and the cover index. A damaged final page, CLI interruption during capture and
+.NET cancellation at the publication guard each preserved an existing destination
+and removed temporary staging.
+
 ## Large ZIP input evidence
 
 The package consumer also provides an opt-in allocation probe. It creates a ZIP
@@ -105,6 +122,70 @@ isolated environment to check that synchronous Reader snapshots, asynchronous
 Reader snapshots and traversal release their files when restoring the source
 position fails after a successful copy. The last argument is the expected leaked
 file count per route; use `1` to reproduce an earlier candidate's cleanup defect.
+
+## MSZIP CAB writer interoperability
+
+Windows `expand.exe` 5.00 (WinBuild.160101.0800) and bsdtar 3.8.9
+(libarchive 3.8.9) independently extracted every member of the cabinet below
+on Windows 10.0.26300.0. Both produced the same relative paths and SHA-256
+hashes as the source tree. The 9,442,059-byte cabinet crosses the writer's 8 MiB
+spill threshold and contains compressible data, pseudorandom data, a nested
+Unicode name and an empty member.
+
+| File | SHA-256 |
+| --- | --- |
+| `written.cab` | `58aa38d18156bd064d28ab58a7357ba53d14298962a8c55b6c934a9e6a071bc1` |
+| `compressible.txt` | `8b5be667ddbc7fb867874044ddd8c72b22ab784fa99a091656c7f1e5c9e7cce0` |
+| `empty.txt` | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
+| `nested/żółć.txt` | `a68d2c1fb7fe86f0e17d46f2fd2461846955aec8d192207c2dabdde6b402217f` |
+| `noise.bin` | `70fa51f4671123f978b5bf879946aeb990596ba915ed7be34f1091658ff6bf61` |
+
+To reproduce it, create a .NET 10 console project in a fresh scratch
+directory and reference `OfficeIMO.Archives/OfficeIMO.Archives.csproj` from
+the checkout. Replace its `Program.cs` with the following source. The
+recorded run used .NET SDK 10.0.404.
+
+```csharp
+using OfficeIMO.Archives;
+
+string root = args[0];
+string source = Path.Combine(root, "source");
+Directory.CreateDirectory(Path.Combine(source, "nested"));
+File.WriteAllText(Path.Combine(source, "compressible.txt"),
+    string.Concat(Enumerable.Repeat("Managed MSZIP cross-boundary check\n", 1428)));
+File.WriteAllText(Path.Combine(source, "nested", "żółć.txt"), "Unicode CAB path");
+File.WriteAllBytes(Path.Combine(source, "empty.txt"), []);
+using (var output = File.Create(Path.Combine(source, "noise.bin"))) {
+    var random = new Random(7119);
+    var block = new byte[32_768];
+    for (int i = 0; i < 288; ++i) {
+        random.NextBytes(block);
+        output.Write(block);
+    }
+}
+CabArchiveWriter.CreateFromDirectory(source, Path.Combine(root, "written.cab"));
+```
+
+Pass the fresh scratch directory as the console program's first argument.
+From that directory, extract with the two tools and compare the relative paths
+and member hashes for `source`, `expanded` and `bsd`.
+
+```powershell
+New-Item -ItemType Directory -Path expanded, bsd
+expand.exe written.cab '-F:*' expanded
+tar.exe -xf written.cab -C bsd  # bsdtar on Windows
+Get-FileHash -Algorithm SHA256 -LiteralPath written.cab
+foreach ($tree in 'source', 'expanded', 'bsd') {
+    $root = (Resolve-Path -LiteralPath $tree).Path
+    Get-ChildItem -LiteralPath $root -File -Recurse | ForEach-Object {
+        [pscustomobject]@{
+            Tree = $tree
+            Member = [IO.Path]::GetRelativePath($root, $_.FullName)
+            SHA256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash
+        }
+    }
+}
+```
 
 ## Solid-folder read evidence
 

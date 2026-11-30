@@ -5,7 +5,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO;
 
 public static partial class OfficeConverter {
-    private static async Task<OfficeConversionReport> ConvertCapturedAsync(Stream input, OfficeBoundedMemoryStream output,
+    private static async Task<OfficeConversionReport> ConvertCapturedAsync(Stream input, Stream output,
         OfficeConversionOptions settings, CancellationToken token) {
         if (!settings.CompressPdfOutput) return await ConvertCapturedCoreAsync(input, output, settings, token).ConfigureAwait(false);
         if (FormatForExtension(Path.GetExtension(settings.TargetName)) != OfficeDocumentFormat.Pdf)
@@ -19,7 +19,7 @@ public static partial class OfficeConverter {
         if (encryption != null) creation!.ClearEncryption();
         OfficeConversionReport report = await ConvertCapturedCoreAsync(input, output, settings, token).ConfigureAwait(false);
         try {
-        PdfOptimizationActionResult optimized = CompressPdfBytes(output.ToArray(), settings.MaximumOutputBytes, null, token);
+        PdfOptimizationActionResult optimized = CompressPdfBytes(((MemoryStream)output).ToArray(), settings.MaximumOutputBytes, null, token);
         report = new OfficeConversionReport(report.Source, report.Target, itemsWritten: report.ItemsWritten, elapsed: timer.Elapsed,
             diagnostics: report.Diagnostics.Concat(new[] { new OfficeDiagnostic(OfficeDiagnosticCodes.PdfOutputCompressed,
                 OfficeDiagnosticSeverity.Information, "Verified lossless PDF compression completed; saved " + optimized.SavedBytes + " bytes.", format: "Pdf") }));

@@ -9,6 +9,7 @@ public sealed class ReaderComicTests {
     [Theory]
     [InlineData("harbour.cbz", "officeimo.reader.cbz")]
     [InlineData("harbour.cb7", "officeimo.reader.cb7")]
+    [InlineData("harbour.cbt", "officeimo.reader.cbt")]
     [InlineData("harbour.cbr", "officeimo.reader.cbr")]
     public void ImportedChaptersRetainSourceKindAndLogicalPageProvenance(string name, string handler) {
         string path = Path.Combine(AppContext.BaseDirectory, "EbookFixtures", name);

@@ -41,6 +41,28 @@ public sealed class OlmSalvageTests {
     }
 
     [Fact]
+    public void ExportsOlmMailWhenTheCentralChecksumMatchesDespiteADamagedLocalChecksum() {
+        using var source = new MemoryStream(
+            File.ReadAllBytes(DbxStoreReaderTests.DamagedFixture("native-outlook-message-local-crc.olm")),
+            writable: false);
+        source.Position = 7;
+        DbxStoreReaderTests.WithDestination(destination => {
+            EmailStoreSalvageReport report = new EmailStoreReader().ExportRecoverableItemsToDirectory(
+                source, destination, sourceName: "Outlook.olm");
+
+            Assert.Equal(7, source.Position);
+            Assert.Equal(EmailStoreFormat.Olm, report.SourceFormat);
+            Assert.True(report.IsComplete);
+            EmailStoreSalvageEntry entry = Assert.Single(report.Entries, item => item.Kind == OutlookItemKind.Message);
+            Assert.Equal(MessageEntryOffset, entry.SourceOffset);
+            using EmailReadResult mail = new EmailDocumentReader().ReadDocument(entry.DestinationPath!);
+            Assert.Equal("OfficeIMO validation — Zażółć 日本語", mail.Document.Subject);
+            Assert.Equal(new[] { 42L, 68L }, mail.Document.Attachments
+                .Select(attachment => (long)attachment.Content!.Length).OrderBy(length => length));
+        });
+    }
+
+    [Fact]
     public void SkipsATruncatedXmlEntryAndKeepsTheRecordsBeforeIt() {
         DbxStoreReaderTests.WithDestination(destination => {
             EmailStoreSalvageReport report = EmailStoreSalvage.RecoverOlmToDirectory(
@@ -91,6 +113,37 @@ public sealed class OlmSalvageTests {
 
             using EmailReadResult exported = new EmailDocumentReader().ReadDocument(mail.DestinationPath!);
             Assert.Equal(42, Assert.Single(exported.Document.Attachments).Content!.Length);
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RecoversAttachmentWhenOnlyItsDirectoryChecksumIsDamaged(bool useDataDescriptors) {
+        const string attachmentPath = "Local/com.microsoft.__Messages/Inbox/com.microsoft.__Attachments/sample.bin";
+        byte[] attachment = { 0x18, 0x42, 0x67 };
+        byte[] archive;
+        using (var builder = new OlmTestArchiveBuilder(useDataDescriptors)) {
+            archive = builder.Add(attachmentPath, attachment)
+                .AddText("Local/com.microsoft.__Messages/Inbox/message.xml",
+                    "<emails><email><OPFMessageCopySubject>Attachment</OPFMessageCopySubject>" +
+                    "<OPFMessageCopyAttachmentList><messageAttachment OPFAttachmentName='sample.bin' " +
+                    "OPFAttachmentURL='" + attachmentPath + "' /></OPFMessageCopyAttachmentList></email></emails>")
+                .Build();
+        }
+        int directory = CentralDirectoryOffset(archive);
+        Assert.Equal(useDataDescriptors, (BinaryPrimitives.ReadUInt16LittleEndian(archive.AsSpan(6)) & 8) != 0);
+        archive[directory + 16] ^= 1;
+
+        DbxStoreReaderTests.WithDestination(destination => {
+            using var input = new MemoryStream(archive, writable: false);
+            EmailStoreSalvageReport report = EmailStoreSalvage.RecoverOlmToDirectory(input, "archive.olm", destination);
+
+            EmailStoreSalvageEntry message = Assert.Single(report.Entries);
+            Assert.Equal(EmailStoreSalvageStatus.Recovered, message.Status);
+            Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_SALVAGE_DIRECTORY_UNREADABLE");
+            using EmailReadResult result = new EmailDocumentReader().ReadDocument(message.DestinationPath!);
+            Assert.Equal(attachment, Assert.Single(result.Document.Attachments).Content);
         });
     }
 

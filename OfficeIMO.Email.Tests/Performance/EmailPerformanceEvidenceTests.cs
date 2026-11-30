@@ -1,5 +1,7 @@
 #if NET8_0_OR_GREATER
 using OfficeIMO.Email;
+using OfficeIMO.Email.Store;
+using OfficeIMO.Email.Store.Tests.Olm;
 using System.Diagnostics;
 using System.Globalization;
 using Xunit;
@@ -72,6 +74,46 @@ public sealed class EmailPerformanceEvidenceTests {
             $"Reading a 500-message mbox took {stopwatch.Elapsed}.");
         _output.WriteLine("Mbox bytes: {0:N0}; allocated bytes: {1:N0}; elapsed: {2}",
             source.LongLength, allocated, stopwatch.Elapsed);
+    }
+
+    [Fact]
+    public void OlmRecovery_DoesNotRetainFullIdentifiersForUnselectedRecords() {
+        const int records = 512;
+        const int extraPathCharacters = 3_000;
+        string xml = "<contacts>" + string.Concat(Enumerable.Repeat("<contact/>", records)) + "</contacts>";
+        byte[] small = Build("contacts");
+        byte[] longPath = Build("contacts" + new string('x', extraPathCharacters));
+        var options = new EmailStoreSalvageOptions(maxRecoveredItems: 1);
+
+        _ = Recover(small);
+        long smallAllocation = Recover(small);
+        long longAllocation = Recover(longPath);
+        long growth = longAllocation - smallAllocation;
+        _output.WriteLine("Allocated bytes with short and long paths: {0:N0}, {1:N0}; growth: {2:N0}",
+            smallAllocation, longAllocation, growth);
+
+        // The projection still builds a temporary ID and location string per record. A third copy per
+        // record would mean the export catalog is creating additional path-sized strings again.
+        long bytesPerPath = extraPathCharacters * sizeof(char);
+        Assert.True(growth < bytesPerPath * records * 3, $"The longer entry path added {growth:N0} bytes.");
+
+        byte[] Build(string name) {
+            using var builder = new OlmTestArchiveBuilder();
+            return builder.AddText("Local/Contacts/" + name + ".xml", xml).Build();
+        }
+
+        long Recover(byte[] source) {
+            long allocated = 0;
+            DbxStoreReaderTests.WithDestination(destination => {
+                using var stream = new MemoryStream(source, writable: false);
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                EmailStoreSalvageReport report = EmailStoreSalvage.RecoverOlmToDirectory(stream, "contacts.olm", destination, options);
+                allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+                Assert.Equal(EmailStoreSalvageStatus.Recovered, Assert.Single(report.Entries).Status);
+                Assert.True(report.StoppedAtLimit);
+            });
+            return allocated;
+        }
     }
 
     [Fact]

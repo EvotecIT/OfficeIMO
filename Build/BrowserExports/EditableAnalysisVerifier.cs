@@ -2,9 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using SpreadsheetSheet = DocumentFormat.OpenXml.Spreadsheet.Sheet;
 
 /// <summary>Independently check selected inventory, authored formula caches, visible chart references and Excel input rules.</summary>
 internal static class EditableAnalysisVerifier {
@@ -27,17 +24,14 @@ internal static class EditableAnalysisVerifier {
         int editedRow = edited ? Array.FindIndex(expectedRows, row => row[statusColumn].GetString() == "Healthy") : -1;
         Require(!edited || editedRow >= 0, "Native edit fixture needs one initial Healthy service.");
         WorkbookVerifier.Verify(path);
-        using var package = SpreadsheetDocument.Open(path, false);
-        WorkbookPart book = package.WorkbookPart!;
-        SpreadsheetSheet[] sheets = book.Workbook!.Sheets!.Elements<SpreadsheetSheet>().ToArray();
-        Require(sheets.Select(sheet => sheet.Name!.Value).SequenceEqual(new[] { "Services", "Overview" }), "Expected exactly the two visible report sheets; no duplicate chart-data sheet.");
-        Require(sheets.All(sheet => sheet.State is null || sheet.State.Value == SheetStateValues.Visible), "Report data must remain visible.");
-        XDocument Read(OpenXmlPart part) { using var stream = part.GetStream(FileMode.Open, FileAccess.Read); return XDocument.Load(stream); }
-        var servicesPart = (WorksheetPart)book.GetPartById(sheets[0].Id!.Value!);
-        var overviewPart = (WorksheetPart)book.GetPartById(sheets[1].Id!.Value!);
-        XDocument services = Read(servicesPart), overview = Read(overviewPart);
-        string[] shared = book.SharedStringTablePart?.SharedStringTable?.Elements<SharedStringItem>()
-            .Select(item => item.InnerText).ToArray() ?? [];
+        using var package = new WorkbookMarkup(path);
+        var sheets = package.Sheets;
+        Require(sheets.Select(sheet => (string?)sheet.Attribute("name")).SequenceEqual(new[] { "Services", "Overview" }), "Expected exactly the two visible report sheets; no duplicate chart-data sheet.");
+        Require(sheets.All(sheet => (string?)sheet.Attribute("state") is null or "visible"), "Report data must remain visible.");
+        var servicesPart = package.Worksheet(sheets[0]);
+        var overviewPart = package.Worksheet(sheets[1]);
+        XDocument services = WorkbookMarkup.Read(servicesPart), overview = WorkbookMarkup.Read(overviewPart);
+        string[] shared = package.SharedStrings;
         Dictionary<string, XElement> Cells(XDocument document) => document.Descendants(Sheet + "c")
             .ToDictionary(cell => cell.Attribute("r")!.Value, StringComparer.Ordinal);
         var serviceCells = Cells(services);
@@ -78,14 +72,14 @@ internal static class EditableAnalysisVerifier {
         string statusLetter = Column(statusColumn + 1);
         string dataRange = statusLetter + "3:" + statusLetter + (expectedRows.Length + 2).ToString(CultureInfo.InvariantCulture);
         var validations = services.Descendants(Sheet + "dataValidation").ToArray();
-        if (expectedRows.Length == 0) Require(validations.Length == 0 && !servicesPart.TableDefinitionParts.Any(), "Empty inventory invented a data table or invalid validation range.");
+        if (expectedRows.Length == 0) Require(validations.Length == 0 && !package.Parts(servicesPart, "table").Any(), "Empty inventory invented a data table or invalid validation range.");
         else {
             Require(validations.Length == 1 && (string?)validations[0].Attribute("type") == "list" &&
                 (string?)validations[0].Attribute("sqref") == dataRange, "Status list validation is not bound to exactly the selected body rows.");
             Require(validations[0].Element(Sheet + "formula1")?.Value == "\"Healthy,Attention,Offline\"", "Allowed status choices differ.");
             Require((string?)validations[0].Attribute("showErrorMessage") is "1" or "true", "Status validation must expose its native error alert.");
             Require(services.Descendants(Sheet + "conditionalFormatting").Any(rule => (string?)rule.Attribute("sqref") == dataRange), "Editable status highlighting has no live conditional rule.");
-            var table = Read(servicesPart.TableDefinitionParts.Single());
+            var table = WorkbookMarkup.Read(package.Parts(servicesPart, "table").Single());
             Require((string?)table.Root!.Attribute("name") == "Services", "Analysis formulas lost their named source table.");
         }
         for (int index = 0; index < Statuses.Length; index++) {
@@ -100,13 +94,13 @@ internal static class EditableAnalysisVerifier {
             Require(Number(cell, coordinate) == counts[index], "Formula cache differs at " + coordinate);
         }
         if (!edited) {
-            XElement? calculation = Read(book).Root!.Element(Sheet + "calcPr");
+            XElement? calculation = package.Workbook.Root!.Element(Sheet + "calcPr");
             Require(calculation is not null && (string?)calculation.Attribute("calcMode") == "auto" &&
                 (string?)calculation.Attribute("fullCalcOnLoad") is "1" or "true", "Authored formulas must request native automatic recalculation.");
         }
-        var charts = overviewPart.DrawingsPart?.ChartParts.ToArray() ?? [];
+        var charts = package.Charts(overviewPart);
         Require(charts.Length == 1, "Overview needs exactly one native chart.");
-        XDocument chart = Read(charts[0]);
+        XDocument chart = WorkbookMarkup.Read(charts[0]);
         string[] references = chart.Descendants(Chart + "f").Select(formula => formula.Value).ToArray();
         string[] expectedReferences = ["'Overview'!$B$1", "'Overview'!$A$2:$A$4", "'Overview'!$B$2:$B$4"];
         Require(edited ? references.Select(NativeFormula).SequenceEqual(expectedReferences.Select(NativeFormula)) : references.SequenceEqual(expectedReferences),

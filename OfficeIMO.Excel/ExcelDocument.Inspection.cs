@@ -662,13 +662,19 @@ namespace OfficeIMO.Excel {
             private readonly ExcelPartRef _workbook;
             private readonly OfficeXmlNode _stylesheet;
             private readonly OfficeXmlNode[] _formats;
+            private readonly OfficeXmlNode[] _fonts;
+            private readonly OfficeXmlNode[] _fills;
+            private readonly OfficeXmlNode[] _borders;
             private readonly Dictionary<uint, string> _numberFormats = new();
             private readonly Dictionary<uint, ExcelCellStyleInfo> _snapshots = new();
 
             internal StyleInspectionContext(ExcelPartRef workbook) {
                 _workbook = workbook;
                 _stylesheet = ReadWorkbookStyles(workbook);
-                _formats = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(_stylesheet, "cellXfs"), "xf").ToArray();
+                _formats = Index("cellXfs", "xf");
+                _fonts = Index("fonts", "font");
+                _fills = Index("fills", "fill");
+                _borders = Index("borders", "border");
                 foreach (OfficeXmlNode format in ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(_stylesheet, "numFmts"), "numFmt")) {
                     if (format.UInt32Attribute("numFmtId") is uint id && format.Attribute("formatCode") is string code)
                         _numberFormats[id] = code;
@@ -678,13 +684,22 @@ namespace OfficeIMO.Excel {
             internal ExcelCellStyleInfo? GetStyle(uint index) {
                 if (index >= (uint)_formats.Length) return null;
                 if (_snapshots.TryGetValue(index, out ExcelCellStyleInfo? existing)) return existing;
-                ExcelCellStyleInfo style = ExcelSheet.ReadCellStyleSnapshot(index, _workbook, _stylesheet);
-                _numberFormats.TryGetValue(style.NumberFormatId, out string? custom);
-                style.NumberFormatCode = custom;
-                style.IsDateLike = IsBuiltInDate(style.NumberFormatId) || ExcelNumberFormatClassifier.LooksLikeDateFormat(custom);
+                OfficeXmlNode format = _formats[(int)index];
+                ExcelCellStyleInfo style = ExcelSheet.ReadCellStyleSnapshot(index, _workbook, _stylesheet, format,
+                    At(_fonts, format.UInt32Attribute("fontId") ?? 0U),
+                    At(_fills, format.UInt32Attribute("fillId") ?? 0U),
+                    At(_borders, format.UInt32Attribute("borderId") ?? 0U),
+                    _numberFormats);
+                style.IsDateLike = IsBuiltInDate(style.NumberFormatId) || ExcelNumberFormatClassifier.LooksLikeDateFormat(style.NumberFormatCode);
                 _snapshots.Add(index, style);
                 return style;
             }
+
+            private OfficeXmlNode[] Index(string collection, string entry) =>
+                ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(_stylesheet, collection), entry).ToArray();
+
+            private static OfficeXmlNode At(OfficeXmlNode[] entries, uint index) =>
+                index < (uint)entries.Length ? entries[(int)index] : default;
 
             private static bool IsBuiltInDate(uint id) =>
                 id is 14 or 15 or 16 or 17 or 18 or 19 or 20 or 21 or 22 or 27 or 30 or 36 or 45 or 46 or 47;

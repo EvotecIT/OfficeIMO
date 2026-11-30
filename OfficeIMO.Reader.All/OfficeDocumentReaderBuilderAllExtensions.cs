@@ -69,6 +69,8 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
                 ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe))
             .AddHandler(EpubReaderAdapter.CreateImportHandler("cbz", new[] { ".cbz" },
                 ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe))
+            .AddHandler(EpubReaderAdapter.CreateImportHandler("cbt", new[] { ".cbt" },
+                ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe))
             .AddChmHandler(configured.Chm)
             .AddDbfHandler(configured.Dbf)
             .AddDocBookHandler(configured.DocBook)

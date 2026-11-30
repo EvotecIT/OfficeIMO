@@ -28,11 +28,14 @@ public static partial class ArchiveReader {
     /// <exception cref="ArchiveCorruptionException">The Zstandard, xz or lzip wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses sparse or multi-volume members.</exception>
     public static IReadOnlyList<ArchiveEntryData> ReadTar(Stream source, ArchiveReadOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => ReadTar(source, options, rejectLinks: false, cancellationToken);
+
+    internal static IReadOnlyList<ArchiveEntryData> ReadTar(Stream source, ArchiveReadOptions? options,
+        bool rejectLinks, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(source);
         var limits = (options ?? new ArchiveReadOptions()).Limits();
         using Stream snapshot = Snapshot(source, limits, cancellationToken);
-        return ReadTar(snapshot, limits, cancellationToken);
+        return ReadTar(snapshot, limits, cancellationToken, rejectLinks);
     }
 
     /// <summary>Lists every member of a plain or compressed TAR, including directories, symbolic and hard links with their authored
@@ -51,10 +54,10 @@ public static partial class ArchiveReader {
         return Array.AsReadOnly(TarArchiveContent.ReadDirectory(tar.Stream, limits, cancellationToken).ToArray());
     }
 
-    private static IReadOnlyList<ArchiveEntryData> ReadTar(Stream source, ArchiveLimits limits, CancellationToken token) {
+    private static IReadOnlyList<ArchiveEntryData> ReadTar(Stream source, ArchiveLimits limits, CancellationToken token, bool rejectLinks = false) {
         using TarSource tar = TarSource.Open(source, limits, token);
         var files = new List<ArchiveEntryData>();
-        foreach (var (entry, path) in tar.SelectFiles(limits, token, rejectLinks: false).OrderBy(item => item.Path, StringComparer.Ordinal)) {
+        foreach (var (entry, path) in tar.SelectFiles(limits, token, rejectLinks).OrderBy(item => item.Path, StringComparer.Ordinal)) {
             ArchiveLimits.Check(entry.Length, Math.Min(limits.Entry, int.MaxValue), nameof(ArchiveReadOptions.MaxEntryBytes));
             var data = new byte[entry.Length];
             TarArchiveContent.ReadExactly(tar.Stream, entry.DataOffset, data, token);
@@ -259,7 +262,7 @@ internal sealed class TarSource : IDisposable {
     }
 
     /// <summary>Validates every member path, then returns the selected regular files. Selected links and special files
-    /// either fail (extraction) or are skipped (in-memory reads).</summary>
+    /// fail when the caller requires regular files, otherwise they are skipped.</summary>
     internal List<(TarArchiveEntry Entry, string Path)> SelectFiles(ArchiveLimits limits, CancellationToken token, bool rejectLinks,
         Action<TarArchiveEntry, string>? directory = null) {
         List<TarArchiveEntry> entries = TarArchiveContent.ReadDirectory(Stream, limits, token);
@@ -282,7 +285,7 @@ internal sealed class TarSource : IDisposable {
             if (!limits.Select(path)) continue;
             if (entry.Kind != ArchiveEntryKind.File) {
                 if (rejectLinks) throw new InvalidDataException("TAR member '" + path + "' is a " + Describe(entry.Kind)
-                    + "; extraction does not create links or special files. Exclude it with IncludeFile.");
+                    + "; selected members must be regular files. Exclude it with IncludeFile.");
                 continue;
             }
             ArchiveLimits.Add(ref declared, entry.Length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));

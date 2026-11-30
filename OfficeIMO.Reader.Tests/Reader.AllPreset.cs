@@ -13,6 +13,7 @@ public sealed class ReaderAllPresetTests {
         "officeimo.reader.calendar",
         "officeimo.reader.cb7",
         "officeimo.reader.cbr",
+        "officeimo.reader.cbt",
         "officeimo.reader.cbz",
         "officeimo.reader.chm",
         "officeimo.reader.csv",

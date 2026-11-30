@@ -7,11 +7,10 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         // Sheet wrappers can be recreated when caching is disabled or a sheet is added.
         // Pending serialization belongs to the package part and must outlive any one wrapper.
-        private static readonly ConditionalWeakTable<WorksheetPart, WorksheetPersistenceState> WorksheetPersistenceStates = new();
+        private static readonly ConditionalWeakTable<object, WorksheetPersistenceState> WorksheetPersistenceStates = new();
         private WorksheetPersistenceState? _worksheetPersistence;
         private WorksheetPersistenceState Persistence => _worksheetPersistence ??= _worksheetPartValue == null && _deferredEntry != null
-            // A sheet whose package the SDK has not opened keeps its state here until it binds to its part.
-            ? new WorksheetPersistenceState()
+            ? WorksheetPersistenceStates.GetValue(_deferredEntry, static _ => new WorksheetPersistenceState())
             : WorksheetPersistenceStates.GetValue(_worksheetPart, static _ => new WorksheetPersistenceState());
         private HashSet<ExcelPartRef> PendingPartSaves => Persistence.PartSaves;
         private Dictionary<VmlDrawingPart, XDocument> PendingCommentVmlDocuments => Persistence.CommentVmlDocuments;
@@ -32,6 +31,7 @@ namespace OfficeIMO.Excel {
             internal bool UsesCellStore;
             internal MergeReferenceIndex? MergeReferences;
             internal TableHeaderIndex? TableHeaders;
+            internal Dictionary<int, ExcelSparklineGroup>? SparklineGroups;
             /// <summary>The rId number after the last one a new table took, tried before scanning every relationship.</summary>
             internal int NextTableRelationshipNumber;
         }

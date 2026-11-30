@@ -1174,7 +1174,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             IReadOnlyList<string> selectedRanges = selection.SelectedRanges
                 .Select(range => range.Reference)
                 .ToArray();
-            sheet.SetWorksheetSelection(activeCell, selectedRanges, hasFrozenPane ? ToPane(selection.Pane) : null, save: false);
+            sheet.SetWorksheetSelection(activeCell, selectedRanges, hasFrozenPane ? ToPaneToken(selection.Pane) : null, save: false);
         }
 
         private static void ProjectSortSettings(ExcelSheet sheet, LegacyXlsSortSettings? sortSettings) {
@@ -1277,15 +1277,13 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             return ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(lastRow, lastColumn);
         }
 
-        private static PaneValues? ToPane(byte pane) {
-            return pane switch {
-                0x00 => PaneValues.BottomRight,
-                0x01 => PaneValues.TopRight,
-                0x02 => PaneValues.BottomLeft,
-                0x03 => PaneValues.TopLeft,
-                _ => null
-            };
-        }
+        private static string? ToPaneToken(byte pane) => pane switch {
+            0x00 => "bottomRight",
+            0x01 => "topRight",
+            0x02 => "bottomLeft",
+            0x03 => "topLeft",
+            _ => null
+        };
 
         private static void ApplySplitPane(ExcelSheet sheet, LegacyXlsSplitPane splitPane) {
             SheetView sheetView = GetOrCreatePrimarySheetView(sheet);
@@ -1297,9 +1295,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 TopLeftCell = ExcelA1.CellReference(splitPane.TopRow + 1, splitPane.LeftColumn + 1)
             };
 
-            PaneValues? activePane = ToPane(splitPane.ActivePane);
-            if (activePane.HasValue) {
-                pane.ActivePane = activePane.Value;
+            string? activePane = ToPaneToken(splitPane.ActivePane);
+            if (activePane != null) {
+                pane.ActivePane = new EnumValue<PaneValues> { InnerText = activePane };
             }
 
             sheetView.PrependChild(pane);

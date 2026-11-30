@@ -69,7 +69,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (artifact.Bytes is null) {
+            if (artifact.Bytes is null && artifact.OutputStream is null) {
                 await inputs.VerifyAsync(validated.Limits.MaximumInputBytes, cancellationToken).ConfigureAwait(false);
                 inputs.Dispose();
                 Report(progress, validated.Id, "complete", "Workflow report is ready", 1D);
@@ -85,9 +85,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                     artifact.HealthReport, artifact.SignatureReport, artifact.ConversionEvidence);
             }
 
-            if (artifact.Bytes.LongLength > validated.Limits.MaximumOutputBytes) {
+            long outputBytes = artifact.Bytes?.LongLength ?? artifact.OutputStream!.Length;
+            if (outputBytes > validated.Limits.MaximumOutputBytes) {
                 throw new InvalidOperationException(
-                    $"Generated artifact is {artifact.Bytes.LongLength:N0} bytes, above the configured {validated.Limits.MaximumOutputBytes:N0}-byte limit.");
+                    $"Generated artifact is {outputBytes:N0} bytes, above the configured {validated.Limits.MaximumOutputBytes:N0}-byte limit.");
             }
 
             EnsureVerifiedHealthArtifact(validated.Operation, artifact.HealthReport);
@@ -102,7 +103,14 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             if (validated.OutputStream is null && stagingGuard is not null)
                 await stagingGuard.EnsureStagingDirectoryAllowedAsync(outputDirectory, cancellationToken).ConfigureAwait(false);
             stagingPath = Path.Combine(outputDirectory, ".officeimo-" + Guid.NewGuid().ToString("N") + ".tmp");
-            await OfficeRuntimeCompatibility.WriteAllBytesAsync(stagingPath, artifact.Bytes, cancellationToken).ConfigureAwait(false);
+            if (artifact.OutputStream is { } outputStream) {
+                using var stage = new FileStream(stagingPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                outputStream.Position = 0;
+                await outputStream.CopyToAsync(stage, 81920, cancellationToken).ConfigureAwait(false);
+                stage.Flush(flushToDisk: true);
+            } else {
+                await OfficeRuntimeCompatibility.WriteAllBytesAsync(stagingPath, artifact.Bytes!, cancellationToken).ConfigureAwait(false);
+            }
             cancellationToken.ThrowIfCancellationRequested();
 
             Report(progress, validated.Id, "validate-output", "Reopening the staged artifact", 0.72D);
@@ -121,7 +129,11 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 }));
             cancellationToken.ThrowIfCancellationRequested();
 
-            string outputSha256 = OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(artifact.Bytes)).ToLowerInvariant();
+            string outputSha256 = artifact.Bytes is { } bytes
+                ? OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(bytes)).ToLowerInvariant()
+                : (await OfficeIMO.Core.Internal.OfficeStreamPublication.ReadFingerprintAsync(
+                    _ => Task.FromResult<Stream>(OpenStagedArtifact(stagingPath)), validated.Limits.MaximumOutputBytes,
+                    cancellationToken).ConfigureAwait(false)).ToLowerInvariant();
             Report(progress, validated.Id, "publish", "Publishing the validated artifact", 0.9D);
             inputs.Dispose();
             cancellationToken.ThrowIfCancellationRequested();
@@ -142,7 +154,6 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             string publishedPath = await PublishAsync(stagingPath, validated.OutputPath!, validated.ConflictPolicy,
                 validated.PublicationGuard, cancellationToken).ConfigureAwait(false);
             stagingPath = null;
-            long outputBytes = artifact.Bytes.LongLength;
             diagnostics.Add(new OfficeWorkflowDiagnostic(
                 "AtomicPublication",
                 "The artifact was staged in the destination directory and published with one filesystem move.",
@@ -216,6 +227,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 signatureReport: artifact?.SignatureReport,
                 conversionEvidence: failedConversionEvidence);
         } finally {
+            artifact?.OutputStream?.Dispose();
             if (stagingPath is not null) TryDelete(stagingPath);
             if (providerStagingDirectory is not null) TryDeleteDirectory(providerStagingDirectory);
             inputs.Cleanup(diagnostics);
@@ -554,6 +566,11 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfLoadOptions loadOptions = request.OutputPdfLoadOptions;
         string extension = Path.GetExtension(outputPath).ToLowerInvariant();
         switch (extension) {
+            case ".cbz":
+                using (FileStream stream = OpenStagedArtifact(stagingPath))
+                    OfficeWorkflow.ValidateCbzArtifact(stream, request.Limits.MaximumOutputBytes,
+                        OfficeWorkflow.IsDiskBackedComicRoute(request.Route?.Id), cancellationToken);
+                break;
             case ".epub" when request.Registration is null && OfficeWorkflow.IsManuscriptEpubRoute(request.Route?.Id): {
                 using FileStream stream = OpenStagedArtifact(stagingPath);
                 var settings = request.UnifiedConversionOptions?.RegisteredSettings as OfficeWorkflowRouteSettings;
@@ -782,7 +799,9 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         }
     }
 
-    private sealed record OperationArtifact(byte[]? Bytes, string Summary, PdfHealthReport? HealthReport, PdfSignatureValidationReport? SignatureReport = null, OfficeWorkflowConversionEvidence? ConversionEvidence = null);
+    private sealed record OperationArtifact(byte[]? Bytes, string Summary, PdfHealthReport? HealthReport,
+        PdfSignatureValidationReport? SignatureReport = null, OfficeWorkflowConversionEvidence? ConversionEvidence = null,
+        Stream? OutputStream = null);
 
     private sealed record PreparedRequest(
         string Id,

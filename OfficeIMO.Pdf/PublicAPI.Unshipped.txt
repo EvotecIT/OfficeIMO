@@ -1,4 +1,6 @@
 #nullable enable
+OfficeIMO.Pdf.PdfLogicalMarkdownOptions.IncludeInlineEmphasis.get -> bool
+OfficeIMO.Pdf.PdfLogicalMarkdownOptions.IncludeInlineEmphasis.set -> void
 OfficeIMO.Pdf.PdfTextRedline
 OfficeIMO.Pdf.PdfTextRedlineOptions
 OfficeIMO.Pdf.PdfTextRedlineOptions.Algorithm.get -> OfficeIMO.Diff.OfficeDiffAlgorithm

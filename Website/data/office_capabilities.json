@@ -16,7 +16,7 @@
     "formatCount": 28,
     "capabilityCount": 144,
     "packageCount": 90,
-    "operationCount": 1620
+    "operationCount": 1631
   },
   "fidelityStates": [
     {
@@ -6263,11 +6263,13 @@
     {
       "id": "OfficeIMO.Workflows",
       "slug": "workflows",
-      "capabilityCount": 32,
+      "capabilityCount": 43,
       "formats": [
         "Book project",
         "Book.Project",
         "Comic book 7z",
+        "Comic book RAR 5 (stored)",
+        "Comic book TAR",
         "Comic book ZIP",
         "DOCX",
         "EPUB",
@@ -6296,7 +6298,7 @@
               "id": "Partial",
               "label": "Partial",
               "description": "A bounded subset is implemented with explicit limits.",
-              "count": 21
+              "count": 32
             }
           ]
         },

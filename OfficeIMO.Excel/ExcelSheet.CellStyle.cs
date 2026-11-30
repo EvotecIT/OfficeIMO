@@ -66,6 +66,13 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode font = ExcelStylesheet.StyleEntry(stylesheet, "fonts", "font", fontId);
             OfficeXmlNode fill = ExcelStylesheet.StyleEntry(stylesheet, "fills", "fill", format.UInt32Attribute("fillId") ?? 0U);
             OfficeXmlNode border = ExcelStylesheet.StyleEntry(stylesheet, "borders", "border", format.UInt32Attribute("borderId") ?? 0U);
+            return ReadCellStyleSnapshot(styleIndex, workbook, stylesheet, format, font, fill, border);
+        }
+
+        internal static ExcelCellStyleInfo ReadCellStyleSnapshot(uint styleIndex, ExcelPartRef workbook, OfficeXmlNode stylesheet,
+            OfficeXmlNode format, OfficeXmlNode font, OfficeXmlNode fill, OfficeXmlNode border,
+            IReadOnlyDictionary<uint, string>? numberFormats = null) {
+            uint fontId = format.UInt32Attribute("fontId") ?? 0U;
             OfficeXmlNode alignment = ExcelStylesheet.StyleCollection(format, "alignment");
             OfficeXmlNode palette = ExcelStylesheet.StyleCollection(ExcelStylesheet.StyleCollection(stylesheet, "colors"), "indexedColors");
             OfficeXmlNode? scheme = null;
@@ -73,7 +80,9 @@ namespace OfficeIMO.Excel {
             string? ResolveColor(OfficeXmlNode color) => ExcelThemeColorResolver.Resolve(color, ColorScheme, palette);
             uint.TryParse(format.Attribute("numFmtId"), System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out uint numberFormatId);
-            string? numberFormatCode = ExcelStylesheet.NumberFormatCode(stylesheet, numberFormatId);
+            string? numberFormatCode = numberFormats == null
+                ? ExcelStylesheet.NumberFormatCode(stylesheet, numberFormatId)
+                : numberFormats.TryGetValue(numberFormatId, out string? custom) ? custom : null;
             OfficeXmlNode underline = ExcelStylesheet.StyleCollection(font, "u");
             string? underlineToken = underline.Attribute("val");
             string? verticalText = ExcelStylesheet.StyleCollection(font, "vertAlign").Attribute("val");

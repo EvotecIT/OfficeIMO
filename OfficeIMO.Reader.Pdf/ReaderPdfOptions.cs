@@ -115,6 +115,7 @@ public sealed class ReaderPdfOptions {
             ImageDirectory = options.ImageDirectory,
             MaxEmbeddedImageBytes = options.MaxEmbeddedImageBytes,
             IncludeLinkAnnotations = options.IncludeLinkAnnotations,
+            IncludeInlineEmphasis = options.IncludeInlineEmphasis,
             LinkStyle = options.LinkStyle,
             IncludeFormWidgets = options.IncludeFormWidgets,
             IncludeMarkupAnnotations = options.IncludeMarkupAnnotations,

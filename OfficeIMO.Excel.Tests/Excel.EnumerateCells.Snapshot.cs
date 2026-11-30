@@ -66,6 +66,22 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void EditedReadersUseUnsavedOwnedDateFormats() {
+            byte[] package = CreatePackage(withStyles: true,
+                ("Data", "<row r=\"1\"><c r=\"A1\"><v>45351</v></c></row>"));
+            using var document = ExcelDocument.Load(new MemoryStream(package));
+            ExcelSheet sheet = document["Data"];
+
+            _ = document.Inspect();
+            sheet.Cell(1, 1).SetNumberFormat("yyyy-mm-dd");
+            Assert.False(document.WorkbookPartRoot.WorkbookStylesPart!.IsRootElementLoaded);
+
+            var date = new DateTime(2024, 2, 29);
+            Assert.Equal(date, Assert.Single(sheet.EnumerateCells()).Value);
+            Assert.Equal(date, sheet.ToDataTable(headersInFirstRow: false).Rows[0][0]);
+        }
+
+        [Fact]
         public void EnumerationSeesChangesMadeThroughTheExposedSdkDocument() {
             byte[] package = CreatePackage("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>");
             using var document = ExcelDocument.Load(new MemoryStream(package));
