@@ -46,14 +46,26 @@ public static partial class PdfHtmlConverterExtensions {
                 _remainingWork -= _regionCount * characterCount;
             }
 
-            List<PdfCore.PdfLogicalInlineSegment>? segments = PdfCore.PdfLogicalInlineText.SegmentAligned(text, lines, links: _candidates, listMarker: listMarker);
-            return segments?.Any(static segment => segment.Link is not null) == true ? segments : null;
+            HashSet<(PdfCore.PdfLogicalLinkAnnotation Link, PdfCore.PdfSelectionQuad Quad)>? covered = null;
+            List<PdfCore.PdfLogicalInlineSegment>? segments = PdfCore.PdfLogicalInlineText.SegmentAligned(text, lines,
+                links: _candidates, listMarker: listMarker, onQuadMapped: (link, quad) => {
+                    if (!_written.Contains(link)) (covered ??= new()).Add((link, quad));
+                });
+            if (segments is null || !segments.Any(static segment => segment.Link is not null)) return null;
+
+            // Commit coverage only after the proposed segments match the emitted text.
+            if (covered is not null) {
+                foreach (var (link, quad) in covered) MarkQuadWritten(link, quad);
+            }
+            return segments;
         }
 
-        internal void MarkWritten(PdfCore.PdfLogicalLinkAnnotation link, PdfCore.PdfSelectionQuad? quad) {
-            if (link.SourceLink.QuadRegions is not { } regions) {
-                _written.Add(link);
-            } else if (quad is not null && !_written.Contains(link)) {
+        internal void MarkWritten(PdfCore.PdfLogicalLinkAnnotation link) {
+            if (link.SourceLink.QuadRegions is null) _written.Add(link);
+        }
+
+        private void MarkQuadWritten(PdfCore.PdfLogicalLinkAnnotation link, PdfCore.PdfSelectionQuad quad) {
+            if (link.SourceLink.QuadRegions is { } regions && !_written.Contains(link)) {
                 if (!_writtenQuads.TryGetValue(link, out var mapped)) {
                     _writtenQuads.Add(link, mapped = new HashSet<PdfCore.PdfSelectionQuad>());
                 }

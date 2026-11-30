@@ -2181,6 +2181,7 @@ public sealed class HtmlPdfTests {
     [Theory]
     [InlineData("60 115 80 115 80 130 60 130", true)]
     [InlineData("31.328 111 20 98 20 111 31.328 98", false)]
+    [InlineData("22 99 30 99 30 110 22 110", false)]
     public void Pdf_ToSemanticHtml_UsesRectangleFallbackOnlyForUnmappedQuadGeometry(string secondQuad, bool needsFallback) {
         const string uri = "https://example.com/partial-link";
         const string content = "BT /F1 12 Tf 20 100 Td (Wi) Tj ET";

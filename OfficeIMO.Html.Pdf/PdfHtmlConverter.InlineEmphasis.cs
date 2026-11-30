@@ -22,9 +22,9 @@ public static partial class PdfHtmlConverterExtensions {
                 activeLink = segment.Link;
                 if (activeLink is not null) {
                     AppendSemanticAnchorStart(builder, activeLink);
+                    inlineLinks!.MarkWritten(activeLink);
                 }
             }
-            if (segment.Link is { } written) inlineLinks!.MarkWritten(written, segment.Quad);
             AppendSemanticEmphasis(builder, segment, includeEmphasis);
         }
         if (activeLink is not null) builder.Append("</a>");
