@@ -328,7 +328,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         private static void ValidateWorkbookParts(ExcelPartRef workbook, bool describeThreadedComments) {
-            if (ExcelDocument.HasExternalPartRelationships(workbook)) {
+            if (workbook.HasExternalRelationships) {
                 throw new NotSupportedException("Native XLSB generation does not yet support external workbook relationships.");
             }
 

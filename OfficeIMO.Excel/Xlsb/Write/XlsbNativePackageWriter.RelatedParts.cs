@@ -27,7 +27,7 @@ internal static partial class XlsbNativePackageWriter {
         var renames = document.NativeXlsbPreservation.ReverseRenames(document);
         if (renames.Count == 0) return;
         var parts = new Dictionary<string, ExcelPartRef>(StringComparer.Ordinal);
-        var queue = new Queue<ExcelPartRef>(document.MaterializedPackageRootParts());
+        var queue = new Queue<ExcelPartRef>(document.ReadPackageRootParts());
         while (queue.Count > 0) {
             ExcelPartRef part = queue.Dequeue();
             if (parts.ContainsKey(part.Name)) continue;

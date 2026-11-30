@@ -68,12 +68,9 @@ namespace OfficeIMO.Excel {
             MarkPackageDirty();
         }
 
-        internal IEnumerable<ExcelPartRef> ReadPackageRootParts() {
-            foreach (IdPartPair pair in OpenXmlDocument.Parts) yield return ExcelPartRef.FromSdk(pair.OpenXmlPart);
-        }
-
-        internal static bool HasExternalPartRelationships(OpenXml.ExcelPartRef part) =>
-            part.SdkPart is OpenXmlPart sdk && sdk.ExternalRelationships.Any();
+        /// <summary>Enumerates the materialized package's root relationship targets.</summary>
+        internal IEnumerable<ExcelPartRef> ReadPackageRootParts() =>
+            OpenXmlDocument.Parts.Select(pair => ExcelPartRef.FromSdk(pair.OpenXmlPart));
 
         internal static bool HasPartRelationships(OpenXml.ExcelPartRef part, bool includeHyperlinks = true) =>
             part.SdkPart is OpenXmlPart sdk && (sdk.Parts.Any() || sdk.ExternalRelationships.Any()
@@ -84,10 +81,6 @@ namespace OfficeIMO.Excel {
 
         internal static void WritePackagePartRoot(OpenXml.ExcelPartRef part, Stream destination) =>
             ((OpenXmlPart)part.SdkPart!).RootElement!.Save(destination);
-
-        /// <summary>Enumerates the materialized package's root relationship targets.</summary>
-        internal IEnumerable<ExcelPartRef> MaterializedPackageRootParts() =>
-            OpenXmlDocument.Parts.Select(pair => ExcelPartRef.FromSdk(pair.OpenXmlPart));
 
         // The settings a deferred load opens the SDK package with; set while the SDK has not been opened.
         private OpenSettings? _deferredOpenSettings;
