@@ -226,7 +226,7 @@ public sealed class PdfLinkAnnotation {
     /// <summary>Source identity used to exclude a reviewed annotation removal from preservation checks.</summary>
     internal int? SourceObjectNumber { get; init; }
 
-    /// <summary>URI link quadrilaterals in native user space, or null when no quad points were read.</summary>
+    /// <summary>URI link quadrilaterals in native user space. Null uses the rectangle, and an empty list disables inline placement.</summary>
     internal IReadOnlyList<PdfSelectionQuad>? QuadRegions { get; init; }
 
     internal PdfLinkAnnotation WithPageNumber(int pageNumber) =>

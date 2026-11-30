@@ -58,9 +58,11 @@ internal static class PdfLogicalInlineText {
 
     internal static bool Overlaps(PdfLogicalLinkAnnotation link, PdfLogicalTextBlock line) {
         bool yOverlaps = line.BaselineY >= link.Y1 - VerticalTolerance && line.BaselineY <= link.Y2 + VerticalTolerance;
-        bool xOverlaps = Math.Min(link.X2, line.XEnd) - Math.Max(link.X1, line.XStart) > VerticalTolerance;
-        return yOverlaps && xOverlaps;
+        return yOverlaps && GetHorizontalOverlap(link, line) > VerticalTolerance;
     }
+
+    private static double GetHorizontalOverlap(PdfLogicalLinkAnnotation link, PdfLogicalTextBlock line) =>
+        Math.Min(link.X2, line.XEnd) - Math.Max(link.X1, line.XStart);
 
     /// <summary>
     /// Returns the segments of <paramref name="lines"/> joined by single spaces. Adjacent segments with the same
@@ -111,7 +113,7 @@ internal static class PdfLogicalInlineText {
         foreach (PdfLogicalLinkAnnotation link in links) {
             if (exactLinkBoundaries && link.SourceLink.QuadRegions is { } quads) {
                 if (quads.Count > 0) candidates.Add(link);
-            } else if (Overlaps(link, line)) {
+            } else if (exactLinkBoundaries ? GetHorizontalOverlap(link, line) > 0D : Overlaps(link, line)) {
                 candidates.Add(link);
             }
         }
@@ -163,7 +165,8 @@ internal static class PdfLogicalInlineText {
                         if (quad is null) continue;
                         ownerQuads ??= new PdfSelectionQuad?[text.Length];
                         for (int offset = 0; offset < width; offset++) ownerQuads[index + offset] = quad;
-                    } else if (!(center >= link.X1 - horizontalPadding && center <= link.X2 + horizontalPadding)) {
+                    } else if (!(center >= link.X1 - horizontalPadding && center <= link.X2 + horizontalPadding) ||
+                        exactLinkBoundaries && !(centerY >= link.Y1 && centerY <= link.Y2)) {
                         continue;
                     }
                     for (int offset = 0; offset < width; offset++) owners[index + offset] = link;

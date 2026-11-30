@@ -89,7 +89,10 @@ public sealed class PdfSelectionQuad {
             .ToArray();
         double doubledArea = 0D;
         for (int i = 0; i < ordered.Length; i++) {
-            PdfSelectionPoint a = ordered[i], b = ordered[(i + 1) % ordered.Length];
+            PdfSelectionPoint a = ordered[i], b = ordered[(i + 1) % ordered.Length], c = ordered[(i + 2) % ordered.Length];
+            // Contains uses convex half-plane tests. A collinear edge is harmless, but an inward turn is not.
+            double turn = (b.X - a.X) * (c.Y - b.Y) - (b.Y - a.Y) * (c.X - b.X);
+            if (!(turn >= 0D)) return null;
             doubledArea += a.X * b.Y - b.X * a.Y;
         }
         return Math.Abs(doubledArea) > 1e-6D ? new PdfSelectionQuad(ordered[0], ordered[1], ordered[2], ordered[3]) : null;

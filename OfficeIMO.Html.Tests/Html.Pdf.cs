@@ -2095,6 +2095,39 @@ public sealed class HtmlPdfTests {
         Assert.Contains(parsed.QuerySelectorAll("p:not(.pdf-link)"), paragraph => paragraph.TextContent == "Wi");
     }
 
+    [Theory]
+    [InlineData("25.664 106 20 98", "20 98 25 98 25 106 20 106 25.7 98 27 98 27 106 25.7 106", "W")]
+    [InlineData("25.664 98 26.996 106", null, "i")]
+    [InlineData("25.664 102 26.996 104", null, "i")]
+    public void Pdf_ToSemanticHtml_UsesRectangleForOutOfBoundsQuadsAndNarrowLinks(
+        string rectangle, string? quadPoints, string linkedText) {
+        const string uri = "https://example.com/rectangle";
+        byte[] bytes = CreateTextWithLinkPdf("BT /F1 6 Tf 20 100 Td (Wi) Tj ET", rectangle, uri, quadPoints);
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+
+        string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
+        var anchor = Assert.Single(parsed.QuerySelectorAll("a[href='" + uri + "']"));
+        Assert.Equal(linkedText, anchor.TextContent);
+        Assert.Equal("Wi", anchor.ParentElement!.TextContent);
+    }
+
+    [Theory]
+    [InlineData("20 98 40 116", "20 98 25 98 25 106 20 106 20 98 40 98 30 104 20 116")]
+    [InlineData("25.664 92 26.996 98.1", null)]
+    public void Pdf_ToSemanticHtml_KeepsLinkSeparateWithoutReliableInlineGeometry(string rectangle, string? quadPoints) {
+        const string uri = "https://example.com/separate";
+        byte[] bytes = CreateTextWithLinkPdf("BT /F1 6 Tf 20 100 Td (Wi) Tj ET", rectangle, uri, quadPoints);
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+
+        string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
+        Assert.Single(parsed.QuerySelectorAll("p.pdf-link > a[href='" + uri + "']"));
+        Assert.Contains(parsed.QuerySelectorAll("p:not(.pdf-link)"), paragraph => paragraph.TextContent == "Wi");
+    }
+
     [Fact]
     public void Pdf_ToSemanticHtml_KeepsSupplementaryCharacterTogetherAtLinkEdge() {
         const string uri = "https://example.com/symbol";
