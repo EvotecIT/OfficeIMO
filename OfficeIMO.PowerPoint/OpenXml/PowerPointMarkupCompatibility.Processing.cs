@@ -10,6 +10,7 @@ internal static partial class PowerPointMarkupCompatibility {
     private static readonly Dictionary<string, OfficeOpenXmlFileFormatVersion> ExtensionVersions = new(StringComparer.Ordinal) {
         ["http://schemas.microsoft.com/office/powerpoint/2010/main"] = OfficeOpenXmlFileFormatVersion.Office2010,
         ["http://schemas.microsoft.com/office/powerpoint/2012/main"] = OfficeOpenXmlFileFormatVersion.Office2013,
+        ["http://schemas.microsoft.com/office/powerpoint/2015/09/main"] = OfficeOpenXmlFileFormatVersion.Office2016,
         ["http://schemas.microsoft.com/office/powerpoint/2018/8/main"] = OfficeOpenXmlFileFormatVersion.Office2021,
         ["http://schemas.microsoft.com/office/drawing/2007/8/2/chart"] = OfficeOpenXmlFileFormatVersion.Office2010,
         ["http://schemas.microsoft.com/office/drawing/2008/diagram"] = OfficeOpenXmlFileFormatVersion.Office2010,

@@ -124,6 +124,28 @@ namespace OfficeIMO.Tests {
             Assert.IsType<FadeTransition>(transitions[1].FirstChild);
         }
 
+        [Theory]
+        [InlineData(OfficeOpenXmlFileFormatVersion.Office2013, OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts, PowerPointSlideTransition.Fade)]
+        [InlineData(OfficeOpenXmlFileFormatVersion.Office2016, OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts, PowerPointSlideTransition.Morph)]
+        [InlineData(OfficeOpenXmlFileFormatVersion.Microsoft365, OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly, PowerPointSlideTransition.Morph)]
+        [InlineData(OfficeOpenXmlFileFormatVersion.Microsoft365, OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts, PowerPointSlideTransition.Morph)]
+        public void MorphTransitionRoundTripsWithTargetCompatibility(OfficeOpenXmlFileFormatVersion version,
+            OfficeOpenXmlMarkupCompatibilityMode mode, PowerPointSlideTransition expected) {
+            using PowerPointDocument source = PowerPointDocument.Create();
+            source.AddSlide().Transition = PowerPointSlideTransition.Morph;
+            using PowerPointDocument processed = PowerPointDocument.Load(new MemoryStream(source.ToBytes()), new PowerPointLoadOptions {
+                OpenSettings = new OfficeOpenXmlLoadSettings {
+                    MarkupCompatibilityMode = mode,
+                    MarkupCompatibilityTargetVersion = version
+                }
+            });
+
+            Assert.Equal(expected, Assert.Single(processed.Slides).Transition);
+
+            using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(processed.ToBytes()));
+            Assert.Equal(expected, Assert.Single(reopened.Slides).Transition);
+        }
+
         [Fact]
         public void TransitionIgnoresEffectMarkupInSlideExtensions() {
             using var packageStream = new MemoryStream();
