@@ -1,6 +1,7 @@
 #if NET8_0_OR_GREATER
 using System.Runtime.InteropServices;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
 using Xunit;
 
 namespace OfficeIMO.Shared.Tests;
@@ -9,6 +10,15 @@ public sealed class UnixPublicationRaceContracts {
     internal const string ProbeVariable = "OFFICEIMO_UNIX_PUBLICATION_PROBE";
     private const int CompetingFileCreated = 1;
     private const int LinkAttempted = 2;
+    private const int CleanupFailedOnce = 4;
+    private const int CleanupRetried = 8;
+
+    private enum ProbeMode {
+        ExclusiveCollision,
+        HardLinkCollision,
+        RenameOnlyMount,
+        RetryHardLinkCleanup
+    }
 
     // This suite runs in its own test process so the Core resolver cannot affect other tests.
     private static readonly Lazy<WatchPublication> Probe = new(LoadProbe);
@@ -17,24 +27,51 @@ public sealed class UnixPublicationRaceContracts {
     [InlineData(false)]
     [InlineData(true)]
     public void FileCreatedAtExclusiveRenameSurvivesPublication(bool forceHardLinkFallback) {
+        ProbeMode mode = forceHardLinkFallback ? ProbeMode.HardLinkCollision : ProbeMode.ExclusiveCollision;
+        var result = Publish(mode);
+
+        Assert.Equal(new byte[] { 13 }, result.Bytes);
+        Assert.IsType<IOException>(result.Failure);
+        Assert.True(result.OnlyDestination);
+        Assert.Equal(CompetingFileCreated | (forceHardLinkFallback ? LinkAttempted : 0), result.Observations);
+    }
+
+    [LinuxPublicationProbeTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FirstSavePublishesStagedFileAndRemovesItsOldName(bool renameOnlyMount) {
+        ProbeMode mode = renameOnlyMount ? ProbeMode.RenameOnlyMount : ProbeMode.RetryHardLinkCleanup;
+        var result = Publish(mode);
+
+        Assert.Null(result.Failure);
+        Assert.Equal(new byte[] { 42 }, result.Bytes);
+        Assert.True(result.OnlyDestination, "The staging name remained after publication.");
+        Assert.True(result.PreservedIdentity, "Publication must keep the staging file's identity.");
+        Assert.Equal(LinkAttempted | (renameOnlyMount ? 0 : CleanupFailedOnce | CleanupRetried), result.Observations);
+    }
+
+    private static (byte[]? Bytes, Exception? Failure, bool OnlyDestination, bool PreservedIdentity, int Observations)
+        Publish(ProbeMode mode) {
         WatchPublication watch = Probe.Value;
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-publication-race-" + Guid.NewGuid().ToString("N"));
         string target = Path.Combine(directory, "destination.bin");
-        byte[] staged = { 42 };
-        byte[] competing = { 13 };
         Directory.CreateDirectory(directory);
         IntPtr targetName = Marshal.StringToCoTaskMemUTF8(target);
         try {
-            Assert.Equal(0, watch(targetName, forceHardLinkFallback ? 1 : 0));
-            Exception? failure = Record.Exception(() => OfficeFileCommit.WriteAtomically(target,
-                stream => stream.Write(staged, 0, staged.Length),
-                conflictPolicy: OfficeFileCommit.ConflictPolicy.FailIfExists));
+            Assert.Equal(0, watch(targetName, (int)mode));
+            string? stagingIdentity = null;
+            OfficeFileCommit.ConflictPolicy conflictPolicy = mode is ProbeMode.ExclusiveCollision or ProbeMode.HardLinkCollision
+                ? OfficeFileCommit.ConflictPolicy.FailIfExists
+                : OfficeFileCommit.ConflictPolicy.Replace;
+            Exception? failure = Record.Exception(() => OfficeFileCommit.WriteAtomically(target, stream => {
+                stagingIdentity = OfficePathIdentity.GetPhysicalIdentityKey(target, ((FileStream)stream).SafeFileHandle);
+                stream.WriteByte(42);
+            }, conflictPolicy: conflictPolicy));
             int observations = watch(IntPtr.Zero, 0);
-
-            Assert.Equal(competing, File.ReadAllBytes(target));
-            Assert.IsType<IOException>(failure);
-            Assert.Equal(target, Assert.Single(Directory.GetFileSystemEntries(directory)));
-            Assert.Equal(CompetingFileCreated | (forceHardLinkFallback ? LinkAttempted : 0), observations);
+            byte[]? bytes = File.Exists(target) ? File.ReadAllBytes(target) : null;
+            bool onlyDestination = Directory.GetFileSystemEntries(directory).SequenceEqual(new[] { target });
+            bool preservedIdentity = bytes != null && OfficePathIdentity.GetPhysicalIdentityKey(target) == stagingIdentity;
+            return (bytes, failure, onlyDestination, preservedIdentity, observations);
         } finally {
             watch(IntPtr.Zero, 0);
             Marshal.FreeCoTaskMem(targetName);
@@ -51,7 +88,7 @@ public sealed class UnixPublicationRaceContracts {
     }
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate int WatchPublication(IntPtr destination, int forceHardLinkFallback);
+    private delegate int WatchPublication(IntPtr destination, int mode);
 }
 
 internal sealed class LinuxPublicationProbeTheoryAttribute : TheoryAttribute {

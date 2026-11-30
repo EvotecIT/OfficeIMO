@@ -38,7 +38,12 @@ namespace OfficeIMO.Core.Internal {
                     if (sourceParent != null && targetParent != null &&
                         (string.Equals(sourceParent, targetParent, StringComparison.Ordinal) ||
                          OfficePathIdentity.AreEquivalent(sourceParent, targetParent))) {
-                        return TryRenameUnixIfAbsent(fullSourcePath, targetPath, darwin);
+                        bool? published = TryRenameUnixIfAbsent(fullSourcePath, targetPath, darwin);
+                        if (published.HasValue) return published.Value;
+
+                        // Rename-only mounts use the legacy move while the publication claim is still held.
+                        // An unrelated writer can still create the target between the check and an ordinary rename.
+                        if (File.Exists(targetPath)) return false;
                     }
                 }
                 try {

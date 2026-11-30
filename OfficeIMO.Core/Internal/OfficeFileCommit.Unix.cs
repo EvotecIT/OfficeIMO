@@ -7,6 +7,7 @@ namespace OfficeIMO.Core.Internal {
         private const int UnixNoEntry = 2;
         private const int UnixInterrupted = 4;
         private const int UnixAccessDenied = 13;
+        private const int UnixBusy = 16;
         private const int UnixAlreadyExists = 17;
         private const int UnixInvalidArgument = 22;
         private const int LinuxNameTooLong = 36;
@@ -18,7 +19,8 @@ namespace OfficeIMO.Core.Internal {
         private const int DarwinOperationNotSupported = 102;
 
         /// <summary>Publishes a completed same-directory staging file without replacing another directory entry.</summary>
-        private static bool TryRenameUnixIfAbsent(string sourcePath, string targetPath, bool darwin) {
+        /// <returns>True when published, false on collision, or null when both operations are unavailable.</returns>
+        private static bool? TryRenameUnixIfAbsent(string sourcePath, string targetPath, bool darwin) {
             try {
                 const int linuxCurrentDirectory = -100; // AT_FDCWD
                 const uint linuxNoReplace = 1; // RENAME_NOREPLACE
@@ -32,9 +34,7 @@ namespace OfficeIMO.Core.Internal {
                     error = Marshal.GetLastWin32Error();
                 } while (error == UnixInterrupted);
                 if (error == UnixAlreadyExists) return false;
-                bool unsupported = darwin
-                    ? error is DarwinNotSupported or DarwinFunctionNotImplemented or DarwinOperationNotSupported
-                    : error is UnixInvalidArgument or LinuxFunctionNotImplemented or LinuxOperationNotSupported;
+                bool unsupported = IsUnixOperationUnsupported(error, darwin) || (!darwin && error == UnixInvalidArgument);
                 if (!unsupported) throw UnixPublicationError(sourcePath, targetPath, error, darwin);
             } catch (EntryPointNotFoundException) {
                 // Older Unix runtimes may expose only hard-link publication.
@@ -44,13 +44,32 @@ namespace OfficeIMO.Core.Internal {
             int linkError;
             do {
                 if (LinkUnix(sourcePath, targetPath) == 0) {
-                    DeleteIfExists(sourcePath);
+                    RemoveUnixPublicationStaging(sourcePath, targetPath);
                     return true;
                 }
                 linkError = Marshal.GetLastWin32Error();
             } while (linkError == UnixInterrupted);
             if (linkError == UnixAlreadyExists) return false;
+            // Some filesystems report EPERM when they do not support hard links.
+            if (linkError == UnixOperationNotPermitted || IsUnixOperationUnsupported(linkError, darwin)) return null;
             throw UnixPublicationError(sourcePath, targetPath, linkError, darwin);
+        }
+
+        private static bool IsUnixOperationUnsupported(int error, bool darwin) =>
+            darwin ? error is DarwinNotSupported or DarwinFunctionNotImplemented or DarwinOperationNotSupported
+                   : error is LinuxFunctionNotImplemented or LinuxOperationNotSupported;
+
+        private static void RemoveUnixPublicationStaging(string sourcePath, string targetPath) {
+            for (int attempt = 0; ; attempt++) {
+                if (UnlinkUnix(sourcePath) == 0) return;
+                int error = Marshal.GetLastWin32Error();
+                if (error == UnixNoEntry) return;
+                if (attempt >= 9 || error is not (UnixInterrupted or UnixBusy)) {
+                    throw new IOException($"Published '{targetPath}', but could not remove the staging file '{sourcePath}' (OS error {error}).",
+                        new Win32Exception(error));
+                }
+                if (error == UnixBusy) Thread.Sleep(Math.Min(50 * (attempt + 1), 500));
+            }
         }
 
         private static Exception UnixPublicationError(string sourcePath, string targetPath, int error, bool darwin) {
@@ -75,5 +94,8 @@ namespace OfficeIMO.Core.Internal {
 
         [DllImport("libc", EntryPoint = "link", SetLastError = true, CharSet = CharSet.Ansi)]
         private static extern int LinkUnix(string sourcePath, string targetPath);
+
+        [DllImport("libc", EntryPoint = "unlink", SetLastError = true, CharSet = CharSet.Ansi)]
+        private static extern int UnlinkUnix(string path);
     }
 }
