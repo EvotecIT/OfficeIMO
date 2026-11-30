@@ -13,6 +13,31 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
     private static string RoadmapPath => System.IO.Path.Combine(RepositoryTestPaths.Find(), "Assets", "PowerPointTemplates",
         "PowerPointAdvancedRoadmap.pptx");
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CopyingASlidePreservesItsCachedSmartArtDrawing(bool samePresentation) {
+        using var original = PowerPointDocument.Load(RoadmapPath);
+        int index = original.Slides.ToList().FindIndex(slide => slide.Shapes.OfType<PowerPointSmartArt>().Any());
+        using var destination = PowerPointDocument.Create();
+        PowerPointDocument target = samePresentation ? original : destination;
+
+        PowerPointSlide copied = samePresentation ? target.DuplicateSlide(index) : target.ImportSlide(original, index);
+        int copiedIndex = target.Slides.ToList().IndexOf(copied);
+
+        using var reopened = PowerPointDocument.Load(new MemoryStream(target.ToBytes(), writable: false));
+        PowerPointSlide slide = reopened.Slides[copiedIndex];
+        var originalDrawing = original.Slides[index].PartRef.RelatedPart(PowerPointSmartArt.DiagramDrawingRelationshipType);
+        var copiedDrawing = slide.PartRef.RelatedPart(PowerPointSmartArt.DiagramDrawingRelationshipType);
+        Assert.NotEqual(originalDrawing.Name, copiedDrawing.Name);
+        Assert.Equal(samePresentation ? "/ppt/diagrams/drawing2.xml" : "/ppt/diagrams/drawing.xml", copiedDrawing.Name);
+        PowerPointSmartArt diagram = Assert.Single(slide.Shapes.OfType<PowerPointSmartArt>());
+        Assert.True(diagram.TryCreateCachedDrawing(out PowerPointGroupShape drawing, out string? reason), reason);
+        Assert.Equal(new[] { "Discover", "Represent", "Round-trip", "Validate" },
+            slide.GetGroupChildren(drawing).OfType<PowerPointTextBox>()
+                .Select(text => text.Text.Trim()).Where(text => text.Length > 0));
+    }
+
     [Fact]
     public void SmartArtDrawsTheShapesOfficeCached() {
         using PowerPointDocument presentation = PowerPointDocument.Load(RoadmapPath);
@@ -45,7 +70,7 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         var part = slide.PartRef.RelatedPart(PowerPointSmartArt.DiagramDrawingRelationshipType);
         Assert.False(part.IsNone);
         using var buffer = new MemoryStream();
-        using (var writer = new StreamWriter(buffer, System.Text.Encoding.UTF8, leaveOpen: true)) {
+        using (var writer = new StreamWriter(buffer, System.Text.Encoding.UTF8, bufferSize: 1024, leaveOpen: true)) {
             writer.Write("<drawing><spTree>");
             if (oversizedXml) writer.Write(new string('A', checked((int)PowerPointXmlReader.MaximumPackageXmlCharacters + 1)));
             else for (int index = 0; index <= 4096; index++) writer.Write("<sp/>");

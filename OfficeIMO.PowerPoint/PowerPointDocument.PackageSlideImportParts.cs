@@ -239,6 +239,9 @@ public sealed partial class PowerPointDocument {
                 part = Allocate(PartDirectory(owner) + "theme/theme", ".xml", type);
             } else if (edge.Type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "tags" && MatchesSubtypeSavePart(edge.Type, type)) {
                 part = Allocate(PartDirectory(owner) + "tags/tag", ".xml", type);
+            } else if (edge.Type == PowerPointSmartArt.DiagramDrawingRelationshipType && MatchesSubtypeSavePart(edge.Type, type)) {
+                string directory = PartDirectory(PartDirectory(owner).TrimEnd('/')) + "diagrams/";
+                part = Allocate(directory + "drawing", ".xml", type, allowUnnumbered: true);
             } else if (diagramStem != null) {
                 string directory = PartDirectory(PartDirectory(owner).TrimEnd('/')) + "graphics/";
                 part = Allocate(directory + diagramStem, ".xml", type);
