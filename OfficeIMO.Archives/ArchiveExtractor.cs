@@ -202,10 +202,7 @@ public static partial class ArchiveExtractor {
         List<ExtractedArchiveFile> files, ref long total, CancellationToken token, byte[]? stagingCopyBuffer = null) {
         limits.CheckEntry(length);
         ArchiveLimits.Add(ref total, length, limits.Expanded, "MaxExpandedBytes");
-        string target = StagingPath(staging, path);
-        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        ArchivePaths.RejectLinks(target, staging);
-        using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        using FileStream output = OpenStagedArchiveFile(staging, path);
         byte[] buffer = stagingCopyBuffer ?? new byte[StagingCopyBufferSize];
         long written = 0;
         while (written < length) {
@@ -218,5 +215,12 @@ public static partial class ArchiveExtractor {
         token.ThrowIfCancellationRequested();
         if (payload.ReadByte() != -1) throw new InvalidDataException("Archive member exceeds its declared length.");
         files.Add(new ExtractedArchiveFile(path, length));
+    }
+
+    private static FileStream OpenStagedArchiveFile(string staging, string path) {
+        string target = StagingPath(staging, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        ArchivePaths.RejectLinks(target, staging);
+        return new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
     }
 }
