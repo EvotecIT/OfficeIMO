@@ -46,7 +46,6 @@ namespace OfficeIMO.PowerPoint {
                 }
                 _packageStream = null;
                 _sourceStream = null;
-                _signedPackageOpenFingerprint = null;
                 ClearLegacyPptPackageState();
                 _discardChangesOnDispose = false;
                 _disposed = true;
@@ -60,9 +59,6 @@ namespace OfficeIMO.PowerPoint {
 
         private bool ShouldSaveOnDispose() {
             if (_accessMode == DocumentAccessMode.ReadOnly) return false;
-            if (_signedPackageOpenFingerprint != null) {
-                return !string.Equals(_signedPackageOpenFingerprint, CreatePackageFingerprint(SdkDocument), StringComparison.Ordinal);
-            }
             return !_loadedWithSignatureCarrier || _sdkDocument != null || _pendingPackage?.HasContentChanges() == true;
         }
 
@@ -104,7 +100,6 @@ namespace OfficeIMO.PowerPoint {
                 }
                 _packageStream = null;
                 _sourceStream = null;
-                _signedPackageOpenFingerprint = null;
                 ClearLegacyPptPackageState();
                 _discardChangesOnDispose = false;
                 _disposed = true;
@@ -544,42 +539,13 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static PowerPointDocument OpenPackage(Stream packageStream, string? filePath,
-            Stream? associatedStream, PowerPointLoadOptions options) {
-            if (TryOpenDeferredPackage(packageStream, filePath, associatedStream, options) is { } deferred) return deferred;
-            PresentationDocument document = options.AccessMode == DocumentAccessMode.ReadWrite
-                ? PresentationDocument.Open(packageStream, true, CreateOpenSettings(options.OpenSettings))
-                : OfficeIMO.OpenXml.Internal.OfficeOpenXmlReadOnlyPackage.OpenPresentation(packageStream, CreateOpenSettings(options.OpenSettings));
-            try {
-                bool hasSignature = PowerPointPackageFingerprint
-                    .HasSignatureAndEnsurePackageXmlWithinLimit(document);
-                var presentation = new PowerPointDocument(document, filePath ?? string.Empty) {
-                    _packageStream = packageStream,
-                    _sourceStream = associatedStream,
-                    _deferredOpenSettings = options.OpenSettings?.Snapshot(),
-                    _persistenceMode = options.PersistenceMode,
-                    _maximumSlideXmlCharacters = options.OpenSettings?.MaxCharactersInPart > 0
-                        ? Math.Min(PowerPointXmlReader.MaximumPackageXmlCharacters, options.OpenSettings.MaxCharactersInPart)
-                        : PowerPointXmlReader.MaximumPackageXmlCharacters
-                };
-                if (hasSignature) {
-                    presentation._signedPackageOpenFingerprint = CreatePackageFingerprint(document);
-                }
-                presentation.RecordSdkAtLoad();
-                return presentation;
-            } catch {
-                document.Dispose();
-                throw;
-            }
-        }
-
         // Reader reports malformed presentation packages without having to reference the SDK exception type.
         internal static bool IsMalformedPresentationPackage(Exception exception) => exception is OpenXmlPackageException;
 
-        private static PowerPointDocument? TryOpenDeferredPackage(Stream packageStream, string? filePath,
+        private static PowerPointDocument OpenPackage(Stream packageStream, string? filePath,
             Stream? associatedStream, PowerPointLoadOptions options) {
-            if (!CanDeferSdk(packageStream, options, out int slideCount, out OfficeOpcPackage? loadedPackage,
-                out string? sourceExtension, out bool hasSignatureCarrier, out bool strict, out bool useCloneRelationships)) return null;
+            OfficeOpcPackage loadedPackage = ReadPackageForLoad(packageStream, options, out int slideCount,
+                out string sourceExtension, out bool hasSignatureCarrier, out bool strict, out bool useCloneRelationships);
             var deferred = new PowerPointDocument(filePath ?? string.Empty, options.AccessMode) {
                 _loadedPackage = loadedPackage,
                 _loadedWithSignatureCarrier = hasSignatureCarrier,
@@ -590,13 +556,13 @@ namespace OfficeIMO.PowerPoint {
                 _packageStream = packageStream,
                 _sourceStream = associatedStream,
                 _persistenceMode = options.PersistenceMode,
-                // The caller may change its settings after the load; the SDK opens with them as they were.
+                // Keep the settings as they were when the document was opened.
                 _deferredOpenSettings = options.OpenSettings?.Snapshot(),
                 _maximumSlideXmlCharacters = options.OpenSettings?.MaxCharactersInPart > 0
                     ? Math.Min(PowerPointXmlReader.MaximumPackageXmlCharacters, options.OpenSettings.MaxCharactersInPart)
                     : PowerPointXmlReader.MaximumPackageXmlCharacters
             };
-            if (sourceExtension != ".pptx") deferred._loadedDocumentType = GetPresentationDocumentType(sourceExtension!);
+            if (sourceExtension != ".pptx") deferred._loadedDocumentType = GetPresentationDocumentType(sourceExtension);
             if (deferred.ProcessesMarkupCompatibility) {
                 try {
                     OfficeOpcEditablePackage package = deferred.ReadablePackage!;
@@ -639,8 +605,5 @@ namespace OfficeIMO.PowerPoint {
                     "SaveOnDispose is not supported for encrypted PowerPoint sources. Use SaveEncrypted to persist encrypted changes.");
             }
         }
-
-        private static string CreatePackageFingerprint(PresentationDocument document) =>
-            PowerPointPackageFingerprint.Create(document);
     }
 }

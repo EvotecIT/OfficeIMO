@@ -29,17 +29,11 @@ namespace OfficeIMO.PowerPoint {
         private DocumentPersistenceMode _persistenceMode = DocumentPersistenceMode.Explicit;
         private long _maximumSlideXmlCharacters = PowerPointXmlReader.MaximumPackageXmlCharacters;
         private bool _discardChangesOnDispose;
-        private string? _signedPackageOpenFingerprint;
         private PowerPointSlideSize? _slideSize;
         private bool _disposed = false;
         private const int StreamBufferSize = 4096;
         private const string DefaultSectionName = "Section 1";
         private const string TableStylesResourceName = "OfficeIMO.PowerPoint.Resources.tableStyles.xml";
-        private PowerPointDocument(PresentationDocument document, string filePath) {
-            _filePath = filePath;
-            InitializeFromSdk(document);
-        }
-
         /// <summary>Whether the Open XML SDK package has been opened for this presentation.</summary>
         internal bool IsSdkLoaded => _sdkDocument != null;
 

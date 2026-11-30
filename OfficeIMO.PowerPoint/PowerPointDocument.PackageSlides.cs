@@ -381,7 +381,7 @@ namespace OfficeIMO.PowerPoint {
             if (GetPackage(edit: false) is not { } package) return null;
             PackageSlideList? list;
             try {
-                list = PackageSlideList.Read(package);
+                list = PackageSlideList.Read(package, skipBlankEntries: true);
             } catch (Exception exception) when (exception is System.Xml.XmlException or InvalidDataException) {
                 return null;
             }

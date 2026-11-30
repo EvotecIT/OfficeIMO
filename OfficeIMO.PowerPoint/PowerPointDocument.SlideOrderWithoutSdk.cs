@@ -32,7 +32,8 @@ namespace OfficeIMO.PowerPoint {
             }
 
             // Null when an entry's slide is missing, external or listed twice.
-            internal static PackageSlideList? Read(OfficeOpcEditablePackage package, bool requireConsistentNamespaces = false) {
+            internal static PackageSlideList? Read(OfficeOpcEditablePackage package, bool requireConsistentNamespaces = false,
+                bool skipBlankEntries = false) {
                 if (ReadPresentation(package) is not { } slides) return null;
                 if (slides.List == OfficeXmlTree.NoNode) return slides;
                 string main = slides.Main;
@@ -72,6 +73,7 @@ namespace OfficeIMO.PowerPoint {
                     } else {
                         id = presentation.GetAttribute(entry, OfficeXmlNamespaces.Relationships, "id");
                     }
+                    if (skipBlankEntries && string.IsNullOrEmpty(id)) continue;
                     string? slide = id != null && targets.TryGetValue(id, out string? target) ? target : null;
                     if (slide == null || !package.PartExists(slide) || !seen.Add(PartIdentity(slide))) return null;
                     slides.Entries.Add((entry, id!, slide));

@@ -344,6 +344,31 @@ public sealed class PowerPointModernSubtypeLoadTests {
     }
 
     [Fact]
+    public void LoadIgnoresSlideEntriesWithoutRelationships() {
+        byte[] source = CreateFixture(PresentationDocumentType.Presentation, signed: false);
+        using var original = OfficeOpcPackage.Open(new MemoryStream(source, writable: false));
+        string main = original.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
+        byte[] fixture = EditPackage(source, package => {
+            OfficeXmlTree presentation = package.GetXml(main);
+            const int p = OfficeXmlNamespaces.PresentationML;
+            int list = presentation.FindChild(presentation.Root, p, "sldIdLst");
+            int first = presentation.FirstChildOf(list);
+            int missing = presentation.CreateElement(p, "sldId");
+            presentation.SetAttribute(missing, OfficeXmlNamespaces.None, "id", "510");
+            presentation.InsertBefore(list, missing, first);
+            int empty = presentation.CreateElement(p, "sldId");
+            presentation.SetAttribute(empty, OfficeXmlNamespaces.None, "id", "511");
+            presentation.SetAttribute(empty, OfficeXmlNamespaces.Relationships, "id", string.Empty);
+            presentation.InsertBefore(list, empty, first);
+        });
+
+        using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
+
+        Assert.Single(presentation.Slides);
+        Assert.False(presentation.IsSdkLoaded);
+    }
+
+    [Fact]
     public void MissingRootPropertiesTargetFailsDuringSubtypeLoad() {
         byte[] fixture = EditPackage(CreateFixture(PresentationDocumentType.Template, signed: false), package =>
             package.AddRelationship(null, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "custom-properties", "/docProps/missing.xml"));

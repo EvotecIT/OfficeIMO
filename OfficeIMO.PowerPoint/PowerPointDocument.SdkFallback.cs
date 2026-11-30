@@ -15,14 +15,6 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public IReadOnlyList<OfficeDiagnostic> Diagnostics => (IReadOnlyList<OfficeDiagnostic>?)_diagnostics ?? Array.Empty<OfficeDiagnostic>();
 
-        // A load that needed the SDK before anything was asked of the document.
-        private void RecordSdkAtLoad() {
-            (_diagnostics ??= new List<OfficeDiagnostic>()).Add(new OfficeDiagnostic(OfficeDiagnosticCodes.SdkFallback, OfficeDiagnosticSeverity.Information,
-                "The presentation was opened with the Open XML SDK because its package needs it: it is signed, Strict, " +
-                "macro-enabled, a template or show, or was loaded with settings the engine leaves to the SDK.",
-                location: null, format: "pptx"));
-        }
-
         // The SDK opened after a load that did without it, for the public member that needed it.
         private void RecordSdkFallback() {
             string? member = FindPublicCaller();
