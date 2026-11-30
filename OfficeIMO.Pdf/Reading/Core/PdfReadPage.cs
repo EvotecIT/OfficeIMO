@@ -430,7 +430,10 @@ public sealed partial class PdfReadPage {
 
             string? uri = ReadAnnotationUri(action, cancellationToken);
             if (uri != null) {
-                result.Add(new PdfLinkAnnotation(uri!, contents, rect.X1, rect.Y1, rect.X2, rect.Y2) { SourceObjectNumber = (item as PdfReference)?.ObjectNumber });
+                result.Add(new PdfLinkAnnotation(uri!, contents, rect.X1, rect.Y1, rect.X2, rect.Y2) {
+                    SourceObjectNumber = (item as PdfReference)?.ObjectNumber,
+                    QuadRegions = ReadLinkQuadRegions(annotation, cancellationToken)
+                });
                 continue;
             }
 

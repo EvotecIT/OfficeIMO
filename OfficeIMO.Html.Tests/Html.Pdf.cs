@@ -1987,6 +1987,44 @@ public sealed class HtmlPdfTests {
     }
 
     [Fact]
+    public void Pdf_ToSemanticHtml_PreservesInlineLinkDescription() {
+        const string uri = "https://example.com/annual-report";
+        const string description = "Download the \"annual report\" & appendices";
+        byte[] bytes = PdfCore.PdfDocument.Create().Paragraph(paragraph => {
+            paragraph.AddText("Download it ");
+            paragraph.AddLink("here", uri, contents: description);
+            paragraph.AddText(" today.");
+        }).ToBytes();
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+
+        string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
+        var anchor = Assert.Single(parsed.QuerySelectorAll("a[href='" + uri + "']"));
+        Assert.Equal("here", anchor.TextContent);
+        Assert.Equal(description, anchor.GetAttribute("title"));
+        Assert.Equal("Download it here today.", anchor.ParentElement!.TextContent);
+    }
+
+    [Fact]
+    public void Pdf_ToSemanticHtml_LeavesTextBetweenLinkQuadsUnlinked() {
+        const string uri = "https://example.com/sidebar";
+        const string content = "BT /F1 12 Tf 20 100 Td (Open the sidebar Close) Tj ET";
+        // The annotation rectangle covers the line; its two quads cover Open and Close.
+        const string quads = "20 98 49.352 98 49.352 110 20 110 116 98 146 98 146 110 116 110";
+        byte[] bytes = CreateTextWithLinkPdf(content, "20 98 146 110", uri, quads);
+        var options = PdfHtmlExportOptions.CreateSemanticProfile();
+        options.IncludeLinkAnnotations = true;
+
+        string html = PdfCore.PdfDocumentReadResult.Load(bytes).ToHtml(options);
+        using var parsed = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
+        var anchors = parsed.QuerySelectorAll("a[href='" + uri + "']");
+        Assert.Equal(new[] { "Open", "Close" }, anchors.Select(anchor => anchor.TextContent));
+        Assert.Equal(" the sidebar ", anchors[0].NextSibling?.TextContent);
+        Assert.Equal("Open the sidebar Close", anchors[0].ParentElement!.TextContent);
+    }
+
+    [Fact]
     public void Pdf_ToSemanticHtml_KeepsStandaloneLinkWhenNoTextIsCovered() {
         const string uri = "https://example.com/unplaced";
         var options = PdfHtmlExportOptions.CreateSemanticProfile();
@@ -2072,7 +2110,8 @@ public sealed class HtmlPdfTests {
         Assert.Equal("😀 end", anchor.ParentElement!.TextContent);
     }
 
-    private static byte[] CreateTextWithLinkPdf(string content, string rectangle, string uri) {
+    private static byte[] CreateTextWithLinkPdf(string content, string rectangle, string uri, string? quadPoints = null) {
+        string quads = quadPoints is null ? string.Empty : $" /QuadPoints [{quadPoints}]";
         return Encoding.ASCII.GetBytes($"""
             %PDF-1.4
             1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
@@ -2085,7 +2124,7 @@ public sealed class HtmlPdfTests {
             endstream
             endobj
             5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
-            6 0 obj << /Type /Annot /Subtype /Link /Rect [{rectangle}] /A << /S /URI /URI ({uri}) >> >> endobj
+            6 0 obj << /Type /Annot /Subtype /Link /Rect [{rectangle}]{quads} /A << /S /URI /URI ({uri}) >> >> endobj
             trailer << /Root 1 0 R >>
             %%EOF
             """);

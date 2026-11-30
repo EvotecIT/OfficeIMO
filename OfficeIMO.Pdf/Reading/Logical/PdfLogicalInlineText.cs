@@ -22,7 +22,7 @@ internal readonly struct PdfLogicalInlineSegment {
 
 /// <summary>
 /// Splits the style runs of reflowed lines where link annotations begin and end, so each link covers only the
-/// words drawn under its rectangle instead of the whole line or paragraph.
+/// text drawn under its annotation geometry.
 /// </summary>
 internal static class PdfLogicalInlineText {
     private const double VerticalTolerance = 2D;
@@ -106,9 +106,14 @@ internal static class PdfLogicalInlineText {
         bool exactLinkBoundaries) {
         string text = line.Text;
         var owners = new PdfLogicalLinkAnnotation?[text.Length];
+        PdfSelectionQuad?[]? ownerQuads = null;
         var candidates = new List<PdfLogicalLinkAnnotation>();
         foreach (PdfLogicalLinkAnnotation link in links) {
-            if (Overlaps(link, line)) candidates.Add(link);
+            if (exactLinkBoundaries && link.SourceLink.QuadRegions is { } quads) {
+                if (quads.Count > 0) candidates.Add(link);
+            } else if (Overlaps(link, line)) {
+                candidates.Add(link);
+            }
         }
         if (candidates.Count == 0) return owners;
 
@@ -138,6 +143,8 @@ internal static class PdfLogicalInlineText {
                 if (!measured && (!singleCharacter || !(span.Advance > 0D))) continue;
             }
 
+            // Approximate the vertical center of horizontal glyphs from their baseline and font size.
+            double centerY = span.Y + span.FontSize * 0.4D;
             int source = 0;
             for (int index = start; index < end; index++) {
                 if (char.IsWhiteSpace(text[index])) continue;
@@ -151,17 +158,23 @@ internal static class PdfLogicalInlineText {
                     : span.X + (exactLinkBoundaries ? span.Advance / 2D : span.Advance * ((index - start) + width / 2D) / count);
                 source += width;
                 foreach (PdfLogicalLinkAnnotation link in candidates) {
-                    if (center >= link.X1 - horizontalPadding && center <= link.X2 + horizontalPadding) {
-                        for (int offset = 0; offset < width; offset++) owners[index + offset] = link;
-                        break;
+                    if (exactLinkBoundaries && link.SourceLink.QuadRegions is { } quads) {
+                        PdfSelectionQuad? quad = FindCoveringQuad(quads, center, centerY);
+                        if (quad is null) continue;
+                        ownerQuads ??= new PdfSelectionQuad?[text.Length];
+                        for (int offset = 0; offset < width; offset++) ownerQuads[index + offset] = quad;
+                    } else if (!(center >= link.X1 - horizontalPadding && center <= link.X2 + horizontalPadding)) {
+                        continue;
                     }
+                    for (int offset = 0; offset < width; offset++) owners[index + offset] = link;
+                    break;
                 }
                 index += width - 1;
             }
         }
 
         if (exactLinkBoundaries) {
-            AssignLinkSpaces(text, owners);
+            AssignLinkSpaces(text, owners, ownerQuads);
             return owners;
         }
 
@@ -219,12 +232,21 @@ internal static class PdfLogicalInlineText {
         return owners;
     }
 
-    // Spaces between two words of the same link belong to it; spaces at its edges do not.
-    private static void AssignLinkSpaces(string text, PdfLogicalLinkAnnotation?[] owners) {
+    private static PdfSelectionQuad? FindCoveringQuad(IReadOnlyList<PdfSelectionQuad> quads, double x, double y) {
+        if (double.IsNaN(x) || double.IsNaN(y)) return null;
+        foreach (PdfSelectionQuad quad in quads) {
+            if (quad.Contains(x, y)) return quad;
+        }
+        return null;
+    }
+
+    // Spaces within the same link region belong to it.
+    private static void AssignLinkSpaces(string text, PdfLogicalLinkAnnotation?[] owners, PdfSelectionQuad?[]? ownerQuads = null) {
         int previousOwned = -1;
         for (int index = 0; index < text.Length; index++) {
             if (char.IsWhiteSpace(text[index])) continue;
-            if (previousOwned >= 0 && owners[index] != null && ReferenceEquals(owners[index], owners[previousOwned])) {
+            if (previousOwned >= 0 && owners[index] != null && ReferenceEquals(owners[index], owners[previousOwned]) &&
+                ReferenceEquals(ownerQuads?[index], ownerQuads?[previousOwned])) {
                 for (int gap = previousOwned + 1; gap < index; gap++) owners[gap] = owners[index];
             }
             previousOwned = index;

@@ -10,13 +10,33 @@ public sealed partial class PdfReadPage {
         out IReadOnlyList<IReadOnlyList<double>> inkList,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        quadPoints = TryReadEvenNumberArray(annotation, "QuadPoints", minimumCount: 8, requiredMultiple: 8, cancellationToken) ?? Array.Empty<double>();
+        quadPoints = TryReadAnnotationQuadPoints(annotation, cancellationToken) ?? Array.Empty<double>();
         lineCoordinates = TryReadEvenNumberArray(annotation, "L", minimumCount: 4, requiredMultiple: 4, cancellationToken) ?? Array.Empty<double>();
         vertices = TryReadEvenNumberArray(annotation, "Vertices", minimumCount: 4, requiredMultiple: 2, cancellationToken) ?? Array.Empty<double>();
         System.Collections.ObjectModel.ReadOnlyCollection<IReadOnlyList<double>>? parsedInkList = TryReadInkList(annotation, cancellationToken);
         inkList = parsedInkList != null
             ? parsedInkList
             : Array.Empty<IReadOnlyList<double>>();
+    }
+
+    private double[]? TryReadAnnotationQuadPoints(PdfDictionary annotation, CancellationToken cancellationToken) =>
+        TryReadEvenNumberArray(annotation, "QuadPoints", minimumCount: 8, requiredMultiple: 8, cancellationToken);
+
+    private System.Collections.ObjectModel.ReadOnlyCollection<PdfSelectionQuad>? ReadLinkQuadRegions(PdfDictionary annotation, CancellationToken cancellationToken) {
+        double[]? points = TryReadAnnotationQuadPoints(annotation, cancellationToken);
+        if (points is null) return null;
+
+        var regions = new List<PdfSelectionQuad>(points.Length / 8);
+        var corners = new PdfSelectionPoint[4];
+        for (int offset = 0; offset < points.Length; offset += 8) {
+            cancellationToken.ThrowIfCancellationRequested();
+            for (int corner = 0; corner < corners.Length; corner++) {
+                int index = offset + corner * 2;
+                corners[corner] = new PdfSelectionPoint(points[index], points[index + 1]);
+            }
+            if (PdfSelectionQuad.FromUnorderedCorners(corners) is { } quad) regions.Add(quad);
+        }
+        return regions.AsReadOnly();
     }
 
     private double[]? TryReadEvenNumberArray(PdfDictionary dictionary, string key, int minimumCount, int requiredMultiple, CancellationToken cancellationToken) {
