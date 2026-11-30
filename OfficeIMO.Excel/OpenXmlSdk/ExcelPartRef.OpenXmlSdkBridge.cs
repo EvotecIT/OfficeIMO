@@ -43,7 +43,9 @@ namespace OfficeIMO.Excel.OpenXml {
         MacroSheet,
         InternationalMacroSheet,
         WorkbookRevisionHeader,
-        VbaProject
+        VbaProject,
+        WorkbookStyles,
+        SharedStrings
     }
 
     /// <summary>
@@ -149,6 +151,8 @@ namespace OfficeIMO.Excel.OpenXml {
             InternationalMacroSheetPart => ExcelPartKind.InternationalMacroSheet,
             WorkbookRevisionHeaderPart => ExcelPartKind.WorkbookRevisionHeader,
             VbaProjectPart => ExcelPartKind.VbaProject,
+            WorkbookStylesPart => ExcelPartKind.WorkbookStyles,
+            SharedStringTablePart => ExcelPartKind.SharedStrings,
             _ => ExcelPartKind.Other
         };
 

@@ -122,6 +122,19 @@ namespace OfficeIMO.Excel {
         private static bool HasMaterializedUnknownDescendants(OfficeXmlNode root) =>
             root.SdkElement is OpenXmlElement element && element.Descendants<OpenXmlUnknownElement>().Any();
 
+        private bool TryCreateMaterializedFastWorkbookModel(out FastWorkbookPackageModel model, out string? skipReason) =>
+            FastWorkbookPackageModel.TryCreate(this, _spreadSheetDocument, out model, out skipReason);
+
+        private bool TryCreateMaterializedExtendedWorkbookModel(DirectDataSetWorkbookModel? directDataSetModel,
+            out ExtendedWorkbookPackageModel model, out string? skipReason) => ExtendedWorkbookPackageModel.TryCreate(
+                _spreadSheetDocument, directDataSetModel, out model, out skipReason);
+
+        private static IEnumerable<ExcelPartRef> EnumerateMaterializedSaveParts(ExtendedWorkbookPackageModel model) =>
+            model.Parts.Select(part => ExcelPartRef.FromSdk(part.Part));
+
+        private static bool TryGetMaterializedDirectWorksheet(ExtendedWorkbookPackageModel model, ExcelPartRef part,
+            out DirectDataSetSheetModel sheet) => model.DirectWorksheetModels.TryGetValue((OpenXmlPart)part.SdkPart!, out sheet!);
+
         private static bool CanWriteSimplePackage(SpreadsheetDocument document, WorkbookPart workbookPart, out string? skipReason) =>
             CanWriteSimplePackage(document.Parts.Select(pair => ExcelPartRef.FromSdk(pair.OpenXmlPart)), ExcelPartRef.FromSdk(workbookPart),
                 new[] { ExcelPartRef.FromSdk(document.CoreFilePropertiesPart), ExcelPartRef.FromSdk(document.ExtendedFilePropertiesPart),
