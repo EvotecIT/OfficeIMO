@@ -3,12 +3,12 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Archives;
 
 public static partial class ArchiveReader {
-    /// <summary>Reads the selected regular files of a TAR, plain or compressed with gzip, Zstandard, xz or lzip (.tar.gz, .tar.zst, .tar.xz, .tar.lz), from bytes, with the same path
+    /// <summary>Reads the selected regular files of a TAR, plain or compressed with gzip, Zstandard, xz, lzip or LZ4 (.tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4), from bytes, with the same path
     /// safety, collision and limit checks as extraction. Links, devices and directories are not returned; use
     /// <see cref="ListTar(Stream, ArchiveReadOptions?, CancellationToken)"/> for their metadata.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The archive is corrupt, truncated or unsafe.</exception>
-    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz or lzip wrapper is corrupt or truncated.</exception>
+    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip or LZ4 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses sparse or multi-volume members.</exception>
     public static IReadOnlyList<ArchiveEntryData> ReadTar(byte[] bytes, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -25,7 +25,7 @@ public static partial class ArchiveReader {
     /// Supports nonseekable streams, leaves the caller's stream open and advances it by the bytes read.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The archive is corrupt, truncated or unsafe.</exception>
-    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz or lzip wrapper is corrupt or truncated.</exception>
+    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip or LZ4 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses sparse or multi-volume members.</exception>
     public static IReadOnlyList<ArchiveEntryData> ReadTar(Stream source, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) => ReadTar(source, options, rejectLinks: false, cancellationToken);
@@ -43,7 +43,7 @@ public static partial class ArchiveReader {
     /// Reads from the stream's current position to EOF and leaves the stream open.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The archive is corrupt or truncated.</exception>
-    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz or lzip wrapper is corrupt or truncated.</exception>
+    /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip or LZ4 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses sparse or multi-volume members.</exception>
     public static IReadOnlyList<TarArchiveEntry> ListTar(Stream source, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -92,7 +92,7 @@ public static partial class ArchiveReader {
     }
 }
 
-/// <summary>A seekable, uncompressed TAR stream over a plain input or one compressed with gzip, Zstandard, xz or lzip.
+/// <summary>A seekable, uncompressed TAR stream over a plain input or one compressed with gzip, Zstandard, xz, lzip or LZ4.
 /// Compressed input that holds something other than a TAR is a single compressed file.</summary>
 internal sealed class TarSource : IDisposable {
     private readonly ArchiveSpillStream? _decompressed;
@@ -118,7 +118,7 @@ internal sealed class TarSource : IDisposable {
         bool compressed = content.Compressed;
         content.Dispose();
         throw new NotSupportedException(compressed ? "The compressed content is not a TAR archive."
-            : "A TAR archive is required, plain or compressed with gzip, Zstandard, xz or lzip.");
+            : "A TAR archive is required, plain or compressed with gzip, Zstandard, xz, lzip or LZ4.");
     }
 
     /// <summary>Opens a seekable input positioned at its start. Compressed input is decompressed once into private staging,
@@ -132,7 +132,7 @@ internal sealed class TarSource : IDisposable {
         source.Position = 0;
         // A checksum-valid header wins over magic bytes, so a plain TAR whose first member is named LZIP-notes.txt stays a TAR.
         if (TarArchiveContent.IsHeader(head, length)) return new TarSource(source, null, isTar: true);
-        StreamCodec codec = StreamCodecs.Detect(head, length);
+        StreamCodec codec = StreamCodecs.ResolveSkippable(StreamCodecs.Detect(head, length), head, length, source, token);
         if (codec == StreamCodec.None) {
             bool emptyTar = TarArchiveContent.IsEmptyArchive(source, head, length, token);
             source.Position = 0;

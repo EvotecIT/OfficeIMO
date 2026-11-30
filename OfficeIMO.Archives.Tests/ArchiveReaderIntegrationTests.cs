@@ -70,6 +70,7 @@ namespace OfficeIMO.Archives.Tests {
         [InlineData("archive.tar.zst")]
         [InlineData("archive.tar.xz")]
         [InlineData("archive.tar.lz")]
+        [InlineData("archive.tar.lz4")]
         public void CompressedTarMembersReachDocumentHandlers(string name) {
             byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTarWrappers", name));
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
@@ -81,6 +82,7 @@ namespace OfficeIMO.Archives.Tests {
         [InlineData("IndependentZstandard", "text-level1.zst", ".zst")]
         [InlineData("IndependentXzLzip", "text-preset0.xz", ".xz")]
         [InlineData("IndependentXzLzip", "text-level0.lz", ".lz")]
+        [InlineData("IndependentLz4", "text.lz4", ".lz4")]
         public void SingleCompressedFilesAreReadAsTheirInnerDocument(string folder, string fixture, string suffix) {
             byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", folder, fixture));
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();

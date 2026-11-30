@@ -11,7 +11,7 @@ public sealed class ArchiveInspectionOptions {
     /// encrypted members unreadable: they raise <see cref="ArchivePasswordException"/> when opened.</summary>
     public string? ZipPassword { get; set; }
 
-    /// <summary>Maximum decoder history for Zstandard, xz and lzip. Defaults to 64 MiB.</summary>
+    /// <summary>Maximum decoder history for Zstandard, xz, lzip and LZ4. Defaults to 64 MiB.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
     /// <summary>Maximum input snapshot size. Defaults to 512 MiB. ZIP snapshots spill above 64 MiB; CAB/MSI arrays also require an Int32 length.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;

@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using OfficeIMO.Archives.Compression;
 
 namespace OfficeIMO.Archives;
@@ -8,7 +9,8 @@ internal enum StreamCodec {
     GZip,
     Zstandard,
     Xz,
-    Lzip
+    Lzip,
+    Lz4
 }
 
 /// <summary>Detects and decompresses the single-stream codecs that wrap TAR archives and single files.</summary>
@@ -17,12 +19,51 @@ internal static class StreamCodecs {
     internal static StreamCodec Detect(byte[] bytes, int length) {
         if (GZipContent.HasSignature(bytes, length)) return StreamCodec.GZip;
         if (length >= 4 && bytes[1] == 0xB5 && bytes[2] == 0x2F && bytes[3] == 0xFD && bytes[0] == 0x28) return StreamCodec.Zstandard;
-        // A Zstandard skippable frame may come first: magic 0x184D2A50 to 0x184D2A5F, little-endian.
-        if (length >= 4 && (bytes[0] & 0xF0) == 0x50 && bytes[1] == 0x2A && bytes[2] == 0x4D && bytes[3] == 0x18) return StreamCodec.Zstandard;
+        if (length >= 4) {
+            uint magic = BinaryPrimitives.ReadUInt32LittleEndian(bytes);
+            if (magic is Lz4FrameDecoder.Magic or Lz4FrameDecoder.LegacyMagic) return StreamCodec.Lz4;
+            // This prefix is shared with LZ4. A seekable caller resolves it after checking for a plain TAR.
+            if (Lz4FrameDecoder.IsSkippable(magic)) return StreamCodec.Zstandard;
+        }
         if (length >= 6 && bytes[0] == 0xFD && bytes[1] == (byte)'7' && bytes[2] == (byte)'z' && bytes[3] == (byte)'X'
             && bytes[4] == (byte)'Z' && bytes[5] == 0) return StreamCodec.Xz;
         if (length >= 4 && bytes[0] == (byte)'L' && bytes[1] == (byte)'Z' && bytes[2] == (byte)'I' && bytes[3] == (byte)'P') return StreamCodec.Lzip;
         return StreamCodec.None;
+    }
+
+    /// <summary>Distinguishes wrappers after a leading skippable frame shared by LZ4 and Zstandard.
+    /// Preserves the source position and leaves invalid or skippable-only streams to the Zstandard decoder.</summary>
+    internal static StreamCodec ResolveSkippable(StreamCodec detected, byte[] prefix, int length, Stream source, CancellationToken token) {
+        if (detected != StreamCodec.Zstandard || length < 4
+            || !Lz4FrameDecoder.IsSkippable(BinaryPrimitives.ReadUInt32LittleEndian(prefix))) return detected;
+        long position = source.Position;
+        var header = new byte[8];
+        try {
+            source.Position = 0;
+            long end = source.Length;
+            while (end - source.Position >= 4) {
+                if (!Read(4)) return detected;
+                uint magic = BinaryPrimitives.ReadUInt32LittleEndian(header);
+                if (magic is Lz4FrameDecoder.Magic or Lz4FrameDecoder.LegacyMagic) return StreamCodec.Lz4;
+                if (!Lz4FrameDecoder.IsSkippable(magic) || !Read(4)) return detected;
+                uint skip = BinaryPrimitives.ReadUInt32LittleEndian(header);
+                if (skip > end - source.Position) return detected;
+                source.Position += skip;
+            }
+            return detected;
+        } finally {
+            source.Position = position;
+        }
+
+        bool Read(int count) {
+            for (int offset = 0; offset < count;) {
+                token.ThrowIfCancellationRequested();
+                int read = source.Read(header, offset, count - offset);
+                if (read <= 0) return false;
+                offset += read;
+            }
+            return true;
+        }
     }
 
     /// <summary>The TAR-wrapped format for <paramref name="codec"/>.</summary>
@@ -31,6 +72,7 @@ internal static class StreamCodecs {
         StreamCodec.Zstandard => ArchiveFormat.TarZstandard,
         StreamCodec.Xz => ArchiveFormat.TarXz,
         StreamCodec.Lzip => ArchiveFormat.TarLzip,
+        StreamCodec.Lz4 => ArchiveFormat.TarLz4,
         _ => ArchiveFormat.Tar
     };
 
@@ -40,6 +82,7 @@ internal static class StreamCodecs {
         StreamCodec.Zstandard => ArchiveFormat.Zstandard,
         StreamCodec.Xz => ArchiveFormat.Xz,
         StreamCodec.Lzip => ArchiveFormat.Lzip,
+        StreamCodec.Lz4 => ArchiveFormat.Lz4,
         _ => throw new ArgumentOutOfRangeException(nameof(codec))
     };
 
@@ -49,6 +92,7 @@ internal static class StreamCodecs {
         ArchiveFormat.TarZstandard or ArchiveFormat.Zstandard => StreamCodec.Zstandard,
         ArchiveFormat.TarXz or ArchiveFormat.Xz => StreamCodec.Xz,
         ArchiveFormat.TarLzip or ArchiveFormat.Lzip => StreamCodec.Lzip,
+        ArchiveFormat.TarLz4 or ArchiveFormat.Lz4 => StreamCodec.Lz4,
         _ => StreamCodec.None
     };
 
@@ -58,6 +102,7 @@ internal static class StreamCodecs {
         StreamCodec.Zstandard => ".zst",
         StreamCodec.Xz => ".xz",
         StreamCodec.Lzip => ".lz",
+        StreamCodec.Lz4 => ".lz4",
         _ => string.Empty
     };
 
@@ -89,6 +134,10 @@ internal static class StreamCodecs {
                 break;
             case StreamCodec.Lzip:
                 LzipDecoder.Decode(source, destination, new CompressedStreamSettings(maximumOutput, limitName, limits.Window, budget, null, token));
+                break;
+            case StreamCodec.Lz4:
+                checksummed = Lz4FrameDecoder.Decode(source, destination,
+                    new CompressedStreamSettings(maximumOutput, limitName, limits.Window, budget, null, token)).Checksummed;
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(codec));
