@@ -1,11 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.PowerPoint;
-using A = DocumentFormat.OpenXml.Drawing;
 using OfficeIMO.Drawing;
-using P = DocumentFormat.OpenXml.Presentation;
 
 namespace OfficeIMO.Verification.PowerPoint {
     /// <summary>Outcome of an opt-in PowerPoint Desktop reference render.</summary>
@@ -249,7 +246,7 @@ namespace OfficeIMO.Verification.PowerPoint {
             return HasOmissionContaining("custom geometry")
                 && slide.Shapes.Any(shape =>
                     IsPotentiallyVisibleOnSlide(presentation, shape)
-                    && HasCustomGeometry(presentation, slide, shape));
+                    && shape.Id.HasValue && shape.ContainsCustomGeometry);
         }
 
         private static bool IsPotentiallyVisibleOnSlide(PowerPointDocument presentation,
@@ -257,30 +254,11 @@ namespace OfficeIMO.Verification.PowerPoint {
             if (shape.Hidden || shape.Width.ToEmus() <= 0L || shape.Height.ToEmus() <= 0L) {
                 return false;
             }
-            P.SlideSize? size = presentation.OpenXmlDocument.PresentationPart?.Presentation?.SlideSize;
-            long width = size?.Cx?.Value ?? 0L;
-            long height = size?.Cy?.Value ?? 0L;
+            long width = presentation.SlideSize.Width.ToEmus();
+            long height = presentation.SlideSize.Height.ToEmus();
             if (width <= 0L || height <= 0L) return true;
             return shape.Left.ToEmus() < width && shape.Top.ToEmus() < height
                 && shape.Right.ToEmus() > 0L && shape.Bottom.ToEmus() > 0L;
-        }
-
-        // Resolve native geometry through the existing public package, without product friend access.
-        private static bool HasCustomGeometry(PowerPointDocument presentation, PowerPointSlide slide,
-            PowerPointShape shape) {
-            if (shape.Id is not uint shapeId) return false;
-            int index = presentation.Slides.ToList().IndexOf(slide);
-            PresentationPart? part = presentation.OpenXmlDocument.PresentationPart;
-            string? relationshipId = index < 0 ? null
-                : part?.Presentation?.SlideIdList?.Elements<P.SlideId>()
-                    .ElementAtOrDefault(index)?.RelationshipId?.Value;
-            if (relationshipId == null || part == null ||
-                part.GetPartById(relationshipId) is not SlidePart slidePart) return false;
-            P.Slide sourceSlide = slidePart.Slide
-                ?? throw new InvalidDataException("The reference slide has no XML content.");
-            return sourceSlide.Descendants<P.NonVisualDrawingProperties>().Any(properties =>
-                properties.Id?.Value == shapeId &&
-                properties.Parent?.Parent?.Descendants<A.CustomGeometry>().Any() == true);
         }
 
         private static bool HasMeaningfulNonWhiteContent(OfficeRasterImage image) {

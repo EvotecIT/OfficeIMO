@@ -478,6 +478,7 @@ OfficeIMO.PowerPoint.PowerPointParagraph.SetBackgroundColor(OfficeIMO.OfficeColo
 OfficeIMO.PowerPoint.PowerPointParagraph.SetBulletFontFamily(string! fontFamily) -> OfficeIMO.PowerPoint.PowerPointParagraph!
 OfficeIMO.PowerPoint.PowerPointParagraph.SetColor(OfficeIMO.OfficeColor color) -> OfficeIMO.PowerPoint.PowerPointParagraph!
 OfficeIMO.PowerPoint.PowerPointParagraph.SetFontFamily(string! fontFamily) -> OfficeIMO.PowerPoint.PowerPointParagraph!
+OfficeIMO.PowerPoint.PowerPointShape.ContainsCustomGeometry.get -> bool
 OfficeIMO.PowerPoint.PowerPointShape.FillColor.get -> OfficeIMO.OfficeColor?
 OfficeIMO.PowerPoint.PowerPointShape.MoveBy(OfficeIMO.OfficeLength offsetX, OfficeIMO.OfficeLength offsetY) -> OfficeIMO.PowerPoint.PowerPointShape!
 OfficeIMO.PowerPoint.PowerPointShape.OutlineColor.get -> OfficeIMO.OfficeColor?

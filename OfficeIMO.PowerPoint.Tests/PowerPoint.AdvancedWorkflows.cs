@@ -1057,6 +1057,7 @@ namespace OfficeIMO.Tests {
             chart.Left= OfficeIMO.OfficeLength.Points(700);
             Assert.False(PowerPointDesktopReferenceRenderer
                 .HasExpectedVisibleContent(presentation, slide));
+            Assert.False(presentation.IsSdkLoaded);
         }
 
         [Fact]
