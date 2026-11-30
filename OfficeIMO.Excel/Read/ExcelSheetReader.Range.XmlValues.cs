@@ -30,7 +30,8 @@ namespace OfficeIMO.Excel {
         }
 
         private object? ReadXmlCellValue(XmlReader cellReader, string? cellType, bool preserveDateSerial = false,
-            XmlDataReaderTextBudget? textBudget = null) {
+            XmlDataReaderTextBudget? textBudget = null, bool[]? storedValues = null, int ordinal = 0) {
+            if (storedValues != null) storedValues[ordinal] = false;
             if (textBudget != null) {
                 if (cellReader.IsEmptyElement) {
                     bool hasValueMetadata = cellType == "e" && cellReader.MoveToAttribute("vm");
@@ -39,6 +40,7 @@ namespace OfficeIMO.Excel {
                 }
                 CellRaw boundedRaw = ReadXmlCellRaw(cellReader, 0, 0, ParseXmlCellKind(cellType),
                     readStyleIndex: true, textBudget: textBudget);
+                if (storedValues != null) storedValues[ordinal] = HasStoredTypedValue(boundedRaw);
                 object? value = preserveDateSerial ? ConvertRawForDataReader(boundedRaw) : ConvertRaw(boundedRaw).TypedValue;
                 if (value is string text && !ReferenceEquals(text, boundedRaw.RawText)
                     && !ReferenceEquals(text, boundedRaw.InlineText) && !ReferenceEquals(text, boundedRaw.FormulaText)) {
@@ -51,6 +53,7 @@ namespace OfficeIMO.Excel {
 
             if (cellType == "e" && cellReader.GetAttribute("vm") != null) {
                 var raw = ReadXmlCellRaw(cellReader, 0, 0, ParseXmlCellKind(cellType), readStyleIndex: true);
+                if (storedValues != null) storedValues[ordinal] = HasStoredTypedValue(raw);
                 return ConvertRaw(raw).TypedValue;
             }
             if (cellReader.IsEmptyElement) {
@@ -74,7 +77,9 @@ namespace OfficeIMO.Excel {
             if (preserveDateSerial && _opt.TreatDatesUsingNumberFormat
                 && CellKindCanUseDateStyle(ParseXmlCellKind(cellType))
                 && IsDateStyleAttribute(ReadXmlStyleAttribute(cellReader))) {
-                return ConvertRawForDataReader(ReadXmlCellRaw(cellReader, 0, 0, ParseXmlCellKind(cellType), readStyleIndex: true));
+                CellRaw raw = ReadXmlCellRaw(cellReader, 0, 0, ParseXmlCellKind(cellType), readStyleIndex: true);
+                if (storedValues != null) storedValues[ordinal] = HasStoredTypedValue(raw);
+                return ConvertRawForDataReader(raw);
             }
 
             if (_opt.CellValueConverter == null && cellType == "s") {
@@ -89,6 +94,7 @@ namespace OfficeIMO.Excel {
             XmlCellKind cellKind = ParseXmlCellKind(cellType);
             if (_opt.CellValueConverter != null) {
                 CellRaw raw = ReadXmlCellRaw(cellReader, 0, 0, cellKind, readStyleIndex: true);
+                if (storedValues != null) storedValues[ordinal] = HasStoredTypedValue(raw);
                 return ConvertRaw(raw).TypedValue;
             }
 

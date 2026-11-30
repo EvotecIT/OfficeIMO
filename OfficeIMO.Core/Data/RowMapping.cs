@@ -38,6 +38,7 @@ public interface IDataReaderMappingErrorMetadata {
 // Opt-in from sources that want automatic typed mapping to omit rows with no mapped values.
 internal interface IDataReaderMappedRowFilter {
     bool SkipEmptyMappedRows { get; }
+    bool HasMappedCellValue(int ordinal);
 }
 
 internal interface IDataReaderFastMappingValues {

@@ -141,6 +141,87 @@ public partial class Excel {
         }
     }
 
+    [Theory]
+    [InlineData(7, false, false)]
+    [InlineData(7, true, false)]
+    [InlineData(7, true, true)]
+    [InlineData(4101, false, false)]
+    public void TypedObjects_SkipEmptyMappedRowsUsesStoredValuesBeforeCellConversion(int lastRow, bool inferSchema, bool unordered) {
+        string path = CreateCompactFastPathWorkbook();
+        try {
+            const string cleared = "<row r=\"4\"><c r=\"A4\"><v>42</v></c></row>";
+            const string formatted = "<row r=\"5\"><c r=\"A5\" s=\"0\"> </c></row>";
+            string xml = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+                + $"<dimension ref=\"A3:A{lastRow}\"/><sheetData>"
+                + "<row r=\"3\"><c r=\"A3\" t=\"inlineStr\"><is><t>Id</t></is></c></row>"
+                + (unordered ? formatted + cleared : cleared + formatted)
+                + $"<row r=\"{lastRow}\"><c r=\"A{lastRow}\"><v>7</v></c></row>"
+                + "</sheetData></worksheet>";
+            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+
+            var options = new ExcelReaderOptions {
+                A1Range = $"A3:A{lastRow}",
+                InferSchema = inferSchema,
+                CellValueConverter = context => context.RawText == "42" ? new ExcelCellValue(null)
+                    : context.RawText == null && context.StyleIndex.HasValue ? new ExcelCellValue(99d)
+                    : ExcelCellValue.NotHandled
+            };
+
+            using (var reader = ExcelDocument.OpenReader(path, options)) {
+                var rows = reader.RowsAs<EmptyMappedRow>().ToArray();
+                Assert.Null(rows[0].Id);
+                Assert.Equal(99, rows[1].Id);
+            }
+
+            options.SkipEmptyMappedRows = true;
+            using var filtered = ExcelDocument.OpenReader(path, options);
+            var mapped = inferSchema
+                ? filtered.RowsAsParallel<EmptyMappedRow>(new ParallelRowMappingOptions { MaxDegreeOfParallelism = 2, BatchSize = 1 })
+                : filtered.RowsAs<EmptyMappedRow>();
+            Assert.Collection(mapped,
+                row => Assert.Null(row.Id),
+                row => Assert.Equal(7, row.Id));
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void XlsbTypedObjects_SkipEmptyMappedRowsUsesStoredRecordsBeforeCellConversion(bool inferSchema) {
+        using var workbook = new MemoryStream();
+        using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, workbook, leaveOpen: true)) {
+            writer.WriteTable("Data", new int?[] { 42, null, 7 }, new[] { "Id" }, (row, item) => {
+                if (item.HasValue) row.Write(item.Value);
+                else row.WriteBlank();
+            });
+        }
+
+        var options = new ExcelReaderOptions {
+            InferSchema = inferSchema,
+            CellValueConverter = context => context.RawText switch {
+                "42" => new ExcelCellValue(null),
+                null => new ExcelCellValue(99d),
+                _ => ExcelCellValue.NotHandled
+            }
+        };
+        workbook.Position = 0;
+        using (var reader = ExcelDocument.OpenReader(workbook, options)) {
+            Assert.Collection(reader.RowsAs<EmptyMappedRow>(),
+                row => Assert.Null(row.Id),
+                row => Assert.Equal(99, row.Id),
+                row => Assert.Equal(7, row.Id));
+        }
+
+        workbook.Position = 0;
+        options.SkipEmptyMappedRows = true;
+        using var filtered = ExcelDocument.OpenReader(workbook, options);
+        Assert.Collection(filtered.RowsAs<EmptyMappedRow>(),
+            row => Assert.Null(row.Id),
+            row => Assert.Equal(7, row.Id));
+    }
+
     private sealed class EmptyMappedRow {
         [ExcelColumn("Column1")]
         public int? Id { get; set; }

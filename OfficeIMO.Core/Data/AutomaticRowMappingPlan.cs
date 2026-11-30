@@ -43,8 +43,9 @@ internal sealed partial class AutomaticRowMappingPlan<
     }
 
     internal bool HasMappedValue(DbDataReader reader) {
+        var filter = reader as IDataReaderMappedRowFilter;
         foreach (int ordinal in _qualificationOrdinals) {
-            if (!reader.IsDBNull(ordinal)) return true;
+            if (filter?.HasMappedCellValue(ordinal) ?? !reader.IsDBNull(ordinal)) return true;
         }
         return false;
     }
