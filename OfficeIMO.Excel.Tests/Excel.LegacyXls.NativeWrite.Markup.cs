@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.LegacyXls.Write;
 using System.Xml;
 using Xunit;
 
@@ -170,6 +171,48 @@ public partial class Excel {
             CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
             var alignment = format.Alignment ??= new Alignment();
             alignment.SetAttribute(new OpenXmlAttribute(attribute, string.Empty, "-1"));
+        });
+    }
+
+    [Fact]
+    public void LegacyXls_NativeSave_RejectsMalformedCellStyleIndex() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).SetValue(1);
+        sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single()
+            .SetAttribute(new OpenXmlAttribute("s", string.Empty, "-1"));
+
+        var error = Assert.Throws<NotSupportedException>(() => LegacyXlsWriter.WriteWorkbook(document));
+
+        Assert.Contains("cell style index '-1'", error.Message);
+    }
+
+    [Fact]
+    public void LegacyXls_NativeSave_RejectsMalformedIndexedFontColor() {
+        AssertNativeXlsSaveNotSupported("indexed", (document, sheet) => {
+            sheet.Cell(1, 1).SetValue("Font").SetFontFamily("Arial");
+            Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
+            uint fontId = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value).FontId!.Value;
+            Font font = styles.Fonts!.Elements<Font>().ElementAt((int)fontId);
+            font.RemoveAllChildren<Color>();
+            var color = new Color();
+            color.SetAttribute(new OpenXmlAttribute("indexed", string.Empty, "-1"));
+            font.Append(color);
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LegacyXls_NativeSave_RejectsChildMarkupInTextElements(bool rich) {
+        AssertNativeXlsSaveNotSupported("text element", (_, sheet) => {
+            sheet.Cell(1, 1).SetValue("Text");
+            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
+            cell.DataType = CellValues.InlineString;
+            const string ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            const string text = "<x:t>A<v:payload xmlns:v=\"urn:officeimo:text-test\">B</v:payload></x:t>";
+            cell.InnerXml = $"<x:is xmlns:x=\"{ns}\">{(rich ? "<x:r>" + text + "</x:r>" : text)}</x:is>";
         });
     }
 

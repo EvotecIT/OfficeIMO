@@ -901,8 +901,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         internal static string? ReadCellType(OfficeXmlNode cell) =>
             cell.Attribute("t");
 
-        internal static uint? ReadCellStyleIndex(OfficeXmlNode cell) =>
-            cell.UInt32Attribute("s");
+        internal static uint? ReadCellStyleIndex(OfficeXmlNode cell) {
+            if (cell.Attribute("s") is not string style) return null;
+            return OfficeXmlViewValues.ParseUInt32(style)
+                ?? throw new NotSupportedException($"Native XLS saving cannot parse cell style index '{style}'.");
+        }
 
         internal static string? ReadCellReference(OfficeXmlNode cell) =>
             cell.Attribute("r");

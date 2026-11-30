@@ -40,7 +40,7 @@ internal static partial class LegacyXlsWorkbookProjector {
             ExcelDocument document,
             CancellationToken cancellationToken) {
             IReadOnlyList<ushort>? tabIds = workbook.SheetTabIds?.TabIds;
-            if (tabIds == null || tabIds.Count != workbook.Worksheets.Count) {
+            if (tabIds == null) {
                 return;
             }
 

@@ -170,7 +170,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            if (color.UInt32Attribute("indexed") is uint indexedColor) {
+            if (color.Attribute("indexed") is string indexed) {
+                if (OfficeXmlViewValues.ParseUInt32(indexed) is not uint indexedColor) {
+                    reason = $"{context} indexed {subject} that is not an unsigned integer";
+                    return false;
+                }
+
                 if (indexedColor > ushort.MaxValue) {
                     reason = $"{context} indexed {subject} outside BIFF8 limits";
                     return false;

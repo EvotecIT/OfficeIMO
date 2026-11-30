@@ -49,7 +49,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return false;
                 }
 
-                string runText = Utilities.ExcelSanitizer.DecodeXString(ReadScalarText(run.Child(Spreadsheet, "t")));
+                string runText = ReadTextElement(run.Child(Spreadsheet, "t"));
                 if (runText.Length == 0) {
                     continue;
                 }
@@ -102,16 +102,23 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static string ReadTextContainer(OfficeXmlNode container) {
             OfficeXmlNode plainText = container.Child(Spreadsheet, "t");
-            if (plainText.Exists) return Utilities.ExcelSanitizer.DecodeXString(ReadScalarText(plainText));
+            if (plainText.Exists) return ReadTextElement(plainText);
 
             string? first = null;
             StringBuilder? joined = null;
             foreach (OfficeXmlNode run in container.Children(Spreadsheet, "r")) {
-                string text = Utilities.ExcelSanitizer.DecodeXString(ReadScalarText(run.Child(Spreadsheet, "t")));
+                string text = ReadTextElement(run.Child(Spreadsheet, "t"));
                 if (first == null) first = text;
                 else (joined ??= new StringBuilder(first)).Append(text);
             }
             return joined?.ToString() ?? first ?? string.Empty;
+        }
+
+        private static string ReadTextElement(OfficeXmlNode text) {
+            if (text.Exists && ExcelBinaryMarkup.HasUnsupportedScalarContent(text)) {
+                throw new NotSupportedException("Native XLS saving does not support markup inside an inline or rich-text cell's text element.");
+            }
+            return Utilities.ExcelSanitizer.DecodeXString(ReadScalarText(text));
         }
 
         internal static string ReadScalarText(OfficeXmlNode node) =>
