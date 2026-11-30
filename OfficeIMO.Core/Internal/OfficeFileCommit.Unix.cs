@@ -65,8 +65,7 @@ namespace OfficeIMO.Core.Internal {
                 int error = Marshal.GetLastWin32Error();
                 if (error == UnixNoEntry) return;
                 if (attempt >= 9 || error is not (UnixInterrupted or UnixBusy)) {
-                    throw new IOException($"Published '{targetPath}', but could not remove the staging file '{sourcePath}' (OS error {error}).",
-                        new Win32Exception(error));
+                    throw new OfficeFilePublicationCleanupException(targetPath, sourcePath, error);
                 }
                 if (error == UnixBusy) Thread.Sleep(Math.Min(50 * (attempt + 1), 500));
             }

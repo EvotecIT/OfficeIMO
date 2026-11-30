@@ -17,7 +17,8 @@ enum probe_mode {
     EXCLUSIVE_COLLISION,
     HARD_LINK_COLLISION,
     RENAME_ONLY_MOUNT,
-    RETRY_HARD_LINK_CLEANUP
+    RETRY_HARD_LINK_CLEANUP,
+    DENY_HARD_LINK_CLEANUP
 };
 
 enum observation {
@@ -43,7 +44,7 @@ static int is_destination(const char *path) {
 
 int renameat2(int source_fd, const char *source, int target_fd, const char *target, unsigned int flags) {
     if (is_destination(target)) {
-        if (mode == RENAME_ONLY_MOUNT || mode == RETRY_HARD_LINK_CLEANUP) {
+        if (mode == RENAME_ONLY_MOUNT || mode == RETRY_HARD_LINK_CLEANUP || mode == DENY_HARD_LINK_CLEANUP) {
             errno = ENOSYS;
             return -1;
         }
@@ -75,7 +76,7 @@ int link(const char *source, const char *target) {
         }
     }
     int result = (int)syscall(SYS_linkat, AT_FDCWD, source, AT_FDCWD, target, 0);
-    if (result == 0 && watched && mode == RETRY_HARD_LINK_CLEANUP) {
+    if (result == 0 && watched && (mode == RETRY_HARD_LINK_CLEANUP || mode == DENY_HARD_LINK_CLEANUP)) {
         linked_staging_path = strdup(source);
     }
     return result;
@@ -83,6 +84,10 @@ int link(const char *source, const char *target) {
 
 int unlink(const char *path) {
     if (linked_staging_path != NULL && strcmp(linked_staging_path, path) == 0) {
+        if (mode == DENY_HARD_LINK_CLEANUP) {
+            errno = EACCES;
+            return -1;
+        }
         if ((observations & CLEANUP_FAILED_ONCE) == 0) {
             observations |= CLEANUP_FAILED_ONCE;
             errno = EBUSY;
