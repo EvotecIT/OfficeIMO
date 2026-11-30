@@ -185,11 +185,11 @@ namespace OfficeIMO.Excel {
             HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
                 bool changed = false;
-                foreach (Connection connection in root.Connections.Elements<Connection>()) {
+                foreach (OfficeXmlNode connection in root.Connections) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    foreach (Parameter parameter in connection.Descendants<Parameter>()) {
+                    foreach (OfficeXmlNode parameter in EnumerateConnectionParameters(connection)) {
                         cancellationToken.ThrowIfCancellationRequested();
-                        if (parameter.Cell?.Value is not string referenceText
+                        if (parameter.Attribute("cell") is not string referenceText
                             || !ExcelReference.TryParse(referenceText, out ExcelReference? reference)
                             || !ConnectionParameterTargetsCurrentSheet(connection, reference!, connectionIds)
                             || !TryRemapConnectionParameterRows(
@@ -200,17 +200,17 @@ namespace OfficeIMO.Excel {
                         if (remappedReference == null) {
                             parameter.Remove();
                         } else {
-                            parameter.Cell = remappedReference.ToString();
+                            parameter.SetAttribute("cell", remappedReference.ToString());
                         }
                         changed = true;
                     }
 
-                    foreach (Parameters parameters in connection.Elements<Parameters>().ToList()) {
-                        uint count = (uint)parameters.Elements<Parameter>().Count();
+                    foreach (OfficeXmlNode parameters in connection.Children(ConnectionMarkup, "parameters").ToList()) {
+                        uint count = (uint)parameters.Children(ConnectionMarkup, "parameter").Count;
                         if (count == 0U) {
                             parameters.Remove();
                         } else {
-                            parameters.Count = count;
+                            parameters.SetUInt32Attribute("count", count);
                         }
                     }
                 }
@@ -239,13 +239,13 @@ namespace OfficeIMO.Excel {
         }
 
         private bool ConnectionParameterTargetsCurrentSheet(
-            Connection connection,
+            OfficeXmlNode connection,
             ExcelReference reference,
             HashSet<uint> worksheetConnectionIds) {
             if (reference.IsQualified) {
                 return IsCurrentSheetQualifier(reference.Qualifier!, Name);
             }
-            return connection.Id?.Value is uint id && worksheetConnectionIds.Contains(id);
+            return connection.UInt32Attribute("id") is uint id && worksheetConnectionIds.Contains(id);
         }
 
         private static bool TryRemapConnectionParameterRows(

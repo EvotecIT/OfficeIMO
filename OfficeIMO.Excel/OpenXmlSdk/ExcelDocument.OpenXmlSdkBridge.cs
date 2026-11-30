@@ -44,11 +44,13 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private IEnumerable<(Func<string> Read, Action<string> Write)> ReadBoundRefreshConnectionParts() {
-            foreach (OpenXmlPart part in EnumerateWorkbookConnectionParts()) {
-                yield return (() => ReadOpenXmlPartText(part), markup => WriteOpenXmlPartText(part, markup));
-            }
-        }
+        private static bool IsLegacyOfficeImoPivotInteractionMetadataPart(OpenXmlPart part,
+            ExcelPivotInteractionCacheKind kind) =>
+            IsLegacyOfficeImoPivotInteractionMetadataPart(ExcelPartRef.FromSdk(part), kind);
+
+        private static bool CombinedPivotInteractionMetadataContains(OpenXmlPart part,
+            ExcelPivotInteractionCacheKind kind) =>
+            CombinedPivotInteractionMetadataContains(ExcelPartRef.FromSdk(part), kind);
 
         private static OpenSettings CreateOpenSettings(OfficeOpenXmlLoadSettings? openSettings) =>
             openSettings.ToOpenXml();

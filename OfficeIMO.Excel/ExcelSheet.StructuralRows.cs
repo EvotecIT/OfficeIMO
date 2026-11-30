@@ -682,9 +682,9 @@ namespace OfficeIMO.Excel {
         private void ValidateConnectionParameterCapacity(int firstRow, int count) {
             HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
-                foreach (Connection connection in root.Connections.Elements<Connection>()) {
-                    foreach (Parameter parameter in connection.Descendants<Parameter>()) {
-                        if (parameter.Cell?.Value is string text
+                foreach (OfficeXmlNode connection in root.Connections) {
+                    foreach (OfficeXmlNode parameter in EnumerateConnectionParameters(connection)) {
+                        if (parameter.Attribute("cell") is string text
                             && ExcelReference.TryParse(text, out ExcelReference? reference)
                             && ConnectionParameterTargetsCurrentSheet(connection, reference!, connectionIds)) {
                             ValidateReferenceListDoesNotOverflow(text, firstRow, count);
@@ -697,9 +697,9 @@ namespace OfficeIMO.Excel {
         private void ValidateConnectionParameterDeletion(int firstDeletedRow, int lastDeletedRow) {
             HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
-                foreach (Connection connection in root.Connections.Elements<Connection>()) {
-                    foreach (Parameter parameter in connection.Descendants<Parameter>()) {
-                        if (parameter.Cell?.Value is not string reference
+                foreach (OfficeXmlNode connection in root.Connections) {
+                    foreach (OfficeXmlNode parameter in EnumerateConnectionParameters(connection)) {
+                        if (parameter.Attribute("cell") is not string reference
                             || !ExcelReference.TryParse(reference, out ExcelReference? parsed)
                             || !ConnectionParameterTargetsCurrentSheet(connection, parsed!, connectionIds)
                             || !TryParseReference(reference, out var bounds)

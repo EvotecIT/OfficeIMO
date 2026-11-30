@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
 
@@ -30,13 +31,13 @@ namespace OfficeIMO.Excel {
                     return edited;
                 }
 
-                var connectionChanges = new List<(Action<string> Write, string Original, string Updated)>();
+                var connectionChanges = new List<(ExcelPartRef Part, string Original, string Updated)>();
                 int connectionCount = 0;
                 if (connections) {
-                    foreach (var part in ReadBoundRefreshConnectionParts()) {
-                        string original = part.Read();
+                    foreach (ExcelPartRef part in EnumerateWorkbookConnectionParts()) {
+                        string original = ReadConnectionPartText(part);
                         var (count, markup) = SetConnectionRefreshOptions(original, enabled);
-                        if (count != 0) connectionChanges.Add((part.Write, original, markup!));
+                        if (count != 0) connectionChanges.Add((part, original, markup!));
                         connectionCount += count;
                     }
                 }
@@ -55,8 +56,8 @@ namespace OfficeIMO.Excel {
                         pivot.Save();
                     }
                     foreach (var part in connectionChanges) {
-                        rollback.Push(() => part.Write(part.Original));
-                        part.Write(part.Updated);
+                        rollback.Push(() => part.Part.FeedMetadata(part.Original));
+                        part.Part.FeedMetadata(part.Updated);
                     }
                 } catch (Exception failure) {
                     var errors = new List<Exception> { failure };

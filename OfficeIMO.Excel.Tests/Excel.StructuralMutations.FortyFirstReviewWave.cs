@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using System.IO.Compression;
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
@@ -97,6 +98,7 @@ namespace OfficeIMO.Tests
                 "<connections xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"1\">" +
                 "<connection id=\"" + query.ConnectionId + "\" name=\"ExtendedConnection\" type=\"5\">" +
                 "<parameters count=\"1\"><parameter name=\"Input\" cell=\"A5\"/></parameters>" +
+                "<extLst><ext uri=\"urn:officeimo:connection-extension-test\"><vendor:parameter xmlns:vendor=\"urn:officeimo:connection-extension-test\" cell=\"A5\"/></ext></extLst>" +
                 "</connection></connections>";
             ExcelPackagePartInfo partInfo = document.AddWorkbookConnectionMetadata(xml);
             ExtendedPart part = Assert.IsType<ExtendedPart>(document.WorkbookPartRoot.GetPartById(partInfo.RelationshipId));
@@ -118,6 +120,14 @@ namespace OfficeIMO.Tests
                 throw new InvalidOperationException("Rollback probe");
             }, new ExcelMutationPlanOptions(), CancellationToken.None));
             Assert.Contains("cell=\"D10\"", ReadConnectionPartText(part), StringComparison.Ordinal);
+
+            using var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(), writable: false));
+            OpenXmlPart reloadedPart = reopened.WorkbookPartRoot.GetPartById(partInfo.RelationshipId);
+            XDocument stored = XDocument.Parse(ReadConnectionPartText(reloadedPart));
+            XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            XNamespace vendor = "urn:officeimo:connection-extension-test";
+            Assert.Equal("D10", (string?)stored.Descendants(spreadsheet + "parameter").Single().Attribute("cell"));
+            Assert.Equal("A5", (string?)stored.Descendants(vendor + "parameter").Single().Attribute("cell"));
         }
 
         [Fact]

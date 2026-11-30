@@ -450,16 +450,17 @@ namespace OfficeIMO.Excel {
             }
             foreach (WorkbookConnectionRoot connectionRoot in LoadWorkbookConnectionRoots(budget)) {
                 budget.Consume();
-                foreach (Connection connection in connectionRoot.Connections.Elements<Connection>()) {
+                foreach (OfficeXmlNode connection in connectionRoot.Connections) {
                     budget.Consume();
-                    bool isTargetConnection = connection.Id?.Value is uint connectionId
+                    bool isTargetConnection = connection.UInt32Attribute("id") is uint connectionId
                         && queryConnectionIds.Contains(connectionId);
-                    foreach (OpenXmlElement element in connection.Descendants()) {
+                    foreach (OfficeXmlNode element in ExcelPackageQueryTableParts.Descendants(connection)) {
                         budget.Consume();
                         if (isTargetConnection
-                            && element is Parameter parameter
+                            && element.Is(ConnectionMarkup, "parameter")
+                            && element.Parent.Is(ConnectionMarkup, "parameters") && element.Parent.Parent == connection
                             && ReferenceListChangesForPlan(
-                                parameter.Cell?.Value,
+                                element.Attribute("cell"),
                                 kind,
                                 firstRow,
                                 lastRow,

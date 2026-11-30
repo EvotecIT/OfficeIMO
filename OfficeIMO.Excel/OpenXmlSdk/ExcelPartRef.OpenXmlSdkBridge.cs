@@ -1,4 +1,5 @@
 using System.Xml;
+using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -27,7 +28,13 @@ namespace OfficeIMO.Excel.OpenXml {
         WorksheetComments,
         ThreadedComments,
         VmlDrawing,
-        ExternalWorkbook
+        ExternalWorkbook,
+        Connections,
+        CustomXml,
+        SingleCellTable,
+        CustomXmlMappings,
+        PivotCacheDefinition,
+        Extended
     }
 
     /// <summary>
@@ -112,12 +119,18 @@ namespace OfficeIMO.Excel.OpenXml {
             ThemePart => ExcelPartKind.Theme,
             ThemeOverridePart => ExcelPartKind.ThemeOverride,
             PivotTablePart => ExcelPartKind.Pivot,
+            PivotTableCacheDefinitionPart => ExcelPartKind.PivotCacheDefinition,
             TableDefinitionPart => ExcelPartKind.Table,
             QueryTablePart => ExcelPartKind.QueryTable,
             WorksheetCommentsPart => ExcelPartKind.WorksheetComments,
             WorksheetThreadedCommentsPart => ExcelPartKind.ThreadedComments,
             VmlDrawingPart => ExcelPartKind.VmlDrawing,
             ExternalWorkbookPart => ExcelPartKind.ExternalWorkbook,
+            ConnectionsPart => ExcelPartKind.Connections,
+            ExtendedPart => ExcelPartKind.Extended,
+            CustomXmlPart => ExcelPartKind.CustomXml,
+            SingleCellTablePart => ExcelPartKind.SingleCellTable,
+            CustomXmlMappingsPart => ExcelPartKind.CustomXmlMappings,
             _ => ExcelPartKind.Other
         };
 
@@ -284,6 +297,8 @@ namespace OfficeIMO.Excel.OpenXml {
         internal ExcelPartRef AddNewPart(ExcelPartKind kind, string? id = null) {
             if (_part == null) throw new InvalidOperationException("There is no part to add a part to.");
             OpenXmlPart added = kind switch {
+                ExcelPartKind.Connections => id == null ? _part.AddNewPart<ConnectionsPart>() : _part.AddNewPart<ConnectionsPart>(id),
+                ExcelPartKind.CustomXml when id == null => ((WorkbookPart)_part).AddCustomXmlPart(CustomXmlPartType.CustomXml),
                 ExcelPartKind.QueryTable => id == null ? _part.AddNewPart<QueryTablePart>() : _part.AddNewPart<QueryTablePart>(id),
                 ExcelPartKind.Theme => id == null ? _part.AddNewPart<ThemePart>() : _part.AddNewPart<ThemePart>(id),
                 ExcelPartKind.Chartsheet => id == null ? _part.AddNewPart<ChartsheetPart>() : _part.AddNewPart<ChartsheetPart>(id),
@@ -295,6 +310,20 @@ namespace OfficeIMO.Excel.OpenXml {
                 _ => throw new NotSupportedException("Parts of kind " + kind + " are added with a content type.")
             };
             return new ExcelPartRef(added);
+        }
+
+        internal ExcelPartRef AddExtendedPart(string relationshipType, string contentType, string extension) =>
+            new ExcelPartRef(_part!.AddExtendedPart(relationshipType, contentType, extension));
+
+        internal void FeedMetadata(string xml) {
+            Connections? connections = _part is ConnectionsPart ? new Connections(xml) : null;
+            Feed(Encoding.UTF8.GetBytes(xml));
+            if (connections != null) ((ConnectionsPart)_part!).Connections = connections;
+        }
+
+        internal void MeasureLoadedRoot(long maximumCharacters) {
+            if (_part?.RootElement is OpenXmlPartRootElement root)
+                ExcelSheet.MeasureMutationSnapshotRoot(root, maximumCharacters, maximumCharacters);
         }
 
         /// <summary>Adds an image part with the given content type to a drawing part.</summary>

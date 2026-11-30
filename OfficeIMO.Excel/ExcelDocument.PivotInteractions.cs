@@ -1,6 +1,6 @@
+using OfficeIMO.Excel.OpenXml;
 using System.Text;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -186,10 +186,9 @@ namespace OfficeIMO.Excel {
 
         private IReadOnlyList<ExcelPivotInteractionCacheInfo> GetWorkbookPivotInteractionCaches(ExcelPivotInteractionCacheKind kind) {
             var caches = new List<ExcelPivotInteractionCacheInfo>();
-            foreach (IdPartPair pair in WorkbookPartRoot.Parts) {
-                OpenXmlPart part = pair.OpenXmlPart;
+            foreach (var (relationshipId, part) in ExcelPartRef.Workbook(this).Parts) {
                 if (IsCombinedPivotInteractionMetadataPart(part)) {
-                    AddCombinedPivotInteractionCaches(caches, part, pair.RelationshipId, kind);
+                    AddCombinedPivotInteractionCaches(caches, part, relationshipId, kind);
                     continue;
                 }
                 if (!IsCurrentPivotInteractionMetadataPart(part, kind)
@@ -209,9 +208,9 @@ namespace OfficeIMO.Excel {
                     string? pivotTableName = root.Attributes()
                             .FirstOrDefault(attribute => attribute.Name.LocalName == "pivotTableName")?.Value
                         ?? root.Descendants().FirstOrDefault(element => element.Name.LocalName == "pivotTable")?.Attribute("name")?.Value;
-                    caches.Add(new ExcelPivotInteractionCacheInfo(kind, name, sourceName, pivotTableName, pair.RelationshipId));
+                    caches.Add(new ExcelPivotInteractionCacheInfo(kind, name, sourceName, pivotTableName, relationshipId));
                 } catch (Exception exception) when (exception is System.Xml.XmlException or InvalidDataException) {
-                    caches.Add(new ExcelPivotInteractionCacheInfo(kind, string.Empty, null, null, pair.RelationshipId));
+                    caches.Add(new ExcelPivotInteractionCacheInfo(kind, string.Empty, null, null, relationshipId));
                 }
             }
 
@@ -223,7 +222,7 @@ namespace OfficeIMO.Excel {
 
         private static void AddCombinedPivotInteractionCaches(
             List<ExcelPivotInteractionCacheInfo> caches,
-            OpenXmlPart part,
+            ExcelPartRef part,
             string relationshipId,
             ExcelPivotInteractionCacheKind kind) {
             try {
@@ -248,13 +247,13 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool IsCombinedPivotInteractionMetadataPart(OpenXmlPart part) {
+        private static bool IsCombinedPivotInteractionMetadataPart(ExcelPartRef part) {
             if (string.Equals(part.ContentType, WorkbookPivotInteractionContentType, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(part.RelationshipType, WorkbookPivotInteractionRelationshipType, StringComparison.Ordinal)) {
                 return true;
             }
 
-            if (part is not CustomXmlPart) {
+            if (part.Kind != ExcelPartKind.CustomXml) {
                 return false;
             }
 
@@ -269,7 +268,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool CombinedPivotInteractionMetadataContains(
-            OpenXmlPart part,
+            ExcelPartRef part,
             ExcelPivotInteractionCacheKind kind) {
             if (!IsCombinedPivotInteractionMetadataPart(part)) {
                 return false;
@@ -287,7 +286,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool IsCurrentPivotInteractionMetadataPart(OpenXmlPart part, ExcelPivotInteractionCacheKind kind) {
+        private static bool IsCurrentPivotInteractionMetadataPart(ExcelPartRef part, ExcelPivotInteractionCacheKind kind) {
             string contentType = kind == ExcelPivotInteractionCacheKind.Slicer
                 ? WorkbookSlicerCacheContentType
                 : WorkbookTimelineCacheContentType;
@@ -298,7 +297,7 @@ namespace OfficeIMO.Excel {
                 && string.Equals(part.RelationshipType, relationshipType, StringComparison.Ordinal);
         }
 
-        private static bool IsLegacyOfficeImoPivotInteractionMetadataPart(OpenXmlPart part, ExcelPivotInteractionCacheKind kind) {
+        private static bool IsLegacyOfficeImoPivotInteractionMetadataPart(ExcelPartRef part, ExcelPivotInteractionCacheKind kind) {
             string contentType = kind == ExcelPivotInteractionCacheKind.Slicer
                 ? MicrosoftWorkbookSlicerCacheContentType
                 : MicrosoftWorkbookTimelineCacheContentType;
@@ -334,8 +333,8 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static string ReadPivotInteractionPartText(OpenXmlPart part) {
-            using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
+        private static string ReadPivotInteractionPartText(ExcelPartRef part) {
+            using Stream stream = part.OpenRead();
             using var reader = new StreamReader(stream, Encoding.UTF8);
             var text = new StringBuilder();
             var buffer = new char[4096];

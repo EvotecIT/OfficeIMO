@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         /// <summary>
@@ -187,7 +188,7 @@ namespace OfficeIMO.Excel {
                 }
                 ValidateOwnedChartDataSheetRemoval(sheet.Name?.Value ?? sheetName);
                 DisqualifyDirectDataSetFastSaveState();
-                IReadOnlyList<uint> queryConnectionIds = GetWorksheetQueryConnectionIds(part);
+                IReadOnlyList<uint> queryConnectionIds = GetWorksheetQueryConnectionIds(ExcelPartRef.FromSdk(part));
                 string[] removedTableAliases = part.TableDefinitionParts
                     .SelectMany(table => new[] { table.Table?.Name?.Value, table.Table?.DisplayName?.Value })
                     .Where(alias => !string.IsNullOrWhiteSpace(alias)).Select(alias => alias!)

@@ -629,16 +629,16 @@ namespace OfficeIMO.Excel {
             HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
                 bool changed = false;
-                foreach (Connection connection in root.Connections.Elements<Connection>()) {
-                    foreach (Parameter parameter in connection.Descendants<Parameter>()) {
-                        if (parameter.Cell?.Value is not string value
+                foreach (OfficeXmlNode connection in root.Connections) {
+                    foreach (OfficeXmlNode parameter in EnumerateConnectionParameters(connection)) {
+                        if (parameter.Attribute("cell") is not string value
                             || !ExcelReference.TryParse(value, out ExcelReference? reference)
                             || !ConnectionParameterTargetsCurrentSheet(connection, reference!, connectionIds)) continue;
                         ExcelReference mapped = ExcelDocument.TransformMovedRangeReference(
                             reference!, source, destinationRow, destinationColumn, transpose);
                         string rewritten = mapped.ToString();
                         if (string.Equals(value, rewritten, StringComparison.OrdinalIgnoreCase)) continue;
-                        parameter.Cell = rewritten;
+                        parameter.SetAttribute("cell", rewritten);
                         changed = true;
                     }
                 }
@@ -653,9 +653,9 @@ namespace OfficeIMO.Excel {
             MutationPlanScanBudget? budget) {
             HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart, budget);
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots(budget)) {
-                foreach (Connection connection in InspectMutationPlanElements(root.Connections.Elements<Connection>(), budget)) {
-                    foreach (Parameter parameter in InspectMutationPlanElements(connection.Descendants<Parameter>(), budget)) {
-                        if (parameter.Cell?.Value is not string value
+                foreach (OfficeXmlNode connection in InspectMutationPlanElements(root.Connections, budget)) {
+                    foreach (OfficeXmlNode parameter in InspectMutationPlanElements(EnumerateConnectionParameters(connection), budget)) {
+                        if (parameter.Attribute("cell") is not string value
                             || !ExcelReference.TryParse(value, out ExcelReference? reference)
                             || !ConnectionParameterTargetsCurrentSheet(connection, reference!, connectionIds)) continue;
                         ExcelReference? mapped;
@@ -682,9 +682,9 @@ namespace OfficeIMO.Excel {
             HashSet<uint> connectionIds = GetWorksheetQueryConnectionIds(_worksheetPart);
             foreach (WorkbookConnectionRoot root in LoadWorkbookConnectionRoots()) {
                 bool changed = false;
-                foreach (Connection connection in root.Connections.Elements<Connection>()) {
-                    foreach (Parameter parameter in connection.Descendants<Parameter>()) {
-                        if (parameter.Cell?.Value is not string value
+                foreach (OfficeXmlNode connection in root.Connections) {
+                    foreach (OfficeXmlNode parameter in EnumerateConnectionParameters(connection)) {
+                        if (parameter.Attribute("cell") is not string value
                             || !ExcelReference.TryParse(value, out ExcelReference? reference)
                             || !ConnectionParameterTargetsCurrentSheet(connection, reference!, connectionIds)) continue;
                         ExcelReference? mapped = ExcelDocument.TransformCellShiftReference(
@@ -695,7 +695,7 @@ namespace OfficeIMO.Excel {
                         }
                         string rewritten = mapped.ToString();
                         if (string.Equals(value, rewritten, StringComparison.OrdinalIgnoreCase)) continue;
-                        parameter.Cell = rewritten;
+                        parameter.SetAttribute("cell", rewritten);
                         changed = true;
                     }
                 }
