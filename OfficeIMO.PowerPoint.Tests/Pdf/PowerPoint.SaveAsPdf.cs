@@ -1680,14 +1680,9 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointTableCell cell = table.GetCell(0, 0);
         cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         cell.Text = "First";
-        DocumentFormat.OpenXml.Drawing.TextBody textBody = cell.Cell.TextBody!;
-        textBody.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Paragraph>();
-        textBody.Append(new DocumentFormat.OpenXml.Drawing.Paragraph(
-            new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("First")),
-            new DocumentFormat.OpenXml.Drawing.Break(),
-            new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Second"))));
-        textBody.Append(new DocumentFormat.OpenXml.Drawing.Paragraph(
-            new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Third"))));
+        cell.SetFixtureCellParagraphs(
+            new A.Paragraph(new A.Run(new A.Text("First")), new A.Break(), new A.Run(new A.Text("Second"))),
+            new A.Paragraph(new A.Run(new A.Text("Third"))));
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
 
@@ -1710,9 +1705,7 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointTableCell cell = table.GetCell(0, 0);
         cell.Text = "SmallLarge";
         cell.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-        A.TextBody textBody = cell.Cell.TextBody!;
-        textBody.RemoveAllChildren<A.Paragraph>();
-        textBody.Append(new A.Paragraph(
+        cell.SetFixtureCellParagraphs(new A.Paragraph(
             new A.Run(
                 new A.RunProperties { FontSize = 1000 },
                 new A.Text("Small")),

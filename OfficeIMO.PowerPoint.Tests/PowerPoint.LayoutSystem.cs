@@ -177,7 +177,7 @@ namespace OfficeIMO.Tests {
                 Assert.True((table.Top + table.Height).ToPoints() <= grid.LiveBottom + 0.5, "The table runs into the footer.");
                 // Continuation rows keep the table's own row height.
                 Assert.Equal(tables[0].GetRowHeight(1), table.GetRowHeight(1));
-                A.RunProperties run = table.TableElement.Descendants<A.RunProperties>().Skip(table.ColumnCount).First();
+                A.RunProperties run = table.ReadFixtureTable().Descendants<A.RunProperties>().Skip(table.ColumnCount).First();
                 Assert.Equal((int)(presentation.LayoutTheme[PowerPointTextRole.TableBody].Size * 100), run.FontSize!.Value);
             }
         }

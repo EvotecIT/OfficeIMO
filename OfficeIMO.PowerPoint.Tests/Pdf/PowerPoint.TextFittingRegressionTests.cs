@@ -2,7 +2,6 @@ using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
 using Xunit;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.Tests.Pdf;
 
@@ -46,7 +45,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         box.AddParagraph("THIRD");
         box.SetTextAutoFit(PowerPointTextAutoFit.Normal,
             new PowerPointTextAutoFitOptions(lineSpaceReductionPercent: storedReduction ? 20 : null));
-        string source = box.TextBody!.OuterXml;
+        string source = box.ReadFixtureTextBodyXml();
 
         var diagnostics = new List<OfficeImageExportDiagnostic>();
         var drawing = Draw(box, 120, 45, diagnostics);
@@ -58,7 +57,7 @@ public sealed class PowerPointTextFittingRegressionTests {
             Assert.True(text.Y + text.Height <= 45.02D);
         });
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow");
-        Assert.Equal(source, box.TextBody.OuterXml);
+        Assert.Equal(source, box.ReadFixtureTextBodyXml());
     }
 
     [Fact]
@@ -181,7 +180,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         var box = CreateBox(presentation, value, 80, 60);
         box.FillColor = OfficeColor.Parse("1264A3");
         box.TextAutoFit = mode;
-        box.TextBody!.GetFirstChild<A.BodyProperties>()!.Wrap = A.TextWrappingValues.None;
+        box.DisableTextWrapping();
         string source = box.Element.OuterXml;
 
         var diagnostics = new List<OfficeImageExportDiagnostic>();
@@ -220,7 +219,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         var box = CreateBox(presentation, "FIRST LONG LINE\nSECOND LONG LINE", 80, 10);
         box.FillColor = OfficeColor.Parse("1264A3");
         box.TextAutoFit = PowerPointTextAutoFit.Shape;
-        box.TextBody!.GetFirstChild<A.BodyProperties>()!.Wrap = A.TextWrappingValues.None;
+        box.DisableTextWrapping();
         string source = box.Element.OuterXml;
         var diagnostics = new List<OfficeImageExportDiagnostic>();
         var drawing = Draw(box, 80, 10, diagnostics);
@@ -248,7 +247,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         var box = CreateBox(presentation, "FIRST SECOND THIRD FOURTH FIFTH LAST", 40, 10);
         box.TextAutoFit = PowerPointTextAutoFit.Normal;
-        if (unwrapped) box.TextBody!.GetFirstChild<A.BodyProperties>()!.Wrap = A.TextWrappingValues.None;
+        if (unwrapped) box.DisableTextWrapping();
         using var cancellation = new CancellationTokenSource();
         int measurements = 0;
         Assert.Throws<OperationCanceledException>(() => PowerPointSlideImageRenderer.CreateTextBoxDrawing(
@@ -272,7 +271,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         box.Color = OfficeColor.Parse("C02020");
         box.TextMarginLeft = box.TextMarginRight = box.TextMarginTop = box.TextMarginBottom = global::OfficeIMO.OfficeLength.Points(0);
         box.TextAutoFit = PowerPointTextAutoFit.None;
-        box.TextBody!.GetFirstChild<A.BodyProperties>()!.Wrap = A.TextWrappingValues.None;
+        box.DisableTextWrapping();
         var fonts = new OfficeFontFaceCollection().Add("OverflowRaster",
             OfficeIMO.TestAssets.PdfTestFontAssets.LoadBundledOpenTypeCffFont());
         var options = new PowerPointImageExportOptions {

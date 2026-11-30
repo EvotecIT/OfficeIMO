@@ -159,9 +159,9 @@ public sealed class PowerPointParagraphFlowContractTests {
                 var defaults = new A.DefaultRunProperties { FontSize = 3000 };
                 if (source == "end") empty.EditFixtureParagraph(markup => markup.Append(new A.EndParagraphRunProperties { FontSize = 3000 }));
                 else if (source == "paragraph") empty.SetFixtureParagraphProperties(new A.ParagraphProperties(defaults));
-                else if (source == "list") cell.Cell.TextBody!.ListStyle!.Append(new A.Level1ParagraphProperties(defaults));
+                else if (source == "list") cell.AppendFixtureTextStyle(new A.Level1ParagraphProperties(defaults));
                 else {
-                    var master = cell.SlidePart!.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle!;
+                    var master = cell.Table.OwnerSlide!.SlidePart.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle!;
                     var level = master.GetFirstChild<A.Level1ParagraphProperties>() ?? master.AppendChild(new A.Level1ParagraphProperties());
                     level.RemoveAllChildren<A.DefaultRunProperties>(); level.Append(defaults);
                 }
@@ -196,9 +196,9 @@ public sealed class PowerPointParagraphFlowContractTests {
 
     private static void SetDefaults(PowerPointTextBox box, PowerPointParagraph paragraph, string source, A.DefaultRunProperties defaults) {
         if (source == "paragraph") paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(defaults));
-        else if (source == "list") box.TextBody!.ListStyle!.Append(new A.Level1ParagraphProperties(defaults));
+        else if (source == "list") box.AppendFixtureTextStyle(new A.Level1ParagraphProperties(defaults));
         else {
-            var style = Assert.IsType<P.OtherStyle>(box.SlidePart!.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle);
+            var style = Assert.IsType<P.OtherStyle>(box.OwnerSlide!.SlidePart.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle);
             var level = style.GetFirstChild<A.Level1ParagraphProperties>() ?? style.AppendChild(new A.Level1ParagraphProperties());
             level.RemoveAllChildren<A.DefaultRunProperties>(); level.Append(defaults);
         }
@@ -237,13 +237,13 @@ public sealed class PowerPointParagraphFlowContractTests {
         box.FontFamily = "Helvetica";
         box.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         box.AddParagraph("SECOND").Alignment = PowerPointTextAlignment.Right;
-        var paragraph = box.TextBody!.Elements<A.Paragraph>().First();
-        paragraph.Elements<A.Run>().Single().RunProperties = new A.RunProperties();
+        var paragraph = box.Paragraphs[0];
+        paragraph.Runs.Single().SetFixtureRunProperties(new A.RunProperties());
         var defaults = new A.DefaultRunProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "C02060" }));
-        if (source == "paragraph") paragraph.ParagraphProperties = new A.ParagraphProperties(defaults);
-        else if (source == "list") box.TextBody.ListStyle!.Append(new A.Level1ParagraphProperties(defaults));
+        if (source == "paragraph") paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(defaults));
+        else if (source == "list") box.AppendFixtureTextStyle(new A.Level1ParagraphProperties(defaults));
         else {
-            var style = Assert.IsType<P.OtherStyle>(box.SlidePart!.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle);
+            var style = Assert.IsType<P.OtherStyle>(box.OwnerSlide!.SlidePart.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle);
             var level = style.GetFirstChild<A.Level1ParagraphProperties>() ?? style.AppendChild(new A.Level1ParagraphProperties());
             level.RemoveAllChildren<A.DefaultRunProperties>();
             level.Append(defaults);

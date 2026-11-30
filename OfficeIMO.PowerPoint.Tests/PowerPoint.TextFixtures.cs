@@ -8,6 +8,37 @@ using A = DocumentFormat.OpenXml.Drawing;
 namespace OfficeIMO.Tests;
 
 internal static class PowerPointTextFixtures {
+    internal static string ReadFixtureTextBodyXml(this PowerPointTextBox box) =>
+        Encoding.UTF8.GetString(box.BodyElement.OuterXml());
+
+    internal static A.Table ReadFixtureTable(this PowerPointTable table) =>
+        new(Encoding.UTF8.GetString(table.TableNode.OuterXml()));
+
+    internal static A.TableCell ReadFixtureCell(this PowerPointTableCell cell) =>
+        new(Encoding.UTF8.GetString(cell.Element.OuterXml()));
+
+    internal static void AppendFixtureTextStyle(this PowerPointTextBox box, OpenXmlElement style) {
+        box.TextListStyleElement.Append(OfficeXmlNode.FromSdk(style));
+        box.OwnerPartRef.MarkEdited();
+    }
+
+    internal static void AppendFixtureTextStyle(this PowerPointTableCell cell, OpenXmlElement style) {
+        cell.TextListStyleElement.Append(OfficeXmlNode.FromSdk(style));
+        cell.OwnerPartRef.MarkEdited();
+    }
+
+    internal static void SetFixtureCellParagraphs(this PowerPointTableCell cell, params A.Paragraph[] paragraphs) {
+        OfficeXmlNode body = cell.Element.Child(OfficeXmlNamespaces.DrawingML, "txBody");
+        body.RemoveChildren(OfficeXmlNamespaces.DrawingML, "p");
+        foreach (A.Paragraph paragraph in paragraphs) body.Append(OfficeXmlNode.FromSdk(paragraph));
+        cell.OwnerPartRef.MarkEdited();
+    }
+
+    internal static void SetFixtureCellProperties(this PowerPointTableCell cell, A.TableCellProperties properties) {
+        SetTextProperties(cell.Element, "tcPr", properties);
+        cell.OwnerPartRef.MarkEdited();
+    }
+
     internal static A.Paragraph ReadFixtureParagraph(this PowerPointParagraph paragraph) =>
         new(Encoding.UTF8.GetString(paragraph.Element.OuterXml()));
 

@@ -122,9 +122,9 @@ public sealed class PowerPointPdfTextFormattingTests {
         PowerPointTextBox box = presentation.AddSlide().AddTextBox("Inherited",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
         A.DefaultRunProperties defaults = new() { Spacing = 125 };
         if (owner == "paragraph") box.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(defaults));
-        else if (owner == "list") box.TextBody!.ListStyle!.PrependChild(new A.Level1ParagraphProperties(defaults));
+        else if (owner == "list") box.AppendFixtureTextStyle(new A.Level1ParagraphProperties(defaults));
         else {
-            P.OtherStyle style = box.SlidePart!.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle!;
+            P.OtherStyle style = box.OwnerSlide!.SlidePart.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle!;
             A.Level1ParagraphProperties level = style.GetFirstChild<A.Level1ParagraphProperties>()
                 ?? style.AppendChild(new A.Level1ParagraphProperties());
             A.DefaultRunProperties master = level.GetFirstChild<A.DefaultRunProperties>() ?? level.AppendChild(new A.DefaultRunProperties());
@@ -180,8 +180,8 @@ public sealed class PowerPointPdfTextFormattingTests {
         });
         var highlight = new A.Highlight(new A.SchemeColor(new A.Alpha { Val = 50000 }) { Val = A.SchemeColorValues.Accent1 });
         var defaults = new A.DefaultRunProperties(highlight);
-        if (owner == "paragraph") cell.Cell.TextBody!.Elements<A.Paragraph>().First().ParagraphProperties = new A.ParagraphProperties(defaults);
-        else if (owner == "list") cell.Cell.TextBody!.ListStyle = new A.ListStyle(new A.Level1ParagraphProperties(defaults));
+        if (owner == "paragraph") cell.Paragraphs[0].SetFixtureParagraphProperties(new A.ParagraphProperties(defaults));
+        else if (owner == "list") cell.AppendFixtureTextStyle(new A.Level1ParagraphProperties(defaults));
         else {
             var level = slide.SlidePart.SlideLayoutPart.SlideMasterPart.SlideMaster.TextStyles!.OtherStyle!
                 .GetFirstChild<A.Level1ParagraphProperties>()!;
@@ -279,21 +279,16 @@ public sealed class PowerPointPdfTextFormattingTests {
         table.FirstRow = true;
         PowerPointTableCell cell = table.GetCell(0, 0);
         cell.Text = "i";
-        A.Paragraph paragraph = Assert.Single(cell.Cell.TextBody!.Elements<A.Paragraph>());
+        A.Paragraph paragraph = Assert.Single(cell.Paragraphs).ReadFixtureParagraph();
         paragraph.ParagraphProperties = new A.ParagraphProperties(
             new A.DefaultRunProperties {
                 Bold = true,
                 Underline = A.TextUnderlineValues.Wavy,
                 Capital = A.TextCapsValues.All
             });
-        cell.Cell.TextBody.ListStyle!.PrependChild(new A.DefaultParagraphProperties(
-            new A.DefaultRunProperties { Language = "tr-TR" }));
-        cell.Cell.TextBody.ListStyle!.Append(new A.Level1ParagraphProperties(
-            new A.DefaultRunProperties {
-                Strike = A.TextStrikeValues.DoubleStrike,
-                Baseline = 30000
-            }));
-        P.OtherStyle otherStyle = cell.SlidePart!.SlideLayoutPart!.SlideMasterPart!
+        cell.AppendFixtureTextStyle(new A.DefaultParagraphProperties(new A.DefaultRunProperties { Language = "tr-TR" }));
+        var listDefaults = new A.DefaultRunProperties { Strike = A.TextStrikeValues.DoubleStrike, Baseline = 30000 };
+        P.OtherStyle otherStyle = cell.Table.OwnerSlide!.SlidePart.SlideLayoutPart!.SlideMasterPart!
             .SlideMaster!.TextStyles!.OtherStyle!;
         A.Level1ParagraphProperties themeLevel = otherStyle.GetFirstChild<A.Level1ParagraphProperties>()
             ?? otherStyle.AppendChild(new A.Level1ParagraphProperties());
@@ -310,13 +305,13 @@ public sealed class PowerPointPdfTextFormattingTests {
             paragraph.ParagraphProperties.GetFirstChild<A.DefaultRunProperties>()!.Append(
                 new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
         } else if (colorSource == "list") {
-            cell.Cell.TextBody.ListStyle.GetFirstChild<A.Level1ParagraphProperties>()!
-                .GetFirstChild<A.DefaultRunProperties>()!.Append(
+            listDefaults.Append(
                     new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 }));
         }
-        A.ThemeElements theme = cell.SlidePart.SlideLayoutPart.SlideMasterPart.ThemePart!.Theme!.ThemeElements!;
+        cell.AppendFixtureTextStyle(new A.Level1ParagraphProperties(listDefaults));
+        A.ThemeElements theme = cell.Table.OwnerSlide!.SlidePart.SlideLayoutPart.SlideMasterPart.ThemePart!.Theme!.ThemeElements!;
         theme.FontScheme!.MinorFont!.LatinFont!.Typeface = "Theme Minor";
-        cell.SlidePart.SlideLayoutPart.SlideMasterPart.SlideMaster!.ColorMap!.Accent1 = A.ColorSchemeIndexValues.Accent2;
+        cell.Table.OwnerSlide!.SlidePart.SlideLayoutPart.SlideMasterPart.SlideMaster!.ColorMap!.Accent1 = A.ColorSchemeIndexValues.Accent2;
         A.Accent2Color accent = theme.ColorScheme!.GetFirstChild<A.Accent2Color>()!;
         accent.RemoveAllChildren();
         accent.Append(new A.RgbColorModelHex { Val = "123456" });
@@ -328,6 +323,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         };
         if (end != null) paragraph.InsertBefore(field, end);
         else paragraph.Append(field);
+        cell.SetFixtureCellParagraphs(paragraph);
 
         PdfCore.PdfDocument document = presentation.ConvertToPdfWithEvidence().Value;
         var canvas = Assert.IsType<PdfCore.PdfCanvasBlock>(Assert.Single(document.Blocks));
@@ -356,21 +352,21 @@ public sealed class PowerPointPdfTextFormattingTests {
             new MemoryStream(), new PowerPointCreateOptions());
         PowerPointTextBox textBox = presentation.AddSlide()
             .AddTextBox("i",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(60));
-        A.Paragraph paragraph = Assert.Single(textBox.TextBody!.Elements<A.Paragraph>());
-        paragraph.ParagraphProperties = new A.ParagraphProperties(
+        PowerPointParagraph paragraph = Assert.Single(textBox.Paragraphs);
+        paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(
             new A.DefaultRunProperties {
                 Bold = true,
                 Underline = A.TextUnderlineValues.Wavy,
                 Capital = A.TextCapsValues.All
-            });
-        textBox.TextBody.ListStyle!.PrependChild(new A.DefaultParagraphProperties(
+            }));
+        textBox.AppendFixtureTextStyle(new A.DefaultParagraphProperties(
             new A.DefaultRunProperties { Language = "tr-TR" }));
-        textBox.TextBody.ListStyle.Append(new A.Level1ParagraphProperties(
+        textBox.AppendFixtureTextStyle(new A.Level1ParagraphProperties(
             new A.DefaultRunProperties {
                 Strike = A.TextStrikeValues.DoubleStrike,
                 Baseline = 30000
             }));
-        P.OtherStyle otherStyle = Assert.IsType<P.OtherStyle>(textBox.SlidePart!.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle);
+        P.OtherStyle otherStyle = Assert.IsType<P.OtherStyle>(textBox.OwnerSlide!.SlidePart.SlideLayoutPart!.SlideMasterPart!.SlideMaster!.TextStyles!.OtherStyle);
         A.Level1ParagraphProperties masterLevel = otherStyle.GetFirstChild<A.Level1ParagraphProperties>()
             ?? otherStyle.AppendChild(new A.Level1ParagraphProperties());
         A.DefaultRunProperties masterDefaults = masterLevel.GetFirstChild<A.DefaultRunProperties>()
@@ -379,7 +375,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         masterDefaults.FontSize = 1800;
         masterDefaults.RemoveAllChildren<A.LatinFont>();
         masterDefaults.Append(new A.LatinFont { Typeface = "Aptos" });
-        Assert.Single(paragraph.Elements<A.Run>()).RunProperties = new A.RunProperties();
+        Assert.Single(paragraph.Runs).SetFixtureRunProperties(new A.RunProperties());
         textBox.Paragraphs[0].AddField("i", "slidenum", "{33333333-3333-3333-3333-333333333333}");
 
         PdfCore.PdfDocument document = presentation.ConvertToPdfWithEvidence().Value;
@@ -412,8 +408,8 @@ public sealed class PowerPointPdfTextFormattingTests {
         if (!useTableStyle) table.StyleId = null;
         PowerPointTableCell cell = table.GetCell(0, 0);
         cell.Text = "Run";
-        A.Paragraph paragraph = Assert.Single(cell.Cell.TextBody!.Elements<A.Paragraph>());
-        P.OtherStyle otherStyle = cell.SlidePart!.SlideLayoutPart!.SlideMasterPart!
+        A.Paragraph paragraph = Assert.Single(cell.Paragraphs).ReadFixtureParagraph();
+        P.OtherStyle otherStyle = cell.Table.OwnerSlide!.SlidePart.SlideLayoutPart!.SlideMasterPart!
             .SlideMaster!.TextStyles!.OtherStyle!;
         A.Level1ParagraphProperties level = otherStyle.GetFirstChild<A.Level1ParagraphProperties>()
             ?? otherStyle.AppendChild(new A.Level1ParagraphProperties());
@@ -430,6 +426,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         A.EndParagraphRunProperties? end = paragraph.GetFirstChild<A.EndParagraphRunProperties>();
         if (end != null) paragraph.InsertBefore(field, end);
         else paragraph.Append(field);
+        cell.SetFixtureCellParagraphs(paragraph);
 
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(
             new PowerPointPdfExportOptions {
