@@ -38,7 +38,10 @@ namespace OfficeIMO.Excel {
                 return ExcelPackageStructureValidator.Validate(assembled, maximumErrors);
             });
 
-        private IEnumerable<PivotXml.PivotCacheDefinition> ReadBoundRefreshPivotCacheDefinitions() {
+        private ExcelSheet GetWorksheetForPart(ExcelPartRef part) =>
+            GetWorksheetForPart((WorksheetPart)part.SdkPart!);
+
+        private IEnumerable<PivotXml.PivotCacheDefinition> ReadBoundPivotCacheDefinitions() {
             foreach (PivotTableCacheDefinitionPart part in WorkbookPartRoot.GetPartsOfType<PivotTableCacheDefinitionPart>()) {
                 if (part.ReadPivotCacheDefinitionXml() is { } definition) yield return definition;
             }

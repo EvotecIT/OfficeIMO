@@ -26,11 +26,19 @@ internal static class ExcelPackageReferenceNormalizer {
         return clone;
     }
 
-    private static void ReplaceFormula(OfficeXmlNode node, IReadOnlyDictionary<string, string> names) {
-        if (!IsFormula(node) || node.FirstChild.Exists) return;
+    internal static bool RewriteFormulas(OfficeXmlNode root, IReadOnlyDictionary<string, string> names) {
+        bool changed = ReplaceFormula(root, names);
+        foreach (OfficeXmlNode child in Descendants(root)) changed |= ReplaceFormula(child, names);
+        return changed;
+    }
+
+    private static bool ReplaceFormula(OfficeXmlNode node, IReadOnlyDictionary<string, string> names) {
+        if (!IsFormula(node) || node.FirstChild.Exists) return false;
         string text = node.InnerText;
         string normalized = ExcelDocument.ReplaceSheetNameReferences(text, names);
-        if (normalized != text) node.SetInnerText(normalized);
+        if (normalized == text) return false;
+        node.SetInnerText(normalized);
+        return true;
     }
 
     private static bool IsFormula(OfficeXmlNode node) {
@@ -49,16 +57,16 @@ internal static class ExcelPackageReferenceNormalizer {
         if (node.Is(OfficeXmlNamespaces.Chart, "f"))
             return parent.IsNone || parent.NamespaceId == OfficeXmlNamespaces.Chart
                 && parent.LocalName is "numRef" or "strRef" or "multiLvlStrRef"
-                && !IsInChartExtension(parent);
+                && IsKnownChartFormulaLocation(parent);
         return node.Is(ExcelExtension, "f") && (parent.IsNone || parent.NamespaceUri == ExcelExtension
             || parent.NamespaceUri == Excel2010 && parent.LocalName is "formula1" or "formula2" or "cfRule" or "sparkline");
     }
 
-    private static bool IsInChartExtension(OfficeXmlNode node) {
+    private static bool IsKnownChartFormulaLocation(OfficeXmlNode node) {
         for (OfficeXmlNode ancestor = node.Parent; ancestor.Exists; ancestor = ancestor.Parent) {
-            if (ancestor.Is(OfficeXmlNamespaces.Chart, "extLst") || ancestor.Is(OfficeXmlNamespaces.Chart, "ext")) return true;
+            if (ancestor.NamespaceId != OfficeXmlNamespaces.Chart || ancestor.LocalName is "extLst" or "ext") return false;
         }
-        return false;
+        return true;
     }
 
     private static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode root) {

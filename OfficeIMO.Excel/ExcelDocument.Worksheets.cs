@@ -1,12 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
-using OfficeIMO.Excel.Utilities;
-using OfficeIMO.Core.Internal;
-using System.IO.Packaging;
-using System.Xml;
-using System.Diagnostics;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument : IDisposable, IAsyncDisposable {
@@ -99,18 +92,23 @@ namespace OfficeIMO.Excel {
                     return;
                 }
 
-                var target = WorkbookRoot.Sheets?
-                    .OfType<DocumentFormat.OpenXml.Spreadsheet.Sheet>()
-                    .FirstOrDefault(s => ReferenceEquals(s, sheet.SheetElement)
-                                         || string.Equals(s.Name?.Value, currentName, StringComparison.Ordinal));
-                if (target == null) {
-                    throw new ArgumentException("Worksheet not found in workbook.", nameof(sheet));
+                const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+                ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+                OfficeXmlNode sheets = workbook.Root.Child(spreadsheet, "sheets");
+                OfficeXmlNode target = default;
+                OfficeXmlNode currentEntry = sheet.SheetEntryMarkup;
+                foreach (OfficeXmlNode entry in sheets.Children(spreadsheet, "sheet")) {
+                    if (entry != currentEntry
+                        && !string.Equals(entry.Attribute("name"), currentName, StringComparison.Ordinal)) continue;
+                    target = entry;
+                    break;
                 }
+                if (target.IsNone) throw new ArgumentException("Worksheet not found in workbook.", nameof(sheet));
 
                 DisqualifyDirectDataSetFastSaveState();
-                target.Name = validatedName;
+                target.SetAttribute("name", validatedName);
                 UpdateSheetNameReferences(currentName, validatedName);
-                WorkbookRoot.Save();
+                workbook.SaveRoot();
                 MarkRequiresSavePreflight();
             });
         }
@@ -131,10 +129,10 @@ namespace OfficeIMO.Excel {
         private string ValidateOrSanitizeSheetName(string name, ExcelSheetNameValidationMode mode, string? currentSheetName) {
             // Collect existing names (case-insensitive)
             var existing = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
-            IEnumerable<string?> names = _deferredWorkbook != null
-                ? DeferredSheetNames()
-                : (WorkbookRoot.Sheets?.OfType<DocumentFormat.OpenXml.Spreadsheet.Sheet>() ?? System.Linq.Enumerable.Empty<DocumentFormat.OpenXml.Spreadsheet.Sheet>())
-                    .Select(static sheet => sheet.Name?.Value);
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            IEnumerable<string?> names = _deferredWorkbook != null ? DeferredSheetNames()
+                : ExcelPartRef.Workbook(this).Root.Child(spreadsheet, "sheets").Children(spreadsheet, "sheet").ToList()
+                    .Select(entry => entry.Attribute("name"));
             foreach (string? existingName in names) {
                 if (string.IsNullOrEmpty(existingName)) continue;
                 if (!string.IsNullOrEmpty(currentSheetName) && string.Equals(existingName, currentSheetName, StringComparison.OrdinalIgnoreCase)) continue;

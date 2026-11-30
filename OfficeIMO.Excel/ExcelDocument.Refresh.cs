@@ -42,7 +42,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
                 PivotXml.PivotCacheDefinition[] caches = pivotTables
-                    ? ReadBoundRefreshPivotCacheDefinitions().ToArray() : Array.Empty<PivotXml.PivotCacheDefinition>();
+                    ? ReadBoundPivotCacheDefinitions().ToArray() : Array.Empty<PivotXml.PivotCacheDefinition>();
                 var rollback = new Stack<Action>(connectionChanges.Count + caches.Length);
                 try {
                     foreach (PivotXml.PivotCacheDefinition pivot in caches) {

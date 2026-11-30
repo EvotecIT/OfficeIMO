@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
                 .ToDictionary(relationship => relationship.Id!, relationship => relationship.IsExternal ? relationship.Uri : null,
                     StringComparer.OrdinalIgnoreCase);
 
-        private OfficeXmlNode SheetEntryMarkup => OfficeXmlNode.FromSdk(SheetElement);
+        internal OfficeXmlNode SheetEntryMarkup => OfficeXmlNode.FromSdk(SheetElement);
 
         /// <summary>Creates a worksheet comments part and installs its XML under the requested relationship id.</summary>
         internal void InstallLegacyComments(string id, OfficeXmlNode comments) {

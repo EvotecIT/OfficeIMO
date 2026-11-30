@@ -1,266 +1,97 @@
 using System.Globalization;
 using System.Text;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using ChartFormula = DocumentFormat.OpenXml.Drawing.Charts.Formula;
-using OfficeFormula = DocumentFormat.OpenXml.Office.Excel.Formula;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Utilities;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private void UpdateSheetNameReferences(string oldSheetName, string newSheetName) {
-            if (string.IsNullOrWhiteSpace(oldSheetName) || string.IsNullOrWhiteSpace(newSheetName)) {
-                return;
+            if (string.IsNullOrWhiteSpace(oldSheetName) || string.IsNullOrWhiteSpace(newSheetName)
+                || string.Equals(oldSheetName, newSheetName, StringComparison.Ordinal)) return;
+
+            var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+                [oldSheetName] = newSheetName
+            };
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            OfficeXmlNode definedNames = workbook.Root.Child(spreadsheet, "definedNames");
+            if (ExcelPackageReferenceNormalizer.RewriteFormulas(definedNames, names)) workbook.SaveRoot();
+
+            ExcelPartRef[] worksheets = ExcelPartRef.WorksheetParts(this).ToArray();
+            foreach (ExcelPartRef part in worksheets) {
+                ExcelSheet sheet = GetWorksheetForPart(part);
+                UpdateWorksheetReferences(sheet, oldSheetName, newSheetName, names);
+            }
+            foreach (ExcelPartRef part in worksheets) {
+                foreach (ExcelPartRef table in part.PartsOfKind(ExcelPartKind.Table)) {
+                    if (ExcelPackageReferenceNormalizer.RewriteFormulas(table.Root, names)) table.SaveRoot();
+                }
             }
 
-            if (string.Equals(oldSheetName, newSheetName, StringComparison.Ordinal)) {
-                return;
+            var drawings = worksheets.Concat(ExcelPartRef.ChartsheetParts(this))
+                .Select(part => part.Drawings).Where(part => part.Exists).Distinct();
+            foreach (ExcelPartRef drawing in drawings) {
+                foreach (ExcelPartRef chart in drawing.PartsOfKind(ExcelPartKind.Chart)) {
+                    if (ExcelPackageReferenceNormalizer.RewriteFormulas(chart.Root, names)) chart.SaveRoot();
+                }
             }
 
-            UpdateDefinedNameReferences(oldSheetName, newSheetName);
-            UpdateWorksheetReferences(oldSheetName, newSheetName);
-            UpdateTableReferences(oldSheetName, newSheetName);
-            UpdateChartReferences(oldSheetName, newSheetName);
-            UpdatePivotCacheReferences(oldSheetName, newSheetName);
+            foreach (PivotXml.PivotCacheDefinition pivot in ReadBoundPivotCacheDefinitions()) {
+                var source = pivot.CacheSource?.WorksheetSource;
+                if (source == null || !string.Equals(source.Sheet, oldSheetName, StringComparison.OrdinalIgnoreCase)) continue;
+                source.Sheet = newSheetName;
+                pivot.Save();
+            }
         }
 
-        private void UpdateDefinedNameReferences(string oldSheetName, string newSheetName) {
-            var definedNames = WorkbookRoot.DefinedNames;
-            if (definedNames == null) {
-                return;
-            }
-
+        private void UpdateWorksheetReferences(ExcelSheet sheet, string oldSheetName, string newSheetName,
+            IReadOnlyDictionary<string, string> names) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
             bool changed = false;
-            foreach (var definedName in definedNames.Elements<DefinedName>()) {
-                string? text = definedName.Text;
-                if (string.IsNullOrEmpty(text)) {
-                    continue;
-                }
-
-                string updated = ReplaceSheetNameReferences(text, oldSheetName, newSheetName);
-                if (!string.Equals(updated, text, StringComparison.Ordinal)) {
-                    definedName.Text = updated;
-                    changed = true;
-                }
+            foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(sheet.GetOrCreateSheetData())) {
+                string? text = formula.Text;
+                if (string.IsNullOrEmpty(text)) continue;
+                string updated = ReplaceSheetNameReferences(text!, names);
+                if (updated == text) continue;
+                formula.Text = updated;
+                changed = true;
             }
 
-            if (changed) {
-                WorkbookRoot.Save();
+            changed |= ExcelPackageReferenceNormalizer.RewriteFormulas(worksheet, names);
+            OfficeXmlNode hyperlinks = worksheet.Child(spreadsheet, "hyperlinks");
+            foreach (OfficeXmlNode hyperlink in hyperlinks.Children(spreadsheet, "hyperlink")) {
+                string? location = hyperlink.Attribute("location");
+                if (string.IsNullOrEmpty(location)) continue;
+                string updated = ReplaceSheetNameReferences(location!, names);
+                if (updated == location) continue;
+                hyperlink.SetAttribute("location", updated);
+                UpdateInternalHyperlinkDisplayText(sheet, hyperlink.Attribute("ref"), oldSheetName, newSheetName);
+                changed = true;
             }
+
+            if (changed) sheet.SaveWorksheetMetadata();
         }
 
-        private void UpdateWorksheetReferences(string oldSheetName, string newSheetName) {
-            foreach (var worksheetPart in WorkbookPartRoot.WorksheetParts) {
-                ExcelSheet owner = GetWorksheetForPart(worksheetPart);
-                Worksheet worksheet = owner.WorksheetRoot;
-                bool changed = false;
+        private void UpdateInternalHyperlinkDisplayText(ExcelSheet sheet, string? cellReference,
+            string oldSheetName, string newSheetName) {
+            if (string.IsNullOrEmpty(cellReference)
+                || !ExcelA1.TryParseCellReferenceFast(cellReference!, out int row, out int column)) return;
+            ExcelGridCell? cell = sheet.TryGetExistingCell(row, column);
+            if (cell == null) return;
 
-                foreach (var formula in ExcelWorksheetScan.CellFormulas(owner.GetOrCreateSheetData())) {
-                    string? text = formula.Text;
-                    if (string.IsNullOrEmpty(text)) {
-                        continue;
-                    }
-
-                    string updated = ReplaceSheetNameReferences(text, oldSheetName, newSheetName);
-                    if (!string.Equals(updated, text, StringComparison.Ordinal)) {
-                        formula.Text = updated;
-                        changed = true;
-                    }
-                }
-
-                foreach (var formula in worksheet.Descendants<Formula>()) {
-                    string? text = formula.Text;
-                    if (string.IsNullOrEmpty(text)) {
-                        continue;
-                    }
-
-                    string updated = ReplaceSheetNameReferences(text, oldSheetName, newSheetName);
-                    if (!string.Equals(updated, text, StringComparison.Ordinal)) {
-                        formula.Text = updated;
-                        changed = true;
-                    }
-                }
-
-                foreach (var formula in worksheet.Descendants<Formula1>()) {
-                    string? text = formula.Text;
-                    if (string.IsNullOrEmpty(text)) {
-                        continue;
-                    }
-
-                    string updated = ReplaceSheetNameReferences(text, oldSheetName, newSheetName);
-                    if (!string.Equals(updated, text, StringComparison.Ordinal)) {
-                        formula.Text = updated;
-                        changed = true;
-                    }
-                }
-
-                foreach (var formula in worksheet.Descendants<Formula2>()) {
-                    string? text = formula.Text;
-                    if (string.IsNullOrEmpty(text)) {
-                        continue;
-                    }
-
-                    string updated = ReplaceSheetNameReferences(text, oldSheetName, newSheetName);
-                    if (!string.Equals(updated, text, StringComparison.Ordinal)) {
-                        formula.Text = updated;
-                        changed = true;
-                    }
-                }
-
-                foreach (var formula in worksheet.Descendants<OfficeFormula>()) {
-                    string? text = formula.Text;
-                    if (string.IsNullOrEmpty(text)) {
-                        continue;
-                    }
-
-                    string updated = ReplaceSheetNameReferences(text, oldSheetName, newSheetName);
-                    if (!string.Equals(updated, text, StringComparison.Ordinal)) {
-                        formula.Text = updated;
-                        changed = true;
-                    }
-                }
-
-                foreach (var hyperlink in worksheet.Descendants<Hyperlink>()) {
-                    string? location = hyperlink.Location?.Value;
-                    if (string.IsNullOrEmpty(location)) {
-                        continue;
-                    }
-
-                    string updated = ReplaceSheetNameReferences(location!, oldSheetName, newSheetName);
-                    if (!string.Equals(updated, location, StringComparison.Ordinal)) {
-                        hyperlink.Location = updated;
-                        TryRefreshInternalHyperlinkDisplayText(worksheetPart, hyperlink, oldSheetName, newSheetName, ref changed);
-                        changed = true;
-                    }
-                }
-
-                if (changed) {
-                    worksheet.Save();
-                }
-            }
-        }
-
-        private void UpdateChartReferences(string oldSheetName, string newSheetName) {
-            var drawings = WorkbookPartRoot.WorksheetParts.Select(part => part.DrawingsPart)
-                .Concat(WorkbookPartRoot.ChartsheetParts.Select(part => part.DrawingsPart));
-            foreach (var drawingsPart in drawings.Where(part => part != null).Distinct()) {
-                foreach (var chartPart in drawingsPart!.ChartParts) {
-                    var chartSpace = chartPart.ChartSpace;
-                    if (chartSpace == null) {
-                        continue;
-                    }
-
-                    bool changed = false;
-                    foreach (var formula in chartSpace.Descendants<ChartFormula>()) {
-                        string? text = formula.Text;
-                        if (string.IsNullOrEmpty(text)) {
-                            continue;
-                        }
-
-                        string updated = ReplaceSheetNameReferences(text, oldSheetName, newSheetName);
-                        if (!string.Equals(updated, text, StringComparison.Ordinal)) {
-                            formula.Text = updated;
-                            changed = true;
-                        }
-                    }
-
-                    if (changed) {
-                        chartSpace.Save();
-                    }
-                }
-            }
-        }
-
-        private void UpdateTableReferences(string oldSheetName, string newSheetName) {
-            foreach (var worksheetPart in WorkbookPartRoot.WorksheetParts) {
-                foreach (var tableDefinitionPart in worksheetPart.TableDefinitionParts) {
-                    var table = tableDefinitionPart.Table;
-                    if (table == null) {
-                        continue;
-                    }
-
-                    bool changed = false;
-
-                    foreach (var formula in table.Descendants<CalculatedColumnFormula>()) {
-                        string? text = formula.Text;
-                        if (string.IsNullOrEmpty(text)) {
-                            continue;
-                        }
-
-                        string updated = ReplaceSheetNameReferences(text, oldSheetName, newSheetName);
-                        if (!string.Equals(updated, text, StringComparison.Ordinal)) {
-                            formula.Text = updated;
-                            changed = true;
-                        }
-                    }
-
-                    foreach (var formula in table.Descendants<TotalsRowFormula>()) {
-                        string? text = formula.Text;
-                        if (string.IsNullOrEmpty(text)) {
-                            continue;
-                        }
-
-                        string updated = ReplaceSheetNameReferences(text, oldSheetName, newSheetName);
-                        if (!string.Equals(updated, text, StringComparison.Ordinal)) {
-                            formula.Text = updated;
-                            changed = true;
-                        }
-                    }
-
-                    if (changed) {
-                        table.Save();
-                    }
-                }
-            }
-        }
-        private void UpdatePivotCacheReferences(string oldSheetName, string newSheetName) {
-            foreach (var cacheDefinitionPart in WorkbookPartRoot.GetPartsOfType<PivotTableCacheDefinitionPart>()) {
-                var worksheetSource = cacheDefinitionPart.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource;
-                string? sourceSheet = worksheetSource?.Sheet;
-                if (worksheetSource == null || !string.Equals(sourceSheet, oldSheetName, StringComparison.OrdinalIgnoreCase)) {
-                    continue;
-                }
-
-                worksheetSource.Sheet = newSheetName;
-                cacheDefinitionPart.ReadPivotCacheDefinitionXml()!.Save();
-            }
-        }
-
-        private void TryRefreshInternalHyperlinkDisplayText(
-            WorksheetPart worksheetPart,
-            Hyperlink hyperlink,
-            string oldSheetName,
-            string newSheetName,
-            ref bool changed) {
-            string? cellReference = hyperlink.Reference?.Value;
-            if (string.IsNullOrEmpty(cellReference)) {
-                return;
-            }
-
-            ExcelSheet owner = GetWorksheetForPart(worksheetPart);
-            if (!ExcelA1.TryParseCellReferenceFast(cellReference, out int row, out int column)) return;
-            ExcelGridCell? cell = owner.TryGetExistingCell(row, column);
-            if (cell == null) {
-                return;
-            }
-
-            string currentText = owner.GetCellText(cell);
-            if (string.IsNullOrEmpty(currentText)) {
-                return;
-            }
-
-            string? replacementText = null;
+            string currentText = sheet.GetCellText(cell);
+            string? replacement = null;
             if (string.Equals(currentText, oldSheetName, StringComparison.OrdinalIgnoreCase)) {
-                replacementText = newSheetName;
+                replacement = newSheetName;
             } else if (string.Equals(currentText, $"← {oldSheetName}", StringComparison.OrdinalIgnoreCase)) {
-                replacementText = $"← {newSheetName}";
+                replacement = $"← {newSheetName}";
             }
 
-            if (replacementText == null || string.Equals(currentText, replacementText, StringComparison.Ordinal)) {
-                return;
+            if (replacement != null && !string.Equals(currentText, replacement, StringComparison.Ordinal)) {
+                SetCellText(cell, replacement);
             }
-
-            SetCellText(cell, replacementText);
-            changed = true;
         }
 
         internal static string ReplaceSheetNameReferences(string text, string oldSheetName, string newSheetName) {
