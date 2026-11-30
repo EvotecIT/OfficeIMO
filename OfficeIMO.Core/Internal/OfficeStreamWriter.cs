@@ -67,6 +67,16 @@ namespace OfficeIMO.Core.Internal {
             RewindDestination(destination);
         }
 
+        /// <summary>Writes a verified artifact from its current source position and leaves both streams open.
+        /// A seekable destination must accept truncation before the first byte is written.</summary>
+        internal static void WriteAll(Stream destination, Stream source) {
+            EnsureWritable(destination);
+            PrepareDestination(destination);
+            source.CopyTo(destination);
+            destination.Flush();
+            RewindDestination(destination);
+        }
+
         /// <summary>
         /// Writes a complete artifact directly without closing the destination. Seekable streams are positioned
         /// at the beginning before production, then truncated to the completed artifact and rewound only after the

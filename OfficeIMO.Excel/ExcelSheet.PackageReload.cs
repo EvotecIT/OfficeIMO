@@ -5,12 +5,18 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Retains a caller's worksheet handle when saving replaces the underlying package.</summary>
         internal void RebindAfterPackageReload(SpreadsheetDocument document, Sheet sheet, WorksheetPart part, bool packageWasSaved) {
+            bool worksheetPartChanged = !ReferenceEquals(_worksheetPart, part);
+            Dictionary<int, ExcelSparklineGroup>? sparklineGroups = Persistence.SparklineGroups;
             _spreadSheetDocument = document;
             _sheet = sheet;
             _id = sheet.SheetId!;
             _worksheetPart = part;
             _spillOwnership = null;
             _worksheetPersistence = null;
+            if (sparklineGroups != null) {
+                Persistence.SparklineGroups = sparklineGroups;
+                if (worksheetPartChanged) BindSparklineHandlesToSdk();
+            }
             _sheetDataCache = null;
             _rowElementCursor = null;
             _cellTextSharedStringCache = null;

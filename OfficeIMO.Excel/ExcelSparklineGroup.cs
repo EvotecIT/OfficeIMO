@@ -1,23 +1,32 @@
-using DocumentFormat.OpenXml.Office2010.Excel;
-
 namespace OfficeIMO.Excel;
 
 /// <summary>A group of worksheet sparklines sharing display settings.</summary>
 public sealed class ExcelSparklineGroup {
-    private readonly SparklineGroup _group;
-    internal ExcelSparklineGroup(ExcelSheet sheet, SparklineGroup group) {
+    private ExcelSparklineType _type;
+
+    internal ExcelSparklineGroup(ExcelSheet sheet, ExcelSparklineType type) {
         Sheet = sheet;
-        _group = group;
+        _type = type;
     }
+
+    internal int GroupIndex { get; private set; }
+    internal object? SdkGroup { get; set; }
+    internal ExcelSparklineType LastKnownType => _type;
+
+    internal void RememberPosition(int index, ExcelSparklineType type) {
+        GroupIndex = index;
+        _type = type;
+    }
+
     /// <summary>Gets the worksheet containing the sparklines.</summary>
     public ExcelSheet Sheet { get; }
+
     /// <summary>Gets or sets the rendering type for every sparkline in the group.</summary>
     public ExcelSparklineType Type {
-        get => _group.Type?.Value.ToOfficeEnum() ?? ExcelSparklineType.Line;
+        get => Sheet.ReadSparklineGroupType(this, _type);
         set {
-            if (value != ExcelSparklineType.Line && value != ExcelSparklineType.Column && value != ExcelSparklineType.Stacked)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            Sheet.RangeEdit(() => _group.Type = value.ToOpenXml());
+            Sheet.EditSparklineGroupType(this, ExcelSheet.SparklineTypeName(value));
+            _type = value;
         }
     }
 }

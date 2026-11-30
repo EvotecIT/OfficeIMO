@@ -35,4 +35,13 @@ In .NET, call `ComicWriter.ExportCbz(source, "comic.cbt", destination)`. The rep
 identifies omitted files, including files whose names start with `.` and files
 under `__MACOSX/`. Set `failOnLoss: true` to reject reported omissions before writing.
 
+CBT-to-CBZ export stages on disk and validates one image at a time. For larger
+comics, pass `maximumInputBytes` and `maximumOutputBytes` to `ComicWriter.ExportCbz`,
+or set `MaximumInputBytes` and `MaximumOutputBytes` on `OfficeConversionOptions`.
+The CLI uses the same conversion route.
+
+```sh
+officeimo convert collection.cbt collection.cbz --max-input-bytes 220200960 --max-output-bytes 220200960 --require-no-loss
+```
+
 [Supported features and limits](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Comic/SUPPORT.md)

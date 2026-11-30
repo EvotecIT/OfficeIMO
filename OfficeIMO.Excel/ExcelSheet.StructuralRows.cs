@@ -609,15 +609,12 @@ namespace OfficeIMO.Excel {
                 }
             }
             foreach (QueryTablePart part in ExcelPackageQueryTableParts.Enumerate(_worksheetPart)) {
-                if (part.QueryTable != null) {
-                    ValidateReferenceAttributesDoNotOverflow(part.QueryTable, firstRow, count);
+                foreach (string? reference in QueryTableSortStates(OfficeXmlNode.FromSdk(part.QueryTable)).SelectMany(SortStateReferences)) {
+                    ValidateReferenceListDoesNotOverflow(reference, firstRow, count);
                 }
             }
-            foreach (OpenXmlElement smartTag in WorksheetRoot.MetadataDescendants<OpenXmlElement>()
-                .Where(element => string.Equals(element.LocalName, "cellSmartTag", StringComparison.OrdinalIgnoreCase))) {
-                OpenXmlAttribute referenceAttribute = smartTag.GetAttributes()
-                    .FirstOrDefault(attribute => string.Equals(attribute.LocalName, "r", StringComparison.OrdinalIgnoreCase));
-                ValidateReferenceListDoesNotOverflow(referenceAttribute.Value, firstRow, count);
+            foreach (OfficeXmlNode smartTag in SmartTagGroups(WorksheetGridRoot).SelectMany(SmartTagEntries)) {
+                ValidateReferenceListDoesNotOverflow(smartTag.Attribute("r"), firstRow, count);
             }
             foreach (WebPublishItem item in WorkbookRoot.Descendants<WebPublishItem>()) {
                 if (item.SourceType?.Value == WebSourceValues.Range
@@ -626,8 +623,8 @@ namespace OfficeIMO.Excel {
                 }
             }
             foreach (var tablePart in _worksheetPart.TableDefinitionParts) {
-                if (tablePart.Table != null) {
-                    ValidateReferenceAttributesDoNotOverflow(tablePart.Table, firstRow, count);
+                foreach (string? reference in TableRangeReferences(OfficeXmlNode.FromSdk(tablePart.Table))) {
+                    ValidateReferenceListDoesNotOverflow(reference, firstRow, count);
                 }
             }
             foreach (var commentsPart in _worksheetPart.WorksheetCommentsPart == null

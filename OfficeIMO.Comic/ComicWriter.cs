@@ -5,11 +5,11 @@ using OfficeIMO.Epub;
 namespace OfficeIMO.Comic;
 
 /// <summary>Exports comic archives as deterministic CBZ files.</summary>
-public static class ComicWriter {
+public static partial class ComicWriter {
     /// <summary>Reads supported comic pages from CBZ, CBT, CB7 or stored RAR5 CBR and writes a CBZ with the same page paths,
     /// original image bytes and valid root ComicInfo metadata. The report identifies excluded files, including dot-prefixed
     /// names and files under __MACOSX. Both streams remain open. A seekable destination is replaced and rewound on success.
-    /// Staged output is limited to 128 MiB, or a lower caller-provided limit.</summary>
+    /// CBT export stages on disk and supports explicitly raised input and output limits. Other formats use up to 128 MiB of staged output.</summary>
     /// <exception cref="InvalidDataException">The input has an invalid page, or the staged output exceeds the byte limit.</exception>
     /// <exception cref="OfficeConversionException">A reported omission is disallowed by <paramref name="failOnLoss"/>.</exception>
     public static OfficeConversionReport ExportCbz(Stream source, string sourceName, Stream destination,
@@ -18,14 +18,15 @@ public static class ComicWriter {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable CBZ destination is required.", nameof(destination));
         if (maximumOutputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maximumOutputBytes));
+        if (ComicReader.IsCbt(sourceName))
+            return ExportCbt(source, sourceName, destination, maximumInputBytes, maximumOutputBytes, failOnLoss, cancellationToken);
         var diagnostics = new List<OfficeDiagnostic>();
         var (format, pages, comicInfo) = ComicReader.ReadArchive(source, sourceName, maximumInputBytes, diagnostics, cancellationToken,
             reportHiddenMembers: true);
         var entries = new List<ArchiveWriteEntry>(pages.Length + 1);
         foreach (ArchiveEntryData page in pages) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!EpubImportedPublication.TryReadRaster(page.Data, page.RelativePath, cancellationToken, out _))
-                throw new InvalidDataException($"Comic page '{page.RelativePath}' is not a supported raster image within the dimension limit.");
+            ValidatePage(page.Data, page.RelativePath, cancellationToken);
             entries.Add(ArchiveWriteEntry.File(page.RelativePath, page.Data));
         }
         if (comicInfo != null && ComicReader.ReadMetadata(comicInfo, format, diagnostics, cancellationToken) != null)
@@ -42,5 +43,10 @@ public static class ComicWriter {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeStreamWriter.WriteAllBytes(destination, new ArraySegment<byte>(staged.GetBuffer(), 0, (int)staged.Length));
         return report;
+    }
+
+    private static void ValidatePage(byte[] bytes, string path, CancellationToken token) {
+        if (!EpubImportedPublication.TryReadRaster(bytes, path, token, out _))
+            throw new InvalidDataException($"Comic page '{path}' is not a supported raster image within the dimension limit.");
     }
 }

@@ -22,6 +22,18 @@ Raster formats may have animation, transparency or other features the
 destination renderer cannot preserve. The reader imports the page artwork
 and does not infer panel boundaries or run OCR.
 
-The CBZ exporter stages up to 128 MiB of output or a lower caller-provided limit before replacing a seekable destination.
+CBT-to-CBZ export uses private disk staging and validates the completed ZIP before
+publication. It retains at most one encoded page at a time for raster validation.
+The caller can raise the input and output byte limits without changing the per-page,
+page-count, path, or metadata limits. The expanded data allowance is the largest of
+120 MiB and the configured input and output limits. Compressed CBT may also stage the decoded
+TAR with a bounded allowance for headers and padding. The .NET and CLI file routes
+publish by atomic move. A cancelled or corrupt conversion leaves an existing file
+intact and publishes no new file. Caller-owned streams receive a verified copy after
+the final cancellation check. A write error during that copy is subject to the
+destination stream's own rollback behavior.
+
+CBZ export from CB7, CBR or CBZ continues to stage up to 128 MiB in memory or a
+lower caller-provided limit.
 
 Python's TAR writer, Info-ZIP, 7-Zip and RAR supplied the independent [comic fixtures](../OfficeIMO.Comic.Tests/Fixtures/README.md). ComicInfo fields follow the [Anansi schema](https://anansi-project.github.io/docs/comicinfo/schemas/v2.0).

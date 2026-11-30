@@ -266,7 +266,6 @@ namespace OfficeIMO.Excel {
         }
 
         private bool RemapShiftedTables(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             bool anyChanged = false;
             foreach (ExcelPartRef part in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Table)) {
                 OfficeXmlNode table = part.Root;
@@ -280,8 +279,7 @@ namespace OfficeIMO.Excel {
                     changed = true;
                 }
 
-                foreach (OfficeXmlNode autoFilter in ReadCompatibleMetadataChildren(table, allChoices: true)) {
-                    if (!autoFilter.Is(spreadsheet, "autoFilter")) continue;
+                foreach (OfficeXmlNode autoFilter in CompatibleRangeChildren(table, "autoFilter")) {
                     if (autoFilter.Attribute("ref") is string filterReference
                         && TryRemapShiftedReferenceListRows(filterReference, firstAffectedRow, rowDelta, lastDeletedRow, out var remappedFilter)
                         && remappedFilter.Count > 0
@@ -587,7 +585,10 @@ namespace OfficeIMO.Excel {
             CleanupEmptySparklineStructures(WorksheetRoot);
         }
 
-        internal static void CleanupEmptySparklineStructures(Worksheet worksheet) {
+        internal void CleanupEmptySparklineStructures(Worksheet worksheet) {
+            OfficeXmlNode root = OfficeXmlNode.FromSdk(worksheet);
+            // Match handles to their nodes before pruning changes group positions.
+            var handles = Persistence.SparklineGroups == null ? null : TrackSparklineNodes(root);
             foreach (X14.SparklineGroup group in worksheet.MetadataDescendants<X14.SparklineGroup>().ToList()) {
                 X14.Sparklines? sparklines = group.GetFirstChild<X14.Sparklines>();
                 if (sparklines == null || !sparklines.Elements<X14.Sparkline>().Any()) {
@@ -609,6 +610,7 @@ namespace OfficeIMO.Excel {
                     extensions.Remove();
                 }
             }
+            if (handles != null) PublishSparklineHandlePositions(ReadSparklineHandlePositions(root, handles));
         }
 
         private void RemapShiftedDrawingAnchors(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
