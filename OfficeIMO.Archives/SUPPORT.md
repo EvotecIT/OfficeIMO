@@ -4,11 +4,11 @@
 | --- | --- | --- |
 | `ArchiveReader.TraverseZip` | ZIP | Bounded metadata traversal with ingestion warnings; file content is not decoded or checksum-verified. |
 | `ArchiveReader.ReadZip` | ZIP | Strict metadata/path preflight and complete selected-content length, framing and CRC verification; selected arrays belong to the caller. Input streams stay open. No partial result or filesystem output. |
-| `ArchiveInspector.Open` / `PlanRead` / `OpenRead` / `ReadMembers` | ZIP, 7z, stored RAR5, CAB, MSI, ar, cpio, plain or compressed TAR and single compressed files | Source ordinals, verified member reads and atomic grouped selection. CAB/MSI and 7z share containing-folder reads. |
+| `ArchiveInspector.Open` / `PlanRead` / `OpenRead` / `ReadMembers` | ZIP, 7z, RAR5, CAB, MSI, ar, cpio, plain or compressed TAR and single compressed files | Source ordinals, verified member reads and atomic grouped selection. CAB/MSI and 7z share containing-folder reads. |
 | `ArchiveInspection.Verify` / `CopyTo` | Same as inspection | Structured verification results include the integrity checks performed on each member. |
 | `ArchiveReader.ListSevenZip` / `ReadSevenZip` | 7z | Validated file table and portable paths. Selected reads verify each complete containing folder and return caller-owned arrays. |
-| RAR5 | Stored members, CRC-32 and BLAKE2sp, bounded SFX signature discovery and ordered volume sets | Methods 1–5, RAR 4, encryption and writing are unsupported. |
-| `ArchiveReader.InspectRar5` / `ReadRar5` | RAR5 | Stored entries, verified CRC-32 or BLAKE2sp, comments and primary file headers in archive order. |
+| RAR5 | Stored members and version-0 compression methods 1–5, CRC-32 and BLAKE2sp, bounded SFX signature discovery and ordered stored volume sets | Compressed members require an unencrypted, non-solid, single-volume archive, a known unpacked size, and a dictionary of at most 64 MiB. RAR4, encryption and writing are unsupported. |
+| `ArchiveReader.InspectRar5` / `ReadRar5` | RAR5 | Stored and supported compressed entries, verified CRC-32 or BLAKE2sp, stored comments and primary file headers in archive order. |
 | `InspectRar5Volumes` / `ReadRar5Volumes` / `ExtractRar5Volumes` | RAR5 volume sets | Join stored members across explicitly supplied volumes. Extraction uses the same staging and path policy. |
 | `ArchiveExtractor.Extract` | ZIP, 7z, RAR5, CAB, MSI, ar, cpio, TAR (plain, .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4), single gzip, Zstandard, xz, lzip and LZ4 files | Verified extraction through a sibling staging directory and completed-directory publication. Selecting a TAR or cpio link or device record fails extraction. |
 | `ArchiveReader.ReadTar` / `ListTar` | TAR, plain or compressed with gzip, Zstandard, xz, lzip or LZ4 | Header checksums, numeric fields, extended headers and content bounds are verified; `ReadTar` applies extraction path checks and returns selected regular files, `ListTar` returns every member's metadata including link targets. |
@@ -40,11 +40,11 @@ In-memory reading defaults to 64 MiB compressed input, 10,000 physical members, 
 
 Passive inspection preserves raw names and source ordinals, declared sizes, compression parameters, shared-folder compressed/expanded sizes and unsupported-source diagnostics. MSI File rows retain original identifiers, short/long FileName fields, sequences and raw cabinet references; aliases remain separate. Authored target paths are assembled under finite length/depth limits without applying extraction path-safety or collision rules. Every embedded compressed File mapping must match its CAB name, declared size and sequence. Raw storage streams retain MSI's encoded compound names and directory traversal order, including inert Binary content. Inspection never evaluates actions or reads external source paths or URLs.
 
-ZIP, plain TAR, CAB, MSI, 7z, stored RAR5, ar and cpio inventory validates directory structure and declared member bounds without decoding file payloads. Compressed TAR and standalone-wrapper inventory decodes the stream and checks available wrapper checksums. `CanRead` describes supported source and codec features. `OpenRead` uses the managed CAB decoder to verify a complete containing folder and member before returning any bytes. `OpenStorageStream` returns a complete raw MSI stream without interpreting it. `FolderFrameCount` and `FolderChecksumFrameCount` retain the total frames and nonzero checksum declarations. A successful member read checks the nonzero checksums for corruption. Both APIs return complete read-only streams owned by the caller and independent of inspection disposal.
+ZIP, plain TAR, CAB, MSI, 7z, RAR5, ar and cpio inventory validates directory structure and declared member bounds without decoding file payloads. Compressed TAR and standalone-wrapper inventory decodes the stream and checks available wrapper checksums. `CanRead` describes supported source and codec features. `OpenRead` uses the managed CAB decoder to verify a complete containing folder and member before returning any bytes. `OpenStorageStream` returns a complete raw MSI stream without interpreting it. `FolderFrameCount` and `FolderChecksumFrameCount` retain the total frames and nonzero checksum declarations. A successful member read checks the nonzero checksums for corruption. Both APIs return complete read-only streams owned by the caller and independent of inspection disposal.
 
 `ReadMembers` returns an atomic batch of complete read-only member streams in requested ordinal order. It decodes each selected cabinet/folder pair once, copies only selected members, and never coalesces raw names or MSI aliases. Ordinals must be distinct. Unsupported selections, selected-payload size and aggregate remaining expansion are checked before any decoding. A failed or canceled read exposes no partial result. The explicit selected-byte cap bounds retained batch payload. Inspection expansion and work budgets bound complete selected folders and processed frames. Batch totals report selected payload bytes, decoded folder bytes including unselected members and gaps, and charged processing-work units. CAB/MSI decode through bounded codec history and frame scratch while retaining selected payloads. A 7z read holds the complete decoded containing folder while copying its selected payloads. There is no decoded-folder cache between calls. Batch disposal closes its streams and empties its member collection. Inventory records and totals are detached metadata.
 
-`PlanRead` is passive and detached. It applies the grouped selection's ordinal and supported-source rules, sums complete selected member sizes and deduplicates CAB, MSI and 7z folder costs. It reports compressed payload bytes, full decoded bytes, canonical work charges and CAB folder/frame counts without payload reads, checksum checks or budget reservations. Its work cost is a lower bound for 7z and ZIP Zstandard, whose decoder charges additional work as it discovers model resets or compressed blocks. The actual read can fail a remaining quota. ZIP compressed totals exclude headers; CAB totals include every payload in each selected folder. No memory, elapsed-time or exact-I/O estimate is implied.
+`PlanRead` is passive and detached. It applies the grouped selection's ordinal and supported-source rules, sums complete selected member sizes and deduplicates CAB, MSI and 7z folder costs. It reports compressed payload bytes, full decoded bytes, canonical work charges and CAB folder/frame counts without payload reads, checksum checks or budget reservations. Its work cost is a lower bound for 7z, ZIP Zstandard and compressed RAR5. Decoders charge additional work as they discover model resets, compressed blocks or filters. The actual read can fail a remaining quota. ZIP compressed totals exclude headers; CAB totals include every payload in each selected folder. No memory, elapsed-time or exact-I/O estimate is implied.
 
 CAB Store, MSZIP and LZX decode incrementally through one shared core path for inspection, grouped reads and extraction. MSZIP uses a rolling 32 KiB dictionary and reusable frame buffer. LZX retains an untranslated circular history window, capped at its configured 32 KiB–2 MiB size and reduced for small folders, with a separate translated output frame. E8 translation uses absolute folder offsets and never changes future dictionary history. Selected ranges can cross frames or overlap; each authored member remains independent. Complete folder checksums, frame boundaries and final LZX block/padding are verified before selected results escape. Excluded extraction folders are still decoded and charged without retaining their expansion.
 
@@ -124,8 +124,13 @@ and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document 
   the preceding bytes inert. Each primary header has a CRC-32, a body of at
   most 2 MiB, and byte-offset diagnostics. The locator and Quick Open cache
   never select file paths or payload offsets.
-- Copy and filesystem extraction transfer stored payloads in bounded chunks.
-  Complete in-memory reads still return caller-owned payloads.
+- Copy and filesystem extraction transfer stored and supported compressed
+  payloads in bounded chunks. Compressed reads use the declared dictionary,
+  subject to `MaxWindowBytes` and the 64 MiB profile limit. DELTA, x86 E8,
+  x86 E8/E9 and ARM filters apply before checksum verification and publication.
+  The reader requires exact packed and unpacked boundaries and verifies
+  each declared checksum. Nonempty stored members require an integrity check.
+  Complete in-memory reads return caller-owned payloads.
 - Supply volumes explicitly in order. At most 256 volumes share the input,
   entry, metadata, expansion and work limits. Stored split entries verify any
   checksums on earlier pieces and the final checksum on the complete member.
@@ -134,13 +139,13 @@ and [XZ format description](https://tukaani.org/xz/xz-file-format.txt) document 
   all nine digits. A file copy reads the verified bytes of an earlier regular
   member. Filesystem links and ownership remain metadata, and extraction
   never creates junctions or follows redirection targets on disk.
-- Inspection verifies stored UTF-8 comments. If `CommentCompressionMethod`
-  is greater than zero, accessing `Comment` raises the same typed error as
-  reading a selected compressed entry.
-- Reading a selected compressed entry raises
-  `Rar5CompressionNotSupportedException` with its name, method and dictionary
-  size. An encrypted archive or member raises
-  `Rar5EncryptionNotSupportedException`. No writer is provided.
+- Inspection verifies stored UTF-8 comments. Compressed comments and
+  compression profiles outside the supported member contract raise
+  `Rar5CompressionNotSupportedException` when accessed. Encrypted archives and
+  members raise `Rar5EncryptionNotSupportedException`. RAR5 access is read-only.
+
+See the [compressed wire specification](../Docs/officeimo.rar5-wire-specification.md)
+for block framing, history, filters and completion rules.
 
 The [RARLAB technical note](https://www.rarlab.com/technote.htm) defines the
 container, the [BLAKE2 paper](https://www.blake2.net/blake2.pdf) defines the
