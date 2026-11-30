@@ -59,7 +59,7 @@ namespace OfficeIMO.Word {
         /// <param name="strokeWeight">Stroke thickness; one point when omitted.</param>
         public WordLine AddLine(OfficeLength startX, OfficeLength startY, OfficeLength endX, OfficeLength endY,
             OfficeColor? color = null, OfficeLength? strokeWeight = null) {
-            return new WordLine(_document, this, startX, startY, endX, endY,
+            return new WordLine(this, startX, startY, endX, endY,
                 WordRunColor.Resolve(color ?? OfficeColor.Black, _document).ToRgbHex(), strokeWeight ?? OfficeLength.Points(1));
         }
     }

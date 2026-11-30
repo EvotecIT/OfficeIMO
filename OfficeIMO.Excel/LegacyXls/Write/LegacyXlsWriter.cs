@@ -1,10 +1,10 @@
 using OfficeIMO.Excel.LegacyXls.Biff;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.LegacyXls.Compound;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -170,15 +170,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsFontTable fontTable = LegacyXlsFontTable.Create(document);
             LegacyXlsExternSheetTable externSheetTable = LegacyXlsExternSheetTable.Create(document, sheets);
             LegacyXlsFormulaNameIndex formulaNameIndex = LegacyXlsDefinedNameWriter.CreateFormulaNameIndex(document, sheets, externSheetTable);
-            LegacyXlsWritePreflight.ThrowIfUnsupported(document, sheets, fontTable, formulaNameIndex);
+            var sharedStringItems = new SharedStringLookup(document);
+            LegacyXlsWritePreflight.ThrowIfUnsupported(document, sheets, sharedStringItems, fontTable, formulaNameIndex);
             LegacyXlsStyleTable styleTable = LegacyXlsStyleTable.Create(document, sheets, fontTable);
             ReserveWorksheetTabColors(sheets, fontTable);
             var worksheetCells = new List<LegacyXlsCell>[sheets.Length];
             for (int i = 0; i < sheets.Length; i++) {
-                worksheetCells[i] = ExtractCells(sheets[i], document.WorkbookPartRoot, i, styleTable, document.DateSystem, formulaNameIndex, fontTable);
+                worksheetCells[i] = ExtractCells(sheets[i], sharedStringItems, i, styleTable, document.DateSystem, formulaNameIndex, fontTable);
             }
 
             LegacyXlsSharedStringTable sharedStrings = LegacyXlsSharedStringTable.Create(worksheetCells);
+            const int main = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode workbook = ExcelPartRef.Workbook(document).Root;
+            OfficeXmlNode workbookProperties = workbook.Child(main, "workbookPr");
+            OfficeXmlNode calculation = workbook.Child(main, "calcPr");
 
             using var stream = new WorkbookStreamBuffer(maximumBytes);
             WriteRecord(stream, 0x0809, WorkbookGlobalsBof);
@@ -191,7 +196,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(stream, 0x0161, BuildUInt16Payload(0));
             WriteRecord(stream, 0x013d, BuildSheetTabIdsPayload(document, sheets));
             WriteRecord(stream, 0x009c, BuildUInt16Payload(14));
-            string? workbookCodeName = document.WorkbookRoot.GetFirstChild<WorkbookProperties>()?.CodeName?.Value;
+            string? workbookCodeName = workbookProperties.Attribute("codeName");
             if (!string.IsNullOrWhiteSpace(workbookCodeName)) {
                 WriteRecord(stream, 0x01ba, BuildCodeNamePayload(workbookCodeName!));
             }
@@ -203,14 +208,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             WriteWorkbookProtectionRecords(stream, document);
-            foreach (byte[] windowPayload in BuildWindow1Payloads(document, sheets)) {
+            foreach (byte[] windowPayload in BuildWindow1Payloads(workbook, sheets)) {
                 WriteRecord(stream, 0x003d, windowPayload);
             }
-            WriteWorkbookOptionRecords(stream, document);
+            WriteWorkbookOptionRecords(stream, workbookProperties);
             WriteRecord(stream, 0x0022, BuildUInt16Payload(
                 document.DateSystem == ExcelDateSystem.NineteenFour ? (ushort)1 : (ushort)0));
-            WriteWorkbookCalculationSettingsRecords(stream, document);
-            WriteWorkbookPostCalculationOptionRecords(stream, document);
+            WriteWorkbookCalculationSettingsRecords(stream, calculation);
+            WriteWorkbookPostCalculationOptionRecords(stream, workbookProperties);
 
             foreach (byte[] fontPayload in fontTable.FontRecords) {
                 WriteRecord(stream, 0x0031, fontPayload);
@@ -229,7 +234,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             WriteRecord(stream, 0x0160, BuildUInt16Payload(0));
 
-            Stylesheet? stylesheet = document.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet;
+            OfficeXmlNode stylesheet = ExcelPartRef.Workbook(document).WorkbookStyles.Root;
             foreach (TableStyleRecord tableStyleRecord in CreateTableStyleRecords(stylesheet)) {
                 WriteRecord(stream, tableStyleRecord.RecordType, tableStyleRecord.Payload);
             }
@@ -281,7 +286,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             for (int i = 0; i < sheets.Length; i++) {
                 int sheetOffset = checked((int)stream.Position);
-                WriteWorksheet(stream, document, sheets[i], i, worksheetCells[i], sharedStrings, styleTable, document.DateSystem, formulaNameIndex, fontTable);
+                WriteWorksheet(stream, calculation, sheets[i], i, worksheetCells[i], sharedStrings, styleTable, document.DateSystem, formulaNameIndex, fontTable);
 
                 long patchOffset = boundSheetPositions[i] + 4;
                 long currentPosition = stream.Position;
@@ -294,7 +299,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static void WriteWorksheet(
             Stream stream,
-            ExcelDocument document,
+            OfficeXmlNode calculation,
             ExcelSheet sheet,
             int sheetIndex,
             List<LegacyXlsCell> cells,
@@ -307,10 +312,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsWorksheetRow[] worksheetRows = CreateWorksheetRows(cells, layout.Rows);
             LegacyXlsDimensions dimensions = GetWorksheetDimensions(cells, layout);
             WriteRecord(stream, 0x0809, WorksheetBof);
-            WriteWorksheetCalculationRecords(stream, document, sheet);
+            WriteWorksheetCalculationRecords(stream, calculation, sheet);
             long indexRecordPosition = stream.Position;
             WriteRecord(stream, 0x020b, BuildWorksheetIndexPayload(cells, dimensions.RowBlockCount));
-            WriteWorksheetCalculationSettingsRecords(stream, document);
+            WriteWorksheetCalculationSettingsRecords(stream, calculation);
             WritePageSetupRecords(stream, layout.PageSetup, layout.DefaultRowHeight, layout.DefaultRowsHidden);
             WriteWorksheetProtectionRecords(stream, layout.Protection);
 
@@ -425,7 +430,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
-            string? worksheetCodeName = sheet.WorksheetRoot.GetFirstChild<SheetProperties>()?.CodeName?.Value;
+            string? worksheetCodeName = ExcelPartRef.Worksheet(sheet).Root.Child(ViewNamespace, "sheetPr").Attribute("codeName");
             if (!string.IsNullOrWhiteSpace(worksheetCodeName)) {
                 WriteRecord(stream, 0x01ba, BuildCodeNamePayload(worksheetCodeName!));
             }
@@ -439,7 +444,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             IReadOnlyList<byte[]> protectedRangePayloads = LegacyXlsProtectedRangeWriter.CreateProtectedRangePayloads(sheet);
-            if (LegacyXlsWorksheetProtectionFeatureWriter.TryCreatePayload(sheet.WorksheetRoot?.Elements<SheetProtection>().FirstOrDefault(), forceDefault: protectedRangePayloads.Count > 0, out byte[]? protectionFeaturePayload)) {
+            if (LegacyXlsWorksheetProtectionFeatureWriter.TryCreatePayload(ExcelPartRef.Worksheet(sheet).Root.Child(ViewNamespace, "sheetProtection"), forceDefault: protectedRangePayloads.Count > 0, out byte[]? protectionFeaturePayload)) {
                 WriteRecord(stream, 0x0867, protectionFeaturePayload!);
             }
 
@@ -599,31 +604,40 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
+        internal static OfficeXmlNode ReadWorksheetGrid(ExcelSheet sheet) {
+            ExcelWorksheetGrid grid = sheet.GetWorksheetGridIncludingPendingCells();
+            foreach (ExcelGridRow row in grid.Rows) {
+                if (row.CompactCount != 0) row.Cells();
+            }
+            return grid.Root;
+        }
+
         private static List<LegacyXlsCell> ExtractCells(
             ExcelSheet sheet,
-            WorkbookPart workbookPart,
+            SharedStringLookup sharedStrings,
             int sheetIndex,
             LegacyXlsStyleTable styleTable,
             ExcelDateSystem dateSystem,
             LegacyXlsFormulaNameIndex formulaNameIndex,
             LegacyXlsFontTable fontTable) {
-            ExcelWorksheetGrid? sheetData = sheet.GetOrCreateSheetData();
+            OfficeXmlNode data = ReadWorksheetGrid(sheet);
             var cells = new List<LegacyXlsCell>();
-            if (sheetData == null) {
+            if (data.IsNone) {
                 return cells;
             }
 
             var cellsByCoordinate = new Dictionary<(ushort Row, ushort Column), LegacyXlsCell>();
-            LegacyXlsSharedFormulaTable sharedFormulaTable = LegacyXlsSharedFormulaTable.Create(sheet, sheetIndex, formulaNameIndex);
-            LegacyXlsArrayFormulaTable arrayFormulaTable = LegacyXlsArrayFormulaTable.Create(sheet, sheetIndex, formulaNameIndex);
-            foreach (ExcelGridRow row in sheetData.Rows) {
-                uint rowIndex = row.RowIndex ?? 0U;
+            LegacyXlsSharedFormulaTable sharedFormulaTable = LegacyXlsSharedFormulaTable.Create(data, sheet.Name, sheetIndex, formulaNameIndex);
+            LegacyXlsArrayFormulaTable arrayFormulaTable = LegacyXlsArrayFormulaTable.Create(data, sheetIndex, formulaNameIndex);
+            foreach (OfficeXmlNode row in data.Children(ViewNamespace, "row")) {
+                uint rowIndex = row.UInt32Attribute("r") ?? 0U;
                 int sequentialColumn = 1;
-                foreach (ExcelGridCell cell in row.Cells()) {
+                foreach (OfficeXmlNode cell in row.Children(ViewNamespace, "c")) {
                     uint effectiveRow = rowIndex;
                     int effectiveColumn = sequentialColumn;
-                    if (!string.IsNullOrEmpty(cell.Reference)) {
-                        ParseCellReference(cell.Reference!, out effectiveRow, out effectiveColumn);
+                    string? reference = ReadCellReference(cell);
+                    if (!string.IsNullOrEmpty(reference)) {
+                        ParseCellReference(reference!, out effectiveRow, out effectiveColumn);
                     }
 
                     if (effectiveRow == 0 || effectiveColumn <= 0) {
@@ -638,7 +652,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     ushort legacyRow = checked((ushort)(effectiveRow - 1U));
                     ushort legacyColumn = checked((ushort)(effectiveColumn - 1));
                     var coordinate = (legacyRow, legacyColumn);
-                    LegacyXlsCell? legacyCell = ConvertCell(sheet, workbookPart, sheetIndex, cell, legacyRow, legacyColumn, styleTable, dateSystem, formulaNameIndex, sharedFormulaTable, arrayFormulaTable, fontTable);
+                    LegacyXlsCell? legacyCell = ConvertCell(sheet, sharedStrings, sheetIndex, cell, legacyRow, legacyColumn, styleTable, dateSystem, formulaNameIndex, sharedFormulaTable, arrayFormulaTable, fontTable);
                     if (legacyCell.HasValue) {
                         cellsByCoordinate[coordinate] = legacyCell.Value;
                     } else {
@@ -721,10 +735,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             ExcelWorksheetViewInfo viewInfo = sheet.ReadViewInfo();
-            IReadOnlyList<SheetView> sheetViews = sheet.WorksheetRoot!
-                .GetFirstChild<SheetViews>()?
-                .Elements<SheetView>()
-                .ToArray() ?? Array.Empty<SheetView>();
+            OfficeXmlNode sheetViews = ExcelPartRef.Worksheet(sheet).Root.Child(ViewNamespace, "sheetViews");
             IReadOnlyList<LegacyXlsWorksheetView> views = CreateWorksheetViews(sheet, viewInfo, sheetViews);
 
             LegacyXlsWorksheetPageSetup pageSetup = ExtractPageSetup(sheet);
@@ -742,132 +753,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 protection);
         }
 
-        private static IReadOnlyList<LegacyXlsWorksheetView> CreateWorksheetViews(ExcelSheet sheet, ExcelWorksheetViewInfo viewInfo, IReadOnlyList<SheetView> sheetViews) {
-            if (sheetViews.Count == 0) {
-                return new[] { CreateWorksheetView(sheet, viewInfo, null, primary: true) };
-            }
-
-            var views = new List<LegacyXlsWorksheetView>(sheetViews.Count);
-            for (int i = 0; i < sheetViews.Count; i++) {
-                views.Add(CreateWorksheetView(sheet, viewInfo, sheetViews[i], primary: i == 0));
-            }
-
-            return views;
-        }
-
-        private static LegacyXlsWorksheetView CreateWorksheetView(ExcelSheet sheet, ExcelWorksheetViewInfo viewInfo, SheetView? sheetView, bool primary) {
-            int frozenRowCount = primary ? viewInfo.FrozenRowCount : 0;
-            int frozenColumnCount = primary ? viewInfo.FrozenColumnCount : 0;
-            LegacyXlsSplitPaneView? splitPane = primary ? ExtractSplitPane(sheetView) : null;
-            bool pageBreakPreview = sheetView?.View?.Value == SheetViewValues.PageBreakPreview;
-            uint? zoomScale = sheetView?.ZoomScale?.Value ?? (primary ? viewInfo.ZoomScale : null);
-            uint? zoomScaleNormal = sheetView?.ZoomScaleNormal?.Value
-                ?? (!pageBreakPreview ? zoomScale : null)
-                ?? (primary ? viewInfo.ZoomScaleNormal : null);
-            return new LegacyXlsWorksheetView(
-                frozenRowCount,
-                frozenColumnCount,
-                sheetView?.ShowFormulas?.Value == true,
-                sheetView?.ShowGridLines?.Value ?? (primary ? viewInfo.ShowGridlines : true),
-                sheetView?.ShowRowColHeaders?.Value ?? (primary ? sheet.RowColumnHeadingsVisibleCore : true),
-                sheetView?.ShowZeros?.Value ?? (primary ? sheet.ZeroValuesVisibleCore : true),
-                sheetView?.RightToLeft?.Value ?? (primary && viewInfo.RightToLeft),
-                sheetView?.DefaultGridColor?.Value ?? true,
-                GetWindow2GridLineColorIndex(sheetView?.DefaultGridColor?.Value ?? true, sheetView?.ColorId?.Value),
-                sheetView?.ShowOutlineSymbols?.Value ?? true,
-                sheetView?.TabSelected?.Value == true,
-                pageBreakPreview,
-                sheetView?.View?.Value == SheetViewValues.PageLayout,
-                IsFrozenWithoutSplit(sheetView),
-                splitPane,
-                zoomScale,
-                zoomScaleNormal,
-                GetWindow2TopLeftCell(sheetView?.TopLeftCell?.Value ?? (primary ? viewInfo.TopLeftCell : null)),
-                ExtractSelections(sheetView, frozenRowCount, frozenColumnCount, splitPane));
-        }
-
-        private static LegacyXlsWindowTopLeftCell GetWindow2TopLeftCell(string? topLeftCell) {
-            if (string.IsNullOrWhiteSpace(topLeftCell)) {
-                return new LegacyXlsWindowTopLeftCell(0, 0);
-            }
-
-            if (!ExcelA1.TryParseCellReferenceFast(topLeftCell, out int row, out int column)) {
-                throw new NotSupportedException($"Native XLS saving requires a valid worksheet top-left cell reference; this worksheet uses '{topLeftCell}'.");
-            }
-
-            if (row < 1 || row > 65536 || column < 1 || column > 256) {
-                throw new NotSupportedException($"Native XLS saving supports top-left visible cells within the BIFF8 worksheet limit A1:IV65536; this worksheet uses '{topLeftCell}'.");
-            }
-
-            return new LegacyXlsWindowTopLeftCell(
-                checked((ushort)(row - 1)),
-                checked((ushort)(column - 1)));
-        }
-
-        private static LegacyXlsSplitPaneView? ExtractSplitPane(SheetView? sheetView) {
-            Pane? pane = sheetView?.GetFirstChild<Pane>();
-            if (pane == null) {
-                return null;
-            }
-
-            PaneStateValues? state = pane.State?.Value;
-            if (state == PaneStateValues.Frozen || state == PaneStateValues.FrozenSplit) {
-                return null;
-            }
-
-            ushort horizontalSplit = GetSplitPaneCoordinate(pane.HorizontalSplit?.Value, "horizontal split");
-            ushort verticalSplit = GetSplitPaneCoordinate(pane.VerticalSplit?.Value, "vertical split");
-            if (horizontalSplit == 0 && verticalSplit == 0) {
-                return null;
-            }
-
-            LegacyXlsWindowTopLeftCell topLeftCell = GetWindow2TopLeftCell(pane.TopLeftCell?.Value);
-            return new LegacyXlsSplitPaneView(
-                horizontalSplit,
-                verticalSplit,
-                topLeftCell.Row,
-                topLeftCell.Column,
-                ToLegacyPane(pane.ActivePane?.Value));
-        }
-
-        private static ushort GetSplitPaneCoordinate(double? value, string name) {
-            if (!value.HasValue || Math.Abs(value.Value) <= double.Epsilon) {
-                return 0;
-            }
-
-            if (double.IsNaN(value.Value)
-                || double.IsInfinity(value.Value)
-                || value.Value < 0D
-                || value.Value > ushort.MaxValue
-                || Math.Abs(value.Value - Math.Round(value.Value)) > double.Epsilon) {
-                throw new NotSupportedException($"Native XLS saving supports integral {name} pane coordinates from 0 through 65,535; this worksheet uses {value.Value}.");
-            }
-
-            return checked((ushort)Math.Round(value.Value));
-        }
-
-        private static ushort GetWindow2GridLineColorIndex(bool defaultGridColor, uint? colorId) {
-            if (defaultGridColor) {
-                return 64;
-            }
-
-            if (!colorId.HasValue || colorId.Value >= 64U) {
-                throw new NotSupportedException("Native XLS saving requires SheetView.ColorId from 0 through 63 when DefaultGridColor is false.");
-            }
-
-            return checked((ushort)colorId.Value);
-        }
-
-        private static bool IsFrozenWithoutSplit(SheetView? sheetView) {
-            Pane? pane = sheetView?.GetFirstChild<Pane>();
-            return pane?.State?.Value == PaneStateValues.FrozenSplit;
-        }
-
         private static LegacyXlsCell? ConvertCell(
             ExcelSheet sheet,
-            WorkbookPart workbookPart,
+            SharedStringLookup sharedStrings,
             int sheetIndex,
-            ExcelGridCell cell,
+            OfficeXmlNode cell,
             ushort row,
             ushort column,
             LegacyXlsStyleTable styleTable,
@@ -877,24 +767,26 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsArrayFormulaTable arrayFormulaTable,
             LegacyXlsFontTable fontTable,
             ushort? preservedStyleIndex = null) {
-            ExcelCellValueType? dataType = cell.ValueType;
-            string rawValue = cell.ValueText ?? string.Empty;
-            ushort styleIndex = preservedStyleIndex ?? styleTable.GetBiffStyleIndex(cell.StyleIndex);
+            string? dataType = ReadCellType(cell);
+            OfficeXmlNode formula = cell.Child(ViewNamespace, "f");
+            string rawValue = ReadCellScalarText(cell.Child(ViewNamespace, "v"));
+            uint? authoredStyle = ReadCellStyleIndex(cell);
+            ushort styleIndex = preservedStyleIndex ?? styleTable.GetBiffStyleIndex(authoredStyle);
 
-            if (cell.CellFormula != null) {
-                return ConvertFormulaCell(sheet, sheetIndex, cell, row, column, styleIndex, dateSystem, formulaNameIndex, sharedFormulaTable, arrayFormulaTable);
+            if (formula.Exists) {
+                return ConvertFormulaCell(sheet, sharedStrings, sheetIndex, cell, formula, row, column, styleIndex, dateSystem, formulaNameIndex, sharedFormulaTable, arrayFormulaTable);
             }
 
             if (arrayFormulaTable.TryGetDefinition(row, column, out LegacyXlsArrayFormulaDefinition arrayDefinition)
                 && (arrayDefinition.AnchorRow != row || arrayDefinition.AnchorColumn != column)) {
-                return ConvertCachedFormulaCell(sheet, cell, row, column, styleIndex, dateSystem, BuildFormulaReferenceTokens(arrayDefinition.AnchorRow, arrayDefinition.AnchorColumn), Array.Empty<byte>(), null, null, ToA1Address(row, column), isArrayFormula: true);
+                return ConvertCachedFormulaCell(cell, sharedStrings, row, column, styleIndex, dateSystem, BuildFormulaReferenceTokens(arrayDefinition.AnchorRow, arrayDefinition.AnchorColumn), Array.Empty<byte>(), null, null, ToA1Address(row, column));
             }
 
-            if (dataType == ExcelCellValueType.Boolean) {
+            if (dataType == "b") {
                 return LegacyXlsCell.Boolean(row, column, styleIndex, rawValue == "1" || rawValue.Equals("true", StringComparison.OrdinalIgnoreCase));
             }
 
-            if (dataType == ExcelCellValueType.Error) {
+            if (dataType == "e") {
                 if (ExcelErrorCode.TryGetCode(rawValue, out byte errorCode)) {
                     return LegacyXlsCell.Error(row, column, styleIndex, errorCode);
                 }
@@ -902,7 +794,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 throw new NotSupportedException($"Native XLS saving does not support error value '{rawValue}' at {ToA1Address(row, column)}.");
             }
 
-            if (dataType == ExcelCellValueType.Date) {
+            if (dataType == "d") {
                 if (TryParseOpenXmlDateSerial(rawValue, dateSystem, out double serial)) {
                     return LegacyXlsCell.Number(row, column, styleIndex, serial);
                 }
@@ -910,9 +802,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 throw new NotSupportedException($"Native XLS saving does not support date value '{rawValue}' at {ToA1Address(row, column)}.");
             }
 
-            if (dataType == ExcelCellValueType.Number || dataType == null) {
+            if (dataType is "n" or null) {
                 if (string.IsNullOrEmpty(rawValue)) {
-                    return HasExplicitCellStyle(cell)
+                    return authoredStyle.HasValue
                         ? LegacyXlsCell.Blank(row, column, styleIndex)
                         : null;
                 }
@@ -924,7 +816,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             if (LegacyXlsRichTextCellWriter.TryGetCellRichTextRuns(
                 cell,
-                workbookPart.SharedStringTablePart?.SharedStringTable,
+                sharedStrings,
                 fontTable,
                 out string? richText,
                 out IReadOnlyList<LegacyXlsTextFormattingRun> richTextRuns,
@@ -936,15 +828,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 throw new NotSupportedException($"Native XLS saving does not yet support {richTextReason}. Save as .xlsx or remove this feature before saving as .xls.");
             }
 
-            string text = sheet.GetCellText(cell);
+            string text = LegacyXlsRichTextCellWriter.GetCellText(cell, sharedStrings, dataType, rawValue);
             if (string.IsNullOrEmpty(text)) {
-                if (dataType == ExcelCellValueType.SharedString
-                    || dataType == ExcelCellValueType.InlineString
-                    || dataType == ExcelCellValueType.String) {
+                if (dataType is "s" or "inlineStr" or "str") {
                     return LegacyXlsCell.Text(row, column, styleIndex, string.Empty);
                 }
 
-                return HasExplicitCellStyle(cell)
+                return authoredStyle.HasValue
                     ? LegacyXlsCell.Blank(row, column, styleIndex)
                     : null;
             }
@@ -953,13 +843,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return LegacyXlsCell.Text(row, column, styleIndex, text);
         }
 
-        private static bool HasExplicitCellStyle(ExcelGridCell cell) =>
-            cell.StyleIndex != null && cell.StyleIndex.HasValue;
-
         private static LegacyXlsCell ConvertFormulaCell(
             ExcelSheet sheet,
+            SharedStringLookup sharedStrings,
             int sheetIndex,
-            ExcelGridCell cell,
+            OfficeXmlNode cell,
+            OfficeXmlNode formula,
             ushort row,
             ushort column,
             ushort styleIndex,
@@ -967,15 +856,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsFormulaNameIndex formulaNameIndex,
             LegacyXlsSharedFormulaTable sharedFormulaTable,
             LegacyXlsArrayFormulaTable arrayFormulaTable) {
-            ExcelCellValueType? dataType = cell.ValueType;
-            ExcelFormulaKind? formulaType = cell.CellFormula?.FormulaType;
-            string formulaText = cell.CellFormula?.Text ?? string.Empty;
+            string? formulaType = formula.Attribute("t");
+            string formulaText = ReadCellScalarText(formula);
             string address = ToA1Address(row, column);
             byte[]? sharedFormulaPayload = null;
-            bool isSharedFormula = formulaType == ExcelFormulaKind.Shared;
+            bool isSharedFormula = formulaType == "shared";
             LegacyXlsSharedFormulaDefinition sharedDefinition = default;
             if (isSharedFormula) {
-                if (!sharedFormulaTable.TryGetDefinition(cell.CellFormula?.SharedIndex, out sharedDefinition)) {
+                if (!sharedFormulaTable.TryGetDefinition(formula.UInt32Attribute("si"), out sharedDefinition)) {
                     throw new NotSupportedException($"Native XLS saving could not find a shared formula definition for {address}. Save as .xlsx or remove this formula before saving as .xls.");
                 }
 
@@ -990,7 +878,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
-            bool isArrayFormula = formulaType == ExcelFormulaKind.Array;
+            bool isArrayFormula = formulaType == "array";
             LegacyXlsArrayFormulaDefinition arrayDefinition = default;
             if (isArrayFormula && !arrayFormulaTable.TryGetDefinition(row, column, out arrayDefinition)) {
                 throw new NotSupportedException($"Native XLS saving could not find an array formula definition for {address}. Save as .xlsx or remove this formula before saving as .xls.");
@@ -1013,8 +901,62 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             EnsureSupportedFormulaRecordPayloadLength(tokens, formulaExtraData, address);
-            return ConvertCachedFormulaCell(sheet, cell, row, column, styleIndex, dateSystem, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload, address, isArrayFormula);
+            return ConvertCachedFormulaCell(cell, sharedStrings, row, column, styleIndex, dateSystem, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload, address);
         }
+
+        // The SDK-backed model still exposes typed scalar slots. Use them without allocating an attribute list
+        // for every omitted cell style or type while the same encoder also accepts owned worksheet nodes.
+        internal static string? ReadCellType(OfficeXmlNode cell) =>
+            cell.Attribute("t");
+
+        internal static uint? ReadCellStyleIndex(OfficeXmlNode cell) {
+            if (cell.Attribute("s") is not string style) return null;
+            return OfficeXmlViewValues.ParseUInt32(style)
+                ?? throw new NotSupportedException($"Native XLS saving cannot parse cell style index '{style}'.");
+        }
+
+        internal static string? ReadCellReference(OfficeXmlNode cell) =>
+            cell.Attribute("r");
+
+        internal sealed class SharedStringLookup {
+            private readonly ExcelDocument _document;
+            private readonly List<OfficeXmlNode> _items = new();
+            private OfficeXmlNode _nextItem;
+            private bool _started;
+            private SharedStringCache? _text;
+
+            internal SharedStringLookup(ExcelDocument document) => _document = document;
+
+            internal OfficeXmlNode Find(string? indexText) {
+                if (!ExcelSheet.TryParseCellTextSharedStringIndex(indexText, out int index) || index < 0) return default;
+                if (!_started) {
+                    OfficeXmlNode table = ExcelPartRef.Workbook(_document)
+                        .FindWorkbookPart(ExcelReadWorkbookParts.SharedStrings).Root;
+                    _nextItem = table.Child(ViewNamespace, "si");
+                    _started = true;
+                }
+
+                // Rich-text validation only needs items that cells actually reference.
+                while (_items.Count <= index && _nextItem.Exists) {
+                    _items.Add(_nextItem);
+                    _nextItem = _nextItem.NextSiblingNamed(ViewNamespace, "si");
+                }
+
+                return index < _items.Count ? _items[index] : default;
+            }
+
+            internal string GetText(string? indexText) {
+                if (!ExcelSheet.TryParseCellTextSharedStringIndex(indexText, out int index)) return string.Empty;
+
+                // The plain-text cache enforces the workbook's per-item and aggregate character limits.
+                _text ??= SharedStringCache.Build(ExcelPartRef.Workbook(_document), new ExcelReaderOptions());
+                return _text.Get(index) ?? string.Empty;
+            }
+        }
+
+        // Formula and value elements contain scalar text, so extension children cannot contribute text.
+        private static string ReadCellScalarText(OfficeXmlNode node) =>
+            LegacyXlsRichTextCellWriter.ReadScalarText(node);
 
         private static void EnsureSupportedLabelTextLength(string text, string address) {
             if (text.Length > 32767) {
@@ -1481,14 +1423,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelSheetPageSetup pageSetup = sheet.PageSetup;
             ExcelSheetPrintOptions printOptions = sheet.ReadPrintOptions();
             ExcelSheet.ExcelHeaderFooterInfo headerFooter = sheet.GetHeaderFooter();
-            Worksheet worksheet = sheet.WorksheetRoot;
-            PageSetup? storedPageSetup = worksheet.GetFirstChild<PageSetup>();
-            SheetProperties? sheetProperties = worksheet.GetFirstChild<SheetProperties>();
-            OutlineProperties? outlineProperties = sheetProperties?.GetFirstChild<OutlineProperties>();
-            PageSetupProperties? pageSetupProperties = sheetProperties?.GetFirstChild<PageSetupProperties>();
-            HeaderFooter? headerFooterElement = worksheet.GetFirstChild<HeaderFooter>();
-            PrintOptions? printOptionsElement = worksheet.GetFirstChild<PrintOptions>();
-            bool fitToPage = pageSetupProperties?.FitToPage?.Value == true;
+            ExcelPartRef part = ExcelPartRef.Worksheet(sheet);
+            OfficeXmlNode worksheet = part.Root;
+            OfficeXmlNode storedPageSetup = worksheet.Child(ViewNamespace, "pageSetup");
+            OfficeXmlNode sheetProperties = worksheet.Child(ViewNamespace, "sheetPr");
+            OfficeXmlNode outlineProperties = sheetProperties.Child(ViewNamespace, "outlinePr");
+            OfficeXmlNode headerFooterElement = worksheet.Child(ViewNamespace, "headerFooter");
+            OfficeXmlNode printOptionsElement = worksheet.Child(ViewNamespace, "printOptions");
+            bool fitToPage = sheetProperties.Child(ViewNamespace, "pageSetUpPr").BooleanAttribute("fitToPage") == true;
 
             return new LegacyXlsWorksheetPageSetup(
                 pageSetup.Orientation,
@@ -1500,8 +1442,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 pageSetup.Margins?.Footer.ToInches(),
                 // Rendering uses effective dimensions; serialization also retains
                 // cached dimensions while manual scaling is active.
-                storedPageSetup?.FitToWidth?.Value ?? pageSetup.FitToWidth,
-                storedPageSetup?.FitToHeight?.Value ?? pageSetup.FitToHeight,
+                storedPageSetup.UInt32Attribute("fitToWidth") ?? pageSetup.FitToWidth,
+                storedPageSetup.UInt32Attribute("fitToHeight") ?? pageSetup.FitToHeight,
                 pageSetup.Scale,
                 pageSetup.PageOrder,
                 fitToPage,
@@ -1509,10 +1451,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 printOptions.PrintHeadings,
                 printOptions.HorizontalCentered,
                 printOptions.VerticalCentered,
-                printOptionsElement?.GridLinesSet?.Value,
-                outlineProperties?.ApplyStyles?.Value,
-                outlineProperties?.SummaryBelow?.Value,
-                outlineProperties?.SummaryRight?.Value,
+                printOptionsElement.BooleanAttribute("gridLinesSet"),
+                outlineProperties.BooleanAttribute("applyStyles"),
+                outlineProperties.BooleanAttribute("summaryBelow"),
+                outlineProperties.BooleanAttribute("summaryRight"),
                 BuildHeaderFooterText(headerFooter.HeaderLeft, headerFooter.HeaderCenter, headerFooter.HeaderRight),
                 BuildHeaderFooterText(headerFooter.FooterLeft, headerFooter.FooterCenter, headerFooter.FooterRight),
                 BuildHeaderFooterText(headerFooter.FirstHeaderLeft, headerFooter.FirstHeaderCenter, headerFooter.FirstHeaderRight),
@@ -1521,11 +1463,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 BuildHeaderFooterText(headerFooter.EvenFooterLeft, headerFooter.EvenFooterCenter, headerFooter.EvenFooterRight),
                 headerFooter.DifferentFirstPage,
                 headerFooter.DifferentOddEven,
-                headerFooterElement?.ScaleWithDoc?.Value ?? true,
-                headerFooterElement?.AlignWithMargins?.Value ?? true,
+                headerFooterElement.BooleanAttribute("scaleWithDoc") ?? true,
+                headerFooterElement.BooleanAttribute("alignWithMargins") ?? true,
                 sheet.GetManualRowPageBreaks(),
                 sheet.GetManualColumnPageBreaks(),
-                ExtractPrinterSettingsPayload(sheet.WorksheetPart));
+                ExtractPrinterSettingsPayload(part));
         }
 
         private static void WritePageSetupRecords(
@@ -1630,50 +1572,44 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return hasExplicitOption;
         }
 
-        private static byte[]? ExtractPrinterSettingsPayload(WorksheetPart worksheetPart) {
-            SpreadsheetPrinterSettingsPart? printerSettingsPart = worksheetPart.SpreadsheetPrinterSettingsParts.FirstOrDefault();
-            if (printerSettingsPart == null) {
-                return null;
-            }
-
-            using Stream source = printerSettingsPart.GetStream(FileMode.Open, FileAccess.Read);
-            using var printerSettings = new MemoryStream();
-            source.CopyTo(printerSettings);
-            return BuildPrinterSettingsPayload(printerSettings.ToArray());
+        private static byte[]? ExtractPrinterSettingsPayload(ExcelPartRef worksheet) {
+            ExcelPartRef printerSettings = worksheet.Parts.Select(relationship => relationship.Part)
+                .FirstOrDefault(part => part.RelationshipType == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "printerSettings");
+            return printerSettings.Exists ? BuildPrinterSettingsPayload(printerSettings.ReadAllBytes()) : null;
         }
 
         private static void WriteWorkbookProtectionRecords(Stream stream, ExcelDocument document) {
-            WorkbookProtection? protection = document.WorkbookRoot.GetFirstChild<WorkbookProtection>();
+            OfficeXmlNode protection = ExcelPartRef.Workbook(document).Root.Child(ViewNamespace, "workbookProtection");
             WriteRecord(stream, 0x0019, BuildUInt16Payload(
-                protection?.LockWindows?.Value == true ? (ushort)1 : (ushort)0));
+                protection.BooleanAttribute("lockWindows") == true ? (ushort)1 : (ushort)0));
             WriteRecord(stream, 0x0012, BuildUInt16Payload(
-                protection?.LockStructure?.Value == true ? (ushort)1 : (ushort)0));
-            ushort? passwordHash = ParseLegacyHashOrThrow(protection?.WorkbookPassword?.Value, "workbook protection password");
+                protection.BooleanAttribute("lockStructure") == true ? (ushort)1 : (ushort)0));
+            ushort? passwordHash = ParseLegacyHashOrThrow(protection.Attribute("workbookPassword"), "workbook protection password");
             WriteRecord(stream, 0x0013, BuildUInt16Payload(passwordHash ?? 0));
             WriteRecord(stream, 0x01af, BuildUInt16Payload(
-                protection?.LockRevision?.Value == true ? (ushort)1 : (ushort)0));
-            ushort? revisionPasswordHash = ParseLegacyHashOrThrow(protection?.RevisionsPassword?.Value, "workbook revision protection password");
+                protection.BooleanAttribute("lockRevision") == true ? (ushort)1 : (ushort)0));
+            ushort? revisionPasswordHash = ParseLegacyHashOrThrow(protection.Attribute("revisionsPassword"), "workbook revision protection password");
             WriteRecord(stream, 0x01bc, BuildUInt16Payload(revisionPasswordHash ?? 0));
         }
 
         private static void WriteWorkbookFileSharingRecords(Stream stream, ExcelDocument document) {
-            FileSharing? fileSharing = document.WorkbookRoot.GetFirstChild<FileSharing>();
-            if (fileSharing == null) {
+            OfficeXmlNode fileSharing = ExcelPartRef.Workbook(document).Root.Child(ViewNamespace, "fileSharing");
+            if (fileSharing.IsNone) {
                 WriteRecord(stream, 0x005c, BuildWriteAccessPayload("OfficeIMO"));
                 return;
             }
 
-            WriteRecord(stream, 0x005c, BuildWriteAccessPayload(fileSharing.UserName?.Value ?? "OfficeIMO"));
+            WriteRecord(stream, 0x005c, BuildWriteAccessPayload(fileSharing.Attribute("userName") ?? "OfficeIMO"));
             WriteRecord(stream, 0x005b, BuildFileSharingPayload(fileSharing));
         }
 
-        private static byte[] BuildFileSharingPayload(FileSharing fileSharing) {
+        private static byte[] BuildFileSharingPayload(OfficeXmlNode fileSharing) {
             ushort? passwordHash = ParseLegacyHashOrThrow(GetFileSharingReservationPassword(fileSharing), "write-reservation password");
             using var stream = new MemoryStream();
-            WriteUInt16(stream, fileSharing.ReadOnlyRecommended?.Value == true ? (ushort)1 : (ushort)0);
+            WriteUInt16(stream, fileSharing.BooleanAttribute("readOnlyRecommended") == true ? (ushort)1 : (ushort)0);
             WriteUInt16(stream, passwordHash ?? 0);
             if (passwordHash.HasValue) {
-                string userName = fileSharing.UserName?.Value ?? string.Empty;
+                string userName = fileSharing.Attribute("userName") ?? string.Empty;
                 if (userName.Length > 54) {
                     throw new NotSupportedException("Native XLS saving supports write-reservation user names up to 54 characters.");
                 }
@@ -1702,8 +1638,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return payload;
         }
 
-        private static string? GetFileSharingReservationPassword(FileSharing fileSharing) {
-            foreach (OpenXmlAttribute attribute in fileSharing.GetAttributes()) {
+        private static string? GetFileSharingReservationPassword(OfficeXmlNode fileSharing) {
+            foreach (OfficeXmlAttribute attribute in fileSharing.Attributes()) {
                 if (string.Equals(attribute.LocalName, "reservationPassword", StringComparison.Ordinal)) {
                     return string.IsNullOrWhiteSpace(attribute.Value) ? null : attribute.Value;
                 }
@@ -1713,16 +1649,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static LegacyXlsWorksheetProtection ExtractWorksheetProtection(ExcelSheet sheet) {
-            SheetProtection? protection = sheet.WorksheetRoot?.Elements<SheetProtection>().FirstOrDefault();
-            if (protection == null) {
+            OfficeXmlNode protection = ExcelPartRef.Worksheet(sheet).Root.Child(ViewNamespace, "sheetProtection");
+            if (protection.IsNone) {
                 return LegacyXlsWorksheetProtection.None;
             }
 
             return new LegacyXlsWorksheetProtection(
-                protection.Sheet?.Value != false,
-                ParseLegacyHashOrThrow(protection.Password?.Value, "worksheet protection password"),
-                protection.Objects?.Value,
-                protection.Scenarios?.Value);
+                protection.BooleanAttribute("sheet") != false,
+                ParseLegacyHashOrThrow(protection.Attribute("password"), "worksheet protection password"),
+                protection.BooleanAttribute("objects"),
+                protection.BooleanAttribute("scenarios"));
         }
 
         private static void WriteWorksheetProtectionRecords(Stream stream, LegacyXlsWorksheetProtection protection) {
@@ -1886,12 +1822,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static byte[] BuildSheetTabIdsPayload(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {
-            DocumentFormat.OpenXml.Spreadsheet.Sheet[] sheetElements =
-                document.WorkbookRoot.Sheets?.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().ToArray()
-                ?? Array.Empty<DocumentFormat.OpenXml.Spreadsheet.Sheet>();
+            List<OfficeXmlNode> sheetElements = ExcelPartRef.Workbook(document).Root
+                .Child(ViewNamespace, "sheets").Children(ViewNamespace, "sheet").ToList();
             using var stream = new MemoryStream();
             for (int i = 0; i < sheets.Count; i++) {
-                uint sheetId = i < sheetElements.Length ? sheetElements[i].SheetId?.Value ?? 0U : 0U;
+                uint sheetId = i < sheetElements.Count ? sheetElements[i].UInt32Attribute("sheetId") ?? 0U : 0U;
                 ushort tabId = sheetId > 0U && sheetId <= ushort.MaxValue
                     ? checked((ushort)sheetId)
                     : checked((ushort)(i + 1));

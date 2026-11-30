@@ -853,9 +853,9 @@ namespace OfficeIMO.Excel {
             var withoutCells = new HashSet<string>(sheet.GetPivotTablesWithoutRenderedCells(), StringComparer.Ordinal);
             int count = 0;
             foreach (PivotTablePart part in worksheetPart.PivotTableParts) {
-                string? name = part.PivotTableDefinition?.Name?.Value;
+                string? name = part.ReadPivotTableDefinitionXml()?.Name;
                 bool hasCells = name != null && !withoutCells.Contains(name);
-                bool hasCache = part.PivotTableCacheDefinitionPart?.PivotCacheDefinition != null;
+                bool hasCache = part.PivotTableCacheDefinitionPart?.ReadPivotCacheDefinitionXml() != null;
                 if (!hasCells && !hasCache) count++;
             }
 

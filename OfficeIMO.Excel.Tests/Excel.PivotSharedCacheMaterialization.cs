@@ -65,6 +65,7 @@ namespace OfficeIMO.Tests {
             PivotTableCacheDefinitionPart cache = rows.WorksheetPart.PivotTableParts.Single().PivotTableCacheDefinitionPart!;
             columns.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!.DataFields!
                 .Elements<DataField>().Single().ShowDataAs = ShowDataAsValues.PercentOfTotal;
+            CommitPivotFixture(columns.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!);
             byte[] rowBefore = CapturePivotWorksheet(rows);
             byte[] columnBefore = CapturePivotWorksheet(columns);
             string cacheBefore = cache.PivotCacheDefinition!.OuterXml;

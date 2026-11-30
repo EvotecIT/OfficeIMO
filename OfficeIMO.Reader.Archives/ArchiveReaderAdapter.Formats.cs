@@ -81,6 +81,7 @@ internal static partial class ArchiveReaderAdapter {
         string raw = entry.AuthoredPath ?? entry.RawName;
         if (format == ArchiveFormat.Tar || format == StreamCodecs.TarFormat(StreamCodecs.Of(format)))
             raw = TarArchiveContent.RelativeName(raw) ?? string.Empty;
+        if (format == ArchiveFormat.Cpio) raw = CpioArchiveDirectory.RelativeName(raw) ?? string.Empty;
         return raw.Replace('\\', '/');
     }
 }

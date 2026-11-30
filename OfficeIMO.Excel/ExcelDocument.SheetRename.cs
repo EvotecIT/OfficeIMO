@@ -214,14 +214,14 @@ namespace OfficeIMO.Excel {
         }
         private void UpdatePivotCacheReferences(string oldSheetName, string newSheetName) {
             foreach (var cacheDefinitionPart in WorkbookPartRoot.GetPartsOfType<PivotTableCacheDefinitionPart>()) {
-                var worksheetSource = cacheDefinitionPart.PivotCacheDefinition?.CacheSource?.WorksheetSource;
-                string? sourceSheet = worksheetSource?.Sheet?.Value;
+                var worksheetSource = cacheDefinitionPart.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource;
+                string? sourceSheet = worksheetSource?.Sheet;
                 if (worksheetSource == null || !string.Equals(sourceSheet, oldSheetName, StringComparison.OrdinalIgnoreCase)) {
                     continue;
                 }
 
                 worksheetSource.Sheet = newSheetName;
-                cacheDefinitionPart.PivotCacheDefinition!.Save();
+                cacheDefinitionPart.ReadPivotCacheDefinitionXml()!.Save();
             }
         }
 

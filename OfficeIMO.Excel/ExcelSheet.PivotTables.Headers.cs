@@ -1,6 +1,4 @@
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -91,7 +89,7 @@ namespace OfficeIMO.Excel {
             string baseName = string.IsNullOrWhiteSpace(name) ? "PivotTable" : name!.Trim();
             HashSet<string>? existing = null;
             foreach (var pivotPart in pivotTableParts) {
-                string? existingName = pivotPart.PivotTableDefinition?.Name?.Value;
+                string? existingName = pivotPart.ReadPivotTableDefinitionXml()?.Name;
                 if (string.IsNullOrWhiteSpace(existingName)) {
                     continue;
                 }

@@ -1,85 +1,67 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using System.Globalization;
 using Color = OfficeIMO.OfficeColor;
-using V = DocumentFormat.OpenXml.Vml;
 
 namespace OfficeIMO.Word {
-    /// <summary>
-    /// Represents a simple line shape inside a paragraph.
-    /// </summary>
+    /// <summary>Represents a simple line shape inside a paragraph.</summary>
     public class WordLine : WordElement {
-        internal WordDocument _document;
-        internal WordParagraph _wordParagraph;
-        internal Run _run;
-        internal V.Line _line = null!;
+        private readonly WordParagraph _paragraph;
+        private readonly OfficeXmlNode _line;
+        internal OfficeXmlNode LineNode => _paragraph._document.ReadRetainedNode(_line);
 
-        internal WordLine(WordDocument document, WordParagraph paragraph, OfficeLength startX, OfficeLength startY, OfficeLength endX, OfficeLength endY, string color, OfficeLength strokeWeight) {
-            _document = document;
-            _wordParagraph = paragraph;
-            var vmlStroke = color;
-            if (!string.IsNullOrEmpty(vmlStroke) && !vmlStroke.StartsWith("#", StringComparison.Ordinal)) vmlStroke = "#" + vmlStroke;
-            _line = new V.Line() {
-                Id = "Line" + Guid.NewGuid().ToString("N"),
-                Style = "mso-wrap-style:square",
-                From = $"{WordShape.FormatVmlLength(startX)},{WordShape.FormatVmlLength(startY)}",
-                To = $"{WordShape.FormatVmlLength(endX)},{WordShape.FormatVmlLength(endY)}",
-                StrokeColor = vmlStroke,
-                StrokeWeight = WordShape.FormatVmlLength(strokeWeight)
-            };
-
-            Picture pict = new Picture();
-            pict.Append(_line);
-
-            _run = paragraph.VerifyRun();
-            _run.Append(pict);
+        internal WordLine(WordParagraph paragraph, OfficeLength startX, OfficeLength startY, OfficeLength endX, OfficeLength endY,
+            string color, OfficeLength strokeWeight) {
+            _paragraph = paragraph;
+            OfficeXmlNode picture = paragraph.ParagraphNode.CreateElement(WordXml.W, "pict");
+            OfficeXmlNode line = picture.Append(picture.CreateElement(WordXml.V, "line"));
+            line.SetAttribute("id", "Line" + Guid.NewGuid().ToString("N"));
+            line.SetAttribute("style", "mso-wrap-style:square");
+            line.SetAttribute("from", $"{WordShape.FormatVmlLength(startX)},{WordShape.FormatVmlLength(startY)}");
+            line.SetAttribute("to", $"{WordShape.FormatVmlLength(endX)},{WordShape.FormatVmlLength(endY)}");
+            line.SetAttribute("strokecolor", EnsurePrefix(color));
+            line.SetAttribute("strokeweight", WordShape.FormatVmlLength(strokeWeight));
+            _line = paragraph._document.TrackRetainedNode(paragraph.AppendInlineDrawing(picture).Child(WordXml.V, "line"));
         }
 
-        internal WordLine(WordDocument document, Paragraph paragraph, Run run, V.Line? selectedLine = null) {
-            _document = document;
-            _wordParagraph = new WordParagraph(document, paragraph, run);
-            _run = run;
-            _line = selectedLine ?? run.Descendants<V.Line>().FirstOrDefault()
-                ?? throw new ArgumentException("The provided run does not contain a VML line.", nameof(run));
+        internal WordLine(WordParagraph paragraph, OfficeXmlNode line) {
+            _paragraph = paragraph;
+            _line = paragraph._document.TrackRetainedNode(line);
         }
 
-        /// <summary>
-        /// Gets or sets the stroke color using <see cref="OfficeIMO.OfficeColor"/>.
-        /// </summary>
+        /// <summary>Gets or sets the stroke color using <see cref="OfficeIMO.OfficeColor"/>.</summary>
         public Color Color {
-            get {
-                var color = _line.StrokeColor?.Value;
-                return Color.TryParse(color, out Color parsed) ? parsed : Color.Black;
-            }
-            set {
-                var hex = WordRunColor.Resolve(value, _document).ToRgbHex();
-                if (!hex.StartsWith("#", StringComparison.Ordinal)) hex = "#" + hex;
-                _line.StrokeColor = hex;
-            }
+            get => Color.TryParse(LineNode.Attribute("strokecolor"), out Color parsed) ? parsed : Color.Black;
+            set => SetAttribute("strokecolor", EnsurePrefix(WordRunColor.Resolve(value, _paragraph._document).ToRgbHex()));
         }
 
-        /// <summary>
-        /// Gets or sets the stroke weight in points.
-        /// </summary>
         internal double StrokeWeightPoints {
-            get {
-                if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(_line.StrokeWeight?.Value?.Replace("pt", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double value)) {
-                    return value;
-                }
-                return 0;
-            }
-            set => _line.StrokeWeight = OfficeIMO.Core.Internal.OfficeRoundTripText.FormatPositional(value) + "pt";
+            get => OfficeRoundTripText.TryParse(LineNode.Attribute("strokeweight")?.Replace("pt", ""), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out double value) ? value : 0;
+            set => SetAttribute("strokeweight", OfficeRoundTripText.FormatPositional(value) + "pt");
         }
 
         /// <summary>Gets or sets the physical stroke thickness.</summary>
         public OfficeLength StrokeWeight {
-            get => OfficeLength.TryParse(_line.StrokeWeight?.Value, out var value) ? value : OfficeLength.Zero;
-            set => _line.StrokeWeight = WordShape.FormatVmlLength(value);
+            get => OfficeLength.TryParse(LineNode.Attribute("strokeweight"), out OfficeLength value) ? value : OfficeLength.Zero;
+            set => SetAttribute("strokeweight", WordShape.FormatVmlLength(value));
         }
 
-        /// <summary>
-        /// Removes the line from the paragraph.
-        /// </summary>
+        /// <summary>Removes the line from the paragraph.</summary>
         public void Remove() {
-            _run?.Remove();
+            OfficeXmlNode run = LineNode.Ancestor(WordXml.W, "r");
+            if (run.IsNone) return;
+            _paragraph.MarkInlineEdit(run);
+            run.Remove();
         }
+
+        private void SetAttribute(string name, string value) {
+            LineNode.SetAttribute(name, value);
+            _paragraph.MarkInlineEdit(LineNode);
+        }
+
+        private static string EnsurePrefix(string color) =>
+            string.IsNullOrEmpty(color) || color.StartsWith("#", StringComparison.Ordinal) ? color : "#" + color;
     }
 }

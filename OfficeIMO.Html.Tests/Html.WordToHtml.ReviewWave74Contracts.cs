@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using Xunit;
@@ -9,11 +9,10 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ComboBox_ExportsCanonicalSelectedInternalValue() {
             using WordDocument document = WordDocument.Create();
             WordComboBox comboBox = document.AddParagraph().AddComboBox(new[] { "placeholder" });
-            SdtContentComboBox properties = comboBox._sdtRun.SdtProperties!
-                .GetFirstChild<SdtContentComboBox>()!;
-            ListItem item = Assert.Single(properties.Elements<ListItem>());
-            item.Value = "ID-A";
-            item.DisplayText = "Visible label";
+            var properties = comboBox.Node.WChild("sdtPr").WChild("comboBox");
+            var item = Assert.Single(properties.WElements("listItem"));
+            item.SetAttribute(WordXml.W, "value", "ID-A");
+            item.SetAttribute(WordXml.W, "displayText", "Visible label");
             comboBox.SelectedValue = "id-a";
 
             string html = document.ToHtml();
@@ -36,11 +35,10 @@ namespace OfficeIMO.Tests {
 
             WordComboBox comboBox = Assert.Single(document.ComboBoxes);
             Assert.Equal("ID-A", comboBox.SelectedValue);
-            ListItem item = Assert.Single(comboBox._sdtRun.SdtProperties!
-                .GetFirstChild<SdtContentComboBox>()!
-                .Elements<ListItem>());
-            Assert.Equal("ID-A", item.Value?.Value);
-            Assert.Equal("Visible label", item.DisplayText?.Value);
+            var item = Assert.Single(comboBox.Node.WChild("sdtPr").WChild("comboBox")
+                .WElements("listItem"));
+            Assert.Equal("ID-A", item.WAttr("value"));
+            Assert.Equal("Visible label", item.WAttr("displayText"));
         }
     }
 }

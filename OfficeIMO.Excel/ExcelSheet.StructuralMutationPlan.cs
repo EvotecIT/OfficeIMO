@@ -400,16 +400,16 @@ namespace OfficeIMO.Excel {
 
             foreach (PivotTablePart pivotPart in _worksheetPart.PivotTableParts) {
                 budget.Consume();
-                PivotTableDefinition? definition = pivotPart.PivotTableDefinition;
+                PivotXml.PivotTableDefinition? definition = pivotPart.ReadPivotTableDefinitionXml();
                 if (definition == null) {
                     continue;
                 }
                 budget.Consume();
-                foreach (OpenXmlElement _ in definition.Descendants()) {
+                foreach (PivotXml.Element _ in definition.Descendants()) {
                     budget.Consume();
                 }
                 if (ReferenceListChangesForPlan(
-                        definition.Location?.Reference?.Value,
+                        definition.Location?.Reference,
                         kind,
                         firstRow,
                         lastRow,
@@ -419,11 +419,11 @@ namespace OfficeIMO.Excel {
             }
             foreach (PivotTableCacheDefinitionPart cachePart in GetWorkbookPivotCacheDefinitionParts()) {
                 budget.Consume();
-                var rangeSets = new List<RangeSet>();
-                foreach (OpenXmlElement _ in cachePart.PivotCacheDefinition?.Descendants()
-                    ?? Enumerable.Empty<OpenXmlElement>()) {
+                var rangeSets = new List<PivotXml.RangeSet>();
+                foreach (PivotXml.Element _ in cachePart.ReadPivotCacheDefinitionXml()?.Descendants()
+                    ?? Enumerable.Empty<PivotXml.Element>()) {
                     budget.Consume();
-                    if (_ is RangeSet rangeSet) {
+                    if (_ is PivotXml.RangeSet rangeSet) {
                         rangeSets.Add(rangeSet);
                     }
                 }
@@ -723,17 +723,17 @@ namespace OfficeIMO.Excel {
 
         private bool PivotSourceChangesForPlan(
             PivotTableCacheDefinitionPart cachePart,
-            IReadOnlyList<RangeSet> rangeSets,
+            IReadOnlyList<PivotXml.RangeSet> rangeSets,
             int firstRow,
             int lastRow,
             int count,
             ExcelRowMutationKind kind,
             MutationPlanScanBudget budget) {
-            WorksheetSource? source = cachePart.PivotCacheDefinition?.CacheSource?.WorksheetSource;
+            PivotXml.WorksheetSource? source = cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource;
             if (source != null
-                && string.IsNullOrWhiteSpace(source.Id?.Value)
-                && string.Equals(source.Sheet?.Value, Name, StringComparison.OrdinalIgnoreCase)
-                && source.Reference?.Value is string sourceReference
+                && string.IsNullOrWhiteSpace(source.Id)
+                && string.Equals(source.Sheet, Name, StringComparison.OrdinalIgnoreCase)
+                && source.Reference is string sourceReference
                 && FormulaChangesForPlan(
                     sourceReference,
                     kind,
@@ -744,8 +744,8 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            if (string.IsNullOrWhiteSpace(source?.Id?.Value)
-                && source?.Name?.Value is string sourceName) {
+            if (string.IsNullOrWhiteSpace(source?.Id)
+                && source?.Name is string sourceName) {
                 foreach (TableDefinitionPart _ in _worksheetPart.TableDefinitionParts) {
                     budget.Consume();
                 }
@@ -759,10 +759,10 @@ namespace OfficeIMO.Excel {
             }
 
             return rangeSets.Any(rangeSet =>
-                    string.IsNullOrWhiteSpace(rangeSet.Id?.Value)
-                    && string.Equals(rangeSet.Sheet?.Value, Name, StringComparison.OrdinalIgnoreCase)
+                    string.IsNullOrWhiteSpace(rangeSet.Id)
+                    && string.Equals(rangeSet.Sheet, Name, StringComparison.OrdinalIgnoreCase)
                     && FormulaChangesForPlan(
-                        rangeSet.Reference?.Value,
+                        rangeSet.Reference,
                         kind,
                         firstRow,
                         lastRow,

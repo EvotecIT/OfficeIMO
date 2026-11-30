@@ -180,13 +180,13 @@ namespace OfficeIMO.Tests
             Assert.True(sourceIndex >= 0);
             var shared = cache.CacheFields.Elements<CacheField>().ElementAt(sourceIndex)
                 .SharedItems!.Elements<StringItem>().ToArray();
-            var field = part.PivotTableDefinition!.PivotFields!.Elements<PivotField>().ElementAt(sourceIndex);
+            var field = part.ReadPivotTableDefinitionXml()!.PivotFields!.Elements<OfficeIMO.Excel.PivotXml.PivotField>().ElementAt(sourceIndex);
             field.IncludeNewItemsInFilter = includeNewItems;
             foreach (var (sourceName, caption) in new[] { ("Apple", "Hidden Apple"), ("Pear", "Visible Pear") }) {
                 int itemIndex = Array.FindIndex(shared, item => item.Val?.Value == sourceName);
                 Assert.True(itemIndex >= 0);
-                var item = field.Items!.Elements<Item>().Single(item => item.Index?.Value == (uint)itemIndex);
-                item.SetAttribute(new OpenXmlAttribute("n", string.Empty, caption));
+                var item = field.Items!.Elements<OfficeIMO.Excel.PivotXml.Item>().Single(item => item.Index == (uint)itemIndex);
+                item.Set("n", caption);
             }
             Assert.True(grouped.MaterializePivotTable("PivotManualGrouped").Mutation.PackageIsValid);
             Assert.Equal(60d, grouped.GetPivotData("PivotManualGrouped", "Metric").Value);

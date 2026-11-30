@@ -2,6 +2,8 @@ using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Model;
+using System.IO.Compression;
+using System.Xml.Linq;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -34,6 +36,38 @@ namespace OfficeIMO.Tests {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);
             }
+        }
+
+        [Fact]
+        public void LegacyXls_NativeSave_ProjectsStrictPrinterSettingsRelationship() {
+            using var input = new MemoryStream();
+            using (ExcelDocument authored = ExcelDocument.Create()) {
+                ExcelSheet sheet = authored.AddSheet("Data");
+                sheet.Cell(1, 1).SetValue(1);
+                var printer = sheet.WorksheetPart.AddNewPart<SpreadsheetPrinterSettingsPart>();
+                using var settings = new MemoryStream(new byte[] { 1, 2, 3, 4 });
+                printer.FeedData(settings);
+                authored.Save(input);
+            }
+
+            using (var archive = new ZipArchive(input, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry relationships = archive.GetEntry("xl/worksheets/_rels/sheet1.xml.rels")!;
+                XDocument markup;
+                using (Stream entry = relationships.Open()) markup = XDocument.Load(entry);
+                XElement printer = Assert.Single(markup.Root!.Elements(), element =>
+                    ((string?)element.Attribute("Type"))?.EndsWith("/printerSettings", StringComparison.Ordinal) == true);
+                printer.SetAttributeValue("Type", "http://purl.oclc.org/ooxml/officeDocument/relationships/printerSettings");
+                using Stream updated = relationships.Open();
+                updated.SetLength(0);
+                markup.Save(updated);
+            }
+
+            input.Position = 0;
+            using ExcelDocument document = ExcelDocument.Load(input);
+            using var output = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+            using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(output);
+            Assert.Contains(Assert.Single(result.Workbook.Worksheets).MetadataRecords,
+                record => record.Kind == LegacyXlsWorksheetMetadataKind.PrinterSettings);
         }
 
         [Fact]

@@ -1,7 +1,6 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Office2013.Word;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -11,28 +10,28 @@ namespace OfficeIMO.Word;
 /// through it; any other append, removal of the last comment or replaced part makes the next comment rescan.
 /// </summary>
 internal sealed class WordCommentIdentityState {
-    private readonly Comments _comments;
-    private readonly CommentsEx _commentsEx;
-    private OpenXmlElement? _lastComment;
-    private OpenXmlElement? _lastCommentEx;
+    private readonly OfficeXmlNode _comments;
+    private readonly OfficeXmlNode _commentsEx;
+    private OfficeXmlNode _lastComment;
+    private OfficeXmlNode _lastCommentEx;
     private int _lastId;
     private uint _lastParagraphId;
 
-    private WordCommentIdentityState(Comments comments, CommentsEx commentsEx) {
+    private WordCommentIdentityState(OfficeXmlNode comments, OfficeXmlNode commentsEx) {
         _comments = comments;
         _commentsEx = commentsEx;
     }
 
     /// <summary>Returns the current state, normalizing legacy comment identities and rescanning when it is stale.</summary>
-    internal static WordCommentIdentityState Get(WordDocument document, Comments comments, CommentsEx commentsEx) {
+    internal static WordCommentIdentityState Get(WordDocument document, OfficeXmlNode comments, OfficeXmlNode commentsEx) {
         WordCommentIdentityState? state = document.CommentIdentities;
         if (state != null && !document._openXmlDocumentAccessed && state.IsCurrent(comments, commentsEx)) return state;
 
         WordCommentIdentityPlan plan = WordCommentIdentityPlan.Prepare(comments, commentsEx);
         plan.Apply(commentsEx);
         state = new WordCommentIdentityState(comments, commentsEx) { _lastParagraphId = plan.LastParagraphIdentifier };
-        foreach (Comment comment in comments.Elements<Comment>()) {
-            if (int.TryParse(comment.Id?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) && id > state._lastId) {
+        foreach (OfficeXmlNode comment in comments.WElements("comment")) {
+            if (int.TryParse(comment.WAttr("id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) && id > state._lastId) {
                 state._lastId = id;
             }
         }
@@ -52,9 +51,9 @@ internal sealed class WordCommentIdentityState {
     }
 
     /// <summary>Takes in a comment just appended through this state, including paragraph ids it carried in.</summary>
-    internal void Added(Comment comment) {
-        foreach (Paragraph paragraph in comment.Elements<Paragraph>()) {
-            if (uint.TryParse(paragraph.ParagraphId?.Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint value) &&
+    internal void Added(OfficeXmlNode comment) {
+        foreach (OfficeXmlNode paragraph in comment.WElements("p")) {
+            if (uint.TryParse(paragraph.Attr(WordXml.W14, "paraId"), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint value) &&
                 value > _lastParagraphId) {
                 _lastParagraphId = value;
             }
@@ -62,12 +61,16 @@ internal sealed class WordCommentIdentityState {
         Record();
     }
 
-    private bool IsCurrent(Comments comments, CommentsEx commentsEx) =>
-        ReferenceEquals(comments, _comments) && ReferenceEquals(commentsEx, _commentsEx) &&
-        ReferenceEquals(comments.LastChild, _lastComment) && ReferenceEquals(commentsEx.LastChild, _lastCommentEx);
+    private bool IsCurrent(OfficeXmlNode comments, OfficeXmlNode commentsEx) =>
+        comments == _comments && commentsEx == _commentsEx &&
+        LastContent(comments) == _lastComment && LastContent(commentsEx) == _lastCommentEx;
 
     private void Record() {
-        _lastComment = _comments.LastChild;
-        _lastCommentEx = _commentsEx.LastChild;
+        _lastComment = LastContent(_comments);
+        _lastCommentEx = LastContent(_commentsEx);
+    }
+    private static OfficeXmlNode LastContent(OfficeXmlNode root) {
+        OfficeXmlNode last = root.LastChild;
+        return last.LocalName == "extLst" ? last.PreviousSibling : last;
     }
 }

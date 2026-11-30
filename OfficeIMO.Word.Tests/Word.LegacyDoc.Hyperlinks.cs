@@ -11,6 +11,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
+                    _ = document.OpenXmlDocument;
                     WordParagraph bodyParagraph = document.AddParagraph("Body ");
                     bodyParagraph.AddHyperLink("placeholder", new Uri("https://officeimo.net/body-bookmark"), addStyle: true);
                     ReplaceHyperlinkDisplayWithBookmark(bodyParagraph.Hyperlink!._hyperlink, "71", "BodyHyperlinkBookmark", "BodyMarked");
@@ -55,28 +56,28 @@ namespace OfficeIMO.Tests {
                 AssertBookmarkRoundTrip(reloaded, "FootnoteHyperlinkBookmark");
                 AssertBookmarkRoundTrip(reloaded, "EndnoteHyperlinkBookmark");
 
-                Assert.Contains(DistinctHyperlinks(reloaded.HyperLinks), link => GetHyperlinkText(link._hyperlink) == "BodyMarked");
+                Assert.Contains(DistinctHyperlinks(reloaded.HyperLinks), link => GetHyperlinkText(ReadHyperlinkXml(link)) == "BodyMarked");
                 Assert.Contains(
                     DistinctHyperlinks(Assert.Single(reloaded.Tables).Rows[0].Cells[0].Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
-                    link => GetHyperlinkText(link!._hyperlink) == "CellMarked");
+                    link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "CellMarked");
 
                 WordSection reloadedSection = Assert.Single(reloaded.Sections);
                 Assert.Contains(
                     DistinctHyperlinks(reloadedSection.PageSetup.Header.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
-                    link => GetHyperlinkText(link!._hyperlink) == "HeaderMarked");
+                    link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "HeaderMarked");
                 Assert.Contains(
                     DistinctHyperlinks(reloadedSection.PageSetup.Footer.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
-                    link => GetHyperlinkText(link!._hyperlink) == "FooterMarked");
+                    link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "FooterMarked");
 
                 WordFootNote footnote = Assert.Single(reloaded.FootNotes);
                 Assert.Contains(
                     DistinctHyperlinks(footnote.Paragraphs!.Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
-                    link => GetHyperlinkText(link!._hyperlink) == "FootnoteMarked");
+                    link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "FootnoteMarked");
 
                 WordEndNote endnote = Assert.Single(reloaded.EndNotes);
                 Assert.Contains(
                     DistinctHyperlinks(endnote.Paragraphs!.Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
-                    link => GetHyperlinkText(link!._hyperlink) == "EndnoteMarked");
+                    link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "EndnoteMarked");
             } finally {
                 DeleteIfExists(docPath);
             }

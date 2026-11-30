@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
@@ -89,8 +90,8 @@ namespace OfficeIMO.Word {
                 foreach (OpenXmlElement element in paragraph.Descendants()) positions[element] = index++;
                 int markerPosition = positions[marker];
                 int offset = 0;
-                foreach (WordTextAtom atom in WordTextMap.Build(paragraph).Atoms) {
-                    if (positions[atom.Element] < markerPosition) offset = atom.End;
+                foreach (WordTextAtom atom in WordTextMap.Build(OfficeXmlNode.FromSdk(paragraph)).Atoms) {
+                    if (positions[(OpenXmlElement)atom.Element.SdkElement!] < markerPosition) offset = atom.End;
                 }
                 return (paragraph, offset);
             }
@@ -102,7 +103,7 @@ namespace OfficeIMO.Word {
                     Paragraph? found = sibling as Paragraph ?? (isStart
                         ? sibling.Descendants<Paragraph>().FirstOrDefault()
                         : sibling.Descendants<Paragraph>().LastOrDefault());
-                    if (found != null) return (found, isStart ? 0 : WordTextMap.Build(found).Text.Length);
+                    if (found != null) return (found, isStart ? 0 : WordTextMap.Build(OfficeXmlNode.FromSdk(found)).Text.Length);
                 }
                 if (current.Parent is Body or Header or Footer or Footnote or Endnote or Comment) break;
             }

@@ -35,13 +35,12 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
     private static void ApplyFormulaCaches(ExcelDocument document, string sheetName,
         SortedDictionary<(ushort Row, ushort Column), List<BiffRecord>> cells, LegacyXlsEditEncoding encoding,
         ExcelNativeCalculationPolicy policy, LegacyXlsSheetStructure? structure, CancellationToken token) {
-        var sheet = document.GetSheet(sheetName);
         foreach (var cell in cells.Keys.ToArray()) {
             token.ThrowIfCancellationRequested(); var records = cells[cell];
             if (records.Count == 0 || records[0].Type != 0x0006) continue;
             string address = ExcelA1.CellReference(cell.Row + 1, cell.Column + 1);
             if (encoding.FormulaCaches.TryGetValue((sheetName, address), out var current))
-                records = cells[cell] = LegacyXlsWriter.EncodePreservedFormulaCache(sheet, current, records, document.DateSystem, structure?.NameIndexes).ToList();
+                records = cells[cell] = LegacyXlsWriter.EncodePreservedFormulaCache(current, encoding.SharedStrings, records, document.DateSystem, structure?.NameIndexes).ToList();
             if (!policy.ClearCachedResults && !policy.RecalculateOnOpen) continue;
             byte[] payload = (byte[])records[0].Payload.Clone();
             if (payload.Length < 22) throw new InvalidDataException("The native XLS formula cache is truncated.");

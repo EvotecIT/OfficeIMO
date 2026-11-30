@@ -65,7 +65,8 @@ public partial class Word {
             """;
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph().AddEquation(omml).Paragraph;
-        M.Run run = Assert.Single(paragraph.Equation!.MathElement!.Descendants<M.Run>());
+        var markup = new M.OfficeMath(paragraph.Equation!.Omml!);
+        M.Run run = Assert.Single(markup.Descendants<M.Run>());
         string[] formattingBefore = run.ChildElements
             .Where(element => element.LocalName == "rPr")
             .Select(element => element.OuterXml)

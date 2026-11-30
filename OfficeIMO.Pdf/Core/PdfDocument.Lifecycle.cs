@@ -4,6 +4,11 @@ namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocument {
     private string? _filePath;
+    private IDisposable? _conversionInput;
+
+    // A converter may retain a snapshot for running content laid out when the PDF is written.
+    internal void RetainConversionInput(IDisposable input) => _conversionInput = input;
+    internal IDisposable? ConversionInput => _conversionInput;
 
     /// <summary>Gets the associated path, or null for a document created or loaded in memory.</summary>
     public string? FilePath => _filePath;
@@ -98,7 +103,13 @@ public sealed partial class PdfDocument {
         };
 
     /// <summary>Completes this document's lifetime. Caller-owned streams remain open.</summary>
-    public void Dispose() => _source?.Dispose();
+    public void Dispose() {
+        try {
+            _source?.Dispose();
+        } finally {
+            Interlocked.Exchange(ref _conversionInput, null)?.Dispose();
+        }
+    }
 
     /// <summary>Completes this in-memory document's lifetime asynchronously.</summary>
     public Task DisposeAsync() { Dispose(); return Task.CompletedTask; }

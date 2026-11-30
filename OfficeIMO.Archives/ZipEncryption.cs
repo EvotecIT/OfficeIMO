@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
@@ -111,11 +110,15 @@ internal static partial class ZipEncryption {
         return payload;
     }
 
-    /// <summary>Opens the member's decoded plaintext. Encrypted members are checked before any plaintext is returned:
-    /// WinZip AES members are authenticated and Deflate framing is validated over the decrypted bytes.</summary>
+    /// <summary>Opens the member's decoded plaintext. WinZip AES ciphertext is authenticated before reading.
+    /// Deflate framing is verified as the bounded plaintext payload is read to EOF.</summary>
     internal static Stream Open(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ZipMemberScheme scheme,
         string? password, string name, CancellationToken token) {
-        if (!scheme.Encrypted) return OfficeArchiveSafety.OpenEntryPayload(source, record, token);
+        if (!scheme.Encrypted) {
+            long offset = ValidatePayload(source, record, scheme, out _);
+            var window = new SeekableReadWindowStream(source, offset, record.CompressedSize, cancellationToken: token);
+            return OpenPlaintext(window, scheme, record.UncompressedSize, token);
+        }
         if (password == null)
             throw new ArchivePasswordException(name, false, $"ZIP member '{name}' is encrypted; supply ZipPassword to read it.");
         long payload = ValidatePayload(source, record, scheme, out _);
@@ -138,13 +141,8 @@ internal static partial class ZipEncryption {
         bool matches = check == (byte)(record.Crc32 >> 24) || (record.Flags & 8) != 0 && check == (byte)(record.DosTime >> 8);
         if (!matches) throw new ArchivePasswordException(name, true, $"The password does not open ZIP member '{name}'.");
         long start = payload + ZipCryptoHeaderLength, length = record.CompressedSize - ZipCryptoHeaderLength;
-        Stream Plain() => new ZipCryptoStream(new SeekableReadWindowStream(source, start, length, cancellationToken: token), keys);
-        if (scheme.Method == Stored) return Plain();
-        using (Stream validation = Plain()) {
-            if (!OfficeDeflateStreamValidator.TryValidateExact(validation, record.UncompressedSize, token))
-                throw new ArchivePasswordException(name, true, $"The password does not open ZIP member '{name}', or the member is damaged.");
-        }
-        return new DeflateStream(Plain(), CompressionMode.Decompress);
+        var decrypted = new ZipCryptoStream(new SeekableReadWindowStream(source, start, length, cancellationToken: token), keys);
+        return OpenPlaintext(decrypted, scheme, record.UncompressedSize, token);
     }
 
     private static Stream OpenWinZipAes(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ZipMemberScheme scheme,
@@ -169,6 +167,7 @@ internal static partial class ZipEncryption {
         // The ciphertext is copied once into private storage and authenticated there, and the plaintext is decrypted
         // from that same copy, so bytes that change in the source after authentication can never be published.
         var ciphertext = new ArchiveSpillStream();
+        Stream decrypted;
         try {
             using (var hmac = new HMACSHA1(macKey)) {
                 using (var window = new SeekableReadWindowStream(source, start, length, cancellationToken: token)) {
@@ -188,21 +187,17 @@ internal static partial class ZipEncryption {
                 for (int index = 0; index < AesMacLength; index++) difference |= expected[index] ^ mac[index];
                 if (difference != 0) throw new ArchiveCorruptionException("ZIP", macOffset, $"the WinZip AES authentication code of '{name}'");
             }
-            // Deflate framing is parsed only from authenticated bytes.
-            if (scheme.Method == Deflate) {
-                ciphertext.Position = 0;
-                using var validation = new WinZipAesCtrStream(ciphertext, key, ownsInner: false);
-                if (!OfficeDeflateStreamValidator.TryValidateExact(validation, record.UncompressedSize, token))
-                    throw new InvalidDataException("ZIP member has invalid or incomplete Deflate framing.");
-            }
             ciphertext.Position = 0;
+            decrypted = new WinZipAesCtrStream(ciphertext, key);
         } catch {
             ciphertext.Dispose();
             throw;
         }
-        Stream decrypted = new WinZipAesCtrStream(ciphertext, key, ownsInner: true);
-        return scheme.Method == Stored ? decrypted : new DeflateStream(decrypted, CompressionMode.Decompress);
+        return OpenPlaintext(decrypted, scheme, record.UncompressedSize, token);
     }
+
+    private static Stream OpenPlaintext(Stream compressed, ZipMemberScheme scheme, long length, CancellationToken token) =>
+        scheme.Method == Stored ? compressed : OfficeDeflateStreamValidator.OpenInflateStream(compressed, length, token);
 
     internal static long AesWork(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
         if (record.CompressionMethod != AesMethod || Inspect(record, out ZipMemberScheme scheme) != null) return 0;
@@ -292,15 +287,13 @@ internal static partial class ZipEncryption {
         }
     }
 
-    /// <summary>A decrypting view over a seekable ciphertext window. The keystream depends on every byte before the
-    /// current one, so moving backward restarts from the start and moving forward decrypts the skipped bytes; Core's Deflate
-    /// validator does both when it skips stored blocks larger than its buffer and when it rewinds to inflate.</summary>
+    /// <summary>A decrypting view over a seekable ciphertext window. Moving backward restarts the keystream and moving
+    /// forward decrypts the skipped bytes. A sequential read keeps its current cipher state.</summary>
     private abstract class DecryptingStream : Stream {
         private readonly Stream _inner;
-        private readonly bool _ownsInner;
         private byte[]? _skip;
         private long _position;
-        protected DecryptingStream(Stream inner, bool ownsInner) { _inner = inner; _ownsInner = ownsInner; }
+        protected DecryptingStream(Stream inner) => _inner = inner;
         public override bool CanRead => true;
         public override bool CanSeek => true;
         public override bool CanWrite => false;
@@ -338,7 +331,7 @@ internal static partial class ZipEncryption {
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
         protected override void Dispose(bool disposing) {
-            if (disposing && _ownsInner) _inner.Dispose();
+            if (disposing) _inner.Dispose();
             base.Dispose(disposing);
         }
     }
@@ -346,7 +339,7 @@ internal static partial class ZipEncryption {
     private sealed class ZipCryptoStream : DecryptingStream {
         private readonly ZipCryptoKeys _initial;
         private ZipCryptoKeys _keys;
-        internal ZipCryptoStream(Stream inner, ZipCryptoKeys keys) : base(inner, ownsInner: true) { _initial = _keys = keys; }
+        internal ZipCryptoStream(Stream inner, ZipCryptoKeys keys) : base(inner) { _initial = _keys = keys; }
         protected override void Transform(byte[] buffer, int offset, int count) => _keys.Decrypt(buffer, offset, count);
         protected override void Restart() => _keys = _initial;
     }
@@ -355,7 +348,7 @@ internal static partial class ZipEncryption {
     private sealed class WinZipAesCtrStream : DecryptingStream {
         private readonly WinZipAesCounter _cipher;
 
-        internal WinZipAesCtrStream(Stream inner, byte[] key, bool ownsInner) : base(inner, ownsInner) =>
+        internal WinZipAesCtrStream(Stream inner, byte[] key) : base(inner) =>
             _cipher = new WinZipAesCounter(key);
 
         protected override void Transform(byte[] buffer, int offset, int count) => _cipher.Apply(buffer, offset, count);

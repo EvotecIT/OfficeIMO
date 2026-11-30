@@ -102,11 +102,7 @@ namespace OfficeIMO.Core.Internal {
             ref long outputCount,
             long maximumOutputBytes,
             ref bool outputLimitExceeded) {
-            reader.AlignToByte();
-            if (!reader.TryReadBits(16, out int length) ||
-                !reader.TryReadBits(16, out int complement) ||
-                (ushort)length != unchecked((ushort)~complement) ||
-                !reader.TrySkipBytes(length)) {
+            if (!TryReadStoredLength(reader, out int length) || !reader.TrySkipBytes(length)) {
                 return false;
             }
             if (outputCount > maximumOutputBytes - length) {
@@ -115,6 +111,12 @@ namespace OfficeIMO.Core.Internal {
             }
             outputCount += length;
             return true;
+        }
+
+        private static bool TryReadStoredLength(DeflateBitReader reader, out int length) {
+            reader.AlignToByte();
+            return reader.TryReadBits(16, out length) && reader.TryReadBits(16, out int complement) &&
+                (ushort)length == unchecked((ushort)~complement);
         }
 
         private static HuffmanTable CreateFixedLiteralLengthTable() {
@@ -228,18 +230,8 @@ namespace OfficeIMO.Core.Internal {
                     continue;
                 }
                 if (symbol == 256) return true;
-                if (symbol < 257 || symbol > 285) return false;
-
-                int lengthIndex = symbol - 257;
-                if (!reader.TryReadBits(LengthExtraBits[lengthIndex], out int lengthExtra) ||
-                    !distance.TryDecode(reader, out int distanceSymbol) ||
-                    distanceSymbol < 0 || distanceSymbol >= DistanceBases.Length ||
-                    !reader.TryReadBits(DistanceExtraBits[distanceSymbol], out int distanceExtra)) {
-                    return false;
-                }
-                int matchLength = LengthBases[lengthIndex] + lengthExtra;
-                int matchDistance = DistanceBases[distanceSymbol] + distanceExtra;
-                if (matchDistance > outputCount) return false;
+                if (!TryReadMatch(reader, distance, symbol, out int matchLength, out int matchDistance)
+                    || matchDistance > outputCount) return false;
                 if (outputCount > maximumOutputBytes - matchLength) {
                     outputLimitExceeded = true;
                     return false;
@@ -247,6 +239,20 @@ namespace OfficeIMO.Core.Internal {
                 outputCount += matchLength;
             }
             return false;
+        }
+
+        private static bool TryReadMatch(DeflateBitReader reader, HuffmanTable distances, int symbol,
+            out int length, out int distance) {
+            length = distance = 0;
+            int lengthIndex = symbol - 257;
+            if ((uint)lengthIndex >= (uint)LengthBases.Length ||
+                !reader.TryReadBits(LengthExtraBits[lengthIndex], out int lengthExtra) ||
+                !distances.TryDecode(reader, out int distanceSymbol) ||
+                (uint)distanceSymbol >= (uint)DistanceBases.Length ||
+                !reader.TryReadBits(DistanceExtraBits[distanceSymbol], out int distanceExtra)) return false;
+            length = LengthBases[lengthIndex] + lengthExtra;
+            distance = DistanceBases[distanceSymbol] + distanceExtra;
+            return true;
         }
 
         private readonly partial struct HuffmanTable {
@@ -395,7 +401,7 @@ namespace OfficeIMO.Core.Internal {
             internal DeflateBitReader(Stream source, long count) {
                 _stream = source;
                 _streamStart = source.Position;
-                _bytes = new byte[81920];
+                _bytes = new byte[(int)Math.Max(1, Math.Min(81920, count))];
                 _end = count;
             }
 
@@ -441,14 +447,17 @@ namespace OfficeIMO.Core.Internal {
                 value = 0;
                 if (_readOffset >= _end) return false;
                 if (_stream == null) { value = _bytes[(int)_readOffset++]; return true; }
-                if (_streamBufferStart < 0 || _readOffset < _streamBufferStart || _readOffset >= _streamBufferStart + _streamBufferCount) {
-                    _stream.Position = _streamStart + _readOffset;
-                    _streamBufferStart = _readOffset;
-                    _streamBufferCount = _stream.Read(_bytes, 0, (int)Math.Min(_bytes.Length, _end - _readOffset));
-                    if (_streamBufferCount <= 0) return false;
-                }
+                if (!TryBufferAt(_readOffset)) return false;
                 value = _bytes[(int)(_readOffset++ - _streamBufferStart)];
                 return true;
+            }
+
+            private bool TryBufferAt(long offset) {
+                if (offset >= _streamBufferStart && offset - _streamBufferStart < _streamBufferCount) return true;
+                _stream!.Position = _streamStart + offset;
+                _streamBufferStart = offset;
+                _streamBufferCount = _stream.Read(_bytes, 0, (int)Math.Min(_bytes.Length, _end - offset));
+                return _streamBufferCount > 0;
             }
 
             internal void DropBits(int count) {
@@ -465,8 +474,18 @@ namespace OfficeIMO.Core.Internal {
             }
 
             internal bool TryCopyBytes(byte[] destination, int offset, int count) {
-                if (_stream != null || _bitOffset != 0 || count < 0 || count > _end - _byteOffset) return false;
-                Buffer.BlockCopy(_bytes, checked((int)_byteOffset), destination, offset, count);
+                if (_bitOffset != 0 || count < 0 || count > _end - _byteOffset) return false;
+                if (_stream == null) Buffer.BlockCopy(_bytes, checked((int)_byteOffset), destination, offset, count);
+                else {
+                    for (int copied = 0; copied < count;) {
+                        long input = _byteOffset + copied;
+                        if (!TryBufferAt(input)) return false;
+                        int start = (int)(input - _streamBufferStart);
+                        int length = Math.Min(count - copied, _streamBufferCount - start);
+                        Buffer.BlockCopy(_bytes, start, destination, offset + copied, length);
+                        copied += length;
+                    }
+                }
                 return TrySkipBytes(count);
             }
 

@@ -1,13 +1,15 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Text;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsSortWriter {
+        private const int Namespace = OfficeXmlNamespaces.SpreadsheetML;
         internal static bool SupportsWorksheetSortState(ExcelSheet sheet, out string? reason) {
             reason = null;
-            SortState? sortState = sheet.WorksheetRoot?.GetFirstChild<SortState>();
-            if (sortState == null) {
+            OfficeXmlNode sortState = ExcelPartRef.Worksheet(sheet).Root.Child(Namespace, "sortState");
+            if (sortState.IsNone) {
                 return true;
             }
 
@@ -16,14 +18,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            SortCondition[] conditions = sortState.Elements<SortCondition>().ToArray();
-            if (conditions.Length > 3) {
-                reason = "sort states with more than three sort keys";
-                return false;
-            }
+            int count = 0;
+            foreach (OfficeXmlNode condition in sortState.Children(Namespace, "sortCondition")) {
+                if (++count > 3) {
+                    reason = "sort states with more than three sort keys";
+                    return false;
+                }
 
-            for (int i = 0; i < conditions.Length; i++) {
-                SortCondition condition = conditions[i];
                 if (!SupportsSortCondition(condition, out reason)) {
                     return false;
                 }
@@ -33,44 +34,41 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         internal static byte[]? CreateSortPayload(ExcelSheet sheet) {
-            SortState? sortState = sheet.WorksheetRoot?.GetFirstChild<SortState>();
-            if (sortState == null) {
+            OfficeXmlNode sortState = ExcelPartRef.Worksheet(sheet).Root.Child(Namespace, "sortState");
+            if (sortState.IsNone) {
                 return null;
             }
 
-            SortCondition[] conditions = sortState.Elements<SortCondition>().ToArray();
-            if (conditions.Length == 0) {
+            OfficeXmlNode first = sortState.Child(Namespace, "sortCondition");
+            if (first.IsNone) {
                 return null;
             }
 
+            OfficeXmlNode second = first.NextSiblingNamed(Namespace, "sortCondition");
+            OfficeXmlNode third = second.NextSiblingNamed(Namespace, "sortCondition");
             ushort flags = 0;
-            if (sortState.ColumnSort?.Value == true) {
+            if (sortState.BooleanAttribute("columnSort") == true) {
                 flags |= 0x0001;
             }
-
-            if (conditions.Length > 0 && conditions[0].Descending?.Value == true) {
+            if (first.BooleanAttribute("descending") == true) {
                 flags |= 0x0002;
             }
-
-            if (conditions.Length > 1 && conditions[1].Descending?.Value == true) {
+            if (second.BooleanAttribute("descending") == true) {
                 flags |= 0x0004;
             }
-
-            if (conditions.Length > 2 && conditions[2].Descending?.Value == true) {
+            if (third.BooleanAttribute("descending") == true) {
                 flags |= 0x0008;
             }
-
-            if (sortState.CaseSensitive?.Value == true) {
+            if (sortState.BooleanAttribute("caseSensitive") == true) {
                 flags |= 0x0010;
             }
-
-            if (sortState.SortMethod?.Value == SortMethodValues.PinYin) {
+            if (sortState.Attribute("sortMethod") == "pinYin") {
                 flags |= 0x0400;
             }
 
-            string key1 = GetSortKey(conditions, 0);
-            string key2 = GetSortKey(conditions, 1);
-            string key3 = GetSortKey(conditions, 2);
+            string key1 = first.Attribute("ref") ?? string.Empty;
+            string key2 = second.Attribute("ref") ?? string.Empty;
+            string key3 = third.Attribute("ref") ?? string.Empty;
 
             using var stream = new MemoryStream();
             WriteUInt16(stream, flags);
@@ -84,29 +82,29 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return stream.ToArray();
         }
 
-        private static bool SupportsSortCondition(SortCondition condition, out string? reason) {
+        private static bool SupportsSortCondition(OfficeXmlNode condition, out string? reason) {
             reason = null;
             if (!SupportsSortConditionMetadata(condition)) {
                 reason = "sort states with unsupported metadata";
                 return false;
             }
 
-            if (condition.SortBy?.Value != null && condition.SortBy.Value != SortByValues.Value) {
+            if (condition.Attribute("sortBy") is { } sortBy && sortBy != "value") {
                 reason = "sort states with color or icon sort conditions";
                 return false;
             }
 
-            if (!string.IsNullOrWhiteSpace(condition.CustomList?.Value)) {
+            if (!string.IsNullOrWhiteSpace(condition.Attribute("customList"))) {
                 reason = "sort states with custom-list sort conditions";
                 return false;
             }
 
-            if (condition.FormatId != null || condition.IconSet != null || condition.IconId != null) {
+            if (condition.Attribute("dxfId") != null || condition.Attribute("iconSet") != null || condition.Attribute("iconId") != null) {
                 reason = "sort states with color or icon sort conditions";
                 return false;
             }
 
-            string? reference = condition.Reference?.Value;
+            string? reference = condition.Attribute("ref");
             if (string.IsNullOrWhiteSpace(reference)) {
                 reason = "sort states with missing sort-key references";
                 return false;
@@ -120,12 +118,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsSortStateMetadata(SortState sortState) {
-            if (sortState.ChildElements.Any(child => child is not SortCondition)) {
-                return false;
+        private static bool SupportsSortStateMetadata(OfficeXmlNode sortState) {
+            if (ExcelBinaryMarkup.HasUnsupportedFormattingCollectionContent(sortState)) return false;
+
+            foreach (OfficeXmlNode child in sortState.Children()) {
+                if (!child.Is(Namespace, "sortCondition")) {
+                    return false;
+                }
             }
 
-            foreach (OpenXmlAttribute attribute in sortState.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in sortState.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -144,12 +146,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsSortConditionMetadata(SortCondition condition) {
-            if (condition.HasChildren) {
+        private static bool SupportsSortConditionMetadata(OfficeXmlNode condition) {
+            if (condition.FirstChild.Exists || ExcelBinaryMarkup.HasUnsupportedFormattingCollectionContent(condition)) {
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in condition.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in condition.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -169,12 +171,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             return true;
-        }
-
-        private static string GetSortKey(IReadOnlyList<SortCondition> conditions, int index) {
-            return index < conditions.Count
-                ? conditions[index].Reference?.Value ?? string.Empty
-                : string.Empty;
         }
 
         private static void WriteUnicodeStringNoCch(Stream stream, string value) {

@@ -1,8 +1,8 @@
 using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
-using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -114,11 +114,11 @@ namespace OfficeIMO.Tests {
             }
             using (WordDocument target = WordDocument.Create(targetPath)) {
                 WordShape shape = WordShape.AddDrawingShapeAnchored(target.AddParagraph(), WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(12), OfficeIMO.OfficeLength.Points(24));
-                DW.Anchor anchor = shape._drawing!.Anchor!;
-                anchor.RelativeHeight = 77U;
-                anchor.BehindDoc = true;
-                anchor.LayoutInCell = false;
-                anchor.AllowOverlap = false;
+                var anchor = shape.ShapeDrawingNode.Child(WordXml.Wp, "anchor");
+                anchor.SetAttribute("relativeHeight", "77");
+                anchor.SetAttribute("behindDoc", "1");
+                anchor.SetAttribute("layoutInCell", "0");
+                anchor.SetAttribute("allowOverlap", "0");
                 target.Save();
             }
 

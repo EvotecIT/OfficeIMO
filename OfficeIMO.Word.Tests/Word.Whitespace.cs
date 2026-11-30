@@ -72,36 +72,38 @@ public partial class Word {
             paragraph = RequireSectionHeader(document, 0, W.HeaderFooterValues.Default).AddParagraph();
         } else if (story == "table") paragraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
         else paragraph = document.AddParagraph();
+        _ = document.OpenXmlDocument;
         WordRepeatingSection section = paragraph.AddRepeatingSection("Seed", "Whitespace");
         section.SetTextItems(new[] { "Seed" });
-        W.Run run = section._sdtRun.Descendants<W.Run>().Single();
+        W.Run run = ((W.SdtRun)section.Node.SdkElement!).Descendants<W.Run>().Single();
         run.RemoveAllChildren();
         run.Append(new W.Text(" First "), new W.Text(" Second "));
-        string xml = section._sdtRun.OuterXml;
+        string xml = ((W.SdtRun)section.Node.SdkElement!).OuterXml;
         Assert.Equal("FirstSecond", Assert.Single(section.TextItems));
-        Assert.Equal(xml, section._sdtRun.OuterXml);
+        Assert.Equal(xml, ((W.SdtRun)section.Node.SdkElement!).OuterXml);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Equal("FirstSecond", string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value)));
-        Assert.Equal(xml, section._sdtRun.OuterXml);
+        Assert.Equal(xml, ((W.SdtRun)section.Node.SdkElement!).OuterXml);
     }
 
     [Fact]
     public void RepeatingSection_UnknownXmlTextHonorsWhitespaceAndPreservedReplacement() {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         WordRepeatingSection section = document.AddParagraph().AddRepeatingSection("Seed", "Whitespace");
         // Earlier versions wrote items as w15:repeatingSectionItem wrappers whose
         // children reload as unknown elements; reading them must keep working.
-        OpenXmlElement seed = section._sdtRun.SdtContentRun!.FirstChild!;
+        OpenXmlElement seed = ((W.SdtRun)section.Node.SdkElement!).SdtContentRun!.FirstChild!;
         var item = new OpenXmlUnknownElement("w15", "repeatingSectionItem", "http://schemas.microsoft.com/office/word/2012/wordml");
         seed.InsertBeforeSelf(item);
         seed.Remove();
         item.InnerXml = "<w:sdt xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:sdtContent><w:r><w:t> First </w:t><w:t> Second </w:t></w:r></w:sdtContent></w:sdt>";
         Assert.Empty(item.Descendants<W.Text>());
-        string xml = section._sdtRun.OuterXml;
+        string xml = ((W.SdtRun)section.Node.SdkElement!).OuterXml;
         Assert.Equal("FirstSecond", Assert.Single(section.TextItems));
-        Assert.Equal(xml, section._sdtRun.OuterXml);
+        Assert.Equal(xml, ((W.SdtRun)section.Node.SdkElement!).OuterXml);
         item.InnerXml = item.InnerXml.Replace("<w:t>", "<w:t xml:space=\"preserve\">");
         Assert.Equal(" First  Second ", Assert.Single(section.TextItems));
         section.SetTextItems(new[] { " Preserved " });
@@ -134,6 +136,7 @@ public partial class Word {
     [Fact]
     public void HyperlinkText_ImportedWhitespaceAndAuthoredReplacementUseTheirRespectiveModes() {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         WordParagraph paragraph = document.AddParagraph().AddHyperLink(" Old ", new Uri("https://example.test/link")).Paragraph;
         W.Text text = paragraph._paragraph.Descendants<W.Text>().Single();
         text.Space = null;

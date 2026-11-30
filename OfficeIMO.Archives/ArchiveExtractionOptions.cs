@@ -15,7 +15,7 @@ public sealed class ArchiveExtractionOptions {
     /// A compression wrapper is refused before decoding when neither its single-file nor its TAR format is allowed.
     /// Otherwise the decoded format is checked before publication.</summary>
     public IReadOnlyCollection<ArchiveFormat>? AllowedFormats { get; set; }
-    /// <summary>Maximum history window or dictionary a Zstandard, xz or lzip stream may declare. Defaults to 64 MiB, which
+    /// <summary>Maximum history window or dictionary a Zstandard, xz, lzip or LZ4 stream may declare. Defaults to 64 MiB, which
     /// covers zstd levels up to 19, <c>xz -9</c> and <c>lzip -9</c>. zstd levels 20 to 22 with <c>--ultra</c>, and
     /// <c>--long</c> or an explicit <c>windowLog</c>, can declare 128 MiB or more and need a higher limit. The window is
     /// allocated as the stream needs it.</summary>

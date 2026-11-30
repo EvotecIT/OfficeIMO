@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
             Assert.Same(document.Sections[2], after.Parent);
             Assert.NotNull(linked._hyperlink);
             Assert.Same(document.OpenXmlDocument.MainDocumentPart!.Document.Body, table._table.Parent);
-            Assert.Same(document.OpenXmlDocument.MainDocumentPart!.Document.Body, control.SdtBlock!.Parent);
+            Assert.Same(document.OpenXmlDocument.MainDocumentPart!.Document.Body, control.BlockNode.Parent.SdkElement);
             before.Text = "Before edited";
             linked.Text = "Linked edited";
             after.Text = "After edited";

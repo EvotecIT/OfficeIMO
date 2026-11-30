@@ -1,13 +1,8 @@
-using System.Globalization;
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Drawing;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using X14 = DocumentFormat.OpenXml.Office2010.Excel;
-using X14SlicerDrawing = DocumentFormat.OpenXml.Office2010.Drawing.Slicer;
 using X15 = DocumentFormat.OpenXml.Office2013.Excel;
-using X15TimelineDrawing = DocumentFormat.OpenXml.Office2013.Drawing.TimeSlicer;
-using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -26,13 +21,13 @@ namespace OfficeIMO.Excel {
             var emptyCaches = new List<(ExcelPivotInteractionCacheKind Kind, string Name)>();
 
             foreach (SlicerCachePart part in WorkbookPartRoot.SlicerCacheParts.ToList()) {
-                X14.SlicerCachePivotTables? targets = part.SlicerCacheDefinition?.SlicerCachePivotTables;
-                X14.SlicerCachePivotTable[] removedTargets = targets?.Elements<X14.SlicerCachePivotTable>()
-                    .Where(item => removedPivotNames.Contains(item.Name?.Value ?? string.Empty)).ToArray()
-                    ?? Array.Empty<X14.SlicerCachePivotTable>();
+                PivotXml.SlicerCachePivotTables? targets = part.ReadSlicerCacheDefinitionXml()?.SlicerCachePivotTables;
+                PivotXml.SlicerCachePivotTable[] removedTargets = targets?.Elements<PivotXml.SlicerCachePivotTable>()
+                    .Where(item => removedPivotNames.Contains(item.Name ?? string.Empty)).ToArray()
+                    ?? Array.Empty<PivotXml.SlicerCachePivotTable>();
                 if (removedTargets.Length == 0) continue;
-                string cacheName = part.SlicerCacheDefinition?.Name?.Value ?? string.Empty;
-                if (targets!.Elements<X14.SlicerCachePivotTable>().Count() == removedTargets.Length) {
+                string cacheName = part.ReadSlicerCacheDefinitionXml()?.Name ?? string.Empty;
+                if (targets!.Elements<PivotXml.SlicerCachePivotTable>().Count() == removedTargets.Length) {
                     emptyCaches.Add((ExcelPivotInteractionCacheKind.Slicer, cacheName));
                     foreach (ExcelPivotInteractionInfo interaction in interactions.Where(item =>
                         item.Kind == ExcelPivotInteractionCacheKind.Slicer
@@ -40,19 +35,19 @@ namespace OfficeIMO.Excel {
                         interactionNamesToRemove.Add(interaction.Name);
                     }
                 } else {
-                    foreach (X14.SlicerCachePivotTable target in removedTargets) target.Remove();
-                    part.SlicerCacheDefinition!.Save();
+                    foreach (PivotXml.SlicerCachePivotTable target in removedTargets) target.Remove();
+                    part.ReadSlicerCacheDefinitionXml()!.Save();
                 }
             }
 
             foreach (TimeLineCachePart part in WorkbookPartRoot.TimeLineCacheParts.ToList()) {
-                X15.TimelineCachePivotTables? targets = part.TimelineCacheDefinition?.TimelineCachePivotTables;
-                X15.TimelineCachePivotTable[] removedTargets = targets?.Elements<X15.TimelineCachePivotTable>()
-                    .Where(item => removedPivotNames.Contains(item.Name?.Value ?? string.Empty)).ToArray()
-                    ?? Array.Empty<X15.TimelineCachePivotTable>();
+                PivotXml.TimelineCachePivotTables? targets = part.ReadTimelineCacheDefinitionXml()?.TimelineCachePivotTables;
+                PivotXml.TimelineCachePivotTable[] removedTargets = targets?.Elements<PivotXml.TimelineCachePivotTable>()
+                    .Where(item => removedPivotNames.Contains(item.Name ?? string.Empty)).ToArray()
+                    ?? Array.Empty<PivotXml.TimelineCachePivotTable>();
                 if (removedTargets.Length == 0) continue;
-                string cacheName = part.TimelineCacheDefinition?.Name?.Value ?? string.Empty;
-                if (targets!.Elements<X15.TimelineCachePivotTable>().Count() == removedTargets.Length) {
+                string cacheName = part.ReadTimelineCacheDefinitionXml()?.Name ?? string.Empty;
+                if (targets!.Elements<PivotXml.TimelineCachePivotTable>().Count() == removedTargets.Length) {
                     emptyCaches.Add((ExcelPivotInteractionCacheKind.Timeline, cacheName));
                     foreach (ExcelPivotInteractionInfo interaction in interactions.Where(item =>
                         item.Kind == ExcelPivotInteractionCacheKind.Timeline
@@ -60,8 +55,8 @@ namespace OfficeIMO.Excel {
                         interactionNamesToRemove.Add(interaction.Name);
                     }
                 } else {
-                    foreach (X15.TimelineCachePivotTable target in removedTargets) target.Remove();
-                    part.TimelineCacheDefinition!.Save();
+                    foreach (PivotXml.TimelineCachePivotTable target in removedTargets) target.Remove();
+                    part.ReadTimelineCacheDefinitionXml()!.Save();
                 }
             }
 
@@ -69,92 +64,16 @@ namespace OfficeIMO.Excel {
             foreach ((ExcelPivotInteractionCacheKind kind, string cacheName) in emptyCaches) {
                 bool exists = kind == ExcelPivotInteractionCacheKind.Slicer
                     ? WorkbookPartRoot.SlicerCacheParts.Any(part =>
-                        string.Equals(part.SlicerCacheDefinition?.Name?.Value, cacheName, StringComparison.OrdinalIgnoreCase))
+                        string.Equals(part.ReadSlicerCacheDefinitionXml()?.Name, cacheName, StringComparison.OrdinalIgnoreCase))
                     : WorkbookPartRoot.TimeLineCacheParts.Any(part =>
-                        string.Equals(part.TimelineCacheDefinition?.Name?.Value, cacheName, StringComparison.OrdinalIgnoreCase));
+                        string.Equals(part.ReadTimelineCacheDefinitionXml()?.Name, cacheName, StringComparison.OrdinalIgnoreCase));
                 if (exists) RemoveNativeInteractionCache(kind, cacheName);
             }
         }
 
-        private static void AddPivotInteractionDrawing(
-            ExcelSheet sheet,
-            string name,
-            int row,
-            int column,
-            OfficeLength width,
-            OfficeLength height,
-            bool timeline) {
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
-            DrawingsPart drawingsPart;
-            Worksheet worksheet = worksheetPart.Worksheet
-                ?? throw new InvalidDataException("Worksheet root is missing.");
-            DocumentFormat.OpenXml.Spreadsheet.Drawing? drawing = worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Drawing>();
-            if (drawing == null) {
-                drawingsPart = worksheetPart.AddNewPart<DrawingsPart>();
-                drawingsPart.WorksheetDrawing = new Xdr.WorksheetDrawing();
-                worksheet.Append(new DocumentFormat.OpenXml.Spreadsheet.Drawing { Id = worksheetPart.GetIdOfPart(drawingsPart) });
-            } else {
-                drawingsPart = (DrawingsPart)worksheetPart.GetPartById(drawing.Id!);
-                drawingsPart.WorksheetDrawing ??= new Xdr.WorksheetDrawing();
-            }
-
-            long nativeWidth = width.ToEmus();
-            long nativeHeight = height.ToEmus();
-            UInt32Value id = NextPivotInteractionDrawingId(drawingsPart);
-            OpenXmlElement graphicReference = timeline
-                ? new X15TimelineDrawing.TimeSlicer { Name = name }
-                : new X14SlicerDrawing.Slicer { Name = name };
-            string graphicUri = timeline ? TimelineGraphicDataUri : SlicerGraphicDataUri;
-            var frame = new Xdr.GraphicFrame(
-                new Xdr.NonVisualGraphicFrameProperties(
-                    new Xdr.NonVisualDrawingProperties { Id = id, Name = name },
-                    new Xdr.NonVisualGraphicFrameDrawingProperties(new GraphicFrameLocks { NoChangeAspect = true })),
-                new Xdr.Transform(new Offset { X = 0, Y = 0 }, new Extents { Cx = nativeWidth, Cy = nativeHeight }),
-                new Graphic(new GraphicData(graphicReference) { Uri = graphicUri }));
-            drawingsPart.WorksheetDrawing!.Append(new Xdr.OneCellAnchor(
-                new Xdr.FromMarker(
-                    new Xdr.ColumnId((column - 1).ToString(CultureInfo.InvariantCulture)),
-                    new Xdr.ColumnOffset("0"),
-                    new Xdr.RowId((row - 1).ToString(CultureInfo.InvariantCulture)),
-                    new Xdr.RowOffset("0")),
-                new Xdr.Extent { Cx = nativeWidth, Cy = nativeHeight },
-                frame,
-                new Xdr.ClientData()));
-            drawingsPart.WorksheetDrawing!.Save();
-        }
-
-        private static UInt32Value NextPivotInteractionDrawingId(DrawingsPart drawingsPart) {
-            uint maximum = drawingsPart.WorksheetDrawing?.Descendants<Xdr.NonVisualDrawingProperties>()
-                .Select(properties => properties.Id?.Value ?? 0U)
-                .DefaultIfEmpty(0U)
-                .Max() ?? 0U;
-            return maximum + 1U;
-        }
-
-        private static void RemovePivotInteractionDrawing(ExcelSheet sheet, string name, bool timeline) {
-            DrawingsPart? drawingsPart = sheet.WorksheetPart.DrawingsPart;
-            if (drawingsPart?.WorksheetDrawing == null) return;
-            Xdr.GraphicFrame? frame = drawingsPart.WorksheetDrawing.Descendants<Xdr.GraphicFrame>().FirstOrDefault(candidate => {
-                string? candidateName = timeline
-                    ? candidate.Graphic?.GraphicData?.GetFirstChild<X15TimelineDrawing.TimeSlicer>()?.Name?.Value
-                    : candidate.Graphic?.GraphicData?.GetFirstChild<X14SlicerDrawing.Slicer>()?.Name?.Value;
-                return string.Equals(candidateName, name, StringComparison.OrdinalIgnoreCase);
-            });
-            frame?.Parent?.Remove();
-            if (drawingsPart.WorksheetDrawing.ChildElements.Any()) {
-                drawingsPart.WorksheetDrawing.Save();
-                return;
-            }
-            Worksheet worksheet = sheet.WorksheetRoot
-                ?? throw new InvalidDataException("Worksheet root is missing.");
-            worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Drawing>()?.Remove();
-            sheet.WorksheetPart.DeletePart(drawingsPart);
-            worksheet.Save();
-        }
-
         private static void CleanupSlicerViewPart(WorksheetPart worksheetPart, SlicersPart part) {
-            if (part.Slicers?.Elements<X14.Slicer>().Any() == true) {
-                part.Slicers.Save();
+            if (part.ReadSlicersXml()?.Elements<PivotXml.Slicer>().Any() == true) {
+                part.ReadSlicersXml()!.Save();
                 return;
             }
             string id = worksheetPart.GetIdOfPart(part);
@@ -166,8 +85,8 @@ namespace OfficeIMO.Excel {
         }
 
         private static void CleanupTimelineViewPart(WorksheetPart worksheetPart, TimeLinePart part) {
-            if (part.Timelines?.Elements<X15.Timeline>().Any() == true) {
-                part.Timelines.Save();
+            if (part.ReadTimelinesXml()?.Elements<PivotXml.Timeline>().Any() == true) {
+                part.ReadTimelinesXml()!.Save();
                 return;
             }
             string id = worksheetPart.GetIdOfPart(part);
@@ -197,11 +116,11 @@ namespace OfficeIMO.Excel {
             string[] pivotNames;
             if (kind == ExcelPivotInteractionCacheKind.Slicer) {
                 SlicerCachePart? part = WorkbookPartRoot.SlicerCacheParts.FirstOrDefault(candidate =>
-                    string.Equals(candidate.SlicerCacheDefinition?.Name?.Value, cacheName, StringComparison.OrdinalIgnoreCase));
+                    string.Equals(candidate.ReadSlicerCacheDefinitionXml()?.Name, cacheName, StringComparison.OrdinalIgnoreCase));
                 if (part == null) return;
-                pivotNames = part.SlicerCacheDefinition?.SlicerCachePivotTables?
-                    .Elements<X14.SlicerCachePivotTable>()
-                    .Select(item => item.Name?.Value ?? string.Empty)
+                pivotNames = part.ReadSlicerCacheDefinitionXml()?.SlicerCachePivotTables?
+                    .Elements<PivotXml.SlicerCachePivotTable>()
+                    .Select(item => item.Name ?? string.Empty)
                     .Where(name => name.Length > 0)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray() ?? Array.Empty<string>();
@@ -210,11 +129,11 @@ namespace OfficeIMO.Excel {
                 WorkbookPartRoot.DeletePart(part);
             } else {
                 TimeLineCachePart? part = WorkbookPartRoot.TimeLineCacheParts.FirstOrDefault(candidate =>
-                    string.Equals(candidate.TimelineCacheDefinition?.Name?.Value, cacheName, StringComparison.OrdinalIgnoreCase));
+                    string.Equals(candidate.ReadTimelineCacheDefinitionXml()?.Name, cacheName, StringComparison.OrdinalIgnoreCase));
                 if (part == null) return;
-                pivotNames = part.TimelineCacheDefinition?.TimelineCachePivotTables?
-                    .Elements<X15.TimelineCachePivotTable>()
-                    .Select(item => item.Name?.Value ?? string.Empty)
+                pivotNames = part.ReadTimelineCacheDefinitionXml()?.TimelineCachePivotTables?
+                    .Elements<PivotXml.TimelineCachePivotTable>()
+                    .Select(item => item.Name ?? string.Empty)
                     .Where(name => name.Length > 0)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray() ?? Array.Empty<string>();
@@ -233,24 +152,24 @@ namespace OfficeIMO.Excel {
 
         private void CleanupPivotInteractionExtension(uint pivotCacheId, ExcelPivotInteractionCacheKind kind) {
             bool stillUsed = kind == ExcelPivotInteractionCacheKind.Slicer
-                ? WorkbookPartRoot.SlicerCacheParts.Any(part => part.SlicerCacheDefinition?.SlicerCachePivotTables?
-                    .Elements<X14.SlicerCachePivotTable>().Any(item =>
-                        PivotInteractionTargetUsesCache(item.Name?.Value, pivotCacheId)) == true)
-                : WorkbookPartRoot.TimeLineCacheParts.Any(part => part.TimelineCacheDefinition?.TimelineCachePivotTables?
-                    .Elements<X15.TimelineCachePivotTable>().Any(item =>
-                        PivotInteractionTargetUsesCache(item.Name?.Value, pivotCacheId)) == true);
+                ? WorkbookPartRoot.SlicerCacheParts.Any(part => part.ReadSlicerCacheDefinitionXml()?.SlicerCachePivotTables?
+                    .Elements<PivotXml.SlicerCachePivotTable>().Any(item =>
+                        PivotInteractionTargetUsesCache(item.Name, pivotCacheId)) == true)
+                : WorkbookPartRoot.TimeLineCacheParts.Any(part => part.ReadTimelineCacheDefinitionXml()?.TimelineCachePivotTables?
+                    .Elements<PivotXml.TimelineCachePivotTable>().Any(item =>
+                        PivotInteractionTargetUsesCache(item.Name, pivotCacheId)) == true);
             if (stillUsed) return;
             ExcelPivotTableInfo? pivot = GetPivotTables().FirstOrDefault(item =>
                 item.CacheId == pivotCacheId);
-            PivotCacheDefinition? definition = pivot == null
+            PivotXml.PivotCacheDefinition? definition = pivot == null
                 ? null
-                : FindPivotTablePart(pivot)?.PivotTableCacheDefinitionPart?.PivotCacheDefinition;
-            PivotCacheDefinitionExtensionList? list = definition?.PivotCacheDefinitionExtensionList;
+                : FindPivotTablePart(pivot)?.PivotTableCacheDefinitionPart?.ReadPivotCacheDefinitionXml();
+            PivotXml.PivotCacheDefinitionExtensionList? list = definition?.PivotCacheDefinitionExtensionList;
             string uri = kind == ExcelPivotInteractionCacheKind.Slicer
                 ? PivotSlicerExtensionUri
                 : PivotTimelineExtensionUri;
-            list?.Elements<PivotCacheDefinitionExtension>()
-                .FirstOrDefault(item => item.Uri?.Value == uri)?
+            list?.Elements<PivotXml.PivotCacheDefinitionExtension>()
+                .FirstOrDefault(item => item.Uri == uri)?
                 .Remove();
             if (list != null && !list.ChildElements.Any()) list.Remove();
             definition?.Save();

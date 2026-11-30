@@ -1,5 +1,7 @@
-using A = DocumentFormat.OpenXml.Drawing;
-using Pic = DocumentFormat.OpenXml.Drawing.Pictures;
+using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -16,34 +18,33 @@ public partial class WordImage {
         set => WriteDisplayedLength(value ?? throw new ArgumentNullException(nameof(value)), horizontal: false);
     }
 
+    private OfficeXmlNode ImageFrame => WordDrawingOccurrence.FrameOf(ImageDrawingNode);
+
+    private OfficeXmlNode ImagePicture =>
+        ImageFrame.Child(WordXml.A, "graphic").Child(WordXml.A, "graphicData").Child(WordXml.Pic, "pic");
+
     private OfficeLength? ReadDisplayedLength(bool horizontal) {
-        if (_vmlShape != null) {
+        if (!ImageVmlNode.IsNone) {
             double? pixels = ReadVmlDimension(horizontal ? "width" : "height");
             return pixels.HasValue ? OfficeLength.Pixels(pixels.Value) : null;
         }
-        var extent = _Image.Inline?.Extent ?? _Image.Anchor?.Extent;
-        long? emus = horizontal ? extent?.Cx?.Value : extent?.Cy?.Value;
-        return emus.HasValue ? OfficeLength.Emus(emus.Value) : null;
+
+        OfficeXmlNode extent = ImageFrame.Child(WordXml.Wp, "extent");
+        return extent.Int64Attribute(horizontal ? "cx" : "cy") is long emus ? OfficeLength.Emus(emus) : null;
     }
 
     private void WriteDisplayedLength(OfficeLength value, bool horizontal) {
-        if (_vmlShape != null) {
+        if (!ImageVmlNode.IsNone) {
             WriteVmlDimension(horizontal ? "width" : "height", value.ToPixels());
             return;
         }
-        var extent = _Image.Inline?.Extent ?? _Image.Anchor?.Extent;
-        if (extent == null) return;
-        var graphic = _Image.Inline?.Extent != null
-            ? _Image.Inline.Graphic
-            : _Image.Anchor?.Elements<A.Graphic>().FirstOrDefault();
-        var pictureExtent = graphic?.GraphicData?.GetFirstChild<Pic.Picture>()?.ShapeProperties?.Transform2D?.Extents;
-        long emus = value.ToEmus();
-        if (horizontal) {
-            extent.Cx = emus;
-            if (pictureExtent != null) pictureExtent.Cx = emus;
-        } else {
-            extent.Cy = emus;
-            if (pictureExtent != null) pictureExtent.Cy = emus;
-        }
+        OfficeXmlNode extent = ImageFrame.Child(WordXml.Wp, "extent");
+        if (extent.IsNone) return;
+        OfficeXmlNode pictureExtent = ImagePicture.Child(WordXml.Pic, "spPr").Child(WordXml.A, "xfrm").Child(WordXml.A, "ext");
+        string axis = horizontal ? "cx" : "cy";
+        string emus = value.ToEmus().ToString(CultureInfo.InvariantCulture);
+        extent.SetAttribute(axis, emus);
+        if (!pictureExtent.IsNone) pictureExtent.SetAttribute(axis, emus);
+        MarkImageChanged();
     }
 }

@@ -88,6 +88,7 @@ namespace OfficeIMO.Excel {
             SaveCustomDocumentProperties();
             ReportSaveTiming(stageWatch, "Save.PrepareWorkbook.SaveCustomDocumentProperties");
 
+            if (!fastWritersReadWorksheets) ExcelPivotParts.CommitLoadedXml(WorkbookPartRoot);
             WorkbookRoot.Save();
             ReportSaveTiming(stageWatch, "Save.PrepareWorkbook.SaveWorkbookRoot");
             if (!_keepModifiedTimestampOnSave) _spreadSheetDocument.PackageProperties.Modified = DateTime.UtcNow;
@@ -118,14 +119,13 @@ namespace OfficeIMO.Excel {
             stopwatch.Restart();
         }
 
-        private SavePayload PreparePackageForSave(ExcelSaveOptions? options, bool closeDocument = true) {
+        private SavePayload PreparePackageForSave(ExcelSaveOptions? options, bool closeDocument = true, bool prepareForEncryption = false) {
             PrepareWorkbookForSave(options);
             var carriageReturnParts = CollectLoadedCarriageReturnParts(WorkbookPartRoot);
             var worksheetGrids = CollectLoadedWorksheetGrids();
 
             PackagePropertiesSnapshot propertiesSnapshot = PackagePropertiesSnapshot.Capture(this);
-            using FileStream snapshot = OfficeTemporaryFile.Create(
-                "OfficeIMO.Excel-Save-", ".tmp", FileOptions.SequentialScan, out _);
+            using Stream snapshot = CreatePackageSaveScratch("Save", FileOptions.SequentialScan, options, prepareForEncryption);
             using (_spreadSheetDocument.Clone(snapshot)) { }
             snapshot.Flush();
             ThrowIfPackageMaterializationExceedsLimit(snapshot.Length, options);
@@ -135,8 +135,7 @@ namespace OfficeIMO.Excel {
                 snapshot.Position = 0;
                 packageBytes = ReadPackageBytes(snapshot, options);
             } else {
-                using FileStream rewritten = OfficeTemporaryFile.Create(
-                    "OfficeIMO.Excel-Rewritten-", ".tmp", FileOptions.SequentialScan, out _);
+                using Stream rewritten = CreatePackageSaveScratch("Rewritten", FileOptions.SequentialScan, options, prepareForEncryption);
                 RewritePackageWithOwnedParts(snapshot, rewritten, carriageReturnParts, worksheetGrids);
                 ThrowIfPackageMaterializationExceedsLimit(rewritten.Length, options);
                 rewritten.Position = 0;
@@ -147,7 +146,7 @@ namespace OfficeIMO.Excel {
                 ClosePackageForReload();
             }
 
-            return new SavePayload(packageBytes, propertiesSnapshot, closeDocument, applyPackageProperties: _packagePropertiesDirty);
+            return new SavePayload(packageBytes, propertiesSnapshot, closeDocument, applyPackageProperties: _packagePropertiesDirty, prepareForEncryption);
         }
 
         internal static Dictionary<string, OpenXmlElement> CollectLoadedCarriageReturnParts(WorkbookPart workbookPart) {
@@ -513,7 +512,7 @@ namespace OfficeIMO.Excel {
             LoadCustomDocumentProperties();
         }
 
-        private static byte[] NormalizePackageBytes(byte[] packageBytes, ExcelSaveOptions? options) {
+        private static byte[] NormalizePackageBytes(byte[] packageBytes, ExcelSaveOptions? options, bool prepareForEncryption) {
             using (var probe = new MemoryStream(packageBytes, writable: false)) {
                 try {
                     if (!ExcelPackageUtilities.NeedsContentTypeNormalization(probe)) {
@@ -523,11 +522,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            using FileStream working = OfficeTemporaryFile.Create(
-                "OfficeIMO.Excel-Normalize-",
-                ".tmp",
-                FileOptions.None,
-                out _);
+            using Stream working = CreatePackageSaveScratch("Normalize", FileOptions.None, options, prepareForEncryption);
             working.Write(packageBytes, 0, packageBytes.Length);
             working.Position = 0;
 
@@ -546,13 +541,27 @@ namespace OfficeIMO.Excel {
         private static byte[] FinalizePackageBytes(SavePayload payload, ExcelSaveOptions? options) {
             ThrowIfPackageMaterializationExceedsLimit(payload.PackageBytes.LongLength, options);
             var withProperties = payload.ApplyPackageProperties
-                ? payload.Properties.ApplyTo(payload.PackageBytes, options)
+                ? payload.Properties.ApplyTo(payload.PackageBytes, options, payload.PrepareForEncryption)
                 : payload.PackageBytes;
             ThrowIfPackageMaterializationExceedsLimit(withProperties.LongLength, options);
             // SDK cloning and property rewriting can choose a different XML default even when the live package was normalized.
-            byte[] finalized = NormalizePackageBytes(withProperties, options);
+            byte[] finalized = NormalizePackageBytes(withProperties, options, payload.PrepareForEncryption);
             ThrowIfPackageMaterializationExceedsLimit(finalized.LongLength, options);
             return finalized;
+        }
+
+        private static Stream CreatePackageSaveScratch(
+            string purpose, FileOptions fileOptions, ExcelSaveOptions? options, bool prepareForEncryption) {
+            // Encrypted XLSX saves already materialize the package for Office encryption. Keep
+            // the intermediate ZIPs in bounded memory until the final package is encrypted.
+            return prepareForEncryption
+                ? new PackageSaveMemoryStream(Math.Min(GetPackageMaterializationLimit(options) ?? int.MaxValue, int.MaxValue))
+                : OfficeTemporaryFile.Create("OfficeIMO.Excel-" + purpose + "-", ".tmp", fileOptions, out _);
+        }
+
+        private sealed class PackageSaveMemoryStream(long maximumBytes) : OfficeBoundedMemoryStream(maximumBytes) {
+            protected override Exception CreateLimitException(long limit) =>
+                CreatePackageMaterializationLimitException($"The Excel package exceeds the {limit}-byte in-memory save limit.");
         }
 
         private static void ThrowIfPackageMaterializationExceedsLimit(long byteCount, ExcelSaveOptions? options) {

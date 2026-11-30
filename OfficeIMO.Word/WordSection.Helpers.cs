@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Wordprocessing;
-
 namespace OfficeIMO.Word {
     // Convenience helpers for working with section-scoped headers/footers.
     public partial class WordSection {

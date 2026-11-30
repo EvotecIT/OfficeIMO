@@ -1,18 +1,18 @@
-using DocumentFormat.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Text;
-using M = DocumentFormat.OpenXml.Math;
 
 namespace OfficeIMO.Word {
     internal static partial class WordMath {
-        internal static string ToEquationFieldInstruction(OpenXmlElement element) {
+        internal static string ToEquationFieldInstruction(OfficeXmlNode element) {
+            EnsureMaximumProjectionDepth(element, DefaultMaximumProjectionDepth);
             var builder = new StringBuilder(" EQ ");
             AppendEquationField(builder, element);
             builder.Append(" \\* MERGEFORMAT ");
             return builder.ToString();
         }
-        private static void AppendEquationField(StringBuilder builder, OpenXmlElement element) {
-            if (element is M.Text text) {
-                builder.Append(EscapeEquationFieldLiteral(text.Text));
+        private static void AppendEquationField(StringBuilder builder, OfficeXmlNode element) {
+            if (element.Is(MathNamespaceId, "t")) {
+                builder.Append(EscapeEquationFieldLiteral(MathTokenText(element)));
                 return;
             }
 
@@ -92,17 +92,17 @@ namespace OfficeIMO.Word {
                     return;
             }
 
-            foreach (OpenXmlElement child in element.ChildElements) {
+            foreach (OfficeXmlNode child in MathChildren(element)) {
                 AppendEquationField(builder, child);
             }
         }
 
-        private static void AppendEquationFieldChild(StringBuilder builder, OpenXmlElement element, string localName) {
-            OpenXmlElement? child = FindFirstChild(element, localName);
-            if (child != null) AppendEquationField(builder, child);
+        private static void AppendEquationFieldChild(StringBuilder builder, OfficeXmlNode element, string localName) {
+            OfficeXmlNode child = FindFirstChild(element, localName);
+            if (!child.IsNone) AppendEquationField(builder, child);
         }
 
-        private static void AppendFractionEquationField(StringBuilder builder, OpenXmlElement element) {
+        private static void AppendFractionEquationField(StringBuilder builder, OfficeXmlNode element) {
             switch (ReadFractionType(element)) {
                 case MathFractionType.Linear:
                     AppendEquationFieldChild(builder, element, "num");
@@ -131,9 +131,9 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void AppendEquationFieldScript(StringBuilder builder, string switchName, OpenXmlElement element, string localName) {
-            OpenXmlElement? child = FindFirstChild(element, localName);
-            if (child == null || GetText(child).Length == 0) return;
+        private static void AppendEquationFieldScript(StringBuilder builder, string switchName, OfficeXmlNode element, string localName) {
+            OfficeXmlNode child = FindFirstChild(element, localName);
+            if (child.IsNone || GetText(child).Length == 0) return;
             builder.Append("\\s");
             builder.Append(switchName);
             builder.Append('(');
@@ -141,7 +141,7 @@ namespace OfficeIMO.Word {
             builder.Append(')');
         }
 
-        private static void AppendNaryEquationField(StringBuilder builder, OpenXmlElement element) {
+        private static void AppendNaryEquationField(StringBuilder builder, OfficeXmlNode element) {
             string operatorText = ReadNaryOperatorText(element);
             builder.Append("\\i");
             if (operatorText == "sum") builder.Append("\\su");
@@ -156,7 +156,7 @@ namespace OfficeIMO.Word {
             builder.Append(')');
         }
 
-        private static void AppendDelimiterEquationField(StringBuilder builder, OpenXmlElement element) {
+        private static void AppendDelimiterEquationField(StringBuilder builder, OfficeXmlNode element) {
             MathCharacter begin = ReadCharacter(element, "begChr");
             MathCharacter end = ReadCharacter(element, "endChr");
             string beginValue = begin.Present ? begin.Value : "(";
@@ -177,13 +177,13 @@ namespace OfficeIMO.Word {
             builder.Append(')');
         }
 
-        private static void AppendMatrixEquationField(StringBuilder builder, OpenXmlElement element) {
-            List<OpenXmlElement> rows = FindChildren(element, "mr").ToList();
+        private static void AppendMatrixEquationField(StringBuilder builder, OfficeXmlNode element) {
+            List<OfficeXmlNode> rows = FindChildren(element, "mr").ToList();
             int columns = rows.Count == 0 ? 1 : Math.Max(1, FindChildren(rows[0], "e").Count());
             builder.Append("\\a\\co").Append(columns).Append('(');
             bool first = true;
-            foreach (OpenXmlElement row in rows) {
-                foreach (OpenXmlElement cell in FindChildren(row, "e")) {
+            foreach (OfficeXmlNode row in rows) {
+                foreach (OfficeXmlNode cell in FindChildren(row, "e")) {
                     if (!first) builder.Append(',');
                     AppendEquationField(builder, cell);
                     first = false;
@@ -192,15 +192,15 @@ namespace OfficeIMO.Word {
             builder.Append(')');
         }
 
-        private static void AppendEquationArrayField(StringBuilder builder, OpenXmlElement element) {
+        private static void AppendEquationArrayField(StringBuilder builder, OfficeXmlNode element) {
             builder.Append("\\a\\co1(");
             AppendJoinedEquationFieldChildren(builder, element, "e", ",");
             builder.Append(')');
         }
 
-        private static void AppendJoinedEquationFieldChildren(StringBuilder builder, OpenXmlElement element, string localName, string separator) {
+        private static void AppendJoinedEquationFieldChildren(StringBuilder builder, OfficeXmlNode element, string localName, string separator) {
             bool first = true;
-            foreach (OpenXmlElement child in FindChildren(element, localName)) {
+            foreach (OfficeXmlNode child in FindChildren(element, localName)) {
                 if (!first) builder.Append(separator);
                 AppendEquationField(builder, child);
                 first = false;

@@ -63,7 +63,7 @@ public sealed class ExcelXlsbStructureEditingTests {
         Assert.Equal(new[] { "Second", "Third" }, loaded.Sheets.Select(sheet => sheet.Name));
         Assert.DoesNotContain(loaded.WorkbookRoot.DefinedNames!.Elements<DefinedName>(), name => name.Name == "FirstLocal");
         Assert.Equal(0U, loaded.WorkbookRoot.DefinedNames.Elements<DefinedName>().Single(name => name.Name == "SecondLocal").LocalSheetId?.Value);
-        Assert.Equal("GlobalThird+1", loaded.GetSheet("Third").WorksheetPart.Worksheet!.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "A2").CellFormula?.Text);
+        Assert.Equal("GlobalThird+1", loaded.GetSheet("Third").TryGetExistingCell(2, 1)?.CellFormula?.Text);
         Assert.Equal(31D, loaded.GetSheet("Third").Cell(2, 1).GetValue<double>());
         Assert.Equal("#REF!", loaded.WorkbookRoot.DefinedNames.Elements<DefinedName>().Single(name => name.Name == "DeletedTarget").Text);
         document.GetSheet("Third").Cell(3, 1).SetValue("second save");

@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
@@ -8,7 +6,7 @@ namespace OfficeIMO.Excel {
             internal double Start, End, Interval;
             internal decimal DecimalStart, DecimalInterval;
             internal bool IntegerRange;
-            internal OpenXmlElement[] SavedItems = Array.Empty<OpenXmlElement>();
+            internal PivotXml.Element[] SavedItems = Array.Empty<PivotXml.Element>();
             internal PivotFieldValues Labels = null!;
             internal ExcelPivotGrouping SourceGrouping = null!;
 
@@ -53,22 +51,22 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static PivotNumericGrouping? ReadPivotNumericGrouping(CacheField field, int index) {
-            FieldGroup? group = field.FieldGroup;
+        private static PivotNumericGrouping? ReadPivotNumericGrouping(PivotXml.CacheField field, int index) {
+            PivotXml.FieldGroup? group = field.FieldGroup;
             if (group == null) return null;
-            RangeProperties? range = group.GetFirstChild<RangeProperties>();
-            if (group.Base?.Value != index || group.ParentId != null || range == null
-                || range.GroupBy?.Value is GroupByValues groupBy && groupBy != GroupByValues.Range
+            PivotXml.RangeProperties? range = group.GetFirstChild<PivotXml.RangeProperties>();
+            if (group.Base != index || group.ParentId != null || range == null
+                || range.GroupBy is string groupBy && groupBy != PivotXml.GroupByValues.Range
                 || range.StartNumber == null || range.EndNum == null || range.GroupInterval == null)
                 throw new NotSupportedException("This grouped pivot profile is not qualified for numeric materialization or lookup.");
             double start = range.StartNumber.Value, end = range.EndNum.Value, interval = range.GroupInterval.Value;
             if (!TryGetNumericGroupSpan(start, end, interval, out int span))
                 throw new NotSupportedException("The numeric pivot grouping bounds are invalid.");
-            OpenXmlElement[] items = group.GetFirstChild<GroupItems>()?.ChildElements.ToArray()
-                ?? Array.Empty<OpenXmlElement>();
-            if (items.Length != span + 2 || items.Any(item => item is not StringItem))
+            PivotXml.Element[] items = group.GetFirstChild<PivotXml.GroupItems>()?.ChildElements.ToArray()
+                ?? Array.Empty<PivotXml.Element>();
+            if (items.Length != span + 2 || items.Any(item => item is not PivotXml.StringItem))
                 throw new NotSupportedException("The numeric pivot group labels do not match its range boundaries.");
-            var labels = items.Cast<StringItem>().Select(item => PivotFieldValue.FromText(item.Val?.Value ?? string.Empty)).ToList();
+            var labels = items.Cast<PivotXml.StringItem>().Select(item => PivotFieldValue.FromText(item.Val ?? string.Empty)).ToList();
             if (labels.Distinct().Count() != labels.Count)
                 throw new NotSupportedException("The numeric pivot group labels are not distinct.");
             bool integerRange = IsIntegerNumericGroup(start, end, interval);
@@ -78,7 +76,7 @@ namespace OfficeIMO.Excel {
                 DecimalStart = integerRange ? 0 : OfficeDecimalConversion.FromDouble(start),
                 DecimalInterval = integerRange ? 0 : OfficeDecimalConversion.FromDouble(interval),
                 SavedItems = items, Labels = new PivotFieldValues(labels),
-                SourceGrouping = ExcelPivotGrouping.Number(field.Name?.Value ?? string.Empty, interval, start, end)
+                SourceGrouping = ExcelPivotGrouping.Number(field.Name ?? string.Empty, interval, start, end)
             };
         }
 

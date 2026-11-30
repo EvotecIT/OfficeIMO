@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
 
@@ -25,9 +27,10 @@ internal static partial class LegacyXlsWriter {
             else if (projectedScope >= 0) locals[LegacyXlsFormulaNameIndex.CreateLocalKey(projectedScope, name!)] = nameIndex;
         }
         var names = new LegacyXlsFormulaNameIndex(globals, locals, externs);
-        var result = new LegacyXlsEditEncoding(externs);
+        var sharedStrings = new SharedStringLookup(document);
+        var result = new LegacyXlsEditEncoding(externs, sharedStrings);
         var dummyStrings = new LegacyXlsSharedStringTable(Array.Empty<LegacyXlsSharedStringEntry>(), 0);
-        foreach (var edit in edits.Where(edit => edit.CacheOnly)) result.FormulaCaches.Add((edit.Sheet, edit.Address), edit.Cell!);
+        foreach (var edit in edits.Where(edit => edit.CacheOnly)) result.FormulaCaches.Add((edit.Sheet, edit.Address), edit.Cell!.Markup);
         edits = ExpandFormulaGroups(document, source, records, edits.Where(edit => !edit.CacheOnly).ToArray(), result, token, structure);
         var originalStyles = new Dictionary<(string Sheet, string Address), ushort>();
         var requestedStyles = new Dictionary<string, Dictionary<(int Row, int Column), string>>(StringComparer.Ordinal);
@@ -69,8 +72,9 @@ internal static partial class LegacyXlsWriter {
             if (index < 0) throw new NotSupportedException("The edited worksheet is missing.");
             var sheet = sheets[index];
             convertedBySheet[group.Key] = new();
-            var shared = LegacyXlsSharedFormulaTable.Create(sheet, index, names);
-            var arrays = LegacyXlsArrayFormulaTable.Create(sheet, index, names);
+            var data = ReadWorksheetGrid(sheet);
+            var shared = LegacyXlsSharedFormulaTable.Create(data, sheet.Name, index, names);
+            var arrays = LegacyXlsArrayFormulaTable.Create(data, index, names);
             foreach (var edit in group) {
                 token.ThrowIfCancellationRequested();
                 if (edit.Cell == null) { result.Cells.Add((edit.Sheet, edit.Address), Array.Empty<BiffRecord>()); continue; }
@@ -81,10 +85,10 @@ internal static partial class LegacyXlsWriter {
                     var retained = native.ToArray(); byte[] payload = (byte[])retained[0].Payload.Clone();
                     WriteUInt16(payload, 4, PreservedStyle(edit) ?? styles.GetBiffStyleIndex(edit.Cell.StyleIndex));
                     retained[0] = new BiffRecord(retained[0].Type, retained[0].Offset, payload);
-                    result.Cells.Add((edit.Sheet, edit.Address), EncodePreservedFormulaCache(sheet, edit.Cell, retained, document.DateSystem, structure?.NameIndexes));
+                    result.Cells.Add((edit.Sheet, edit.Address), EncodePreservedFormulaCache(edit.Cell.Markup, sharedStrings, retained, document.DateSystem, structure?.NameIndexes));
                     continue;
                 }
-                var converted = ConvertCell(sheet, document.WorkbookPartRoot, index, edit.Cell,
+                var converted = ConvertCell(sheet, sharedStrings, index, edit.Cell.Markup,
                     checked((ushort)(row - 1)), checked((ushort)(column - 1)), styles, document.DateSystem, names, shared, arrays, fonts,
                     PreservedStyle(edit));
                 if (!converted.HasValue) { result.Cells.Add((edit.Sheet, edit.Address), Array.Empty<BiffRecord>()); continue; }
@@ -103,12 +107,13 @@ internal static partial class LegacyXlsWriter {
             if (binding.Part is not DocumentFormat.OpenXml.Packaging.WorksheetPart) throw new NotSupportedException("Only new worksheets can be added through native legacy editing.");
             int index = Array.FindIndex(sheets, sheet => sheet.Name == binding.Name);
             var sheet = sheets[index];
-            LegacyXlsWritePreflight.ThrowIfUnsupported(sheet, index, document.WorkbookPartRoot, fonts, names);
+            LegacyXlsWritePreflight.ThrowIfUnsupported(sheet, index, sharedStrings, fonts, names);
             if (sheet.WorksheetPart.Parts.Any()) throw new NotSupportedException("New native worksheets cannot introduce relationship-backed content into a retained workbook graph.");
             var cells = convertedBySheet.TryGetValue(binding.Name, out var existing) ? existing : new List<LegacyXlsCell>();
             cells.Sort((left, right) => left.Row == right.Row ? left.Column.CompareTo(right.Column) : left.Row.CompareTo(right.Row));
             using var output = new MemoryStream();
-            WriteWorksheet(output, document, sheet, index, cells, dummyStrings, styles, document.DateSystem, names, fonts);
+            var calculation = ExcelPartRef.Workbook(document).Root.Child(OfficeXmlNamespaces.SpreadsheetML, "calcPr");
+            WriteWorksheet(output, calculation, sheet, index, cells, dummyStrings, styles, document.DateSystem, names, fonts);
             var generated = BiffRecordReader.ReadRecords(output.ToArray(), new(), token).ToList();
             if (structure.NewCodeNames.TryGetValue(binding.Name, out string? codeName) && !generated.Any(record => record.Type == 0x01ba))
                 generated.Insert(generated.Count - 1, new BiffRecord(0x01ba, -1, BuildCodeNamePayload(codeName)));
@@ -139,10 +144,15 @@ internal sealed record LegacyXlsCellEdit(string Sheet, string Address, ExcelGrid
     bool PreserveFormula = false, bool PreserveStyle = false);
 internal sealed record LegacyXlsPreservedString(string Text, IReadOnlyList<LegacyXlsTextFormattingRun> Runs);
 internal sealed class LegacyXlsEditEncoding {
-    internal LegacyXlsEditEncoding(LegacyXlsExternSheetTable externs) { Externs = externs; }
+    internal LegacyXlsEditEncoding(LegacyXlsExternSheetTable externs, LegacyXlsWriter.SharedStringLookup sharedStrings) {
+        Externs = externs;
+        SharedStrings = sharedStrings;
+    }
+
+    internal LegacyXlsWriter.SharedStringLookup SharedStrings { get; }
     internal LegacyXlsExternSheetTable Externs { get; }
     internal Dictionary<(string Sheet, string Address), IReadOnlyList<BiffRecord>> NativeFormulaCells { get; } = new();
-    internal Dictionary<(string Sheet, string Address), ExcelGridCell> FormulaCaches { get; } = new();
+    internal Dictionary<(string Sheet, string Address), OfficeXmlNode> FormulaCaches { get; } = new();
     internal Dictionary<(string Sheet, string Address), IReadOnlyList<BiffRecord>> Cells { get; } = new();
     internal Dictionary<string, IReadOnlyList<BiffRecord>> NewWorksheets { get; } = new(StringComparer.Ordinal);
     internal List<LegacyXlsPreservedString> Strings { get; } = new();

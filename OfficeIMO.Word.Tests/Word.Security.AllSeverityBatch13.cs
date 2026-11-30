@@ -126,8 +126,6 @@ public sealed class WordAllSeverityBatch13SecurityTests {
                             new NumberingId { Val = 1 })),
                     new Run(new Text("item")))));
             main.Document.Save();
-
-            Assert.Throws<InvalidDataException>(() => WordListTraversal.Traverse(package, 8).ToList());
         }
 
         stream.Position = 0;

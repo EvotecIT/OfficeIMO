@@ -204,7 +204,10 @@ namespace OfficeIMO.Excel {
 
                 string path = NormalizePackagePartPath(part.Uri);
                 ExtendedPartModel model;
-                if (TryCopyRawSupportedPart(part, path, out var rawModel)) {
+                PivotXml.Element? pivot = part.IsOwnedPivotPart() ? part.ReadLoadedPivotForSave() : null;
+                if (pivot != null) {
+                    model = new ExtendedPartModel(part, path, part.ContentType, rootElement: null, copyRawPart: false, pivotRoot: pivot);
+                } else if (TryCopyRawSupportedPart(part, path, out var rawModel)) {
                     model = rawModel;
                 } else if (keepsBufferedComments && part is WorksheetCommentsPart { Comments: { } comments }) {
                     model = new ExtendedPartModel(part, path, part.ContentType, comments, copyRawPart: false);
@@ -230,12 +233,13 @@ namespace OfficeIMO.Excel {
         }
 
         private sealed class ExtendedPartModel {
-            internal ExtendedPartModel(OpenXmlPart part, string path, string contentType, OpenXmlElement? rootElement, bool copyRawPart) {
+            internal ExtendedPartModel(OpenXmlPart part, string path, string contentType, OpenXmlElement? rootElement, bool copyRawPart, PivotXml.Element? pivotRoot = null) {
                 Part = part;
                 Path = path;
                 ContentType = contentType;
                 RootElement = rootElement;
                 CopyRawPart = copyRawPart;
+                PivotRoot = pivotRoot;
             }
 
             internal OpenXmlPart Part { get; }
@@ -247,6 +251,8 @@ namespace OfficeIMO.Excel {
             internal OpenXmlElement? RootElement { get; }
 
             internal bool CopyRawPart { get; }
+
+            internal PivotXml.Element? PivotRoot { get; }
         }
 
         private sealed class ExtendedRelationshipModel {
@@ -278,9 +284,6 @@ namespace OfficeIMO.Excel {
                 DrawingsPart drawingsPart when drawingsPart.WorksheetDrawing != null => drawingsPart.WorksheetDrawing,
                 ChartPart chartPart when chartPart.ChartSpace != null => chartPart.ChartSpace,
                 TableDefinitionPart tablePart when tablePart.Table != null => tablePart.Table,
-                PivotTablePart pivotTablePart when pivotTablePart.PivotTableDefinition != null => pivotTablePart.PivotTableDefinition,
-                PivotTableCacheDefinitionPart cacheDefinitionPart when cacheDefinitionPart.PivotCacheDefinition != null => cacheDefinitionPart.PivotCacheDefinition,
-                PivotTableCacheRecordsPart cacheRecordsPart when cacheRecordsPart.PivotCacheRecords != null => cacheRecordsPart.PivotCacheRecords,
                 WorksheetThreadedCommentsPart threadedCommentsPart when threadedCommentsPart.ThreadedComments != null => threadedCommentsPart.ThreadedComments,
                 WorkbookPersonPart personPart when personPart.PersonList != null => personPart.PersonList,
                 _ => null!
@@ -319,27 +322,12 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private sealed class RawPivotCacheRecordsPartMarker {
-        }
-
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<PivotTableCacheRecordsPart, RawPivotCacheRecordsPartMarker> RawPivotCacheRecordsParts = new();
-
-        internal static void MarkPivotCacheRecordsPartAsRawWritten(PivotTableCacheRecordsPart part)
-            => RawPivotCacheRecordsParts.GetValue(part, static _ => new RawPivotCacheRecordsPartMarker());
-
-        internal static void MarkPivotCacheRecordsPartAsModelWritten(PivotTableCacheRecordsPart part)
-            => RawPivotCacheRecordsParts.Remove(part);
-
-        private static bool IsRawPivotCacheRecordsPart(OpenXmlPart part)
-            => part is PivotTableCacheRecordsPart cacheRecordsPart
-               && RawPivotCacheRecordsParts.TryGetValue(cacheRecordsPart, out _);
-
         private static bool TryCopyRawSupportedPart(OpenXmlPart part, string path, out ExtendedPartModel model) {
             model = null!;
             if (part.IsRootElementLoaded
                 && part is not ChartStylePart
                 && part is not ChartColorStylePart
-                && !IsRawPivotCacheRecordsPart(part)) {
+                && !part.IsOwnedPivotPart()) {
                 return false;
             }
 

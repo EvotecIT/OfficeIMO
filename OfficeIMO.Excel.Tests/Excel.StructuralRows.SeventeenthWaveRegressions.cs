@@ -18,6 +18,7 @@ namespace OfficeIMO.Tests {
             source.Reference = $"A{ExcelA1.MaxRows}";
             cachePart.PivotCacheDefinition.RefreshOnLoad = false;
             cachePart.PivotCacheDefinition.SaveData = true;
+            CommitPivotFixture(cachePart.PivotCacheDefinition!);
 
             sheet.InsertRows(1);
 

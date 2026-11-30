@@ -1,21 +1,21 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Text;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static partial class LegacyXlsWriter {
         private const uint LegacyXlsBuiltInTableStyleCount = 144;
 
-        internal static bool SupportsWorkbookTableStyles(Stylesheet? stylesheet, out string? reason) {
+        internal static bool SupportsWorkbookTableStyles(OfficeXmlNode stylesheet, out string? reason) {
             reason = null;
-            TableStyles? tableStyles = stylesheet?.TableStyles;
-            if (tableStyles == null) {
+            OfficeXmlNode tableStyles = stylesheet.Child(ViewNamespace, "tableStyles");
+            if (tableStyles.IsNone) {
                 return true;
             }
 
-            List<DocumentFormat.OpenXml.Spreadsheet.TableStyle> customStyles = tableStyles
-                .Elements<DocumentFormat.OpenXml.Spreadsheet.TableStyle>()
-                .ToList();
-            if (tableStyles.ChildElements.Count != customStyles.Count) {
+            OfficeXmlNode.ChildList customStyles = tableStyles.Children(ViewNamespace, "tableStyle");
+            if (tableStyles.Children().Count != customStyles.Count
+                || ExcelBinaryMarkup.HasCommentsOrProcessingInstructions(tableStyles)) {
                 reason = "table styles";
                 return false;
             }
@@ -25,13 +25,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (!IsSupportedTableStyleNameLength(tableStyles.DefaultTableStyle?.Value)
-                || !IsSupportedTableStyleNameLength(tableStyles.DefaultPivotStyle?.Value)) {
+            if (!IsSupportedTableStyleNameLength(tableStyles.Attribute("defaultTableStyle"))
+                || !IsSupportedTableStyleNameLength(tableStyles.Attribute("defaultPivotStyle"))) {
                 reason = "table style name lengths outside BIFF8 limits";
                 return false;
             }
 
-            if (tableStyles.Count?.Value is uint declaredCount && declaredCount != customStyles.Count) {
+            if (tableStyles.UInt32Attribute("count") is uint declaredCount && declaredCount != customStyles.Count) {
                 reason = "custom table style counts outside native subset";
                 return false;
             }
@@ -39,28 +39,26 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static IReadOnlyList<TableStyleRecord> CreateTableStyleRecords(Stylesheet? stylesheet) {
-            TableStyles? tableStyles = stylesheet?.TableStyles;
-            if (tableStyles == null) {
+        private static IReadOnlyList<TableStyleRecord> CreateTableStyleRecords(OfficeXmlNode stylesheet) {
+            OfficeXmlNode tableStyles = stylesheet.Child(ViewNamespace, "tableStyles");
+            if (tableStyles.IsNone) {
                 return Array.Empty<TableStyleRecord>();
             }
 
-            string? defaultTableStyle = NormalizeTableStyleName(tableStyles.DefaultTableStyle?.Value);
-            string? defaultPivotStyle = NormalizeTableStyleName(tableStyles.DefaultPivotStyle?.Value);
-            List<DocumentFormat.OpenXml.Spreadsheet.TableStyle> customStyles = tableStyles
-                .Elements<DocumentFormat.OpenXml.Spreadsheet.TableStyle>()
-                .ToList();
+            string? defaultTableStyle = NormalizeTableStyleName(tableStyles.Attribute("defaultTableStyle"));
+            string? defaultPivotStyle = NormalizeTableStyleName(tableStyles.Attribute("defaultPivotStyle"));
+            OfficeXmlNode.ChildList customStyles = tableStyles.Children(ViewNamespace, "tableStyle");
             if (defaultTableStyle == null && defaultPivotStyle == null && customStyles.Count == 0) {
                 return Array.Empty<TableStyleRecord>();
             }
 
-            var records = new List<TableStyleRecord>(1 + customStyles.Sum(style => 1 + style.Elements<TableStyleElement>().Count()));
+            var records = new List<TableStyleRecord>(1 + customStyles.Count);
             records.Add(new TableStyleRecord(0x088e, CreateTableStylesPayload(defaultTableStyle, defaultPivotStyle, customStyles.Count)));
 
-            foreach (DocumentFormat.OpenXml.Spreadsheet.TableStyle customStyle in customStyles) {
-                IReadOnlyList<TableStyleElement> elements = customStyle.Elements<TableStyleElement>().ToList();
+            foreach (OfficeXmlNode customStyle in customStyles) {
+                OfficeXmlNode.ChildList elements = customStyle.Children(ViewNamespace, "tableStyleElement");
                 records.Add(new TableStyleRecord(0x088f, CreateTableStylePayload(customStyle, elements.Count)));
-                foreach (TableStyleElement element in elements) {
+                foreach (OfficeXmlNode element in elements) {
                     records.Add(new TableStyleRecord(0x0890, CreateTableStyleElementPayload(element)));
                 }
             }
@@ -82,36 +80,36 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return stream.ToArray();
         }
 
-        private static byte[] CreateTableStylePayload(DocumentFormat.OpenXml.Spreadsheet.TableStyle tableStyle, int elementCount) {
+        private static byte[] CreateTableStylePayload(OfficeXmlNode tableStyle, int elementCount) {
             using var stream = new MemoryStream();
             WriteFutureRecordHeader(stream, 0x088f);
             ushort flags = 0;
-            if (tableStyle.Pivot?.Value == true) {
+            if (tableStyle.BooleanAttribute("pivot") == true) {
                 flags |= 0x0002;
             }
 
-            if (tableStyle.Table?.Value == true) {
+            if (tableStyle.BooleanAttribute("table") == true) {
                 flags |= 0x0004;
             }
 
             WriteUInt16(stream, flags);
             WriteUInt32(stream, checked((uint)elementCount));
-            string name = tableStyle.Name!.Value!;
+            string name = tableStyle.Attribute("name")!;
             WriteUInt16(stream, checked((ushort)name.Length));
             WriteUnicodeCharacters(stream, name);
             return stream.ToArray();
         }
 
-        private static byte[] CreateTableStyleElementPayload(TableStyleElement element) {
+        private static byte[] CreateTableStyleElementPayload(OfficeXmlNode element) {
             using var stream = new MemoryStream();
             WriteFutureRecordHeader(stream, 0x0890);
-            if (!TryGetBiffTableStyleElementType(GetTableStyleElementTypeValue(element), out uint elementType)) {
+            if (!TryGetBiffTableStyleElementType(element.Attribute("type") ?? string.Empty, out uint elementType)) {
                 throw new NotSupportedException("The table style element type is outside the native XLS subset.");
             }
 
             WriteUInt32(stream, elementType);
-            WriteUInt32(stream, element.Size?.Value ?? 0U);
-            WriteUInt32(stream, element.FormatId?.Value ?? 0U);
+            WriteUInt32(stream, element.UInt32Attribute("size") ?? 0U);
+            WriteUInt32(stream, element.UInt32Attribute("dxfId") ?? 0U);
             return stream.ToArray();
         }
 
@@ -120,43 +118,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteUInt16(stream, 0);
             WriteUInt32(stream, 0);
             WriteUInt32(stream, 0);
-        }
-
-        private static bool IsSupportedCustomTableStyle(DocumentFormat.OpenXml.Spreadsheet.TableStyle tableStyle, out string? reason) {
-            reason = null;
-            if (string.IsNullOrWhiteSpace(tableStyle.Name?.Value)) {
-                reason = "custom table style names";
-                return false;
-            }
-
-            if (!IsSupportedTableStyleNameLength(tableStyle.Name!.Value)) {
-                reason = "custom table style name lengths outside BIFF8 limits";
-                return false;
-            }
-
-            List<TableStyleElement> elements = tableStyle.Elements<TableStyleElement>().ToList();
-            if (tableStyle.ChildElements.Count != elements.Count) {
-                reason = "custom table style metadata";
-                return false;
-            }
-
-            if (tableStyle.Count?.Value is uint declaredElementCount && declaredElementCount != elements.Count) {
-                reason = "custom table style element counts outside native subset";
-                return false;
-            }
-
-            foreach (TableStyleElement element in elements) {
-                if (element.Type?.Value == null || !TryGetBiffTableStyleElementType(GetTableStyleElementTypeValue(element), out _)) {
-                    reason = "custom table style element types outside BIFF8 limits";
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        private static string GetTableStyleElementTypeValue(TableStyleElement element) {
-            return element.Type?.InnerText ?? element.Type?.Value.ToString() ?? string.Empty;
         }
 
         private static bool TryGetBiffTableStyleElementType(string value, out uint elementType) {

@@ -1,12 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
-using System.Reflection;
-using System.Xml.Linq;
-using MathParagraph = DocumentFormat.OpenXml.Math.Paragraph;
-using OfficeMath = DocumentFormat.OpenXml.Math.OfficeMath;
-using V = DocumentFormat.OpenXml.Vml;
-using W14 = DocumentFormat.OpenXml.Office2010.Word;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using System.Globalization;
 
 namespace OfficeIMO.Word {
     // Contains public methods for editing paragraphs.
@@ -19,29 +13,9 @@ namespace OfficeIMO.Word {
         /// <param name="tag">Optional tag for the content control.</param>
         /// <returns>The created <see cref="WordStructuredDocumentTag"/> instance.</returns>
         public WordStructuredDocumentTag AddStructuredDocumentTag(string text = "", string? alias = null, string? tag = null) {
-            var sdtRun = new SdtRun();
-
-            var sdtProperties = new SdtProperties();
-            if (!string.IsNullOrEmpty(alias)) {
-                sdtProperties.Append(new SdtAlias() { Val = alias });
-            }
-            if (!string.IsNullOrEmpty(tag)) {
-                sdtProperties.Append(new Tag() { Val = tag });
-            }
-            var sdtIdValue = _document.GenerateSdtId();
-            sdtProperties.Append(new SdtId() { Val = new DocumentFormat.OpenXml.Int32Value(sdtIdValue) });
-
-            var sdtContent = new SdtContentRun();
-            var run = new Run(new Text(text) { Space = SpaceProcessingModeValues.Preserve });
-            sdtContent.Append(run);
-
-            sdtRun.Append(sdtProperties);
-            sdtRun.Append(sdtContent);
-
-            this._paragraph.Append(sdtRun);
-
-            var paragraph = new WordParagraph(this._document, this._paragraph, sdtRun);
-            return paragraph.StructuredDocumentTag!;
+            OfficeXmlNode control = NewInlineControl(alias, tag);
+            WordStructuredDocumentTag.WriteText(_document, control, text);
+            return new WordStructuredDocumentTag(_document, AttachInlineControl(control));
         }
 
         /// <summary>
@@ -52,52 +26,17 @@ namespace OfficeIMO.Word {
         /// <param name="tag">Optional tag for the control.</param>
         /// <returns>The created <see cref="WordCheckBox"/> instance.</returns>
         public WordCheckBox AddCheckBox(bool isChecked = false, string? alias = null, string? tag = null) {
-            var sdtRun = new SdtRun();
+            OfficeXmlNode control = NewInlineControl(alias, tag);
+            OfficeXmlNode properties = control.WChild("sdtPr");
+            OfficeXmlNode box = properties.Append(properties.CreateElement(WordXml.W14, "checkbox", "w14"));
+            OfficeXmlNode check = box.Append(box.CreateElement(WordXml.W14, "checked", "w14"));
+            WordXmlNodes.SetAttribute(check, "w14", WordXml.W14, "val", isChecked ? "1" : "0");
+            AddCheckBoxState(box, "checkedState", WordCheckBox.CheckedStateValue);
+            AddCheckBoxState(box, "uncheckedState", WordCheckBox.UncheckedStateValue);
 
-            var props = new SdtProperties();
-            if (!string.IsNullOrEmpty(alias)) {
-                props.Append(new SdtAlias() { Val = alias });
-            }
-            if (!string.IsNullOrEmpty(tag)) {
-                props.Append(new Tag() { Val = tag });
-            }
-            var sdtIdValue = _document.GenerateSdtId();
-            props.Append(new SdtId() { Val = new DocumentFormat.OpenXml.Int32Value(sdtIdValue) });
-
-            var checkBox = new W14.SdtContentCheckBox();
-            checkBox.Append(new W14.Checked() { Val = isChecked ? W14.OnOffValues.One : W14.OnOffValues.Zero });
-            checkBox.Append(new W14.CheckedState() {
-                Font = WordCheckBox.SymbolFont,
-                Val = WordCheckBox.CheckedStateValue
-            });
-            checkBox.Append(new W14.UncheckedState() {
-                Font = WordCheckBox.SymbolFont,
-                Val = WordCheckBox.UncheckedStateValue
-            });
-            props.Append(checkBox);
-
-            var runProperties = new RunProperties();
-            runProperties.Append(new RunFonts() {
-                Ascii = WordCheckBox.SymbolFont,
-                HighAnsi = WordCheckBox.SymbolFont,
-                EastAsia = WordCheckBox.SymbolFont,
-                ComplexScript = WordCheckBox.SymbolFont
-            });
-
-            var symbol = isChecked ? WordCheckBox.CheckedSymbol : WordCheckBox.UncheckedSymbol;
-            var run = new Run(runProperties, new Text(symbol) {
-                Space = SpaceProcessingModeValues.Preserve
-            });
-
-            var content = new SdtContentRun(run);
-
-            sdtRun.Append(props);
-            sdtRun.Append(content);
-
-            this._paragraph.Append(sdtRun);
-
-            var paragraph = new WordParagraph(this._document, this._paragraph, sdtRun);
-            return paragraph.CheckBox!;
+            var result = new WordCheckBox(_document, AttachInlineControl(control));
+            result.IsChecked = isChecked;
+            return result;
         }
 
         /// <summary>
@@ -124,32 +63,12 @@ namespace OfficeIMO.Word {
         /// <param name="tag">Optional tag for the control.</param>
         /// <returns>The created <see cref="WordDatePicker"/> instance.</returns>
         public WordDatePicker AddDatePicker(System.DateTime? date = null, string? alias = null, string? tag = null) {
-            var sdtRun = new SdtRun();
-
-            var props = new SdtProperties();
-            if (!string.IsNullOrEmpty(alias)) {
-                props.Append(new SdtAlias() { Val = alias });
-            }
-            if (!string.IsNullOrEmpty(tag)) {
-                props.Append(new Tag() { Val = tag });
-            }
-            var sdtIdValue = _document.GenerateSdtId();
-            props.Append(new SdtId() { Val = new DocumentFormat.OpenXml.Int32Value(sdtIdValue) });
-
-            var dateProp = new SdtContentDate();
-            if (date.HasValue) {
-                dateProp.FullDate = new DateTimeValue(date.Value);
-            }
-            props.Append(dateProp);
-
-            var content = new SdtContentRun(new Run());
-
-            sdtRun.Append(props);
-            sdtRun.Append(content);
-
-            this._paragraph.Append(sdtRun);
-
-            return new WordDatePicker(this._document, this._paragraph, sdtRun);
+            OfficeXmlNode control = NewInlineControl(alias, tag);
+            OfficeXmlNode property = WordStructuredDocumentTag.Child(control.WChild("sdtPr"), "date", create: true);
+            if (date.HasValue) property.SetAttribute(W, "fullDate",
+                System.Xml.XmlConvert.ToString(date.Value, System.Xml.XmlDateTimeSerializationMode.RoundtripKind));
+            AddEmptyControlRun(control);
+            return new WordDatePicker(_document, AttachInlineControl(control));
         }
 
         /// <summary>
@@ -160,34 +79,11 @@ namespace OfficeIMO.Word {
         /// <param name="tag">Optional tag for the control.</param>
         /// <returns>The created <see cref="WordDropDownList"/> instance.</returns>
         public WordDropDownList AddDropDownList(System.Collections.Generic.IEnumerable<string> items, string? alias = null, string? tag = null) {
-            var sdtRun = new SdtRun();
-
-            var props = new SdtProperties();
-            if (!string.IsNullOrEmpty(alias)) {
-                props.Append(new SdtAlias() { Val = alias });
-            }
-            if (!string.IsNullOrEmpty(tag)) {
-                props.Append(new Tag() { Val = tag });
-            }
-            var sdtIdValue = _document.GenerateSdtId();
-            props.Append(new SdtId() { Val = new DocumentFormat.OpenXml.Int32Value(sdtIdValue) });
-
-            var ddl = new SdtContentDropDownList();
-            if (items != null) {
-                foreach (var item in items) {
-                    ddl.Append(new ListItem() { DisplayText = item, Value = item });
-                }
-            }
-            props.Append(ddl);
-
-            var content = new SdtContentRun(new Run());
-
-            sdtRun.Append(props);
-            sdtRun.Append(content);
-
-            this._paragraph.Append(sdtRun);
-
-            return new WordDropDownList(this._document, this._paragraph, sdtRun);
+            OfficeXmlNode control = NewInlineControl(alias, tag);
+            OfficeXmlNode list = WordStructuredDocumentTag.Child(control.WChild("sdtPr"), "dropDownList", create: true);
+            AddControlItems(list, items ?? Enumerable.Empty<string>());
+            AddEmptyControlRun(control);
+            return new WordDropDownList(_document, AttachInlineControl(control));
         }
 
         /// <summary>
@@ -199,51 +95,21 @@ namespace OfficeIMO.Word {
         /// <param name="defaultValue">Optional default value to display; must match one of the provided items.</param>
         /// <returns>The created <see cref="WordComboBox"/> instance.</returns>
         public WordComboBox AddComboBox(System.Collections.Generic.IEnumerable<string> items, string? alias = null, string? tag = null, string? defaultValue = null) {
-            var sdtRun = new SdtRun();
-
-            var props = new SdtProperties();
-            if (!string.IsNullOrEmpty(alias)) {
-                props.Append(new SdtAlias() { Val = alias });
-            }
-            if (!string.IsNullOrEmpty(tag)) {
-                props.Append(new Tag() { Val = tag });
-            }
-            var sdtIdValue = _document.GenerateSdtId();
-            props.Append(new SdtId() { Val = new DocumentFormat.OpenXml.Int32Value(sdtIdValue) });
-
-            var combo = new SdtContentComboBox();
             var itemList = items?.ToList() ?? new List<string>();
-            if (defaultValue != null && itemList.All(item => item != defaultValue)) {
+            if (defaultValue != null && !itemList.Contains(defaultValue))
                 throw new ArgumentException("The default combo box value must match one of the provided items.", nameof(defaultValue));
+
+            OfficeXmlNode control = NewInlineControl(alias, tag);
+            OfficeXmlNode list = WordStructuredDocumentTag.Child(control.WChild("sdtPr"), "comboBox", create: true);
+            AddControlItems(list, itemList);
+            string? selected = string.IsNullOrEmpty(defaultValue) ? itemList.FirstOrDefault() : defaultValue;
+            AddEmptyControlRun(control);
+            if (selected is { Length: > 0 }) {
+                list.SetAttribute(W, "lastValue", selected);
+                WordStructuredDocumentTag.WriteText(_document, control, selected);
             }
 
-            foreach (var item in itemList) {
-                combo.Append(new ListItem() { DisplayText = item, Value = item });
-            }
-            props.Append(combo);
-
-            string? selectedValue = defaultValue;
-            if (string.IsNullOrEmpty(selectedValue) && itemList.Count > 0) {
-                selectedValue = itemList[0];
-            }
-
-            if (!string.IsNullOrEmpty(selectedValue)) {
-                combo.LastValue = selectedValue;
-            }
-
-            var run = new Run();
-            if (!string.IsNullOrEmpty(selectedValue)) {
-                run.Append(new Text(selectedValue!) { Space = SpaceProcessingModeValues.Preserve });
-            }
-
-            var content = new SdtContentRun(run);
-
-            sdtRun.Append(props);
-            sdtRun.Append(content);
-
-            this._paragraph.Append(sdtRun);
-
-            return new WordComboBox(this._document, this._paragraph, sdtRun);
+            return new WordComboBox(_document, AttachInlineControl(control));
         }
 
         /// <summary>
@@ -256,31 +122,14 @@ namespace OfficeIMO.Word {
         /// <param name="tag">Optional tag for the control.</param>
         /// <returns>The created <see cref="WordPictureControl"/> instance.</returns>
         public WordPictureControl AddPictureControl(string filePath, OfficeLength? width = null, OfficeLength? height = null, string? alias = null, string? tag = null) {
-            var sdtRun = new SdtRun();
-
-            var props = new SdtProperties();
-            if (!string.IsNullOrEmpty(alias)) {
-                props.Append(new SdtAlias() { Val = alias });
-            }
-            if (!string.IsNullOrEmpty(tag)) {
-                props.Append(new Tag() { Val = tag });
-            }
-            var sdtIdValue = _document.GenerateSdtId();
-            props.Append(new SdtId() { Val = new DocumentFormat.OpenXml.Int32Value(sdtIdValue) });
-            props.Append(new SdtContentPicture());
-
-            var content = new SdtContentRun();
-            var imageRun = new Run();
-            var imageParagraph = new WordParagraph(this._document, this._paragraph, imageRun);
-            imageParagraph.AddImage(filePath, width, height);
-            content.Append(imageRun);
-
-            sdtRun.Append(props);
-            sdtRun.Append(content);
-
-            this._paragraph.Append(sdtRun);
-
-            return new WordPictureControl(this._document, this._paragraph, sdtRun);
+            OfficeXmlNode paragraph = ParagraphNode;
+            OfficeXmlNode control = NewInlineControl(alias, tag, addId: true);
+            WordStructuredDocumentTag.Child(control.WChild("sdtPr"), "picture", create: true);
+            OfficeXmlNode content = WordStructuredDocumentTag.Child(control, "sdtContent", create: true);
+            OfficeXmlNode run = WordStructuredDocumentTag.Child(content, "r", create: true);
+            WordParagraph.Wrap(_document, paragraph, run).AddImage(filePath, width, height);
+            control = AttachInlineControl(control);
+            return new WordPictureControl(this, control);
         }
 
         /// <summary>
@@ -291,33 +140,52 @@ namespace OfficeIMO.Word {
         /// <param name="tag">Optional tag for the control.</param>
         /// <returns>The created <see cref="WordRepeatingSection"/> instance.</returns>
         public WordRepeatingSection AddRepeatingSection(string? sectionTitle = null, string? alias = null, string? tag = null) {
-            var sdtIdValue = _document.GenerateSdtId();
-            string? escapedAlias = alias == null ? null : System.Security.SecurityElement.Escape(alias);
-            string? escapedTag = tag == null ? null : System.Security.SecurityElement.Escape(tag);
-            string? escapedSectionTitle = sectionTitle == null ? null : System.Security.SecurityElement.Escape(sectionTitle);
+            OfficeXmlNode control = NewInlineControl(alias, tag, addId: false);
+            OfficeXmlNode properties = control.WChild("sdtPr");
+            OfficeXmlNode section = InsertBeforeTerminalExtension(properties, properties.CreateElement(WordXml.W15, "repeatingSection", "w15"));
+            if (!string.IsNullOrEmpty(sectionTitle))
+                WordXmlNodes.SetAttribute(section, "w15", WordXml.W15, "sectionTitle", sectionTitle!);
+            AddInlineControlId(properties);
+            OfficeXmlNode content = WordStructuredDocumentTag.Child(control, "sdtContent", create: true);
+            content.Append(WordRepeatingSection.CreateItem(content));
+            return new WordRepeatingSection(_document, AttachInlineControl(control));
+        }
+        private OfficeXmlNode NewInlineControl(string? alias, string? tag, bool addId = true) {
+            OfficeXmlNode control = ParagraphNode.CreateElement(W, "sdt");
+            OfficeXmlNode properties = WordStructuredDocumentTag.Child(control, "sdtPr", create: true);
+            if (!string.IsNullOrEmpty(alias)) WordStructuredDocumentTag.Child(properties, "alias", create: true).SetAttribute(W, "val", alias);
+            if (!string.IsNullOrEmpty(tag)) WordStructuredDocumentTag.Child(properties, "tag", create: true).SetAttribute(W, "val", tag);
+            if (addId) AddInlineControlId(properties);
+            return control;
+        }
 
-            string xml = "<w:sdt xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main' xmlns:w15='http://schemas.microsoft.com/office/word/2012/wordml'>";
-            xml += "<w:sdtPr>";
-            if (!string.IsNullOrEmpty(escapedAlias)) xml += $"<w:alias w:val='{escapedAlias}'/>";
-            if (!string.IsNullOrEmpty(escapedTag)) xml += $"<w:tag w:val='{escapedTag}'/>";
-            xml += "<w15:repeatingSection" + (string.IsNullOrEmpty(escapedSectionTitle) ? string.Empty : $" w15:sectionTitle='{escapedSectionTitle}'") + "/>";
-            xml += "</w:sdtPr>";
-            xml += "<w:sdtContent><w:sdt><w:sdtPr><w15:repeatingSectionItem/></w:sdtPr><w:sdtContent><w:r/></w:sdtContent></w:sdt></w:sdtContent>";
-            xml += "</w:sdt>";
+        private void AddInlineControlId(OfficeXmlNode properties) =>
+            WordStructuredDocumentTag.Child(properties, "id", create: true)
+                .SetAttribute(W, "val", _document.GenerateSdtId().ToString(CultureInfo.InvariantCulture));
 
-            var newSdt = new SdtRun(xml);
+        private OfficeXmlNode AttachInlineControl(OfficeXmlNode control) {
+            OfficeXmlNode added = InsertBeforeTerminalExtension(ParagraphNode, control);
+            WordStructuredDocumentTag.MarkChanged(_document, added);
+            return added;
+        }
 
-            // Repeating sections are still composed from raw XML because the Open XML SDK does not
-            // expose strongly typed wrappers for the w15 repeating section vocabulary. Inject the
-            // generated identifier through the object model to stay consistent with other helpers.
-            var properties = newSdt.SdtProperties ?? new SdtProperties();
-            properties.RemoveAllChildren<SdtId>();
-            properties.Append(new SdtId { Val = new DocumentFormat.OpenXml.Int32Value(sdtIdValue) });
-            newSdt.SdtProperties = properties;
+        private static void AddEmptyControlRun(OfficeXmlNode control) {
+            OfficeXmlNode content = WordStructuredDocumentTag.Child(control, "sdtContent", create: true);
+            WordStructuredDocumentTag.Child(content, "r", create: true);
+        }
 
-            this._paragraph.Append(newSdt);
+        private static void AddControlItems(OfficeXmlNode list, IEnumerable<string> labels) {
+            foreach (string label in labels) {
+                OfficeXmlNode item = InsertBeforeTerminalExtension(list, list.CreateElement(W, "listItem"));
+                item.SetAttribute(W, "displayText", label);
+                item.SetAttribute(W, "value", label);
+            }
+        }
 
-            return new WordRepeatingSection(this._document, this._paragraph, newSdt);
+        private static void AddCheckBoxState(OfficeXmlNode box, string name, string symbol) {
+            OfficeXmlNode state = InsertBeforeTerminalExtension(box, box.CreateElement(WordXml.W14, name, "w14"));
+            WordXmlNodes.SetAttribute(state, "w14", WordXml.W14, "font", WordCheckBox.SymbolFont);
+            WordXmlNodes.SetAttribute(state, "w14", WordXml.W14, "val", symbol);
         }
     }
 }

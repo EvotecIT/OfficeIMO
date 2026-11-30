@@ -880,7 +880,7 @@ namespace OfficeIMO.Word.Markdown {
                 return true;
             }
 
-            OfficeXmlNode visibleRun = run.VisibleRunNode();
+            OfficeXmlNode visibleRun = run.VisibleRunNode;
             if (visibleRun.IsNone) visibleRun = run.RunNode();
             return visibleRun.ModelDescendants("br").Any(br => br.WAttr("type") == "page");
         }

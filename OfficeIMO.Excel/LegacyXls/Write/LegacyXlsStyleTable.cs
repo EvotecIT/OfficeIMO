@@ -1,10 +1,12 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using System.Text;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal sealed partial class LegacyXlsStyleTable {
+        private const int Namespace = OfficeXmlNamespaces.SpreadsheetML;
         private readonly Dictionary<uint, ushort> _styleIndexMap;
 
         private LegacyXlsStyleTable(
@@ -28,40 +30,45 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             IEnumerable<uint>? referencedStyleIndexes = null) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(sheets);
-            ArgumentNullException.ThrowIfNull(fontTable);
 
-            SortedSet<uint> openXmlStyleIndexes = referencedStyleIndexes == null
+            SortedSet<uint> indexes = referencedStyleIndexes == null
                 ? CollectReferencedStyleIndexes(sheets) : new SortedSet<uint>(referencedStyleIndexes);
-            if (referencedStyleIndexes == null) openXmlStyleIndexes.Add(0U);
+            if (referencedStyleIndexes == null) indexes.Add(0U);
 
-            Stylesheet? stylesheet = document.WorkbookPartRoot?.WorkbookStylesPart?.Stylesheet;
-            List<CellFormat> openXmlCellFormats = stylesheet?.CellFormats?.Elements<CellFormat>().ToList() ?? new List<CellFormat>();
-            List<CellFormat> openXmlCellStyleFormats = stylesheet?.CellStyleFormats?.Elements<CellFormat>().ToList() ?? new List<CellFormat>();
-            List<Font> openXmlFonts = stylesheet?.Fonts?.Elements<Font>().ToList() ?? new List<Font>();
-            List<Fill> openXmlFills = stylesheet?.Fills?.Elements<Fill>().ToList() ?? new List<Fill>();
-            List<Border> openXmlBorders = stylesheet?.Borders?.Elements<Border>().ToList() ?? new List<Border>();
-            Dictionary<uint, string> customNumberFormats = stylesheet?.NumberingFormats?.Elements<NumberingFormat>()
-                .Where(format => format.NumberFormatId?.Value is uint && format.FormatCode?.Value != null)
-                .ToDictionary(format => format.NumberFormatId!.Value, format => format.FormatCode!.Value!)
-                ?? new Dictionary<uint, string>();
+            return Create(ExcelPartRef.Workbook(document).WorkbookStyles.Root, indexes, fontTable);
+        }
+
+        internal static LegacyXlsStyleTable Create(OfficeXmlNode stylesheet, IEnumerable<uint> openXmlStyleIndexes, LegacyXlsFontTable fontTable) {
+            ArgumentNullException.ThrowIfNull(fontTable);
+            List<OfficeXmlNode> openXmlCellFormats = ReadStyleCollection(stylesheet, "cellXfs", "xf");
+            List<OfficeXmlNode> openXmlCellStyleFormats = ReadStyleCollection(stylesheet, "cellStyleXfs", "xf");
+            List<OfficeXmlNode> openXmlFonts = ReadStyleCollection(stylesheet, "fonts", "font");
+            List<OfficeXmlNode> openXmlFills = ReadStyleCollection(stylesheet, "fills", "fill");
+            List<OfficeXmlNode> openXmlBorders = ReadStyleCollection(stylesheet, "borders", "border");
+            var customNumberFormats = new Dictionary<uint, string>();
+            foreach (OfficeXmlNode format in stylesheet.Child(Namespace, "numFmts").Children(Namespace, "numFmt")) {
+                if (format.UInt32Attribute("numFmtId") is uint id && format.Attribute("formatCode") is { } code) {
+                    customNumberFormats.Add(id, code);
+                }
+            }
 
             var map = new Dictionary<uint, ushort>();
             var formatRecordsById = new Dictionary<ushort, byte[]>();
             var cellFormatRecords = new List<byte[]>(BuildRequiredStyleXfPayloads());
 
             foreach (uint openXmlStyleIndex in openXmlStyleIndexes) {
-                CellFormat? cellFormat = openXmlStyleIndex < openXmlCellFormats.Count
+                OfficeXmlNode cellFormat = openXmlStyleIndex < openXmlCellFormats.Count
                     ? openXmlCellFormats[(int)openXmlStyleIndex]
-                    : null;
+                    : default;
 
-                if (openXmlStyleIndex != 0U && cellFormat == null) {
+                if (openXmlStyleIndex != 0U && cellFormat.IsNone) {
                     throw new NotSupportedException($"Native XLS saving cannot resolve Open XML style index {openXmlStyleIndex}.");
                 }
 
-                CellFormat? parentCellFormat = ResolveParentCellFormat(cellFormat, openXmlCellStyleFormats);
+                OfficeXmlNode parentCellFormat = ResolveParentCellFormat(openXmlStyleIndex, cellFormat, openXmlCellStyleFormats);
                 ushort numberFormatId = ResolveNumberFormatId(openXmlStyleIndex, cellFormat, parentCellFormat, customNumberFormats, formatRecordsById);
                 ushort fontIndex = ResolveFontIndex(openXmlStyleIndex, cellFormat, parentCellFormat, openXmlFonts, fontTable);
-                bool applyFont = fontIndex != 0 || cellFormat?.ApplyFont?.Value == true;
+                bool applyFont = fontIndex != 0 || cellFormat.BooleanAttribute("applyFont") == true;
                 FillInfo fill = ResolveFill(openXmlStyleIndex, cellFormat, parentCellFormat, openXmlFills, fontTable);
                 AlignmentInfo alignment = ResolveAlignment(openXmlStyleIndex, cellFormat, parentCellFormat);
                 BorderInfo border = ResolveBorder(openXmlStyleIndex, cellFormat, parentCellFormat, openXmlBorders, fontTable);
@@ -75,6 +82,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 formatRecordsById.OrderBy(pair => pair.Key).Select(pair => pair.Value).ToArray(),
                 cellFormatRecords,
                 [BuildNormalStylePayload()]);
+        }
+
+        private static List<OfficeXmlNode> ReadStyleCollection(OfficeXmlNode stylesheet, string collection, string element) {
+            var result = new List<OfficeXmlNode>();
+            foreach (OfficeXmlNode item in stylesheet.Child(Namespace, collection).Children(Namespace, element)) {
+                result.Add(item);
+            }
+            return result;
         }
 
         internal static LegacyXlsStyleTable CreateDirectTabular(
@@ -106,14 +121,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     }
                 }
 
-                ExcelWorksheetGrid? sheetData = sheet.GetOrCreateSheetData();
-                if (sheetData == null) {
-                    continue;
-                }
-
-                foreach (ExcelGridRow row in sheetData.Rows) {
-                    foreach (ExcelGridCell cell in row.Cells()) {
-                        if (cell.StyleIndex is uint styleIndex) {
+                OfficeXmlNode sheetData = LegacyXlsWriter.ReadWorksheetGrid(sheet);
+                foreach (OfficeXmlNode row in sheetData.Children(Namespace, "row")) {
+                    foreach (OfficeXmlNode cell in row.Children(Namespace, "c")) {
+                        if (LegacyXlsWriter.ReadCellStyleIndex(cell) is uint styleIndex) {
                             indexes.Add(styleIndex);
                         }
                     }
@@ -123,9 +134,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return indexes;
         }
 
-        private static CellFormat? ResolveParentCellFormat(CellFormat? cellFormat, IReadOnlyList<CellFormat> openXmlCellStyleFormats) {
-            if (cellFormat?.FormatId?.Value is not uint parentIndex || parentIndex >= openXmlCellStyleFormats.Count) {
-                return null;
+        private static uint? ReadStyleUInt32(uint styleIndex, OfficeXmlNode format, string attribute, OfficeXmlNode parent = default) {
+            string? value = format.Attribute(attribute) ?? parent.Attribute(attribute);
+            if (value == null) return null;
+            return OfficeXmlViewValues.ParseUInt32(value)
+                ?? throw new NotSupportedException($"Native XLS saving cannot parse {attribute} '{value}' for Open XML style index {styleIndex}.");
+        }
+
+        private static OfficeXmlNode ResolveParentCellFormat(
+            uint styleIndex, OfficeXmlNode cellFormat, IReadOnlyList<OfficeXmlNode> openXmlCellStyleFormats) {
+            if (ReadStyleUInt32(styleIndex, cellFormat, "xfId") is not uint parentIndex || parentIndex >= openXmlCellStyleFormats.Count) {
+                return default;
             }
 
             return openXmlCellStyleFormats[(int)parentIndex];
@@ -133,18 +152,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static ushort ResolveNumberFormatId(
             uint openXmlStyleIndex,
-            CellFormat? cellFormat,
-            CellFormat? parentCellFormat,
+            OfficeXmlNode cellFormat,
+            OfficeXmlNode parentCellFormat,
             IReadOnlyDictionary<uint, string> customNumberFormats,
             Dictionary<ushort, byte[]> formatRecordsById) {
-            if (cellFormat == null && parentCellFormat == null) {
+            if (cellFormat.IsNone && parentCellFormat.IsNone) {
                 return 0;
             }
 
             ThrowIfUnsupportedStyleFacet(openXmlStyleIndex, cellFormat);
             ThrowIfUnsupportedStyleFacet(openXmlStyleIndex, parentCellFormat);
 
-            uint numberFormatId = cellFormat?.NumberFormatId?.Value ?? parentCellFormat?.NumberFormatId?.Value ?? 0U;
+            uint numberFormatId = ReadStyleUInt32(openXmlStyleIndex, cellFormat, "numFmtId", parentCellFormat) ?? 0U;
             return ResolveNumberFormatId(openXmlStyleIndex, numberFormatId, customNumberFormats, formatRecordsById);
         }
 
@@ -174,11 +193,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static ushort ResolveFontIndex(
             uint openXmlStyleIndex,
-            CellFormat? cellFormat,
-            CellFormat? parentCellFormat,
-            IReadOnlyList<Font> openXmlFonts,
+            OfficeXmlNode cellFormat,
+            OfficeXmlNode parentCellFormat,
+            IReadOnlyList<OfficeXmlNode> openXmlFonts,
             LegacyXlsFontTable fontTable) {
-            UInt32Value? fontIdValue = cellFormat?.FontId ?? parentCellFormat?.FontId;
+            uint? fontIdValue = ReadStyleUInt32(openXmlStyleIndex, cellFormat, "fontId", parentCellFormat);
             if (fontIdValue == null) {
                 return 0;
             }
@@ -192,7 +211,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 throw new NotSupportedException($"Native XLS saving cannot resolve font id {fontId} for Open XML style index {openXmlStyleIndex}.");
             }
 
-            Font font = openXmlFonts[(int)fontId];
+            OfficeXmlNode font = openXmlFonts[(int)fontId];
             ThrowIfStyleExtensionsPresent(openXmlStyleIndex, font, "font style");
             if (!fontTable.TryGetFontIndex(font, out ushort fontIndex, out string? reason)) {
                 throw new NotSupportedException($"Native XLS saving does not yet support {reason ?? "cell font settings"} for Open XML style index {openXmlStyleIndex}.");
@@ -203,11 +222,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static FillInfo ResolveFill(
             uint openXmlStyleIndex,
-            CellFormat? cellFormat,
-            CellFormat? parentCellFormat,
-            IReadOnlyList<Fill> openXmlFills,
+            OfficeXmlNode cellFormat,
+            OfficeXmlNode parentCellFormat,
+            IReadOnlyList<OfficeXmlNode> openXmlFills,
             LegacyXlsFontTable fontTable) {
-            UInt32Value? fillIdValue = cellFormat?.FillId ?? parentCellFormat?.FillId;
+            uint? fillIdValue = ReadStyleUInt32(openXmlStyleIndex, cellFormat, "fillId", parentCellFormat);
             if (fillIdValue == null || fillIdValue.Value == 0U) {
                 return FillInfo.None;
             }
@@ -217,28 +236,30 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 throw new NotSupportedException($"Native XLS saving cannot resolve fill id {fillId} for Open XML style index {openXmlStyleIndex}.");
             }
 
-            Fill fill = openXmlFills[(int)fillId];
+            OfficeXmlNode fill = openXmlFills[(int)fillId];
             ThrowIfStyleExtensionsPresent(openXmlStyleIndex, fill, "fill style");
-            ThrowIfMultipleStyleChildren<GradientFill>(openXmlStyleIndex, fill, "fill style", "gradient fill");
-            ThrowIfMultipleStyleChildren<PatternFill>(openXmlStyleIndex, fill, "fill style", "pattern fill");
-            if (fill.GradientFill != null) {
+            ThrowIfMultipleStyleChildren(openXmlStyleIndex, fill, "fill style", "gradient fill", "gradientFill");
+            ThrowIfMultipleStyleChildren(openXmlStyleIndex, fill, "fill style", "pattern fill", "patternFill");
+            if (fill.Child(Namespace, "gradientFill").Exists) {
                 throw new NotSupportedException($"Native XLS saving does not yet support gradient fills for Open XML style index {openXmlStyleIndex}.");
             }
 
-            PatternFill? patternFill = fill.PatternFill;
-            PatternValues? patternType = patternFill?.PatternType?.Value;
-            if (patternFill == null || patternType == null || patternType == PatternValues.None) {
+            OfficeXmlNode patternFill = fill.Child(Namespace, "patternFill");
+            string? patternType = patternFill.Attribute("patternType");
+            if (patternType == null || patternType == "none") {
                 return FillInfo.None;
             }
 
-            ThrowIfMultipleStyleChildren<ForegroundColor>(openXmlStyleIndex, patternFill, "fill style", "foreground color");
-            ThrowIfMultipleStyleChildren<BackgroundColor>(openXmlStyleIndex, patternFill, "fill style", "background color");
+            ThrowIfMultipleStyleChildren(openXmlStyleIndex, patternFill, "fill style", "foreground color", "fgColor");
+            ThrowIfMultipleStyleChildren(openXmlStyleIndex, patternFill, "fill style", "background color", "bgColor");
 
-            byte pattern = ToFillPatternCode(openXmlStyleIndex, patternType.Value);
+            byte pattern = ToFillPatternCode(openXmlStyleIndex, patternType);
 
-            ColorType? foregroundColor = patternFill.ForegroundColor ?? (ColorType?)patternFill.BackgroundColor;
-            ColorType? backgroundColor = patternFill.BackgroundColor ?? foregroundColor;
-            if (foregroundColor == null || backgroundColor == null) {
+            OfficeXmlNode foregroundColor = patternFill.Child(Namespace, "fgColor");
+            OfficeXmlNode backgroundColor = patternFill.Child(Namespace, "bgColor");
+            if (foregroundColor.IsNone) foregroundColor = backgroundColor;
+            if (backgroundColor.IsNone) backgroundColor = foregroundColor;
+            if (foregroundColor.IsNone) {
                 return FillInfo.None;
             }
 
@@ -247,31 +268,31 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return new FillInfo(pattern, foregroundIndex, backgroundIndex);
         }
 
-        private static byte ToFillPatternCode(uint openXmlStyleIndex, PatternValues pattern) {
-            if (pattern == PatternValues.Solid) return 1;
-            if (pattern == PatternValues.MediumGray) return 2;
-            if (pattern == PatternValues.DarkGray) return 3;
-            if (pattern == PatternValues.LightGray) return 4;
-            if (pattern == PatternValues.DarkHorizontal) return 5;
-            if (pattern == PatternValues.DarkVertical) return 6;
-            if (pattern == PatternValues.DarkDown) return 7;
-            if (pattern == PatternValues.DarkUp) return 8;
-            if (pattern == PatternValues.DarkGrid) return 9;
-            if (pattern == PatternValues.DarkTrellis) return 10;
-            if (pattern == PatternValues.LightHorizontal) return 11;
-            if (pattern == PatternValues.LightVertical) return 12;
-            if (pattern == PatternValues.LightDown) return 13;
-            if (pattern == PatternValues.LightUp) return 14;
-            if (pattern == PatternValues.LightGrid) return 15;
-            if (pattern == PatternValues.LightTrellis) return 16;
-            if (pattern == PatternValues.Gray125) return 17;
-            if (pattern == PatternValues.Gray0625) return 18;
+        private static byte ToFillPatternCode(uint openXmlStyleIndex, string pattern) {
+            if (pattern == "solid") return 1;
+            if (pattern == "mediumGray") return 2;
+            if (pattern == "darkGray") return 3;
+            if (pattern == "lightGray") return 4;
+            if (pattern == "darkHorizontal") return 5;
+            if (pattern == "darkVertical") return 6;
+            if (pattern == "darkDown") return 7;
+            if (pattern == "darkUp") return 8;
+            if (pattern == "darkGrid") return 9;
+            if (pattern == "darkTrellis") return 10;
+            if (pattern == "lightHorizontal") return 11;
+            if (pattern == "lightVertical") return 12;
+            if (pattern == "lightDown") return 13;
+            if (pattern == "lightUp") return 14;
+            if (pattern == "lightGrid") return 15;
+            if (pattern == "lightTrellis") return 16;
+            if (pattern == "gray125") return 17;
+            if (pattern == "gray0625") return 18;
             throw new NotSupportedException($"Native XLS saving does not yet support fill pattern '{pattern}' for Open XML style index {openXmlStyleIndex}.");
         }
 
         private static ushort ResolveFillColorIndex(
             uint openXmlStyleIndex,
-            ColorType color,
+            OfficeXmlNode color,
             string role,
             LegacyXlsFontTable fontTable) {
             if (!fontTable.TryGetColorIndex(color, $"cell fill {role}", "colors", out ushort colorIndex, out string? reason)) {
@@ -285,29 +306,30 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return colorIndex;
         }
 
-        private static AlignmentInfo ResolveAlignment(uint openXmlStyleIndex, CellFormat? cellFormat, CellFormat? parentCellFormat) {
-            Alignment? alignment = cellFormat?.Alignment ?? parentCellFormat?.Alignment;
-            if (alignment == null) {
+        private static AlignmentInfo ResolveAlignment(uint openXmlStyleIndex, OfficeXmlNode cellFormat, OfficeXmlNode parentCellFormat) {
+            OfficeXmlNode direct = cellFormat.Child(Namespace, "alignment");
+            OfficeXmlNode alignment = direct.Exists ? direct : parentCellFormat.Child(Namespace, "alignment");
+            if (alignment.IsNone) {
                 return AlignmentInfo.None;
             }
 
             ThrowIfStyleExtensionsPresent(openXmlStyleIndex, alignment, "alignment style");
-            byte horizontal = ToHorizontalAlignmentCode(openXmlStyleIndex, alignment.Horizontal?.Value);
-            byte vertical = ToVerticalAlignmentCode(openXmlStyleIndex, alignment.Vertical?.Value);
-            bool wrapText = alignment.WrapText?.Value == true;
-            byte textRotation = ToTextRotationCode(openXmlStyleIndex, alignment.TextRotation?.Value);
-            byte indent = ToIndentCode(openXmlStyleIndex, alignment.Indent?.Value);
-            bool shrinkToFit = alignment.ShrinkToFit?.Value == true;
-            byte readingOrder = ToReadingOrderCode(openXmlStyleIndex, alignment.ReadingOrder?.Value);
-            bool hasAlignment = cellFormat?.ApplyAlignment?.Value == true
-                || alignment.Horizontal != null
-                || alignment.Vertical != null
-                || alignment.WrapText != null
-                || alignment.TextRotation != null
-                || alignment.Indent != null
-                || alignment.ShrinkToFit != null
-                || alignment.ReadingOrder != null
-                || (cellFormat?.Alignment == null && parentCellFormat?.ApplyAlignment?.Value == true);
+            byte horizontal = ToHorizontalAlignmentCode(openXmlStyleIndex, alignment.Attribute("horizontal"));
+            byte vertical = ToVerticalAlignmentCode(openXmlStyleIndex, alignment.Attribute("vertical"));
+            bool wrapText = alignment.BooleanAttribute("wrapText") == true;
+            byte textRotation = ToTextRotationCode(openXmlStyleIndex, ReadStyleUInt32(openXmlStyleIndex, alignment, "textRotation"));
+            byte indent = ToIndentCode(openXmlStyleIndex, ReadStyleUInt32(openXmlStyleIndex, alignment, "indent"));
+            bool shrinkToFit = alignment.BooleanAttribute("shrinkToFit") == true;
+            byte readingOrder = ToReadingOrderCode(openXmlStyleIndex, ReadStyleUInt32(openXmlStyleIndex, alignment, "readingOrder"));
+            bool hasAlignment = cellFormat.BooleanAttribute("applyAlignment") == true
+                || alignment.Attribute("horizontal") != null
+                || alignment.Attribute("vertical") != null
+                || alignment.Attribute("wrapText") != null
+                || alignment.Attribute("textRotation") != null
+                || alignment.Attribute("indent") != null
+                || alignment.Attribute("shrinkToFit") != null
+                || alignment.Attribute("readingOrder") != null
+                || (direct.IsNone && parentCellFormat.BooleanAttribute("applyAlignment") == true);
 
             if (!hasAlignment) {
                 return AlignmentInfo.None;
@@ -316,30 +338,30 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return new AlignmentInfo(horizontal, vertical, wrapText, textRotation, indent, shrinkToFit, readingOrder, hasAlignment);
         }
 
-        private static byte ToHorizontalAlignmentCode(uint openXmlStyleIndex, HorizontalAlignmentValues? value) {
-            if (!value.HasValue) return 0;
-            if (value.Value == HorizontalAlignmentValues.General) return 0;
-            if (value.Value == HorizontalAlignmentValues.Left) return 1;
-            if (value.Value == HorizontalAlignmentValues.Center) return 2;
-            if (value.Value == HorizontalAlignmentValues.Right) return 3;
-            if (value.Value == HorizontalAlignmentValues.Fill) return 4;
-            if (value.Value == HorizontalAlignmentValues.Justify) return 5;
-            if (value.Value == HorizontalAlignmentValues.CenterContinuous) return 6;
-            if (value.Value == HorizontalAlignmentValues.Distributed) return 7;
+        private static byte ToHorizontalAlignmentCode(uint openXmlStyleIndex, string? value) {
+            if (value == null) return 0;
+            if (value == "general") return 0;
+            if (value == "left") return 1;
+            if (value == "center") return 2;
+            if (value == "right") return 3;
+            if (value == "fill") return 4;
+            if (value == "justify") return 5;
+            if (value == "centerContinuous") return 6;
+            if (value == "distributed") return 7;
             throw new NotSupportedException($"Native XLS saving does not yet support horizontal alignment '{value}' for Open XML style index {openXmlStyleIndex}.");
         }
 
-        private static byte ToVerticalAlignmentCode(uint openXmlStyleIndex, VerticalAlignmentValues? value) {
-            if (!value.HasValue) return 2;
-            if (value.Value == VerticalAlignmentValues.Top) return 0;
-            if (value.Value == VerticalAlignmentValues.Center) return 1;
-            if (value.Value == VerticalAlignmentValues.Bottom) return 2;
-            if (value.Value == VerticalAlignmentValues.Justify) return 3;
-            if (value.Value == VerticalAlignmentValues.Distributed) return 4;
+        private static byte ToVerticalAlignmentCode(uint openXmlStyleIndex, string? value) {
+            if (value == null) return 2;
+            if (value == "top") return 0;
+            if (value == "center") return 1;
+            if (value == "bottom") return 2;
+            if (value == "justify") return 3;
+            if (value == "distributed") return 4;
             throw new NotSupportedException($"Native XLS saving does not yet support vertical alignment '{value}' for Open XML style index {openXmlStyleIndex}.");
         }
 
-        private static byte ToTextRotationCode(uint openXmlStyleIndex, UInt32Value? value) {
+        private static byte ToTextRotationCode(uint openXmlStyleIndex, uint? value) {
             if (value == null) {
                 return 0;
             }
@@ -352,7 +374,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             throw new NotSupportedException($"Native XLS saving does not yet support text rotation {rotation} for Open XML style index {openXmlStyleIndex}.");
         }
 
-        private static byte ToIndentCode(uint openXmlStyleIndex, UInt32Value? value) {
+        private static byte ToIndentCode(uint openXmlStyleIndex, uint? value) {
             if (value == null) {
                 return 0;
             }
@@ -365,7 +387,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             throw new NotSupportedException($"Native XLS saving supports BIFF8 indentation levels up to 15; Open XML style index {openXmlStyleIndex} uses {indent}.");
         }
 
-        private static byte ToReadingOrderCode(uint openXmlStyleIndex, UInt32Value? value) {
+        private static byte ToReadingOrderCode(uint openXmlStyleIndex, uint? value) {
             if (value == null) {
                 return 0;
             }
@@ -378,58 +400,58 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             throw new NotSupportedException($"Native XLS saving does not yet support reading order {readingOrder} for Open XML style index {openXmlStyleIndex}.");
         }
 
-        private static void ThrowIfUnsupportedStyleFacet(uint openXmlStyleIndex, CellFormat? cellFormat) {
-            if (cellFormat == null) {
+        private static void ThrowIfUnsupportedStyleFacet(uint openXmlStyleIndex, OfficeXmlNode cellFormat) {
+            if (cellFormat.IsNone) {
                 return;
             }
 
-            bool unsupported = cellFormat.PivotButton?.Value == true;
+            bool unsupported = cellFormat.BooleanAttribute("pivotButton") == true;
 
             ThrowIfStyleExtensionsPresent(openXmlStyleIndex, cellFormat, "cell-format style");
-            ThrowIfMultipleStyleChildren<Alignment>(openXmlStyleIndex, cellFormat, "cell-format style", "alignment");
-            ThrowIfMultipleStyleChildren<Protection>(openXmlStyleIndex, cellFormat, "cell-format style", "protection");
+            ThrowIfMultipleStyleChildren(openXmlStyleIndex, cellFormat, "cell-format style", "alignment", "alignment");
+            ThrowIfMultipleStyleChildren(openXmlStyleIndex, cellFormat, "cell-format style", "protection", "protection");
             if (unsupported) {
                 throw new NotSupportedException($"Native XLS saving currently supports number-format, basic font, solid/patterned fill, BIFF-backed alignment, basic border, cell-protection, and quote-prefix styles; Open XML style index {openXmlStyleIndex} uses unsupported style facets.");
             }
         }
 
-        private static void ThrowIfStyleExtensionsPresent(uint openXmlStyleIndex, OpenXmlElement? element, string subject) {
-            if (element?.GetFirstChild<ExtensionList>() != null) {
+        private static void ThrowIfStyleExtensionsPresent(uint openXmlStyleIndex, OfficeXmlNode element, string subject) {
+            if (element.Child(Namespace, "extLst").Exists) {
                 throw new NotSupportedException($"Native XLS saving does not yet support {subject} extension payloads for Open XML style index {openXmlStyleIndex}.");
             }
         }
 
-        private static void ThrowIfMultipleStyleChildren<TElement>(uint openXmlStyleIndex, OpenXmlElement? element, string subject, string elementName)
-            where TElement : OpenXmlElement {
-            if (element?.Elements<TElement>().Take(2).Count() > 1) {
+        private static void ThrowIfMultipleStyleChildren(uint openXmlStyleIndex, OfficeXmlNode element, string subject, string elementName, string localName) {
+            if (element.Child(Namespace, localName).NextSiblingNamed(Namespace, localName).Exists) {
                 throw new NotSupportedException($"Native XLS saving does not yet support {subject} with duplicate {elementName} elements for Open XML style index {openXmlStyleIndex}.");
             }
         }
 
-        private static ProtectionInfo ResolveProtection(CellFormat? cellFormat, CellFormat? parentCellFormat) {
-            Protection? protection = cellFormat?.Protection ?? parentCellFormat?.Protection;
-            bool quotePrefix = cellFormat?.QuotePrefix?.Value
-                ?? parentCellFormat?.QuotePrefix?.Value
+        private static ProtectionInfo ResolveProtection(OfficeXmlNode cellFormat, OfficeXmlNode parentCellFormat) {
+            OfficeXmlNode direct = cellFormat.Child(Namespace, "protection");
+            OfficeXmlNode protection = direct.Exists ? direct : parentCellFormat.Child(Namespace, "protection");
+            bool quotePrefix = cellFormat.BooleanAttribute("quotePrefix")
+                ?? parentCellFormat.BooleanAttribute("quotePrefix")
                 ?? false;
-            bool hasProtection = cellFormat?.ApplyProtection?.Value == true
-                || protection != null
-                || (cellFormat?.Protection == null && parentCellFormat?.ApplyProtection?.Value == true);
+            bool hasProtection = cellFormat.BooleanAttribute("applyProtection") == true
+                || protection.Exists
+                || (direct.IsNone && parentCellFormat.BooleanAttribute("applyProtection") == true);
             if (!hasProtection && !quotePrefix) {
                 return ProtectionInfo.Default;
             }
 
-            bool locked = protection?.Locked?.Value ?? true;
-            bool formulaHidden = protection?.Hidden?.Value == true;
+            bool locked = protection.BooleanAttribute("locked") ?? true;
+            bool formulaHidden = protection.BooleanAttribute("hidden") == true;
             return new ProtectionInfo(locked, formulaHidden, quotePrefix, hasProtection);
         }
 
         private static BorderInfo ResolveBorder(
             uint openXmlStyleIndex,
-            CellFormat? cellFormat,
-            CellFormat? parentCellFormat,
-            IReadOnlyList<Border> openXmlBorders,
+            OfficeXmlNode cellFormat,
+            OfficeXmlNode parentCellFormat,
+            IReadOnlyList<OfficeXmlNode> openXmlBorders,
             LegacyXlsFontTable fontTable) {
-            UInt32Value? borderIdValue = cellFormat?.BorderId ?? parentCellFormat?.BorderId;
+            uint? borderIdValue = ReadStyleUInt32(openXmlStyleIndex, cellFormat, "borderId", parentCellFormat);
             if (borderIdValue == null || borderIdValue.Value == 0U) {
                 return BorderInfo.None;
             }
@@ -439,21 +461,21 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 throw new NotSupportedException($"Native XLS saving cannot resolve border id {borderId} for Open XML style index {openXmlStyleIndex}.");
             }
 
-            Border border = openXmlBorders[(int)borderId];
+            OfficeXmlNode border = openXmlBorders[(int)borderId];
             ThrowIfStyleExtensionsPresent(openXmlStyleIndex, border, "border style");
-            ThrowIfMultipleStyleChildren<LeftBorder>(openXmlStyleIndex, border, "border style", "left border");
-            ThrowIfMultipleStyleChildren<RightBorder>(openXmlStyleIndex, border, "border style", "right border");
-            ThrowIfMultipleStyleChildren<TopBorder>(openXmlStyleIndex, border, "border style", "top border");
-            ThrowIfMultipleStyleChildren<BottomBorder>(openXmlStyleIndex, border, "border style", "bottom border");
-            ThrowIfMultipleStyleChildren<DiagonalBorder>(openXmlStyleIndex, border, "border style", "diagonal border");
-            BorderSideInfo left = ResolveBorderSide(openXmlStyleIndex, border.LeftBorder, "left", fontTable);
-            BorderSideInfo right = ResolveBorderSide(openXmlStyleIndex, border.RightBorder, "right", fontTable);
-            BorderSideInfo top = ResolveBorderSide(openXmlStyleIndex, border.TopBorder, "top", fontTable);
-            BorderSideInfo bottom = ResolveBorderSide(openXmlStyleIndex, border.BottomBorder, "bottom", fontTable);
-            bool diagonalUp = border.DiagonalUp?.Value == true;
-            bool diagonalDown = border.DiagonalDown?.Value == true;
+            ThrowIfMultipleStyleChildren(openXmlStyleIndex, border, "border style", "left border", "left");
+            ThrowIfMultipleStyleChildren(openXmlStyleIndex, border, "border style", "right border", "right");
+            ThrowIfMultipleStyleChildren(openXmlStyleIndex, border, "border style", "top border", "top");
+            ThrowIfMultipleStyleChildren(openXmlStyleIndex, border, "border style", "bottom border", "bottom");
+            ThrowIfMultipleStyleChildren(openXmlStyleIndex, border, "border style", "diagonal border", "diagonal");
+            BorderSideInfo left = ResolveBorderSide(openXmlStyleIndex, border.Child(Namespace, "left"), "left", fontTable);
+            BorderSideInfo right = ResolveBorderSide(openXmlStyleIndex, border.Child(Namespace, "right"), "right", fontTable);
+            BorderSideInfo top = ResolveBorderSide(openXmlStyleIndex, border.Child(Namespace, "top"), "top", fontTable);
+            BorderSideInfo bottom = ResolveBorderSide(openXmlStyleIndex, border.Child(Namespace, "bottom"), "bottom", fontTable);
+            bool diagonalUp = border.BooleanAttribute("diagonalUp") == true;
+            bool diagonalDown = border.BooleanAttribute("diagonalDown") == true;
             BorderSideInfo diagonal = diagonalUp || diagonalDown
-                ? ResolveBorderSide(openXmlStyleIndex, border.DiagonalBorder, "diagonal", fontTable)
+                ? ResolveBorderSide(openXmlStyleIndex, border.Child(Namespace, "diagonal"), "diagonal", fontTable)
                 : BorderSideInfo.None;
 
             bool hasBorder = left.HasBorder
@@ -470,16 +492,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static BorderSideInfo ResolveBorderSide(
             uint openXmlStyleIndex,
-            BorderPropertiesType? side,
+            OfficeXmlNode side,
             string role,
             LegacyXlsFontTable fontTable) {
-            byte style = ToBorderStyleCode(openXmlStyleIndex, side?.Style?.Value, role);
+            byte style = ToBorderStyleCode(openXmlStyleIndex, side.Attribute("style"), role);
             if (style == 0) {
                 return BorderSideInfo.None;
             }
 
-            ThrowIfMultipleStyleChildren<Color>(openXmlStyleIndex, side, $"border {role} side", "color");
-            ColorType? color = side?.GetFirstChild<Color>();
+            ThrowIfMultipleStyleChildren(openXmlStyleIndex, side, $"border {role} side", "color", "color");
+            OfficeXmlNode color = side.Child(Namespace, "color");
             if (!fontTable.TryGetColorIndex(color, $"cell border {role}", "colors", out ushort colorIndex, out string? reason)) {
                 throw new NotSupportedException($"Native XLS saving does not yet support {reason ?? "cell border colors"} for Open XML style index {openXmlStyleIndex}.");
             }
@@ -495,21 +517,21 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return new BorderSideInfo(style, colorIndex);
         }
 
-        private static byte ToBorderStyleCode(uint openXmlStyleIndex, BorderStyleValues? value, string role) {
-            if (!value.HasValue || value.Value == BorderStyleValues.None) return 0;
-            if (value.Value == BorderStyleValues.Thin) return 1;
-            if (value.Value == BorderStyleValues.Medium) return 2;
-            if (value.Value == BorderStyleValues.Dashed) return 3;
-            if (value.Value == BorderStyleValues.Dotted) return 4;
-            if (value.Value == BorderStyleValues.Thick) return 5;
-            if (value.Value == BorderStyleValues.Double) return 6;
-            if (value.Value == BorderStyleValues.Hair) return 7;
-            if (value.Value == BorderStyleValues.MediumDashed) return 8;
-            if (value.Value == BorderStyleValues.DashDot) return 9;
-            if (value.Value == BorderStyleValues.MediumDashDot) return 10;
-            if (value.Value == BorderStyleValues.DashDotDot) return 11;
-            if (value.Value == BorderStyleValues.MediumDashDotDot) return 12;
-            if (value.Value == BorderStyleValues.SlantDashDot) return 13;
+        private static byte ToBorderStyleCode(uint openXmlStyleIndex, string? value, string role) {
+            if (value == null || value == "none") return 0;
+            if (value == "thin") return 1;
+            if (value == "medium") return 2;
+            if (value == "dashed") return 3;
+            if (value == "dotted") return 4;
+            if (value == "thick") return 5;
+            if (value == "double") return 6;
+            if (value == "hair") return 7;
+            if (value == "mediumDashed") return 8;
+            if (value == "dashDot") return 9;
+            if (value == "mediumDashDot") return 10;
+            if (value == "dashDotDot") return 11;
+            if (value == "mediumDashDotDot") return 12;
+            if (value == "slantDashDot") return 13;
             throw new NotSupportedException($"Native XLS saving does not yet support {role} border style '{value}' for Open XML style index {openXmlStyleIndex}.");
         }
 

@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
         }
 
         private IEnumerable<(string Name, string Location)> ReadLivePivotLocations() =>
-            ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot).Select(part => ReadPivotLocation(part.Root));
+            ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot).Select(part => ReadPivotLocation(part.ReadPivotRoot()));
 
         private static List<(string Name, string Location)> ReadPivotDefinitions(OfficeOpcPackage package, ExcelDeferredSheet sheet) {
             var definitions = new List<(string Name, string Location)>();

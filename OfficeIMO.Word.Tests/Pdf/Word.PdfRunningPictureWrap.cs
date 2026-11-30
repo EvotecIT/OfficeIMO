@@ -106,7 +106,8 @@ public sealed class WordPdfRunningPictureWrapTests {
     public void SaveAsPdf_UnqualifiedPictureWrapReportsItsFallbackBeforeSerialization(string profile) {
         using WordDocument document = CreateDocument(false, WordImageTextWrapping.Square, out WordImage image,
             table: profile == "table-cell");
-        DW.Anchor anchor = image._Image.Anchor!;
+        _ = document.OpenXmlDocument;
+        DW.Anchor anchor = image.SdkDrawing().Anchor!;
         switch (profile) {
             case "missing-distance": anchor.DistanceFromLeft = null; break;
             case "child-distance":
@@ -264,6 +265,7 @@ public sealed class WordPdfRunningPictureWrapTests {
 
     private static WordDocument CreateDocument(bool footer, WordImageTextWrapping wrapping, out WordImage image, bool table = false) {
         WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         document.Settings.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         _ = document.PageSetup.Header;
         WordSection section = document.Sections[0];
@@ -285,7 +287,7 @@ public sealed class WordPdfRunningPictureWrapTests {
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus((long)((PictureLeft - 72D) * 12700D));
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0L);
-        DW.Anchor anchor = image._Image.Anchor!;
+        DW.Anchor anchor = image.SdkDrawing().Anchor!;
         anchor.DistanceFromLeft = (uint)(DistanceLeft * 12700D);
         anchor.DistanceFromRight = (uint)(DistanceRight * 12700D);
         anchor.DistanceFromTop = (uint)(DistanceTop * 12700D);

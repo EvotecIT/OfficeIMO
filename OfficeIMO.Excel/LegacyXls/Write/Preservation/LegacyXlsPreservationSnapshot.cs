@@ -6,6 +6,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.Utilities;
+using OfficeIMO.OpenXml.Internal;
 using System.Xml;
 
 namespace OfficeIMO.Excel.LegacyXls.Write;
@@ -164,6 +165,7 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
         foreach (var sheet in document.Sheets)
             foreach (var cell in ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())) {
                 cancellationToken.ThrowIfCancellationRequested();
+                LegacyXlsWritePreflight.ValidateCellScalars(sheet, cell.Markup);
                 string address = cell.Reference ?? throw new NotSupportedException("Native XLS preservation requires explicit cell addresses.");
                 var type = cell.ValueType;
                 string kind = type == ExcelCellValueType.SharedString || type == ExcelCellValueType.InlineString || type == ExcelCellValueType.String ? "text"

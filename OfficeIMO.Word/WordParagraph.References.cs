@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Drawing;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
 using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
 using System.Text;
 using Break = DocumentFormat.OpenXml.Wordprocessing.Break;
@@ -26,25 +27,22 @@ namespace OfficeIMO.Word {
         public WordBookmark? Bookmark =>
             _bookmarkStart is not null ? new WordBookmark(_document, _paragraph, _bookmarkStart) : null;
 
+        private OfficeXmlNode InlineEquationNode => !_ownedEquation.IsNone
+            ? _document.ReadRetainedNode(_ownedEquation)
+            : OfficeXmlNode.FromSdk((OpenXmlElement?)_officeMath ?? _mathParagraph);
+
         /// <summary>
         /// Gets the mathematical equation contained in this paragraph, if any.
         /// </summary>
         public WordEquation? Equation {
             get {
-                if (_officeMath is not null && _mathParagraph is not null) return new WordEquation(_document, _paragraph, _officeMath, _mathParagraph);
-                if (_officeMath is not null) return new WordEquation(_document, _paragraph, _officeMath);
-                if (_mathParagraph is not null) return new WordEquation(_document, _paragraph, _mathParagraph);
-                if (_simpleField is not null && WrapSdkField(_document, _paragraph, _simpleField, null).FieldType == WordFieldType.EQ) {
-                    return new WordEquation(_document, _paragraph, _simpleField);
-                }
-                if (_runs is not null && WrapSdkField(_document, _paragraph, null, _runs).FieldType == WordFieldType.EQ) {
-                    return new WordEquation(_document, _paragraph, _runs);
-                }
-                OpenXmlElement? wrapper = (OpenXmlElement?)_hyperlink ?? _stdRun;
-                if (wrapper != null) {
-                    return WordEquation.GetFirstOccurrenceForContainer(_document, _paragraph, wrapper);
-                }
-                return null;
+                OfficeXmlNode math = InlineEquationNode;
+                OfficeXmlNode mathContainer = math.IsSdk ? OfficeXmlNode.FromSdk(_mathParagraph) : default;
+                if (!math.IsNone) return new WordEquation(this, math, mathContainer);
+                if (Field is { FieldType: WordFieldType.EQ } eqField) return new WordEquation(this, eqField);
+                OfficeXmlNode wrapper = InlineHyperlinkNode;
+                if (wrapper.IsNone) wrapper = InlineControl;
+                return wrapper.IsNone ? null : WordEquation.GetFirstOccurrenceForContainer(_document, ParagraphNode, wrapper);
             }
         }
 
@@ -56,8 +54,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the hyperlink contained in this paragraph, if present.
         /// </summary>
-        public WordHyperLink? Hyperlink =>
-            _hyperlink is not null ? new WordHyperLink(_document, _paragraph, _hyperlink, _run) : null;
+        public WordHyperLink? Hyperlink {
+            get {
+                OfficeXmlNode link = InlineHyperlinkNode;
+                return link.IsNone ? null : new WordHyperLink(_document, ParagraphNode, link, InlineRunNode);
+            }
+        }
 
         /// <summary>
         /// Gets the footnote associated with this paragraph, if any.

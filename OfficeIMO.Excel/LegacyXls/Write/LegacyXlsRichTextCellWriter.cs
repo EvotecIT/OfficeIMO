@@ -1,33 +1,15 @@
 using OfficeIMO.Core.Internal.OpenXml;
-using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Excel.LegacyXls.Model;
-using System.Globalization;
+using OfficeIMO.OpenXml.Internal;
 using System.Text;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsRichTextCellWriter {
-        internal static bool SupportsWorksheetCellTextRuns(
-            WorkbookPart workbookPart,
-            ExcelWorksheetGrid grid,
-            LegacyXlsFontTable fontTable,
-            out string? reason) {
-            reason = null;
-            SharedStringTable? sharedStringTable = workbookPart.SharedStringTablePart?.SharedStringTable;
-            foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(grid)) {
-                if (!TryGetCellRichTextRuns(cell, sharedStringTable, fontTable, out _, out _, out reason)) {
-                    return false;
-                }
-            }
-
-            return true;
-        }
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
 
         internal static bool TryGetCellRichTextRuns(
-            ExcelGridCell cell,
-            SharedStringTable? sharedStringTable,
+            OfficeXmlNode cell,
+            LegacyXlsWriter.SharedStringLookup sharedStrings,
             LegacyXlsFontTable fontTable,
             out string? text,
             out IReadOnlyList<LegacyXlsTextFormattingRun> formattingRuns,
@@ -36,59 +18,22 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             formattingRuns = Array.Empty<LegacyXlsTextFormattingRun>();
             reason = null;
 
-            if (cell.InlineString.Exists) {
-                return TryGetInlineStringRichTextRuns(cell.InlineString, fontTable, cell.Reference, out text, out formattingRuns, out reason);
+            OfficeXmlNode container = cell.Child(Spreadsheet, "is");
+            if (container.IsNone && LegacyXlsWriter.ReadCellType(cell) == "s") {
+                container = sharedStrings.Find(ReadScalarText(cell.Child(Spreadsheet, "v")));
             }
 
-            if (cell.ValueType == ExcelCellValueType.SharedString
-                && TryGetSharedStringItem(sharedStringTable, cell.ValueText, out SharedStringItem? sharedStringItem)) {
-                return TryGetSharedStringRichTextRuns(sharedStringItem!, fontTable, cell.Reference, out text, out formattingRuns, out reason);
-            }
-
-            return true;
-        }
-
-        private static bool TryGetInlineStringRichTextRuns(
-            OfficeXmlNode inlineString,
-            LegacyXlsFontTable fontTable,
-            string? cellReference,
-            out string? text,
-            out IReadOnlyList<LegacyXlsTextFormattingRun> formattingRuns,
-            out string? reason) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            if (inlineString.Child(spreadsheet, "rPh").Exists || inlineString.Child(spreadsheet, "phoneticPr").Exists) {
-                text = null;
-                formattingRuns = Array.Empty<LegacyXlsTextFormattingRun>();
-                reason = BuildCellTextRunReason(cellReference, "phonetic cell text");
+            if (container.Child(Spreadsheet, "rPh").Exists || container.Child(Spreadsheet, "phoneticPr").Exists) {
+                string? address = LegacyXlsWriter.ReadCellReference(cell);
+                reason = $"phonetic cell text at {(string.IsNullOrWhiteSpace(address) ? "a worksheet cell" : address)}";
                 return false;
             }
-            var runs = new List<Run>();
-            foreach (OfficeXmlNode run in inlineString.Children(spreadsheet, "r")) {
-                // The existing BIFF font writer still resolves the typed font properties.
-                runs.Add(new Run(Encoding.UTF8.GetString(run.OuterXmlPreservingMarkup())));
-            }
-            return TryCollectRuns(runs, fontTable, out text, out formattingRuns, out reason);
-        }
-
-        private static bool TryGetSharedStringRichTextRuns(
-            SharedStringItem item,
-            LegacyXlsFontTable fontTable,
-            string? cellReference,
-            out string? text,
-            out IReadOnlyList<LegacyXlsTextFormattingRun> formattingRuns,
-            out string? reason) {
-            if (item.Elements<PhoneticRun>().Any() || item.Elements<PhoneticProperties>().Any()) {
-                text = null;
-                formattingRuns = Array.Empty<LegacyXlsTextFormattingRun>();
-                reason = BuildCellTextRunReason(cellReference, "phonetic cell text");
-                return false;
-            }
-
-            return TryCollectRuns(item.Elements<Run>(), fontTable, out text, out formattingRuns, out reason);
+            if (container.Child(Spreadsheet, "r").IsNone) return true;
+            return TryCollectRuns(container, fontTable, out text, out formattingRuns, out reason);
         }
 
         private static bool TryCollectRuns(
-            IEnumerable<Run> runs,
+            OfficeXmlNode container,
             LegacyXlsFontTable fontTable,
             out string? text,
             out IReadOnlyList<LegacyXlsTextFormattingRun> formattingRuns,
@@ -99,12 +44,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             var builder = new StringBuilder();
             var collectedRuns = new List<LegacyXlsTextFormattingRun>();
-            foreach (Run run in runs) {
+            foreach (OfficeXmlNode run in container.Children(Spreadsheet, "r")) {
                 if (!SupportsRunMetadata(run, out reason)) {
                     return false;
                 }
 
-                string runText = Utilities.ExcelSanitizer.DecodeXString(run.Text?.Text ?? string.Empty);
+                string runText = ReadTextElement(run.Child(Spreadsheet, "t"));
                 if (runText.Length == 0) {
                     continue;
                 }
@@ -114,7 +59,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return false;
                 }
 
-                if (!fontTable.TryGetFontIndex(run.RunProperties, out ushort fontIndex, out reason)) {
+                if (!fontTable.TryGetRichTextFontIndex(run.Child(Spreadsheet, "rPr"), out ushort fontIndex, out reason)) {
                     return false;
                 }
 
@@ -135,43 +80,48 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsRunMetadata(Run run, out string? reason) {
+        private static bool SupportsRunMetadata(OfficeXmlNode run, out string? reason) {
+            reason = "rich-text cell run metadata";
+            if (run.HasAttributes || ExcelBinaryMarkup.HasUnsupportedFormattingCollectionContent(run)) return false;
+            foreach (OfficeXmlNode child in run.Children()) {
+                if (!child.Is(Spreadsheet, "rPr") && !child.Is(Spreadsheet, "t")) return false;
+            }
+            if (run.Child(Spreadsheet, "t").NextSiblingNamed(Spreadsheet, "t").Exists) return false;
             reason = null;
-            if (run.GetAttributes().Any()) {
-                reason = "rich-text cell run metadata";
-                return false;
-            }
-
-            if (run.ChildElements.Any(child => child is not RunProperties && child is not Text)) {
-                reason = "rich-text cell run metadata";
-                return false;
-            }
-
-            if (run.Elements<Text>().Take(2).Count() > 1) {
-                reason = "rich-text cell run metadata";
-                return false;
-            }
-
             return true;
         }
 
-        private static bool TryGetSharedStringItem(SharedStringTable? sharedStringTable, string? indexText, out SharedStringItem? item) {
-            item = null;
-            if (sharedStringTable == null || string.IsNullOrWhiteSpace(indexText)) {
-                return false;
-            }
-
-            if (!int.TryParse(indexText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) || index < 0) {
-                return false;
-            }
-
-            item = sharedStringTable.Elements<SharedStringItem>().ElementAtOrDefault(index);
-            return item != null;
+        internal static string GetCellText(OfficeXmlNode cell, LegacyXlsWriter.SharedStringLookup sharedStrings, string? dataType, string rawValue) {
+            return dataType switch {
+                "s" => sharedStrings.GetText(rawValue),
+                "inlineStr" => ReadTextContainer(cell.Child(Spreadsheet, "is")),
+                "str" => Utilities.ExcelSanitizer.DecodeXString(rawValue),
+                _ => rawValue
+            };
         }
 
-        private static string BuildCellTextRunReason(string? cellReference, string feature) {
-            string reference = string.IsNullOrWhiteSpace(cellReference) ? "a worksheet cell" : cellReference!;
-            return $"{feature} at {reference}";
+        private static string ReadTextContainer(OfficeXmlNode container) {
+            OfficeXmlNode plainText = container.Child(Spreadsheet, "t");
+            if (plainText.Exists) return ReadTextElement(plainText);
+
+            string? first = null;
+            StringBuilder? joined = null;
+            foreach (OfficeXmlNode run in container.Children(Spreadsheet, "r")) {
+                string text = ReadTextElement(run.Child(Spreadsheet, "t"));
+                if (first == null) first = text;
+                else (joined ??= new StringBuilder(first)).Append(text);
+            }
+            return joined?.ToString() ?? first ?? string.Empty;
         }
+
+        private static string ReadTextElement(OfficeXmlNode text) {
+            if (text.Exists && ExcelBinaryMarkup.HasUnsupportedScalarContent(text)) {
+                throw new NotSupportedException("Native XLS saving does not support markup inside an inline or rich-text cell's text element.");
+            }
+            return Utilities.ExcelSanitizer.DecodeXString(ReadScalarText(text));
+        }
+
+        internal static string ReadScalarText(OfficeXmlNode node) =>
+            node.Tree is { } tree ? tree.GetInnerText(node.Node) : node.InnerText;
     }
 }

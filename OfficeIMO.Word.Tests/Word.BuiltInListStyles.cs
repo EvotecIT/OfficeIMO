@@ -67,10 +67,13 @@ public partial class Word {
         // w:left, as Word does, and the getters read it back.
         Assert.Equal(720, level.IndentationLeft.ToTwips());
         Assert.Equal(360, level.IndentationHanging.ToTwips());
-        Level added = level.OpenXmlLevel();
-        Assert.Same(added, list.Numbering.Levels[0].OpenXmlLevel());
-        Assert.Equal("720", added.PreviousParagraphProperties!.Indentation!.Left!.Value);
-        Assert.Null(added.PreviousParagraphProperties.Indentation.Start);
+        Level added = level.ReadOpenXmlLevel();
+        Assert.Equal(level.Node, list.Numbering.Levels[0].Node);
+        var numberingXml = System.Xml.Linq.XElement.Parse(System.Text.Encoding.UTF8.GetString(level.Node.OuterXml()));
+        var word = numberingXml.Name.Namespace;
+        var indentation = numberingXml.Element(word + "pPr")!.Element(word + "ind")!;
+        Assert.Equal("720", (string?)indentation.Attribute(word + "left"));
+        Assert.Null(indentation.Attribute(word + "start"));
         Assert.Equal("Wingdings", added.NumberingSymbolRunProperties!.GetFirstChild<RunFonts>()!.Ascii!.Value);
         Assert.Equal("§", level.LevelText);
     }
@@ -91,12 +94,13 @@ public partial class Word {
         // 200 million points is a valid length, but its four billion twips don't fit the attribute.
         OfficeIMO.OfficeLength tooWide = OfficeIMO.OfficeLength.Points(200_000_000);
         Assert.Throws<OverflowException>(() => level.IndentationLeft = tooWide);
-        Assert.Null(level.OpenXmlLevel().PreviousParagraphProperties);
+        Assert.Null(level.ReadOpenXmlLevel().PreviousParagraphProperties);
     }
 
     [Fact]
     public void LevelSettingsInsideExtensionMarkupAreNotTheLevels() {
         using var document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         WordListLevel level = list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.None));
         Level sdkLevel = level.OpenXmlLevel();

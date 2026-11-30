@@ -26,6 +26,7 @@ internal sealed partial class OfficeXmlPullReader {
     private readonly int _end;
     private readonly OfficeXmlNamespaces.Table _namespaces;
     private readonly bool _processMarkupCompatibility;
+    private readonly Func<string, bool>? _supportsCompatibilityNamespace;
     private int _position;
 
     private Frame[] _frames;
@@ -59,8 +60,9 @@ internal sealed partial class OfficeXmlPullReader {
     /// namespaces as ordinary elements, for callers that decline such markup themselves.</param>
     /// <param name="recycle">A finished reader whose scratch arrays this reader takes over; it must not be used
     /// afterwards. Callers reading several small parts in turn avoid allocating them again.</param>
+    /// <param name="supportsCompatibilityNamespace">Whether the consumer understands an extension namespace.</param>
     internal OfficeXmlPullReader(byte[] data, int length, OfficeXmlNamespaces.Table? namespaces = null, bool processMarkupCompatibility = true,
-        OfficeXmlPullReader? recycle = null) {
+        OfficeXmlPullReader? recycle = null, Func<string, bool>? supportsCompatibilityNamespace = null) {
         ArgumentNullException.ThrowIfNull(data);
         if (length < 0 || length > data.Length) throw new ArgumentOutOfRangeException(nameof(length));
         _frames = recycle?._frames ?? new Frame[16];
@@ -69,6 +71,7 @@ internal sealed partial class OfficeXmlPullReader {
         _decodeBuffer = recycle?._decodeBuffer;
         _namespaces = namespaces ?? new OfficeXmlNamespaces.Table();
         _processMarkupCompatibility = processMarkupCompatibility;
+        _supportsCompatibilityNamespace = supportsCompatibilityNamespace;
 
         int start = 0;
         if (length >= 4 && (data[0] == 0xFF && data[1] == 0xFE && data[2] == 0x00 && data[3] == 0x00

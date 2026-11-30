@@ -256,7 +256,7 @@ namespace OfficeIMO.Excel {
                     formula.FormulaKind is ExcelFormulaKind.Array or ExcelFormulaKind.DataTable
                     && ExcelReference.TryParse(formula.FormulaReference, out ExcelReference? formulaRange) && formulaRange!.Intersects(range))
                 || InspectMutationPlanElements(_worksheetPart.PivotTableParts, budget)
-                    .Any(part => ExcelReference.TryParse(part.PivotTableDefinition?.Location?.Reference?.Value, out ExcelReference? pivot) && pivot!.Intersects(range));
+                    .Any(part => ExcelReference.TryParse(part.ReadPivotTableDefinitionXml()?.Location?.Reference, out ExcelReference? pivot) && pivot!.Intersects(range));
             if (conflict) throw new InvalidOperationException(message);
         }
 

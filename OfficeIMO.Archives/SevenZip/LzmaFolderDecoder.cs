@@ -10,8 +10,9 @@ internal sealed class LzmaFolderDecoder {
     private byte[] _output;
     private readonly uint _dictionarySize;
     private readonly LzmaOutputSink? _sink;
-    // Streaming decoders charge decode work before they do it; 7z folders are charged by their caller.
+    // Unknown-length streams charge expansion as they decode. 7z reserves its declared folder size up front.
     private readonly ArchiveBlockBudget? _budget;
+    private readonly bool _chargeChunkExpansion;
     // lzip requires the end marker's match length to be 2.
     private bool _strictEndMarker;
     // Set when a literal or match would write past the output end the decoder was given.
@@ -34,11 +35,13 @@ internal sealed class LzmaFolderDecoder {
     private int _literalPositionMask;
     private int _positionMask;
 
-    private LzmaFolderDecoder(byte[] output, uint dictionarySize, LzmaOutputSink? sink = null, ArchiveBlockBudget? budget = null) {
+    private LzmaFolderDecoder(byte[] output, uint dictionarySize, LzmaOutputSink? sink = null,
+        ArchiveBlockBudget? budget = null, bool chargeChunkExpansion = false) {
         _output = output;
         _dictionarySize = dictionarySize;
         _sink = sink;
         _budget = budget;
+        _chargeChunkExpansion = chargeChunkExpansion;
     }
 
     /// <summary>Total bytes produced so far, including bytes already written to the sink.</summary>
@@ -53,9 +56,37 @@ internal sealed class LzmaFolderDecoder {
 
     /// <summary>Creates a decoder that streams through a sliding dictionary. History is allocated as output grows, up
     /// to about twice the dictionary size (see <see cref="GrowthTarget"/>).</summary>
-    internal static LzmaFolderDecoder CreateStreaming(uint dictionarySize, LzmaOutputSink sink, ArchiveBlockBudget budget) {
+    internal static LzmaFolderDecoder CreateStreaming(uint dictionarySize, LzmaOutputSink sink, ArchiveBlockBudget budget,
+        bool chargeChunkExpansion = true) {
         budget.Charge(0, StreamingSetupWork);
-        return new(new byte[64 * 1024], Math.Max(4096u, dictionarySize), sink, budget);
+        return new(new byte[StreamingSlice], Math.Max(4096u, dictionarySize), sink, budget, chargeChunkExpansion);
+    }
+
+    /// <summary>Streams a size-delimited 7z LZMA folder, preserving one range coder and the sliding match history.</summary>
+    internal void DecodeLzmaStreaming(Stream source, int properties, ArchiveBlockBudget budget, CancellationToken token) {
+        ConfigureModels(properties, lzma2: false, budget);
+        DecodeStreamingSegment(source, source.Length, _sink!.MaximumTotal, allowEndMarker: true, token);
+        Flush();
+    }
+
+    private void DecodeStreamingSegment(Stream source, long packedBytes, long decodedBytes, bool allowEndMarker,
+        CancellationToken token) {
+        long expected = Produced + decodedBytes;
+        var reader = new LzmaRangeDecoder(source, packedBytes);
+        while (Produced < expected) {
+            token.ThrowIfCancellationRequested();
+            long remaining = expected - Produced;
+            EnsureFits((int)Math.Min(remaining, StreamingSlice + MaxMatchLength));
+            int nextSlice = _position + (int)Math.Min(remaining, StreamingSlice);
+            int outputEnd = _position + (int)Math.Min(remaining, _output.Length - _position);
+            while (_position < nextSlice) {
+                if (!DecodeSymbol(reader, outputEnd))
+                    throw new InvalidDataException("The LZMA stream ended before its declared output size.");
+            }
+        }
+        if (!reader.Finished && (!allowEndMarker || DecodeSymbol(reader, _position) || !reader.Finished))
+            throw new InvalidDataException("The LZMA stream does not finish at its declared packed size.");
+        token.ThrowIfCancellationRequested();
     }
 
     /// <summary>Decodes one LZMA stream that ends with an end marker (lzip) and leaves the source at the byte after it.</summary>
@@ -163,7 +194,11 @@ internal sealed class LzmaFolderDecoder {
                 else decoder.ResetModels(budget);
                 requireProperties = false;
             }
-            decoder.DecodeSegment(source, packedLength, plainLength, allowEndMarker: false, token);
+            if (decoder._sink != null && !decoder._chargeChunkExpansion) {
+                decoder.DecodeStreamingSegment(source, packedLength, plainLength, allowEndMarker: false, token);
+            } else {
+                decoder.DecodeSegment(source, packedLength, plainLength, allowEndMarker: false, token);
+            }
         }
     }
 
@@ -174,7 +209,7 @@ internal sealed class LzmaFolderDecoder {
         token.ThrowIfCancellationRequested();
         _budget.Charge(0, work);
         _sink.Admit(Produced + plain);
-        _budget.Charge(plain, 0);
+        if (_chargeChunkExpansion) _budget.Charge(plain, 0);
     }
 
     private void ConfigureModels(int properties, bool lzma2, ArchiveBlockBudget budget) {

@@ -1,57 +1,56 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static partial class LegacyXlsWriter {
-        private static IReadOnlyList<byte[]> BuildWindow1Payloads(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {
-            IReadOnlyList<WorkbookView> workbookViews = document.WorkbookRoot
-                .GetFirstChild<BookViews>()?
-                .Elements<WorkbookView>()
-                .ToArray() ?? Array.Empty<WorkbookView>();
-            if (workbookViews.Count == 0) {
-                return new[] { BuildWindow1Payload(null, sheets) };
+        private const int ViewNamespace = OfficeXmlNamespaces.SpreadsheetML;
+
+        private static IReadOnlyList<byte[]> BuildWindow1Payloads(OfficeXmlNode workbook, IReadOnlyList<ExcelSheet> sheets) {
+            ushort selectedSheetTabs = CountSelectedSheetTabs(sheets);
+            var payloads = new List<byte[]>();
+            foreach (OfficeXmlNode view in workbook.Child(ViewNamespace, "bookViews").Children(ViewNamespace, "workbookView")) {
+                payloads.Add(BuildWindow1Payload(view, sheets.Count, selectedSheetTabs));
             }
 
-            var payloads = new List<byte[]>(workbookViews.Count);
-            foreach (WorkbookView workbookView in workbookViews) {
-                payloads.Add(BuildWindow1Payload(workbookView, sheets));
+            if (payloads.Count == 0) {
+                payloads.Add(BuildWindow1Payload(default, sheets.Count, selectedSheetTabs));
             }
-
             return payloads;
         }
 
-        private static byte[] BuildWindow1Payload(WorkbookView? workbookView, IReadOnlyList<ExcelSheet> sheets) {
-            ushort activeSheetIndex = CoerceSheetIndex(workbookView?.ActiveTab?.Value, sheets.Count, 0);
-            ushort firstVisibleSheetTabIndex = CoerceSheetIndex(workbookView?.FirstSheet?.Value, sheets.Count, activeSheetIndex);
-            ushort selectedSheetTabCount = CountSelectedSheetTabs(sheets);
-            ushort sheetTabRatio = CoerceUInt16(workbookView?.TabRatio?.Value, 600);
-            short horizontalPosition = CoerceInt16(workbookView?.XWindow?.Value, 0);
-            short verticalPosition = CoerceInt16(workbookView?.YWindow?.Value, 0);
-            short width = CoercePositiveInt16(workbookView?.WindowWidth?.Value, 0x4000);
-            short height = CoercePositiveInt16(workbookView?.WindowHeight?.Value, 0x2000);
+        private static byte[] BuildWindow1Payload(OfficeXmlNode workbookView, int sheetCount, ushort selectedSheetTabCount) {
+            ushort activeSheetIndex = CoerceSheetIndex(workbookView.UInt32Attribute("activeTab"), sheetCount, 0);
+            ushort firstVisibleSheetTabIndex = CoerceSheetIndex(workbookView.UInt32Attribute("firstSheet"), sheetCount, activeSheetIndex);
+            ushort sheetTabRatio = CoerceUInt16(workbookView.UInt32Attribute("tabRatio"), 600);
+            short horizontalPosition = CoerceInt16(workbookView.Int32Attribute("xWindow"), 0);
+            short verticalPosition = CoerceInt16(workbookView.Int32Attribute("yWindow"), 0);
+            short width = CoercePositiveInt16(workbookView.UInt32Attribute("windowWidth"), 0x4000);
+            short height = CoercePositiveInt16(workbookView.UInt32Attribute("windowHeight"), 0x2000);
 
             ushort flags = 0;
-            VisibilityValues? visibility = workbookView?.Visibility?.Value;
-            if (visibility == VisibilityValues.Hidden || visibility == VisibilityValues.VeryHidden) {
+            string? visibility = workbookView.Attribute("visibility");
+            if (visibility is "hidden" or "veryHidden") {
                 flags |= 0x0001;
             }
 
-            if (workbookView?.Minimized?.Value == true) {
+            if (workbookView.BooleanAttribute("minimized") == true) {
                 flags |= 0x0002;
             }
 
-            if (visibility == VisibilityValues.VeryHidden) {
+            if (visibility == "veryHidden") {
                 flags |= 0x0004;
             }
 
-            if (workbookView?.ShowHorizontalScroll?.Value ?? true) {
+            if (workbookView.BooleanAttribute("showHorizontalScroll") ?? true) {
                 flags |= 0x0008;
             }
 
-            if (workbookView?.ShowVerticalScroll?.Value ?? true) {
+            if (workbookView.BooleanAttribute("showVerticalScroll") ?? true) {
                 flags |= 0x0010;
             }
 
-            if (workbookView?.ShowSheetTabs?.Value ?? true) {
+            if (workbookView.BooleanAttribute("showSheetTabs") ?? true) {
                 flags |= 0x0020;
             }
 
@@ -113,11 +112,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static ushort CountSelectedSheetTabs(IReadOnlyList<ExcelSheet> sheets) {
             int selectedCount = 0;
             foreach (ExcelSheet sheet in sheets) {
-                SheetView? sheetView = sheet.WorksheetRoot!
-                    .GetFirstChild<SheetViews>()?
-                    .Elements<SheetView>()
-                    .FirstOrDefault();
-                if (sheetView?.TabSelected?.Value == true) {
+                OfficeXmlNode worksheet = ExcelPartRef.Worksheet(sheet).Root;
+                OfficeXmlNode view = worksheet.Child(ViewNamespace, "sheetViews").Child(ViewNamespace, "sheetView");
+                if (view.BooleanAttribute("tabSelected") == true) {
                     selectedCount++;
                 }
             }
@@ -265,10 +262,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool TryGetSheetTabColorIndex(ExcelSheet sheet, LegacyXlsFontTable fontTable, out ushort colorIndex, out string? reason) {
             colorIndex = 0x7fff;
             reason = null;
-            TabColor? tabColor = sheet.WorksheetRoot!
-                .GetFirstChild<SheetProperties>()
-                ?.TabColor;
-            if (tabColor == null) {
+            OfficeXmlNode sheetProperties = ExcelPartRef.Worksheet(sheet).Root.Child(ViewNamespace, "sheetPr");
+            OfficeXmlNode tabColor = sheetProperties.Child(ViewNamespace, "tabColor");
+            if (tabColor.IsNone) {
                 return true;
             }
 

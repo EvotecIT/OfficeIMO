@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.LegacyXls.Write;
 
@@ -9,32 +10,32 @@ internal static partial class LegacyXlsWriter {
                 _definitions = definitions;
             }
 
-            internal static LegacyXlsArrayFormulaTable Create(ExcelSheet sheet, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
-                ExcelWorksheetGrid? sheetData = sheet.GetOrCreateSheetData();
+            internal static LegacyXlsArrayFormulaTable Create(OfficeXmlNode sheetData, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
                 var definitions = new List<LegacyXlsArrayFormulaDefinition>();
-                if (sheetData == null) {
+                if (!HasArrayFormula(sheetData)) {
                     return new LegacyXlsArrayFormulaTable(definitions);
                 }
 
-                Dictionary<ulong, ExcelGridCell> cellsByAddress = BuildCellAddressMap(sheetData);
-                foreach (KeyValuePair<ulong, ExcelGridCell> entry in cellsByAddress) {
-                    ExcelGridCell cell = entry.Value;
-                    ExcelGridFormula? formula = cell.CellFormula;
-                    if (formula?.FormulaType != ExcelFormulaKind.Array) {
+                Dictionary<ulong, OfficeXmlNode> cellsByAddress = BuildCellAddressMap(sheetData);
+                foreach (KeyValuePair<ulong, OfficeXmlNode> entry in cellsByAddress) {
+                    OfficeXmlNode cell = entry.Value;
+                    OfficeXmlNode formula = cell.Child(ViewNamespace, "f");
+                    if (formula.Attribute("t") != "array") {
                         continue;
                     }
 
                     DecodeCellKey(entry.Key, out ushort anchorRow, out ushort anchorColumn);
-                    if (!TryParseFormulaRange(formula.Reference, out ushort firstRow, out ushort firstColumn, out ushort lastRow, out ushort lastColumn)
+                    if (!TryParseFormulaRange(formula.Attribute("ref"), out ushort firstRow, out ushort firstColumn, out ushort lastRow, out ushort lastColumn)
                         || anchorRow < firstRow
                         || anchorRow > lastRow
                         || anchorColumn < firstColumn
                         || anchorColumn > lastColumn) {
-                        throw new NotSupportedException($"Native XLS saving does not support array formula range '{formula.Reference}' at {ToA1Address(anchorRow, anchorColumn)}. Save as .xlsx or remove this formula before saving as .xls.");
+                        throw new NotSupportedException($"Native XLS saving does not support array formula range '{formula.Attribute("ref")}' at {ToA1Address(anchorRow, anchorColumn)}. Save as .xlsx or remove this formula before saving as .xls.");
                     }
 
-                    if (!LegacyXlsFormulaEncoder.TryEncode(formula.Text ?? string.Empty, formulaNameIndex, sheetIndex, out byte[] formulaTokens, out string? reason)) {
-                        throw new NotSupportedException($"Native XLS saving does not yet support array formula '{formula.Text}' at {ToA1Address(anchorRow, anchorColumn)}: {reason} Save as .xlsx or remove this formula before saving as .xls.");
+                    string formulaText = ReadCellScalarText(formula);
+                    if (!LegacyXlsFormulaEncoder.TryEncode(formulaText, formulaNameIndex, sheetIndex, out byte[] formulaTokens, out string? reason)) {
+                        throw new NotSupportedException($"Native XLS saving does not yet support array formula '{formulaText}' at {ToA1Address(anchorRow, anchorColumn)}: {reason} Save as .xlsx or remove this formula before saving as .xls.");
                     }
 
                     if (!ExcelNativeFormulaOperandTypes.TryApply(formulaTokens, binary12: false, ExcelNativeFormulaOperandTypes.Array, out reason))
@@ -67,16 +68,27 @@ internal static partial class LegacyXlsWriter {
                 return false;
             }
 
-            private static Dictionary<ulong, ExcelGridCell> BuildCellAddressMap(ExcelWorksheetGrid sheetData) {
-                var cells = new Dictionary<ulong, ExcelGridCell>();
-                foreach (ExcelGridRow row in sheetData.Rows) {
-                    uint rowIndex = row.RowIndex ?? 0U;
+            private static bool HasArrayFormula(OfficeXmlNode sheetData) {
+                foreach (OfficeXmlNode row in sheetData.Children(ViewNamespace, "row")) {
+                    foreach (OfficeXmlNode cell in row.Children(ViewNamespace, "c")) {
+                        if (cell.Child(ViewNamespace, "f").Attribute("t") == "array") {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            private static Dictionary<ulong, OfficeXmlNode> BuildCellAddressMap(OfficeXmlNode sheetData) {
+                var cells = new Dictionary<ulong, OfficeXmlNode>();
+                foreach (OfficeXmlNode row in sheetData.Children(ViewNamespace, "row")) {
+                    uint rowIndex = row.UInt32Attribute("r") ?? 0U;
                     int sequentialColumn = 1;
-                    foreach (ExcelGridCell cell in row.Cells()) {
+                    foreach (OfficeXmlNode cell in row.Children(ViewNamespace, "c")) {
                         uint effectiveRow = rowIndex;
                         int effectiveColumn = sequentialColumn;
-                        if (!string.IsNullOrEmpty(cell.Reference)) {
-                            ParseCellReference(cell.Reference!, out effectiveRow, out effectiveColumn);
+                        if (!string.IsNullOrEmpty(cell.Attribute("r"))) {
+                            ParseCellReference(cell.Attribute("r")!, out effectiveRow, out effectiveColumn);
                         }
 
                         if (effectiveRow > 0 && effectiveColumn > 0 && effectiveRow <= 65536U && effectiveColumn <= 256) {
@@ -90,16 +102,16 @@ internal static partial class LegacyXlsWriter {
                 return cells;
             }
 
-            private static void EnsureArrayFormulaCells(IReadOnlyDictionary<ulong, ExcelGridCell> cellsByAddress, LegacyXlsArrayFormulaDefinition definition) {
+            private static void EnsureArrayFormulaCells(IReadOnlyDictionary<ulong, OfficeXmlNode> cellsByAddress, LegacyXlsArrayFormulaDefinition definition) {
                 for (int row = definition.FirstRow; row <= definition.LastRow; row++) {
                     for (int column = definition.FirstColumn; column <= definition.LastColumn; column++) {
                         ushort currentRow = checked((ushort)row);
                         ushort currentColumn = checked((ushort)column);
-                        if (!cellsByAddress.TryGetValue(EncodeCellKey(currentRow, currentColumn), out ExcelGridCell? cell)) {
+                        if (!cellsByAddress.TryGetValue(EncodeCellKey(currentRow, currentColumn), out OfficeXmlNode cell)) {
                             throw new NotSupportedException($"Native XLS saving requires every member of array formula range {definition.Range}. Missing cell at {ToA1Address(currentRow, currentColumn)}.");
                         }
 
-                        if ((currentRow != definition.AnchorRow || currentColumn != definition.AnchorColumn) && cell.CellFormula != null) {
+                        if ((currentRow != definition.AnchorRow || currentColumn != definition.AnchorColumn) && cell.Child(ViewNamespace, "f").Exists) {
                             throw new NotSupportedException($"Native XLS saving does not support non-anchor formulas inside array formula range {definition.Range}. Remove the formula at {ToA1Address(currentRow, currentColumn)} or save as .xlsx.");
                         }
                     }

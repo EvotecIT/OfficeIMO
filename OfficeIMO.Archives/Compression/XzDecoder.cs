@@ -320,9 +320,7 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
     private readonly long _declared;
     private readonly Func<Exception> _overrun;
     // Delta filters in chain order; decoding applies the last one first, each with its own 256-byte history.
-    private readonly int[] _deltaDistances;
-    private readonly byte[][] _deltaHistories;
-    private int _deltaPosition;
+    private readonly DeltaFilter[] _deltaFilters;
     private byte[] _filtered = Array.Empty<byte>();
     private uint _crc32 = OfficePngCrc32.Begin();
     private ulong _crc64 = Crc64.Begin();
@@ -336,9 +334,7 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
         _before = before;
         _declared = declared;
         _overrun = overrun;
-        _deltaDistances = deltaDistances.ToArray();
-        _deltaHistories = new byte[_deltaDistances.Length][];
-        for (int index = 0; index < _deltaHistories.Length; index++) _deltaHistories[index] = new byte[256];
+        _deltaFilters = deltaDistances.Select(distance => new DeltaFilter(distance)).ToArray();
         if (check == XzCheck.Sha256) _sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
     }
 
@@ -355,7 +351,7 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
         _settings.CancellationToken.ThrowIfCancellationRequested();
         // Decode work and expansion were charged as the bytes were decoded; publishing selects them.
         _settings.Select?.Invoke(count);
-        if (_deltaDistances.Length == 0) {
+        if (_deltaFilters.Length == 0) {
             Publish(buffer, offset, count);
             return;
         }
@@ -366,17 +362,9 @@ internal sealed class XzBlockSink : LzmaOutputSink, IDisposable {
         while (count > 0) {
             _settings.CancellationToken.ThrowIfCancellationRequested();
             int chunk = Math.Min(count, _filtered.Length);
-            for (int index = 0; index < chunk; index++) {
-                byte value = buffer[offset + index];
-                int at = _deltaPosition & 0xFF;
-                for (int filter = _deltaDistances.Length - 1; filter >= 0; filter--) {
-                    byte[] history = _deltaHistories[filter];
-                    value = (byte)(value + history[(_deltaPosition - _deltaDistances[filter]) & 0xFF]);
-                    history[at] = value;
-                }
-                _deltaPosition++;
-                _filtered[index] = value;
-            }
+            _deltaFilters[_deltaFilters.Length - 1].Decode(buffer, offset, _filtered, 0, chunk);
+            for (int filter = _deltaFilters.Length - 2; filter >= 0; filter--)
+                _deltaFilters[filter].Decode(_filtered, 0, _filtered, 0, chunk);
             Publish(_filtered, 0, chunk);
             offset += chunk;
             count -= chunk;

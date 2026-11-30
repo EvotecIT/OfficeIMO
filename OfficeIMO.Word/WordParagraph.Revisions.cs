@@ -1,43 +1,41 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
-    // Adds revision-related utilities.
     public partial class WordParagraph {
-        /// <summary>
-        /// Inserts revision text marked as added.
-        /// </summary>
+        /// <summary>Inserts revision text marked as added.</summary>
         /// <param name="text">Text to insert.</param>
         /// <param name="author">Revision author.</param>
         /// <param name="date">Revision date. Uses current date when null.</param>
-        /// <returns>The current <see cref="WordParagraph"/> instance.</returns>
-        public WordParagraph AddInsertedText(string text, string author, DateTime? date = null) {
-            VerifyRun();
-            date ??= DateTime.Now;
-            var run = new Run();
-            run.RsidRunAddition = WordHeadersAndFooters.GenerateRsid();
-            run.Append(new Text(text) { Space = SpaceProcessingModeValues.Preserve });
-            var ins = new InsertedRun() { Author = author, Date = date.Value, Id = WordHeadersAndFooters.GenerateRevisionId() };
-            ins.Append(run);
-            _paragraph.Append(ins);
-            return this;
-        }
+        /// <returns>The current paragraph.</returns>
+        public WordParagraph AddInsertedText(string text, string author, DateTime? date = null) =>
+            AppendTrackedText(text, author, date, "ins", "rsidR", "t");
 
-        /// <summary>
-        /// Inserts revision text marked as deleted.
-        /// </summary>
+        /// <summary>Inserts revision text marked as deleted.</summary>
         /// <param name="text">Text to delete.</param>
         /// <param name="author">Revision author.</param>
         /// <param name="date">Revision date. Uses current date when null.</param>
-        /// <returns>The current <see cref="WordParagraph"/> instance.</returns>
-        public WordParagraph AddDeletedText(string text, string author, DateTime? date = null) {
-            VerifyRun();
-            date ??= DateTime.Now;
-            var run = new Run();
-            run.RsidRunDeletion = WordHeadersAndFooters.GenerateRsid();
-            run.Append(new DeletedText(text) { Space = SpaceProcessingModeValues.Preserve });
-            var del = new DeletedRun() { Author = author, Date = date.Value, Id = WordHeadersAndFooters.GenerateRevisionId() };
-            del.Append(run);
-            _paragraph.Append(del);
+        /// <returns>The current paragraph.</returns>
+        public WordParagraph AddDeletedText(string text, string author, DateTime? date = null) =>
+            AppendTrackedText(text, author, date, "del", "rsidDel", "delText");
+
+        private WordParagraph AppendTrackedText(string text, string author, DateTime? date, string kind,
+            string revisionAttribute, string textElementName) {
+            EnsureInlineRun();
+            OfficeXmlNode paragraph = EditParagraphForField();
+            OfficeXmlNode revision = paragraph.CreateElement(W, kind);
+            revision.SetAttribute(W, "author", author);
+            revision.SetAttribute(W, "date", XmlConvert.ToString(date ?? DateTime.Now, XmlDateTimeSerializationMode.Utc));
+            revision.SetAttribute(W, "id", WordHeadersAndFooters.GenerateRevisionId());
+            OfficeXmlNode run = revision.CreateElement(W, "r");
+            run.SetAttribute(W, revisionAttribute, WordHeadersAndFooters.GenerateRsid());
+            OfficeXmlNode content = run.CreateElement(W, textElementName);
+            content.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+            content.SetInnerText(text);
+            run.Append(content);
+            revision.Append(run);
+            MarkInlineEdit(InsertBeforeTerminalExtension(paragraph, revision));
             return this;
         }
     }

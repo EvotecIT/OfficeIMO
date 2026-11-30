@@ -404,26 +404,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all hyperlinks within the section.
         /// </summary>
-        public List<WordHyperLink> HyperLinks {
-            get {
-                List<WordHyperLink> list = new List<WordHyperLink>();
-                var paragraphs = Paragraphs.Where(p => p.IsHyperLink).ToList();
-                foreach (var paragraph in paragraphs) {
-                    if (paragraph.Hyperlink != null) {
-                        list.Add(paragraph.Hyperlink);
-                    }
-                }
-
-                foreach (var table in this.Tables) {
-                    foreach (var paragraph in table.Paragraphs) {
-                        if (paragraph.IsHyperLink && paragraph.Hyperlink != null) {
-                            list.Add(paragraph.Hyperlink);
-                        }
-                    }
-                }
-                return list;
-            }
-        }
+        public List<WordHyperLink> HyperLinks => GetSectionHyperlinks();
 
         /// <summary>
         /// Gets all tab characters defined in the section.
@@ -488,155 +469,36 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all equations within the section.
         /// </summary>
-        public List<WordEquation> Equations {
-            get {
-                var list = new List<WordEquation>();
-                foreach (Paragraph paragraph in Paragraphs
-                    .Select(wordParagraph => wordParagraph._paragraph)
-                    .Distinct()) {
-                    list.AddRange(WordEquation
-                        .GetOccurrences(_document, paragraph)
-                        .Select(occurrence => occurrence.Equation));
-                }
-                return list;
-            }
-        }
+        public List<WordEquation> Equations => WordEquation.Collect(_document, Paragraphs);
 
         /// <summary>
         /// Gets all structured document tags within the section.
         /// </summary>
-        public List<WordStructuredDocumentTag> StructuredDocumentTags {
-            get {
-                List<WordStructuredDocumentTag> list = new List<WordStructuredDocumentTag>();
-                var paragraphs = Paragraphs.Where(p => p.IsStructuredDocumentTag).ToList();
-                foreach (var paragraph in paragraphs) {
-                    var structuredDocumentTag = paragraph.StructuredDocumentTag;
-                    if (structuredDocumentTag != null) {
-                        list.Add(structuredDocumentTag);
-                    }
-                }
+        public List<WordStructuredDocumentTag> StructuredDocumentTags => GetStructuredControls();
 
-                var sdtBlocks = GetSdtBlockList();
-                foreach (var block in sdtBlocks) {
-                    var element = ConvertStdBlockToWordElements(_document, block);
-                    if (element is WordStructuredDocumentTag sdt) {
-                        list.Add(sdt);
-                    }
-                }
+        /// <summary>Gets all checkbox content controls within the section.</summary>
+        public List<WordCheckBox> CheckBoxes => GetContentControlParagraphs()
+            .Select(paragraph => paragraph.CheckBox).OfType<WordCheckBox>().ToList();
 
-                foreach (var table in Tables) {
-                    list.AddRange(table.StructuredDocumentTags);
-                }
+        /// <summary>Gets all date picker content controls within the section.</summary>
+        public List<WordDatePicker> DatePickers => GetContentControlParagraphs()
+            .Select(paragraph => paragraph.DatePicker).OfType<WordDatePicker>().ToList();
 
-                return list;
-            }
-        }
+        /// <summary>Gets all dropdown list content controls within the section.</summary>
+        public List<WordDropDownList> DropDownLists => GetContentControlParagraphs()
+            .Select(paragraph => paragraph.DropDownList).OfType<WordDropDownList>().ToList();
 
-        /// <summary>
-        /// Gets all checkbox content controls within the section.
-        /// </summary>
-        public List<WordCheckBox> CheckBoxes {
-            get {
-                List<WordCheckBox> list = new List<WordCheckBox>();
-                var paragraphs = GetContentControlParagraphs().Where(p => p.IsCheckBox).ToList();
-                foreach (var paragraph in paragraphs) {
-                    var checkBox = paragraph.CheckBox;
-                    if (checkBox != null) {
-                        list.Add(checkBox);
-                    }
-                }
-                return list;
-            }
-        }
+        /// <summary>Gets all combo box content controls within the section.</summary>
+        public List<WordComboBox> ComboBoxes => GetContentControlParagraphs()
+            .Select(paragraph => paragraph.ComboBox).OfType<WordComboBox>().ToList();
 
-        /// <summary>
-        /// Gets all date picker content controls within the section.
-        /// </summary>
-        public List<WordDatePicker> DatePickers {
-            get {
-                List<WordDatePicker> list = new List<WordDatePicker>();
-                var paragraphs = GetContentControlParagraphs().Where(p => p.IsDatePicker).ToList();
-                foreach (var paragraph in paragraphs) {
-                    var datePicker = paragraph.DatePicker;
-                    if (datePicker != null) {
-                        list.Add(datePicker);
-                    }
-                }
-                return list;
-            }
-        }
+        /// <summary>Gets all picture content controls within the section.</summary>
+        public List<WordPictureControl> PictureControls => GetContentControlParagraphs()
+            .Select(paragraph => paragraph.PictureControl).OfType<WordPictureControl>().ToList();
 
-        /// <summary>
-        /// Gets all dropdown list content controls within the section.
-        /// </summary>
-        public List<WordDropDownList> DropDownLists {
-            get {
-                List<WordDropDownList> list = new List<WordDropDownList>();
-                var paragraphs = GetContentControlParagraphs().Where(p => p.IsDropDownList).ToList();
-                foreach (var paragraph in paragraphs) {
-                    var dropDownList = paragraph.DropDownList;
-                    if (dropDownList != null) {
-                        list.Add(dropDownList);
-                    }
-                }
-                return list;
-            }
-        }
-
-        /// <summary>
-        /// Gets all combo box content controls within the section.
-        /// </summary>
-        public List<WordComboBox> ComboBoxes {
-            get {
-                List<WordComboBox> list = new List<WordComboBox>();
-                var paragraphs = GetContentControlParagraphs().Where(p => p.IsComboBox).ToList();
-                foreach (var paragraph in paragraphs) {
-                    var comboBox = paragraph.ComboBox;
-                    if (comboBox != null) {
-                        list.Add(comboBox);
-                    }
-                }
-                return list;
-            }
-        }
-
-        /// <summary>
-        /// Gets all picture content controls within the section.
-        /// </summary>
-        public List<WordPictureControl> PictureControls {
-            get {
-                List<WordPictureControl> list = new List<WordPictureControl>();
-                var paragraphs = GetContentControlParagraphs().Where(p => p.IsPictureControl).ToList();
-                foreach (var paragraph in paragraphs) {
-                    var pictureControl = paragraph.PictureControl;
-                    if (pictureControl != null) {
-                        list.Add(pictureControl);
-                    }
-                }
-                return list;
-            }
-        }
-
-        /// <summary>
-        /// Gets all repeating section content controls within the section.
-        /// </summary>
-        public List<WordRepeatingSection> RepeatingSections {
-            get {
-                List<WordRepeatingSection> list = new List<WordRepeatingSection>();
-                var paragraphs = GetContentControlParagraphs().Where(p => p.IsRepeatingSection).ToList();
-                foreach (var paragraph in paragraphs) {
-                    var repeatingSection = paragraph.RepeatingSection;
-                    if (repeatingSection != null) {
-                        list.Add(repeatingSection);
-                    }
-                }
-                return list;
-            }
-        }
-        // Use the table's native traversal for every specialized family so its SDT
-        // identities match the generic collection, including nested table cells.
-        private IEnumerable<WordParagraph> GetContentControlParagraphs() =>
-            Paragraphs.Concat(Tables.SelectMany(table => table.ContentControlParagraphs));
+        /// <summary>Gets all repeating section content controls within the section.</summary>
+        public List<WordRepeatingSection> RepeatingSections => GetContentControlParagraphs()
+            .Select(paragraph => paragraph.RepeatingSection).OfType<WordRepeatingSection>().ToList();
 
         private WordFooters _footers = new WordFooters();
         private WordHeaders _headers = new WordHeaders();
@@ -694,9 +556,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordWatermark> Watermarks {
             get {
-                List<WordWatermark> list = new List<WordWatermark>();
-                var sdtBlockList = GetSdtBlockList();
-                list.AddRange(WordSection.ConvertStdBlockToWatermark(_document, sdtBlockList));
+                List<WordWatermark> list = ProjectWatermarks(_document, WordInlineCollections.SectionBlocks(this, _document));
 
                 if (Headers.Default != null) list.AddRange(Headers.Default.Watermarks);
                 if (Headers.Even != null) list.AddRange(Headers.Even.Watermarks);

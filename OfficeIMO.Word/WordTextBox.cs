@@ -1,985 +1,377 @@
-using DocumentFormat.OpenXml.Drawing.Wordprocessing;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
-using DocumentFormat.OpenXml.Wordprocessing;
-using A = DocumentFormat.OpenXml.Drawing;
-using DrawingHorizontalAlignment = DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalAlignment;
-using DrawingVerticalAlignment = DocumentFormat.OpenXml.Drawing.Wordprocessing.VerticalAlignment;
-using Graphic = DocumentFormat.OpenXml.Drawing.Graphic;
-using V = DocumentFormat.OpenXml.Vml;
-using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
-
-namespace OfficeIMO.Word {
-    /// <summary>
-    /// WordTextBox class
-    /// </summary>
-    public class WordTextBox : WordElement {
-        private readonly WordDocument _document;
-        private readonly WordParagraph _wordParagraph;
-        private readonly WordHeaderFooter? _headerFooter;
-        private Run _run => _wordParagraph._run!;
-        private V.TextBox? _vmlTextBox;
-        private readonly bool _hasSelectedVmlTextBox;
-        private readonly AlternateContent? _selectedAlternateContent;
-        private readonly WordDrawing? _selectedDrawing;
-
-        /// <summary>
-        /// Add a new text box to the document
-        /// </summary>
-        /// <param name="wordDocument"></param>
-        /// <param name="text"></param>
-        /// <param name="wrapTextImage"></param>
-        public WordTextBox(WordDocument wordDocument, string text, WordImageTextWrapping wrapTextImage) {
-            var paragraph = new WordParagraph(wordDocument, true, true);
-            wordDocument.AddParagraph(paragraph);
-            _selectedAlternateContent = AddAlternateContent(wordDocument, paragraph, text, wrapTextImage);
-
-            _document = wordDocument;
-            _wordParagraph = paragraph;
-        }
-
-        /// <summary>
-        /// Initialize a text box from an existing paragraph
-        /// </summary>
-        /// <param name="wordDocument"></param>
-        /// <param name="paragraph"></param>
-        /// <param name="run"></param>
-        /// <param name="selectedAlternateContent">Visible alternate-content source, when a run contains field markers.</param>
-        /// <param name="selectedVmlTextBox">Visible VML text box source, when a run contains field markers.</param>
-        /// <param name="selectedDrawing">Visible DrawingML text box source, when a run contains field markers.</param>
-        internal WordTextBox(WordDocument wordDocument, Paragraph paragraph, Run run, AlternateContent? selectedAlternateContent = null, V.TextBox? selectedVmlTextBox = null, WordDrawing? selectedDrawing = null) {
-            _document = wordDocument;
-            _wordParagraph = new WordParagraph(wordDocument, paragraph, run);
-            _selectedAlternateContent = selectedAlternateContent;
-            _selectedDrawing = selectedDrawing;
-            _hasSelectedVmlTextBox = selectedVmlTextBox != null;
-            _vmlTextBox = selectedVmlTextBox ??
-                (selectedAlternateContent == null && selectedDrawing == null ? run.Descendants<V.TextBox>().FirstOrDefault() : null);
-        }
-
-        /// <summary>
-        /// Create a text box in a header or footer
-        /// </summary>
-        /// <param name="wordDocument"></param>
-        /// <param name="wordHeaderFooter"></param>
-        /// <param name="text"></param>
-        /// <param name="wrapTextImage"></param>
-        public WordTextBox(WordDocument wordDocument, WordHeaderFooter wordHeaderFooter, string text, WordImageTextWrapping wrapTextImage) {
-            _document = wordDocument;
-            _headerFooter = wordHeaderFooter;
-
-            var paragraph = wordHeaderFooter.AddParagraph(newRun: true);
-            _selectedAlternateContent = AddAlternateContent(wordDocument, paragraph, text, wrapTextImage);
-
-            _wordParagraph = paragraph;
-        }
-
-        /// <summary>
-        /// Create a text box from an existing paragraph
-        /// </summary>
-        /// <param name="wordDocument"></param>
-        /// <param name="paragraph"></param>
-        /// <param name="text"></param>
-        /// <param name="wrapTextImage"></param>
-        public WordTextBox(WordDocument wordDocument, WordParagraph paragraph, string text, WordImageTextWrapping wrapTextImage) {
-            _document = wordDocument;
-
-            _selectedAlternateContent = AddAlternateContent(wordDocument, paragraph, text, wrapTextImage);
-
-            _wordParagraph = paragraph;
-        }
-
-        /// <summary>
-        /// Gets a list of WordParagraph instances representing the paragraphs in the text box.
-        /// Each WordParagraph is initialized with the WordDocument, the Paragraph, and the Run.
-        /// </summary>
-        public List<WordParagraph> Paragraphs {
-            get {
-                var content = GetTextBoxContent();
-                if (content == null) {
-                    return new List<WordParagraph>();
-                }
-
-                return content.Descendants<Run>()
-                    .Select(run => new WordParagraph(_document, run.Ancestors<Paragraph>().First(), run))
-                    .ToList();
-            }
-        }
-        /// <summary>
-        /// Gets the direct child elements contained in the text box in document order.
-        /// </summary>
-        public List<WordElement> Elements => GetWordElements();
-
-        /// <summary>Gets or sets the accessibility description for the text box.</summary>
-        public string? Description {
-            get => (_anchor?.GetFirstChild<DocProperties>() ?? _inline?.DocProperties)?.Description?.Value
-                ?? VmlShape?.Alternate?.Value;
-            set {
-                DocProperties? properties = _anchor?.GetFirstChild<DocProperties>() ?? _inline?.DocProperties;
-                if (properties != null) properties.Description = value;
-                if (VmlShape != null) VmlShape.Alternate = value;
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets horizontal relative position of the text box
-        /// </summary>
-        public WordHorizontalRelativePosition? HorizontalPositionRelativeFrom {
-            get => _anchor?.HorizontalPosition?.RelativeFrom?.Value.ToOfficeEnum();
-            set {
-                var horizontalPosition = _anchor?.HorizontalPosition;
-                if (horizontalPosition != null && value.HasValue) {
-                    horizontalPosition.RelativeFrom = value.Value.ToOpenXml();
-                }
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the wrap text of the text box
-        /// </summary>
-        public WordImageTextWrapping? WrapText {
-            get => WordWrapTextImage.GetWrapTextImage(_anchor!, _inline!);
-            set => WordWrapTextImage.SetWrapTextImage(_drawing!, _anchor!, _inline!, value);
-        }
-
-        /// <summary>
-        /// Gets or sets the horizontal alignment of the text box
-        /// </summary>
-        public WordTextBoxHorizontalAlignment HorizontalAlignment {
-            get {
-                var alignmentText = _anchor?.HorizontalPosition?.HorizontalAlignment?.Text;
-                if (alignmentText != null) {
-                    return WordTextBoxHorizontalAlignmentSerializer.FromString(alignmentText);
-                }
-
-                return WordTextBoxHorizontalAlignment.Center;
-            }
-            set {
-                var anchor = _anchor;
-                if (anchor == null) {
-                    return;
-                }
-
-                var horizontalPosition = anchor.HorizontalPosition ?? AddHorizontalPosition(anchor);
-                if (horizontalPosition == null) {
-                    return;
-                }
-
-                if (horizontalPosition.HorizontalAlignment == null) {
-                    horizontalPosition.HorizontalAlignment = new DrawingHorizontalAlignment() {
-                        Text = WordTextBoxHorizontalAlignmentSerializer.ToString(value)
-                    };
-                } else {
-                    horizontalPosition.HorizontalAlignment.Text = WordTextBoxHorizontalAlignmentSerializer.ToString(value);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the relative4 vertical alignment of the text box
-        /// </summary>
-        public WordVerticalRelativePosition VerticalPositionRelativeFrom {
-            get => _anchor?.VerticalPosition?.RelativeFrom?.Value.ToOfficeEnum() ?? WordVerticalRelativePosition.Page;
-            set {
-                var verticalPosition = _anchor?.VerticalPosition;
-                if (verticalPosition != null) {
-                    verticalPosition.RelativeFrom = value.ToOpenXml();
-                }
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the explicit vertical anchor offset as a physical length.
-        /// Setting an offset replaces vertical alignment. Null preserves the existing offset.
-        /// </summary>
-        public OfficeLength? VerticalPositionOffset {
-            get {
-                var text = _anchor?.VerticalPosition?.PositionOffset?.Text;
-                return long.TryParse(text, System.Globalization.NumberStyles.Integer,
-                    System.Globalization.CultureInfo.InvariantCulture, out long emus)
-                    ? OfficeLength.Emus(emus) : (OfficeLength?)null;
-            }
-            set {
-                // wp:posOffset is a signed 32-bit EMU value. Check before replacing alignment.
-                if (!value.HasValue) return;
-                int emus = checked((int)value.Value.ToEmus());
-                var anchor = _anchor;
-                var position = anchor == null ? null : AddVerticalPosition(anchor, true);
-                if (position != null) {
-                    position.PositionOffset ??= new PositionOffset();
-                    position.PositionOffset.Text = emus.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the explicit horizontal anchor offset as a physical length.
-        /// Setting an offset replaces horizontal alignment. Null preserves the existing offset.
-        /// </summary>
-        public OfficeLength? HorizontalPositionOffset {
-            get {
-                var text = _anchor?.HorizontalPosition?.PositionOffset?.Text;
-                return long.TryParse(text, System.Globalization.NumberStyles.Integer,
-                    System.Globalization.CultureInfo.InvariantCulture, out long emus)
-                    ? OfficeLength.Emus(emus) : (OfficeLength?)null;
-            }
-            set {
-                if (!value.HasValue) return;
-                int emus = checked((int)value.Value.ToEmus());
-                var anchor = _anchor;
-                var position = anchor == null ? null : AddHorizontalPosition(anchor, true);
-                if (position != null) {
-                    position.PositionOffset ??= new PositionOffset();
-                    position.PositionOffset.Text = emus.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the relative width percentage
-        /// </summary>
-        public int? RelativeWidthPercentage {
-            get {
-                var percentageWidth = _anchor?
-                    .ChildElements.OfType<DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeWidth>()
-                    .FirstOrDefault()?
-                    .PercentageWidth?.Text;
-                if (percentageWidth != null) {
-                    return int.Parse(percentageWidth) / 1000;
-                }
-
-                return null;
-            }
-            set {
-                var anchor = _anchor;
-                if (anchor == null || value == null) {
-                    return;
-                }
-
-                var setValue = value.Value * 1000;
-                var relativeWidth = anchor.ChildElements.OfType<DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeWidth>().FirstOrDefault();
-                if (relativeWidth == null) {
-                    relativeWidth = new DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeWidth() {
-                        PercentageWidth = new DocumentFormat.OpenXml.Office2010.Word.Drawing.PercentageWidth() {
-                            Text = setValue.ToString()
-                        }
-                    };
-                    anchor.Append(relativeWidth);
-                    return;
-                }
-
-                relativeWidth.PercentageWidth ??= new DocumentFormat.OpenXml.Office2010.Word.Drawing.PercentageWidth();
-                relativeWidth.PercentageWidth.Text = setValue.ToString();
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the relative height percentage
-        /// </summary>
-        public int? RelativeHeightPercentage {
-            get {
-                var percentageHeight = _anchor?
-                    .ChildElements.OfType<DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeHeight>()
-                    .FirstOrDefault()?
-                    .PercentageHeight?.Text;
-                if (percentageHeight != null) {
-                    return int.Parse(percentageHeight) / 1000;
-                }
-
-                return null;
-            }
-            set {
-                var anchor = _anchor;
-                if (anchor == null || value == null) {
-                    return;
-                }
-
-                var setValue = value.Value * 1000;
-                var relativeHeight = anchor.ChildElements.OfType<DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeHeight>().FirstOrDefault();
-                if (relativeHeight == null) {
-                    relativeHeight = new DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeHeight() {
-                        PercentageHeight = new DocumentFormat.OpenXml.Office2010.Word.Drawing.PercentageHeight() {
-                            Text = setValue.ToString()
-                        }
-                    };
-                    anchor.Append(relativeHeight);
-                    return;
-                }
-
-                relativeHeight.PercentageHeight ??= new DocumentFormat.OpenXml.Office2010.Word.Drawing.PercentageHeight();
-                relativeHeight.PercentageHeight.Text = setValue.ToString();
-            }
-        }
-
-        /// <summary>
-        /// Gets text body properties
-        /// </summary>
-        internal TextBodyProperties TextBodyProperties {
-            get {
-                var wsp = _wordprocessingShape ?? throw new InvalidOperationException("Text box shape is not available.");
-                var tbp = wsp.ChildElements.OfType<TextBodyProperties>().FirstOrDefault();
-                if (tbp == null) {
-                    tbp = new TextBodyProperties();
-                    wsp.Append(tbp);
-                }
-                return tbp;
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the AutoFit behavior for the textbox.
-        /// </summary>
-        public WordTextBoxAutoFitType AutoFit {
-            get {
-                if (TextBodyProperties.GetFirstChild<DocumentFormat.OpenXml.Drawing.ShapeAutoFit>() != null) {
-                    return WordTextBoxAutoFitType.ResizeShapeToFitText;
-                }
-
-                if (TextBodyProperties.GetFirstChild<DocumentFormat.OpenXml.Drawing.NormalAutoFit>() != null) {
-                    return WordTextBoxAutoFitType.ShrinkTextOnOverflow;
-                }
-
-                return WordTextBoxAutoFitType.NoAutoFit;
-            }
-            set {
-                TextBodyProperties.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.ShapeAutoFit>();
-                TextBodyProperties.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.NormalAutoFit>();
-                TextBodyProperties.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.NoAutoFit>();
-
-                switch (value) {
-                    case WordTextBoxAutoFitType.ResizeShapeToFitText:
-                        TextBodyProperties.Append(new DocumentFormat.OpenXml.Drawing.ShapeAutoFit());
-                        break;
-                    case WordTextBoxAutoFitType.ShrinkTextOnOverflow:
-                        TextBodyProperties.Append(new DocumentFormat.OpenXml.Drawing.NormalAutoFit());
-                        break;
-                    default:
-                        TextBodyProperties.Append(new DocumentFormat.OpenXml.Drawing.NoAutoFit());
-                        break;
-                }
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets whether the textbox resizes to fit text. Use <see cref="AutoFit"/> for more options.
-        /// </summary>
-        public bool AutoFitToTextSize {
-            get => AutoFit == WordTextBoxAutoFitType.ResizeShapeToFitText;
-            set => AutoFit = value ? WordTextBoxAutoFitType.ResizeShapeToFitText : WordTextBoxAutoFitType.NoAutoFit;
-        }
-
-        /// <summary>
-        /// Sets size relative horizontally
-        /// </summary>
-        public WordTextBoxHorizontalSizeReference? SizeRelativeHorizontally {
-            get => _anchor?
-                .ChildElements.OfType<DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeWidth>()
-                .FirstOrDefault()?
-                .ObjectId?.Value.ToOfficeEnum();
-            set {
-                var anchor = _anchor;
-                if (anchor == null) return;
-                var relativeWidth = anchor.ChildElements
-                    .OfType<DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeWidth>()
-                    .FirstOrDefault();
-                if (!value.HasValue) {
-                    relativeWidth?.Remove();
-                    return;
-                }
-                relativeWidth ??= new DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeWidth();
-                relativeWidth.ObjectId = value.Value.ToOpenXml();
-                relativeWidth.PercentageWidth ??= new DocumentFormat.OpenXml.Office2010.Word.Drawing.PercentageWidth();
-                if (string.IsNullOrWhiteSpace(relativeWidth.PercentageWidth.Text)) {
-                    relativeWidth.PercentageWidth.Text = "0";
-                }
-                if (relativeWidth.Parent == null) anchor.Append(relativeWidth);
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the physical frame width of an anchored or inline text box.
-        /// Relative sizing remains controlled by RelativeWidthPercentage.
-        /// </summary>
-        public OfficeLength Width {
-            get => OfficeLength.Emus((_anchorExtent ?? _inline?.Extent)?.Cx?.Value ?? 0L);
-            set {
-                Extent? extent = GetOrCreateDrawingExtent();
-                if (extent != null) extent.Cx = value.ToEmus();
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the physical frame height of an anchored or inline text box.
-        /// Relative sizing remains controlled by RelativeHeightPercentage.
-        /// </summary>
-        public OfficeLength Height {
-            get => OfficeLength.Emus((_anchorExtent ?? _inline?.Extent)?.Cy?.Value ?? 0L);
-            set {
-                Extent? extent = GetOrCreateDrawingExtent();
-                if (extent != null) extent.Cy = value.ToEmus();
-            }
-        }
-
-        /// <summary>Gets or sets the DrawingML text-box solid RGB fill color; <see langword="null"/> removes the solid fill.</summary>
-        public OfficeIMO.OfficeColor? FillColor {
-            get {
-                A.RgbColorModelHex? rgb = DrawingShapeProperties?
-                    .GetFirstChild<A.SolidFill>()?
-                    .GetFirstChild<A.RgbColorModelHex>();
-                string? value = rgb?.Val?.Value;
-                return value != null && OfficeIMO.OfficeColor.TryParseHex(value, out OfficeIMO.OfficeColor color)
-                    ? color
-                    : null;
-            }
-            set {
-                ShapeProperties? properties = DrawingShapeProperties;
-                if (properties == null) return;
-                if (!value.HasValue) {
-                    properties.RemoveAllChildren<A.SolidFill>();
-                    return;
-                }
-                string normalized = value.Value.ToRgbHex();
-                properties.RemoveAllChildren<A.NoFill>();
-                properties.RemoveAllChildren<A.SolidFill>();
-                properties.RemoveAllChildren<A.GradientFill>();
-                properties.RemoveAllChildren<A.BlipFill>();
-                properties.RemoveAllChildren<A.PatternFill>();
-                properties.RemoveAllChildren<A.GroupFill>();
-                var fill = new A.SolidFill();
-                WordDrawingFillOrdering.InsertAfterGeometryOrBeforeFormatting(properties, fill);
-                fill.Append(new A.RgbColorModelHex { Val = normalized });
-            }
-        }
-
-        /// <summary>Gets or sets the native DrawingML anchor stacking order.</summary>
-        public uint ZOrder {
-            get => _anchor?.RelativeHeight?.Value ?? 0U;
-            set {
-                if (_anchor != null) _anchor.RelativeHeight = value;
-            }
-        }
-
-        private AlternateContentChoice? _alternateContentChoice =>
-            (_hasSelectedVmlTextBox ? null : _selectedAlternateContent ?? _run.ChildElements.OfType<AlternateContent>().FirstOrDefault())?
-                .ChildElements.OfType<AlternateContentChoice>().FirstOrDefault();
-
-        private WordDrawing? _drawing => _selectedDrawing ?? _alternateContentChoice?.ChildElements.OfType<WordDrawing>().FirstOrDefault();
-
-        private Inline? _inline => _drawing?.Inline;
-
-        private Anchor? _anchor => _drawing?.Anchor;
-
-        internal WordDrawing? Drawing => _drawing;
-
-        internal Inline? Inline => _inline;
-
-        internal Anchor? Anchor => _anchor;
-
-        internal V.Shape? VmlShape => _vmlTextBox?.Ancestors<V.Shape>().FirstOrDefault();
-
-        internal V.TextBox? VmlTextBox => _vmlTextBox;
-
-        internal WordDocument Document => _document;
-
-        internal TextBoxContent? Content => GetTextBoxContent();
-
-        internal ShapeProperties? DrawingShapeProperties =>
-            _wordprocessingShape?.GetFirstChild<ShapeProperties>();
-
-        internal TextBodyProperties? DrawingTextBodyProperties =>
-            _wordprocessingShape?.GetFirstChild<TextBodyProperties>();
-
-        internal static Anchor ConvertInlineToAnchor(Inline inline, WordImageTextWrapping wrapTextImage) {
-            Anchor anchor1 = new Anchor() { DistanceFromTop = (UInt32Value)91440U, DistanceFromBottom = (UInt32Value)91440U, DistanceFromLeft = (UInt32Value)114300U, DistanceFromRight = (UInt32Value)114300U, SimplePos = false, RelativeHeight = (UInt32Value)251659264U, BehindDoc = false, Locked = false, LayoutInCell = true, AllowOverlap = true, EditId = "39C62DE8", AnchorId = "3E379294" };
-            anchor1.AddNamespaceDeclaration("wp14", "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing");
-            anchor1.AddNamespaceDeclaration("wp", "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing");
-            SimplePosition simplePosition1 = new SimplePosition() { X = 0L, Y = 0L };
-
-            HorizontalPosition horizontalPosition1 = new HorizontalPosition() { RelativeFrom = HorizontalRelativePositionValues.Page };
-            DrawingHorizontalAlignment horizontalAlignment1 = new DrawingHorizontalAlignment();
-            horizontalAlignment1.Text = "center";
-            horizontalPosition1.Append(horizontalAlignment1);
-
-            VerticalPosition verticalPosition1 = new VerticalPosition() { RelativeFrom = VerticalRelativePositionValues.Page };
-            PositionOffset positionOffset1 = new PositionOffset();
-            positionOffset1.Text = "182880";
-            verticalPosition1.Append(positionOffset1);
-
-            // Copy INLINE to ANCHOR
-            Extent extent1 = (Extent)(inline.Extent?.CloneNode(true) ?? new Extent() { Cx = 0L, Cy = 0L });
-            EffectExtent effectExtent1 = (EffectExtent)(inline.EffectExtent?.CloneNode(true) ?? new EffectExtent());
-            DocProperties docProperties1 = (DocProperties)(inline.DocProperties?.CloneNode(true) ?? new DocProperties());
-            NonVisualGraphicFrameDrawingProperties nonVisualGraphicFrameDrawingProperties1 = (NonVisualGraphicFrameDrawingProperties)(inline.NonVisualGraphicFrameDrawingProperties?.CloneNode(true) ?? new NonVisualGraphicFrameDrawingProperties());
-            Graphic graphic1 = (Graphic)(inline.Graphic?.CloneNode(true) ?? new Graphic(new DocumentFormat.OpenXml.Drawing.GraphicData()));
-
-            // continuation of anchor
-            DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeWidth relativeWidth1 = new DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeWidth() { ObjectId = DocumentFormat.OpenXml.Office2010.Word.Drawing.SizeRelativeHorizontallyValues.Margin };
-            DocumentFormat.OpenXml.Office2010.Word.Drawing.PercentageWidth percentageWidth1 = new DocumentFormat.OpenXml.Office2010.Word.Drawing.PercentageWidth();
-            percentageWidth1.Text = "58500";
-
-            relativeWidth1.Append(percentageWidth1);
-
-            DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeHeight relativeHeight1 = new DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeHeight() { RelativeFrom = DocumentFormat.OpenXml.Office2010.Word.Drawing.SizeRelativeVerticallyValues.Margin };
-            DocumentFormat.OpenXml.Office2010.Word.Drawing.PercentageHeight percentageHeight1 = new DocumentFormat.OpenXml.Office2010.Word.Drawing.PercentageHeight();
-            percentageHeight1.Text = "20000";
-
-            relativeHeight1.Append(percentageHeight1);
-
-            anchor1.Append(simplePosition1);
-            anchor1.Append(horizontalPosition1);
-            anchor1.Append(verticalPosition1);
-            anchor1.Append(extent1);
-            anchor1.Append(effectExtent1);
-
-            WordWrapTextImage.AppendWrapTextImage(anchor1, wrapTextImage);
-
-            anchor1.Append(docProperties1);
-            anchor1.Append(nonVisualGraphicFrameDrawingProperties1);
-            anchor1.Append(graphic1);
-            anchor1.Append(relativeWidth1);
-            anchor1.Append(relativeHeight1);
-            return anchor1;
-        }
-
-        internal static Inline ConvertAnchorToInline(Anchor anchor) {
-            Inline inline1 = new Inline() { DistanceFromTop = (UInt32Value)0U, DistanceFromBottom = (UInt32Value)0U, DistanceFromLeft = (UInt32Value)0U, DistanceFromRight = (UInt32Value)0U, AnchorId = "29D0141D", EditId = "5A52866D" };
-
-            Extent extent1 = (Extent)(anchor.Extent?.CloneNode(true) ?? new Extent() { Cx = 0L, Cy = 0L });
-            EffectExtent effectExtent1 = (EffectExtent)(anchor.EffectExtent?.CloneNode(true) ?? new EffectExtent());
-            DocProperties docProperties1 = (DocProperties)(anchor.OfType<DocProperties>().FirstOrDefault()?.CloneNode(true) ?? new DocProperties());
-            NonVisualGraphicFrameDrawingProperties nonVisualGraphicFrameDrawingProperties1 = (NonVisualGraphicFrameDrawingProperties)(anchor.OfType<NonVisualGraphicFrameDrawingProperties>().FirstOrDefault()?.CloneNode(true) ?? new NonVisualGraphicFrameDrawingProperties());
-            Graphic graphic1 = (Graphic)(anchor.OfType<Graphic>().FirstOrDefault()?.CloneNode(true) ?? new Graphic(new DocumentFormat.OpenXml.Drawing.GraphicData()));
-
-            inline1.Append(extent1);
-            inline1.Append(effectExtent1);
-            inline1.Append(docProperties1);
-            inline1.Append(nonVisualGraphicFrameDrawingProperties1);
-            inline1.Append(graphic1);
-
-            return inline1;
-        }
-
-        private DocumentFormat.OpenXml.Drawing.GraphicData? _graphicData =>
-            _anchor?.ChildElements.OfType<DocumentFormat.OpenXml.Drawing.Graphic>().FirstOrDefault()?.GraphicData
-            ?? _inline?.ChildElements.OfType<DocumentFormat.OpenXml.Drawing.Graphic>().FirstOrDefault()?.GraphicData;
-
-        private Extent? _anchorExtent => _anchor?.ChildElements.OfType<Extent>().FirstOrDefault();
-
-        private DocumentFormat.OpenXml.Office2010.Word.DrawingShape.WordprocessingShape? _wordprocessingShape =>
-            _graphicData?.GetFirstChild<DocumentFormat.OpenXml.Office2010.Word.DrawingShape.WordprocessingShape>() ??
-            // A text box inside a shape group (page-number building blocks use these); only reached
-            // through WordParagraph.GetGroupTextBoxes, which selects such drawings explicitly.
-            _graphicData?.GetFirstChild<DocumentFormat.OpenXml.Office2010.Word.DrawingGroup.WordprocessingGroup>()?
-                .Descendants<DocumentFormat.OpenXml.Office2010.Word.DrawingShape.WordprocessingShape>()
-                .FirstOrDefault(shape => shape.GetFirstChild<TextBoxInfo2>() != null);
-
-        private TextBoxInfo2? _textBoxInfo2 =>
-            _wordprocessingShape?.GetFirstChild<DocumentFormat.OpenXml.Office2010.Word.DrawingShape.TextBoxInfo2>();
-
-        private Paragraph? _paragraph =>
-            _textBoxInfo2?.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.TextBoxContent>()?.GetFirstChild<Paragraph>();
-
-        private SdtContentBlock? _sdtContentBlock => _paragraph?.GetFirstChild<SdtContentBlock>();
-
-        private List<WordElement> GetWordElements() {
-            var elements = new List<WordElement>();
-            var content = GetTextBoxContent();
-            if (content == null) {
-                return elements;
-            }
-
-            foreach (var element in content.ChildElements) {
-                if (element is Paragraph paragraph) {
-                    elements.AddRange(WordSection.ConvertParagraphToWordParagraphs(_document, paragraph));
-                } else if (element is AltChunk altChunk) {
-                    elements.Add(new WordEmbeddedDocument(_document, altChunk));
-                } else if (element is SdtBlock sdtBlock) {
-                    elements.Add(WordSection.ConvertStdBlockToWordElements(_document, sdtBlock));
-                } else if (element is Table table) {
-                    elements.Add(new WordTable(_document, table));
-                }
-            }
-
-            return elements;
-        }
-
-        private DocumentFormat.OpenXml.Wordprocessing.TextBoxContent? GetTextBoxContent() {
-            if (_textBoxInfo2 != null) {
-                return _textBoxInfo2.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.TextBoxContent>();
-            }
-
-            if (_vmlTextBox != null) {
-                return _vmlTextBox.Descendants<DocumentFormat.OpenXml.Wordprocessing.TextBoxContent>().FirstOrDefault();
-            }
-
-            return null;
-        }
-
-        private Extent? GetOrCreateDrawingExtent() {
-            if (_anchor is Anchor anchor) return EnsureAnchorExtent(anchor, 0L, 0L);
-            if (_inline is Inline inline) return inline.Extent ??= new Extent { Cx = 0L, Cy = 0L };
-            return null;
-        }
-
-        private static Extent EnsureAnchorExtent(Anchor anchor, long cx, long cy) {
-            var extent = anchor.ChildElements.OfType<Extent>().FirstOrDefault();
-            if (extent != null) {
-                return extent;
-            }
-
-            extent = new Extent() {
-                Cx = cx,
-                Cy = cy
-            };
-            anchor.Append(extent);
-            return extent;
-        }
-
-        private VerticalPosition? AddVerticalPosition(Anchor? anchor, bool expectedPositionOffset = false) {
-            if (anchor == null) {
-                return null;
-            }
-
-            var verticalPosition = anchor.VerticalPosition;
-            if (verticalPosition == null) {
-                anchor.VerticalPosition = new VerticalPosition() {
-                    RelativeFrom = VerticalRelativePositionValues.Page,
-                    VerticalAlignment = new DrawingVerticalAlignment() {
-                        Text = "top"
-                    }
-                };
-                verticalPosition = anchor.VerticalPosition;
-            }
-
-            if (expectedPositionOffset && verticalPosition.PositionOffset == null) {
-                verticalPosition.PositionOffset = new PositionOffset() {
-                    Text = "0"
-                };
-            }
-
-            return verticalPosition;
-        }
-
-        /// <summary>
-        /// Small helper to create horizontal position if it doesn't exist
-        /// </summary>
-        /// <param name="anchor"></param>
-        /// <param name="expectedPositionOffset"></param>
-        /// <returns></returns>
-        private HorizontalPosition? AddHorizontalPosition(Anchor? anchor, bool expectedPositionOffset = false) {
-            if (anchor == null) {
-                return null;
-            }
-
-            var horizontalPosition = anchor.HorizontalPosition;
-            if (horizontalPosition == null && expectedPositionOffset) {
-                // position offset and horizontal alignment don't play together
-                anchor.HorizontalPosition = new HorizontalPosition() {
-                    RelativeFrom = HorizontalRelativePositionValues.Page,
-                };
-                horizontalPosition = anchor.HorizontalPosition;
-            } else if (horizontalPosition == null) {
-                anchor.HorizontalPosition = new HorizontalPosition() {
-                    RelativeFrom = HorizontalRelativePositionValues.Page,
-                    HorizontalAlignment = new DrawingHorizontalAlignment() {
-                        Text = "center"
-                    }
-                };
-                horizontalPosition = anchor.HorizontalPosition;
-            }
-
-            if (expectedPositionOffset) {
-                var positionOffset = horizontalPosition.PositionOffset;
-                if (positionOffset == null) {
-                    positionOffset = new PositionOffset() {
-                        Text = "0"
-                    };
-                    horizontalPosition.Append(positionOffset);
-                }
-
-                // we need to remove horizontal alignment if we want to use position offset
-                horizontalPosition.HorizontalAlignment?.Remove();
-            }
-
-            return horizontalPosition;
-        }
-
-        private AlternateContent AddAlternateContent(WordDocument wordDocument, WordParagraph wordParagraph, string text, WordImageTextWrapping wrapTextImage) {
-
-            AlternateContent alternateContent1 = new AlternateContent();
-            AlternateContentChoice alternateContentChoice1 = new AlternateContentChoice() { Requires = "wps" };
-            alternateContentChoice1.AddNamespaceDeclaration("wps", WordAlternateContentResolver.WordprocessingShapeNamespaceUri);
-
-            DocumentFormat.OpenXml.Wordprocessing.Drawing drawing1;
-            if (wrapTextImage == WordImageTextWrapping.InLineWithText) {
-                // inline
-                drawing1 = new DocumentFormat.OpenXml.Wordprocessing.Drawing {
-                    Inline = GenerateInline(wordDocument, text)
-                };
-            } else {
-                // anchor
-                drawing1 = new DocumentFormat.OpenXml.Wordprocessing.Drawing {
-                    Anchor = GenerateAnchor(wordDocument, text, wrapTextImage)
-                };
-            }
-            alternateContentChoice1.Append(drawing1);
-
-            alternateContent1.Append(alternateContentChoice1);
-            wordParagraph.VerifyRun();
-            wordParagraph._run?.Append(alternateContent1);
-            return alternateContent1;
-        }
-
-        private Inline GenerateInline(WordDocument wordDocument, string text) {
-            Inline inline1 = new Inline() { DistanceFromTop = (UInt32Value)0U, DistanceFromBottom = (UInt32Value)0U, DistanceFromLeft = (UInt32Value)0U, DistanceFromRight = (UInt32Value)0U, AnchorId = "29D0141D", EditId = "5A52866D" };
-
-            Extent extent1 = GenerateExtent();
-            EffectExtent effectExtent1 = GenerateEffectExtent();
-            DocProperties docProperties1 = GenerateDocProperties(wordDocument);
-            NonVisualGraphicFrameDrawingProperties nonVisualGraphicFrameDrawingProperties1 = GenerateNonVisualGraphicFrameDrawingProperties();
-            Graphic graphic1 = GenerateGraphic(text);
-
-            inline1.Append(extent1);
-            inline1.Append(effectExtent1);
-            inline1.Append(docProperties1);
-            inline1.Append(nonVisualGraphicFrameDrawingProperties1);
-            inline1.Append(graphic1);
-
-            return inline1;
-        }
-
-
-        private Extent GenerateExtent() {
-            Extent extent1 = new Extent() { Cx = 2360930L, Cy = 1404620L };
-            return extent1;
-        }
-
-        private EffectExtent GenerateEffectExtent() {
-            EffectExtent effectExtent1 = new EffectExtent() { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L };
-            return effectExtent1;
-        }
-
-        private static DocProperties GenerateDocProperties(WordDocument wordDocument) {
-            DocProperties docProperties1 = new DocProperties() { Id = WordDrawingIdAllocator.Reserve(wordDocument), Name = "Text Box 2" };
-            return docProperties1;
-        }
-
-        private Graphic GenerateGraphic(string text) {
-            DocumentFormat.OpenXml.Drawing.Graphic graphic1 = new DocumentFormat.OpenXml.Drawing.Graphic();
-
-            graphic1.AddNamespaceDeclaration("a", "http://schemas.openxmlformats.org/drawingml/2006/main");
-
-            DocumentFormat.OpenXml.Drawing.GraphicData graphicData1 = new DocumentFormat.OpenXml.Drawing.GraphicData() { Uri = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape" };
-
-            WordprocessingShape wordprocessingShape1 = new WordprocessingShape();
-            wordprocessingShape1.AddNamespaceDeclaration("wps", "http://schemas.microsoft.com/office/word/2010/wordprocessingShape");
-
-            NonVisualDrawingShapeProperties nonVisualDrawingShapeProperties1 = new NonVisualDrawingShapeProperties() { TextBox = true };
-            DocumentFormat.OpenXml.Drawing.ShapeLocks shapeLocks1 = new DocumentFormat.OpenXml.Drawing.ShapeLocks() { NoChangeArrowheads = true };
-
-            nonVisualDrawingShapeProperties1.Append(shapeLocks1);
-
-            ShapeProperties shapeProperties1 = GenerateShapeProperties();
-            TextBoxInfo2 textBoxInfo21 = new TextBoxInfo2();
-
-            var txtBoxContent = GenerateTextBoxContent(text);
-            textBoxInfo21.Append(txtBoxContent);
-
-            TextBodyProperties textBodyProperties1 = new TextBodyProperties() { Rotation = 0, Vertical = DocumentFormat.OpenXml.Drawing.TextVerticalValues.Horizontal, Wrap = DocumentFormat.OpenXml.Drawing.TextWrappingValues.Square, LeftInset = 91440, TopInset = 45720, RightInset = 91440, BottomInset = 45720, Anchor = DocumentFormat.OpenXml.Drawing.TextAnchoringTypeValues.Top, AnchorCenter = false };
-            DocumentFormat.OpenXml.Drawing.ShapeAutoFit shapeAutoFit1 = new DocumentFormat.OpenXml.Drawing.ShapeAutoFit();
-
-            textBodyProperties1.Append(shapeAutoFit1);
-
-            wordprocessingShape1.Append(nonVisualDrawingShapeProperties1);
-            wordprocessingShape1.Append(shapeProperties1);
-
-            wordprocessingShape1.Append(textBoxInfo21);
-            wordprocessingShape1.Append(textBodyProperties1);
-
-            graphicData1.Append(wordprocessingShape1);
-
-            graphic1.Append(graphicData1);
-
-            return graphic1;
-        }
-
-        private NonVisualGraphicFrameDrawingProperties GenerateNonVisualGraphicFrameDrawingProperties() {
-            NonVisualGraphicFrameDrawingProperties nonVisualGraphicFrameDrawingProperties1 = new NonVisualGraphicFrameDrawingProperties();
-
-            DocumentFormat.OpenXml.Drawing.GraphicFrameLocks graphicFrameLocks1 = new DocumentFormat.OpenXml.Drawing.GraphicFrameLocks();
-            graphicFrameLocks1.AddNamespaceDeclaration("a", "http://schemas.openxmlformats.org/drawingml/2006/main");
-
-            nonVisualGraphicFrameDrawingProperties1.Append(graphicFrameLocks1);
-            return nonVisualGraphicFrameDrawingProperties1;
-        }
-
-        private Anchor GenerateAnchor(WordDocument wordDocument, string text, WordImageTextWrapping wrapTextImage) {
-            Anchor anchor1 = new Anchor() { DistanceFromTop = (UInt32Value)91440U, DistanceFromBottom = (UInt32Value)91440U, DistanceFromLeft = (UInt32Value)114300U, DistanceFromRight = (UInt32Value)114300U, SimplePos = false, RelativeHeight = (UInt32Value)251659264U, BehindDoc = false, Locked = false, LayoutInCell = true, AllowOverlap = true, EditId = "39C62DE8", AnchorId = "3E379294" };
-            anchor1.AddNamespaceDeclaration("wp14", "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing");
-            anchor1.AddNamespaceDeclaration("wp", "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing");
-            SimplePosition simplePosition1 = new SimplePosition() { X = 0L, Y = 0L };
-
-            HorizontalPosition horizontalPosition1 = new HorizontalPosition() { RelativeFrom = HorizontalRelativePositionValues.Page };
-            DrawingHorizontalAlignment horizontalAlignment1 = new DrawingHorizontalAlignment();
-            horizontalAlignment1.Text = "center";
-
-            horizontalPosition1.Append(horizontalAlignment1);
-
-            VerticalPosition verticalPosition1 = new VerticalPosition() { RelativeFrom = VerticalRelativePositionValues.Page };
-            PositionOffset positionOffset1 = new PositionOffset();
-            positionOffset1.Text = "182880";
-
-            verticalPosition1.Append(positionOffset1);
-
-            // same content as per inline
-            Extent extent1 = GenerateExtent();
-            EffectExtent effectExtent1 = GenerateEffectExtent();
-            DocProperties docProperties1 = GenerateDocProperties(wordDocument);
-            NonVisualGraphicFrameDrawingProperties nonVisualGraphicFrameDrawingProperties1 = GenerateNonVisualGraphicFrameDrawingProperties();
-            Graphic graphic1 = GenerateGraphic(text);
-
-            // continuation of anchor
-            DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeWidth relativeWidth1 = new DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeWidth() { ObjectId = DocumentFormat.OpenXml.Office2010.Word.Drawing.SizeRelativeHorizontallyValues.Margin };
-            DocumentFormat.OpenXml.Office2010.Word.Drawing.PercentageWidth percentageWidth1 = new DocumentFormat.OpenXml.Office2010.Word.Drawing.PercentageWidth();
-            percentageWidth1.Text = "58500";
-
-            relativeWidth1.Append(percentageWidth1);
-
-            DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeHeight relativeHeight1 = new DocumentFormat.OpenXml.Office2010.Word.Drawing.RelativeHeight() { RelativeFrom = DocumentFormat.OpenXml.Office2010.Word.Drawing.SizeRelativeVerticallyValues.Margin };
-            DocumentFormat.OpenXml.Office2010.Word.Drawing.PercentageHeight percentageHeight1 = new DocumentFormat.OpenXml.Office2010.Word.Drawing.PercentageHeight();
-            percentageHeight1.Text = "20000";
-
-            relativeHeight1.Append(percentageHeight1);
-
-            anchor1.Append(simplePosition1);
-            anchor1.Append(horizontalPosition1);
-            anchor1.Append(verticalPosition1);
-            anchor1.Append(extent1);
-            anchor1.Append(effectExtent1);
-
-            WordWrapTextImage.AppendWrapTextImage(anchor1, wrapTextImage);
-
-            anchor1.Append(docProperties1);
-            anchor1.Append(nonVisualGraphicFrameDrawingProperties1);
-            anchor1.Append(graphic1);
-            anchor1.Append(relativeWidth1);
-            anchor1.Append(relativeHeight1);
-            return anchor1;
-        }
-
-        /// <summary>
-        /// Generates TextBoxContent from text
-        /// </summary>
-        /// <param name="text"></param>
-        /// <returns></returns>
-        internal TextBoxContent GenerateTextBoxContent(string text) {
-            TextBoxContent textBoxContent1 = new TextBoxContent();
-
-            Paragraph paragraph1 = new Paragraph() { RsidParagraphAddition = "00000000", RsidRunAdditionDefault = "006713BC", ParagraphId = "100FFE99", TextId = "27C5287F" };
-
-            ParagraphProperties paragraphProperties1 = new ParagraphProperties();
-            SpacingBetweenLines spacingBetweenLines1 = new SpacingBetweenLines() { After = "0" };
-
-            ParagraphMarkRunProperties paragraphMarkRunProperties1 = new ParagraphMarkRunProperties();
-
-            paragraphProperties1.Append(spacingBetweenLines1);
-            paragraphProperties1.Append(paragraphMarkRunProperties1);
-
-            Run run1 = new Run();
-            RunProperties runProperties1 = new RunProperties();
-            run1.Append(runProperties1);
-
-            foreach (var part in text.Split(new string[] { Environment.NewLine, "\r\n", "\n", "\r" }, StringSplitOptions.None)) {
-                Text textPart = new Text();
-                textPart.Text = part;
-                run1.Append(textPart);
-                run1.Append(new Break());
-            }
-
-            paragraph1.Append(paragraphProperties1);
-            paragraph1.Append(run1);
-
-            textBoxContent1.Append(paragraph1);
-            return textBoxContent1;
-        }
-
-        private ShapeProperties GenerateShapeProperties() {
-            ShapeProperties shapeProperties1 = new ShapeProperties() { BlackWhiteMode = DocumentFormat.OpenXml.Drawing.BlackWhiteModeValues.Auto };
-
-            DocumentFormat.OpenXml.Drawing.Transform2D transform2D1 = new DocumentFormat.OpenXml.Drawing.Transform2D();
-            DocumentFormat.OpenXml.Drawing.Offset offset1 = new DocumentFormat.OpenXml.Drawing.Offset() { X = 0L, Y = 0L };
-            DocumentFormat.OpenXml.Drawing.Extents extents1 = new DocumentFormat.OpenXml.Drawing.Extents() { Cx = 2360930L, Cy = 1404620L };
-
-            transform2D1.Append(offset1);
-            transform2D1.Append(extents1);
-
-            DocumentFormat.OpenXml.Drawing.PresetGeometry presetGeometry1 = new DocumentFormat.OpenXml.Drawing.PresetGeometry() { Preset = DocumentFormat.OpenXml.Drawing.ShapeTypeValues.Rectangle };
-            DocumentFormat.OpenXml.Drawing.AdjustValueList adjustValueList1 = new DocumentFormat.OpenXml.Drawing.AdjustValueList();
-
-            presetGeometry1.Append(adjustValueList1);
-
-            DocumentFormat.OpenXml.Drawing.SolidFill solidFill1 = new DocumentFormat.OpenXml.Drawing.SolidFill();
-            DocumentFormat.OpenXml.Drawing.RgbColorModelHex rgbColorModelHex1 = new DocumentFormat.OpenXml.Drawing.RgbColorModelHex() { Val = "FFFFFF" };
-
-            solidFill1.Append(rgbColorModelHex1);
-
-            DocumentFormat.OpenXml.Drawing.Outline outline1 = new DocumentFormat.OpenXml.Drawing.Outline() { Width = 9525 };
-
-            DocumentFormat.OpenXml.Drawing.SolidFill solidFill2 = new DocumentFormat.OpenXml.Drawing.SolidFill();
-            DocumentFormat.OpenXml.Drawing.RgbColorModelHex rgbColorModelHex2 = new DocumentFormat.OpenXml.Drawing.RgbColorModelHex() { Val = "000000" };
-
-            solidFill2.Append(rgbColorModelHex2);
-            DocumentFormat.OpenXml.Drawing.Miter miter1 = new DocumentFormat.OpenXml.Drawing.Miter() { Limit = 800000 };
-            DocumentFormat.OpenXml.Drawing.HeadEnd headEnd1 = new DocumentFormat.OpenXml.Drawing.HeadEnd();
-            DocumentFormat.OpenXml.Drawing.TailEnd tailEnd1 = new DocumentFormat.OpenXml.Drawing.TailEnd();
-
-            outline1.Append(solidFill2);
-            outline1.Append(miter1);
-            outline1.Append(headEnd1);
-            outline1.Append(tailEnd1);
-
-            shapeProperties1.Append(transform2D1);
-            shapeProperties1.Append(presetGeometry1);
-            return shapeProperties1;
-        }
-
-        private ShapeStyle GenerateShapeStyle() {
-            ShapeStyle shapeStyle1 = new ShapeStyle();
-
-            DocumentFormat.OpenXml.Drawing.LineReference lineReference1 = new DocumentFormat.OpenXml.Drawing.LineReference() { Index = (UInt32Value)0U };
-            DocumentFormat.OpenXml.Drawing.SchemeColor schemeColor1 = new DocumentFormat.OpenXml.Drawing.SchemeColor() { Val = DocumentFormat.OpenXml.Drawing.SchemeColorValues.Accent1 };
-
-            lineReference1.Append(schemeColor1);
-
-            DocumentFormat.OpenXml.Drawing.FillReference fillReference1 = new DocumentFormat.OpenXml.Drawing.FillReference() { Index = (UInt32Value)0U };
-            DocumentFormat.OpenXml.Drawing.SchemeColor schemeColor2 = new DocumentFormat.OpenXml.Drawing.SchemeColor() { Val = DocumentFormat.OpenXml.Drawing.SchemeColorValues.Accent1 };
-
-            fillReference1.Append(schemeColor2);
-
-            DocumentFormat.OpenXml.Drawing.EffectReference effectReference1 = new DocumentFormat.OpenXml.Drawing.EffectReference() { Index = (UInt32Value)0U };
-            DocumentFormat.OpenXml.Drawing.SchemeColor schemeColor3 = new DocumentFormat.OpenXml.Drawing.SchemeColor() { Val = DocumentFormat.OpenXml.Drawing.SchemeColorValues.Accent1 };
-
-            effectReference1.Append(schemeColor3);
-
-            DocumentFormat.OpenXml.Drawing.FontReference fontReference1 = new DocumentFormat.OpenXml.Drawing.FontReference() { Index = DocumentFormat.OpenXml.Drawing.FontCollectionIndexValues.Minor };
-            DocumentFormat.OpenXml.Drawing.SchemeColor schemeColor4 = new DocumentFormat.OpenXml.Drawing.SchemeColor() { Val = DocumentFormat.OpenXml.Drawing.SchemeColorValues.Dark1 };
-
-            fontReference1.Append(schemeColor4);
-
-            shapeStyle1.Append(lineReference1);
-            shapeStyle1.Append(fillReference1);
-            shapeStyle1.Append(effectReference1);
-            shapeStyle1.Append(fontReference1);
-            return shapeStyle1;
-        }
-
-        /// <summary>
-        /// Removes the text box from the document along with the paragraph
-        /// </summary>
-        public void Remove() {
-            if (this._wordParagraph != null) {
-                this._wordParagraph.Remove();
-            }
+using System.Globalization;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+
+namespace OfficeIMO.Word;
+
+/// <summary>Represents a DrawingML or VML text box and its contents.</summary>
+public partial class WordTextBox : WordElement {
+    private readonly WordDocument _document;
+    private readonly WordParagraph _paragraph;
+    private readonly OfficeXmlNode _occurrence;
+    private OfficeXmlNode Occurrence => _document.ReadRetainedNode(_occurrence);
+
+    /// <summary>Adds a text box in a new paragraph in the body.</summary>
+    public WordTextBox(WordDocument wordDocument, string text, WordImageTextWrapping wrapTextImage)
+        : this(wordDocument, wordDocument.AddParagraph(), text, wrapTextImage) { }
+
+    /// <summary>Adds a text box in a header or footer.</summary>
+    public WordTextBox(WordDocument wordDocument, WordHeaderFooter wordHeaderFooter, string text, WordImageTextWrapping wrapTextImage)
+        : this(wordDocument, wordHeaderFooter.AddParagraph(newRun: true), text, wrapTextImage) { }
+
+    /// <summary>Adds a text box in an existing paragraph.</summary>
+    public WordTextBox(WordDocument wordDocument, WordParagraph paragraph, string text, WordImageTextWrapping wrapTextImage) {
+        _document = wordDocument;
+        _paragraph = paragraph;
+        _occurrence = _document.TrackRetainedNode(CreateTextBox(paragraph, text, wrapTextImage));
+    }
+
+    internal WordTextBox(WordParagraph paragraph, OfficeXmlNode occurrence) {
+        _document = paragraph._document;
+        _paragraph = paragraph;
+        _occurrence = _document.TrackRetainedNode(occurrence);
+    }
+
+    internal WordDocument Document => _document;
+    internal OfficeXmlNode DrawingNode {
+        get {
+            OfficeXmlNode occurrence = Occurrence;
+            if (occurrence.Is(WordXml.W, "drawing")) return occurrence;
+            return occurrence.Is(WordXml.Mc, "AlternateContent")
+                ? WordAlternateContentResolver.SelectBranch(occurrence).WChild("drawing") : default;
         }
     }
+    internal OfficeXmlNode AnchorNode => DrawingNode.Child(WordXml.Wp, "anchor");
+    internal OfficeXmlNode InlineNode => DrawingNode.Child(WordXml.Wp, "inline");
+    internal OfficeXmlNode VmlShapeNode => VmlTextBoxNode.AncestorOrSelf(WordXml.V, "shape");
+    internal OfficeXmlNode VmlTextBoxNode {
+        get {
+            OfficeXmlNode occurrence = Occurrence;
+            return occurrence.Is(WordXml.V, "textbox") ? occurrence : default;
+        }
+    }
+    private OfficeXmlNode Frame => AnchorNode.IsNone ? InlineNode : AnchorNode;
+    private OfficeXmlNode GraphicData => Frame.Child(WordXml.A, "graphic").Child(WordXml.A, "graphicData");
+    private OfficeXmlNode Shape {
+        get {
+            OfficeXmlNode direct = GraphicData.Elements(WordXml.Wps, "wsp").FirstOrDefault();
+            return direct.IsNone ? WordFieldInventory.EnumerateFieldContent(GraphicData).FirstOrDefault(
+                node => node.Is(WordXml.Wps, "wsp") && !node.Elements(WordXml.Wps, "txbx").FirstOrDefault().IsNone) : direct;
+        }
+    }
+
+    internal OfficeXmlNode ShapePropertiesNode => Shape.Elements(WordXml.Wps, "spPr").FirstOrDefault();
+    internal OfficeXmlNode BodyPropertiesNode => Shape.Elements(WordXml.Wps, "bodyPr").FirstOrDefault();
+    internal OfficeXmlNode BoxContentNode {
+        get {
+            OfficeXmlNode textbox = Shape.Elements(WordXml.Wps, "txbx").FirstOrDefault();
+            return textbox.IsNone ? WordFieldInventory.EnumerateFieldContent(VmlTextBoxNode).FirstOrDefault(
+                child => child.Is(WordXml.W, "txbxContent")) : textbox.WChild("txbxContent");
+        }
+    }
+
+    /// <summary>Gets the editable paragraphs and runs inside the text box.</summary>
+    public List<WordParagraph> Paragraphs {
+        get {
+            var paragraphs = new List<WordParagraph>();
+            foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(BoxContentNode)) {
+                if (!node.Is(WordXml.W, "r")) continue;
+                OfficeXmlNode parent = node.AncestorOrSelf(WordXml.W, "p");
+                if (!parent.IsNone) paragraphs.Add(WordParagraph.Wrap(_document, parent, node));
+            }
+            return paragraphs;
+        }
+    }
+
+    /// <summary>Gets the text box's direct body elements in document order.</summary>
+    public List<WordElement> Elements => WordDocumentTraversal.ProjectStoryElements(_document, BoxContentNode);
+
+    /// <summary>Gets or sets the accessibility description for the text box.</summary>
+    public string? Description {
+        get => Frame.Child(WordXml.Wp, "docPr").Attribute("descr") ?? VmlShapeNode.Attribute("alt");
+        set {
+            OfficeXmlNode properties = Frame.Child(WordXml.Wp, "docPr");
+            if (!properties.IsNone) properties.SetAttribute("descr", value);
+            if (!VmlShapeNode.IsNone) VmlShapeNode.SetAttribute("alt", value);
+            MarkChanged();
+        }
+    }
+
+    /// <summary>Gets or sets the horizontal position reference point.</summary>
+    public WordHorizontalRelativePosition? HorizontalPositionRelativeFrom {
+        get {
+            string? token = Position(horizontal: true).Attribute("relativeFrom");
+            return token == null ? null : WordDrawingPosition.Parse<WordHorizontalRelativePosition>(token);
+        }
+        set {
+            OfficeXmlNode position = Position(horizontal: true);
+            if (value.HasValue && !position.IsNone) position.SetAttribute("relativeFrom", WordDrawingPosition.Token(value.Value));
+            MarkChanged();
+        }
+    }
+
+    /// <summary>Gets or sets the text wrapping mode for the box.</summary>
+    public WordImageTextWrapping? WrapText {
+        get => WordWrapTextImage.Read(DrawingNode);
+        set {
+            if (!value.HasValue) throw new ArgumentNullException(nameof(value));
+            WordWrapTextImage.Write(DrawingNode, value, nullAllowedOnInline: false);
+            MarkChanged();
+        }
+    }
+
+    /// <summary>Gets or sets the horizontal alignment for anchored boxes.</summary>
+    public WordTextBoxHorizontalAlignment HorizontalAlignment {
+        get {
+            OfficeXmlNode alignment = Position(horizontal: true).Child(WordXml.Wp, "align");
+            return alignment.IsNone ? WordTextBoxHorizontalAlignment.Center : WordTextBoxHorizontalAlignmentSerializer.FromString(alignment.InnerText);
+        }
+        set {
+            OfficeXmlNode position = EditPosition(horizontal: true);
+            if (position.IsNone) return;
+            position.RemoveChildren(WordXml.Wp, "posOffset");
+            UpdatePositionText(position, "align", WordTextBoxHorizontalAlignmentSerializer.ToString(value));
+            MarkChanged();
+        }
+    }
+
+    /// <summary>Gets or sets the vertical position reference point.</summary>
+    public WordVerticalRelativePosition VerticalPositionRelativeFrom {
+        get {
+            string? token = Position(horizontal: false).Attribute("relativeFrom");
+            return token == null ? WordVerticalRelativePosition.Page : WordDrawingPosition.Parse<WordVerticalRelativePosition>(token);
+        }
+        set {
+            OfficeXmlNode position = Position(horizontal: false);
+            if (!position.IsNone) position.SetAttribute("relativeFrom", WordDrawingPosition.Token(value));
+            MarkChanged();
+        }
+    }
+
+    /// <summary>Gets or sets a vertical offset in physical units.</summary>
+    public OfficeLength? VerticalPositionOffset {
+        get => ReadOffset(horizontal: false);
+        set => WriteOffset(value, horizontal: false);
+    }
+
+    /// <summary>Gets or sets a horizontal offset in physical units.</summary>
+    public OfficeLength? HorizontalPositionOffset {
+        get => ReadOffset(horizontal: true);
+        set => WriteOffset(value, horizontal: true);
+    }
+
+    private OfficeXmlNode Position(bool horizontal) => AnchorNode.Child(WordXml.Wp, horizontal ? "positionH" : "positionV");
+
+    private OfficeLength? ReadOffset(bool horizontal) => long.TryParse(Position(horizontal).Child(WordXml.Wp, "posOffset").InnerText,
+        NumberStyles.Integer, CultureInfo.InvariantCulture, out long emus) ? OfficeLength.Emus(emus) : null;
+
+    private void WriteOffset(OfficeLength? value, bool horizontal) {
+        if (!value.HasValue) return;
+        int emus = checked((int)value.Value.ToEmus());
+        OfficeXmlNode position = EditPosition(horizontal);
+        if (position.IsNone) return;
+        position.RemoveChildren(WordXml.Wp, "align");
+        UpdatePositionText(position, "posOffset", emus.ToString(CultureInfo.InvariantCulture));
+        MarkChanged();
+    }
+
+    private OfficeXmlNode EditPosition(bool horizontal) {
+        OfficeXmlNode anchor = AnchorNode;
+        OfficeXmlNode position = Position(horizontal);
+        if (!position.IsNone || anchor.IsNone) return position;
+        OfficeXmlNode reference = horizontal ? Position(horizontal: false) : default;
+        if (reference.IsNone) reference = anchor.Child(WordXml.Wp, "extent");
+        OfficeXmlNode newPosition = anchor.CreateElement(WordXml.Wp, horizontal ? "positionH" : "positionV");
+        position = reference.IsNone ? WordParagraph.InsertBeforeTerminalExtension(anchor, newPosition) : anchor.InsertBefore(newPosition, reference);
+        position.SetAttribute("relativeFrom", "page");
+        return position;
+    }
+
+    private static void UpdatePositionText(OfficeXmlNode position, string name, string value) {
+        OfficeXmlNode child = position.Child(WordXml.Wp, name);
+        if (child.IsNone) child = AppendBoxChild(position, WordXml.Wp, name);
+        child.SetInnerText(value);
+    }
+
+    /// <summary>Gets or sets the relative width percentage.</summary>
+    public int? RelativeWidthPercentage {
+        get => ReadRelativeSize(horizontal: true);
+        set => WriteRelativeSize(value, horizontal: true);
+    }
+
+    /// <summary>Gets or sets the relative height percentage.</summary>
+    public int? RelativeHeightPercentage {
+        get => ReadRelativeSize(horizontal: false);
+        set => WriteRelativeSize(value, horizontal: false);
+    }
+
+    private OfficeXmlNode RelativeSize(bool horizontal) => AnchorNode.Elements(WordXml.Wp14, horizontal ? "sizeRelH" : "sizeRelV").FirstOrDefault();
+
+    private int? ReadRelativeSize(bool horizontal) {
+        OfficeXmlNode size = RelativeSize(horizontal);
+        OfficeXmlNode percentage = size.Elements(WordXml.Wp14, horizontal ? "pctWidth" : "pctHeight").FirstOrDefault();
+        return percentage.IsNone ? null : int.Parse(percentage.InnerText, CultureInfo.CurrentCulture) / 1000;
+    }
+
+    private void WriteRelativeSize(int? value, bool horizontal) {
+        if (!value.HasValue || AnchorNode.IsNone) return;
+        OfficeXmlNode size = EditRelativeSize(horizontal);
+        OfficeXmlNode percentage = EditPercentage(size, horizontal);
+        percentage.SetInnerText((value.Value * 1000).ToString(CultureInfo.CurrentCulture));
+        MarkChanged();
+    }
+
+    private OfficeXmlNode EditRelativeSize(bool horizontal) {
+        OfficeXmlNode size = RelativeSize(horizontal);
+        if (!size.IsNone) return size;
+        OfficeXmlNode anchor = AnchorNode;
+        return WordParagraph.InsertBeforeTerminalExtension(anchor, anchor.CreateElement(WordXml.Wp14, horizontal ? "sizeRelH" : "sizeRelV", "wp14"));
+    }
+
+    private static OfficeXmlNode EditPercentage(OfficeXmlNode parent, bool horizontal) {
+        string name = horizontal ? "pctWidth" : "pctHeight";
+        OfficeXmlNode child = parent.Elements(WordXml.Wp14, name).FirstOrDefault();
+        return child.IsNone ? WordParagraph.InsertBeforeTerminalExtension(parent, parent.CreateElement(WordXml.Wp14, name, "wp14")) : child;
+    }
+
+    /// <summary>Gets or sets how the box automatically fits its text.</summary>
+    public WordTextBoxAutoFitType AutoFit {
+        get {
+            OfficeXmlNode body = EditBodyProperties();
+            if (!body.Child(WordXml.A, "spAutoFit").IsNone) return WordTextBoxAutoFitType.ResizeShapeToFitText;
+            if (!body.Child(WordXml.A, "normAutofit").IsNone) return WordTextBoxAutoFitType.ShrinkTextOnOverflow;
+            return WordTextBoxAutoFitType.NoAutoFit;
+        }
+        set {
+            OfficeXmlNode body = EditBodyProperties();
+            foreach (string name in new[] { "spAutoFit", "normAutofit", "noAutofit" }) body.RemoveChildren(WordXml.A, name);
+            AppendBoxChild(body, WordXml.A, value switch {
+                WordTextBoxAutoFitType.ResizeShapeToFitText => "spAutoFit",
+                WordTextBoxAutoFitType.ShrinkTextOnOverflow => "normAutofit",
+                _ => "noAutofit"
+            });
+            MarkChanged();
+        }
+    }
+
+    private OfficeXmlNode EditBodyProperties() {
+        OfficeXmlNode shape = Shape;
+        if (shape.IsNone) throw new InvalidOperationException("Text box shape is not available.");
+        OfficeXmlNode properties = BodyPropertiesNode;
+        if (!properties.IsNone) return properties;
+        MarkChanged();
+        return AppendBoxShapeChild(shape, "bodyPr");
+    }
+
+    /// <summary>Gets or sets whether the box resizes to fit its text.</summary>
+    public bool AutoFitToTextSize {
+        get => AutoFit == WordTextBoxAutoFitType.ResizeShapeToFitText;
+        set => AutoFit = value ? WordTextBoxAutoFitType.ResizeShapeToFitText : WordTextBoxAutoFitType.NoAutoFit;
+    }
+
+    /// <summary>Gets or sets the horizontal reference used by relative sizing.</summary>
+    public WordTextBoxHorizontalSizeReference? SizeRelativeHorizontally {
+        get {
+            string? token = RelativeSize(horizontal: true).Attribute("relativeFrom");
+            return token == null ? null : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(
+                token, out WordTextBoxHorizontalSizeReference value), value, token);
+        }
+        set {
+            if (AnchorNode.IsNone) return;
+            if (!value.HasValue) {
+                OfficeXmlNode current = RelativeSize(horizontal: true);
+                if (!current.IsNone) current.Remove();
+            } else {
+                OfficeXmlNode relative = EditRelativeSize(horizontal: true);
+                relative.SetAttribute("relativeFrom", WordDrawingPosition.Token(value.Value));
+                OfficeXmlNode percentage = EditPercentage(relative, horizontal: true);
+                if (string.IsNullOrWhiteSpace(percentage.InnerText)) percentage.SetInnerText("0");
+            }
+            MarkChanged();
+        }
+    }
+
+    /// <summary>Gets or sets the physical width of the box.</summary>
+    public OfficeLength Width {
+        get => OfficeLength.Emus(Frame.Child(WordXml.Wp, "extent").Int64Attribute("cx") ?? 0L);
+        set => WriteExtent("cx", value);
+    }
+
+    /// <summary>Gets or sets the physical height of the box.</summary>
+    public OfficeLength Height {
+        get => OfficeLength.Emus(Frame.Child(WordXml.Wp, "extent").Int64Attribute("cy") ?? 0L);
+        set => WriteExtent("cy", value);
+    }
+
+    private void WriteExtent(string direction, OfficeLength value) {
+        OfficeXmlNode frame = Frame;
+        if (frame.IsNone) return;
+        OfficeXmlNode extent = frame.Child(WordXml.Wp, "extent");
+        if (extent.IsNone) {
+            OfficeXmlNode before = frame.Child(WordXml.Wp, "effectExtent");
+            if (before.IsNone) before = frame.Child(WordXml.Wp, "docPr");
+            OfficeXmlNode element = frame.CreateElement(WordXml.Wp, "extent");
+            extent = before.IsNone ? WordParagraph.InsertBeforeTerminalExtension(frame, element) : frame.InsertBefore(element, before);
+            extent.SetAttribute("cx", "0");
+            extent.SetAttribute("cy", "0");
+        }
+        extent.SetInt64Attribute(direction, value.ToEmus());
+        MarkChanged();
+    }
+
+    /// <summary>Gets or sets the DrawingML solid RGB fill.</summary>
+    public OfficeColor? FillColor {
+        get {
+            string? value = ShapePropertiesNode.Child(WordXml.A, "solidFill").Child(WordXml.A, "srgbClr").Attribute("val");
+            return value != null && OfficeColor.TryParseHex(value, out OfficeColor color) ? color : null;
+        }
+        set {
+            OfficeXmlNode properties = ShapePropertiesNode;
+            if (properties.IsNone) return;
+            if (value.HasValue) WordShape.ReplaceDrawingFill(properties, value.Value, _document, stroke: false);
+            else properties.RemoveChildren(WordXml.A, "solidFill");
+            MarkChanged();
+        }
+    }
+
+    /// <summary>Gets or sets the DrawingML anchor stacking order.</summary>
+    public uint ZOrder {
+        get => AnchorNode.UInt32Attribute("relativeHeight") ?? 0U;
+        set {
+            OfficeXmlNode anchor = AnchorNode;
+            if (!anchor.IsNone) anchor.SetUInt32Attribute("relativeHeight", value);
+            MarkChanged();
+        }
+    }
+
+    /// <summary>Removes the text box from its run.</summary>
+    public void Remove() {
+        OfficeXmlNode occurrence = Occurrence;
+        if (occurrence.IsNone) return;
+        if (occurrence.Is(WordXml.W, "drawing")) {
+            OfficeXmlNode alternate = occurrence.Ancestor(WordXml.Mc, "AlternateContent");
+            if (WordAlternateContentResolver.SelectBranch(alternate).SelectedChildren().SequenceEqual(new[] { occurrence }))
+                occurrence = alternate;
+        } else if (occurrence.Is(WordXml.V, "textbox")) {
+            OfficeXmlNode shape = VmlShapeNode;
+            if (!shape.IsNone && shape.Child(WordXml.V, "imagedata").IsNone) occurrence = shape;
+        }
+        OfficeXmlNode parent = occurrence.Parent;
+        MarkChanged();
+        if (!parent.IsNone) _document.RemoveContentWithOwnedParts(occurrence);
+        if (parent.Is(WordXml.W, "pict") && !parent.FirstChild.Exists) {
+            occurrence = parent;
+            parent = parent.Parent;
+            occurrence.Remove();
+        }
+        if (parent.Is(WordXml.W, "r") && !parent.Elements().Any(node => !node.Is(WordXml.W, "rPr"))) {
+            occurrence = parent;
+            parent = parent.Parent;
+            occurrence.Remove();
+        }
+        if (parent.Is(WordXml.W, "p") && parent.WChild("pPr").WChild("sectPr").IsNone &&
+            !parent.Elements().Any(node => !node.Is(WordXml.W, "pPr"))) parent.Remove();
+    }
+
+    private void MarkChanged() => _paragraph.MarkInlineEdit(Occurrence);
 }

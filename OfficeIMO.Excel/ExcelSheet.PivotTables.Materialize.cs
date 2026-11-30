@@ -1,7 +1,4 @@
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -26,7 +23,7 @@ namespace OfficeIMO.Excel {
             Batch(_ => {
                 cancellationToken.ThrowIfCancellationRequested();
                 PivotTablePart requestedPart = _worksheetPart.PivotTableParts.FirstOrDefault(p =>
-                    string.Equals(p.PivotTableDefinition?.Name?.Value, pivotTableName, StringComparison.OrdinalIgnoreCase))
+                    string.Equals(p.ReadPivotTableDefinitionXml()?.Name, pivotTableName, StringComparison.OrdinalIgnoreCase))
                     ?? throw new ArgumentException("The pivot table was not found on this worksheet.", nameof(pivotTableName));
                 PivotTableCacheDefinitionPart cachePart = requestedPart.PivotTableCacheDefinitionPart
                     ?? throw new InvalidOperationException("The pivot cache is missing.");
@@ -36,10 +33,10 @@ namespace OfficeIMO.Excel {
                         .Select(part => (Sheet: sheet, Part: part)))
                     .OrderBy(view => ReferenceEquals(view.Part, requestedPart) ? 0 : 1)
                     .ThenBy(view => view.Sheet.Name, StringComparer.OrdinalIgnoreCase)
-                    .ThenBy(view => view.Part.PivotTableDefinition?.Name?.Value, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(view => view.Part.ReadPivotTableDefinitionXml()?.Name, StringComparer.OrdinalIgnoreCase)
                     .ToArray();
-                var source = cachePart.PivotCacheDefinition?.CacheSource?.WorksheetSource;
-                if (views.Length > 1 && ExcelA1.TryParseRange(source?.Reference?.Value ?? "",
+                var source = cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource;
+                if (views.Length > 1 && ExcelA1.TryParseRange(source?.Reference ?? "",
                         out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)
                     && (long)views.Length * (lastRow - firstRow) * (lastColumn - firstColumn + 1)
                         > Math.Min(1_000_000, effective.MaximumAffectedCells))
@@ -47,16 +44,16 @@ namespace OfficeIMO.Excel {
                 int remainingInputVisits = Math.Min(1_000_000, effective.MaximumAffectedCells);
                 int remainingOutputCells = remainingInputVisits;
                 int[] dateFilterFields = views.SelectMany(view =>
-                        view.Part.PivotTableDefinition?.PivotFilters?.Elements<PivotFilter>()
-                            ?? Enumerable.Empty<PivotFilter>())
+                        view.Part.ReadPivotTableDefinitionXml()?.PivotFilters?.Elements<PivotXml.PivotFilter>()
+                            ?? Enumerable.Empty<PivotXml.PivotFilter>())
                     .Where(filter => IsMaterializedPivotFixedDateFilter(filter) || IsMaterializedPivotCalendarFilter(filter)
                         || IsMaterializedPivotRelativeDateFilter(filter))
-                    .Select(filter => filter.Field?.Value).Where(field => field.HasValue)
+                    .Select(filter => filter.Field).Where(field => field.HasValue)
                     .Select(field => (int)field!.Value).Distinct().ToArray();
                 var prepared = new List<(ExcelSheet Sheet, PivotMaterializationPlan Plan)>();
                 foreach (var view in views) {
                     PivotMaterializationPlan current = view.Sheet.PreparePivotMaterialization(
-                        view.Part.PivotTableDefinition?.Name?.Value
+                        view.Part.ReadPivotTableDefinitionXml()?.Name
                             ?? throw new InvalidOperationException("A shared pivot view has no name."),
                         effective, remainingInputVisits, remainingOutputCells, dateFilterFields,
                         pivotReferenceDate, cancellationToken);
@@ -73,21 +70,19 @@ namespace OfficeIMO.Excel {
                     mutation = ApplyTransactionalMutation(token => {
                         var recordPart = cachePart.PivotTableCacheRecordsPart ?? cachePart.AddNewPart<PivotTableCacheRecordsPart>();
                         plan.Cache.Id = cachePart.GetIdOfPart(recordPart);
-                        recordPart.PivotCacheRecords = plan.Records;
-                        ExcelDocument.MarkPivotCacheRecordsPartAsModelWritten(recordPart);
-                        cachePart.PivotCacheDefinition = plan.Cache;
+                        recordPart.WritePivotXml(plan.Records.PreserveExtensionPayload(recordPart.ReadPivotCacheRecordsXml()));
+
+                        cachePart.WritePivotXml(plan.Cache);
                         using (BeginNoLock()) {
                             foreach (var item in plans) {
                                 token.ThrowIfCancellationRequested();
                                 item.Sheet.WritePivotMaterializationView(item.Plan, token);
                             }
                         }
-                        var validator = new OpenXmlValidator(FileFormatVersions.Microsoft365) { MaxNumberOfErrors = 1 };
-                        foreach (OpenXmlPart changed in plans.SelectMany(item => new OpenXmlPart[] {
-                            item.Sheet._worksheetPart, item.Plan.Part }).Concat(new OpenXmlPart[] { cachePart, recordPart }).Distinct()) {
+                        PivotXml.PivotRefreshValidation.ValidateRefresh(plan.Cache, plan.Records);
+                        foreach (var item in plans) {
                             token.ThrowIfCancellationRequested();
-                            var error = validator.Validate(changed, token).FirstOrDefault();
-                            if (error != null) throw new InvalidOperationException("Generated pivot metadata is invalid: " + error.Description);
+                            PivotXml.PivotRefreshValidation.ValidateRefresh(item.Plan.Definition);
                         }
                         return affectedCells;
                     }, effective, cancellationToken);
@@ -95,8 +90,8 @@ namespace OfficeIMO.Excel {
                     foreach (var item in plans) item.Sheet.ResetMutationCaches();
                     throw;
                 }
-                result = new ExcelPivotMaterializationResult(plan.Definition.Name!.Value!, plan.Definition.Location!.Reference!.Value!,
-                    plan.SourceRecords, mutation, plans.Select(item => item.Plan.Definition.Name!.Value!).ToArray());
+                result = new ExcelPivotMaterializationResult(plan.Definition.Name!, plan.Definition.Location!.Reference!,
+                    plan.SourceRecords, mutation, plans.Select(item => item.Plan.Definition.Name!).ToArray());
             });
             return result!;
         }
@@ -104,9 +99,9 @@ namespace OfficeIMO.Excel {
         private sealed class PivotMaterializationPlan {
             internal PivotTablePart Part = null!;
             internal PivotTableCacheDefinitionPart CachePart = null!;
-            internal PivotTableDefinition Definition = null!;
-            internal PivotCacheDefinition Cache = null!;
-            internal PivotCacheRecords Records = null!;
+            internal PivotXml.PivotTableDefinition Definition = null!;
+            internal PivotXml.PivotCacheDefinition Cache = null!;
+            internal PivotXml.PivotCacheRecords Records = null!;
             internal ExcelCellData?[,] Values = null!;
             internal ExcelDateSystem SourceDateSystem;
             internal HashSet<(int Row, int Column)> DateCells = new();
@@ -147,12 +142,12 @@ namespace OfficeIMO.Excel {
         }
 
         private void WritePivotMaterializationView(PivotMaterializationPlan plan, CancellationToken token) {
-            plan.Part.PivotTableDefinition = plan.Definition;
+            plan.Part.WritePivotXml(plan.Definition);
             ClearExistingCellFieldsInRange((plan.Top, plan.Left, plan.AffectedBottom, plan.AffectedRight), ExcelClearOptions.Values);
             ClearHeaderCache();
             var dateStyles = new Dictionary<uint, uint>();
             var numberStyles = new Dictionary<(uint BaseStyle, uint Format), uint>();
-            var existingDateStyles = plan.DateCells.Count == 0 ? null : StylesCache.Build(_spreadSheetDocument);
+            var existingDateStyles = plan.DateCells.Count == 0 ? null : StylesCache.Build(OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(_excelDocument));
             for (int row = plan.Top; row <= plan.AffectedBottom; row++) {
                 token.ThrowIfCancellationRequested();
                 for (int column = plan.Left; column <= plan.AffectedRight; column++) {
@@ -184,32 +179,32 @@ namespace OfficeIMO.Excel {
         private PivotMaterializationPlan PreparePivotMaterialization(string name, ExcelMutationPlanOptions options,
             int remainingInputVisits, int remainingOutputCells, IReadOnlyList<int> dateFilterFields,
             DateTime referenceDate, CancellationToken token) {
-            var part = _worksheetPart.PivotTableParts.FirstOrDefault(p => string.Equals(p.PivotTableDefinition?.Name?.Value, name, StringComparison.OrdinalIgnoreCase))
+            var part = _worksheetPart.PivotTableParts.FirstOrDefault(p => string.Equals(p.ReadPivotTableDefinitionXml()?.Name, name, StringComparison.OrdinalIgnoreCase))
                 ?? throw new ArgumentException("The pivot table was not found on this worksheet.", nameof(name));
-            var definition = part.PivotTableDefinition ?? throw new InvalidOperationException("The pivot definition is missing.");
+            var definition = part.ReadPivotTableDefinitionXml() ?? throw new InvalidOperationException("The pivot definition is missing.");
             var cachePart = part.PivotTableCacheDefinitionPart ?? throw new InvalidOperationException("The pivot cache is missing.");
-            var cache = cachePart.PivotCacheDefinition ?? throw new InvalidOperationException("The pivot cache definition is missing.");
+            var cache = cachePart.ReadPivotCacheDefinitionXml() ?? throw new InvalidOperationException("The pivot cache definition is missing.");
             var source = cache.CacheSource?.WorksheetSource;
-            if (cache.CacheSource?.Type?.Value != SourceValues.Worksheet || source == null || source.Id != null || source.Name != null
-                || string.IsNullOrEmpty(source.Sheet?.Value) || !ExcelA1.TryParseRange(source.Reference?.Value ?? "", out int r1, out int c1, out int r2, out int c2))
+            if (cache.CacheSource?.Type != PivotXml.SourceValues.Worksheet || source == null || source.Id != null || source.Name != null
+                || string.IsNullOrEmpty(source.Sheet) || !ExcelA1.TryParseRange(source.Reference ?? "", out int r1, out int c1, out int r2, out int c2))
                 throw new NotSupportedException("Materialization requires a local worksheet source range.");
-            var sourceSheet = _excelDocument.GetSheetForLockedOperation(source.Sheet!.Value!);
+            var sourceSheet = _excelDocument.GetSheetForLockedOperation(source.Sheet!);
             sourceSheet.MaterializePendingDirectCellValues();
             sourceSheet._pivotStylesCache = null;
             int fieldCount = c2 - c1 + 1;
             int limit = Math.Min(1_000_000, options.MaximumAffectedCells);
             if (r2 <= r1 || fieldCount > 256 || (long)(r2 - r1) * fieldCount > limit)
                 throw new InvalidOperationException("The pivot source exceeds the materialization budget or has no data records.");
-            var fields = cache.CacheFields?.Elements<CacheField>().Take(257).ToArray() ?? Array.Empty<CacheField>();
-            var pivotFields = definition.PivotFields?.Elements<PivotField>().Take(257).ToArray() ?? Array.Empty<PivotField>();
-            var measures = definition.DataFields?.Elements<DataField>().Take(257).ToArray() ?? Array.Empty<DataField>();
-            var pages = definition.PageFields?.Elements<PageField>().Take(257).ToArray() ?? Array.Empty<PageField>();
+            var fields = cache.CacheFields?.Elements<PivotXml.CacheField>().Take(257).ToArray() ?? Array.Empty<PivotXml.CacheField>();
+            var pivotFields = definition.PivotFields?.Elements<PivotXml.PivotField>().Take(257).ToArray() ?? Array.Empty<PivotXml.PivotField>();
+            var measures = definition.DataFields?.Elements<PivotXml.DataField>().Take(257).ToArray() ?? Array.Empty<PivotXml.DataField>();
+            var pages = definition.PageFields?.Elements<PivotXml.PageField>().Take(257).ToArray() ?? Array.Empty<PivotXml.PageField>();
             if (fields.Length < fieldCount || fields.Length > 256 || pivotFields.Length != fields.Length || measures.Length == 0 || measures.Length > 256
-                || fields.Any(f => f.Formula != null || f.DatabaseField?.Value == false && !IsDerivedDateGroup(f) && !IsDerivedManualGroup(f))
+                || fields.Any(f => f.Formula != null || f.DatabaseField == false && !IsDerivedDateGroup(f) && !IsDerivedManualGroup(f))
                 || pages.Length > 256 || pages.Length != (definition.PageFields?.ChildElements.Count ?? 0)
-                || measures.Any(m => m.ShowDataAs?.Value is ShowDataAsValues mode && mode != ShowDataAsValues.Normal))
+                || measures.Any(m => m.ShowDataAs is string mode && mode != PivotXml.ShowDataAsValues.Normal))
                 throw new NotSupportedException("Materialization requires ordinary measures and no calculated fields.");
-            if (!sourceSheet.BuildPivotHeaders(r1, c1, c2).SequenceEqual(fields.Take(fieldCount).Select(f => f.Name?.Value ?? ""), StringComparer.OrdinalIgnoreCase))
+            if (!sourceSheet.BuildPivotHeaders(r1, c1, c2).SequenceEqual(fields.Take(fieldCount).Select(f => f.Name ?? ""), StringComparer.OrdinalIgnoreCase))
                 throw new InvalidOperationException("The source headers no longer match the pivot cache fields.");
             var rowAxis = ResolveMaterializationAxis(definition.RowFields);
             var columnAxis = ResolveMaterializationAxis(definition.ColumnFields);
@@ -217,18 +212,18 @@ namespace OfficeIMO.Excel {
             int columnField = columnAxis.RealField;
             if (measures.Any(m => m.Field == null || m.Field.Value >= fieldCount))
                 throw new NotSupportedException("The pivot measure does not match the source fields.");
-            if (measures.Length > 1 && (measures.Any(m => string.IsNullOrWhiteSpace(m.Name?.Value))
-                || measures.Select(m => m.Name!.Value!).Distinct(StringComparer.OrdinalIgnoreCase).Count() != measures.Length))
+            if (measures.Length > 1 && (measures.Any(m => string.IsNullOrWhiteSpace(m.Name))
+                || measures.Select(m => m.Name!).Distinct(StringComparer.OrdinalIgnoreCase).Count() != measures.Length))
                 throw new InvalidOperationException("Multiple pivot measures require unique non-empty captions.");
             int valuesAxes = (rowAxis.HasValues ? 1 : 0) + (columnAxis.HasValues ? 1 : 0);
             if ((measures.Length > 1 && valuesAxes != 1) || (measures.Length == 1 && valuesAxes != 0))
                 throw new NotSupportedException("Multiple measures require exactly one Values axis; single measures use real axes only.");
             var realFields = rowAxis.RealFields.Concat(columnAxis.RealFields).ToArray();
-            var pageFields = pages.Select(page => page.Field?.Value ?? -1).ToArray();
+            var pageFields = pages.Select(page => page.Field ?? -1).ToArray();
             if (realFields.Any(field => field >= fields.Length) || pageFields.Any(field => field < 0 || field >= fieldCount)
                 || realFields.Concat(pageFields).Distinct().Count() != realFields.Length + pageFields.Length)
                 throw new NotSupportedException("The pivot axes or page fields do not match distinct source fields.");
-            if (realFields.Any(field => pivotFields[field].ShowAll?.Value == true))
+            if (realFields.Any(field => pivotFields[field].ShowAll == true))
                 throw new NotSupportedException("Pivot fields set to show all items can add empty combinations on Excel refresh and are not qualified for headless materialization.");
             var groupings = new Dictionary<int, PivotNumericGrouping>();
             var dateGroupings = new Dictionary<int, PivotDateGrouping>();
@@ -240,7 +235,7 @@ namespace OfficeIMO.Excel {
                 if (IsDerivedDateGroup(fields[field])) {
                     var date = ReadPivotDateGrouping(fields, field, fieldCount);
                     dateGroupings.Add(field, date);
-                    sourceDateGroupings[date.SourceField] = ExcelPivotGrouping.Date(fields[date.SourceField].Name?.Value ?? "", date.GroupBy);
+                    sourceDateGroupings[date.SourceField] = ExcelPivotGrouping.Date(fields[date.SourceField].Name ?? "", date.GroupBy);
                 } else if (IsDerivedManualGroup(fields[field])) {
                     manualGroupings.Add(field, ReadPivotManualGrouping(fields, pivotFields, field, fieldCount));
                 } else throw new NotSupportedException("The derived pivot field is not qualified for materialization.");
@@ -254,18 +249,18 @@ namespace OfficeIMO.Excel {
                 groupings.Add(field, ReadPivotNumericGrouping(fields[field], field)!);
             }
             if (pivotFields.Where((field, index) => !realFields.Contains(index) && !pageFields.Contains(index))
-                .Any(field => field.Items?.Elements<Item>().Any(item => item.Hidden?.Value == true) == true))
+                .Any(field => field.Items?.Elements<PivotXml.Item>().Any(item => item.Hidden == true) == true))
                 throw new NotSupportedException("Hidden items outside the pivot axes and page fields cannot be materialized.");
-            bool rowTotal = rowField >= 0 && definition.ColumnGrandTotals?.Value != false;
-            bool columnTotal = columnField >= 0 && definition.RowGrandTotals?.Value != false;
+            bool rowTotal = rowField >= 0 && definition.ColumnGrandTotals != false;
+            bool columnTotal = columnField >= 0 && definition.RowGrandTotals != false;
             long visits = (long)(r2 - r1) * measures.Length * MaterializedInputLevels(rowAxis, pivotFields)
                 * MaterializedInputLevels(columnAxis, pivotFields);
             if (visits > remainingInputVisits)
                 throw new InvalidOperationException("The combined pivot measure input visits, including intermediate subtotals, exceed the materialization budget.");
             if (_excelDocument.GetWorkbookSlicerCaches().Concat(_excelDocument.GetWorkbookTimelineCaches())
-                .Any(c => string.IsNullOrEmpty(c.PivotTableName) || string.Equals(c.PivotTableName, definition.Name?.Value, StringComparison.OrdinalIgnoreCase)))
+                .Any(c => string.IsNullOrEmpty(c.PivotTableName) || string.Equals(c.PivotTableName, definition.Name, StringComparison.OrdinalIgnoreCase)))
                 throw new NotSupportedException("Materialization of pivot interaction caches requires coordinated cache updates.");
-            if (!ExcelA1.TryParseRange(definition.Location?.Reference?.Value ?? "", out int top, out int left, out int oldBottom, out int oldRight))
+            if (!ExcelA1.TryParseRange(definition.Location?.Reference ?? "", out int top, out int left, out int oldBottom, out int oldRight))
                 throw new InvalidOperationException("The pivot output location is invalid.");
             var grouping = groupings.ToDictionary(pair => pair.Key, pair => pair.Value.SourceGrouping);
             foreach (var pair in sourceDateGroupings) grouping.Add(pair.Key, pair.Value);
@@ -299,11 +294,11 @@ namespace OfficeIMO.Excel {
                     || maps[field].Items.Count == 0 || maps[field].Items.Any(key =>
                         key.Kind != PivotFieldValueKind.Date && key.Kind != PivotFieldValueKind.Blank))
                     continue;
-                var sort = pivotFields[field].SortType?.Value;
-                IReadOnlyList<PivotFieldValue> ordered = sort == FieldSortValues.Descending
+                var sort = pivotFields[field].SortType;
+                IReadOnlyList<PivotFieldValue> ordered = sort == PivotXml.FieldSortValues.Descending
                     ? maps[field].Items.Where(key => key.Kind == PivotFieldValueKind.Date).Reverse()
                             .Concat(maps[field].Items.Where(key => key.Kind == PivotFieldValueKind.Blank)).ToArray()
-                    : sort == FieldSortValues.Manual || HasSavedPivotDateOrder(pivotFields[field])
+                    : sort == PivotXml.FieldSortValues.Manual || HasSavedPivotDateOrder(pivotFields[field])
                         ? OrderManualDateValues(maps[field], fields[field], pivotFields[field]).Items
                         : maps[field].Items;
                 var index = IndexPivotMaterializationKeys(maps[field]);
@@ -354,8 +349,8 @@ namespace OfficeIMO.Excel {
                 || (affectedBottom - top + 1) * (affectedRight - left + 1) > remainingOutputCells)
                 throw new InvalidOperationException("The pivot output exceeds the worksheet or materialization budget.");
             ValidatePivotMaterializationDestination(part, sourceSheet, r1, c1, r2, c2, top, left, (int)affectedBottom, (int)affectedRight, oldBottom, oldRight, token);
-            var plan = new PivotMaterializationPlan { Part = part, CachePart = cachePart, Definition = (PivotTableDefinition)definition.CloneNode(true),
-                Cache = (PivotCacheDefinition)cache.CloneNode(true), Top = top, Left = left, Bottom = (int)bottom, Right = (int)right,
+            var plan = new PivotMaterializationPlan { Part = part, CachePart = cachePart, Definition = (PivotXml.PivotTableDefinition)definition.CloneNode(true),
+                Cache = (PivotXml.PivotCacheDefinition)cache.CloneNode(true), Top = top, Left = left, Bottom = (int)bottom, Right = (int)right,
                 OldBottom = oldBottom, OldRight = oldRight, AffectedBottom = (int)affectedBottom, AffectedRight = (int)affectedRight, SourceRecords = r2 - r1,
                 SourceDateSystem = _excelDocument.DateSystem, SourceCellVisits = (long)(r2 - r1) * fieldCount,
                 MeasureInputVisits = visits };
@@ -372,12 +367,12 @@ namespace OfficeIMO.Excel {
             FillMaterializedHierarchy(plan, displayMaps, captions, rows, columns, visibility, measures, dateFieldOrders,
                 dataRow, dataColumn, aggregates,
                 dateRowHierarchy, dateColumnHierarchy, manualRowHierarchy, manualColumnHierarchy, token);
-            var cacheFields = plan.Cache.CacheFields!.Elements<CacheField>().ToArray();
-            var savedPivotFields = plan.Definition.PivotFields!.Elements<PivotField>().ToArray();
+            var cacheFields = plan.Cache.CacheFields!.Elements<PivotXml.CacheField>().ToArray();
+            var savedPivotFields = plan.Definition.PivotFields!.Elements<PivotXml.PivotField>().ToArray();
             for (int field = 0; field < fieldCount; field++) {
                 if (realFields.Contains(field) || pageFields.Contains(field) || savedPivotFields[field].Items == null) continue;
-                bool hasDefault = savedPivotFields[field].Items!.Elements<Item>()
-                    .Any(item => item.ItemType?.Value == ItemValues.Default);
+                bool hasDefault = savedPivotFields[field].Items!.Elements<PivotXml.Item>()
+                    .Any(item => item.ItemType == PivotXml.ItemValues.Default);
                 savedPivotFields[field].Items = CreateMaterializedFilteredItems(maps[field], null, hasDefault, false);
             }
             for (int field = 0; field < fieldCount; field++) cacheFields[field].SharedItems = BuildSharedItems(maps[field], null);
@@ -390,13 +385,13 @@ namespace OfficeIMO.Excel {
             return plan;
         }
 
-        private static PivotFieldValues OrderManualDateValues(PivotFieldValues current, CacheField source,
-            PivotField pivotField) {
-            var saved = source.SharedItems?.ChildElements.ToArray() ?? Array.Empty<OpenXmlElement>();
+        private static PivotFieldValues OrderManualDateValues(PivotFieldValues current, PivotXml.CacheField source,
+            PivotXml.PivotField pivotField) {
+            var saved = source.SharedItems?.ChildElements.ToArray() ?? Array.Empty<PivotXml.Element>();
             var available = new HashSet<PivotFieldValue>(current.Items);
             var ordered = new List<PivotFieldValue>(current.Items.Count);
-            foreach (var item in pivotField.Items?.Elements<Item>() ?? Enumerable.Empty<Item>()) {
-                if (item.ItemType?.Value == ItemValues.Default) continue;
+            foreach (PivotXml.Item item in pivotField.Items?.Elements<PivotXml.Item>() ?? Enumerable.Empty<PivotXml.Item>()) {
+                if (item.ItemType == PivotXml.ItemValues.Default) continue;
                 PivotFieldValue key = OriginalPivotMaterializationKey(item, saved, false);
                 if (available.Remove(key)) ordered.Add(key);
             }
@@ -404,11 +399,11 @@ namespace OfficeIMO.Excel {
             return new PivotFieldValues(ordered);
         }
 
-        private static bool HasSavedPivotDateOrder(PivotField field) {
+        private static bool HasSavedPivotDateOrder(PivotXml.PivotField field) {
             int position = 0;
-            foreach (var item in field.Items?.Elements<Item>() ?? Enumerable.Empty<Item>()) {
-                if (item.ItemType?.Value == ItemValues.Default) continue;
-                if (item.Index?.Value != position) return true;
+            foreach (PivotXml.Item item in field.Items?.Elements<PivotXml.Item>() ?? Enumerable.Empty<PivotXml.Item>()) {
+                if (item.ItemType == PivotXml.ItemValues.Default) continue;
+                if (item.Index != position) return true;
                 position++;
             }
             return false;
@@ -421,11 +416,11 @@ namespace OfficeIMO.Excel {
             internal bool HasValues => Fields.Contains(-2);
         }
 
-        private static PivotMaterializationAxis ResolveMaterializationAxis(OpenXmlCompositeElement? axis) {
+        private static PivotMaterializationAxis ResolveMaterializationAxis(PivotXml.Element? axis) {
             if (axis == null || axis.ChildElements.Count == 0) return new PivotMaterializationAxis();
-            if (axis.ChildElements.Count > 257 || axis.ChildElements.Any(f => f is not Field))
+            if (axis.ChildElements.Count > 257 || axis.ChildElements.Any(f => f is not PivotXml.Field))
                 throw new NotSupportedException("Materialization supports at most 256 source fields and one Values field across its axes.");
-            var indices = axis.Elements<Field>().Select(f => f.Index?.Value ?? int.MinValue).ToArray();
+            var indices = axis.Elements<PivotXml.Field>().Select(f => f.Index ?? int.MinValue).ToArray();
             if (indices.Count(f => f == -2) > 1 || indices.Any(f => f < 0 && f != -2))
                 throw new NotSupportedException("Materialization requires ordinary source fields and at most one Values field per axis.");
             return new PivotMaterializationAxis { Fields = indices, RealFields = indices.Where(f => f >= 0).ToArray() };

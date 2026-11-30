@@ -48,7 +48,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            var styles = _pivotStylesCache ??= StylesCache.Build(_spreadSheetDocument);
+            var styles = _pivotStylesCache ??= StylesCache.Build(OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(_excelDocument));
             if (!styles.HasDateStyles || !styles.IsDateLike(styleIndex.Value)) {
                 return false;
             }
@@ -202,7 +202,7 @@ namespace OfficeIMO.Excel {
             return groupBy.ToString();
         }
 
-        private static SharedItems BuildSharedItems(PivotFieldValues values, ExcelPivotGrouping? grouping, bool appendItems = true) {
+        private static PivotXml.SharedItems BuildSharedItems(PivotFieldValues values, ExcelPivotGrouping? grouping, bool appendItems = true) {
             bool hasBlank = false;
             bool hasDate = false;
             bool hasNumber = false;
@@ -263,7 +263,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var sharedItems = new SharedItems {
+            var sharedItems = new PivotXml.SharedItems {
                 ContainsString = hasString,
                 ContainsSemiMixedTypes = hasString || hasBlank,
                 ContainsMixedTypes = (hasNumber && hasString) || (hasDate && (hasNumber || hasString)),
@@ -295,12 +295,12 @@ namespace OfficeIMO.Excel {
             if (appendItems) {
                 foreach (var value in values.Items) {
                     sharedItems.Append(value.Kind switch {
-                        PivotFieldValueKind.Blank => new MissingItem(),
-                        PivotFieldValueKind.Boolean => new BooleanItem { Val = value.Boolean!.Value },
-                        PivotFieldValueKind.Number => new NumberItem { Val = value.Number!.Value },
-                        PivotFieldValueKind.Date => new DateTimeItem { Val = value.Date!.Value },
-                        PivotFieldValueKind.Error => new ErrorItem { Val = value.Text },
-                        _ => new StringItem { Val = value.Text }
+                        PivotFieldValueKind.Blank => new PivotXml.MissingItem(),
+                        PivotFieldValueKind.Boolean => new PivotXml.BooleanItem { Val = value.Boolean!.Value },
+                        PivotFieldValueKind.Number => new PivotXml.NumberItem { Val = value.Number!.Value },
+                        PivotFieldValueKind.Date => new PivotXml.DateTimeItem { Val = value.Date!.Value },
+                        PivotFieldValueKind.Error => new PivotXml.ErrorItem { Val = value.Text },
+                        _ => new PivotXml.StringItem { Val = value.Text }
                     });
                 }
             }
@@ -308,11 +308,11 @@ namespace OfficeIMO.Excel {
             return sharedItems;
         }
 
-        private static FieldGroup CreatePivotFieldGroup(ExcelPivotGrouping grouping, PivotFieldValues? groupItems = null, uint? baseFieldIndex = null, uint? parentFieldIndex = null) {
-            var range = new RangeProperties {
+        private static PivotXml.FieldGroup CreatePivotFieldGroup(ExcelPivotGrouping grouping, PivotFieldValues? groupItems = null, uint? baseFieldIndex = null, uint? parentFieldIndex = null) {
+            var range = new PivotXml.RangeProperties {
                 AutoStart = grouping.AutoStart,
                 AutoEnd = grouping.AutoEnd,
-                GroupBy = grouping.GroupBy.ToOpenXml()
+                GroupBy = grouping.GroupBy.ToOpenXmlToken()
             };
 
             if (grouping.StartDate.HasValue) range.StartDate = grouping.StartDate.Value;
@@ -321,7 +321,7 @@ namespace OfficeIMO.Excel {
             if (grouping.EndNumber.HasValue) range.EndNum = grouping.EndNumber.Value;
             if (grouping.Interval.HasValue) range.GroupInterval = grouping.Interval.Value;
 
-            var fieldGroup = new FieldGroup(range);
+            var fieldGroup = new PivotXml.FieldGroup(range);
             if (baseFieldIndex.HasValue) fieldGroup.Base = baseFieldIndex.Value;
             if (parentFieldIndex.HasValue) fieldGroup.ParentId = parentFieldIndex.Value;
             if (groupItems != null) {
@@ -331,16 +331,16 @@ namespace OfficeIMO.Excel {
             return fieldGroup;
         }
 
-        private static GroupItems BuildGroupItems(PivotFieldValues values) {
-            var groupItems = new GroupItems { Count = (uint)values.Items.Count };
+        private static PivotXml.GroupItems BuildGroupItems(PivotFieldValues values) {
+            var groupItems = new PivotXml.GroupItems { Count = (uint)values.Items.Count };
             foreach (var value in values.Items) {
                 groupItems.Append(value.Kind switch {
-                    PivotFieldValueKind.Blank => new MissingItem(),
-                    PivotFieldValueKind.Boolean => new BooleanItem { Val = value.Boolean!.Value },
-                    PivotFieldValueKind.Number => new NumberItem { Val = value.Number!.Value },
-                    PivotFieldValueKind.Date => new DateTimeItem { Val = value.Date!.Value },
-                    PivotFieldValueKind.Error => new ErrorItem { Val = value.Text },
-                    _ => new StringItem { Val = value.Text }
+                    PivotFieldValueKind.Blank => new PivotXml.MissingItem(),
+                    PivotFieldValueKind.Boolean => new PivotXml.BooleanItem { Val = value.Boolean!.Value },
+                    PivotFieldValueKind.Number => new PivotXml.NumberItem { Val = value.Number!.Value },
+                    PivotFieldValueKind.Date => new PivotXml.DateTimeItem { Val = value.Date!.Value },
+                    PivotFieldValueKind.Error => new PivotXml.ErrorItem { Val = value.Text },
+                    _ => new PivotXml.StringItem { Val = value.Text }
                 });
             }
 

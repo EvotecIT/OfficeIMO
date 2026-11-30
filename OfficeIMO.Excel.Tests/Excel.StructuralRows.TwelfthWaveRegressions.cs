@@ -38,10 +38,11 @@ namespace OfficeIMO.Tests
                 };
                 cachePart.PivotCacheDefinition.RefreshOnLoad = false;
                 cachePart.PivotCacheDefinition.SaveData = true;
+                CommitPivotFixture(cachePart.PivotCacheDefinition);
 
                 sheet.InsertRows(5);
 
-                Assert.Equal("A6:B7", rangeSet.Reference!.Value);
+                Assert.Equal("A6:B7", cachePart.PivotCacheDefinition!.Descendants<RangeSet>().Single().Reference!.Value);
                 Assert.True(cachePart.PivotCacheDefinition.RefreshOnLoad!.Value);
                 Assert.False(cachePart.PivotCacheDefinition.SaveData!.Value);
             }
@@ -60,8 +61,10 @@ namespace OfficeIMO.Tests
                     Type = SourceValues.Consolidation
                 };
 
+                CommitPivotFixture(cachePart.PivotCacheDefinition!);
                 InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                     () => sheet.InsertRows(1));
+
 
                 Assert.Contains("row limit", exception.Message);
                 Assert.Equal($"A{ExcelA1.MaxRows}", rangeSet.Reference!.Value);

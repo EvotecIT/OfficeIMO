@@ -119,6 +119,7 @@ public sealed class PdfWrappedPictureShapeTests {
     [InlineData("tight")]
     public void SaveAsPdf_WrappedPictureWithBehindDocPaintsByZOrder(string kind) {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         WordParagraph paragraph = document.AddParagraph("Text");
         AddPagePicture(paragraph, OfficeColor.Red, WordImageTextWrapping.InFrontOfText, 100D, 200D, 1U);
         DW.Anchor wrapped = AddPagePicture(paragraph, OfficeColor.Parse("00FF00"), WordImageTextWrapping.Square, 150D, 250D, 2U);
@@ -137,6 +138,7 @@ public sealed class PdfWrappedPictureShapeTests {
     private static WordDocument AddPicture(string? wrap, long effect = 0L, long[]? polygon = null,
         double width = Size, double height = Size, string word = "word") {
         WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         string text = string.Join(" ", Enumerable.Range(1, 120).Select(index => word + index));
         WordParagraph paragraph = document.AddParagraph(text);
         using var stream = new MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(20, 20, OfficeColor.Parse("1E5AC8")), OfficeImageExportFormat.Png));
@@ -146,7 +148,7 @@ public sealed class PdfWrappedPictureShapeTests {
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
         image.HorizontalPositionOffset = OfficeLength.Points(0);
         image.VerticalPositionOffset = OfficeLength.Points(0);
-        DW.Anchor anchor = image._Image!.Anchor!;
+        DW.Anchor anchor = image.SdkDrawing().Anchor!;
         anchor.DistanceFromLeft = anchor.DistanceFromRight = anchor.DistanceFromTop = anchor.DistanceFromBottom = (uint)(Distance * 12700D);
         DW.EffectExtent extent = anchor.GetFirstChild<DW.EffectExtent>()!;
         extent.LeftEdge = extent.TopEdge = extent.RightEdge = extent.BottomEdge = effect;
@@ -176,8 +178,8 @@ public sealed class PdfWrappedPictureShapeTests {
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeLength.Points(left);
         image.VerticalPositionOffset = OfficeLength.Points(top);
-        image._Image!.Anchor!.RelativeHeight = zOrder;
-        return image._Image.Anchor;
+        image.SdkDrawing().Anchor!.RelativeHeight = zOrder;
+        return image.SdkDrawing().Anchor;
     }
 
     /// <summary>The left edge of each text row on the first page that starts beside the picture.</summary>

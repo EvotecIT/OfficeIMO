@@ -6,6 +6,61 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Test_SplitByHeadingRetainsPreambleAndSectionMarkup(bool equation) {
+            string preamble = equation
+                ? "<w:p><m:oMath><m:r><m:t>x+1</m:t></m:r></m:oMath></w:p>"
+                : """
+                    <w:p><mc:AlternateContent>
+                       <mc:Choice Requires="future"><w:r><w:t>Stored variant</w:t></w:r></mc:Choice>
+                       <mc:Fallback/>
+                    </mc:AlternateContent></w:p>
+                    """;
+            string documentXml = $$"""
+                <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+                            xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"
+                            xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                            xmlns:future="urn:officeimo:test:future">
+                  <w:body>
+                    {{preamble}}
+                    <w:p><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:r><w:t>Heading</w:t></w:r></w:p>
+                    <w:sectPr><!--retain section comment--><?preserve section?></w:sectPr>
+                  </w:body>
+                </w:document>
+                """;
+            using var input = new MemoryStream();
+            using (WordprocessingDocument package = WordprocessingDocument.Create(input, WordprocessingDocumentType.Document, true)) {
+                using var markup = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(documentXml), writable: false);
+                package.AddMainDocumentPart().FeedData(markup);
+            }
+            input.Position = 0;
+            using WordDocument source = WordDocument.Load(input);
+            source.DocumentVariables["Draft"] = "Pending";
+            IReadOnlyList<WordDocument> pieces = source.SplitByHeading();
+            try {
+#if NET
+                Assert.True(source.IsSdkDeferred);
+#endif
+                Assert.Equal(2, pieces.Count);
+                Assert.Equal("Pending", pieces[0].DocumentVariables["Draft"]);
+                using var bytes = new MemoryStream(pieces[0].ToBytes(), writable: false);
+                using var zip = new System.IO.Compression.ZipArchive(bytes, System.IO.Compression.ZipArchiveMode.Read);
+                using Stream part = zip.GetEntry("word/document.xml")!.Open();
+                var body = System.Xml.Linq.XDocument.Load(part).Root!.Elements().Single();
+                var text = System.Xml.Linq.XName.Get("t", equation
+                    ? "http://schemas.openxmlformats.org/officeDocument/2006/math"
+                    : "http://schemas.openxmlformats.org/wordprocessingml/2006/main");
+                Assert.Equal(equation ? "x+1" : "Stored variant", Assert.Single(body.Descendants(text)).Value);
+                var section = body.Elements().Single(element => element.Name.LocalName == "sectPr");
+                Assert.Contains(section.Nodes().OfType<System.Xml.Linq.XComment>(), node => node.Value == "retain section comment");
+                Assert.Contains(section.Nodes().OfType<System.Xml.Linq.XProcessingInstruction>(), node => node.Target == "preserve");
+            } finally {
+                foreach (WordDocument piece in pieces) piece.Dispose();
+            }
+        }
+
         [Fact]
         public void Test_SplitBySectionKeepsInheritedHeadersAndOnlyUsedParts() {
             string imagePath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
@@ -183,7 +238,11 @@ namespace OfficeIMO.Tests {
                     new Paragraph(new ParagraphProperties(new SectionProperties())),
                     new Paragraph(new ParagraphProperties(new NumberingProperties(new NumberingLevelReference { Val = 0 }, new NumberingId { Val = 1 })),
                         new Run(new Text("Two "))),
-                    new Paragraph(new Hyperlink(new Run(new Text("Back to one"))) { Anchor = "Target" }, new Run(new CommentReference { Id = "2" })),
+                    new Paragraph(new Hyperlink(
+                        new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!--keep link comment-->"),
+                        new Run(new Text("Back to one")),
+                        new OpenXmlMiscNode(System.Xml.XmlNodeType.ProcessingInstruction, "<?keep link?>")) { Anchor = "Target" },
+                        new Run(new CommentReference { Id = "2" })),
                     new Paragraph(new Run(new FootnoteReference { Id = 1 }), new Hyperlink(new Run(new Text("See the note"))) { Anchor = "InNote" }),
                     new SectionProperties()));
             }
@@ -200,6 +259,8 @@ namespace OfficeIMO.Tests {
                 // link's target is in a footnote the second piece keeps.
                 Assert.Equal("InNote", Assert.Single(Body(pieces[1]).Descendants<Hyperlink>()).Anchor!.Value);
                 Assert.Contains("Back to one", Body(pieces[1]).InnerText);
+                Assert.Contains("<!--keep link comment-->", Body(pieces[1]).OuterXml, StringComparison.Ordinal);
+                Assert.Contains("<?keep link?>", Body(pieces[1]).OuterXml, StringComparison.Ordinal);
 
                 // Each piece names only the reviewer whose comment it kept.
                 string Authors(MainDocumentPart main) => string.Join(",", main.WordprocessingPeoplePart!.People!

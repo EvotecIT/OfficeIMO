@@ -102,14 +102,23 @@ namespace OfficeIMO.Core.Internal {
         /// Asynchronously writes a complete artifact without closing the destination. Seekable streams are
         /// truncated before writing and rewound after a successful write.
         /// </summary>
-        public static async Task WriteAllBytesAsync(
+        public static Task WriteAllBytesAsync(
             Stream destination,
             byte[] bytes,
-            CancellationToken cancellationToken = default) {
+            CancellationToken cancellationToken = default) =>
+            WriteAllBytesAsync(destination, bytes, cancellationToken, beforeWrite: null);
+
+        /// <summary>Runs the optional action after validation and cancellation checks, just before mutating the destination.</summary>
+        internal static async Task WriteAllBytesAsync(
+            Stream destination,
+            byte[] bytes,
+            CancellationToken cancellationToken,
+            Action? beforeWrite) {
             ArgumentNullException.ThrowIfNull(destination);
             ArgumentNullException.ThrowIfNull(bytes);
             EnsureWritable(destination);
             cancellationToken.ThrowIfCancellationRequested();
+            beforeWrite?.Invoke();
             PrepareDestination(destination);
 #if NET6_0_OR_GREATER
             await destination.WriteAsync(bytes.AsMemory(), cancellationToken).ConfigureAwait(false);

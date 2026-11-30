@@ -244,6 +244,7 @@ public partial class Word {
     private static WordDocument CreateNumberingMetricDocument(double markerSize, WordListLevelSuffix suffix,
         bool grid, bool wrapped, bool table = false) {
         WordDocument source = WordDocument.Create();
+        _ = source._wordprocessingDocument;
         if (grid) source.Sections[0]._sectionProperties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = 360 });
         source._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!
             .GetFirstChild<Compatibility>()!.Append(new AdjustLineHeightInTable());
@@ -278,6 +279,7 @@ public partial class Word {
     public void SaveAsPdf_NormalizedBulletLineUsesTheNumberingLevelFontAscent(bool wrapped, bool markerInFontSlot, bool header,
         double lineGap, double itemGap) {
         using WordDocument source = WordDocument.Create();
+        _ = source._wordprocessingDocument;
         WordList list;
         if (header) {
             source.AddParagraph("xyz").FontFamily = "Body Face";

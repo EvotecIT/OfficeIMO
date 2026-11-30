@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Reflection;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Validation;
@@ -10,27 +11,76 @@ namespace OfficeIMO.Tests;
 public class StreamingAutoFitTests {
 #if NET6_0_OR_GREATER
     [Fact]
-    public void AutoFitSpillFileUsesPrivatePermissionsAndIsDeletedOnClose() {
+    public void AutoFitSpillRemainsReadableWithPlatformSpecificFileCleanup() {
         string prefix = "OfficeIMO-Excel-AutoFit-" + Guid.NewGuid().ToString("N") + "-";
         byte[] row = Encoding.UTF8.GetBytes("<row><c><v>42</v></c></row>");
-        string path;
+        string? path = null;
         using (var spool = new ExcelSpillStream(memoryLimit: 1, filePrefix: prefix)) {
             spool.WriteByte(row[0]);
             spool.Write(row, 1, row.Length - 1);
 
-            path = Assert.Single(Directory.GetFiles(Path.GetTempPath(), prefix + "*.xml"));
+            string[] paths = Directory.GetFiles(Path.GetTempPath(), prefix + "*.xml");
             if (OperatingSystem.IsWindows()) {
+                path = Assert.Single(paths);
                 Assert.True(new FileInfo(path).GetAccessControl().AreAccessRulesProtected);
             } else {
-                Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
+                Assert.Empty(paths);
             }
-            spool.Position = 0;
-            using var output = new MemoryStream();
+
+            for (int pass = 0; pass < 2; pass++) {
+                spool.Rewind();
+                using var output = new MemoryStream();
+                spool.CopyTo(output);
+                Assert.Equal(row, output.ToArray());
+            }
+        }
+
+        if (path != null) Assert.False(File.Exists(path));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WorksheetSpoolsKeepMarkerCellValuesOutOfTheBackingFile(bool incremental) {
+        string marker = "private worksheet marker " + Guid.NewGuid().ToString("N");
+        byte[] markerBytes = Encoding.UTF8.GetBytes(marker);
+        using var output = new MemoryStream();
+        if (incremental) {
+            using var writer = ExcelDocument.CreateWriter(output, leaveOpen: true);
+            using var table = writer.BeginTable("Data");
+            string[] headers = { "Cell" };
+            object?[] row = { marker };
+            // Produce enough data to reach the file even with buffered writes.
+            for (int i = 0; i < 4096; i++) table.WriteRow(headers, row);
+            AssertCiphertext((FileStream)ReadPrivateField(ReadPrivateField(table, "_spool"), "_file"), markerBytes);
+            Assert.Equal(4096, table.Complete().RowCount);
+        } else {
+            using var spool = new ExcelSpillStream(1, "OfficeIMO-Excel-AutoFit-");
+            byte[] row = Encoding.UTF8.GetBytes($"<row><c><v>{marker}</v></c></row>");
+            spool.Write(row, 0, row.Length);
+            spool.Flush();
+            AssertCiphertext((FileStream)ReadPrivateField(spool, "_file"), markerBytes);
+            spool.Rewind();
             spool.CopyTo(output);
             Assert.Equal(row, output.ToArray());
         }
+    }
 
-        Assert.False(File.Exists(path));
+    private static object ReadPrivateField(object instance, string name) =>
+        instance.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(instance)!;
+
+    private static void AssertCiphertext(FileStream backingFile, byte[] marker) {
+        // The private file cannot be reopened by path. Inspect the bytes through its original handle.
+        long position = backingFile.Position;
+        try {
+            backingFile.Position = 0;
+            byte[] bytes = new byte[checked((int)backingFile.Length)];
+            Assert.True(bytes.Length >= marker.Length);
+            backingFile.ReadExactly(bytes);
+            Assert.Equal(-1, bytes.AsSpan().IndexOf(marker));
+        } finally {
+            backingFile.Position = position;
+        }
     }
 #endif
 

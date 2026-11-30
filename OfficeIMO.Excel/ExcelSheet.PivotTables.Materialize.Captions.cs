@@ -1,10 +1,7 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
-
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private static Dictionary<int, Dictionary<PivotFieldValue, string>> ReadPivotMaterializationCaptions(
-            CacheField[] cacheFields, PivotField[] pivotFields, IReadOnlyList<PivotFieldValues> maps,
+            PivotXml.CacheField[] cacheFields, PivotXml.PivotField[] pivotFields, IReadOnlyList<PivotFieldValues> maps,
             IEnumerable<int> activeFields,
             IReadOnlyDictionary<int, PivotNumericGrouping> numericGroupings,
             IReadOnlyDictionary<int, PivotDateGrouping> dateGroupings,
@@ -13,15 +10,15 @@ namespace OfficeIMO.Excel {
             foreach (int field in activeFields.Distinct()) {
                 // Manual group labels already use the saved pivot-item captions as keys.
                 if (manualGroupings.ContainsKey(field)) continue;
-                var items = pivotFields[field].Items?.Elements<Item>();
+                var items = pivotFields[field].Items?.Elements<PivotXml.Item>();
                 if (items == null) continue;
-                var renamed = items.Where(item => item.ItemType == null || item.ItemType.Value == ItemValues.Data)
+                var renamed = items.Where(item => item.ItemType == null || item.ItemType == PivotXml.ItemValues.Data)
                     .Select(item => (Item: item, Caption: PivotLookupAttribute(item, "n")))
                     .Where(entry => entry.Caption.Length != 0).ToArray();
                 if (renamed.Length == 0) continue;
-                OpenXmlElement[] shared = dateGroupings.TryGetValue(field, out var date) ? date.SavedItems
+                PivotXml.Element[] shared = dateGroupings.TryGetValue(field, out var date) ? date.SavedItems
                     : numericGroupings.TryGetValue(field, out var numeric) ? numeric.SavedItems
-                    : cacheFields[field].SharedItems?.ChildElements.ToArray() ?? Array.Empty<OpenXmlElement>();
+                    : cacheFields[field].SharedItems?.ChildElements.ToArray() ?? Array.Empty<PivotXml.Element>();
                 var current = new HashSet<PivotFieldValue>(maps[field].Items);
                 var captions = new Dictionary<PivotFieldValue, string>();
                 foreach (var entry in renamed) {
