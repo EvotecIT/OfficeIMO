@@ -12,13 +12,11 @@ internal static partial class SpreadsheetXmlOptionsCodec {
         ["AllowSort"] = "sort", ["AllowUsePivotTables"] = "pivotTables"
     };
 
-    private static void ReadProtection(XElement worksheetSource, XElement source, object worksheetElement) {
+    private static void ReadProtection(XElement worksheetSource, XElement source, OfficeXmlNode worksheet) {
         if (worksheetSource.Attribute(Ss + "Protected") is not XAttribute protect || !SpreadsheetXmlGeometry.Flag(protect.Value)) return;
         string? selection = source.Element(X + "EnableSelection")?.Value;
         if (selection is not null and not "UnlockedCells" and not "NoSelection") throw new InvalidDataException("Invalid worksheet selection permission.");
-        OfficeXmlNode worksheet = OfficeXmlNode.FromSdk(worksheetElement);
-        OfficeXmlNode value = worksheet.Child(Ns, "sheetProtection");
-        if (value.IsNone) value = ExcelSheet.InsertWorksheetMarkupInOrder(worksheet, "sheetProtection");
+        OfficeXmlNode value = WorksheetChild(worksheet, "sheetProtection");
         value.SetBooleanAttribute("sheet", true);
         value.SetBooleanAttribute("objects", source.Element(X + "ProtectObjects") is XElement objects && SpreadsheetXmlGeometry.Flag(objects.Value));
         value.SetBooleanAttribute("scenarios", source.Element(X + "ProtectScenarios") is XElement scenarios && SpreadsheetXmlGeometry.Flag(scenarios.Value));

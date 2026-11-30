@@ -37,6 +37,11 @@ namespace OfficeIMO.Excel {
             part.FeedData(markup);
         }
 
+        internal void SaveWorksheetMarkupPreservingLineEndings() {
+            WorksheetPart part = WorksheetPart;
+            Utilities.ExcelXmlPartWriter.SavePreservingLineEndings(part.GetStream, part.Worksheet!.WriteTo);
+        }
+
         /// <summary>Attaches the SDK's sheet element and part to a sheet the load read without the SDK.</summary>
         internal void BindToSdk(SpreadsheetDocument document, Sheet sheet, WorksheetPart part) {
             _spreadSheetDocumentValue = document;
