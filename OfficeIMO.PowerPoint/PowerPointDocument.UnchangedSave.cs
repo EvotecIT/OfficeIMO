@@ -71,7 +71,7 @@ namespace OfficeIMO.PowerPoint {
                 bool validateSubtype = projectOutput || !IsLoadedStandardPresentation;
                 List<string>? unreferenced = null;
                 if (validateSubtype && !TryFindUnreferencedSubtypeParts(editable, keepsSubtype ? null : values.MainPart,
-                    out unreferenced, requireTransitionalTypes)) return false;
+                    out unreferenced, requireTransitionalTypes, rejectMalformed: !requireTransitionalTypes)) return false;
                 PackageSaveProjection? projection = null;
                 if (projectOutput && !TryPlanPackageSaveProjection(editable, values.MainPart, keepsSubtype ? null : destinationContentType,
                     stripVba, out projection)) return false;

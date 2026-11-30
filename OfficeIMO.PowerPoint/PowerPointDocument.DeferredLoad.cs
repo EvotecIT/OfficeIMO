@@ -1,4 +1,3 @@
-using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint.OpenXml;
 

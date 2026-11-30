@@ -9,14 +9,14 @@ namespace OfficeIMO.PowerPoint {
             TryFindUnreferencedSubtypeParts(package, renamedPart, out List<string>? unreferenced, requireTransitionalTypes) && unreferenced == null;
 
         private static bool TryFindUnreferencedSubtypeParts(OfficeOpcEditablePackage package, string? renamedPart,
-            out List<string>? unreferenced, bool requireTransitionalTypes) {
+            out List<string>? unreferenced, bool requireTransitionalTypes, bool rejectMalformed = false) {
             unreferenced = null;
             // Saving another subtype copies the reachable graph, including opaque parts reached by an internal relationship.
             var reachable = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance) { OfficeOpcEditablePackage.ContentTypesPartName };
             try {
                 IReadOnlyList<OfficeOpcRelationship>? Relationships(string? owner) {
                     IReadOnlyList<OfficeOpcRelationship>? edges = ReadEditablePackageRelationships(package, owner, strictXml: true,
-                        requireTransitionalTypes: requireTransitionalTypes);
+                        requireTransitionalTypes: requireTransitionalTypes, rejectMalformed: rejectMalformed);
                     if (edges is { Count: > 0 }) {
                         string part = OfficeOpcPartNames.GetRelationshipsPartName(owner);
                         if (renamedPart != null && edges.Any(edge => !edge.IsExternal && edge.TargetPartName is { } target &&
@@ -28,13 +28,14 @@ namespace OfficeIMO.PowerPoint {
                 }
 
                 if (!TryVisitPackageGraph(Relationships, package.GetPartName, package.GetContentType, default,
-                    edge => reachable.Add(PartIdentity(edge.Part)), validateForSave: true, allowUnknownPartTypes: true)) return false;
+                    edge => reachable.Add(PartIdentity(edge.Part)), validateForSave: true, allowUnknownPartTypes: true,
+                    rejectInvalidTargets: rejectMalformed)) return false;
                 foreach (string name in package.PartNames) {
                     if (!reachable.Contains(PartIdentity(name))) (unreferenced ??= new List<string>()).Add(name);
                 }
                 return true;
-            } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException or IOException
-                or ArgumentException or NotSupportedException or InvalidOperationException or OverflowException) {
+            } catch (Exception exception) when (!rejectMalformed && exception is (InvalidDataException or System.Xml.XmlException or IOException
+                or ArgumentException or NotSupportedException or InvalidOperationException or OverflowException)) {
                 return false;
             }
         }

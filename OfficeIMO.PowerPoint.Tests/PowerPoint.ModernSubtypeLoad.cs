@@ -174,7 +174,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
     }
 
     [Fact]
-    public void SubtypeConversionRetainsSdkFailureForAMediaPartWithTwoRoles() {
+    public void SubtypeConversionRejectsAMediaPartWithTwoRoles() {
         byte[] fixture = CreateFixture(PresentationDocumentType.Presentation, signed: false);
         using var original = OfficeOpcPackage.Open(new MemoryStream(fixture, writable: false));
         string main = original.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
@@ -186,7 +186,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
             package.AddRelationship(slide, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "video", video);
         });
 
-        AssertTemplateSaveFailure(fixture);
+        AssertTemplateSaveFailure(fixture, typeof(InvalidDataException));
     }
 
     [Theory]
@@ -225,12 +225,12 @@ public sealed class PowerPointModernSubtypeLoadTests {
     }
 
     [Theory]
-    [InlineData("missing video")]
-    [InlineData("unexpected relationship child")]
-    [InlineData("unexpected root attribute")]
-    [InlineData("unexpected edge attribute")]
-    [InlineData("wrong view content type")]
-    public void SameSubtypeSaveRetainsSdkFailuresForInvalidParts(string invalidPart) {
+    [InlineData("missing video", typeof(InvalidOperationException))]
+    [InlineData("unexpected relationship child", typeof(System.Xml.XmlException))]
+    [InlineData("unexpected root attribute", typeof(System.Xml.XmlException))]
+    [InlineData("unexpected edge attribute", typeof(System.Xml.XmlException))]
+    [InlineData("wrong view content type", typeof(InvalidDataException))]
+    public void SameSubtypeSaveRejectsInvalidPackageRelationships(string invalidPart, Type expectedException) {
         byte[] fixture = CreateFixture(PresentationDocumentType.Template, signed: false);
         using var original = OfficeOpcPackage.Open(new MemoryStream(fixture, writable: false));
         string main = original.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
@@ -259,11 +259,11 @@ public sealed class PowerPointModernSubtypeLoadTests {
             }
         });
 
-        AssertTemplateSaveFailure(fixture);
+        AssertTemplateSaveFailure(fixture, expectedException);
     }
 
     [Fact]
-    public void SameSubtypeSaveRetainsSdkValidationOfTheExistingCreatedDate() {
+    public void SameSubtypeSaveRejectsAnInvalidCreatedDate() {
         byte[] fixture = CreateFixture(PresentationDocumentType.Template, signed: false);
         using var original = OfficeOpcPackage.Open(new MemoryStream(fixture, writable: false));
         string core = original.GetRelatedPartName(null, OfficeOpcPackage.CorePropertiesRelationshipType)!;
@@ -275,7 +275,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
             tree.RemoveAttribute(created, package.Namespaces.GetId("http://www.w3.org/2001/XMLSchema-instance"), "type");
         });
 
-        AssertTemplateSaveFailure(fixture);
+        AssertTemplateSaveFailure(fixture, typeof(System.Xml.XmlException));
     }
 
     [Fact]
@@ -298,17 +298,13 @@ public sealed class PowerPointModernSubtypeLoadTests {
         }
     }
 
-    private static void AssertTemplateSaveFailure(byte[] fixture) {
+    private static void AssertTemplateSaveFailure(byte[] fixture, Type expectedException) {
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-InvalidSubtype-" + Guid.NewGuid().ToString("N") + ".potx");
         try {
-            using var sdk = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-            Exception expected = Assert.ThrowsAny<Exception>(() => {
-                _ = sdk.OpenXmlDocument;
-                sdk.SaveCopy(path);
-            });
             using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
+            Assert.IsType(expectedException, Record.Exception(() => presentation.SaveCopy(path)));
             Assert.False(presentation.IsSdkLoaded);
-            Assert.IsType(expected.GetType(), Record.Exception(() => presentation.SaveCopy(path)));
+            Assert.False(File.Exists(path));
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
