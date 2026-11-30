@@ -67,7 +67,10 @@ namespace OfficeIMO.PowerPoint {
             PowerPointPartRef notes = EnsureNotesPart();
             OfficeXmlNode tree = EnsureShapeTree(notes.Root);
             OfficeXmlNode shape = GetNotesTextShape(tree);
-            if (shape.IsNone) shape = tree.Append(CreateNotesPlaceholderShape(tree, NextShapeId(tree)));
+            if (shape.IsNone) {
+                shape = tree.InsertBefore(CreateNotesPlaceholderShape(tree, NextShapeId(tree)),
+                    PowerPointSlide.FindTerminalExtension(tree, P));
+            }
             OfficeXmlNode body = shape.Child(P, "txBody");
             if (body.IsNone) {
                 body = shape.CreateElement(P, "txBody");
@@ -159,7 +162,10 @@ namespace OfficeIMO.PowerPoint {
                 group.Append(group.CreateElement(P, "nvPr"));
                 tree.InsertBefore(group, tree.FirstChild);
             }
-            if (tree.Child(P, "grpSpPr").IsNone) tree.Append(CreateGroupShapeProperties(tree));
+            if (tree.Child(P, "grpSpPr").IsNone) {
+                OfficeXmlNode nonVisual = tree.Child(P, "nvGrpSpPr");
+                tree.InsertBefore(CreateGroupShapeProperties(tree), nonVisual.NextNode());
+            }
             return tree;
         }
 
@@ -197,9 +203,10 @@ namespace OfficeIMO.PowerPoint {
         // One more than the largest drawing id in the shape tree.
         private static uint NextShapeId(OfficeXmlNode tree) {
             uint max = 0U;
-            foreach (OfficeXmlNode drawing in tree.Descendants(P, "cNvPr")) {
+            foreach (OfficeXmlNode drawing in tree.ContentDescendants(P, "cNvPr")) {
                 if (drawing.UInt32Attribute("id") is { } id && id > max) max = id;
             }
+            if (max == uint.MaxValue) throw new InvalidOperationException("The notes shape identifier space is exhausted.");
             return max + 1U;
         }
 

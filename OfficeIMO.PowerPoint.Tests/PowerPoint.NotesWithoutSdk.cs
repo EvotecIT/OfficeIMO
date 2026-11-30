@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -11,6 +12,41 @@ namespace OfficeIMO.Tests;
 /// Speaker notes are created, rewritten and read without the SDK, writing the same notes slides as through it.
 /// </summary>
 public class PowerPointNotesWithoutSdkTests {
+    [Fact]
+    public void AddsANotesBodyBeforeTerminalExtensionsAndIgnoresTheirDrawingIds() {
+        using var authored = PowerPointDocument.Create();
+        authored.AddSlide().Notes.Text = "Old notes";
+        using var fixture = new MemoryStream();
+        fixture.Write(authored.ToBytes());
+        fixture.Position = 0;
+        XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+        XNamespace vendor = "urn:officeimo:fixtures:notes";
+        const string notes = "ppt/notesSlides/notesSlide1.xml";
+        using (var archive = new ZipArchive(fixture, ZipArchiveMode.Update, leaveOpen: true)) {
+            Rewrite(archive, notes, root => {
+                XElement tree = root.Element(p + "cSld")!.Element(p + "spTree")!;
+                tree.Elements(p + "sp").Remove();
+                tree.Add(new XElement(p + "extLst", new XElement(p + "ext", new XAttribute("uri", vendor.NamespaceName),
+                    new XElement(vendor + "metadata", new XElement(p + "sp", new XElement(p + "cNvPr",
+                        new XAttribute("id", uint.MaxValue), new XAttribute("name", "Extension drawing")))))));
+            });
+        }
+        fixture.Position = 0;
+        using var presentation = PowerPointDocument.Load(fixture);
+        presentation.Slides[0].Notes.Text = "New speaker notes";
+        byte[] bytes = presentation.ToBytes();
+        Assert.False(presentation.IsSdkLoaded);
+
+        using var saved = new ZipArchive(new MemoryStream(bytes, writable: false));
+        using Stream notesXml = saved.GetEntry(notes)!.Open();
+        XElement drawing = XElement.Load(notesXml).Element(p + "cSld")!.Element(p + "spTree")!;
+        Assert.Equal(new[] { p + "nvGrpSpPr", p + "grpSpPr", p + "sp", p + "extLst" }, drawing.Elements().Select(child => child.Name));
+        Assert.Equal("2", (string?)drawing.Element(p + "sp")?.Element(p + "nvSpPr")?.Element(p + "cNvPr")?.Attribute("id"));
+        Assert.Equal(uint.MaxValue, (uint?)drawing.Element(p + "extLst")?.Descendants(p + "cNvPr").Single().Attribute("id"));
+        using var package = PresentationDocument.Open(new MemoryStream(bytes, writable: false), false);
+        Assert.Empty(new OpenXmlValidator().Validate(package));
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]
