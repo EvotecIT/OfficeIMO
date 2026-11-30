@@ -47,7 +47,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             List<OfficeXmlNode> openXmlBorders = ReadStyleCollection(stylesheet, "borders", "border");
             var customNumberFormats = new Dictionary<uint, string>();
             foreach (OfficeXmlNode format in stylesheet.Child(Namespace, "numFmts").Children(Namespace, "numFmt")) {
-                if (format.UInt32Attribute("numFmtId") is uint id && format.Attribute("formatCode") is { } code) {
+                if (format.ReadUInt32Attribute("numFmtId") is uint id && format.Attribute("formatCode") is { } code) {
                     customNumberFormats.Add(id, code);
                 }
             }
@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 OfficeXmlNode parentCellFormat = ResolveParentCellFormat(openXmlStyleIndex, cellFormat, openXmlCellStyleFormats);
                 ushort numberFormatId = ResolveNumberFormatId(openXmlStyleIndex, cellFormat, parentCellFormat, customNumberFormats, formatRecordsById);
                 ushort fontIndex = ResolveFontIndex(openXmlStyleIndex, cellFormat, parentCellFormat, openXmlFonts, fontTable);
-                bool applyFont = fontIndex != 0 || cellFormat.BooleanAttribute("applyFont") == true;
+                bool applyFont = fontIndex != 0 || cellFormat.ReadBooleanAttribute("applyFont") == true;
                 FillInfo fill = ResolveFill(openXmlStyleIndex, cellFormat, parentCellFormat, openXmlFills, fontTable);
                 AlignmentInfo alignment = ResolveAlignment(openXmlStyleIndex, cellFormat, parentCellFormat);
                 BorderInfo border = ResolveBorder(openXmlStyleIndex, cellFormat, parentCellFormat, openXmlBorders, fontTable);
@@ -316,12 +316,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ThrowIfStyleExtensionsPresent(openXmlStyleIndex, alignment, "alignment style");
             byte horizontal = ToHorizontalAlignmentCode(openXmlStyleIndex, alignment.Attribute("horizontal"));
             byte vertical = ToVerticalAlignmentCode(openXmlStyleIndex, alignment.Attribute("vertical"));
-            bool wrapText = alignment.BooleanAttribute("wrapText") == true;
+            bool wrapText = alignment.ReadBooleanAttribute("wrapText") == true;
             byte textRotation = ToTextRotationCode(openXmlStyleIndex, ReadStyleUInt32(openXmlStyleIndex, alignment, "textRotation"));
             byte indent = ToIndentCode(openXmlStyleIndex, ReadStyleUInt32(openXmlStyleIndex, alignment, "indent"));
-            bool shrinkToFit = alignment.BooleanAttribute("shrinkToFit") == true;
+            bool shrinkToFit = alignment.ReadBooleanAttribute("shrinkToFit") == true;
             byte readingOrder = ToReadingOrderCode(openXmlStyleIndex, ReadStyleUInt32(openXmlStyleIndex, alignment, "readingOrder"));
-            bool hasAlignment = cellFormat.BooleanAttribute("applyAlignment") == true
+            bool hasAlignment = cellFormat.ReadBooleanAttribute("applyAlignment") == true
                 || alignment.Attribute("horizontal") != null
                 || alignment.Attribute("vertical") != null
                 || alignment.Attribute("wrapText") != null
@@ -329,7 +329,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 || alignment.Attribute("indent") != null
                 || alignment.Attribute("shrinkToFit") != null
                 || alignment.Attribute("readingOrder") != null
-                || (direct.IsNone && parentCellFormat.BooleanAttribute("applyAlignment") == true);
+                || (direct.IsNone && parentCellFormat.ReadBooleanAttribute("applyAlignment") == true);
 
             if (!hasAlignment) {
                 return AlignmentInfo.None;
@@ -405,7 +405,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return;
             }
 
-            bool unsupported = cellFormat.BooleanAttribute("pivotButton") == true;
+            bool unsupported = cellFormat.ReadBooleanAttribute("pivotButton") == true;
 
             ThrowIfStyleExtensionsPresent(openXmlStyleIndex, cellFormat, "cell-format style");
             ThrowIfMultipleStyleChildren(openXmlStyleIndex, cellFormat, "cell-format style", "alignment", "alignment");
@@ -430,18 +430,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static ProtectionInfo ResolveProtection(OfficeXmlNode cellFormat, OfficeXmlNode parentCellFormat) {
             OfficeXmlNode direct = cellFormat.Child(Namespace, "protection");
             OfficeXmlNode protection = direct.Exists ? direct : parentCellFormat.Child(Namespace, "protection");
-            bool quotePrefix = cellFormat.BooleanAttribute("quotePrefix")
-                ?? parentCellFormat.BooleanAttribute("quotePrefix")
+            bool quotePrefix = cellFormat.ReadBooleanAttribute("quotePrefix")
+                ?? parentCellFormat.ReadBooleanAttribute("quotePrefix")
                 ?? false;
-            bool hasProtection = cellFormat.BooleanAttribute("applyProtection") == true
+            bool hasProtection = cellFormat.ReadBooleanAttribute("applyProtection") == true
                 || protection.Exists
-                || (direct.IsNone && parentCellFormat.BooleanAttribute("applyProtection") == true);
+                || (direct.IsNone && parentCellFormat.ReadBooleanAttribute("applyProtection") == true);
             if (!hasProtection && !quotePrefix) {
                 return ProtectionInfo.Default;
             }
 
-            bool locked = protection.BooleanAttribute("locked") ?? true;
-            bool formulaHidden = protection.BooleanAttribute("hidden") == true;
+            bool locked = protection.ReadBooleanAttribute("locked") ?? true;
+            bool formulaHidden = protection.ReadBooleanAttribute("hidden") == true;
             return new ProtectionInfo(locked, formulaHidden, quotePrefix, hasProtection);
         }
 
@@ -472,8 +472,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             BorderSideInfo right = ResolveBorderSide(openXmlStyleIndex, border.Child(Namespace, "right"), "right", fontTable);
             BorderSideInfo top = ResolveBorderSide(openXmlStyleIndex, border.Child(Namespace, "top"), "top", fontTable);
             BorderSideInfo bottom = ResolveBorderSide(openXmlStyleIndex, border.Child(Namespace, "bottom"), "bottom", fontTable);
-            bool diagonalUp = border.BooleanAttribute("diagonalUp") == true;
-            bool diagonalDown = border.BooleanAttribute("diagonalDown") == true;
+            bool diagonalUp = border.ReadBooleanAttribute("diagonalUp") == true;
+            bool diagonalDown = border.ReadBooleanAttribute("diagonalDown") == true;
             BorderSideInfo diagonal = diagonalUp || diagonalDown
                 ? ResolveBorderSide(openXmlStyleIndex, border.Child(Namespace, "diagonal"), "diagonal", fontTable)
                 : BorderSideInfo.None;

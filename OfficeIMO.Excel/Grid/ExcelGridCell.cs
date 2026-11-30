@@ -32,19 +32,21 @@ namespace OfficeIMO.Excel {
         }
 
         internal ExcelCellValueType? ValueType {
-            get => Markup.Attribute("t") switch {
-                null or "" => null,
-                "b" => ExcelCellValueType.Boolean,
-                "n" => ExcelCellValueType.Number,
-                "e" => ExcelCellValueType.Error,
-                "s" => ExcelCellValueType.SharedString,
-                "str" => ExcelCellValueType.String,
-                "inlineStr" => ExcelCellValueType.InlineString,
-                "d" => ExcelCellValueType.Date,
-                string invalid => throw new FormatException($"Unrecognized worksheet cell type '{invalid}'.")
-            };
+            get => ParseValueType(Markup.Attribute("t"));
             set => Markup.SetAttribute("t", value?.ToOpenXmlToken());
         }
+
+        internal static ExcelCellValueType? ParseValueType(string? type) => type switch {
+            null or "" => null,
+            "b" => ExcelCellValueType.Boolean,
+            "n" => ExcelCellValueType.Number,
+            "e" => ExcelCellValueType.Error,
+            "s" => ExcelCellValueType.SharedString,
+            "str" => ExcelCellValueType.String,
+            "inlineStr" => ExcelCellValueType.InlineString,
+            "d" => ExcelCellValueType.Date,
+            _ => throw new FormatException($"Unrecognized worksheet cell type '{type}'.")
+        };
 
         internal string? ValueText {
             get {

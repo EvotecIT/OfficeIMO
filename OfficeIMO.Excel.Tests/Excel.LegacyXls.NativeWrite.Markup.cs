@@ -3,6 +3,8 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.LegacyXls;
+using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.LegacyXls.Write;
 using System.Text;
 using System.Xml;
@@ -226,6 +228,57 @@ public partial class Excel {
             const string text = "<x:t>A<v:payload xmlns:v=\"urn:officeimo:text-test\">B</v:payload></x:t>";
             AppendLegacyXlsCellFragment(cell, $"<x:is xmlns:x=\"{LegacyXlsMarkupNamespace}\">{(rich ? "<x:r>" + text + "</x:r>" : text)}</x:is>");
         });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LegacyXls_NativeSave_EmptyCellTypeKeepsNumericValues(bool formula) {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).SetValue(42d);
+        if (formula) sheet.Cell(1, 1).SetFormula("40+2");
+        ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
+        cell.ValueText = "42";
+        cell.Markup.SetAttribute("t", string.Empty);
+
+        using var stream = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+        using var loaded = ExcelDocument.LoadLegacyXlsWithReport(stream);
+        loaded.EnsureNoImportErrors();
+        var worksheet = Assert.Single(loaded.Workbook.Worksheets);
+        if (formula) {
+            AssertNumericFormula(worksheet, 1, 42d, "40+2");
+        } else {
+            var reopenedCell = Assert.Single(worksheet.Cells);
+            Assert.Equal(LegacyXlsCellValueKind.Number, reopenedCell.Kind);
+            Assert.Equal(42d, reopenedCell.Value);
+        }
+    }
+
+    [Fact]
+    public void LegacyXls_NativeSave_RejectsUnrecognizedCellType() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).SetValue(42d);
+        GetLegacyXlsMarkupCell(sheet).Markup.SetAttribute("t", "unknown");
+
+        var error = Assert.Throws<FormatException>(() => LegacyXlsWriter.WriteWorkbook(document));
+        Assert.Contains("Unrecognized worksheet cell type 'unknown'", error.Message);
+    }
+
+    [Theory]
+    [InlineData("wrapText")]
+    [InlineData("shrinkToFit")]
+    public void LegacyXls_NativeSave_RejectsMalformedAlignmentFlags(string name) {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).SetValue("Alignment").SetFontFamily("Arial");
+        uint styleIndex = GetLegacyXlsMarkupCell(sheet).StyleIndex!.Value;
+        Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+        var format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)styleIndex);
+        (format.Alignment ??= new Alignment()).SetAttribute(new OpenXmlAttribute(name, string.Empty, "bad"));
+
+        Assert.Throws<FormatException>(() => LegacyXlsWriter.WriteWorkbook(document));
     }
 
     [Fact]
