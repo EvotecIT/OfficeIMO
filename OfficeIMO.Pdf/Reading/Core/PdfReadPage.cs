@@ -430,7 +430,10 @@ public sealed partial class PdfReadPage {
 
             string? uri = ReadAnnotationUri(action, cancellationToken);
             if (uri != null) {
-                result.Add(new PdfLinkAnnotation(uri!, contents, rect.X1, rect.Y1, rect.X2, rect.Y2) { SourceObjectNumber = (item as PdfReference)?.ObjectNumber });
+                result.Add(new PdfLinkAnnotation(uri!, contents, rect.X1, rect.Y1, rect.X2, rect.Y2) {
+                    SourceObjectNumber = (item as PdfReference)?.ObjectNumber,
+                    QuadRegions = ReadLinkQuadRegions(annotation, rect, cancellationToken)
+                });
                 continue;
             }
 
@@ -1961,7 +1964,11 @@ public sealed partial class PdfReadPage {
         for (int index = 0; index < prefix.Length; index++) wrapped[index] = (byte)prefix[index];
         Buffer.BlockCopy(content.Bytes!, 0, wrapped, prefix.Length, content.Length);
         for (int index = 0; index < Suffix.Length; index++) wrapped[prefix.Length + content.Length + index] = (byte)Suffix[index];
-        return PdfContentSource.FromBytes(wrapped);
+        PdfContentSource source = PdfContentSource.FromBytes(wrapped);
+        return content.OperationReplay is { } replay && IsFinite(transform.A) && IsFinite(transform.B) &&
+            IsFinite(transform.C) && IsFinite(transform.D) && IsFinite(transform.E) && IsFinite(transform.F)
+            ? source.WithOperationReplay(replay, prefix)
+            : source;
     }
 
     private static string FormatTransformPrefix(Matrix2D transform) => string.Format(
@@ -2609,9 +2616,15 @@ public sealed partial class PdfReadPage {
     /// Keeps the decoded page content while the returned scope is open, so the passes of one page
     /// stage decode it once. Each pass is still charged for the content it reads.
     /// </summary>
-    internal DecodedContentReuseScope ReuseDecodedContent() {
-        lock (DecodedContentReuseSync) _decodedContentReuseDepth++;
-        return new DecodedContentReuseScope(this);
+    internal DecodedContentReuseScope ReuseDecodedContent(bool shareOperations = false) {
+        lock (DecodedContentReuseSync) {
+            _decodedContentReuseDepth++;
+            if (shareOperations) {
+                _sharedOperationDepth++;
+                _reusableContentSequence?.EnableOperationReuse();
+            }
+        }
+        return new DecodedContentReuseScope(this, shareOperations);
     }
 
     private PageContentStreamSequence? GetReusableContentSequence() {
@@ -2620,12 +2633,16 @@ public sealed partial class PdfReadPage {
 
     private void OfferReusableContentSequence(PageContentStreamSequence sequence) {
         lock (DecodedContentReuseSync) {
-            if (_decodedContentReuseDepth > 0) _reusableContentSequence ??= sequence;
+            if (_decodedContentReuseDepth > 0) {
+                if (_sharedOperationDepth > 0) sequence.EnableOperationReuse();
+                _reusableContentSequence ??= sequence;
+            }
         }
     }
 
-    private void EndDecodedContentReuse() {
+    private void EndDecodedContentReuse(bool shareOperations) {
         lock (DecodedContentReuseSync) {
+            if (shareOperations) _sharedOperationDepth--;
             if (_decodedContentReuseDepth > 0 && --_decodedContentReuseDepth == 0) {
                 _reusableContentSequence = null;
                 _reusableWrappedContent = null;
@@ -2667,16 +2684,21 @@ public sealed partial class PdfReadPage {
 
     private object? _decodedContentReuseSync;
     private int _decodedContentReuseDepth;
+    private int _sharedOperationDepth;
     private PageContentStreamSequence? _reusableContentSequence;
 
     private object DecodedContentReuseSync => LazyInitializer.EnsureInitialized(ref _decodedContentReuseSync)!;
 
     internal readonly struct DecodedContentReuseScope : IDisposable {
         private readonly PdfReadPage? _page;
+        private readonly bool _sharesOperations;
 
-        internal DecodedContentReuseScope(PdfReadPage page) => _page = page;
+        internal DecodedContentReuseScope(PdfReadPage page, bool shareOperations) {
+            _page = page;
+            _sharesOperations = shareOperations;
+        }
 
-        public void Dispose() => _page?.EndDecodedContentReuse();
+        public void Dispose() => _page?.EndDecodedContentReuse(_sharesOperations);
     }
 
     private List<PageContentStreamEntry> GetContentStreamObjects() {
@@ -2754,6 +2776,8 @@ public sealed partial class PdfReadPage {
 
         private readonly byte[] _contentBytes;
         private string? _content;
+        private PdfContentOperationReplay? _operationReplay;
+        private bool _operationReuseInitialized;
 
         internal PageContentStreamSequence(byte[] contentBytes, PageContentStreamOffset[] offsets,
             KeyValuePair<PdfStream, byte[]>[] decodedStreams) {
@@ -2763,7 +2787,15 @@ public sealed partial class PdfReadPage {
         }
 
         /// <summary>The decoded content bytes, read by the tokenizer without a string copy.</summary>
-        internal PdfContentSource Source => PdfContentSource.FromBytes(_contentBytes);
+        internal PdfContentSource Source => Volatile.Read(ref _operationReplay) is { } replay
+            ? PdfContentSource.FromBytes(_contentBytes).WithOperationReplay(replay)
+            : PdfContentSource.FromBytes(_contentBytes);
+
+        internal void EnableOperationReuse() {
+            if (_operationReuseInitialized) return;
+            _operationReuseInitialized = true;
+            Volatile.Write(ref _operationReplay, PdfContentOperationReplay.Create(Source));
+        }
 
         /// <summary>The same content as a Latin-1 string, built once for passes that still read strings.</summary>
         internal string Content => Volatile.Read(ref _content) ??

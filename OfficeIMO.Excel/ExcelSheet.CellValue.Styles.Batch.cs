@@ -1,12 +1,18 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Model;
 using System.Runtime.CompilerServices;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private static readonly AsyncLocal<StyleBatch?> CurrentStyleBatch = new();
+
+        internal static void InvalidateAttachedCellFormats(Stylesheet stylesheet, OpenXmlCompositeElement formats) {
+            StyleBatch.InvalidateCellFormats(stylesheet);
+            InvalidateAutomaticCellFormatCaches(formats);
+        }
 
         // Style writers run under the workbook write lock, so one index per stylesheet can outlive a single call.
         // Rollback replaces the stylesheet root and therefore starts a new index.
@@ -112,8 +118,9 @@ namespace OfficeIMO.Excel {
             private Dictionary<(LegacyXlsWorkbook Workbook, LegacyXlsFont Font, uint BaseFont), uint>? _legacyFontIndexes;
             private Dictionary<string, uint>? _numberFormatIds;
             private Dictionary<(uint BaseIndex, string Operation, string? Argument), uint>? _derivedFormatIndexes;
-            private CellFormats? _cellFormatsElement;
+            private OpenXmlCompositeElement? _cellFormatsElement;
             private OpenXmlElement? _lastCellFormat;
+            private uint? _declaredCellFormatCount;
             private int _numberFormatCount = -1;
             // Held wider than an ID, so the successor of the last one is not kept as a wrapped value.
             private ulong _nextNumberFormatId;
@@ -180,13 +187,17 @@ namespace OfficeIMO.Excel {
                 RefreshCellFormats();
                 string key = candidate.OuterXml;
                 if (_cellFormatIndexes!.TryGetValue(key, out uint index)) return index;
-                var formats = Stylesheet.CellFormats!;
+                var formats = _cellFormatsElement!;
                 index = (uint)_cellFormats!.Count;
-                formats.Append(candidate);
+                var last = OfficeXmlNode.FromSdk(formats.LastChild);
+                var extension = last.Is(OfficeXmlNamespaces.SpreadsheetML, "extLst")
+                    ? formats.LastChild : null;
+                formats.InsertBefore(candidate, extension);
                 _cellFormats.Add(candidate);
-                _lastCellFormat = candidate;
+                _lastCellFormat = formats.LastChild;
                 _cellFormatIndexes.Add(key, index);
-                formats.Count = (uint)_cellFormats.Count;
+                _declaredCellFormatCount = (uint)_cellFormats.Count;
+                SetCellFormatCount(formats, _declaredCellFormatCount.Value);
                 _modified = true;
                 return index;
             }
@@ -295,24 +306,20 @@ namespace OfficeIMO.Excel {
             }
 
             private void RefreshCellFormats() {
-                // The formats are append-only here, so the last child is an O(1) change check;
-                // replacements in place go through InvalidateCellFormats.
-                var formats = FindCellFormats() ?? (Stylesheet.CellFormats = new CellFormats(new CellFormat()));
+                // Writers update the count even when appending before a terminal extension.
+                // Replacements in place go through InvalidateCellFormats.
+                var formats = FindCellFormatsElement(Stylesheet) ?? (Stylesheet.CellFormats = new CellFormats(new CellFormat()));
+                uint? declaredCount = OfficeXmlNode.FromSdk(formats).UInt32Attribute("count");
                 if (_cellFormats is not null
                     && ReferenceEquals(formats, _cellFormatsElement)
-                    && ReferenceEquals(formats.LastChild, _lastCellFormat)) return;
+                    && ReferenceEquals(formats.LastChild, _lastCellFormat)
+                    && declaredCount == _declaredCellFormatCount) return;
                 _cellFormatsElement = formats;
                 _lastCellFormat = formats.LastChild;
-                _cellFormats = formats.Elements<CellFormat>().ToList();
+                _declaredCellFormatCount = declaredCount;
+                _cellFormats = EnumerateCellFormats(formats).ToList();
                 _cellFormatIndexes = IndexXml(_cellFormats);
                 _derivedFormatIndexes = new Dictionary<(uint BaseIndex, string Operation, string? Argument), uint>();
-            }
-
-            private CellFormats? FindCellFormats() {
-                for (OpenXmlElement? child = Stylesheet.FirstChild; child != null; child = child.NextSibling()) {
-                    if (child is CellFormats formats) return formats;
-                }
-                return null;
             }
 
             /// <summary>Discards cached bases and derivations when named styles replace formats without changing the count.</summary>

@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
     /// Data-reader projections for <see cref="ExcelSheetReader"/> ranges.
     /// </summary>
     internal sealed partial class ExcelSheetReader {
-        private sealed partial class ExcelXmlRangeDataReader : DbDataReader, IDataReaderFastValueSource {
+        private sealed partial class ExcelXmlRangeDataReader : DbDataReader, IDataReaderFastValueSource, IExcelStoredCellValues {
             private readonly ExcelSheetReader _owner;
             private Stream _stream = Stream.Null;
             private XmlReader _reader = null!;
@@ -25,6 +25,7 @@ namespace OfficeIMO.Excel {
             private readonly int _fieldCount;
             private readonly long _maximumBufferedCells;
             private readonly bool _trackCellPresence;
+            private readonly bool _trackStoredValues;
             private readonly CancellationToken _ct;
             private CancellationToken _activeReadCancellationToken;
             private readonly CultureInfo _culture;
@@ -81,7 +82,8 @@ namespace OfficeIMO.Excel {
                 _lastColumn = lastColumn;
                 _fieldCount = fieldCount;
                 _maximumBufferedCells = options.MaxDataReaderBufferedCells;
-                _trackCellPresence = trackCellPresence;
+                _trackStoredValues = NeedsStoredValuePresence(options);
+                _trackCellPresence = trackCellPresence || _trackStoredValues;
                 _ct = ct;
                 _activeReadCancellationToken = ct;
                 _culture = options.Culture;
@@ -401,6 +403,9 @@ namespace OfficeIMO.Excel {
 
                 base.Dispose(disposing);
             }
+
+            bool IExcelStoredCellValues.HasStoredValue(int ordinal) =>
+                _trackStoredValues ? IsCellPresent(ordinal) : !IsDBNull(ordinal);
 
             internal bool IsCellPresent(int ordinal) {
                 ThrowIfXmlTextBufferingFailed();

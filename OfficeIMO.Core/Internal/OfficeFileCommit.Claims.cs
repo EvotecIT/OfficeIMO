@@ -1,4 +1,6 @@
+using System.Runtime.InteropServices;
 using OfficeIMO.Core.Internal.IO;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Core.Internal {
     internal static partial class OfficeFileCommit {
@@ -28,6 +30,22 @@ namespace OfficeIMO.Core.Internal {
             using (claim) {
                 if (File.Exists(targetPath)) return false;
                 if (applyDefaultPermissions) OfficeTemporaryFile.ApplyDefaultCreationPermissions(sourcePath);
+                bool darwin = OfficePathIdentity.IsDarwinFileSystem;
+                if (darwin || RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) {
+                    string fullSourcePath = Path.GetFullPath(sourcePath);
+                    string? sourceParent = Path.GetDirectoryName(fullSourcePath);
+                    string? targetParent = Path.GetDirectoryName(targetPath);
+                    if (sourceParent != null && targetParent != null &&
+                        (string.Equals(sourceParent, targetParent, StringComparison.Ordinal) ||
+                         OfficePathIdentity.AreEquivalent(sourceParent, targetParent))) {
+                        bool? published = TryRenameUnixIfAbsent(fullSourcePath, targetPath, darwin);
+                        if (published.HasValue) return published.Value;
+
+                        // Rename-only mounts use the legacy move while the publication claim is still held.
+                        // An unrelated writer can still create the target between the check and an ordinary rename.
+                        if (File.Exists(targetPath)) return false;
+                    }
+                }
                 try {
                     ExecuteWithRetry(() => File.Move(sourcePath, targetPath));
                     return true;

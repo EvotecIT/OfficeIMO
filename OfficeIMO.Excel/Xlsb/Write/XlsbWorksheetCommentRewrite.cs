@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
@@ -29,8 +29,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             if (commentsChanged) {
-                Stylesheet stylesheet = document.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet
-                    ?? throw new NotSupportedException($"Native XLSB rewriting cannot encode the comments on worksheet '{sheet.Name}' without a style table.");
+                OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document));
+                if (stylesheet.IsNone) {
+                    throw new NotSupportedException($"Native XLSB rewriting cannot encode the comments on worksheet '{sheet.Name}' without a style table.");
+                }
                 var fonts = new XlsbRichTextFontTable(stylesheet, new XlsbCellTextRuns(null));
                 byte[] part = XlsbWorksheetCommentWriter.CreatePart(model.Comments, fonts, native, sourceWorkbook.Stylesheet, sheet.Name);
                 if (fonts.AddedFonts.Count != 0) {

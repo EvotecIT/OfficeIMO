@@ -111,7 +111,7 @@ public partial class ExcelDocument {
             if (path == null && options.SaveOptions != null) {
                 _stagedDestination = output;
                 _stagedPath = Path.Combine(Path.GetTempPath(), "OfficeIMO-Excel-Package-" + Guid.NewGuid().ToString("N") + ".xlsx");
-                _output = new FileStream(_stagedPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+                _output = OfficeTemporaryFile.CreateAtPath(_stagedPath, 4096, FileOptions.None);
             } else _output = output;
             _position = _output.CanSeek ? null : new ExcelPositionReportingWriteStream(_output);
         }
@@ -197,7 +197,7 @@ public partial class ExcelDocument {
                         else _binary!.Complete(_output, _sheets.Select(sheet => sheet.SheetName).ToArray());
                     }
                 } finally { try { _archive?.Dispose(); } finally { _binary?.Dispose(); } }
-                if (!_leaveOpen || _stagedPath != null) _output.Dispose();
+                if (!_failed && (!_leaveOpen || _stagedPath != null)) _output.Dispose();
                 if (!_failed && _format == ExcelFileFormat.Xlsx && (_temporaryPath ?? _stagedPath) is string packagePath)
                     FinalizeStreamingFile(packagePath, _options);
                 if (!_failed && _stagedDestination != null) {
@@ -208,12 +208,19 @@ public partial class ExcelDocument {
                 if (!_failed && _path != null)
                     OfficeFileCommit.CommitTemporaryFileAtomically(_temporaryPath!, _path,
                         _options.NoClobber ? OfficeFileCommit.ConflictPolicy.FailIfExists : OfficeFileCommit.ConflictPolicy.Replace);
+            } catch when (_failed) {
+                // A failed table has already reported its error. Closing the unfinished package is best effort.
             } finally {
-                _position?.Dispose();
-                if (!_leaveOpen || _stagedPath != null) _output.Dispose();
-                if (!_leaveOpen) _stagedDestination?.Dispose();
-                if (_stagedPath != null && File.Exists(_stagedPath)) File.Delete(_stagedPath);
-                if (_temporaryPath != null && File.Exists(_temporaryPath)) File.Delete(_temporaryPath);
+                Cleanup(() => _position?.Dispose());
+                if (!_leaveOpen || _stagedPath != null) Cleanup(_output.Dispose);
+                if (!_leaveOpen && _stagedDestination != null) Cleanup(_stagedDestination.Dispose);
+                if (_stagedPath != null) Cleanup(() => File.Delete(_stagedPath));
+                if (_temporaryPath != null) Cleanup(() => File.Delete(_temporaryPath));
+            }
+
+            void Cleanup(Action cleanup) {
+                try { cleanup(); }
+                catch when (_failed) { }
             }
         }
     }

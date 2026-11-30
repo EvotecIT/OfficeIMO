@@ -35,7 +35,7 @@ public sealed partial class ExcelWorkbookDataReader : IDataReaderParallelBatchSo
         try {
             batchReader = new ExcelWorkbookDataReader(new[] { _sheets[_resultIndex] },
                 (_, _) => batch, batch, _culture, null, _requireAllColumnsMapped,
-                _mappingErrorValuePolicy, CancellationToken.None) {
+                _skipEmptyMappedRows, _mappingErrorValuePolicy, CancellationToken.None) {
                 _isOwnedMappingBatch = true, _mappingBatchRowCount = count
             };
             return true;

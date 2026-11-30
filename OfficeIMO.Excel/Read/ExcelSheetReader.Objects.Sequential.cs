@@ -51,9 +51,9 @@ namespace OfficeIMO.Excel {
 
                         while (pendingRows != null && pendingRows.TryGetValue(nextDataRow, out var pendingRow)) {
                             pendingRows.Remove(nextDataRow);
-                            var pendingTarget = new T();
-                            FillTypedObjectFromRow(pendingRow, c1, c2, bindings, pendingTarget, ct, ref convertedCells);
-                            yield return pendingTarget;
+                            if (TryCreateTypedObjectFromRow(pendingRow, c1, c2, bindings, ct, ref convertedCells, out T pendingTarget)) {
+                                yield return pendingTarget;
+                            }
                             nextDataRow++;
                         }
 
@@ -81,9 +81,9 @@ namespace OfficeIMO.Excel {
 
                 var currentRow = row;
                 while (true) {
-                    var target = new T();
-                    FillTypedObjectFromRow(currentRow, c1, c2, bindings, target, ct, ref convertedCells);
-                    yield return target;
+                    if (TryCreateTypedObjectFromRow(currentRow, c1, c2, bindings, ct, ref convertedCells, out T target)) {
+                        yield return target;
+                    }
                     nextDataRow++;
 
                     if (pendingRows == null || !pendingRows.TryGetValue(nextDataRow, out currentRow)) {
@@ -102,10 +102,10 @@ namespace OfficeIMO.Excel {
 
                 if (pendingRows != null && pendingRows.TryGetValue(nextDataRow, out var pendingRow)) {
                     pendingRows.Remove(nextDataRow);
-                    var target = new T();
-                    FillTypedObjectFromRow(pendingRow, c1, c2, bindings, target, ct, ref convertedCells);
-                    yield return target;
-                } else {
+                    if (TryCreateTypedObjectFromRow(pendingRow, c1, c2, bindings, ct, ref convertedCells, out T target)) {
+                        yield return target;
+                    }
+                } else if (!_opt.SkipEmptyMappedRows) {
                     yield return new T();
                 }
 
@@ -124,8 +124,9 @@ namespace OfficeIMO.Excel {
             CancellationToken ct,
             out List<T> result) where T : new() {
             int dataRowCount = rows - 1;
-            result = new List<T>(dataRowCount);
-            for (int r = 0; r < dataRowCount; r++) {
+            bool skipEmptyRows = _opt.SkipEmptyMappedRows;
+            result = skipEmptyRows ? new List<T>() : new List<T>(dataRowCount);
+            for (int r = 0; !skipEmptyRows && r < dataRowCount; r++) {
                 result.Add(new T());
             }
 
@@ -161,11 +162,15 @@ namespace OfficeIMO.Excel {
                 }
 
                 int resultIndex = rowIndex - r1 - 1;
-                if ((uint)resultIndex >= (uint)result.Count) {
+                if ((uint)resultIndex >= (uint)dataRowCount) {
                     continue;
                 }
 
-                FillTypedObjectFromRow(row, c1, c2, bindings, result[resultIndex], ct, ref convertedCells);
+                if (!skipEmptyRows) {
+                    FillTypedObjectFromRow(row, c1, c2, bindings, result[resultIndex], ct, ref convertedCells);
+                } else if (TryCreateTypedObjectFromRow(row, c1, c2, bindings, ct, ref convertedCells, out T target)) {
+                    result.Add(target);
+                }
             }
 
             return bindings != null;
@@ -214,6 +219,24 @@ namespace OfficeIMO.Excel {
             return GetTypedHeaderBindings<T>(headers, a1Range).Bindings;
         }
 
+        private bool TryCreateTypedObjectFromRow<T>(
+            ReaderRow row,
+            int c1,
+            int c2,
+            TypedPropertyBinding<T>?[] bindings,
+            CancellationToken ct,
+            ref int convertedCells,
+            out T target) where T : new() {
+            if (_opt.SkipEmptyMappedRows && !HasStoredMappedValue(row, c1, c2, bindings, ct)) {
+                target = default!;
+                return false;
+            }
+
+            target = new T();
+            FillTypedObjectFromRow(row, c1, c2, bindings, target, ct, ref convertedCells);
+            return true;
+        }
+
         private void FillTypedObjectFromRow<T>(
             ReaderRow row,
             int c1,
@@ -248,6 +271,21 @@ namespace OfficeIMO.Excel {
                     binding.SetValue(target, converted);
                 }
             }
+        }
+
+        private bool HasStoredMappedValue<T>(
+            ReaderRow row, int c1, int c2, TypedPropertyBinding<T>?[] bindings, CancellationToken ct) {
+            int nextColumn = 1;
+            int visitedCells = 0;
+            foreach (var cell in row.Cells()) {
+                if ((++visitedCells & 1023) == 0) ct.ThrowIfCancellationRequested();
+
+                int column = cell.GetColumnIndex(ref nextColumn);
+                if (column >= c1 && column <= c2 && bindings[column - c1] != null
+                    && HasStoredTypedValue(SnapshotCell(cell, row.Index, column))) return true;
+            }
+
+            return false;
         }
 
         private TypedHeaderBindingCache<T> GetTypedHeaderBindings<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(

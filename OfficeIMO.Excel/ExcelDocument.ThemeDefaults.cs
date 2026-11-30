@@ -1,17 +1,28 @@
 using System.Text;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
-        /// <summary>Creates the default font used by both editable and streaming workbook writers.</summary>
-        /// <param name="theme">Theme whose body font and size the Normal style uses; the shared default when null.</param>
-        internal static Font CreateDefaultFont(OfficeTheme? theme = null) {
+        // The model's default stylesheet; font zero, the Normal font, takes the creation theme's body size and family.
+        private const string StylesXmlDeclaration = "<?xml version=\"1.0\" encoding=\"utf-8\"?>";
+        private const string CreatedStylesXmlStart = "<x:styleSheet xmlns:x=\"" + SpreadsheetMainNamespace + "\">"
+            + "<x:fonts count=\"1\"><x:font><x:sz val=\"";
+        private const string CreatedStylesXmlEnd = "\" /></x:font></x:fonts>"
+            + "<x:fills count=\"2\"><x:fill><x:patternFill patternType=\"none\" /></x:fill><x:fill><x:patternFill patternType=\"gray125\" /></x:fill></x:fills>"
+            + "<x:borders count=\"1\"><x:border /></x:borders>"
+            + "<x:cellStyleXfs count=\"1\"><x:xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" /></x:cellStyleXfs>"
+            + "<x:cellXfs count=\"1\"><x:xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" /></x:cellXfs>"
+            + "<x:cellStyles count=\"1\"><x:cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\" /></x:cellStyles>"
+            + "<x:dxfs count=\"0\" /><x:tableStyles count=\"0\" defaultTableStyle=\"TableStyleMedium2\" defaultPivotStyle=\"PivotStyleLight16\" /></x:styleSheet>";
+
+        internal static string CreatedStylesXml(OfficeTheme? theme) => StylesXmlDeclaration + CreateDefaultStylesMarkup(theme);
+
+        private static string CreateDefaultStylesMarkup(OfficeTheme? theme) {
             OfficeTheme source = theme ?? OfficeTheme.Default;
-            return new Font(
-                new FontSize { Val = source.TypeScale.Body.ToPoints() },
-                new FontName { Val = source.Fonts.Body.Family });
+            return CreatedStylesXmlStart
+                + source.TypeScale.Body.ToPoints().ToString("R", System.Globalization.CultureInfo.InvariantCulture)
+                + "\" /><x:name val=\"" + ExcelPartEdits.Escape(source.Fonts.Body.Family) + CreatedStylesXmlEnd;
         }
 
         /// <summary>Retains the Office effect and script-font schemes while applying the shared visual identity.</summary>

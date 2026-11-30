@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
     /// Forward-only BIFF12 worksheet reader that keeps one row of primitive values and never
     /// creates editable cells or an Open XML workbook projection.
     /// </summary>
-    internal sealed partial class XlsbTabularDataReader : DbDataReader {
+    internal sealed partial class XlsbTabularDataReader : DbDataReader, IExcelStoredCellValues {
         private const int BrtRowHdr = 0;
         private const int BrtCellBlank = 1;
         private const int BrtCellRk = 2;
@@ -45,6 +45,10 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private readonly bool[] _booleans;
         private readonly string?[] _strings;
         private readonly object?[] _customValues;
+        private readonly bool[]? _storedValues;
+
+        bool IExcelStoredCellValues.HasStoredValue(int ordinal) =>
+            _storedValues?[ordinal] ?? !IsDBNull(ordinal);
         private readonly int _firstColumn;
         // Grows while a single-pass reader learns of later data rows.
         private int _lastDataRow;
@@ -246,6 +250,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 _booleans = new bool[fieldCount];
                 _strings = new string?[fieldCount];
                 _customValues = new object?[fieldCount];
+                if (options.SkipEmptyMappedRows && options.CellValueConverter != null)
+                    _storedValues = new bool[fieldCount];
                 InitializeUtf8TextState();
                 _columnTypes = CreateObjectColumnTypes(fieldCount);
                 _schemaRows = _options.InferSchema
@@ -332,6 +338,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             if (_gate != null) PrepareStreamedRow(_pendingRowIndex);
             if (_options.CellValueConverter != null) {
                 _customValues.AsSpan().Clear();
+                _storedValues.AsSpan().Clear();
             }
             if (_nextLogicalRowIndex < _pendingRowIndex) {
                 _logicalRowBudget.Consume();
@@ -475,6 +482,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     $"The XLSB row contains column {cell.Column} outside the schema established by its header or worksheet dimension.");
             }
 
+            if (_storedValues != null) _storedValues[ordinal] = record.Type != BrtCellBlank;
             _kinds[ordinal] = cell.Kind;
             switch (cell.Kind) {
                 case XlsbTabularValueKind.Text:

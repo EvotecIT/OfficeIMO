@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Projection;
@@ -175,7 +176,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (nativeByCell != null && nativeByCell.TryGetValue((row, column), out XlsbComment? source)
                     && comment.Guid == null
                     && string.Equals(native!.Authors[source.AuthorIndex], authors[authorIndex], StringComparison.Ordinal)
-                    && string.Equals(XlsbWorksheetCommentProjector.Create(source, nativeStyles).CommentText?.OuterXml, text.OuterXml, StringComparison.Ordinal)) {
+                    && XlsbProjectionXmlComparer.SameContent(OfficeXmlNode.FromSdk(text),
+                        OfficeXmlNode.FromSdk(XlsbWorksheetCommentProjector.Create(source, nativeStyles).CommentText))) {
                     WriteNativeComment(output, source.Records, authorIndex);
                     continue;
                 }
@@ -207,8 +209,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             // BrtCommentText: RichStr with fRichStr = 1 and fExtStr = 0; dwSizeStrRun is 0 when no run has its own font.
             string value = XlsbWorksheetCommentModel.GetText(text);
             // Plain text (a single <t> without runs) has no formatting runs to encode.
-            Run[] sourceRuns = text.Elements<Run>().ToArray();
-            XlsbTextRun[]? runs = sourceRuns.Length == 0
+            var sourceRuns = OfficeXmlNode.FromSdk(text).Children(OfficeXmlNamespaces.SpreadsheetML, "r");
+            XlsbTextRun[]? runs = sourceRuns.First().IsNone
                 ? null
                 : fonts.CreateRuns(sourceRuns, 0, value, $"the comment text on {sheetName}!{comment.Reference?.Value}");
             using (var payload = new MemoryStream()) {
