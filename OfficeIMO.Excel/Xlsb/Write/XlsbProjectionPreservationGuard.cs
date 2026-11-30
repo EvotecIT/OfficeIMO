@@ -66,7 +66,7 @@ internal sealed class XlsbProjectionPreservationGuard {
 
     private static string Fingerprint(OpenXmlPart part, bool worksheets, IReadOnlyDictionary<string, string>? renames) =>
         ExcelPackagePartFingerprint.Compute(part, includeContent: worksheets || part is not WorkbookPart,
-            writeContent: part.RootElement == null || renames == null || renames.Count == 0 ? null : writer => ExcelPackageReferenceNormalizer.Copy(part.RootElement, renames).WriteTo(writer),
+            writeContent: part.RootElement == null || renames == null || renames.Count == 0 ? null : writer => ((DocumentFormat.OpenXml.OpenXmlElement)ExcelPackageReferenceNormalizer.Copy(OfficeXmlNode.FromSdk(part.RootElement), renames).SdkElement!).WriteTo(writer),
             includeChildPart: part is WorkbookPart ? child => child is not WorksheetPart : null);
 
 }

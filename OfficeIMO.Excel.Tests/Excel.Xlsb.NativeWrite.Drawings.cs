@@ -139,6 +139,26 @@ public sealed class ExcelXlsbDrawingTests {
     }
 
     [Fact]
+    public void Renaming_a_worksheet_preserves_unrelated_Excel_authored_chartsheets() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Documents", "ExcelPreservationCorpus",
+            "excel-lifecycle-readback.xlsb");
+        byte[] source = File.ReadAllBytes(path);
+        using var document = ExcelDocument.Load(new MemoryStream(source));
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Name = "Renamed worksheet";
+        sheet.Cell(12, 1).SetValue("Pending");
+
+        byte[] edited = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+        var drawingParts = EntryNames(source)
+            .Where(name => name.StartsWith("xl/charts/chart", StringComparison.Ordinal)
+                || name.StartsWith("xl/drawings/drawing", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(8, drawingParts.Length);
+        foreach (string part in drawingParts) Assert.Equal(ReadEntry(source, part), ReadEntry(edited, part));
+        using var reopened = ExcelDocument.Load(new MemoryStream(edited));
+        Assert.Equal("Pending", reopened["Renamed worksheet"].Cell(12, 1).GetValue<string>());
+    }
+
+    [Fact]
     public void Renaming_after_saving_a_new_workbook_as_xlsb_updates_its_chart_references() {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsb");
         try {

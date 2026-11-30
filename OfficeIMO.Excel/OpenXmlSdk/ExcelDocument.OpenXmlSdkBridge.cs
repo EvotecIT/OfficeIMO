@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     /// <summary>
@@ -12,6 +13,10 @@ namespace OfficeIMO.Excel {
     /// the SDK package owns the document's saving. Everything the engine does without the SDK lives outside this folder.
     /// </summary>
     public partial class ExcelDocument {
+        /// <summary>Enumerates the materialized package's root relationship targets.</summary>
+        internal IEnumerable<ExcelPartRef> MaterializedPackageRootParts() =>
+            OpenXmlDocument.Parts.Select(pair => ExcelPartRef.FromSdk(pair.OpenXmlPart));
+
         // The settings a deferred load opens the SDK package with; set while the SDK has not been opened.
         private OpenSettings? _deferredOpenSettings;
         private readonly object _deferredOpenGate = new();

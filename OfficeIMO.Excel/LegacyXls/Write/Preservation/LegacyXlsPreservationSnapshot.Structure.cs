@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write;
 
 internal sealed partial class LegacyXlsPreservationSnapshot {
     private static OpenXmlElement NormalizeReferences(OpenXmlElement root, IReadOnlyDictionary<string, string>? names) =>
-        ExcelPackageReferenceNormalizer.Copy(root, names);
+        (OpenXmlElement)ExcelPackageReferenceNormalizer.Copy(OfficeXmlNode.FromSdk(root), names).SdkElement!;
 
     private bool ValidateDefinedNames(ExcelDocument document, IReadOnlyList<ExcelLegacySheetBindings.Binding> bindings,
         IReadOnlyDictionary<string, string> renames) {

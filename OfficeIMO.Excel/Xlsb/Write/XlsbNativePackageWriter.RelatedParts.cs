@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Excel.Xlsb.Model;
 using System.Xml;
@@ -26,18 +26,25 @@ internal static partial class XlsbNativePackageWriter {
     private static void CopyRenamedRelatedParts(ExcelDocument document, XlsbWorkbook source, IDictionary<string, byte[]> replacements) {
         var renames = document.NativeXlsbPreservation.ReverseRenames(document);
         if (renames.Count == 0) return;
-        var parts = new Dictionary<string, OpenXmlPart>(StringComparer.Ordinal);
-        var queue = new Queue<OpenXmlPart>(document.OpenXmlDocument.Parts.Select(pair => pair.OpenXmlPart));
+        var parts = new Dictionary<string, ExcelPartRef>(StringComparer.Ordinal);
+        var queue = new Queue<ExcelPartRef>(document.MaterializedPackageRootParts());
         while (queue.Count > 0) {
-            var part = queue.Dequeue(); if (parts.ContainsKey(part.Uri.OriginalString)) continue;
-            parts.Add(part.Uri.OriginalString, part);
-            foreach (var child in part.Parts) queue.Enqueue(child.OpenXmlPart);
+            ExcelPartRef part = queue.Dequeue();
+            if (parts.ContainsKey(part.Name)) continue;
+            parts.Add(part.Name, part);
+            foreach ((_, ExcelPartRef child) in part.Parts) queue.Enqueue(child);
         }
         foreach (var mapping in source.ProjectionPartUris) {
-            if (!parts.TryGetValue(mapping.Value, out var part) || part.RootElement == null) continue;
-            if (ExcelPackageReferenceNormalizer.Copy(part.RootElement, renames).OuterXml == part.RootElement.OuterXml) continue;
+            if (!parts.TryGetValue(mapping.Value, out ExcelPartRef part)) continue;
+            OfficeXmlNode root = part.Root;
+            if (root.IsNone) continue;
+            byte[] markup = root.OuterXmlPreservingMarkup();
+            if (markup.SequenceEqual(ExcelPackageReferenceNormalizer.Copy(root, renames).OuterXmlPreservingMarkup())) continue;
             using var output = new MemoryStream();
-            using (var writer = XmlWriter.Create(output, new XmlWriterSettings { Encoding = new UTF8Encoding(false), CloseOutput = false })) part.RootElement.WriteTo(writer);
+            using (var writer = XmlWriter.Create(output, new XmlWriterSettings { Encoding = new UTF8Encoding(false) })) {
+                writer.WriteStartDocument();
+                writer.WriteRaw(Encoding.UTF8.GetString(markup));
+            }
             replacements[mapping.Key] = output.ToArray();
         }
     }
