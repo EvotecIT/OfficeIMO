@@ -1,12 +1,13 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Text;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsCommentWriter {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const int BiffMaxRecordDataLength = 8224;
         private const int CommentShapeContainerPayloadLength = 126;
         private const int CommentShapeContainerLength = 8 + CommentShapeContainerPayloadLength;
@@ -21,16 +22,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal static bool SupportsWorksheetComments(ExcelSheet sheet, LegacyXlsFontTable fontTable, out string? reason) {
             reason = null;
-            if (sheet.WorksheetPart.WorksheetThreadedCommentsParts.Any()) {
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(sheet);
+            if (worksheet.FirstPartOfKind(ExcelPartKind.ThreadedComments).Exists) {
                 reason = "threaded comments";
                 return false;
             }
 
-            int declaredCommentCount = sheet.WorksheetPart.WorksheetCommentsPart?
-                .Comments?
-                .CommentList?
-                .Elements<Comment>()
-                .Count() ?? 0;
+            int declaredCommentCount = worksheet.FirstPartOfKind(ExcelPartKind.WorksheetComments).Root
+                .Child(Spreadsheet, "commentList").Children(Spreadsheet, "comment").Count;
             if (!SupportsCommentCount(declaredCommentCount)) {
                 reason = "comment counts outside BIFF8 limits";
                 return false;
@@ -140,9 +139,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static IReadOnlyList<CommentInfo> GetWorksheetComments(ExcelSheet sheet, LegacyXlsFontTable fontTable, out string? reason) {
             reason = null;
-            WorksheetCommentsPart? commentsPart = sheet.WorksheetPart.WorksheetCommentsPart;
-            Comments? comments = commentsPart?.Comments;
-            if (comments?.CommentList == null) {
+            OfficeXmlNode comments = ExcelPartRef.WorksheetForMetadata(sheet).FirstPartOfKind(ExcelPartKind.WorksheetComments).Root;
+            OfficeXmlNode commentList = comments.Child(Spreadsheet, "commentList");
+            if (commentList.IsNone) {
                 if (HasLegacyVmlDrawingContent(sheet)) {
                     reason = "legacy VML drawings or shapes";
                 }
@@ -151,8 +150,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             var commentReferences = new HashSet<string>(
-                comments.CommentList.Elements<Comment>()
-                    .Select(comment => comment.Reference?.Value)
+                commentList.Children(Spreadsheet, "comment").ToList()
+                    .Select(comment => comment.Attribute("ref"))
                     .Where(reference => !string.IsNullOrWhiteSpace(reference))
                     .Select(reference => reference!),
                 StringComparer.OrdinalIgnoreCase);
@@ -161,11 +160,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return Array.Empty<CommentInfo>();
             }
 
-            List<string> authors = comments.Authors?.Elements<Author>().Select(author => author.Text ?? string.Empty).ToList()
-                ?? new List<string>();
+            List<string> authors = comments.Child(Spreadsheet, "authors").Children(Spreadsheet, "author")
+                .ToList().Select(author => author.InnerText).ToList();
             var results = new List<CommentInfo>();
-            foreach (Comment comment in comments.CommentList.Elements<Comment>()) {
-                string? reference = comment.Reference?.Value;
+            foreach (OfficeXmlNode comment in commentList.Children(Spreadsheet, "comment")) {
+                string? reference = comment.Attribute("ref");
                 if (string.IsNullOrWhiteSpace(reference)) {
                     reason = "comments without cell references";
                     return Array.Empty<CommentInfo>();
@@ -178,13 +177,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 string author = "OfficeIMO";
-                if (comment.AuthorId?.Value != null && comment.AuthorId.Value < authors.Count) {
-                    author = string.IsNullOrWhiteSpace(authors[(int)comment.AuthorId.Value])
-                        ? "OfficeIMO"
-                        : authors[(int)comment.AuthorId.Value];
+                uint authorIndex = comment.Attribute("authorId") is string authorId ? XmlConvert.ToUInt32(authorId) : uint.MaxValue;
+                if (authorIndex < authors.Count && !string.IsNullOrWhiteSpace(authors[(int)authorIndex])) {
+                    author = authors[(int)authorIndex];
                 }
 
-                if (!TryExtractCommentTextAndRuns(comment.CommentText, fontTable, out string? text, out IReadOnlyList<CommentFormattingRun> formattingRuns, out reason)) {
+                if (!TryExtractCommentTextAndRuns(comment.Child(Spreadsheet, "text"), fontTable, out string? text, out IReadOnlyList<CommentFormattingRun> formattingRuns, out reason)) {
                     return Array.Empty<CommentInfo>();
                 }
 
@@ -234,7 +232,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool TryExtractCommentTextAndRuns(
-            CommentText? commentText,
+            OfficeXmlNode commentText,
             LegacyXlsFontTable fontTable,
             out string? text,
             out IReadOnlyList<CommentFormattingRun> formattingRuns,
@@ -242,14 +240,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             text = null;
             formattingRuns = Array.Empty<CommentFormattingRun>();
             reason = null;
-            if (commentText == null) {
+            if (commentText.IsNone) {
                 reason = "comments without text";
                 return false;
             }
 
-            List<Run> runs = commentText.Elements<Run>().ToList();
+            List<OfficeXmlNode> runs = commentText.Children(Spreadsheet, "r").ToList();
             if (runs.Count == 0) {
-                text = string.Concat(commentText.Descendants<Text>().Select(item => item.Text ?? string.Empty));
+                text = string.Concat(commentText.Descendants(Spreadsheet, "t").Select(item => item.InnerText));
                 if (string.IsNullOrEmpty(text)) {
                     reason = "comments without text";
                     return false;
@@ -261,12 +259,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             var builder = new StringBuilder();
             var collectedRuns = new List<CommentFormattingRun>();
-            foreach (Run run in runs) {
+            foreach (OfficeXmlNode run in runs) {
                 if (!SupportsCommentRunMetadata(run, out reason)) {
                     return false;
                 }
 
-                string runText = run.Text?.Text ?? string.Empty;
+                string runText = run.Child(Spreadsheet, "t").InnerText;
                 if (runText.Length == 0) {
                     continue;
                 }
@@ -276,7 +274,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     return false;
                 }
 
-                if (!fontTable.TryGetRichTextFontIndex(OfficeXmlNode.FromSdk(run.RunProperties), out ushort fontIndex, out reason)) {
+                if (!fontTable.TryGetRichTextFontIndex(run.Child(Spreadsheet, "rPr"), out ushort fontIndex, out reason)) {
                     return false;
                 }
 
@@ -300,19 +298,19 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsCommentRunMetadata(Run run, out string? reason) {
+        private static bool SupportsCommentRunMetadata(OfficeXmlNode run, out string? reason) {
             reason = null;
-            if (run.GetAttributes().Any()) {
+            if (run.HasAttributes) {
                 reason = "comment rich-text run metadata";
                 return false;
             }
 
-            if (run.ChildElements.Any(child => child is not RunProperties && child is not Text)) {
+            if (run.Children().ToList().Any(child => !child.Is(Spreadsheet, "rPr") && !child.Is(Spreadsheet, "t"))) {
                 reason = "comment rich-text run metadata";
                 return false;
             }
 
-            if (run.Elements<Text>().Take(2).Count() > 1) {
+            if (run.Children(Spreadsheet, "t").Count > 1) {
                 reason = "comment rich-text run metadata";
                 return false;
             }
@@ -321,36 +319,38 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool HasLegacyVmlDrawingContent(ExcelSheet sheet) {
-            return sheet.WorksheetRoot?.GetFirstChild<LegacyDrawing>() != null
-                || sheet.WorksheetPart.VmlDrawingParts.Any();
+            return sheet.WorksheetMetadataRoot.Child(Spreadsheet, "legacyDrawing").Exists
+                || ExcelPartRef.WorksheetForMetadata(sheet).FirstPartOfKind(ExcelPartKind.VmlDrawing).Exists;
         }
 
         private static Dictionary<string, CommentShapeInfo> ReadCommentShapes(ExcelSheet sheet, HashSet<string> commentReferences, out string? reason) {
             reason = null;
             var shapes = new Dictionary<string, CommentShapeInfo>(StringComparer.OrdinalIgnoreCase);
-            LegacyDrawing? legacyDrawing = sheet.WorksheetRoot?.GetFirstChild<LegacyDrawing>();
-            string? relationshipId = legacyDrawing?.Id?.Value;
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(sheet);
+            string? relationshipId = sheet.WorksheetMetadataRoot.Child(Spreadsheet, "legacyDrawing")
+                .Attribute(OfficeXmlNamespaces.Relationships, "id");
             if (string.IsNullOrWhiteSpace(relationshipId)) {
-                if (sheet.WorksheetPart.VmlDrawingParts.Any()) {
+                if (worksheet.FirstPartOfKind(ExcelPartKind.VmlDrawing).Exists) {
                     reason = "legacy VML drawings or shapes";
                 }
 
                 return shapes;
             }
 
-            if (sheet.WorksheetPart.GetPartById(relationshipId!) is not VmlDrawingPart vmlPart) {
+            ExcelPartRef vmlPart = worksheet.GetPartById(relationshipId);
+            if (vmlPart.Kind != ExcelPartKind.VmlDrawing) {
                 reason = "legacy VML drawings or shapes";
                 return shapes;
             }
 
-            if (sheet.WorksheetPart.VmlDrawingParts.Any(part => !ReferenceEquals(part, vmlPart))) {
+            if (worksheet.PartsOfKind(ExcelPartKind.VmlDrawing).Any(part => !part.Equals(vmlPart))) {
                 reason = "legacy VML drawings or shapes";
                 return shapes;
             }
 
             XDocument document;
             sheet.CommitCommentVmlChanges();
-            using (Stream stream = vmlPart.GetStream(FileMode.Open, FileAccess.Read)) {
+            using (Stream stream = vmlPart.OpenRead()) {
                 if (stream.Length == 0) {
                     return shapes;
                 }
