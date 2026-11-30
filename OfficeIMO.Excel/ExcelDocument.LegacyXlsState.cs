@@ -533,7 +533,7 @@ namespace OfficeIMO.Excel {
             CommitPendingPartStreams();
             var worksheets = CollectLoadedWorksheetGrids();
             var carriageReturns = CollectLoadedCarriageReturnParts(ExcelPartRef.Workbook(this));
-            using (_spreadSheetDocument.Clone(snapshot)) { }
+            CopyMaterializedPackage(snapshot);
             if (worksheets.Count == 0 && carriageReturns.Count == 0) return snapshot.ToArray();
             using var rewritten = new MemoryStream();
             RewritePackageWithOwnedParts(snapshot, rewritten, carriageReturns, worksheets);
