@@ -614,3 +614,5 @@ OfficeIMO.Excel.ExcelDataColumns<T>.Add(string! header, System.Func<T, decimal?>
 OfficeIMO.Excel.ExcelDataColumns<T>.Add(string! header, System.Func<T, float?>! selector) -> OfficeIMO.Excel.ExcelDataColumns<T>!
 OfficeIMO.Excel.ExcelDataColumns<T>.Add(string! header, System.Func<T, ulong?>! selector) -> OfficeIMO.Excel.ExcelDataColumns<T>!
 OfficeIMO.Excel.ExcelDocument.OpenXmlSdkFallbacks.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.ExcelReaderOptions.SkipEmptyMappedRows.get -> bool
+OfficeIMO.Excel.ExcelReaderOptions.SkipEmptyMappedRows.set -> void

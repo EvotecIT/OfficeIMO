@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void ReadXmlRowIntoTypedObject<T>(
+        private bool TryReadXmlTypedRow<T>(
             XmlReader rowReader,
             int rowIndex,
             int c1,
@@ -75,12 +75,16 @@ namespace OfficeIMO.Excel {
             TypedPropertyBinding<T>?[] bindings,
             bool canTrackMappedColumns,
             ulong mappedColumns,
-            T target,
-            CancellationToken ct) {
+            bool skipEmptyRows,
+            ref T target,
+            CancellationToken ct) where T : new() {
+            // Dense reads supply a target even for an empty row.
+            bool hasTarget = !skipEmptyRows;
             if (rowReader.IsEmptyElement) {
-                return;
+                return hasTarget;
             }
 
+            List<CellRaw>? leadingBlankCells = null;
             int depth = rowReader.Depth;
             bool canCancel = ct.CanBeCanceled;
             int nextColumnIndex = 1;
@@ -94,7 +98,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (rowReader.NodeType == XmlNodeType.EndElement && rowReader.Depth == depth && rowReader.LocalName == "row") {
-                    return;
+                    return hasTarget;
                 }
 
                 if (!SpreadsheetXmlContent.IsDirectChildElement(rowReader, depth, "c")) {
@@ -125,24 +129,42 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                ReadXmlCellIntoTypedObject(rowReader, rowIndex, columnIndex, binding, target);
+                if (!hasTarget) {
+                    // A leading blank still belongs to a populated row, but mapping it can invoke user code.
+                    CellRaw raw = ReadXmlCellRaw(rowReader, rowIndex, columnIndex, binding);
+                    if (HasStoredTypedValue(raw)) {
+                        target = new T();
+                        hasTarget = true;
+                        if (leadingBlankCells != null) {
+                            foreach (CellRaw blank in leadingBlankCells) {
+                                TrySetRawCellForBinding(blank, bindings[blank.Col - c1]!, target);
+                            }
+                        }
+                        TrySetRawCellForBinding(raw, binding, target);
+                    } else {
+                        (leadingBlankCells ??= new List<CellRaw>()).Add(raw);
+                    }
+                } else {
+                    ReadXmlCellIntoTypedObject(rowReader, rowIndex, columnIndex, binding, target);
+                }
                 if (canUseOrderedAllMappedExit) {
                     nextExpectedMappedColumn++;
                 }
 
                 if (canUseOrderedAllMappedExit && columnIndex >= c2) {
                     SkipXmlElementContent(rowReader, depth);
-                    return;
+                    return hasTarget;
                 }
 
                 if (canTrackMappedColumns && !canUseOrderedAllMappedExit) {
                     seenMappedColumns |= 1UL << (columnIndex - c1);
                     if (seenMappedColumns == mappedColumns) {
                         SkipXmlElementContent(rowReader, depth);
-                        return;
+                        return hasTarget;
                     }
                 }
             }
+            return hasTarget;
         }
 
         private static bool TryGetMappedColumnMask<T>(TypedPropertyBinding<T>?[] bindings, out ulong mask) {
@@ -346,7 +368,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            TrySetRawCellForBinding(CreateRawCell(
+            CellRaw raw = CreateRawCell(
                 rowIndex,
                 columnIndex,
                 cellKind,
@@ -354,9 +376,8 @@ namespace OfficeIMO.Excel {
                 hasFormula,
                 formulaText,
                 preferFormulaText ? null : rawText,
-                preferFormulaText ? null : inlineText),
-                binding,
-                target);
+                preferFormulaText ? null : inlineText);
+            TrySetRawCellForBinding(raw, binding, target);
         }
 
         private bool TrySetSimpleRawTextCell<TTarget>(

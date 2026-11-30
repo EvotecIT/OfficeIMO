@@ -31,17 +31,19 @@ public static partial class ParallelRowMappingExtensions {
         RowSnapshotPool snapshots,
         Action<DbDataReader, object?[]>? captureValues,
         CancellationToken cancellationToken,
-        out bool reachedEnd) {
+        out bool reachedEnd,
+        Func<DbDataReader, bool>? includeRow = null) {
         RowSnapshotBatch batch = snapshots.Rent();
         reachedEnd = false;
         try {
-            while (batch.Count < batch.Capacity) {
+            // Keep source batch boundaries even when filtering removes every row in the batch.
+            for (int sourceRow = 0; sourceRow < batch.Capacity; sourceRow++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!reader.Read()) {
                     reachedEnd = true;
                     break;
                 }
-                batch.Add(reader, captureValues);
+                if (includeRow == null || includeRow(reader)) batch.Add(reader, captureValues);
             }
             return batch;
         } catch {

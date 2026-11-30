@@ -12,6 +12,9 @@ namespace OfficeIMO.Excel {
     internal sealed partial class ExcelSheetReader {
         internal const int DataReaderChunkRows = 1024;
 
+        private static bool NeedsStoredValuePresence(ExcelReaderOptions options) =>
+            options.SkipEmptyMappedRows && options.CellValueConverter != null;
+
         internal IDataReader ReadUsedRangeAsDataReader(
             bool headersInFirstRow = true,
             int schemaSampleRows = 0,
@@ -181,9 +184,11 @@ namespace OfficeIMO.Excel {
                 ct.ThrowIfCancellationRequested();
             }
 
+            bool trackStoredValues = NeedsStoredValuePresence(_opt);
             if (CanUseRangeStreamXmlReader()
                 && RowsAreSortedWithinRangeXmlFast(r1, r2, ct)) {
-                foreach (var chunk in ReadRangeStreamXmlFast(r1, c1, r2, c2, chunkRows, ct, preserveDateSerial: true)) {
+                foreach (var chunk in ReadRangeStreamXmlFast(r1, c1, r2, c2, chunkRows, ct, preserveDateSerial: true,
+                             trackStoredValues: trackStoredValues)) {
                     yield return chunk;
                 }
 
@@ -349,7 +354,8 @@ namespace OfficeIMO.Excel {
             }
 
             var values = new object?[height][];
-            bool[][]? presence = trackCellPresence ? new bool[height][] : null;
+            bool trackStoredValues = NeedsStoredValuePresence(_opt);
+            bool[][]? presence = trackCellPresence || trackStoredValues ? new bool[height][] : null;
             for (int i = 0; i < height; i++) {
                 values[i] = new object?[width];
                 if (presence != null) presence[i] = new bool[width];
@@ -375,7 +381,9 @@ namespace OfficeIMO.Excel {
 
                     TryConvertCellForDataReader(cell, out object? value);
                     values[rowOffset][column - c1] = value;
-                    if (presence != null) presence[rowOffset][column - c1] = true;
+                    if (presence != null) {
+                        presence[rowOffset][column - c1] = !trackStoredValues || HasStoredTypedValue(SnapshotCell(cell));
+                    }
                 }
             }
 
@@ -451,7 +459,11 @@ namespace OfficeIMO.Excel {
             internal object MaterializeValue() => ExcelDateSystemConverter.FromSerialOrNumber(Serial, DateSystem, CalendarStyle);
         }
 
-        private sealed partial class ExcelRangeDataReader : DbDataReader {
+        private sealed partial class ExcelRangeDataReader : DbDataReader, IExcelStoredCellValues {
+            bool IExcelStoredCellValues.HasStoredValue(int ordinal) {
+                if (!_trackStoredValues) return !IsDBNull(ordinal);
+                return _currentStoredValues != null && _currentStoredValues[ordinal];
+            }
             internal bool IsCellPresent(int ordinal) {
                 if (ReferenceEquals(_currentRow, _blankRow)) return false;
                 int rowOffset = _nextRow - 1 - (_currentChunk?.StartRow ?? 0);
@@ -468,6 +480,9 @@ namespace OfficeIMO.Excel {
             private readonly string[] _columnNames;
             private readonly Type[] _columnTypes;
             private readonly List<object?[]> _prefetchedRows;
+            private readonly bool _trackStoredValues;
+            private readonly List<bool[]?>? _prefetchedStoredValues;
+            private bool[]? _currentStoredValues;
             private readonly object?[] _blankRow;
             private readonly bool _hasRows;
             private Dictionary<string, int>? _ordinals;
@@ -497,6 +512,8 @@ namespace OfficeIMO.Excel {
                 _activeReadCancellationToken = ct;
                 _culture = options.Culture;
                 _blankRow = new object?[fieldCount];
+                _trackStoredValues = NeedsStoredValuePresence(options);
+                if (_trackStoredValues && schemaSampleRows > 0) _prefetchedStoredValues = new List<bool[]?>();
 
                 object?[]? headerValues = null;
                 if (headersInFirstRow) {
@@ -510,6 +527,7 @@ namespace OfficeIMO.Excel {
                 _prefetchedRows = new List<object?[]>(Math.Min(schemaSampleRows, 1024));
                 while (_prefetchedRows.Count < schemaSampleRows && TryReadLogicalRow(out var row)) {
                     _prefetchedRows.Add(row);
+                    _prefetchedStoredValues?.Add(_currentStoredValues);
                 }
 
                 _columnTypes = schemaSampleRows > 0
@@ -690,6 +708,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (_prefetchedIndex < _prefetchedRows.Count) {
+                        _currentStoredValues = _prefetchedStoredValues?[_prefetchedIndex];
                         _currentRow = _prefetchedRows[_prefetchedIndex++];
                         return true;
                     }
@@ -740,6 +759,7 @@ namespace OfficeIMO.Excel {
             }
 
             private bool TryReadLogicalRow(out object?[] row) {
+                _currentStoredValues = null;
                 row = Array.Empty<object?>();
                 if (_closed || _nextRow > _lastRow) {
                     return false;
@@ -756,6 +776,7 @@ namespace OfficeIMO.Excel {
                 int offset = _nextRow - _currentChunk.StartRow;
                 if ((uint)offset < (uint)_currentChunk.RowCount) {
                     row = NormalizeRow(_currentChunk.Rows[offset], _fieldCount);
+                    if (_trackStoredValues) _currentStoredValues = _currentChunk.CellPresence?[offset];
                     _nextRow++;
                     return true;
                 }
