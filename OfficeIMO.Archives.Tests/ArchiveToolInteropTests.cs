@@ -4,7 +4,8 @@ using System.Diagnostics;
 namespace OfficeIMO.Archives.Tests;
 
 /// <summary>Checks that independent tools accept the writers' output. Opt in with OFFICEIMO_RUN_ARCHIVE_TOOL_INTEROP=1;
-/// it needs unzip, tar (GNU tar or bsdtar), gzip and python3 on PATH.</summary>
+/// it needs unzip, tar (GNU tar or bsdtar), gzip and python3 on PATH. For Zstandard, set
+/// OFFICEIMO_RUN_ZSTANDARD_TOOL_INTEROP=1 and provide zstd and a tar that supports .tar.zst.</summary>
 public sealed class ArchiveToolInteropTests {
     [ToolInteropFact]
     public void UnzipTarGzipAndPythonAcceptWrittenArchives() {
@@ -32,6 +33,26 @@ public sealed class ArchiveToolInteropTests {
         Assert.Equal(Encoding.UTF8.GetString(ZipArchiveWriterTests.Text), Run("gzip", "-dc", gz));
     }
 
+    [ZstandardToolInteropFact]
+    public void ZstdAndTarAcceptWrittenFramesAndPaxNames() {
+        using var fixture = new ArchiveFixtures();
+        string compressed = Path.Combine(fixture.Root, "blocks.zst");
+        string decoded = Path.Combine(fixture.Root, "blocks.bin");
+        string tar = Path.Combine(fixture.Root, "out.tar.zst");
+        byte[] expected = ZstandardWriterTests.MixedBlocks();
+        string name = "docs/" + new string('n', 155) + "ą.txt";
+        using (var input = new MemoryStream(expected, writable: false))
+        using (var output = File.Create(compressed)) ZstandardArchive.Compress(input, output);
+        TarArchiveWriter.Create(tar, new[] {
+            ArchiveWriteEntry.File(name, Encoding.UTF8.GetBytes("Zstandard and pax.\n"))
+        }, new TarArchiveWriterOptions { Compression = TarCompression.Zstandard });
+
+        Run("zstd", "-q", "-d", "-o", decoded, compressed);
+        Assert.Equal(expected, File.ReadAllBytes(decoded));
+        Run("zstd", "-t", tar);
+        Assert.Equal("Zstandard and pax.\n", Run("tar", "-xOf", tar, name));
+    }
+
     private static string Run(string tool, params string[] arguments) {
         var start = new ProcessStartInfo(tool) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
             StandardOutputEncoding = Encoding.UTF8 };
@@ -42,6 +63,13 @@ public sealed class ArchiveToolInteropTests {
         process.WaitForExit();
         Assert.True(process.ExitCode == 0, tool + " failed (" + process.ExitCode + "): " + error + output);
         return output;
+    }
+
+    private sealed class ZstandardToolInteropFactAttribute : FactAttribute {
+        public ZstandardToolInteropFactAttribute() {
+            if (Environment.GetEnvironmentVariable("OFFICEIMO_RUN_ZSTANDARD_TOOL_INTEROP") != "1")
+                Skip = "Set OFFICEIMO_RUN_ZSTANDARD_TOOL_INTEROP=1 to check output with zstd and a tar that supports .tar.zst.";
+        }
     }
 
     private sealed class ToolInteropFactAttribute : FactAttribute {

@@ -62,8 +62,34 @@ public sealed class ZstandardDictionary {
     }
 }
 
-/// <summary>Decompresses Zstandard (RFC 8878) streams in managed code.</summary>
+/// <summary>Reads and writes Zstandard (RFC 8878) streams in managed code.</summary>
 public static class ZstandardArchive {
+    /// <summary>Creates a stream that writes one checksummed Zstandard frame. Disposing it finishes the frame.</summary>
+    /// <remarks>Output uses a 64 KiB window, with raw, run-length or compressed blocks chosen deterministically.
+    /// Blocks do not depend on the caller's write sizes. Flush forwards completed blocks to the destination.</remarks>
+    public static Stream CreateWriter(Stream destination, bool leaveOpen = false) => new ZstandardWriteStream(destination, leaveOpen);
+
+    /// <summary>Compresses the source from its current position through EOF as one checksummed Zstandard frame.</summary>
+    /// <remarks>Both streams remain open. A failure can leave an incomplete frame in the destination.</remarks>
+    public static void Compress(Stream source, Stream destination, CancellationToken cancellationToken = default) {
+        CompressedInput.CheckStreams(source, destination);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var writer = new ZstandardWriteStream(destination, leaveOpen: true);
+        try {
+            var buffer = new byte[81920];
+            while (true) {
+                cancellationToken.ThrowIfCancellationRequested();
+                int read = source.Read(buffer, 0, buffer.Length);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (read == 0) break;
+                writer.Write(buffer, 0, read);
+            }
+        } catch {
+            writer.Abort();
+            throw;
+        }
+    }
+
     /// <summary>Decompresses every frame from the current position of <paramref name="source"/> into
     /// <paramref name="destination"/>, passing over skippable frames and verifying content sizes and checksums.</summary>
     /// <remarks>Input is bounded by <see cref="ArchiveReadOptions.MaxInputBytes"/>; output by the smaller of

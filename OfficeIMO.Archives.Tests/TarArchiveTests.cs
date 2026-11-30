@@ -12,12 +12,12 @@ public sealed class TarArchiveTests {
     }).ToArray();
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void WrittenArchivesRoundTripThroughListingReadingAndExtraction(bool gzip) {
-        byte[] tar = Write(Entries(), new TarArchiveWriterOptions { GZip = gzip });
-        if (gzip) Assert.Equal(new byte[] { 0x1f, 0x8b }, tar.Take(2));
-        else Assert.Equal(0, Write(Entries()).Length % 10240);
+    [InlineData(TarCompression.None, ArchiveFormat.Tar)]
+    [InlineData(TarCompression.GZip, ArchiveFormat.TarGZip)]
+    [InlineData(TarCompression.Zstandard, ArchiveFormat.TarZstandard)]
+    public void WrittenArchivesRoundTripThroughListingReadingAndExtraction(TarCompression compression, ArchiveFormat format) {
+        byte[] tar = Write(Entries(), new TarArchiveWriterOptions { Compression = compression });
+        if (compression == TarCompression.None) Assert.Equal(0, tar.Length % 10240);
 
         var listing = ArchiveReader.ListTar(new MemoryStream(tar));
         Assert.Equal(new[] { "docs", "docs/readme.txt", "docs/zażółć-gęślą-jaźń.txt", "empty.bin", "data/random.bin", LongPath, VeryLongName },
@@ -32,7 +32,7 @@ public sealed class TarArchiveTests {
 
         using var fixture = new ArchiveFixtures();
         var result = ArchiveExtractor.Extract(fixture.Package(tar), fixture.Destination);
-        Assert.Equal(gzip ? ArchiveFormat.TarGZip : ArchiveFormat.Tar, result.Format);
+        Assert.Equal(format, result.Format);
         Assert.Equal(6, result.Files.Count);
         Assert.Equal("Zażółć gęślą jaźń.\n", File.ReadAllText(Path.Combine(fixture.Destination, "docs", "zażółć-gęślą-jaźń.txt")));
     }
@@ -57,6 +57,17 @@ public sealed class TarArchiveTests {
         // The same digests are expected from every target framework and operating system.
         Assert.Equal("321a11e0cf250d4a", ZipArchiveWriterTests.Hash(tar));
         Assert.Equal("aec0fe300b2bcd8e", ZipArchiveWriterTests.Hash(tgz));
+    }
+
+    [Fact]
+    public void ExplicitCompressionPreservesLegacyGzipAndRefusesConflictingWrappers() {
+        byte[] legacy = Write(Entries(), new TarArchiveWriterOptions { GZip = true });
+        Assert.Equal(legacy, Write(Entries(), new TarArchiveWriterOptions { Compression = TarCompression.GZip }));
+        Assert.Equal(legacy, Write(Entries(), new TarArchiveWriterOptions { GZip = true, Compression = TarCompression.GZip }));
+        using var output = new MemoryStream();
+        Assert.Throws<ArgumentException>(() => TarArchiveWriter.Create(output, Entries(),
+            new TarArchiveWriterOptions { GZip = true, Compression = TarCompression.Zstandard }));
+        Assert.Equal(0L, output.Length);
     }
 
     [Fact]

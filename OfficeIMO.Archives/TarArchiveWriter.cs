@@ -1,11 +1,25 @@
+using OfficeIMO.Archives.Compression;
 using System.Globalization;
 using System.Text;
 
 namespace OfficeIMO.Archives;
 
+/// <summary>The outer stream wrapper of a TAR archive.</summary>
+public enum TarCompression {
+    /// <summary>Plain TAR.</summary>
+    None = 0,
+    /// <summary>One gzip member (.tar.gz).</summary>
+    GZip = 1,
+    /// <summary>One checksummed Zstandard frame (.tar.zst).</summary>
+    Zstandard = 2
+}
+
 /// <summary>Settings for <see cref="TarArchiveWriter"/>.</summary>
 public sealed class TarArchiveWriterOptions : ArchiveWriterOptions {
-    /// <summary>When true, the archive is wrapped in one gzip member (.tar.gz) with no file name and a zero MTIME.</summary>
+    /// <summary>The outer wrapper. Plain TAR is the default unless <see cref="GZip"/> is set.</summary>
+    public TarCompression Compression { get; set; }
+
+    /// <summary>When true, selects gzip with no file name and a zero MTIME. A different explicit wrapper is invalid.</summary>
     public bool GZip { get; set; }
 }
 
@@ -37,7 +51,18 @@ public sealed class TarArchiveWriter : IDisposable {
         _destination = destination; _leaveOpen = leaveOpen;
         _options = options ?? new TarArchiveWriterOptions();
         _paths = _options.CreatePaths();
-        _output = _options.GZip ? new GZipWriteStream(destination, new GZipWriterOptions(), leaveOpen: true) : destination;
+        TarCompression compression = _options.Compression;
+        if (_options.GZip) {
+            if (compression != TarCompression.None && compression != TarCompression.GZip)
+                throw new ArgumentException("The GZip option conflicts with the selected TAR wrapper.", nameof(options));
+            compression = TarCompression.GZip;
+        }
+        _output = compression switch {
+            TarCompression.None => destination,
+            TarCompression.GZip => new GZipWriteStream(destination, new GZipWriterOptions(), leaveOpen: true),
+            TarCompression.Zstandard => ZstandardArchive.CreateWriter(destination, leaveOpen: true),
+            _ => throw new ArgumentOutOfRangeException(nameof(options), "The selected TAR wrapper is unsupported.")
+        };
     }
 
     /// <summary>Adds an explicit directory member.</summary>
@@ -99,16 +124,18 @@ public sealed class TarArchiveWriter : IDisposable {
         AddFile(entry.Path, content, entry.LastWriteTime, cancellationToken, entry.UnixExecuteBits);
     }
 
-    /// <summary>Writes the end-of-archive blocks, record padding and any gzip trailer. Dispose also finishes.</summary>
+    /// <summary>Writes the end-of-archive blocks, record padding and the wrapper trailer, if any. Dispose also finishes.</summary>
     public void Finish() {
         if (_finished) return;
         ThrowIfUnavailable();
-        _finished = true;
-        long end = _written + 2 * Block;
-        long padded = (end + Record - 1) / Record * Record;
-        WriteZeros(padded - _written);
-        if (_options.GZip) _output.Dispose();
-        _destination.Flush();
+        Guard(() => {
+            long end = _written + 2 * Block;
+            long padded = (end + Record - 1) / Record * Record;
+            WriteZeros(padded - _written);
+            if (!ReferenceEquals(_output, _destination)) _output.Dispose();
+            _destination.Flush();
+            _finished = true;
+        });
     }
 
     /// <summary>Finishes the archive unless a member failed, then releases the destination unless it was left open.</summary>
@@ -126,12 +153,19 @@ public sealed class TarArchiveWriter : IDisposable {
     public static void Create(Stream destination, IEnumerable<ArchiveWriteEntry> entries, TarArchiveWriterOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(entries);
+        cancellationToken.ThrowIfCancellationRequested();
         using var writer = new TarArchiveWriter(destination, options, leaveOpen: true);
-        foreach (ArchiveWriteEntry entry in entries) {
+        try {
+            foreach (ArchiveWriteEntry entry in entries) {
+                cancellationToken.ThrowIfCancellationRequested();
+                writer.Add(entry, cancellationToken);
+            }
             cancellationToken.ThrowIfCancellationRequested();
-            writer.Add(entry, cancellationToken);
+            writer.Finish();
+        } catch {
+            writer._faulted = true;
+            throw;
         }
-        writer.Finish();
     }
 
     /// <summary>Writes the entries, in the given order, to a new TAR file. An existing file is not overwritten.</summary>
@@ -148,7 +182,7 @@ public sealed class TarArchiveWriter : IDisposable {
         Create(destination, ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken), options, cancellationToken);
     }
 
-    /// <summary>Archives a folder into a new TAR (or .tar.gz) file. An existing file is not overwritten.</summary>
+    /// <summary>Archives a folder into a new TAR, .tar.gz or .tar.zst file. An existing file is not overwritten.</summary>
     public static void CreateFromDirectory(string sourceDirectory, string destinationPath, TarArchiveWriterOptions? options = null,
         CancellationToken cancellationToken = default) {
         options ??= new TarArchiveWriterOptions();
