@@ -38,9 +38,12 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal(41, budget.Usage.ExpandedBytes);
     }
 
-    [Fact]
-    public void SolidRar5DocumentsShareOneDecodedPrefixInReader() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SolidRar5DocumentsShareOneDecodedPrefixInReader(bool corruptTail) {
         byte[] data = Fixture("solid-tables-and-state.rar");
+        if (corruptTail) CorruptSolidTailChecksum(data);
         foreach (string name in new[] { "a", "z" }) {
             byte[] originalName = Encoding.ASCII.GetBytes(name + ".bin");
             ReplaceNameAndRefreshHeader(data, Find(data, originalName), originalName, name + ".txt");
@@ -50,7 +53,15 @@ public sealed partial class Rar5ArchiveTests {
             .AddArchiveHandler(new ArchiveTraversalOptions { OperationBudget = budget }).Build();
         using var input = new MemoryStream(data, writable: false);
         var chunks = reader.Enumerate(input, "documents.rar", new ReaderOptions { ComputeHashes = false }).ToArray();
-        Assert.Equal(new[] { "abcdefde", "fdZ" }, chunks.Select(chunk => chunk.Text.TrimEnd('\r', '\n')));
+        Assert.Collection(chunks, first => Assert.Equal("abcdefde", first.Text.TrimEnd('\r', '\n')),
+            last => {
+                if (corruptTail) {
+                    Assert.Equal("documents.rar::z.txt", last.Location.Path);
+                    Assert.Contains("InvalidDataException", last.Text, StringComparison.Ordinal);
+                } else {
+                    Assert.Equal("fdZ", last.Text.TrimEnd('\r', '\n'));
+                }
+            });
         Assert.Equal(11, budget.Usage.SelectedBytes);
         Assert.Equal(11, budget.Usage.ExpandedBytes);
     }

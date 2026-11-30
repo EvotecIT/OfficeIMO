@@ -24,6 +24,11 @@ internal sealed partial class Rar5Archive {
             member.SolidIssue = _solidBarrier ?? "The RAR5 solid member has no preceding compressed group.";
             return;
         }
+        if (previous.MissingSolidPredecessor) {
+            member.MissingSolidPredecessor = true;
+            member.SolidIssue = previous.SolidIssue;
+            return;
+        }
         if (previous.UnsupportedReason != null) {
             member.SolidIssue = "The RAR5 solid continuation depends on an unsupported preceding member.";
             return;
@@ -45,6 +50,11 @@ internal sealed partial class Rar5Archive {
     }
 
     internal int ReadGroup(int ordinal) => _members[ordinal].SolidStart?.Ordinal ?? ordinal;
+
+    internal string? StructuralIssue(int ordinal) {
+        Member member = _members[ordinal];
+        return member.MissingSolidPredecessor ? member.SolidIssue : null;
+    }
 
     internal int? SharedSolidGroup(int ordinal) {
         Member member = _members[ordinal];

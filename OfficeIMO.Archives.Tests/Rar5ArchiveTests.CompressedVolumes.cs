@@ -74,11 +74,11 @@ public sealed partial class Rar5ArchiveTests {
 
         var error = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.ExtractRar5Volumes(paths, files.Destination));
         Assert.Contains(algorithm, error.Message, StringComparison.Ordinal);
+        Assert.Contains($"volume {partNumber}, byte offset {headerEnd}", error.Message, StringComparison.Ordinal);
         if (partNumber == 4) {
             Assert.DoesNotContain("packed RAR5 split part", error.Message, StringComparison.Ordinal);
         } else {
             Assert.Contains("packed RAR5 split part", error.Message, StringComparison.Ordinal);
-            Assert.Contains($"volume {partNumber}, byte offset {headerEnd}", error.Message, StringComparison.Ordinal);
         }
         Assert.False(Directory.Exists(files.Destination));
         Assert.Empty(Directory.GetDirectories(files.Root, ".officeimo-archive-*"));

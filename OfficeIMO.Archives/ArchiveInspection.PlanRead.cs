@@ -30,6 +30,7 @@ namespace OfficeIMO.Archives {
                     if (ordinal < 0 || ordinal >= Entries.Count) throw new ArgumentOutOfRangeException(nameof(ordinals));
                     if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
                     var entry = Entries[ordinal];
+                    ThrowIfRar5StructureInvalid(entry);
                     if (entry.Diagnostic != null) throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                     entries[index] = entry;
                     selected = checked(selected + entry.Length);
@@ -64,7 +65,7 @@ namespace OfficeIMO.Archives {
                         frames = checked(frames + member.FolderFrameCount);
                     }
                 }
-                rar5Plan = _rar5?.PlanSelection(ordinals, cancellationToken);
+                rar5Plan = _rar5?.PlanSelection(entries.Select(entry => entry.Ordinal).ToArray(), cancellationToken);
                 if (rar5Plan != null) {
                     decoded = rar5Plan.Expanded;
                     compressed = rar5Plan.Packed;

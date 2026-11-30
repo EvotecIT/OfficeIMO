@@ -24,12 +24,7 @@ internal sealed partial class Rar5Archive {
     internal void Read(Action<string, byte[]> consume, CancellationToken token) {
         ReadSelection plan = PlanSelectedMembers(Math.Min(_limits.Entry, int.MaxValue), token);
         AdmitSelection(plan, token, buffered: true);
-        Dictionary<int, byte[]> payloads = ReadSelectedPayloads(plan, token);
-        foreach (ReadStep step in plan.Steps) {
-            token.ThrowIfCancellationRequested();
-            if (step.Selected) consume(_members[step.Ordinal].Path, payloads[step.Ordinal]);
-        }
-        token.ThrowIfCancellationRequested();
+        ReadSelectedPayloads(plan, (ordinal, data) => consume(_members[ordinal].Path, data), token);
     }
 
     /// <summary>Preflights the complete selection before asking the staging consumer to create files.</summary>
@@ -115,19 +110,17 @@ internal sealed partial class Rar5Archive {
     }
 
     private void CopyPayload(Member member, Stream privateSink, CancellationToken token, Rar5Decoder.SolidState? state) {
-        long size = member.Fields.Size;
         Part finalPart = member.Parts[member.Parts.Count - 1];
         var whole = new PayloadVerification(finalPart.Integrity);
-        if (member.Fields.Method != 0) {
+        if (member.Fields.Method != 0)
             CopyCompressedPayload(member, whole, privateSink, token, state);
-            whole.Check(member.Path, finalPart.Offset, token);
-            return;
-        }
-        if (size == 0) {
-            whole.Check(member.Path, finalPart.Offset, token);
-            return;
-        }
-        var buffer = new byte[(int)Math.Min(65536, size)];
+        else if (member.Fields.Size != 0)
+            CopyStoredPayload(member, whole, privateSink, token);
+        whole.Check(member.Path, finalPart.Offset, token, member.Parts.Count > 1 ? finalPart.Volume : null);
+    }
+
+    private static void CopyStoredPayload(Member member, PayloadVerification whole, Stream privateSink, CancellationToken token) {
+        var buffer = new byte[(int)Math.Min(65536, member.Fields.Size)];
         for (int index = 0; index < member.Parts.Count; index++) {
             token.ThrowIfCancellationRequested();
             Part part = member.Parts[index];
@@ -146,7 +139,6 @@ internal sealed partial class Rar5Archive {
             }
             piece?.Check(member.Path, part.Offset, token);
         }
-        whole.Check(member.Path, finalPart.Offset, token);
     }
 
     private void CopyCompressedPayload(Member member, PayloadVerification integrity, Stream sink, CancellationToken token,
@@ -183,12 +175,12 @@ internal sealed partial class Rar5Archive {
             _tree?.Append(buffer, 0, count);
         }
 
-        internal void Check(string name, long offset, CancellationToken token) {
+        internal void Check(string name, long offset, CancellationToken token, int? volume = null) {
             token.ThrowIfCancellationRequested();
             if (_expected.Crc is uint crc && OfficePngCrc32.Complete(_crc) != crc)
-                RejectChecksum("file checksum (CRC-32)", name, offset);
+                RejectChecksum("file checksum (CRC-32)", name, offset, volume);
             if (_expected.Hash is { } hash && !_tree!.Finish().SequenceEqual(hash))
-                RejectChecksum("BLAKE2sp checksum", name, offset);
+                RejectChecksum("BLAKE2sp checksum", name, offset, volume);
         }
     }
 
@@ -208,6 +200,9 @@ internal sealed partial class Rar5Archive {
             RejectChecksum("BLAKE2sp checksum", name, offset);
     }
 
-    private static void RejectChecksum(string label, string name, long offset) =>
+    private static void RejectChecksum(string label, string name, long offset, int? volume = null) {
+        if (volume is int index)
+            throw Location(index, offset, $"The RAR5 {label} does not match for '{name}'.");
         throw new InvalidDataException(FormattableString.Invariant($"The RAR5 {label} does not match for '{name}' at byte offset {offset}."));
+    }
 }

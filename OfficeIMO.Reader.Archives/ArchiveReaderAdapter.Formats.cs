@@ -41,6 +41,10 @@ internal static partial class ArchiveReaderAdapter {
                     .Select(group => group.Select(entry => entry.Ordinal).ToArray()).ToArray();
                 foreach (int[] folder in folders) {
                     try {
+                        if (inspection.Format == ArchiveFormat.Rar5) {
+                            inspection.ReadRar5MembersForIngestion(folder, data.Add, context.Token);
+                            continue;
+                        }
                         using ArchiveReadBatch batch = inspection.ReadMembers(folder, long.MaxValue, context.Token);
                         foreach (ArchiveReadMember member in batch.Members) {
                             var bytes = new byte[member.Entry.Length];
@@ -49,7 +53,9 @@ internal static partial class ArchiveReaderAdapter {
                             data[member.Entry.Ordinal] = bytes;
                         }
                     } catch (InvalidDataException error) {
-                        foreach (int ordinal in folder) failures[ordinal] = error;
+                        foreach (int ordinal in folder) {
+                            if (!data.ContainsKey(ordinal)) failures[ordinal] = error;
+                        }
                     }
                 }
             } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {

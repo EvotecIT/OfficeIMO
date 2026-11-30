@@ -92,7 +92,7 @@ foreach (string warning in chunks.SelectMany(chunk => chunk.Warnings ?? Array.Em
 | --- | --- | --- |
 | ZIP | `.zip` | Traversal warnings, duplicate names kept apart, verified members |
 | 7z | `.7z` | Members are listed first; only wanted members within the limits are decoded, once per solid folder |
-| RAR5 | `.rar` | Stored members and the [supported version-0 compression profile](../OfficeIMO.Archives/SUPPORT.md#rar5-reading). Unsupported members produce diagnostics. |
+| RAR5 | `.rar` | Single-volume stored and [supported version-0 compressed members](../OfficeIMO.Archives/SUPPORT.md#rar5-reading), including solid groups. Required predecessors are verified even when only later documents are selected. Unsupported members produce diagnostics. |
 | Microsoft Cabinet | `.cab` | Stored, MSZIP and LZX folders |
 | TAR | `.tar`, `.tgz`, `.tzst`, `.txz`, `.tlz` | Plain or compressed with gzip, Zstandard, xz or lzip, detected from content |
 | Single compressed file | `.gz`, `.zst`, `.xz`, `.lz` | gzip uses its stored name; the others are named after the input without the suffix |

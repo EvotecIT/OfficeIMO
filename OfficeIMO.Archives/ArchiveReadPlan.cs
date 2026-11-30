@@ -11,11 +11,11 @@ namespace OfficeIMO.Archives {
         public IReadOnlyList<ArchiveInspectionEntry> Entries { get; }
         /// <summary>Complete member bytes retained by the grouped read, without coalescing aliases.</summary>
         public long SelectedBytes { get; }
-        /// <summary>Declared decoded bytes: selected ZIP members or complete selected CAB folders, each counted once.
-        /// Includes unselected folder members and gaps. This is processing volume, not retained decoder memory.</summary>
+        /// <summary>Declared decoded bytes, including shared folders and required RAR5 solid predecessors.
+        /// This measures processing volume.</summary>
         public long DecodedBytes { get; }
-        /// <summary>Declared compressed payload bytes for selected ZIP members or complete selected CAB folders.
-        /// Excludes container headers and does not estimate total I/O, input snapshots or checksum passes.</summary>
+        /// <summary>Declared compressed payload bytes, including required shared folders and RAR5 solid prefixes.
+        /// Container headers, input snapshots and checksum passes are outside this count.</summary>
         public long CompressedPayloadBytes { get; }
         /// <summary>Planned work units. For 7z, RAR5 and ZIP Zstandard this is a lower bound that excludes additional work
         /// discovered during decoding. The batch reports the actual charged units.</summary>

@@ -44,7 +44,7 @@ internal sealed partial class Rar5Archive {
             get {
                 if (CompressionUnsupportedReason is { } reason) return reason;
                 if (Parts.Any(part => part.Integrity.UnknownHash)) return "The RAR5 member declares an unsupported file hash.";
-                if (CopySource != null) return CopySource.ContinuesSolid
+                if (CopySource != null) return CopySource.Fields.Method != 0 && CopySource.ContinuesSolid
                     ? "The RAR5 file copy refers to a solid continuation."
                     : CopySource.UnsupportedReason;
                 if (Kind != ArchiveEntryKind.File || Extras.Redirection != null)

@@ -18,6 +18,7 @@
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour.cbt" Link="Fixtures/harbour.cbt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour.cbz" Link="Fixtures/harbour.cbz" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour-compressed.cbr" Link="Fixtures/harbour-compressed.cbr" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour-solid.cbr" Link="Fixtures/harbour-solid.cbr" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Comic.Tests/Fixtures/harbour.cbr" Link="Fixtures/harbour.cbr" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Fb2.Tests/Fixtures/harbour.fb2.zip" Link="Fixtures/harbour.fb2.zip" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../OfficeIMO.TestAssets/ManagedTextShapingTestAssets.cs" Link="ManagedTextShapingTestAssets.cs" />

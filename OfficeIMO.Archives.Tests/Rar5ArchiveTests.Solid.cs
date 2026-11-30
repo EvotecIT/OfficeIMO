@@ -95,6 +95,39 @@ public sealed partial class Rar5ArchiveTests {
         Assert.False(Assert.Single(ArchiveReader.InspectRar5(source).Entries).CanRead);
         var error = Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadRar5(bytes));
         Assert.Contains("no preceding compressed group", error.Message, StringComparison.Ordinal);
+        source.Position = 0;
+        using var inspection = ArchiveInspector.Open(source);
+        ArchiveMemberVerification outcome = Assert.Single(inspection.Verify().Members);
+        Assert.Equal(ArchiveVerificationStatus.Invalid, outcome.Status);
+        Assert.Equal("RAR5_STRUCTURE", outcome.Code);
+        Assert.Throws<InvalidDataException>(() => inspection.PlanRead(new[] { 0 }));
+        Assert.Throws<InvalidDataException>(() => inspection.OpenRead(0));
+        using var output = new MemoryStream();
+        Assert.Throws<InvalidDataException>(() => inspection.CopyTo(0, output));
+        Assert.Equal(0, output.Length);
+    }
+
+    [Fact]
+    public void VerifiesTheSolidStarterEvenWhenALaterMemberFailsItsChecksum() {
+        byte[] bytes = Fixture("solid-tables-and-state.rar");
+        CorruptSolidTailChecksum(bytes);
+        using var source = new MemoryStream(bytes, writable: false);
+        using var inspection = ArchiveInspector.Open(source);
+        int[] ordinals = { 1, 0 };
+        ArchiveVerificationResult report = inspection.Verify(ordinals);
+        Assert.Collection(report.Members, last => {
+            Assert.Equal("z.bin", last.Entry.RawName);
+            Assert.Equal(ArchiveVerificationStatus.Invalid, last.Status);
+        }, first => {
+            Assert.Equal("a.bin", first.Entry.RawName);
+            Assert.Equal(ArchiveVerificationStatus.Verified, first.Status);
+        });
+        Assert.Throws<InvalidDataException>(() => inspection.ReadMembers(ordinals, 11));
+    }
+
+    private static void CorruptSolidTailChecksum(byte[] bytes) {
+        int crc = Find(bytes, new byte[] { 0xc9, 0x78, 0x34, 0x39 });
+        ReplaceAndRefreshHeader(bytes, crc, new byte[] { 0xc8 });
     }
 
     [Theory]

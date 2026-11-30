@@ -62,16 +62,14 @@ internal sealed partial class Rar5Archive {
         _limits.Operation.Select(plan.Selected);
     }
 
-    internal Dictionary<int, byte[]> ReadSelectedPayloads(ReadSelection plan, CancellationToken token) {
-        var payloads = new Dictionary<int, byte[]>();
+    internal void ReadSelectedPayloads(ReadSelection plan, Action<int, byte[]> consume, CancellationToken token) {
         CopySelectedPayloads(plan, (ordinal, copy) => {
             long size = _members[ordinal].Fields.Size;
             byte[] data = size == 0 ? Array.Empty<byte>() : new byte[(int)size];
             using var sink = new MemoryStream(data, writable: true);
             copy(sink);
-            payloads.Add(ordinal, data);
+            consume(ordinal, data);
         }, token);
-        return payloads;
     }
 
     /// <summary>Verifies required members in source order. A failed operation discards its decoder state.</summary>

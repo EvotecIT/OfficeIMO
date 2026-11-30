@@ -1,4 +1,3 @@
-using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives;
@@ -91,84 +90,5 @@ public sealed partial class ArchiveInspection {
         var bytes = new byte[checked((int)entry.Length)];
         Buffer.BlockCopy(folder, _sevenZip!.MemberOffset(entry.Ordinal), bytes, 0, bytes.Length);
         return new MemoryStream(bytes, writable: false);
-    }
-
-    private IReadOnlyList<ArchiveInspectionEntry> ReadRar5Inventory(Rar5Archive archive, CancellationToken token) {
-        var entries = new List<ArchiveInspectionEntry>();
-        long total = 0;
-        foreach (Rar5ArchiveEntry member in archive.Describe(1).Entries) {
-            token.ThrowIfCancellationRequested();
-            _limits.CheckEntry(member.Length);
-            ArchiveLimits.Add(ref total, member.Length, _limits.Expanded, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
-            var diagnostic = member.CanRead || member.Kind == ArchiveEntryKind.Directory ? null
-                : new ArchiveInspectionDiagnostic("RAR5_MEMBER", "This RAR5 member requires an unsupported codec, member kind or integrity profile.");
-            ArchiveCompression compression = member.CompressionMethod == 0 ? ArchiveCompression.Store
-                : member.CanRead ? ArchiveCompression.Rar5 : ArchiveCompression.Unknown;
-            entries.Add(new ArchiveInspectionEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
-                null, null, null, compression,
-                (ushort)member.CompressionMethod, null, null, null, null, null, diagnostic, compressedLength: member.PackedLength,
-                lastWriteTime: member.LastWriteTime, kind: member.Kind, linkTarget: member.Redirection?.Target));
-        }
-        return entries.AsReadOnly();
-    }
-
-    private Stream OpenRar5Member(int ordinal, CancellationToken token) {
-        ArchiveInspectionEntry entry = Entries[ordinal];
-        if (entry.IsDirectory) return new MemoryStream(Array.Empty<byte>(), writable: false);
-        Rar5Archive archive = _rar5!;
-        Rar5Archive.ReadSelection selection = archive.PlanSelection(new[] { ordinal }, token);
-        archive.AdmitSelection(selection, token, buffered: true);
-        long before = archive.Expanded;
-        try {
-            byte[] payload = archive.ReadSelectedPayloads(selection, token)[ordinal];
-            token.ThrowIfCancellationRequested();
-            return new MemoryStream(payload, writable: false);
-        } finally {
-            _readBytes += archive.Expanded - before;
-        }
-    }
-
-    private void CopyRar5Member(ArchiveInspectionEntry entry, Stream sink, CancellationToken token) {
-        if (entry.IsDirectory) return;
-        CopyRar5Selection(new[] { entry.Ordinal }, sink, token);
-    }
-
-    /// <summary>Groups Reader selections only when RAR5 members share decoder state.</summary>
-    internal int? Rar5SolidGroup(int ordinal) => _rar5?.SharedSolidGroup(ordinal);
-
-    private void CopyRar5Selection(IReadOnlyList<int> ordinals, Stream sink, CancellationToken token) {
-        Rar5Archive archive = _rar5!;
-        Rar5Archive.ReadSelection selection = archive.PlanSelection(ordinals, token);
-        archive.AdmitSelection(selection, token);
-        long before = archive.Expanded;
-        try {
-            archive.CopySelectedPayloads(selection, (_, copy) => copy(sink), token);
-        } finally {
-            _readBytes += archive.Expanded - before;
-        }
-    }
-
-    private ArchiveReadBatch ReadRar5Batch(IReadOnlyList<int> ordinals, long maximum, CancellationToken token) {
-        ArgumentOutOfRangeException.ThrowIfNegative(maximum);
-        ArchiveReadPlan plan = PlanRead(ordinals, token, out Rar5Archive.ReadSelection? selection);
-        ArchiveLimits.Check(plan.SelectedBytes, maximum, "maxSelectedBytes");
-        Rar5Archive archive = _rar5!;
-        archive.AdmitSelection(selection!, token, buffered: true);
-        long before = archive.Expanded, workBefore = archive.Work;
-        var members = new List<ArchiveReadMember>(ordinals.Count);
-        try {
-            Dictionary<int, byte[]> payloads = archive.ReadSelectedPayloads(selection!, token);
-            foreach (ArchiveInspectionEntry entry in plan.Entries) {
-                token.ThrowIfCancellationRequested();
-                members.Add(new ArchiveReadMember(entry, new MemoryStream(payloads[entry.Ordinal], writable: false)));
-            }
-            token.ThrowIfCancellationRequested();
-            return new ArchiveReadBatch(members, plan.SelectedBytes, archive.Expanded - before, archive.Work - workBefore);
-        } catch {
-            foreach (ArchiveReadMember member in members) member.Content.Dispose();
-            throw;
-        } finally {
-            _readBytes += archive.Expanded - before;
-        }
     }
 }
