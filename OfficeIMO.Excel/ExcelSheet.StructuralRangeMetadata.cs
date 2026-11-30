@@ -126,30 +126,36 @@ namespace OfficeIMO.Excel {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             foreach (ExcelPartRef part in ExcelPartRef.WorksheetParts(_excelDocument)) {
                 bool changed = false;
-                foreach (OfficeXmlNode consolidation in CompatibleRangeChildren(part.Root, "dataConsolidate")) {
-                    foreach (OfficeXmlNode sources in CompatibleRangeChildren(consolidation, "dataRefs").ToList()) {
-                        bool sourcesChanged = false;
-                        foreach (OfficeXmlNode source in CompatibleRangeChildren(sources, "dataRef").ToList()) {
-                            if (string.IsNullOrWhiteSpace(source.Attribute(OfficeXmlNamespaces.Relationships, "id"))
-                                && string.Equals(source.Attribute("sheet"), Name, StringComparison.OrdinalIgnoreCase)) {
-                                sourcesChanged |= RemapShiftedMetadataReference(source, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
-                            }
-                        }
-                        if (!sourcesChanged) continue;
-
-                        if (sources.FirstChild.IsNone) {
-                            sources.Remove();
-                        } else if (sources.Child(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent").Exists) {
-                            // Different versions can select different numbers of sources.
-                            sources.RemoveAttribute("count");
-                        } else {
-                            sources.SetUInt32Attribute("count", (uint)sources.Children(spreadsheet, "dataRef").Count);
-                        }
-                        changed = true;
+                foreach (OfficeXmlNode sources in DataConsolidationCollections(part.Root).ToList()) {
+                    bool sourcesChanged = false;
+                    foreach (OfficeXmlNode source in LocalDataConsolidationSources(sources).ToList()) {
+                        sourcesChanged |= RemapShiftedMetadataReference(source, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
                     }
+                    if (!sourcesChanged) continue;
+
+                    if (sources.FirstChild.IsNone) {
+                        sources.Remove();
+                    } else if (sources.Child(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent").Exists) {
+                        // Different versions can select different numbers of sources.
+                        sources.RemoveAttribute("count");
+                    } else {
+                        sources.SetUInt32Attribute("count", (uint)sources.Children(spreadsheet, "dataRef").Count);
+                    }
+                    changed = true;
                 }
                 if (changed) part.SaveRoot();
             }
+        }
+
+        private static IEnumerable<OfficeXmlNode> DataConsolidationCollections(OfficeXmlNode worksheet) =>
+            CompatibleRangeChildren(worksheet, "dataConsolidate")
+                .SelectMany(consolidation => CompatibleRangeChildren(consolidation, "dataRefs"));
+
+        private IEnumerable<OfficeXmlNode> LocalDataConsolidationSources(OfficeXmlNode sources) {
+            string sheetName = Name;
+            return CompatibleRangeChildren(sources, "dataRef").Where(source =>
+                string.IsNullOrWhiteSpace(source.Attribute(OfficeXmlNamespaces.Relationships, "id"))
+                && string.Equals(source.Attribute("sheet"), sheetName, StringComparison.OrdinalIgnoreCase));
         }
 
         private void RemapShiftedWebPublishItems(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {

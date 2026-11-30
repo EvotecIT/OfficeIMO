@@ -1,4 +1,5 @@
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using Xunit;
@@ -60,15 +61,15 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet summary = document.AddSheet("Summary");
-            summary.WorksheetPart.Worksheet.Append(
-                new DataConsolidate(
-                    new DataReferences(
-                        new DataReference {
-                            Sheet = "Data",
-                            Reference = "A5:A6"
-                        })) {
-                    Function = DataConsolidateFunctionValues.Sum
-                });
+            Worksheet worksheet = summary.WorksheetPart.Worksheet;
+            var owned = new DataReference { Sheet = "Data", Reference = "A5:A6" };
+            worksheet.Append(new DataConsolidate(new DataReferences(owned)) {
+                Function = DataConsolidateFunctionValues.Sum
+            });
+            var vendorReference = new DataReference { Sheet = "Data", Reference = "B5:B6" };
+            var vendor = new OpenXmlUnknownElement("v", "metadata", "urn:officeimo:consolidation-test");
+            vendor.Append(vendorReference);
+            worksheet.Append(new WorksheetExtensionList(new WorksheetExtension(vendor) { Uri = "urn:officeimo:consolidation-test" }));
 
             ExcelRowMutationPlan plan = data.PlanInsertRows(5);
 
@@ -76,6 +77,13 @@ namespace OfficeIMO.Tests {
                 plan.Impacts,
                 impact => impact.Category == "data-consolidation");
             Assert.Equal(1, consolidation.ItemCount);
+
+            string lastRow = $"B{ExcelA1.MaxRows}";
+            vendorReference.Reference = lastRow;
+            data.InsertRows(5);
+
+            Assert.Equal("A6:A7", owned.Reference!.Value);
+            Assert.Equal(lastRow, vendorReference.Reference!.Value);
         }
 
         [Fact]

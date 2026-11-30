@@ -516,11 +516,9 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                foreach (DataReference source in worksheet.MetadataDescendants<DataReference>()) {
-                    if (string.IsNullOrWhiteSpace(source.Id?.Value)
-                        && string.Equals(source.Sheet?.Value, Name, StringComparison.OrdinalIgnoreCase)) {
-                        ValidateReferenceListDoesNotOverflow(source.Reference?.Value, firstRow, count);
-                    }
+                foreach (OfficeXmlNode source in DataConsolidationCollections(OfficeXmlNode.FromSdk(worksheet))
+                    .SelectMany(LocalDataConsolidationSources)) {
+                    ValidateReferenceListDoesNotOverflow(source.Attribute("ref"), firstRow, count);
                 }
 
                 foreach (var tablePart in worksheetPart.TableDefinitionParts) {
@@ -572,7 +570,7 @@ namespace OfficeIMO.Excel {
                     mutatedSheetIndex >= 0 && name.LocalSheetId?.Value == (uint)mutatedSheetIndex);
             }
 
-            ValidateReferenceAttributesDoNotOverflow(WorksheetRoot, firstRow, count, skipViewAndSortReferences: true);
+            ValidateReferenceAttributesDoNotOverflow(WorksheetRoot, firstRow, count, checkOwnedWorksheetReferencesSeparately: true);
             foreach (ExcelGridFormula dataTableFormula in ExcelWorksheetScan.CellFormulas(GetOrCreateSheetData())
                 .Where(formula => formula.FormulaType == ExcelFormulaKind.DataTable)) {
                 ValidateReferenceListDoesNotOverflow(dataTableFormula.R1, firstRow, count);
@@ -882,11 +880,11 @@ namespace OfficeIMO.Excel {
         }
 
         private static void ValidateReferenceAttributesDoNotOverflow(
-            OpenXmlElement root, int firstRow, int count, bool skipViewAndSortReferences = false) {
+            OpenXmlElement root, int firstRow, int count, bool checkOwnedWorksheetReferencesSeparately = false) {
             foreach (OpenXmlElement element in root.Descendants().Prepend(root)) {
                 if (element is SheetDimension || element is DataReference) continue;
-                // Worksheet views and sorts are validated at their owned metadata positions.
-                if (skipViewAndSortReferences && element.LocalName is "selection" or "sortState" or "sortCondition") continue;
+                // Validate these worksheet references at their owned metadata positions.
+                if (checkOwnedWorksheetReferencesSeparately && element.LocalName is "dataRef" or "selection" or "sortState" or "sortCondition") continue;
                 foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
                     if (!string.Equals(attribute.LocalName, "ref", StringComparison.OrdinalIgnoreCase)
                         && !string.Equals(attribute.LocalName, "sqref", StringComparison.OrdinalIgnoreCase)) {
