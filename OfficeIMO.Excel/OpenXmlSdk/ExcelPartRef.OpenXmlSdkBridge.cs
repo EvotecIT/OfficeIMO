@@ -490,6 +490,9 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>The styles part of the workbook, or none.</summary>
         internal ExcelPartRef WorkbookStyles => _part is WorkbookPart workbook ? new ExcelPartRef(workbook.WorkbookStylesPart!) : default;
+
+        internal ExcelPartRef WorkbookSharedStrings =>
+            _part is WorkbookPart workbook ? FromSdk(workbook.SharedStringTablePart) : default;
     }
 }
 

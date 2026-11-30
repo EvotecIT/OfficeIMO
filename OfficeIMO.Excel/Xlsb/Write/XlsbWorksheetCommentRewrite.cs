@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (stylesheet.IsNone) {
                     throw new NotSupportedException($"Native XLSB rewriting cannot encode the comments on worksheet '{sheet.Name}' without a style table.");
                 }
-                var fonts = new XlsbRichTextFontTable(stylesheet, new XlsbCellTextRuns(null));
+                var fonts = new XlsbRichTextFontTable(stylesheet, new XlsbCellTextRuns(default));
                 byte[] part = XlsbWorksheetCommentWriter.CreatePart(model.Comments, fonts, native, sourceWorkbook.Stylesheet, sheet.Name);
                 if (fonts.AddedFonts.Count != 0) {
                     throw new NotSupportedException($"Native XLSB rewriting cannot add the fonts that the edited comment formatting on worksheet '{sheet.Name}' needs; save as .xlsx to retain that formatting.");
