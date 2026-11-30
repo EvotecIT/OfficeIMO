@@ -38,9 +38,6 @@ internal static class PowerPointTreeSections {
         plan = null;
         int list = FindSectionList(presentation, p14);
         if (list == OfficeXmlTree.NoNode) return true;
-        // With no slides the model removes the section list, or keeps sections that wait for slides.
-        if (slideIds.Count == 0) return false;
-
         var index = new Dictionary<uint, int>();
         for (int position = 0; position < slideIds.Count; position++) index[slideIds[position]] = position;
 
@@ -64,7 +61,7 @@ internal static class PowerPointTreeSections {
             }
             if (wasEmpty || kept.Count > 0) planned.Sections.Add((section, members, kept, new List<uint>()));
         }
-        if (planned.Sections.Count == 0) return false;
+        if (planned.Sections.Count == 0 && slideIds.Count != 0) return false;
 
         List<uint> unassigned = slideIds.Where(id => !assigned.Contains(id)).ToList();
         if (unassigned.Count > 0) {
@@ -150,6 +147,18 @@ internal static class PowerPointTreeSections {
         }
         RemoveSectionChildren(tree, plan.List, plan.P14, "section");
         foreach ((int section, _, _, _) in plan.Sections) AppendSectionChild(tree, plan.List, section, plan.P14);
+        if (plan.Sections.Count == 0) RemoveEmptySectionMarkup(tree, plan.List);
+    }
+
+    private static void RemoveEmptySectionMarkup(OfficeXmlTree tree, int list) {
+        if (tree.FirstChildOf(list) != OfficeXmlTree.NoNode || tree.HasTrailingMarkup(list)) return;
+        int extension = tree.ParentOf(list);
+        tree.RemoveKeepingAdjacentMarkup(list);
+        if (tree.FirstChildOf(extension) != OfficeXmlTree.NoNode || tree.HasTrailingMarkup(extension)) return;
+        int extensions = tree.ParentOf(extension);
+        tree.RemoveKeepingAdjacentMarkup(extension);
+        if (tree.FirstChildOf(extensions) == OfficeXmlTree.NoNode && !tree.HasTrailingMarkup(extensions))
+            tree.RemoveKeepingAdjacentMarkup(extensions);
     }
 
     private static void RemoveSectionChildren(OfficeXmlTree tree, int parent, int ns, string name) {

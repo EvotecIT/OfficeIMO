@@ -125,24 +125,42 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public void RemovingFinalSlideClearsSectionMetadata() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void RemovingFinalSlideClearsSectionMetadata(bool withOpaqueExtension) {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     presentation.AddSlide();
                     presentation.AddSection("Intro", startSlideIndex: 0);
+                    if (withOpaqueExtension) {
+                        var extensions = presentation.PresentationPartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "extLst");
+                        var opaque = extensions.Append(extensions.CreateElement(OfficeXmlNamespaces.PresentationML, "ext"));
+                        opaque.SetAttribute("uri", "urn:fixture:opaque-section");
+                        opaque.Append(opaque.CreateElement("http://schemas.microsoft.com/office/powerpoint/2010/main", "section", "p14"))
+                            .SetAttribute("name", "Keep me");
+                    }
 
                     presentation.RemoveSlide(0);
 
                     Assert.Empty(presentation.Slides);
                     Assert.Empty(presentation.GetSections());
-                    Assert.Empty(presentation.ValidateDocument());
+                    if (!withOpaqueExtension) Assert.Empty(presentation.ValidateDocument());
                     presentation.Save();
+                    Assert.False(presentation.IsSdkLoaded);
                 }
 
                 using PresentationDocument document = PresentationDocument.Open(filePath, false);
-                Assert.Empty(document.PresentationPart!.Presentation.Descendants<Section>());
+                using Stream stream = document.PresentationPart!.GetStream(FileMode.Open, FileAccess.Read);
+                var root = XElement.Load(stream);
+                XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+                XNamespace p14 = "http://schemas.microsoft.com/office/powerpoint/2010/main";
+                Assert.Empty(root.Descendants(p14 + "sectionLst"));
+                if (withOpaqueExtension) {
+                    XElement opaque = root.Descendants(p + "ext").Single(node => (string?)node.Attribute("uri") == "urn:fixture:opaque-section");
+                    Assert.Equal("Keep me", (string?)opaque.Element(p14 + "section")?.Attribute("name"));
+                }
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);
