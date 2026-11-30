@@ -1,9 +1,7 @@
 using System.Security.Cryptography;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.IWork;
 using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
-using W = DocumentFormat.OpenXml.Wordprocessing;
 
 internal static class NativePagesRichNumberedItemWriterSmoke {
     internal static void Run() {
@@ -56,8 +54,8 @@ internal static class NativePagesRichNumberedItemWriterSmoke {
         Require(!saved.ValidateDocument().Any()
             && WordDocumentTraversal.BuildListIndices(saved).Values.Select(item => item.Index).SequenceEqual(counters),
             "Saved rich-list DOCX lost counters or validity.");
-        using var package = WordprocessingDocument.Open(output, false);
-        Require(package.MainDocumentPart!.Document!.Body!.Elements<W.Paragraph>().Any(paragraph => paragraph.InnerText == lastText),
+        using var package = new SmokeOpenXmlPackage(output);
+        Require(package.Body.Elements(SmokeOpenXmlPackage.Word + "p").Any(paragraph => SmokeOpenXmlPackage.Text(paragraph) == lastText),
             "Saved rich-list DOCX lost rich paragraph content.");
     }
 

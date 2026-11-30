@@ -1,153 +1,75 @@
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using S = DocumentFormat.OpenXml.Spreadsheet;
+using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartWriter {
         internal static byte[] BuildCategoryWorkbook(OfficeChartData data) {
-            using MemoryStream ms = new();
-            using (SpreadsheetDocument doc = SpreadsheetDocument.Create(ms, SpreadsheetDocumentType.Workbook)) {
-                WorkbookPart wbPart = doc.AddWorkbookPart();
-                wbPart.Workbook = new S.Workbook();
-
-                WorksheetPart wsPart = wbPart.AddNewPart<WorksheetPart>();
-                var sheetData = new S.SheetData();
-
-                int seriesCount = data.Series.Count;
-                int categoryCount = data.Categories.Count;
-                int totalColumns = seriesCount + 1;
-                int totalRows = categoryCount + 1;
-                string lastColumn = ColumnLetter(totalColumns);
-                string dimensionRef = $"A1:{lastColumn}{totalRows}";
-
-                wsPart.Worksheet = new S.Worksheet(
-                    new S.SheetDimension { Reference = dimensionRef },
-                    sheetData);
-
-                var sharedStringsPart = wbPart.AddNewPart<SharedStringTablePart>();
-                sharedStringsPart.SharedStringTable = new S.SharedStringTable();
-
-                var stringIndex = new Dictionary<string, int>(StringComparer.Ordinal);
-                int GetStringIndex(string value) {
-                    if (!stringIndex.TryGetValue(value, out int idx)) {
-                        idx = stringIndex.Count;
-                        stringIndex[value] = idx;
-                        sharedStringsPart.SharedStringTable.AppendChild(new S.SharedStringItem(new S.Text(value)));
-                    }
-                    return idx;
-                }
-
-                var headerRow = new S.Row { RowIndex = 1U, Spans = new ListValue<StringValue> { InnerText = $"1:{totalColumns}" } };
-                headerRow.Append(CreateSharedStringCell("A1", GetStringIndex(" ")));
-                for (int i = 0; i < seriesCount; i++) {
-                    string cellRef = $"{ColumnLetter(i + 2)}1";
-                    headerRow.Append(CreateSharedStringCell(cellRef, GetStringIndex(data.Series[i].Name)));
-                }
-                sheetData.Append(headerRow);
-
-                for (int rowIndex = 0; rowIndex < categoryCount; rowIndex++) {
-                    uint excelRow = (uint)(rowIndex + 2);
-                    var row = new S.Row { RowIndex = excelRow, Spans = new ListValue<StringValue> { InnerText = $"1:{totalColumns}" } };
-                    string category = data.Categories[rowIndex] ?? string.Empty;
-                    row.Append(CreateSharedStringCell($"A{excelRow}", GetStringIndex(category)));
-
-                    for (int seriesIndex = 0; seriesIndex < seriesCount; seriesIndex++) {
-                        string cellRef = $"{ColumnLetter(seriesIndex + 2)}{excelRow}";
-                        double value = data.Series[seriesIndex].Values[rowIndex];
-                        row.Append(CreateNumberCell(cellRef, value));
-                    }
-                    sheetData.Append(row);
-                }
-
-                var sheets = wbPart.Workbook.AppendChild(new S.Sheets());
-                sheets.Append(new S.Sheet {
-                    Id = wbPart.GetIdOfPart(wsPart),
-                    SheetId = 1U,
-                    Name = "Sheet1"
-                });
-
-                sharedStringsPart.SharedStringTable.Save();
-                wsPart.Worksheet.Save();
-                wbPart.Workbook.Save();
+            int columnCount = data.Series.Count + 1;
+            using var workbook = new EmbeddedChartWorkbook(columnCount, data.Categories.Count + 1);
+            OfficeXmlNode header = workbook.AddRow(1);
+            workbook.AddString(header, "A1", " ");
+            for (int index = 0; index < data.Series.Count; index++) {
+                workbook.AddString(header, ColumnLetter(index + 2) + "1", data.Series[index].Name);
             }
 
-            return ms.ToArray();
+            for (int index = 0; index < data.Categories.Count; index++) {
+                int rowNumber = index + 2;
+                string suffix = Text(rowNumber);
+                OfficeXmlNode row = workbook.AddRow(rowNumber);
+                workbook.AddString(row, "A" + suffix, data.Categories[index] ?? string.Empty);
+                for (int series = 0; series < data.Series.Count; series++) {
+                    EmbeddedChartWorkbook.AddNumber(row, ColumnLetter(series + 2) + suffix,
+                        data.Series[series].Values[index]);
+                }
+            }
+
+            return workbook.Save();
         }
 
-        internal static byte[] BuildScatterWorkbook(OfficeChartData data) {
-            using MemoryStream ms = new();
-            using (SpreadsheetDocument doc = SpreadsheetDocument.Create(ms, SpreadsheetDocumentType.Workbook)) {
-                WorkbookPart wbPart = doc.AddWorkbookPart();
-                wbPart.Workbook = new S.Workbook();
+        internal static byte[] BuildScatterWorkbook(OfficeChartData data) => BuildPointWorkbook(data, bubble: false);
 
-                WorksheetPart wsPart = wbPart.AddNewPart<WorksheetPart>();
-                var sheetData = new S.SheetData();
+        internal static byte[] BuildBubbleChartWorkbook(OfficeChartData data) {
+            ArgumentNullException.ThrowIfNull(data);
+            return BuildPointWorkbook(data, bubble: true);
+        }
 
-                int seriesCount = data.Series.Count;
-                int totalColumns = seriesCount * 2;
-                int maxPoints = data.Series.Max(series => series.XValues!.Count);
-                int totalRows = maxPoints + 1;
-                string lastColumn = ColumnLetter(totalColumns);
-                string dimensionRef = $"A1:{lastColumn}{totalRows}";
-
-                wsPart.Worksheet = new S.Worksheet(
-                    new S.SheetDimension { Reference = dimensionRef },
-                    sheetData);
-
-                var sharedStringsPart = wbPart.AddNewPart<SharedStringTablePart>();
-                sharedStringsPart.SharedStringTable = new S.SharedStringTable();
-
-                var stringIndex = new Dictionary<string, int>(StringComparer.Ordinal);
-                int GetStringIndex(string value) {
-                    if (!stringIndex.TryGetValue(value, out int idx)) {
-                        idx = stringIndex.Count;
-                        stringIndex[value] = idx;
-                        sharedStringsPart.SharedStringTable.AppendChild(new S.SharedStringItem(new S.Text(value)));
-                    }
-                    return idx;
-                }
-
-                var headerRow = new S.Row { RowIndex = 1U, Spans = new ListValue<StringValue> { InnerText = $"1:{totalColumns}" } };
-                for (int i = 0; i < seriesCount; i++) {
-                    int xColumnIndex = (i * 2) + 1;
-                    int yColumnIndex = xColumnIndex + 1;
-                    string xHeaderRef = $"{ColumnLetter(xColumnIndex)}1";
-                    string yHeaderRef = $"{ColumnLetter(yColumnIndex)}1";
-
-                    headerRow.Append(CreateSharedStringCell(xHeaderRef, GetStringIndex($"{data.Series[i].Name} X")));
-                    headerRow.Append(CreateSharedStringCell(yHeaderRef, GetStringIndex(data.Series[i].Name)));
-                }
-                sheetData.Append(headerRow);
-
-                var rows = new S.Row[maxPoints];
-                for (int seriesIndex = 0; seriesIndex < seriesCount; seriesIndex++) {
-                    OfficeSeries series = data.Series[seriesIndex];
-                    string xColumn = ColumnLetter(seriesIndex * 2 + 1);
-                    string yColumn = ColumnLetter(seriesIndex * 2 + 2);
-                    for (int pointIndex = 0; pointIndex < series.Values.Count; pointIndex++) {
-                        uint excelRow = (uint)(pointIndex + 2);
-                        S.Row row = rows[pointIndex] ??= new S.Row { RowIndex = excelRow, Spans = new ListValue<StringValue> { InnerText = $"1:{totalColumns}" } };
-                        row.Append(CreateNumberCell($"{xColumn}{excelRow}", series.XValues![pointIndex]));
-                        row.Append(CreateNumberCell($"{yColumn}{excelRow}", series.Values[pointIndex]));
-                    }
-                }
-                foreach (S.Row row in rows) sheetData.Append(row);
-
-                var sheets = wbPart.Workbook.AppendChild(new S.Sheets());
-                sheets.Append(new S.Sheet {
-                    Id = wbPart.GetIdOfPart(wsPart),
-                    SheetId = 1U,
-                    Name = "Sheet1"
-                });
-
-                sharedStringsPart.SharedStringTable.Save();
-                wsPart.Worksheet.Save();
-                wbPart.Workbook.Save();
+        private static byte[] BuildPointWorkbook(OfficeChartData data, bool bubble) {
+            int columnsPerSeries = bubble ? 3 : 2;
+            int maxPoints = data.Series.Max(series => bubble ? series.Values.Count : series.XValues!.Count);
+            using var workbook = new EmbeddedChartWorkbook(data.Series.Count * columnsPerSeries, maxPoints + 1);
+            OfficeXmlNode header = workbook.AddRow(1);
+            var rows = new OfficeXmlNode[maxPoints];
+            for (int index = 0; index < rows.Length; index++) {
+                rows[index] = workbook.AddRow(index + 2);
             }
 
-            return ms.ToArray();
+            IReadOnlyList<double> sharedX = bubble && data.Series.Any(series => series.XValues == null)
+                ? ParseScatterCategories(data.Categories)
+                : Array.Empty<double>();
+            for (int index = 0; index < data.Series.Count; index++) {
+                OfficeSeries series = data.Series[index];
+                IReadOnlyList<double> xValues = series.XValues ?? sharedX;
+                int column = index * columnsPerSeries + 1;
+                string xColumn = ColumnLetter(column);
+                string yColumn = ColumnLetter(column + 1);
+                string? sizeColumn = bubble ? ColumnLetter(column + 2) : null;
+                workbook.AddString(header, xColumn + "1", series.Name + " X");
+                workbook.AddString(header, yColumn + "1", series.Name);
+                if (sizeColumn != null) workbook.AddString(header, sizeColumn + "1", series.Name + " Size");
+
+                for (int point = 0; point < series.Values.Count; point++) {
+                    OfficeXmlNode row = rows[point];
+                    string suffix = Text(point + 2);
+                    EmbeddedChartWorkbook.AddNumber(row, xColumn + suffix, xValues[point]);
+                    EmbeddedChartWorkbook.AddNumber(row, yColumn + suffix, series.Values[point]);
+                    if (sizeColumn != null) EmbeddedChartWorkbook.AddNumber(row, sizeColumn + suffix, series.BubbleSizes![point]);
+                }
+            }
+
+            return workbook.Save();
         }
 
         internal static string ColumnLetter(int column) {
@@ -156,24 +78,80 @@ namespace OfficeIMO.OpenXml.Internal {
             while (dividend > 0) {
                 int modulo = (dividend - 1) % 26;
                 columnName = Convert.ToChar('A' + modulo) + columnName;
-                dividend = (dividend - modulo) / 26;
+                dividend = (dividend - 1) / 26;
             }
             return columnName;
         }
 
-        private static S.Cell CreateSharedStringCell(string cellReference, int sharedStringIndex) {
-            return new S.Cell {
-                CellReference = cellReference,
-                DataType = S.CellValues.SharedString,
-                CellValue = new S.CellValue(sharedStringIndex.ToString(CultureInfo.InvariantCulture))
-            };
-        }
+        /// <summary>Writes the single-sheet workbook embedded in a chart, including its shared string indexes.</summary>
+        private sealed class EmbeddedChartWorkbook : IDisposable {
+            private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            private const string WorkbookPart = "/xl/workbook.xml";
+            private const string ContentTypePrefix = "application/vnd.openxmlformats-officedocument.spreadsheetml.";
+            private const string SpreadsheetNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            private readonly OfficeOpcEditablePackage _package = OfficeOpcEditablePackage.Create();
+            private readonly Dictionary<string, int> _stringIndexes = new(StringComparer.Ordinal);
+            private readonly OfficeXmlNode _sharedStrings;
+            private readonly OfficeXmlNode _sheetData;
+            private readonly string _spans;
 
-        private static S.Cell CreateNumberCell(string cellReference, double value) {
-            return new S.Cell {
-                CellReference = cellReference,
-                CellValue = new S.CellValue(OfficeIMO.Core.Internal.OfficeRoundTripText.Format(value, CultureInfo.InvariantCulture))
-            };
+            internal EmbeddedChartWorkbook(int columns, int rows) {
+                const string relationships = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
+                _package.AddRelationship(null, relationships + "officeDocument", "xl/workbook.xml");
+                string sheetId = _package.AddRelationship(WorkbookPart, relationships + "worksheet", "worksheets/sheet1.xml");
+                _package.AddRelationship(WorkbookPart, relationships + "sharedStrings", "sharedStrings.xml");
+                OfficeXmlNode workbook = CreatePart(WorkbookPart, "sheet.main", "workbook");
+                OfficeXmlNode sheet = workbook.AppendNew(Spreadsheet, "sheets").AppendNew(Spreadsheet, "sheet");
+                sheet.SetAttribute("name", "Sheet1");
+                sheet.SetAttribute("sheetId", "1");
+                sheet.SetAttribute(NsR, "id", sheetId);
+
+                OfficeXmlNode worksheet = CreatePart("/xl/worksheets/sheet1.xml", "worksheet", "worksheet");
+                worksheet.AppendNew(Spreadsheet, "dimension").SetAttribute("ref", "A1:" + ColumnLetter(columns) + Text(rows));
+                _sheetData = worksheet.AppendNew(Spreadsheet, "sheetData");
+                _sharedStrings = CreatePart("/xl/sharedStrings.xml", "sharedStrings", "sst");
+                _spans = "1:" + Text(columns);
+            }
+
+            internal OfficeXmlNode AddRow(int number) {
+                OfficeXmlNode row = _sheetData.AppendNew(Spreadsheet, "row");
+                row.SetInt32Attribute("r", number);
+                row.SetAttribute("spans", _spans);
+                return row;
+            }
+
+            internal void AddString(OfficeXmlNode row, string address, string value) {
+                if (!_stringIndexes.TryGetValue(value, out int index)) {
+                    index = _stringIndexes.Count;
+                    _stringIndexes.Add(value, index);
+                    string text = value.Replace("\r\n", "\n").Replace('\r', '\n');
+                    _sharedStrings.AppendNew(Spreadsheet, "si").AppendNew(Spreadsheet, "t").SetInnerText(text);
+                }
+                OfficeXmlNode cell = row.AppendNew(Spreadsheet, "c");
+                cell.SetAttribute("r", address);
+                cell.SetAttribute("t", "s");
+                cell.AppendNew(Spreadsheet, "v").SetInnerText(Text(index));
+            }
+
+            internal static void AddNumber(OfficeXmlNode row, string address, double value) {
+                OfficeXmlNode cell = row.AppendNew(Spreadsheet, "c");
+                cell.SetAttribute("r", address);
+                cell.AppendNew(Spreadsheet, "v").SetInnerText(OfficeRoundTripText.Format(value, CultureInfo.InvariantCulture));
+            }
+
+            internal byte[] Save() {
+                using var output = new MemoryStream();
+                _package.Save(output);
+                return output.ToArray();
+            }
+
+            private OfficeXmlNode CreatePart(string path, string contentType, string rootName) {
+                OfficeXmlTree tree = _package.CreateXmlPart(path, ContentTypePrefix + contentType + "+xml", Spreadsheet, rootName);
+                tree.DeclareNamespace(tree.Root, "x", SpreadsheetNamespace);
+                return new OfficeXmlNode(tree, tree.Root);
+            }
+
+            public void Dispose() => _package.Dispose();
         }
     }
 }
