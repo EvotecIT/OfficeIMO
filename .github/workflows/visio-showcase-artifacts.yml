@@ -90,7 +90,7 @@ jobs:
         if: ${{ !cancelled() && (failure() || github.event_name != 'pull_request') }}
         with:
           name: officeimo-visio-showcase-native-preview
-          if-no-files-found: error
+          if-no-files-found: ${{ job.status == 'failure' && 'warn' || 'error' }}
           retention-days: 3
           path: |
             ${{ env.SHOWCASE_PATH }}/showcase-summary.md
