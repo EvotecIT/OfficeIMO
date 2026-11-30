@@ -19,9 +19,9 @@ namespace OfficeIMO.PowerPoint {
             var active = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { PartIdentity(destination) };
             var sequences = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            PackageSlideImportParts? opaque = null;
+            PackageSlideImportParts? importedAssets = null;
             if (!Plan(source, destination, contentType, 0)) return null;
-            opaque?.RetargetOpaqueHyperlinks(new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance) {
+            importedAssets?.RetargetOpaqueHyperlinks(new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance) {
                 [PartIdentity(source)] = destination
             });
             return planned;
@@ -35,6 +35,7 @@ namespace OfficeIMO.PowerPoint {
                     planned.Add(new CopiedSlidePart(target, contentType, package.ReadPartBytes(original), relationships));
                     var references = new List<CopiedPartRelationship>();
                     var hyperlinks = new List<CopiedPartRelationship>();
+                    var media = new List<CopiedPartRelationship>();
                     string? replacedBacklink = sourceSlide == null ? null : FindNotesBacklink(package, original, contentType, sourceSlide, edges);
                     foreach (OfficeOpcRelationship edge in edges) {
                         if (edge.Type == HyperlinkRelationshipType) {
@@ -49,17 +50,21 @@ namespace OfficeIMO.PowerPoint {
                         if (edge.TargetPartName is not { } originalRelated || package.GetPartName(originalRelated) is not { } relatedName ||
                             package.GetContentType(relatedName) is not { } relatedType) return false;
 
+                        // Duplicating within one package retains the media part, even when audio and media both refer to it.
+                        if (IsMediaReferenceType(edge.Type)) {
+                            media.Add(new CopiedPartRelationship(edge.Id, edge.Type, relatedName, false));
+                            continue;
+                        }
                         string relatedTarget = relatedName;
                         if (!SharesPart(edge.Type)) {
-                            if (PackageSlideImportParts.IsVendorPartRelationship(edge.Type, relatedType)) {
-                                opaque ??= new PackageSlideImportParts(package, package, includeLinkedSlides: false,
+                            if (!TryGetDuplicatedPartStem(target, edge.Type, out string stem, out string extension)) {
+                                importedAssets ??= new PackageSlideImportParts(package, package, includeLinkedSlides: false,
                                     strictSource: false, reservedClearedSlideTargets: null);
-                                if (!opaque.TryPlanSlideChild(target, edge, relatedName, relatedType, planned, depth + 1,
+                                if (!importedAssets.TryPlanSlideChild(target, edge, relatedName, relatedType, planned, depth + 1,
                                     out CopiedPartRelationship copied)) return false;
                                 relationships.Add(copied);
                                 continue;
                             }
-                            if (!TryGetDuplicatedPartStem(target, edge.Type, out string stem, out string extension)) return false;
                             if (!sequences.TryGetValue(relatedType, out int index)) index = package.CountParts(relatedType, includeDeleted: false);
                             do {
                                 index++;
@@ -73,6 +78,7 @@ namespace OfficeIMO.PowerPoint {
                     }
                     relationships.AddRange(references);
                     relationships.AddRange(hyperlinks);
+                    relationships.AddRange(media);
                     if (replacedBacklink != null) relationships.Add(new CopiedPartRelationship(replacedBacklink,
                         PowerPointPartRef.SlideRelationshipType, destination, false));
                     return true;
@@ -135,6 +141,11 @@ namespace OfficeIMO.PowerPoint {
             switch (relationship) {
                 case NotesSlideRelationshipType:
                     stem = directory.Substring(0, directory.LastIndexOf('/', directory.Length - 2) + 1) + "notesSlides/notesSlide";
+                    return true;
+                case ClassicCommentsRelationship:
+                case ModernReviewCommentsRelationship:
+                    stem = PartDirectory(directory.TrimEnd('/')) + (relationship == ClassicCommentsRelationship
+                        ? "comments/comment" : "comments/modernComment");
                     return true;
                 case AuthoredChartRelationship:
                     stem = directory + "charts/chart";

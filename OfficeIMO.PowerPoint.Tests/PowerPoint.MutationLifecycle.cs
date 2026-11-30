@@ -4,6 +4,7 @@ using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenXml;
 using System.Buffers;
 using System.Text;
 using System.Xml;
@@ -389,30 +390,63 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DuplicatedNotesBacklinkTargetsDuplicateSlide() {
-            using PowerPointDocument presentation =
-                PowerPointDocument.Create();
+            using var presentation = PowerPointDocument.Create();
             PowerPointSlide source = presentation.AddSlide();
             source.Notes.Text = "Duplicated notes";
-            source.SlidePart.NotesSlidePart!.AddPart(source.SlidePart);
-            NotesSlidePart sourceNotesPart = source.SlidePart.NotesSlidePart;
-            string backlinkId = sourceNotesPart.GetIdOfPart(
-                source.SlidePart);
-            sourceNotesPart.NotesSlide!
-                .Descendants<NonVisualDrawingProperties>().First()
-                .Name = backlinkId;
+            PowerPointPartRef sourceNotes = source.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
+            const int p = OfficeXmlNamespaces.PresentationML;
+            const int rel = OfficeXmlNamespaces.PackageRelationships;
+            string oldId = sourceNotes.RelationshipIdOf(source.PartRef, PowerPointPartRef.SlideRelationshipType)!;
+            OfficeXmlTree relationshipTree = presentation.EditablePackage!.GetRelationships(sourceNotes.Name);
+            var relationships = new OfficeXmlNode(relationshipTree, relationshipTree.Root);
+            OfficeXmlNode backlink = Assert.Single(relationships.Children(rel, "Relationship").ToList(),
+                edge => edge.Attribute("Id") == oldId);
+            const string backlinkId = "rIdCustomBacklink";
+            backlink.SetAttribute("Id", backlinkId);
+            sourceNotes.Root.Child(p, "cSld").Child(p, "spTree").Child(p, "nvGrpSpPr").Child(p, "cNvPr")
+                .SetAttribute("name", backlinkId);
+            sourceNotes.MarkEdited();
 
             PowerPointSlide duplicate = presentation.DuplicateSlide(0);
 
-            Assert.Same(source.SlidePart, source.SlidePart.NotesSlidePart!
-                .SlidePart);
-            Assert.Same(duplicate.SlidePart,
-                duplicate.SlidePart.NotesSlidePart!.SlidePart);
+            PowerPointPartRef duplicateNotes = duplicate.PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
+            Assert.Equal(backlinkId, sourceNotes.RelationshipIdOf(source.PartRef, PowerPointPartRef.SlideRelationshipType));
+            Assert.Equal(backlinkId, duplicateNotes.RelationshipIdOf(duplicate.PartRef, PowerPointPartRef.SlideRelationshipType));
             presentation.RemoveSlide(0);
-            Assert.Same(duplicate.SlidePart,
-                duplicate.SlidePart.NotesSlidePart!.SlidePart);
-            Assert.True(duplicate.Notes.TryGetText(out string note));
-            Assert.Equal("Duplicated notes", note);
-            Assert.Empty(presentation.ValidateDocument());
+
+            Assert.False(presentation.IsSdkLoaded);
+            using var oracle = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false);
+            SlidePart slide = Assert.Single(oracle.PresentationPart!.SlideParts);
+            Assert.Same(slide, slide.NotesSlidePart!.SlidePart);
+            Assert.Contains("Duplicated notes", slide.NotesSlidePart.NotesSlide!.InnerText);
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(oracle));
+        }
+
+        [Fact]
+        public void DuplicateSlideKeepsSharedSoundAndItsOwnComments() {
+            using var presentation = PowerPointDocument.Create();
+            PowerPointSlide original = presentation.AddSlide();
+            byte[] wave = CreateWave();
+            using (var sound = new MemoryStream(wave, writable: false)) {
+                original.SetTransitionSound(sound, "Review signal", loop: true);
+            }
+            var author = new PowerPointCommentAuthor("Reviewer", "R");
+            presentation.AddClassicComment(original, author, "Classic review");
+            presentation.AddModernComment(original, author, "Modern review");
+
+            PowerPointSlide duplicate = presentation.DuplicateSlide(0);
+            presentation.RemoveSlide(0);
+            byte[] saved = presentation.ToBytes();
+
+            Assert.False(presentation.IsSdkLoaded);
+            Assert.Same(duplicate, Assert.Single(presentation.Slides));
+            using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
+            PowerPointSlide copy = Assert.Single(reopened.Slides);
+            Assert.Equal(wave, copy.GetTransitionSoundBytes());
+            Assert.Equal("Review signal", copy.TransitionSoundName);
+            Assert.True(copy.TransitionSoundLoops);
+            Assert.Equal("Classic review", Assert.Single(reopened.GetClassicComments(copy)).Text);
+            Assert.Equal("Modern review", Assert.Single(reopened.GetModernComments(copy)).Text);
         }
 
         [Fact]

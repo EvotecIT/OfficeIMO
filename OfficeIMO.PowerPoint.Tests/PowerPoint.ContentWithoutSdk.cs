@@ -14,6 +14,7 @@ public class PowerPointContentWithoutSdkTests {
     private const string AddImages = "add images to the first slide";
     private const string AddImageToNewSlide = "add a slide with a text box and an image";
     private const string EditNotes = "read and replace the first slide's notes";
+    private const string DuplicateAndEditSlide = "duplicate a slide and edit the copy";
 
     // Each scenario edits a presentation and returns what it read.
     private static readonly (string Name, Func<PowerPointDocument, string> Run)[] Scenarios = {
@@ -62,7 +63,7 @@ public class PowerPointContentWithoutSdkTests {
             notes.Text = "Speaker notes\nsecond line";
             return before + "|" + notes.Text;
         }),
-        ("duplicate a slide and edit the copy", presentation => {
+        (DuplicateAndEditSlide, presentation => {
             if (presentation.Slides.Count == 0) return string.Empty;
             PowerPointSlide copy = presentation.DuplicateSlide(presentation.Slides.Count - 1);
             PowerPointTextBox? box = copy.TextBoxes.FirstOrDefault();
@@ -204,6 +205,15 @@ public class PowerPointContentWithoutSdkTests {
                 using var reopened = PowerPointDocument.Load(new MemoryStream(authored.ToBytes(), writable: false));
                 if (authored.IsSdkLoaded || reopened.Slides[0].Notes.Text != "Speaker notes" + Environment.NewLine + "second line")
                     differences.Add(name + ": the authored notes or their line breaks did not survive");
+                continue;
+            }
+            if (name == DuplicateAndEditSlide) {
+                using var authored = PowerPointDocument.Load(new MemoryStream(source));
+                if (authored.Slides.Count == 0) continue;
+                string edited = run(authored);
+                using var reopened = PowerPointDocument.Load(new MemoryStream(authored.ToBytes(), writable: false));
+                string saved = reopened.Slides.Count + ":" + string.Join("|", reopened.Slides.Last().TextBoxes.Select(box => box.Text));
+                if (authored.IsSdkLoaded || edited != saved) differences.Add(name + ": the edited copy did not survive");
                 continue;
             }
             if (name is AddImages or AddImageToNewSlide) {

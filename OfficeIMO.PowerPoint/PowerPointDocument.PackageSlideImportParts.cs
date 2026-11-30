@@ -335,7 +335,7 @@ public sealed partial class PowerPointDocument {
             }
         }
 
-        internal static bool IsVendorPartRelationship(string type, string contentType) =>
+        private static bool IsVendorPartRelationship(string type, string contentType) =>
             !type.StartsWith(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix, StringComparison.Ordinal) &&
             !type.StartsWith("http://schemas.microsoft.com/office/", StringComparison.Ordinal) &&
             !MatchesSubtypeSavePart(type, contentType) && MatchesSubtypeSavePart(type, contentType, allowUnknown: true);

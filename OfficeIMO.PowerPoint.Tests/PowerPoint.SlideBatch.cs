@@ -281,20 +281,23 @@ public sealed class PowerPointSlideBatchTests {
         PowerPointSlide original = presentation.AddSlide();
         original.AddTextBox("Original");
         original.Notes.Text = "Original notes";
-        var part = presentation.OpenXmlDocument.PresentationPart!;
-        part.Presentation.SlideIdList!.Elements<SlideId>().Single().Id = 2147483647U;
+        PowerPointPartRef part = presentation.PresentationPartRef;
+        SetFirstSlideId(part.Root.Tree!, 2147483647U);
+        part.MarkEdited();
         using var other = PowerPointDocument.Create();
         other.AddSlide().AddTextBox("Imported");
-        var relationships = part.Parts.Select(pair => pair.RelationshipId).OrderBy(id => id).ToArray();
-        string slideIds = part.Presentation.SlideIdList.OuterXml;
+        string[] relationships = part.InternalRelationships().Select(edge => edge.Id).OrderBy(id => id).ToArray();
+        const int p = OfficeXmlNamespaces.PresentationML;
 
         for (int attempt = 0; attempt < 2; attempt++) {
-            Assert.Throws<InvalidOperationException>(() => {
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => {
                 if (copyOperation == 0) presentation.DuplicateSlide(0);
                 else presentation.ImportSlide(copyOperation == 1 ? presentation : other, 0);
             });
-            Assert.Equal(relationships, part.Parts.Select(pair => pair.RelationshipId).OrderBy(id => id));
-            Assert.Equal(slideIds, part.Presentation.SlideIdList.OuterXml);
+            if (copyOperation == 0) Assert.Contains("slide ID range", exception.Message, StringComparison.Ordinal);
+            Assert.Equal(relationships, part.InternalRelationships().Select(edge => edge.Id).OrderBy(id => id));
+            OfficeXmlNode entry = Assert.Single(part.Root.Child(p, "sldIdLst").Children(p, "sldId").ToList());
+            Assert.Equal(2147483647U, entry.UInt32Attribute("id"));
             Assert.Same(original, Assert.Single(presentation.Slides));
         }
 

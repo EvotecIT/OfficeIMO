@@ -220,9 +220,6 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // The next free rIdN of the presentation part, searched from where the last search stopped.
-        private string NextPresentationRelationshipId(OfficeXmlTree relationships) =>
-            ReserveSlideRelationshipId(ReadPackageRelationshipIds(relationships), ref _slideRelationshipSearchStart);
-
         private static HashSet<string> ReadPackageRelationshipIds(OfficeXmlTree relationships) {
             var used = new HashSet<string>(StringComparer.Ordinal);
             for (int node = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;

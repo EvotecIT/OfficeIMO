@@ -204,61 +204,11 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="index">Index of the slide to duplicate.</param>
         /// <param name="insertAt">Index where the duplicate should be inserted. Defaults to index + 1.</param>
         public PowerPointSlide DuplicateSlide(int index, int? insertAt = null) {
-            ThrowIfDisposed();
-            if (TryDuplicateSlideWithoutSdk(index, insertAt) is { } duplicated) return duplicated;
-            ArgumentOutOfRangeException.ThrowIfNegative(index);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, LoadedSlides.Count);
-
-            int targetIndex = insertAt ?? index + 1;
-            if (targetIndex < 0 || targetIndex > LoadedSlides.Count) {
-                throw new ArgumentOutOfRangeException(nameof(insertAt));
-            }
-
-            PowerPointSlide sourceSlide = LoadedSlides[index];
-            SlidePart sourcePart = sourceSlide.SlidePart;
-            uint nextSlideId = GetNextSlideId();
-
-            sourceSlide.Save();
-            // An untouched source slide is copied as serialized XML, avoiding a parse, save, and deep clone.
-            bool copiedSerializedSlide = !sourcePart.IsRootElementLoaded;
-
-            string slideRelId = GetNextSlideRelationshipId();
-            SlidePart slidePart = SdkPresentationPart.AddNewPart<SlidePart>(slideRelId);
-            if (copiedSerializedSlide) {
-                using Stream sourceXml = sourcePart.GetStream(FileMode.Open, FileAccess.Read);
-                slidePart.FeedData(sourceXml);
-            } else {
-                Slide sourceSlideRoot = sourcePart.Slide ?? throw new InvalidOperationException("Source slide is missing its slide definition.");
-                slidePart.Slide = (Slide)sourceSlideRoot.CloneNode(true);
-            }
-
-            try {
-                CloneSlidePartRelationships(sourcePart, slidePart,
-                    ShouldShareDuplicatedSlidePart, includeDataParts: true);
-                RemapDuplicatedNotesSlideBacklink(sourcePart, slidePart);
-            } catch {
-                try {
-                    SdkPresentationPart.DeletePart(slidePart);
-                } catch {
-                    // Preserve the original clone failure when best-effort cleanup fails.
-                }
-                throw;
-            }
-
-            SlideIdList slideIdList = PresentationRoot.SlideIdList ??= new SlideIdList();
-            SlideId slideId = new() { Id = nextSlideId };
-            PowerPointUtils.SetRelationshipIdValue(slideId, slideRelId);
-            InsertSlideId(slideIdList, slideId, targetIndex);
-            AssignSlideToNearestSection(slideId.Id?.Value ?? throw new InvalidOperationException("Slide ID is missing."),
-                targetIndex);
-
-            PowerPointSlide duplicate = new(slidePart, this);
-            duplicate.RememberSlideId(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(slideId));
-            // Serialized copies already carry the source show attribute; Save() only defers loading when no legacy value exists.
-            if (!copiedSerializedSlide) duplicate.Hidden = sourceSlide.Hidden;
-            LoadedSlides.Insert(targetIndex, duplicate);
-            // The package save persists the loaded presentation root; serializing it per slide made copying quadratic.
-            return duplicate;
+            ValidateSlideIndex(index);
+            ArgumentOutOfRangeException.ThrowIfNegative(insertAt ?? 0, nameof(insertAt));
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(insertAt ?? 0, Slides.Count, nameof(insertAt));
+            EnsureWritableForSave();
+            return DuplicatePackageSlide(index, insertAt ?? index + 1);
         }
 
         /// <summary>

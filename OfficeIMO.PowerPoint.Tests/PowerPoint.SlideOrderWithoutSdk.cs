@@ -19,9 +19,7 @@ public class PowerPointSlideOrderWithoutSdkTests {
     private static readonly (string Name, int MinimumSlides, Action<PowerPointDocument, int> Edit)[] Edits = {
         ("remove the first slide", 1, (presentation, count) => presentation.RemoveSlide(0)),
         ("remove the last slide", 2, (presentation, count) => presentation.RemoveSlide(count - 1)),
-        ("remove a middle slide", 3, (presentation, count) => presentation.RemoveSlide(count / 2)),
-        ("duplicate the first slide", 1, (presentation, count) => presentation.DuplicateSlide(0)),
-        ("duplicate the last slide to the front", 2, (presentation, count) => presentation.DuplicateSlide(count - 1, 0))
+        ("remove a middle slide", 3, (presentation, count) => presentation.RemoveSlide(count / 2))
     };
 
     [Theory]
@@ -117,6 +115,29 @@ public class PowerPointSlideOrderWithoutSdkTests {
         Assert.Equal(order.Select(index => input.Elements(p + "sldId").ElementAt(index).Attribute("id")!.Value),
             list.Elements(p + "sldId").Select(entry => entry.Attribute("id")!.Value));
         Assert.False(presentation.IsSdkLoaded);
+    }
+
+    [Fact]
+    public void AppendingADuplicateLeavesTheTerminalExtensionLast() {
+        const int p = OfficeXmlNamespaces.PresentationML;
+        using var presentation = PowerPointDocument.Create();
+        presentation.AddSlide().AddTitle("First");
+        var part = presentation.PresentationPartRef;
+        OfficeXmlNode list = part.Root.Child(p, "sldIdLst");
+        OfficeXmlNode extensions = list.Append(list.CreateElement(p, "extLst"));
+        OfficeXmlNode extension = extensions.Append(extensions.CreateElement(p, "ext"));
+        extension.SetAttribute("uri", "urn:fixture:copy-slide");
+        extension.Append(extension.CreateElement(p, "sldId")).SetAttribute("id", "999");
+        part.MarkEdited();
+
+        presentation.DuplicateSlide(0);
+        byte[] saved = presentation.ToBytes();
+
+        Assert.False(presentation.IsSdkLoaded);
+        XNamespace ns = "http://schemas.openxmlformats.org/presentationml/2006/main";
+        XElement savedList = ReadXml(saved, "ppt/presentation.xml").Root!.Element(ns + "sldIdLst")!;
+        Assert.Equal(new[] { ns + "sldId", ns + "sldId", ns + "extLst" }, savedList.Elements().Select(node => node.Name));
+        Assert.Equal("999", (string?)savedList.Element(ns + "extLst")?.Element(ns + "ext")?.Element(ns + "sldId")?.Attribute("id"));
     }
 
     [Fact]
