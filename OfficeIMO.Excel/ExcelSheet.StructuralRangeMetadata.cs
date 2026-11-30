@@ -282,10 +282,11 @@ namespace OfficeIMO.Excel {
             ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
             foreach (ExcelPartRef part in ExcelPackageQueryTableParts.Enumerate(worksheet)) {
                 bool changed = false;
-                foreach (OfficeXmlNode refresh in CompatibleRangeChildren(part.Root, "queryTableRefresh")) {
+                OfficeXmlNode queryTable = ExcelPackageQueryTableParts.ReadRoot(part);
+                foreach (OfficeXmlNode refresh in CompatibleRangeChildren(queryTable, "queryTableRefresh")) {
                     changed |= RemapShiftedSortStates(refresh, firstAffectedRow, rowDelta, lastDeletedRow);
                 }
-                if (changed) part.SaveRoot();
+                if (changed) ExcelPackageQueryTableParts.SaveRoot(part, queryTable);
             }
         }
 

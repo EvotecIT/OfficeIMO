@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private const int QueryTableMarkup = OfficeXmlNamespaces.SpreadsheetML;
 
-        private (ExcelPartRef TablePart, ExcelPartRef QueryPart) FindQueryBinding(string tableName, uint expectedConnectionId, string changedMessage) {
+        internal (ExcelPartRef TablePart, ExcelPartRef QueryPart) FindQueryBinding(string tableName, uint expectedConnectionId, string changedMessage) {
             ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
             ExcelPartRef tablePart = worksheet.PartsOfKind(ExcelPartKind.Table).FirstOrDefault(part =>
                 string.Equals(part.Root.Attribute("name") ?? part.Root.Attribute("displayName"),
@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
             if (tablePart.IsNone) throw new InvalidOperationException($"Query-backed table '{tableName}' was not found on worksheet '{Name}'.");
             ExcelPartRef queryPart = ExcelPackageQueryTableParts.ForOwner(tablePart).FirstOrDefault();
             if (queryPart.IsNone) throw new InvalidOperationException($"Table '{tableName}' is not query-backed.");
-            if (queryPart.Root.UInt32Attribute("connectionId") != expectedConnectionId) throw new InvalidOperationException(changedMessage);
+            if (ExcelPackageQueryTableParts.ReadRoot(queryPart).UInt32Attribute("connectionId") != expectedConnectionId) throw new InvalidOperationException(changedMessage);
             return (tablePart, queryPart);
         }
 
@@ -184,8 +184,9 @@ namespace OfficeIMO.Excel {
                 string stableName = table.Attribute("name") ?? table.Attribute("displayName") ?? tableName;
                 if (removedNames.Length > 0) _excelDocument.InvalidateTableColumnReferences(stableName, removedNames, this, table);
                 if (renames.Count > 0) _excelDocument.RewriteTableColumnReferences(stableName, renames, this, table);
-                ExcelDocument.SynchronizeNativeQueryFields(queryPart.Root, columns, columnNames);
-                queryPart.SaveRoot();
+                OfficeXmlNode query = ExcelPackageQueryTableParts.ReadRoot(queryPart);
+                ExcelDocument.SynchronizeNativeQueryFields(query, columns, columnNames);
+                ExcelPackageQueryTableParts.SaveRoot(queryPart, query);
                 tablePart.SaveRoot();
                 ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
                 _excelDocument.CleanupCalculationArtifacts(

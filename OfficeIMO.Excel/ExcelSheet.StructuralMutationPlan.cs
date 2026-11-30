@@ -440,31 +440,26 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var queryConnectionIds = new HashSet<uint>();
+            HashSet<uint> queryConnectionIds = GetWorksheetQueryConnectionIds(_worksheetPart, budget);
             foreach (ExcelPartRef queryPart in ExcelPackageQueryTableParts.Enumerate(ExcelPartRef.WorksheetForMetadata(this))) {
                 budget.Consume();
-                OfficeXmlNode root = queryPart.Root;
+                OfficeXmlNode root = ExcelPackageQueryTableParts.ReadRoot(queryPart);
                 foreach (OfficeXmlNode _ in ExcelPackageQueryTableParts.Descendants(root)) budget.Consume();
                 queryTableSorts += CountQueryTableSortPlanImpacts(root, kind, firstRow, lastRow, count);
-                if (root.UInt32Attribute("connectionId") is uint connectionId) queryConnectionIds.Add(connectionId);
             }
             foreach (WorkbookConnectionRoot connectionRoot in LoadWorkbookConnectionRoots(budget)) {
                 budget.Consume();
                 foreach (OfficeXmlNode connection in connectionRoot.Connections) {
                     budget.Consume();
-                    bool isTargetConnection = connection.UInt32Attribute("id") is uint connectionId
-                        && queryConnectionIds.Contains(connectionId);
                     foreach (OfficeXmlNode element in ExcelPackageQueryTableParts.Descendants(connection)) {
                         budget.Consume();
-                        if (isTargetConnection
-                            && element.Is(ConnectionMarkup, "parameter")
+                        if (element.Is(ConnectionMarkup, "parameter")
                             && element.Parent.Is(ConnectionMarkup, "parameters") && element.Parent.Parent == connection
-                            && ReferenceListChangesForPlan(
-                                element.Attribute("cell"),
-                                kind,
-                                firstRow,
-                                lastRow,
-                                count)) {
+                            && ExcelReference.TryParse(element.Attribute("cell"), out ExcelReference? reference)
+                            && ConnectionParameterTargetsCurrentSheet(connection, reference!, queryConnectionIds)
+                            && TryRemapConnectionParameterRows(reference!, firstRow,
+                                kind == ExcelRowMutationKind.Insert ? count : -count,
+                                kind == ExcelRowMutationKind.Delete ? lastRow : null, out _)) {
                             connectionParameters++;
                         }
                     }

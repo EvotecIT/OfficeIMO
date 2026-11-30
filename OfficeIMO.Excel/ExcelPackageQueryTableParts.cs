@@ -1,4 +1,7 @@
+using System.Xml;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
@@ -23,6 +26,25 @@ namespace OfficeIMO.Excel {
                     if (seen.Add(part.Name)) yield return part;
                 }
             }
+        }
+
+        internal static OfficeXmlNode ReadRoot(ExcelPartRef part) {
+            if (part.Kind != ExcelPartKind.Extended) return part.Root;
+            using Stream input = part.OpenRead();
+            byte[] markup = OfficeStreamReader.ReadAllBytes(input);
+            if (markup.Length == 0) return default;
+            try {
+                OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
+                var root = new OfficeXmlNode(tree, tree.Root);
+                return root.Is(OfficeXmlNamespaces.SpreadsheetML, "queryTable") ? root : default;
+            } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
+                return default;
+            }
+        }
+
+        internal static void SaveRoot(ExcelPartRef part, OfficeXmlNode root) {
+            if (part.Kind == ExcelPartKind.Extended) part.Feed(root.OuterXmlPreservingMarkup());
+            else part.SaveRoot();
         }
 
         internal static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode queryTable) {

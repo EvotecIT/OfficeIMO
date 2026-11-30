@@ -488,7 +488,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static void RewriteQueryTableMutationReferences(ExcelPartRef part, Func<ExcelReference, ExcelReference?> transform) {
-            OfficeXmlNode root = part.Root;
+            OfficeXmlNode root = ExcelPackageQueryTableParts.ReadRoot(part);
             if (root.IsNone) return;
             bool changed = false;
             foreach (OfficeXmlNode element in ExcelPackageQueryTableParts.Descendants(root).Prepend(root).ToList()) {
@@ -509,7 +509,7 @@ namespace OfficeIMO.Excel {
                     changed = true;
                 }
             }
-            if (changed) part.SaveRoot();
+            if (changed) ExcelPackageQueryTableParts.SaveRoot(part, root);
         }
 
         private static string RewriteReferenceList(string value, Func<ExcelReference, ExcelReference?> transform) {

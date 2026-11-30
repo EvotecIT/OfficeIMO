@@ -64,10 +64,10 @@ namespace OfficeIMO.Excel {
 
         private static void SynchronizeQueryTableNames(ExcelPartRef tablePart, string name) {
             foreach (ExcelPartRef queryPart in ExcelPackageQueryTableParts.ForOwner(tablePart)) {
-                OfficeXmlNode queryTable = queryPart.Root;
+                OfficeXmlNode queryTable = ExcelPackageQueryTableParts.ReadRoot(queryPart);
                 if (queryTable.IsNone) continue;
                 queryTable.SetAttribute("name", name);
-                queryPart.SaveRoot();
+                ExcelPackageQueryTableParts.SaveRoot(queryPart, queryTable);
             }
         }
 
@@ -356,10 +356,10 @@ namespace OfficeIMO.Excel {
 
         private static void SynchronizeQueryTableSchema(ExcelPartRef tablePart, OfficeXmlNode columns, IReadOnlyList<string> names) {
             foreach (ExcelPartRef queryPart in ExcelPackageQueryTableParts.ForOwner(tablePart)) {
-                OfficeXmlNode queryTable = queryPart.Root;
+                OfficeXmlNode queryTable = ExcelPackageQueryTableParts.ReadRoot(queryPart);
                 if (queryTable.IsNone) continue;
                 ExcelDocument.SynchronizeNativeQueryFields(queryTable, columns, names);
-                queryPart.SaveRoot();
+                ExcelPackageQueryTableParts.SaveRoot(queryPart, queryTable);
             }
         }
 
