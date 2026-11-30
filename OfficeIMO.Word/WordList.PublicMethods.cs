@@ -180,8 +180,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <remarks>If no other list references the underlying numbering definition, it is deleted from the document.</remarks>
         public void Remove() {
-            foreach (var listItem in _listItems.ToList()) {
-                listItem.Remove();
+            foreach (OfficeXmlNode paragraph in _listItems.Select(item => item.ParagraphNode).Distinct()) {
+                if (!paragraph.Parent.IsNone) _document.RemoveContentWithOwnedParts(paragraph);
             }
             _listItems.Clear();
 
@@ -403,7 +403,7 @@ namespace OfficeIMO.Word {
             if (currentCount > 0 && levelIndex > currentCount + 1) {
                 var last = this.Numbering.Levels.Last().Node;
                 while (this.Numbering.Levels.Count < levelIndex - 1) {
-                    this.Numbering.AddLevel(last.Clone());
+                    this.Numbering.AddLevel(last.Clone(preserveMarkup: true));
                 }
             }
 

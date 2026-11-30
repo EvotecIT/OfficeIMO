@@ -170,19 +170,17 @@ public partial class WordList : WordElement {
 
         _document.GetNextNumberingIds(numbering, out int newAbstractId, out int newNumberId);
 
-        OfficeXmlNode definition = originalDefinition.Clone();
+        OfficeXmlNode definition = originalDefinition.Clone(preserveMarkup: true);
         definition.SetAttribute(WList, "abstractNumId", newAbstractId.ToString(CultureInfo.InvariantCulture));
         if (!string.IsNullOrEmpty(originalDefinition.Attr(WordXml.W15, "restartNumberingAfterBreak"))) {
             EnsureRestartNumberingCompatibility(numbering);
         }
         WordParagraph.InsertBeforeTerminalExtension(numbering, definition);
 
-        OfficeXmlNode instance = AppendNumberingElement(numbering, "num");
+        OfficeXmlNode instance = originalInstance.Clone(preserveMarkup: true);
         instance.SetAttribute(WList, "numId", newNumberId.ToString(CultureInfo.InvariantCulture));
-        AppendNumberingElement(instance, "abstractNumId").SetAttribute(WList, "val", newAbstractId.ToString(CultureInfo.InvariantCulture));
-        foreach (OfficeXmlNode levelOverride in originalInstance.Children(WList, "lvlOverride")) {
-            WordParagraph.InsertBeforeTerminalExtension(instance, levelOverride.Clone());
-        }
+        instance.GetOrPrependChild(WList, "abstractNumId").SetAttribute(WList, "val", newAbstractId.ToString(CultureInfo.InvariantCulture));
+        WordParagraph.InsertBeforeTerminalExtension(numbering, instance);
         _document.NumberingIdsUsed(numbering, newAbstractId, newNumberId);
         if (numbering.Tree != null) _document._ownedModel?.MarkChanged();
 
@@ -203,7 +201,7 @@ public partial class WordList : WordElement {
         OfficeXmlNode currentReference = referenceParagraph;
         WordParagraph? firstInserted = null;
         foreach (WordParagraph item in ListItems) {
-            OfficeXmlNode paragraph = item.ParagraphNode.Clone();
+            OfficeXmlNode paragraph = item.ParagraphNode.Clone(preserveMarkup: true);
             OfficeXmlNode id = paragraph.Child(WList, "pPr").Child(WList, "numPr").Child(WList, "numId");
             if (!id.IsNone) id.SetAttribute(WList, "val", newNumberId.ToString(CultureInfo.InvariantCulture));
             OfficeXmlNode inserted = after
@@ -274,7 +272,7 @@ public partial class WordList : WordElement {
             if (properties.IsNone) properties = AppendNumberingElement(newLevel, "pPr");
             OfficeXmlNode indentation = properties.Child(WList, "ind");
             if (indentation.IsNone) {
-                WordParagraph.InsertBeforeTerminalExtension(properties, oldIndent.Clone());
+                WordParagraph.InsertBeforeTerminalExtension(properties, oldIndent.Clone(preserveMarkup: true));
             } else {
                 indentation.SetAttribute(WList, "left", oldIndent.Attribute(WList, "left"));
                 indentation.SetAttribute(WList, "hanging", oldIndent.Attribute(WList, "hanging"));

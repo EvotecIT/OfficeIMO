@@ -41,6 +41,18 @@ namespace OfficeIMO.Word {
                 if (_document.IsDisposed && _abstractNum.IsSdk) return _abstractNum;
                 OfficeXmlNode numbering = _document.GetNumberingNode(create: false);
                 if (numbering == _numbering && _abstractNum.Parent == numbering) return _abstractNum;
+                if (_abstractNum.Tree is { } source && _document.FindSdkWordNodeMap(source) != null) {
+                    OfficeXmlNode mapped = _document.ReadRetainedNode(_abstractNum);
+                    if (!mapped.IsNone && mapped.Parent == numbering) {
+                        _abstractNum = mapped;
+                        _numbering = numbering;
+                        return mapped;
+                    }
+                    throw new InvalidOperationException("Abstract numbering definition is no longer present.");
+                }
+                if (!_document.IsDisposed)
+                    throw new InvalidOperationException("Abstract numbering definition is no longer present.");
+                // The saved copy restored after disposal has the same attached definitions.
                 foreach (OfficeXmlNode definition in numbering.Children(W, "abstractNum")) {
                     if (definition.Attribute(W, "abstractNumId") != _identity) continue;
                     _abstractNum = definition;
@@ -55,6 +67,14 @@ namespace OfficeIMO.Word {
             OfficeXmlNode definition = Definition;
             // An edit in the same tree can remove a level. A retained handle still refers to that detached node.
             if (previousDefinition == definition || previous.Tree == definition.Tree) return previous;
+            if (previous.Tree is { } source && _document.FindSdkWordNodeMap(source) != null) {
+                OfficeXmlNode mapped = _document.ReadRetainedNode(previous);
+                if (mapped.IsNone)
+                    throw new InvalidOperationException("Numbering level is no longer present.");
+                previousDefinition = definition;
+                previous = mapped;
+                return mapped;
+            }
             foreach (OfficeXmlNode level in definition.Children(W, "lvl")) {
                 if (level.Attribute(W, "ilvl") != index) continue;
                 previousDefinition = definition;
@@ -101,11 +121,10 @@ namespace OfficeIMO.Word {
         /// <param name="abstractNum">Numbering definition to wrap.</param>
         /// <param name="document">The document containing that definition.</param>
         internal WordListNumbering(OfficeXmlNode abstractNum, WordDocument document) {
-            _abstractNum = abstractNum;
+            _abstractNum = document.TrackRetainedNode(abstractNum);
             _numbering = abstractNum.Parent;
             _identity = abstractNum.Attribute(W, "abstractNumId");
             _document = document;
-            if (abstractNum.Tree != null && document._ownedModel is { } model) model.ParagraphsHandedOut = true;
         }
 
         /// <summary>

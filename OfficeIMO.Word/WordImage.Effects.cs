@@ -63,34 +63,33 @@ public partial class WordImage {
 
     /// <summary>Gets or sets the source color to change.</summary>
     public OfficeColor? ColorChangeFrom {
-        get => ReadEffectColor(_colorChangeFromValue = Rgb(Effect("clrChange").Child(WordXml.A, "clrFrom")));
-        set {
-            _colorChangeFromValue = value?.ToRgbHex();
-            WriteColorChange();
-        }
+        get => ReadEffectColor(Rgb(Effect("clrChange").Child(WordXml.A, "clrFrom")));
+        set => WriteColorChange("clrFrom", "clrTo", value?.ToRgbHex());
     }
 
     /// <summary>Gets or sets the replacement color in the color-change effect.</summary>
     public OfficeColor? ColorChangeTo {
-        get => ReadEffectColor(_colorChangeToValue = Rgb(Effect("clrChange").Child(WordXml.A, "clrTo")));
-        set {
-            _colorChangeToValue = value?.ToRgbHex();
-            WriteColorChange();
+        get => ReadEffectColor(Rgb(Effect("clrChange").Child(WordXml.A, "clrTo")));
+        set => WriteColorChange("clrTo", "clrFrom", value?.ToRgbHex());
+    }
+
+    private void WriteColorChange(string side, string peer, string? color) {
+        if (color == null) {
+            // A color change has two required endpoints. Keep the pair until both have been cleared.
+            if (_clearedColorChangeSide == peer || Effect("clrChange").Child(WordXml.A, peer).IsNone) {
+                EditEffect("clrChange", keep: false);
+                _clearedColorChangeSide = null;
+            } else {
+                _clearedColorChangeSide = side;
+            }
+            return;
         }
-    }
-
-    private void WriteColorChange() {
-        OfficeXmlNode change = EditEffect("clrChange", _colorChangeFromValue != null || _colorChangeToValue != null);
+        if (_clearedColorChangeSide == side) _clearedColorChangeSide = null;
+        OfficeXmlNode change = EditEffect("clrChange", keep: true);
         if (change.IsNone) return;
-        WriteColorChangeSide(change, "clrFrom", _colorChangeFromValue, first: true);
-        WriteColorChangeSide(change, "clrTo", _colorChangeToValue, first: false);
-    }
-
-    private static void WriteColorChangeSide(OfficeXmlNode change, string side, string? color, bool first) {
-        if (color == null) return;
         OfficeXmlNode container = change.Child(WordXml.A, side);
         if (container.IsNone) container = change.InsertBefore(change.CreateElement(WordXml.A, side),
-            first ? change.Child(WordXml.A, "clrTo") : default);
+            side == "clrFrom" ? change.Child(WordXml.A, peer) : default);
         WriteRgb(container, color);
     }
 

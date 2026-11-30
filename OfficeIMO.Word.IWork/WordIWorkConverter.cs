@@ -332,11 +332,13 @@ public static partial class WordIWorkConverter {
         if (content.IsNone) return textBox;
         content.RemoveChildren(WordXml.W, "p");
         AddRichText(source.Content, value => {
-            var node = WordParagraph.InsertBeforeTerminalExtension(content, content.CreateElement(WordXml.W, "p"));
+            var liveContent = textBox.BoxContentNode;
+            var node = WordParagraph.InsertBeforeTerminalExtension(liveContent, liveContent.CreateElement(WordXml.W, "p"));
             WordParagraph paragraph = WordParagraph.Wrap(document, node);
             if (value.Length > 0) paragraph.AddText(value);
             return paragraph;
         }, nativeLists, cancellationToken: cancellationToken);
+        content = textBox.BoxContentNode;
         if (content.Child(WordXml.W, "p").IsNone) {
             var paragraph = content.CreateElement(WordXml.W, "p");
             paragraph.Append(paragraph.CreateElement(WordXml.W, "r"));
@@ -416,8 +418,7 @@ public static partial class WordIWorkConverter {
             WordParagraph run;
             if (sourceRun.Hyperlink != null
                 && Uri.TryCreate(sourceRun.Hyperlink, UriKind.Absolute, out Uri? uri)) {
-                paragraph.AddHyperLink(lines[index], uri);
-                run = new WordParagraph(paragraph._document, paragraph._paragraph, paragraph._hyperlink!);
+                run = paragraph.AddHyperLink(lines[index], uri).Runs.Single();
             } else {
                 run = paragraph.AddText(lines[index]);
             }

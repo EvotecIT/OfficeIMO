@@ -33,8 +33,7 @@ namespace OfficeIMO.Word {
         private int? _blackWhiteThreshold;
         private int? _blurRadius;
         private bool? _blurGrow;
-        private string? _colorChangeFromValue;
-        private string? _colorChangeToValue;
+        private string? _clearedColorChangeSide;
         private string? _colorReplacementValue;
         private string? _duotoneColor1Value;
         private string? _duotoneColor2Value;

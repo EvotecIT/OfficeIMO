@@ -48,6 +48,26 @@ namespace OfficeIMO.Tests {
                 $"Only {files.Count} files outside OfficeIMO.Word/OpenXmlSdk use System.IO.Packaging now. Lower {nameof(PackagingBaseline)} in {nameof(WordOpenXmlSdkRatchet)} to {files.Count}.");
         }
 
+        [Fact]
+        public void CountsSdkReferencesRecordedUnderAnEarlierCheckoutPath() {
+            string scratch = Path.Combine(Path.GetTempPath(), "OfficeIMO-ratchet-" + Guid.NewGuid().ToString("N"));
+            string project = Path.Combine(scratch, "RatchetFixtureProject");
+            Directory.CreateDirectory(project);
+            try {
+                File.WriteAllText(Path.Combine(scratch, "Directory.Build.targets"), "<Project />");
+                File.WriteAllText(Path.Combine(project, "OnlyMethod.cs"), "// The dependency is visible in the compiled method.");
+                IReadOnlyList<string> files = OpenXmlSdkReferenceCounter.FindFiles(
+                    typeof(WordOpenXmlSdkRatchet).Assembly.Location, project, "OpenXmlSdk");
+                Assert.Equal("OnlyMethod.cs", Assert.Single(files));
+            } finally {
+                Directory.Delete(scratch, recursive: true);
+            }
+        }
+
+#line 1 "/relocated/checkout/RatchetFixtureProject/OnlyMethod.cs"
+        private static string ReadSdkText(DocumentFormat.OpenXml.Wordprocessing.Run run) => run.InnerText;
+#line default
+
         private static string FindRepositoryRoot() {
             string? directory = AppContext.BaseDirectory;
             while (directory != null) {
