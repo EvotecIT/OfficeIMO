@@ -324,6 +324,23 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Fresh", reopened["Data"].Cell(2, 1).GetValue<string>());
         }
 
+        [Fact]
+        public void Test_QueryBackedTable_RejectsUnsupportedConnectionRootsWithoutAddingATable() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).SetValue("Existing");
+            document.AddWorkbookConnectionMetadata("<connections/>");
+
+            Assert.Throws<InvalidDataException>(() => document.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
+                ConnectionName = "Pending", WorksheetName = "Data", TableName = "Results",
+                CommandText = "get-data", ColumnNames = new[] { "Value" }
+            }));
+            using var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(), writable: false));
+            Assert.Empty(reopened.GetQueryBackedTables());
+            Assert.Empty(reopened["Data"].GetTables());
+            Assert.Equal("Existing", reopened["Data"].Cell(1, 1).GetValue<string>());
+        }
+
         private sealed class DeferredQueryHost : IExcelQueryExecutionHost {
             internal TaskCompletionSource<ExcelQueryExecutionResult> Result { get; } =
                 new(TaskCreationOptions.RunContinuationsAsynchronously);

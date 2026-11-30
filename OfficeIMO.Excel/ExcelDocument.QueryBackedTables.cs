@@ -94,7 +94,7 @@ namespace OfficeIMO.Excel {
                     OfficeXmlNode table = tablePart.Root;
                     ExcelPartRef queryPart = ExcelPackageQueryTableParts.ForOwner(tablePart).FirstOrDefault();
                     if (table.IsNone
-                        || ExcelPackageQueryTableParts.ReadRoot(queryPart).UInt32Attribute("connectionId") is not uint connectionId
+                        || queryPart.Root.UInt32Attribute("connectionId") is not uint connectionId
                         || !connections.ContainsKey(connectionId)) {
                         continue;
                     }
@@ -126,7 +126,7 @@ namespace OfficeIMO.Excel {
                         OfficeXmlNode table = tablePart.Root;
                         if (table.IsNone) continue;
                         ExcelPartRef queryPart = ExcelPackageQueryTableParts.ForOwner(tablePart).FirstOrDefault();
-                        if (ExcelPackageQueryTableParts.ReadRoot(queryPart).UInt32Attribute("connectionId") is not uint connectionId) continue;
+                        if (queryPart.Root.UInt32Attribute("connectionId") is not uint connectionId) continue;
                         if (!connections.TryGetValue(connectionId, out var connection)) continue;
                         string tableName = table.Attribute("name") ?? table.Attribute("displayName") ?? string.Empty;
                         var info = new ExcelQueryBackedTableInfo(
@@ -267,7 +267,7 @@ namespace OfficeIMO.Excel {
         internal IReadOnlyList<uint> GetWorksheetQueryConnectionIds(ExcelPartRef worksheet) {
             var result = new HashSet<uint>();
             foreach (ExcelPartRef queryPart in ExcelPackageQueryTableParts.Enumerate(worksheet)) {
-                if (ExcelPackageQueryTableParts.ReadRoot(queryPart).UInt32Attribute("connectionId") is uint connectionId) result.Add(connectionId);
+                if (ExcelPackageQueryTableParts.ReadConnectionMarkup(queryPart).UInt32Attribute("connectionId") is uint connectionId) result.Add(connectionId);
             }
             foreach (ExcelPartRef tablePart in worksheet.PartsOfKind(ExcelPartKind.Table)) {
                 if (tablePart.Root.UInt32Attribute("connectionId") is uint connectionId) result.Add(connectionId);
@@ -313,8 +313,16 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            string markup = Encoding.UTF8.GetString(connection.OuterXmlPreservingMarkup());
-            part.FeedMetadata(MergeWorkbookConnectionMetadata(ReadConnectionPartText(part), markup));
+            XDocument document = XDocument.Parse(ReadConnectionPartText(part), LoadOptions.PreserveWhitespace);
+            XElement? root = document.Root;
+            if (root == null || !IsNativeQueryConnectionRoot(root))
+                throw new InvalidDataException("Authoring a query requires a SpreadsheetML connections part.");
+            XElement added = XElement.Parse(Encoding.UTF8.GetString(connection.OuterXmlPreservingMarkup()));
+            if (added.Name.Namespace != root.Name.Namespace) {
+                foreach (XElement element in added.DescendantsAndSelf()) element.Name = root.Name.Namespace + element.Name.LocalName;
+            }
+            root.Add(added);
+            part.FeedMetadata(document.ToString(SaveOptions.DisableFormatting));
         }
 
         private void RemoveNativeQueryConnection(uint connectionId) {
@@ -518,11 +526,12 @@ namespace OfficeIMO.Excel {
 
         private static IEnumerable<XElement> NativeQueryConnectionElements(XDocument document) {
             XElement? root = document.Root;
-            if (root == null || root.Name.LocalName != "connections"
-                || !OfficeXmlNamespaces.TryGetKnownId(root.Name.NamespaceName, out int ns)
-                || ns != QueryConnectionMarkup) return Enumerable.Empty<XElement>();
-            return root.Elements(root.Name.Namespace + "connection");
+            return root != null && IsNativeQueryConnectionRoot(root)
+                ? root.Elements(root.Name.Namespace + "connection") : Enumerable.Empty<XElement>();
         }
+
+        private static bool IsNativeQueryConnectionRoot(XElement? root) => root != null && root.Name.LocalName == "connections"
+            && OfficeXmlNamespaces.TryGetKnownId(root.Name.NamespaceName, out int ns) && ns == QueryConnectionMarkup;
 
         private static OfficeXmlNode CreateNativeQueryConnection(
             uint connectionId,

@@ -28,7 +28,9 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal static OfficeXmlNode ReadRoot(ExcelPartRef part) {
+        // An extended worksheet metadata part exposes the connection ID before the package is reopened.
+        // Its payload stays opaque to writers until package rollback can snapshot the original bytes.
+        internal static OfficeXmlNode ReadConnectionMarkup(ExcelPartRef part) {
             if (part.Kind != ExcelPartKind.Extended) return part.Root;
             using Stream input = part.OpenRead();
             byte[] markup = OfficeStreamReader.ReadAllBytes(input);
@@ -40,11 +42,6 @@ namespace OfficeIMO.Excel {
             } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
                 return default;
             }
-        }
-
-        internal static void SaveRoot(ExcelPartRef part, OfficeXmlNode root) {
-            if (part.Kind == ExcelPartKind.Extended) part.Feed(root.OuterXmlPreservingMarkup());
-            else part.SaveRoot();
         }
 
         internal static IEnumerable<OfficeXmlNode> Descendants(OfficeXmlNode queryTable) {

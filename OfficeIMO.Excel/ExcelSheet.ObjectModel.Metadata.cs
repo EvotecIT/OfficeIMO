@@ -223,7 +223,7 @@ namespace OfficeIMO.Excel {
             WorksheetPart worksheetPart,
             MutationPlanScanBudget? budget = null) {
             var result = new HashSet<uint>(InspectMutationPlanElements(ExcelPackageQueryTableParts.Enumerate(ExcelPartRef.FromSdk(worksheetPart)), budget)
-                .Select(part => ExcelPackageQueryTableParts.ReadRoot(part).UInt32Attribute("connectionId"))
+                .Select(part => ExcelPackageQueryTableParts.ReadConnectionMarkup(part).UInt32Attribute("connectionId"))
                 .Where(id => id.HasValue)
                 .Select(id => id!.Value));
             foreach (TableDefinitionPart tablePart in InspectMutationPlanElements(worksheetPart.TableDefinitionParts, budget)) {

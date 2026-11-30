@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
             if (tablePart.IsNone) throw new InvalidOperationException($"Query-backed table '{tableName}' was not found on worksheet '{Name}'.");
             ExcelPartRef queryPart = ExcelPackageQueryTableParts.ForOwner(tablePart).FirstOrDefault();
             if (queryPart.IsNone) throw new InvalidOperationException($"Table '{tableName}' is not query-backed.");
-            if (ExcelPackageQueryTableParts.ReadRoot(queryPart).UInt32Attribute("connectionId") != expectedConnectionId) throw new InvalidOperationException(changedMessage);
+            if (queryPart.Root.UInt32Attribute("connectionId") != expectedConnectionId) throw new InvalidOperationException(changedMessage);
             return (tablePart, queryPart);
         }
 
@@ -184,9 +184,9 @@ namespace OfficeIMO.Excel {
                 string stableName = table.Attribute("name") ?? table.Attribute("displayName") ?? tableName;
                 if (removedNames.Length > 0) _excelDocument.InvalidateTableColumnReferences(stableName, removedNames, this, table);
                 if (renames.Count > 0) _excelDocument.RewriteTableColumnReferences(stableName, renames, this, table);
-                OfficeXmlNode query = ExcelPackageQueryTableParts.ReadRoot(queryPart);
+                OfficeXmlNode query = queryPart.Root;
                 ExcelDocument.SynchronizeNativeQueryFields(query, columns, columnNames);
-                ExcelPackageQueryTableParts.SaveRoot(queryPart, query);
+                queryPart.SaveRoot();
                 tablePart.SaveRoot();
                 ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
                 _excelDocument.CleanupCalculationArtifacts(

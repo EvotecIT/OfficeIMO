@@ -443,7 +443,7 @@ namespace OfficeIMO.Excel {
             HashSet<uint> queryConnectionIds = GetWorksheetQueryConnectionIds(_worksheetPart, budget);
             foreach (ExcelPartRef queryPart in ExcelPackageQueryTableParts.Enumerate(ExcelPartRef.WorksheetForMetadata(this))) {
                 budget.Consume();
-                OfficeXmlNode root = ExcelPackageQueryTableParts.ReadRoot(queryPart);
+                OfficeXmlNode root = queryPart.Root;
                 foreach (OfficeXmlNode _ in ExcelPackageQueryTableParts.Descendants(root)) budget.Consume();
                 queryTableSorts += CountQueryTableSortPlanImpacts(root, kind, firstRow, lastRow, count);
             }
