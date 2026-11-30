@@ -65,5 +65,26 @@ internal static class PdfTextAdvanceProjection {
         return true;
     }
 
+    /// <summary>Retains measured offsets when logical text trims leading whitespace from a painted run.</summary>
+    internal static double[]? GetLeadingTrimmedBoundaries(string painted, string text,
+        IReadOnlyList<double> advances, double direction) {
+        if (advances.Count != painted.Length || text.Length == 0) return null;
+        int start = 0;
+        while (start < painted.Length && char.IsWhiteSpace(painted[start])) start++;
+        int end = painted.Length;
+        while (end > start && char.IsWhiteSpace(painted[end - 1])) end--;
+        if (start == 0 || end - start != text.Length ||
+            string.CompareOrdinal(painted, start, text, 0, text.Length) != 0) return null;
+
+        var boundaries = new double[text.Length + 1];
+        double position = 0D;
+        for (int index = 0; index < end; index++) {
+            position += advances[index] * direction;
+            if (!IsFinite(position)) return null;
+            if (index + 1 >= start) boundaries[index + 1 - start] = position;
+        }
+        return boundaries[boundaries.Length - 1] > boundaries[0] ? boundaries : null;
+    }
+
     private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 }
