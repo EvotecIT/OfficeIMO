@@ -1,7 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using System.Globalization;
-using M = DocumentFormat.OpenXml.Math;
 
 namespace OfficeIMO.Word {
     // Offers methods to modify run properties.
@@ -183,58 +182,59 @@ namespace OfficeIMO.Word {
         public WordParagraph TransformTextCase(OfficeIMO.Drawing.OfficeTextCase textCase, CultureInfo? culture = null) {
             WordEquation? equation = Equation;
             if (equation?.Representation == WordEquationRepresentation.Omml) {
-                M.Text[] textNodes = equation.MathElement?.Descendants<M.Text>().ToArray() ?? Array.Empty<M.Text>();
-                IReadOnlyList<string> transformed = OfficeIMO.Drawing.OfficeTextCaseTransformer.ApplySegments(
-                    textNodes.Select(node => node.Text ?? string.Empty).ToArray(), textCase, culture);
-                for (int index = 0; index < textNodes.Length; index++) textNodes[index].Text = transformed[index];
+                equation.TransformMathText(textCase, culture);
                 return this;
             }
 
-            IReadOnlyList<OpenXmlElement> roots = GetTextCaseTransformationRoots();
-            var segmentNodes = new List<Text?>();
+            var segmentNodes = new List<OfficeXmlNode>();
             var segments = new List<string>();
-            foreach (OpenXmlElement root in roots) {
-                foreach (OpenXmlElement element in root.Descendants()) {
-                    switch (element) {
-                        case Text textNode:
-                            segmentNodes.Add(textNode);
-                            segments.Add(textNode.Text ?? string.Empty);
+            foreach (OfficeXmlNode root in GetTextCaseTransformationRoots()) {
+                foreach (OfficeXmlNode element in WordFieldInventory.EnumerateFieldContent(root)) {
+                    if (element.NamespaceId != W) continue;
+                    switch (element.LocalName) {
+                        case "t":
+                            segmentNodes.Add(element);
+                            segments.Add(element.InnerText);
                             break;
-                        case TabChar:
-                            segmentNodes.Add(null);
+                        case "tab":
+                            segmentNodes.Add(default);
                             segments.Add("\t");
                             break;
-                        case Break breakNode:
-                            segmentNodes.Add(null);
-                            segments.Add(IsTextWrappingBreak(breakNode) ? "\n" : "\u2028");
+                        case "br":
+                            segmentNodes.Add(default);
+                            segments.Add(element.WAttr("type") is null or "textWrapping" ? "\n" : "\u2028");
                             break;
-                        case CarriageReturn:
-                            segmentNodes.Add(null);
+                        case "cr":
+                            segmentNodes.Add(default);
                             segments.Add("\n");
                             break;
                     }
                 }
             }
-            if (segmentNodes.Any(node => node != null)) {
-                IReadOnlyList<string> transformed = OfficeIMO.Drawing.OfficeTextCaseTransformer.ApplySegments(
-                    segments, textCase, culture);
+            if (segmentNodes.Any(node => !node.IsNone)) {
+                IReadOnlyList<string> transformed = OfficeIMO.Drawing.OfficeTextCaseTransformer.ApplySegments(segments, textCase, culture);
                 for (int index = 0; index < segmentNodes.Count; index++) {
-                    if (segmentNodes[index] != null) segmentNodes[index]!.Text = transformed[index];
+                    OfficeXmlNode node = segmentNodes[index];
+                    if (!node.IsNone) node.SetInnerText(transformed[index]);
                 }
+                MarkInlineEdit(ParagraphNode);
                 return this;
             }
             Text = OfficeIMO.Drawing.OfficeTextCaseTransformer.Apply(Text, textCase, culture);
             return this;
         }
 
-        private IReadOnlyList<OpenXmlElement> GetTextCaseTransformationRoots() {
-            if (_run != null) return new OpenXmlElement[] { _run };
-            if (_stdRun?.SdtContentRun != null) return new OpenXmlElement[] { _stdRun.SdtContentRun };
-            if (_hyperlink != null) return new OpenXmlElement[] { _hyperlink };
-            if (_simpleField != null) return new OpenXmlElement[] { _simpleField };
-            if (_runs != null && _runs.Count > 0) return GetComplexFieldResultRuns(_runs).Cast<OpenXmlElement>().ToArray();
-            return Array.Empty<OpenXmlElement>();
+        private IReadOnlyList<OfficeXmlNode> GetTextCaseTransformationRoots() {
+            if (InlineRunNode is { IsNone: false } run) return new[] { run };
+            if (InlineControl.WChild("sdtContent") is { IsNone: false } control) return new[] { control };
+            if (InlineHyperlinkNode is { IsNone: false } hyperlink) return new[] { hyperlink };
+            if (Field?.CurrentNodes() is { } field) {
+                if (!field.SimpleField.IsNone) return new[] { field.SimpleField };
+                return GetComplexFieldResultRunNodes(field.Runs);
+            }
+            return Array.Empty<OfficeXmlNode>();
         }
+
         /// <summary>
         /// Sets the paragraph style.
         /// </summary>
@@ -253,12 +253,8 @@ namespace OfficeIMO.Word {
         /// <returns>The current paragraph instance.</returns>
         public WordParagraph SetStyleId(string styleId) {
             if (!string.IsNullOrEmpty(styleId)) {
-                if (_document != null) styleId = _document.UseStyleId(styleId);
-                var props = _paragraph.ParagraphProperties ??= new ParagraphProperties();
-                if (props.ParagraphStyleId == null) {
-                    props.ParagraphStyleId = new ParagraphStyleId();
-                }
-                props.ParagraphStyleId.Val = styleId;
+                if (_document != null) styleId = WordInlineStyles.Use(_document, styleId);
+                EditParagraphProperties().GetOrAddChild(W, "pStyle", WPPrView.Order).SetAttribute(W, "val", styleId);
             }
             return this;
         }

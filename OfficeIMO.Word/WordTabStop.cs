@@ -1,101 +1,101 @@
-using DocumentFormat.OpenXml.Wordprocessing;
-using Tabs = DocumentFormat.OpenXml.Wordprocessing.Tabs;
+using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
-    /// <summary>
-    /// Represents a tab stop within a <see cref="WordParagraph"/>.
-    /// </summary>
-    public class WordTabStop : System.IEquatable<WordTabStop> {
+    /// <summary>Represents a tab stop within a <see cref="WordParagraph"/>.</summary>
+    public class WordTabStop : IEquatable<WordTabStop> {
+        private const int W = OfficeXmlNamespaces.WordprocessingML;
+        private readonly WordParagraph _paragraph;
+        private OfficeXmlNode _tabStop;
+        private bool _attached;
 
-        private WordParagraph _paragraph { get; set; }
-
-        private Tabs _tabs {
+        private OfficeXmlNode TabStop {
             get {
-                var paragraphProperties = _paragraph._paragraphProperties;
-                if (paragraphProperties == null) {
-                    paragraphProperties = new ParagraphProperties();
-                    _paragraph._paragraph.ParagraphProperties = paragraphProperties;
-                }
-                if (paragraphProperties.Tabs == null) {
-                    paragraphProperties.Tabs = new Tabs();
-                }
-                return paragraphProperties.Tabs!;
+                if (!_attached) return _tabStop;
+                OfficeXmlNode tab = _paragraph._document.ReadRetainedNode(_tabStop);
+                if (tab.IsNone || tab.Parent.IsNone || tab.Parent != _paragraph.TabStopCollection)
+                    throw new InvalidOperationException("Tab stop is no longer present in the paragraph.");
+                return tab;
             }
         }
 
-        private TabStop _tabStop { get; set; } = new TabStop();
-
-        /// <summary>
-        /// Gets or sets the alignment type for the tab stop.
-        /// </summary>
+        /// <summary>Gets or sets the alignment type for the tab stop.</summary>
         public WordTabAlignment Alignment {
             get {
-                return (_tabStop.Val?.Value ?? TabStopValues.Left).ToOfficeEnum();
+                string? token = TabStop.Attribute(W, "val");
+                if (token == null) return WordTabAlignment.Left;
+                if (WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTabAlignment value)) return value;
+                throw new FormatException($"Invalid Word tab alignment '{token}'.");
             }
-            set {
-                _tabStop.Val = value.ToOpenXml();
-            }
+            set => SetAttribute("val", value.ToOpenXmlToken());
         }
 
-        /// <summary>
-        /// Gets or sets the leader character displayed before the tab stop.
-        /// </summary>
+        /// <summary>Gets or sets the leader character displayed before the tab stop.</summary>
         public WordTabLeader Leader {
             get {
-                return (_tabStop.Leader?.Value ?? TabStopLeaderCharValues.None).ToOfficeEnum();
+                string? token = TabStop.Attribute(W, "leader");
+                if (token == null) return WordTabLeader.None;
+                if (WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTabLeader value)) return value;
+                throw new FormatException($"Invalid Word tab leader '{token}'.");
             }
-            set {
-                _tabStop.Leader = value.ToOpenXml();
-            }
+            set => SetAttribute("leader", value.ToOpenXmlToken());
         }
 
-        /// <summary>
-        /// Gets or sets the position of the tab stop as a signed physical length.
-        /// </summary>
-        /// <remarks>Lengths round to signed Int32 twips; midpoint ties round away from zero. An unset native position reads as zero.</remarks>
+        /// <summary>Gets or sets the position of the tab stop as a signed physical length.</summary>
+        /// <remarks>Lengths round to signed Int32 twips. Midpoint ties round away from zero. An unset native position reads as zero.</remarks>
         public OfficeLength Position {
             get {
-                return OfficeLength.Emus((long)(_tabStop.Position?.Value ?? 0) * 635);
+                string? position = TabStop.Attribute(W, "pos");
+                return position == null ? OfficeLength.Zero : OfficeLength.Emus(int.Parse(position, CultureInfo.InvariantCulture) * 635L);
             }
-            set {
-                _tabStop.Position = checked((int)value.ToTwips());
-            }
+            set => SetAttribute("pos", checked((int)value.ToTwips()).ToString(CultureInfo.InvariantCulture));
         }
 
-
-        /// <summary>
-        /// Initializes a new instance of the <see cref="WordTabStop"/> class for the specified paragraph.
-        /// </summary>
+        /// <summary>Initializes a detached tab stop for the specified paragraph.</summary>
         /// <param name="wordParagraph">The paragraph to which this tab stop belongs.</param>
-        public WordTabStop(WordParagraph wordParagraph) {
-            _paragraph = wordParagraph;
+        public WordTabStop(WordParagraph wordParagraph)
+            : this(wordParagraph, OfficeXmlNode.None.CreateElement(W, "tab")) {
         }
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="WordTabStop"/> class using an existing <see cref="TabStop"/> element.
-        /// </summary>
-        /// <param name="wordParagraph">The paragraph to which this tab stop belongs.</param>
-        /// <param name="tab">The underlying Open XML tab stop element.</param>
-        internal WordTabStop(WordParagraph wordParagraph, TabStop tab) {
+        internal WordTabStop(WordParagraph wordParagraph, OfficeXmlNode tab) {
             _paragraph = wordParagraph;
-            _tabStop = tab;
+            RememberTab(tab);
         }
 
-        /// <summary>
-        /// Adds a new tab stop to the paragraph and sets this instance to reference it.
-        /// </summary>
-        /// <param name="position">The position of the tab stop as a signed physical length.</param>
-        /// <param name="alignment">Optional alignment value. Defaults to <see cref="TabStopValues.Left"/>.</param>
-        /// <param name="leader">Optional leader value. Defaults to <see cref="TabStopLeaderCharValues.None"/>.</param>
-        /// <returns>The current <see cref="WordTabStop"/> instance.</returns>
-        internal WordTabStop AddTab(OfficeLength position, TabStopValues? alignment = null, TabStopLeaderCharValues? leader = null) {
+        internal WordTabStop AddTab(OfficeLength position, WordTabAlignment alignment, WordTabLeader leader) {
             int nativePosition = checked((int)position.ToTwips());
-            alignment ??= TabStopValues.Left;
-            leader ??= TabStopLeaderCharValues.None;
-            TabStop tabStop1 = new TabStop() { Val = alignment, Leader = leader, Position = nativePosition };
-            _tabs.Append(tabStop1);
-            _tabStop = tabStop1;
+            string alignmentToken = alignment.ToOpenXmlToken();
+            string leaderToken = leader.ToOpenXmlToken();
+            OfficeXmlNode tabs = _paragraph.EditTabStopCollection();
+            OfficeXmlNode tab = tabs.CreateElement(W, "tab");
+            tab.SetAttribute(W, "val", alignmentToken);
+            tab.SetAttribute(W, "leader", leaderToken);
+            tab.SetAttribute(W, "pos", nativePosition.ToString(CultureInfo.InvariantCulture));
+            RememberTab(WordParagraph.InsertBeforeTerminalExtension(tabs, tab));
             return this;
+        }
+
+        private void RememberTab(OfficeXmlNode tab) {
+            _attached = !tab.Parent.IsNone;
+            _tabStop = _attached ? _paragraph._document.TrackRetainedNode(tab) : tab;
+        }
+
+        internal static WordTabStop FromDetachedCopy(WordParagraph paragraph, OfficeXmlNode source) {
+            OfficeXmlNode copy = source.Clone();
+            if (copy.Attribute(W, "val") is string alignmentToken &&
+                !WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(alignmentToken, out WordTabAlignment _))
+                copy.SetAttribute(W, "val", null);
+            if (copy.Attribute(W, "leader") is string leaderToken &&
+                !WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(leaderToken, out WordTabLeader _))
+                copy.SetAttribute(W, "leader", null);
+            return new WordTabStop(paragraph, copy);
+        }
+
+        private void SetAttribute(string name, string value) {
+            OfficeXmlNode tab = TabStop;
+            _paragraph.MarkInlineEdit(tab);
+            tab.SetAttribute(W, name, value);
         }
 
         /// <summary>

@@ -103,6 +103,34 @@ internal sealed partial class SevenZipArchive {
     internal byte[] DecodeFolder(int ordinal, long maximum, CancellationToken token) =>
         _folders[ordinal].Decode(_source, maximum, nameof(ArchiveInspectionOptions.MaxExpandedBytes), _budget, token);
 
+    /// <summary>Checks the whole folder and copies one member to private staging owned by the caller.</summary>
+    internal void CopyVerifiedMemberTo(int ordinal, Stream privateSink, long maximum, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
+        Member member = _members[ordinal];
+        if (member.Folder >= 0) {
+            _folders[member.Folder].DecodeTo(_source, maximum, _budget,
+                extent => extent == member.Extent ? privateSink : null, leaveOutputOpen: true, token);
+        }
+    }
+
+    /// <summary>Extracts selected members into private file streams. Each selected folder is decoded once.</summary>
+    internal void ExtractTo(Func<SevenZipArchiveEntry, Stream> openStagedOutput, CancellationToken token) {
+        var (groups, empty) = SelectMembers(select: null, token);
+        foreach (Member member in empty) {
+            token.ThrowIfCancellationRequested();
+            using var output = openStagedOutput(member.Entry);
+        }
+        for (int i = 0; i < groups.Length; i++) {
+            if (groups[i] is not { } group) continue;
+            int selected = 0;
+            _folders[i].DecodeTo(_source, _limits.Expanded, _budget, extent => {
+                if (selected >= group.Count || extent != group[selected].Extent) return null;
+                return openStagedOutput(group[selected++].Entry);
+            }, leaveOutputOpen: false, token);
+        }
+        token.ThrowIfCancellationRequested();
+    }
+
     internal bool HasMemberChecksum(int ordinal) {
         Member member = _members[ordinal];
         if (member.Folder < 0) return false;
@@ -116,6 +144,23 @@ internal sealed partial class SevenZipArchive {
         Array.AsReadOnly(_members.Select(member => member.Entry).ToArray());
 
     internal void Read(Action<string, byte[], int, int> consume, CancellationToken token, Func<SevenZipArchiveEntry, bool>? select = null) {
+        var (groups, empty) = SelectMembers(select, token);
+        foreach (Member member in empty) {
+            token.ThrowIfCancellationRequested();
+            consume(member.Entry.RelativePath, Array.Empty<byte>(), 0, 0);
+        }
+        for (int i = 0; i < groups.Length; i++) {
+            if (groups[i] is not { } group) continue;
+            byte[] decoded = _folders[i].Decode(_source, _limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes), _budget, token);
+            foreach (Member member in group) {
+                token.ThrowIfCancellationRequested();
+                consume(member.Entry.RelativePath, decoded, (int)member.Offset, (int)member.Entry.Length);
+            }
+        }
+        token.ThrowIfCancellationRequested();
+    }
+
+    private (List<Member>?[] Groups, List<Member> Empty) SelectMembers(Func<SevenZipArchiveEntry, bool>? select, CancellationToken token) {
         var groups = new List<Member>?[_folders.Length];
         var empty = new List<Member>();
         long selectedBytes = 0;
@@ -137,28 +182,17 @@ internal sealed partial class SevenZipArchive {
                 nameof(ArchiveExtractionOptions.MaxExpandedBytes));
         }
         _limits.Operation.Select(selectedBytes);
-        foreach (Member member in empty) {
-            token.ThrowIfCancellationRequested();
-            consume(member.Entry.RelativePath, Array.Empty<byte>(), 0, 0);
-        }
-        for (int i = 0; i < groups.Length; i++) {
-            if (groups[i] is not { } group) continue;
-            byte[] decoded = _folders[i].Decode(_source, _limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes), _budget, token);
-            foreach (Member member in group) {
-                token.ThrowIfCancellationRequested();
-                consume(member.Entry.RelativePath, decoded, (int)member.Offset, (int)member.Entry.Length);
-            }
-        }
-        token.ThrowIfCancellationRequested();
+        return (groups, empty);
     }
 
     private readonly struct Member {
-        internal Member(SevenZipArchiveEntry entry, int folder, long offset, bool hasChecksum) {
-            Entry = entry; Folder = folder; Offset = offset; HasChecksum = hasChecksum;
+        internal Member(SevenZipArchiveEntry entry, int folder, int extent, long offset, bool hasChecksum) {
+            Entry = entry; Folder = folder; Extent = extent; Offset = offset; HasChecksum = hasChecksum;
         }
 
         internal SevenZipArchiveEntry Entry { get; }
         internal int Folder { get; }
+        internal int Extent { get; }
         internal long Offset { get; }
         internal bool HasChecksum { get; }
     }

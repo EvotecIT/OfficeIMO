@@ -5,11 +5,11 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private void RemapShiftedPivotSources(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             foreach (PivotTableCacheDefinitionPart cachePart in GetWorkbookPivotCacheDefinitionParts()) {
-                WorksheetSource? source = cachePart.PivotCacheDefinition?.CacheSource?.WorksheetSource;
+                PivotXml.WorksheetSource? source = cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource;
                 if (source != null
-                    && string.IsNullOrWhiteSpace(source.Id?.Value)
-                    && string.Equals(source.Sheet?.Value, Name, StringComparison.OrdinalIgnoreCase)
-                    && source.Reference?.Value is string sourceReference
+                    && string.IsNullOrWhiteSpace(source.Id)
+                    && string.Equals(source.Sheet, Name, StringComparison.OrdinalIgnoreCase)
+                    && source.Reference is string sourceReference
                     && TryRemapShiftedReferenceListRows(
                         sourceReference,
                         firstAffectedRow,
@@ -32,19 +32,19 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (string.IsNullOrWhiteSpace(source?.Id?.Value)
-                    && source?.Name?.Value is string sourceName
+                if (string.IsNullOrWhiteSpace(source?.Id)
+                    && source?.Name is string sourceName
                     && IsNamedPivotSourceAffected(sourceName, firstAffectedRow)) {
                     InvalidatePivotCacheAfterStructuralEdit(cachePart, recordCount: null);
                     continue;
                 }
 
                 bool consolidationChanged = false;
-                foreach (RangeSet rangeSet in cachePart.PivotCacheDefinition?.CacheSource?
-                    .Consolidation?.RangeSets?.Elements<RangeSet>() ?? Enumerable.Empty<RangeSet>()) {
-                    if (!string.IsNullOrWhiteSpace(rangeSet.Id?.Value)
-                        || !string.Equals(rangeSet.Sheet?.Value, Name, StringComparison.OrdinalIgnoreCase)
-                        || rangeSet.Reference?.Value is not string reference
+                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?
+                    .Consolidation?.RangeSets?.Elements<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
+                    if (!string.IsNullOrWhiteSpace(rangeSet.Id)
+                        || !string.Equals(rangeSet.Sheet, Name, StringComparison.OrdinalIgnoreCase)
+                        || rangeSet.Reference is not string reference
                         || !TryRemapShiftedReferenceListRows(
                             reference,
                             firstAffectedRow,
@@ -103,7 +103,7 @@ namespace OfficeIMO.Excel {
         internal static void InvalidatePivotCacheAfterStructuralEdit(
             PivotTableCacheDefinitionPart cachePart,
             uint? recordCount) {
-            PivotCacheDefinition? definition = cachePart.PivotCacheDefinition;
+            PivotXml.PivotCacheDefinition? definition = cachePart.ReadPivotCacheDefinitionXml();
             if (definition == null) {
                 return;
             }
@@ -118,9 +118,8 @@ namespace OfficeIMO.Excel {
 
             PivotTableCacheRecordsPart? recordsPart = cachePart.PivotTableCacheRecordsPart;
             if (recordsPart != null) {
-                recordsPart.PivotCacheRecords = new PivotCacheRecords { Count = 0U };
-                ExcelDocument.MarkPivotCacheRecordsPartAsModelWritten(recordsPart);
-                recordsPart.PivotCacheRecords.Save();
+                recordsPart.WritePivotXml(new PivotXml.PivotCacheRecords { Count = 0U }.PreserveExtensionPayload(recordsPart.ReadPivotCacheRecordsXml()));
+
             }
 
             definition.Save();

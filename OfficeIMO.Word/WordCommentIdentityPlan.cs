@@ -1,52 +1,52 @@
 using System.Globalization;
-using DocumentFormat.OpenXml.Office2013.Word;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
 /// <summary>Prepares stable identities for legacy roots before appending modern comment metadata.</summary>
 internal sealed class WordCommentIdentityPlan {
-    private readonly List<(Paragraph Paragraph, string Identifier, CommentEx Extension, bool Append)> _updates = new();
+    private readonly List<(OfficeXmlNode Paragraph, string Identifier, OfficeXmlNode Extension)> _updates = new();
     internal uint LastParagraphIdentifier { get; private set; }
     internal bool HasChanges => _updates.Count > 0;
 
-    internal static WordCommentIdentityPlan Prepare(Comments? comments, CommentsEx? commentsEx,
+    internal static WordCommentIdentityPlan Prepare(OfficeXmlNode comments, OfficeXmlNode commentsEx,
         CancellationToken cancellationToken = default) {
         var plan = new WordCommentIdentityPlan();
-        Comment[] roots = comments?.Elements<Comment>().ToArray() ?? Array.Empty<Comment>();
-        CommentEx[] extensions = commentsEx?.Elements<CommentEx>().ToArray() ?? Array.Empty<CommentEx>();
+        OfficeXmlNode[] roots = comments.WElements("comment").ToArray();
+        OfficeXmlNode[] extensions = commentsEx.Elements(WordXml.W15, "commentEx").ToArray();
         var index = WordComment.IndexCommentExByParagraphId(extensions);
-        var owners = new Dictionary<CommentEx, Comment>();
+        var owners = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
         var assignedIdentifiers = new HashSet<string>(StringComparer.Ordinal);
-        foreach (Comment root in roots) {
+        foreach (OfficeXmlNode root in roots) {
             cancellationToken.ThrowIfCancellationRequested();
-            foreach (Paragraph paragraph in root.Elements<Paragraph>()) plan.Observe(paragraph.ParagraphId?.Value);
+            foreach (OfficeXmlNode paragraph in root.WElements("p")) plan.Observe(paragraph.Attr(WordXml.W14, "paraId"));
             string? identifier = WordComment.GetCommentParagraphId(root);
             if (identifier != null && !assignedIdentifiers.Add(identifier))
                 throw new InvalidOperationException("Existing comment paragraph identities are ambiguous.");
-            if (identifier != null && index.TryGetValue(identifier, out CommentEx? extension)) {
+            if (identifier != null && index.TryGetValue(identifier, out OfficeXmlNode extension)) {
                 if (owners.ContainsKey(extension))
                     throw new InvalidOperationException("Existing comment identities are ambiguous.");
                 owners.Add(extension, root);
             }
         }
-        foreach (CommentEx extension in extensions) {
+        foreach (OfficeXmlNode extension in extensions) {
             cancellationToken.ThrowIfCancellationRequested();
-            plan.Observe(extension.ParaId?.Value);
+            plan.Observe(extension.Attr(WordXml.W15, "paraId"));
         }
         for (int position = 0; position < roots.Length; position++) {
             cancellationToken.ThrowIfCancellationRequested();
-            Comment root = roots[position];
+            OfficeXmlNode root = roots[position];
             if (WordComment.GetCommentParagraphId(root) != null) continue;
-            Paragraph paragraph = root.Elements<Paragraph>().FirstOrDefault()
-                ?? throw new InvalidOperationException("An existing comment must contain a paragraph.");
-            CommentEx? extension = WordComment.FindCommentExForComment(root, extensions, index, position);
-            if (extension != null) {
+            OfficeXmlNode paragraph = root.WChild("p");
+            if (paragraph.IsNone) throw new InvalidOperationException("An existing comment must contain a paragraph.");
+            OfficeXmlNode extension = WordComment.FindCommentExForComment(root, extensions, index, position);
+            if (!extension.IsNone) {
                 if (owners.ContainsKey(extension))
                     throw new InvalidOperationException("Existing legacy comment metadata has an ambiguous owner.");
                 owners.Add(extension, root);
             }
-            string? identifier = extension?.ParaId?.Value;
+            string? identifier = extension.Attr(WordXml.W15, "paraId");
             if (string.IsNullOrWhiteSpace(identifier)) {
                 if (plan.LastParagraphIdentifier == uint.MaxValue)
                     throw new InvalidOperationException("The comment paragraph identity range is exhausted.");
@@ -54,16 +54,16 @@ internal sealed class WordCommentIdentityPlan {
             }
             if (!assignedIdentifiers.Add(identifier!))
                 throw new InvalidOperationException("Existing legacy comment identities are ambiguous.");
-            plan._updates.Add((paragraph, identifier!, extension ?? new CommentEx(), extension == null));
+            plan._updates.Add((paragraph, identifier!, extension));
         }
         return plan;
     }
 
-    internal void Apply(CommentsEx commentsEx) {
+    internal void Apply(OfficeXmlNode commentsEx) {
         foreach (var update in _updates) {
-            update.Paragraph.ParagraphId = update.Identifier;
-            update.Extension.ParaId = update.Identifier;
-            if (update.Append) commentsEx.AppendChild(update.Extension);
+            WordComment.SetParagraphId(update.Paragraph, update.Identifier);
+            OfficeXmlNode extension = update.Extension.IsNone ? WordComment.AppendCommentExtension(commentsEx) : update.Extension;
+            WordComment.SetMetadata(extension, "paraId", update.Identifier);
         }
     }
 

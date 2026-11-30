@@ -273,7 +273,9 @@ jobs:
           fi
           pattern='^(Build/RealWorldCorpus/|OfficeIMO\.Core/Internal/OpenXml/|OfficeIMO\.Core/Documents/OfficePackageSecurityInspector|OfficeIMO\.Word/WordStreamedBodyText|OfficeIMO\.Reader\.Word/|OfficeIMO\.Reader\.PowerPoint/|OfficeIMO\.PowerPoint/Reading/|OfficeIMO\.Excel/Read/|OfficeIMO\.Excel/ExcelDocument\.DataReader|\.github/workflows/real-world-corpus-evidence\.yml)'
           # A failed lookup fails the step rather than reading as a change outside the compared readers.
-          changed="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
+          # The patch endpoint rejects pull requests that change more than 300 files.
+          changed="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
+            --jq '.[] | .filename, (.previous_filename // empty)')"
           if grep -Eq "$pattern" <<< "$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else

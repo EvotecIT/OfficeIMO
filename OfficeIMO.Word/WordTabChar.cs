@@ -1,56 +1,32 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
-    /// <summary>
-    /// Provides operations for a single tab character within a paragraph.
-    /// </summary>
+    /// <summary>Provides operations for a single tab character within a paragraph.</summary>
     public class WordTabChar : WordElement {
-        private WordDocument _document;
-        private readonly Paragraph _paragraph;
-        private readonly Run _run;
+        private readonly WordParagraph _owner;
+        private readonly OfficeXmlNode _run;
+        private readonly OfficeXmlNode _tab;
+        private OfficeXmlNode Run => _owner._document.ReadRetainedNode(_run);
+        private OfficeXmlNode TabElement => _owner._document.ReadRetainedNode(_tab);
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="WordTabChar"/> class bound to the
-        /// specified document and paragraph.
-        /// </summary>
-        /// <param name="document">Parent document.</param>
-        /// <param name="paragraph">Paragraph containing the tab.</param>
-        /// <param name="run">Run that holds the tab character.</param>
-        internal WordTabChar(WordDocument document, Paragraph paragraph, Run run) {
-            this._document = document ?? throw new ArgumentNullException(nameof(document));
-            this._paragraph = paragraph ?? throw new ArgumentNullException(nameof(paragraph));
-            this._run = run ?? throw new ArgumentNullException(nameof(run));
+        internal WordTabChar(WordParagraph owner, OfficeXmlNode run, OfficeXmlNode tab) {
+            _owner = owner;
+            _run = owner._document.TrackRetainedNode(run);
+            _tab = tab;
         }
 
-        /// <summary>
-        /// Removes this tab character from the document and optionally deletes the parent paragraph.
-        /// </summary>
-        /// <param name="includingParagraph">
-        /// If set to <c>true</c> the paragraph containing the tab is removed.
-        /// </param>
+        /// <summary>Removes this tab character from the document and optionally deletes the parent paragraph.</summary>
+        /// <param name="includingParagraph">Whether to remove the containing paragraph.</param>
         public void Remove(bool includingParagraph = false) {
+            OfficeXmlNode run = Run;
+            _owner.MarkInlineEdit(run);
             if (includingParagraph) {
-                this._paragraph.Remove();
+                _owner.ParagraphNode.Remove();
+            } else if (!run.FirstChild.IsNone && run.FirstChild == run.LastChild) {
+                run.Remove();
             } else {
-                if (_run.ChildElements.Count == 1) {
-                    this._run.Remove();
-                } else {
-                    this._run.ChildElements.OfType<TabChar>().FirstOrDefault()?.Remove();
-                }
+                TabElement.Remove();
             }
-        }
-
-        /// <summary>
-        /// Inserts a new tab character into a paragraph and returns the containing <see cref="WordParagraph"/>.
-        /// </summary>
-        /// <param name="document">Parent document.</param>
-        /// <param name="wordParagraph">Paragraph to add the tab to.</param>
-        /// <returns>A paragraph containing the inserted tab.</returns>
-        internal static WordParagraph AddTab(WordDocument document, WordParagraph wordParagraph) {
-            var newWordParagraph = new WordParagraph(document, wordParagraph._paragraph, true);
-            var run = newWordParagraph.VerifyRun();
-            run.Append(new TabChar());
-            return newWordParagraph;
         }
     }
 }

@@ -1,10 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
-using A = DocumentFormat.OpenXml.Drawing;
-using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
-using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
-using Wpg = DocumentFormat.OpenXml.Office2010.Word.DrawingGroup;
-using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -42,31 +37,27 @@ namespace OfficeIMO.Word {
     /// This API does not claim arbitrary imported-group editing or rendered Word coordinates.
     /// </summary>
     public sealed class WordShapeGroup : WordElement {
-        private readonly WordDrawing _drawing;
+        private readonly OfficeXmlNode _drawing;
+        private OfficeXmlNode Drawing => _paragraph._document.ReadRetainedNode(_drawing);
+        private readonly WordParagraph _paragraph;
 
-        internal WordShapeGroup(WordDocument document, WordParagraph paragraph, Run run, WordDrawing drawing) {
-            _document = document;
-            _wordParagraph = paragraph;
-            _run = run;
-            _drawing = drawing;
+        internal WordShapeGroup(WordParagraph paragraph, OfficeXmlNode drawing) {
+            _paragraph = paragraph;
+            _drawing = _paragraph._document.TrackRetainedNode(drawing);
         }
 
-        internal WordDocument _document;
-        internal WordParagraph _wordParagraph;
-        internal Run _run;
-
         /// <summary>Number of preset shape children persisted in the group.</summary>
-        public int ChildCount => _drawing.Descendants<Wps.WordprocessingShape>().Count();
+        public int ChildCount => WordFieldInventory.EnumerateFieldContent(Drawing).Count(child => child.Is(WordXml.Wps, "wsp"));
 
-        /// <summary>
-        /// Reads package-level placement and geometry evidence for this group.
-        /// This is not a claim about Word's final rendered coordinates.
-        /// </summary>
-        public bool TryGetLayoutSnapshot(out WordDrawingLayoutInfo? snapshot) =>
-            WordDrawingLayoutReader.TryRead(_drawing, out snapshot);
+        /// <summary>Reads the group's inline or anchored geometry from the document.</summary>
+        public bool TryGetLayoutSnapshot(out WordDrawingLayoutInfo? snapshot) => WordDrawingLayoutReader.TryRead(Drawing, out snapshot);
 
         /// <summary>Removes the group drawing from its containing paragraph.</summary>
-        public void Remove() => _drawing.Remove();
+        public void Remove() {
+            OfficeXmlNode drawing = Drawing;
+            _paragraph.MarkInlineEdit(drawing);
+            drawing.Remove();
+        }
 
         internal static WordShapeGroup Add(WordParagraph paragraph, IEnumerable<WordShapeGroupItem> items, OfficeLength? left, OfficeLength? top) {
             ArgumentNullException.ThrowIfNull(paragraph);
@@ -91,81 +82,50 @@ namespace OfficeIMO.Word {
 
             long groupCx = 0;
             long groupCy = 0;
-            uint firstDrawingId = WordDrawingIdAllocator.Reserve(paragraph._document!, 2U);
-            var children = new List<Wps.WordprocessingShape>(materialized.Count);
+            OfficeXmlNode drawing = paragraph.ParagraphNode.CreateElement(WordXml.W, "drawing");
+            OfficeXmlNode graphic = drawing.CreateElement(WordXml.A, "graphic");
+            OfficeXmlNode data = Append(graphic, WordXml.A, "graphicData");
+            data.SetAttribute("uri", WordXml.Wpg);
+            OfficeXmlNode group = AppendGroup(data, "wgp");
+            uint id = WordDrawingIdAllocator.Reserve(paragraph._document, 2U);
+            OfficeXmlNode nonVisual = AppendGroup(group, "cNvPr");
+            nonVisual.SetUInt32Attribute("id", id);
+            nonVisual.SetAttribute("name", "Shape Group");
+            Append(AppendGroup(group, "cNvGrpSpPr"), WordXml.A, "grpSpLocks");
+            OfficeXmlNode transform = Append(AppendGroup(group, "grpSpPr"), WordXml.A, "xfrm");
+
             foreach (WordShapeGroupItem item in materialized) {
                 if (item.Width <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(items), "Shape width must be positive.");
                 if (item.Height <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(items), "Shape height must be positive.");
                 if (item.Left < OfficeLength.Zero || item.Top < OfficeLength.Zero)
                     throw new ArgumentOutOfRangeException(nameof(items), "Child offsets cannot be negative.");
-                long x = item.Left.ToEmus();
-                long y = item.Top.ToEmus();
-                long cx = item.Width.ToEmus();
-                long cy = item.Height.ToEmus();
-                Wps.WordprocessingShape shape = WordShape.BuildWpsShape(cx, cy, item.ShapeType);
-                A.Transform2D transform = shape.Descendants<A.Transform2D>().First();
-                transform.Offset = new A.Offset { X = x, Y = y };
-                ApplyColors(shape, item.FillColor, item.StrokeColor, paragraph._document);
-                children.Add(shape);
+                long x = item.Left.ToEmus(), y = item.Top.ToEmus();
+                long cx = item.Width.ToEmus(), cy = item.Height.ToEmus();
+                OfficeXmlNode shape = group.Append(WordShape.BuildWpsShape(group, cx, cy, item.ShapeType));
+                OfficeXmlNode properties = shape.Elements(WordXml.Wps, "spPr").First();
+                SetCoordinates(properties.Child(WordXml.A, "xfrm").Child(WordXml.A, "off"), "x", x, "y", y);
+                if (item.FillColor is OfficeColor fill) WordShape.ReplaceDrawingFill(properties, fill, paragraph._document, stroke: false);
+                if (item.StrokeColor is OfficeColor stroke)
+                    WordShape.ReplaceDrawingFill(Append(properties, WordXml.A, "ln"), stroke, paragraph._document, stroke: true);
                 groupCx = Math.Max(groupCx, checked(x + cx));
                 groupCy = Math.Max(groupCy, checked(y + cy));
             }
-
-            var transformGroup = new A.TransformGroup(
-                new A.Offset { X = 0L, Y = 0L },
-                new A.Extents { Cx = groupCx, Cy = groupCy },
-                new A.ChildOffset { X = 0L, Y = 0L },
-                new A.ChildExtents { Cx = groupCx, Cy = groupCy });
-            var group = new Wpg.WordprocessingGroup(
-                new Wpg.NonVisualDrawingProperties { Id = firstDrawingId, Name = "Shape Group" },
-                new Wpg.NonVisualGroupDrawingShapeProperties(new A.GroupShapeLocks()),
-                new Wpg.GroupShapeProperties(transformGroup));
-            group.Append(children);
-
-            var graphic = new A.Graphic(
-                new A.GraphicData(group) {
-                    Uri = "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup"
-                });
-            OpenXmlElement frame = anchored
-                ? WordShape.BuildAnchor(
-                    groupCx,
-                    groupCy,
-                    left!.Value.ToEmus(),
-                    top!.Value.ToEmus(),
-                    graphic,
-                    firstDrawingId + 1U)
-                : BuildInline(groupCx, groupCy, graphic, firstDrawingId + 1U);
-
-            var drawing = new WordDrawing(frame);
-            Run run = paragraph.VerifyRun();
-            run.Append(drawing);
-            return new WordShapeGroup(paragraph._document!, paragraph, run, drawing);
+            SetCoordinates(Append(transform, WordXml.A, "off"), "x", 0L, "y", 0L);
+            SetCoordinates(Append(transform, WordXml.A, "ext"), "cx", groupCx, "cy", groupCy);
+            SetCoordinates(Append(transform, WordXml.A, "chOff"), "x", 0L, "y", 0L);
+            SetCoordinates(Append(transform, WordXml.A, "chExt"), "cx", groupCx, "cy", groupCy);
+            OfficeXmlNode frame = WordShape.BuildShapeFrame(drawing, groupCx, groupCy, left?.ToEmus(), top?.ToEmus(), graphic, id + 1U);
+            if (!anchored) frame.Child(WordXml.Wp, "docPr").SetAttribute("name", "Shape Group");
+            drawing.Append(frame);
+            return new WordShapeGroup(paragraph, paragraph.AppendInlineDrawing(drawing));
         }
 
-        private static DW.Inline BuildInline(long cx, long cy, A.Graphic graphic, uint docPropertiesId) {
-            var inline = new DW.Inline {
-                DistanceFromTop = 0U,
-                DistanceFromBottom = 0U,
-                DistanceFromLeft = 0U,
-                DistanceFromRight = 0U
-            };
-            inline.Append(new DW.Extent { Cx = cx, Cy = cy });
-            inline.Append(new DW.EffectExtent { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L });
-            inline.Append(new DW.DocProperties { Id = docPropertiesId, Name = "Shape Group" });
-            inline.Append(new DW.NonVisualGraphicFrameDrawingProperties(new A.GraphicFrameLocks { NoChangeAspect = true }));
-            inline.Append(graphic);
-            return inline;
+        private static void SetCoordinates(OfficeXmlNode element, string first, long firstValue, string second, long secondValue) {
+            element.SetInt64Attribute(first, firstValue);
+            element.SetInt64Attribute(second, secondValue);
         }
 
-        private static void ApplyColors(Wps.WordprocessingShape shape, OfficeIMO.OfficeColor? fillColor, OfficeIMO.OfficeColor? strokeColor, WordDocument? document) {
-            Wps.ShapeProperties properties = shape.GetFirstChild<Wps.ShapeProperties>()!;
-            if (fillColor.HasValue) {
-                WordRunColor.SetDrawingFill(properties, fillColor.Value, document);
-            }
-            if (strokeColor.HasValue) {
-                properties.Append(new A.Outline(
-                    WordRunColor.CreateDrawingFill(strokeColor.Value, document)));
-            }
-        }
+        private static OfficeXmlNode AppendGroup(OfficeXmlNode parent, string name) => parent.Append(parent.CreateElement(WordXml.Wpg, name, "wpg"));
+        private static OfficeXmlNode Append(OfficeXmlNode parent, int ns, string name) => parent.Append(parent.CreateElement(ns, name));
     }
 }

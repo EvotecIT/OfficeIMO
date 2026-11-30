@@ -3,7 +3,7 @@ using OfficeIMO.Core.Internal.Cabinet;
 namespace OfficeIMO.Archives;
 
 public sealed partial class ArchiveInspection {
-    /// <summary>Reads selected complete members in request order, decoding each selected cabinet folder once.
+    /// <summary>Reads selected complete members in request order, decoding each selected CAB or 7z folder once.
     /// Raw duplicate names and MSI aliases remain separate. Selected payload size, ordinals and source support are checked
     /// before decoding. A corruption, limit or cancellation failure returns no batch or partial member.
     /// The inspection's cumulative expansion and frame-processing work limits also apply. A batch owns its read-only streams

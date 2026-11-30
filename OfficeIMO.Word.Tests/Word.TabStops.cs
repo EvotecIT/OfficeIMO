@@ -5,6 +5,21 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
+        public void RetainedTabStopKeepsItsOwnSlotWhenPositionsAreEqual() {
+            using var document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph("Tabs");
+            paragraph.AddTabStop(OfficeLength.Points(72), leader: WordTabLeader.Hyphen);
+            WordTabStop second = paragraph.AddTabStop(OfficeLength.Points(72), leader: WordTabLeader.Dot);
+
+            _ = document.Tables;
+            second.Leader = WordTabLeader.MiddleDot;
+
+            using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Equal(new[] { WordTabLeader.Hyphen, WordTabLeader.MiddleDot },
+                reopened.Paragraphs[0].TabStops.Select(tab => tab.Leader));
+        }
+
+        [Fact]
         public void Test_CreatingWordDocumentWithTabStops() {
             string filePath = Path.Combine(_directoryWithFiles, "CreateDocumentWithTabStops.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {

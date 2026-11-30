@@ -237,15 +237,15 @@ namespace OfficeIMO.Excel {
                 int sourceRecordCount = Math.Max(0, r2 - r1);
                 bool effectiveSavePivotCacheRecords = options?.SaveSourceData == true;
                 var cacheDefPart = workbookPart.AddNewPart<PivotTableCacheDefinitionPart>();
-                var cacheDef = new PivotCacheDefinition {
-                    CacheSource = new CacheSource {
-                        Type = SourceValues.Worksheet,
-                        WorksheetSource = new WorksheetSource {
+                var cacheDef = new PivotXml.PivotCacheDefinition {
+                    CacheSource = new PivotXml.CacheSource {
+                        Type = PivotXml.SourceValues.Worksheet,
+                        WorksheetSource = new PivotXml.WorksheetSource {
                             Sheet = sourceSheet.Name,
                             Reference = sourceRange
                         }
                     },
-                    CacheFields = new CacheFields { Count = (uint)allFields.Count },
+                    CacheFields = new PivotXml.CacheFields { Count = (uint)allFields.Count },
                     RecordCount = (uint)sourceRecordCount,
                     SaveData = effectiveSavePivotCacheRecords,
                     RefreshOnLoad = options?.RefreshOnOpen ?? !effectiveSavePivotCacheRecords
@@ -253,13 +253,13 @@ namespace OfficeIMO.Excel {
 
                 for (int i = 0; i < headers.Count; i++) {
                     string header = headers[i];
-                    var cacheField = new CacheField { Name = header };
+                    var cacheField = new PivotXml.CacheField { Name = header };
                     groupingMap.TryGetValue(i, out var grouping);
                     cacheField.SharedItems = BuildSharedItems(fieldValueMap[i], grouping, sourceSharedItemRequirements[i]);
                     if (grouping != null) {
                         cacheField.FieldGroup = generatedFieldsBySource.TryGetValue(i, out var dateFields)
                             && generatedGroupingFields.Where(field => field.SourceIndex == i).All(field => field.NativeGrouping != null)
-                            ? new FieldGroup { ParentId = (uint)dateFields[0] }
+                            ? new PivotXml.FieldGroup { ParentId = (uint)dateFields[0] }
                             : CreatePivotFieldGroup(grouping, fieldValueMap[i],
                                 grouping.GroupBy == ExcelPivotGroupBy.Range ? (uint)i : null);
                     }
@@ -268,7 +268,7 @@ namespace OfficeIMO.Excel {
 
                 for (int i = 0; i < generatedGroupingFields.Count; i++) {
                     var generatedField = generatedGroupingFields[i];
-                    var cacheField = new CacheField {
+                    var cacheField = new PivotXml.CacheField {
                         Name = generatedField.FieldName,
                         DatabaseField = false
                     };
@@ -282,7 +282,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 foreach (var calculatedField in calculatedFieldList) {
-                    var cacheField = new CacheField {
+                    var cacheField = new PivotXml.CacheField {
                         Name = calculatedField.Name,
                         Formula = calculatedField.Formula,
                         DatabaseField = false
@@ -294,12 +294,12 @@ namespace OfficeIMO.Excel {
                 }
                 ReportPivotTiming("AddPivotTable.BuildCacheFields");
 
-                cacheDefPart.PivotCacheDefinition = cacheDef;
                 ReportPivotTiming("AddPivotTable.SaveCacheDefinition");
                 var cacheRecordsPart = cacheDefPart.AddNewPart<PivotTableCacheRecordsPart>();
                 cacheDef.Id = cacheDefPart.GetIdOfPart(cacheRecordsPart);
+                cacheDefPart.WritePivotXml(cacheDef);
                 if (!effectiveSavePivotCacheRecords) {
-                    cacheRecordsPart.PivotCacheRecords = new PivotCacheRecords { Count = 0U };
+                    cacheRecordsPart.WritePivotXml(new PivotXml.PivotCacheRecords { Count = 0U });
                 } else if (canUseDeferredPivotValues) {
                     WritePivotCacheRecords(
                         cacheRecordsPart,
@@ -314,7 +314,7 @@ namespace OfficeIMO.Excel {
                         generatedFieldValueMap,
                         calculatedFieldList.Count);
                 } else {
-                    cacheRecordsPart.PivotCacheRecords = sourceSheet.BuildPivotCacheRecords(
+                    cacheRecordsPart.WritePivotXml(sourceSheet.BuildPivotCacheRecords(
                         headers.Count,
                         r1 + 1,
                         r2,
@@ -324,7 +324,7 @@ namespace OfficeIMO.Excel {
                         sourceSharedItemRequirements,
                         generatedGroupingFields,
                         generatedFieldValueMap,
-                        calculatedFieldList.Count);
+                        calculatedFieldList.Count));
                 }
                 ReportPivotTiming("AddPivotTable.BuildAndSaveCacheRecords");
 
@@ -340,18 +340,18 @@ namespace OfficeIMO.Excel {
                 var pivotPart = _worksheetPart.AddNewPart<PivotTablePart>();
                 pivotPart.AddPart(cacheDefPart);
 
-                var pivotFields = new PivotFields { Count = (uint)allFields.Count };
-                CacheField[] cacheFieldsForItems = cacheDef.CacheFields!.Elements<CacheField>().ToArray();
+                var pivotFields = new PivotXml.PivotFields { Count = (uint)allFields.Count };
+                PivotXml.CacheField[] cacheFieldsForItems = cacheDef.CacheFields!.Elements<PivotXml.CacheField>().ToArray();
                 for (int i = 0; i < allFields.Count; i++) {
                     ExcelPivotFieldOptions? options = null;
                     if (fieldOptionMap != null) {
                         fieldOptionMap.TryGetValue(i, out options);
                     }
 
-                    var pivotField = new PivotField { ShowAll = options?.ShowAll ?? false };
-                    if (pageFieldIndices.Contains(i)) pivotField.Axis = PivotTableAxisValues.AxisPage;
-                    if (rowFieldIndices.Contains(i)) pivotField.Axis = PivotTableAxisValues.AxisRow;
-                    if (columnFieldIndices.Contains(i)) pivotField.Axis = PivotTableAxisValues.AxisColumn;
+                    var pivotField = new PivotXml.PivotField { ShowAll = options?.ShowAll ?? false };
+                    if (pageFieldIndices.Contains(i)) pivotField.Axis = PivotXml.PivotTableAxisValues.AxisPage;
+                    if (rowFieldIndices.Contains(i)) pivotField.Axis = PivotXml.PivotTableAxisValues.AxisRow;
+                    if (columnFieldIndices.Contains(i)) pivotField.Axis = PivotXml.PivotTableAxisValues.AxisColumn;
                     if (dataFieldIndices.Contains(i)) pivotField.DataField = true;
                     IReadOnlyList<string> values = options != null ? allFieldValueMap[i] : Array.Empty<string>();
                     ApplyPivotFieldOptions(pivotField, options, workbookPart, values);
@@ -360,28 +360,28 @@ namespace OfficeIMO.Excel {
                 }
                 ReportPivotTiming("AddPivotTable.BuildPivotFields");
 
-                var rowFieldsElement = rowFieldIndices.Count > 0 ? new RowFields { Count = (uint)rowFieldIndices.Count } : null;
+                var rowFieldsElement = rowFieldIndices.Count > 0 ? new PivotXml.RowFields { Count = (uint)rowFieldIndices.Count } : null;
                 if (rowFieldsElement != null) {
-                    foreach (int idx in rowFieldIndices) rowFieldsElement.Append(new Field { Index = idx });
+                    foreach (int idx in rowFieldIndices) rowFieldsElement.Append(new PivotXml.Field { Index = idx });
                 }
 
-                var columnFieldsElement = columnFieldIndices.Count > 0 ? new ColumnFields { Count = (uint)columnFieldIndices.Count } : null;
+                var columnFieldsElement = columnFieldIndices.Count > 0 ? new PivotXml.ColumnFields { Count = (uint)columnFieldIndices.Count } : null;
                 if (columnFieldsElement != null) {
-                    foreach (int idx in columnFieldIndices) columnFieldsElement.Append(new Field { Index = idx });
+                    foreach (int idx in columnFieldIndices) columnFieldsElement.Append(new PivotXml.Field { Index = idx });
                 }
                 if (dataFieldList.Count > 1) {
                     if (dataOnRows == true) {
-                        rowFieldsElement ??= new RowFields();
-                        rowFieldsElement.InsertAt(new Field { Index = -2 }, valuesAxisPosition ?? rowFieldIndices.Count);
+                        rowFieldsElement ??= new PivotXml.RowFields();
+                        rowFieldsElement.InsertAt(new PivotXml.Field { Index = -2 }, valuesAxisPosition ?? rowFieldIndices.Count);
                         rowFieldsElement.Count = (uint)rowFieldsElement.ChildElements.Count;
                     } else {
-                        columnFieldsElement ??= new ColumnFields();
-                        columnFieldsElement.InsertAt(new Field { Index = -2 }, valuesAxisPosition ?? columnFieldIndices.Count);
+                        columnFieldsElement ??= new PivotXml.ColumnFields();
+                        columnFieldsElement.InsertAt(new PivotXml.Field { Index = -2 }, valuesAxisPosition ?? columnFieldIndices.Count);
                         columnFieldsElement.Count = (uint)columnFieldsElement.ChildElements.Count;
                     }
                 }
 
-                var pageFieldsElement = pageFieldIndices.Count > 0 ? new PageFields { Count = (uint)pageFieldIndices.Count } : null;
+                var pageFieldsElement = pageFieldIndices.Count > 0 ? new PivotXml.PageFields { Count = (uint)pageFieldIndices.Count } : null;
                 if (pageFieldsElement != null) {
                     foreach (int idx in pageFieldIndices) {
                         ExcelPivotFieldOptions? options = null;
@@ -394,27 +394,27 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                var dataFieldsElement = new DataFields { Count = (uint)dataFieldList.Count };
+                var dataFieldsElement = new PivotXml.DataFields { Count = (uint)dataFieldList.Count };
                 foreach (var df in dataFieldList) {
                     int idx = ResolveFieldIndex(df.FieldName, headerIndex, nameof(dataFields));
                     string display = df.DisplayName ?? $"{df.Function} of {allFields[idx]}";
-                    var dataField = new DataField {
+                    var dataField = new PivotXml.DataField {
                         Name = display,
                         Field = (uint)idx,
-                        Subtotal = df.Function.ToOpenXml()
+                        Subtotal = df.Function.ToOpenXmlToken()
                     };
                     uint? numberFormatId = ResolveNumberFormatId(workbookPart, df.NumberFormatId, df.NumberFormat);
                     if (numberFormatId.HasValue) dataField.NumberFormatId = numberFormatId.Value;
-                    if (df.ShowDataAs.HasValue) dataField.ShowDataAs = df.ShowDataAs.Value.ToOpenXml();
+                    if (df.ShowDataAs.HasValue) dataField.ShowDataAs = df.ShowDataAs.Value.ToOpenXmlToken();
                     if (df.BaseField.HasValue) dataField.BaseField = df.BaseField.Value;
                     if (df.BaseItem.HasValue) dataField.BaseItem = df.BaseItem.Value;
                     dataFieldsElement.Append(dataField);
                 }
 
-                PivotFilters? pivotFiltersElement = CreatePivotFilters(pivotFilterList, headerIndex, dataFieldList, _excelDocument.DateSystem);
+                PivotXml.PivotFilters? pivotFiltersElement = CreatePivotFilters(pivotFilterList, headerIndex, dataFieldList, _excelDocument.DateSystem);
                 if (pivotFiltersElement != null) {
-                    var savedPivotFields = pivotFields.Elements<PivotField>().ToArray();
-                    foreach (var filter in pivotFiltersElement.Elements<PivotFilter>()) {
+                    var savedPivotFields = pivotFields.Elements<PivotXml.PivotField>().ToArray();
+                    foreach (PivotXml.PivotFilter filter in pivotFiltersElement.Elements<PivotXml.PivotFilter>()) {
                         if (filter.MeasureField != null && filter.Field != null)
                             savedPivotFields[filter.Field.Value].MeasureFilter = true;
                     }
@@ -422,7 +422,7 @@ namespace OfficeIMO.Excel {
 
                 string pivotRef = BuildPivotLocationReference(destRow, destCol, rowFieldIndices.Count + columnFieldIndices.Count + dataFieldList.Count);
 
-                var pivotDefinition = new PivotTableDefinition {
+                var pivotDefinition = new PivotXml.PivotTableDefinition {
                     Name = pivotName,
                     CacheId = cacheId,
                     ApplyNumberFormats = true,
@@ -436,7 +436,7 @@ namespace OfficeIMO.Excel {
                     ColumnGrandTotals = showColumnGrandTotals,
                     MultipleFieldFilters = true,
                     DataCaption = "Values",
-                    Location = new Location {
+                    Location = new PivotXml.Location {
                         Reference = pivotRef,
                         FirstHeaderRow = 1U,
                         FirstDataRow = 2U,
@@ -487,8 +487,11 @@ namespace OfficeIMO.Excel {
                 if (customListSort.HasValue) pivotDefinition.CustomListSort = customListSort.Value;
                 if (options?.EnableDrill.HasValue == true) pivotDefinition.EnableDrill = options.EnableDrill.Value;
 
-                pivotPart.PivotTableDefinition = pivotDefinition;
-                created = new ExcelPivotTable(this, pivotPart, sourceRange, destinationCell);
+                pivotPart.WritePivotXml(pivotDefinition);
+                string pivotRelationship = _worksheetPart.GetIdOfPart(pivotPart);
+                created = new ExcelPivotTable(this,
+                    () => ((PivotTablePart)_worksheetPart.GetPartById(pivotRelationship)).ReadPivotTableDefinitionXml()!.Name!,
+                    sourceRange, destinationCell);
                 ReportPivotTiming("AddPivotTable.BuildAndSavePivotDefinition");
             });
             return created!;

@@ -366,8 +366,8 @@ namespace OfficeIMO.Excel {
 
         private void RemapShiftedPivotLocations(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             foreach (PivotTablePart pivotPart in _worksheetPart.PivotTableParts) {
-                Location? location = pivotPart.PivotTableDefinition?.Location;
-                if (location?.Reference?.Value is not string locationReference
+                PivotXml.Location? location = pivotPart.ReadPivotTableDefinitionXml()?.Location;
+                if (location?.Reference is not string locationReference
                     || !TryRemapShiftedReferenceListRows(
                         locationReference,
                         firstAffectedRow,
@@ -378,7 +378,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 location.Reference = remappedLocations.Count == 0 ? "#REF!" : remappedLocations[0];
-                pivotPart.PivotTableDefinition?.Save();
+                pivotPart.ReadPivotTableDefinitionXml()?.Save();
             }
         }
 

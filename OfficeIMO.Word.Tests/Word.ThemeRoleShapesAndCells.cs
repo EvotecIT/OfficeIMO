@@ -10,6 +10,24 @@ using V = DocumentFormat.OpenXml.Vml;
 namespace OfficeIMO.Tests;
 
 public class WordThemeRoleShapesAndCells {
+    [Fact]
+    public void RetainedShapeKeepsItsIdentityWhenAnotherHandleRenamesIt() {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph();
+        WordShape first = paragraph.AddShape(OfficeLength.Points(20), OfficeLength.Points(10));
+        string originalId = first.Id;
+        Assert.Single(document.Shapes).Id = "RenamedRectangle";
+        WordShape second = paragraph.AddShape(OfficeLength.Points(30), OfficeLength.Points(10));
+        second.Id = originalId;
+
+        _ = document.Tables;
+        first.Width = OfficeLength.Points(40);
+
+        using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.Equal(OfficeLength.Points(40), reopened.Shapes.Single(shape => shape.Id == "RenamedRectangle").Width);
+        Assert.Equal(OfficeLength.Points(30), reopened.Shapes.Single(shape => shape.Id == originalId).Width);
+    }
+
     [Theory]
     [InlineData("drawing")]
     [InlineData("rectangle")]

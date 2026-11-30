@@ -46,7 +46,9 @@ internal sealed partial class SevenZipArchive {
             bool directory = empty && emptyFiles?[emptyIndex] != true;
             if (empty) emptyIndex++;
             string name = names.Name(limits.PathLength, token);
-            ArchiveEntryKind kind = Kind(attributes?[i] ?? 0, directory);
+            uint memberAttributes = attributes?[i] ?? 0;
+            ArchiveEntryKind kind = Kind(memberAttributes, directory);
+            int? unixMode = (memberAttributes & 0x8000) == 0 ? null : (int)(memberAttributes >> 16) & 0xfff;
             SevenZipExtent extent = default;
             SevenZipFolder? folder = null;
             if (!empty) {
@@ -62,9 +64,10 @@ internal sealed partial class SevenZipArchive {
             if (paths == null) path = name.Replace('\\', '/');
             else if (kind == ArchiveEntryKind.Directory) path = paths.AddDirectory(name);
             else path = paths.Add(name);
-            var entry = new SevenZipArchiveEntry(i, name, path, kind, extent.Length, stamps?[i],
+            var entry = new SevenZipArchiveEntry(i, name, path, kind, extent.Length, stamps?[i], unixMode,
                 empty ? null : folderIndex, folder?.Compression ?? ArchiveCompression.None);
-            members[i] = new Member(entry, empty ? -1 : folderIndex, extent.Offset, extent.Crc.HasValue);
+            members[i] = new Member(entry, empty ? -1 : folderIndex, empty ? -1 : extentIndex - 1,
+                extent.Offset, extent.Crc.HasValue);
         }
         names.Finish();
         return members;

@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Word {

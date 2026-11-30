@@ -109,20 +109,9 @@ internal static class WordTextRunService
     private static void ApplyBaseline(WordParagraph run, string? baseline)
     {
         var value = ResolveBaseline(baseline);
-        if (value == null)
+        if (value.HasValue)
         {
-            return;
-        }
-
-        if (value == WordVerticalTextPosition.Superscript)
-        {
-            run.SetSuperscript();
-            return;
-        }
-
-        if (value == WordVerticalTextPosition.Subscript)
-        {
-            run.SetSubscript();
+            run.VerticalTextAlignment = value;
         }
     }
 

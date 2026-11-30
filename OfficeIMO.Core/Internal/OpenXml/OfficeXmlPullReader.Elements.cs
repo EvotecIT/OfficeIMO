@@ -387,8 +387,9 @@ internal sealed partial class OfficeXmlPullReader {
         throw Malformed("mc:Choice has no Requires attribute.");
     }
 
-    // The reader understands the namespaces of ECMA-376 first edition, as an Office 2007 consumer does.
-    private static bool IsUnderstood(int namespaceId) => OfficeXmlNamespaces.IsEcma376(namespaceId);
+    // ECMA-376 first edition is the default. A consumer can opt into its known extensions.
+    private bool IsUnderstood(int namespaceId) => OfficeXmlNamespaces.IsEcma376(namespaceId)
+        || (_supportsCompatibilityNamespace != null && _supportsCompatibilityNamespace(_namespaces.GetUri(namespaceId)));
 
     private bool IsIgnorable(int namespaceId) {
         for (int index = 0; index < _ignorableCount; index++) {

@@ -4,9 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Word.OpenXml;
 
 /// <summary>
-/// Body paragraphs of an owned document as <see cref="WordParagraph"/> objects, split into runs the way the SDK path
-/// splits them. Paragraphs holding content the owned layer doesn't model yet (hyperlinks, fields, content controls,
-/// equations) make it decline, and the SDK path enumerates the document instead.
+/// Projects an owned story's paragraphs into their editable run, field, and inline object handles.
 /// </summary>
 internal static class WordOwnedParagraphs {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
@@ -29,25 +27,26 @@ internal static class WordOwnedParagraphs {
     }
     private const int NoNode = OfficeXmlTree.NoNode;
 
-    internal static bool TryCollect(WordDocument document, WordPackageModel model, out List<WordParagraph> paragraphs) {
-        return TryCollectStory(document, model.Document, model.Body, out paragraphs);
+    internal static List<WordParagraph> CollectStory(WordDocument document, OfficeXmlTree tree, int root) =>
+        CollectRegion(document, tree, tree.FirstChildOf(root), NoNode);
+
+    internal static List<WordParagraph> ProjectParagraph(WordDocument document, OfficeXmlNode paragraph) {
+        OfficeXmlTree tree = paragraph.Tree ?? throw new ArgumentException("The paragraph does not belong to the owned story.", nameof(paragraph));
+        var paragraphs = new List<WordParagraph>();
+        AppendParagraph(document, tree, paragraph.Node, paragraphs);
+        return paragraphs;
     }
 
-    internal static bool TryCollectStory(WordDocument document, OfficeXmlTree tree, int root, out List<WordParagraph> paragraphs) {
-        return TryCollectRegion(document, tree, tree.FirstChildOf(root), NoNode, out paragraphs);
-    }
-
-    internal static bool TryCollectRegion(WordDocument document, OfficeXmlTree tree, int first, int stop,
-        out List<WordParagraph> paragraphs) {
+    internal static List<WordParagraph> CollectRegion(WordDocument document, OfficeXmlTree tree, int first, int stop) {
         int count = 0;
         for (int child = first; child != NoNode && child != stop; child = tree.NextSiblingOf(child)) count++;
-        paragraphs = new List<WordParagraph>(count);
+        var paragraphs = new List<WordParagraph>(count);
         for (int child = first; child != NoNode && child != stop; child = tree.NextSiblingOf(child)) {
             if (!tree.IsElement(child, W, "p")) continue;
             if (IsPureSectionBreak(tree, child)) continue;
-            if (!TryAppendParagraph(document, tree, child, paragraphs)) return false;
+            AppendParagraph(document, tree, child, paragraphs);
         }
-        return true;
+        return paragraphs;
     }
 
     // Page galleries and simple running stories use flat marker runs. Project their field
@@ -91,75 +90,82 @@ internal static class WordOwnedParagraphs {
         return true;
     }
 
-    private static bool TryAppendParagraph(WordDocument document, OfficeXmlTree tree, int paragraph, List<WordParagraph> list) {
+    private static void AppendParagraph(WordDocument document, OfficeXmlTree tree, int paragraph, List<WordParagraph> list) {
         int first = NextElement(tree, tree.FirstChildOf(paragraph));
         if (first == NoNode) {
             list.Add(WordParagraph.CreateOwned(document, tree, paragraph));
-            return true;
+            return;
         }
         int second = NextElement(tree, tree.NextSiblingOf(first));
         if (second == NoNode) {
-            if (tree.IsElement(first, W, "r")) {
+            if (tree.IsElement(first, W, "r") && tree.FindChild(first, W, "fldChar") == NoNode) {
                 list.Add(WordParagraph.CreateOwned(document, tree, paragraph, first));
-                return true;
+                return;
             }
             if (tree.IsElement(first, W, "pPr")) {
                 list.Add(WordParagraph.CreateOwned(document, tree, paragraph));
-                return true;
+                return;
             }
         } else if (tree.IsElement(first, W, "pPr") && tree.IsElement(second, W, "r")
+            && tree.FindChild(second, W, "fldChar") == NoNode
             && NextElement(tree, tree.NextSiblingOf(second)) == NoNode) {
             list.Add(WordParagraph.CreateOwned(document, tree, paragraph, second));
-            return true;
+            return;
         }
 
-        for (int child = first; child != NoNode; child = NextElement(tree, tree.NextSiblingOf(child))) {
-            if (!TryProcess(document, tree, paragraph, child, list)) return false;
-        }
-        return true;
-    }
+        var paragraphNode = new OfficeXmlNode(tree, paragraph);
+        int fieldDepth = 0;
+        List<OfficeXmlNode>? fieldRuns = null;
+        List<int>? fieldRunPositions = null;
+        foreach (OfficeXmlNode child in paragraphNode.SelectedChildren()) AppendInline(child, depth: 0);
+        if (fieldRuns != null)
+            WordComplexFieldRunVisibility.InsertOpenFieldResultRuns(document, paragraphNode, fieldRuns, fieldRunPositions!, list);
 
-    private static bool TryProcess(WordDocument document, OfficeXmlTree tree, int paragraph, int element, List<WordParagraph> list) {
-        int current = element;
-        while (current != NoNode) {
-            int nested = NoNode;
-            int namespaceId = tree.NamespaceOf(current);
-            string name = tree.LocalNameOf(current);
-            if (namespaceId == OfficeXmlNamespaces.Math && name is "oMath" or "oMathPara") return false;
-            if (namespaceId == W) {
-                switch (name) {
-                    case "r":
-                        // A field spans runs and becomes one paragraph on the SDK path.
-                        if (tree.FindChild(current, W, "fldChar") != NoNode) return false;
-                        list.Add(WordParagraph.CreateOwned(document, tree, paragraph, current));
-                        break;
-                    case "ins":
-                    case "moveTo":
-                    case "customXml":
-                        nested = NextElement(tree, tree.FirstChildOf(current));
-                        break;
-                    case "bookmarkStart":
-                        list.Add(WordParagraph.CreateOwned(document, tree, paragraph, bookmark: current));
-                        break;
-                    case "hyperlink":
-                    case "fldSimple":
-                    case "sdt":
-                        return false;
-                }
+        void AppendInline(OfficeXmlNode element, int depth) {
+            if (depth >= 128) throw new InvalidDataException("Word inline content exceeds the supported depth.");
+            if (element.NamespaceId == OfficeXmlNamespaces.Math && element.LocalName is "oMath" or "oMathPara") {
+                list.Add(WordParagraph.CreateOwnedEquation(document, tree, paragraph, element.Node));
+                return;
             }
-
-            if (nested != NoNode) {
-                current = nested;
-                continue;
+            if (element.NamespaceId != W) return;
+            switch (element.LocalName) {
+                case "r":
+                    string? marker = element.WChild("fldChar").WAttr("fldCharType");
+                    if (fieldRuns != null) {
+                        fieldRuns.Add(element);
+                        fieldRunPositions!.Add(list.Count);
+                        if (marker == "begin") fieldDepth++;
+                        else if (marker == "end" && --fieldDepth == 0) {
+                            list.Add(WordParagraph.CreateOwnedField(document, paragraphNode, default, fieldRuns));
+                            fieldRuns = null;
+                        }
+                    } else if (marker == "begin") {
+                        fieldDepth = 1;
+                        fieldRuns = new List<OfficeXmlNode> { element };
+                        fieldRunPositions = new List<int> { list.Count };
+                    } else {
+                        list.Add(WordParagraph.CreateOwned(document, tree, paragraph, element.Node));
+                    }
+                    break;
+                case "ins":
+                case "moveTo":
+                case "customXml":
+                    foreach (OfficeXmlNode child in element.SelectedChildren()) AppendInline(child, depth + 1);
+                    break;
+                case "bookmarkStart":
+                    list.Add(WordParagraph.CreateOwned(document, tree, paragraph, bookmark: element.Node));
+                    break;
+                case "hyperlink":
+                    list.Add(WordParagraph.WrapHyperlink(document, paragraphNode, element));
+                    break;
+                case "sdt":
+                    list.Add(WordParagraph.CreateOwnedContentControl(document, tree, paragraph, element.Node));
+                    break;
+                case "fldSimple":
+                    list.Add(WordParagraph.CreateOwnedField(document, paragraphNode, element, runs: null));
+                    break;
             }
-            nested = NoNode;
-            for (int ancestor = current; ancestor != element; ancestor = tree.ParentOf(ancestor)) {
-                nested = NextElement(tree, tree.NextSiblingOf(ancestor));
-                if (nested != NoNode) break;
-            }
-            current = nested;
         }
-        return true;
     }
 
     private static int NextElement(OfficeXmlTree tree, int node) {

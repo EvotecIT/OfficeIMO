@@ -61,6 +61,7 @@ namespace OfficeIMO.Tests {
             var items = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!.RowItems!.Elements<RowItem>().ToArray();
             int subtotal = Array.FindIndex(items, item => item.ItemType?.Value == ItemValues.Default);
             items[subtotal + 1].RepeatedItemCount = 3;
+            CommitPivotFixture(sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!);
             Assert.Throws<NotSupportedException>(() => sheet.GetPivotData("PivotRow3", "Revenue"));
         }
     }

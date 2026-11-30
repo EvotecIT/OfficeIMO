@@ -1,16 +1,18 @@
-using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
-using Wpg = DocumentFormat.OpenXml.Office2010.Word.DrawingGroup;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public partial class WordParagraph {
         /// <summary>Gets the native DrawingML shape group hosted by this paragraph, when present.</summary>
         public WordShapeGroup? ShapeGroup {
             get {
-                if (_run == null) return null;
-                WordDrawing? drawing = EnumerateEffectiveRunContent()
-                    .OfType<WordDrawing>()
-                    .FirstOrDefault(candidate => candidate.Descendants<Wpg.WordprocessingGroup>().Any());
-                return drawing == null ? null : new WordShapeGroup(_document, this, _run, drawing);
+                OfficeXmlNode run = InlineRunNode;
+                if (run.IsNone) return null;
+                foreach (OfficeXmlNode drawing in DirectGraphicContent(run)) {
+                    if (drawing.Is(WordXml.W, "drawing") && WordFieldInventory.EnumerateFieldContent(drawing)
+                        .Any(node => node.Is(WordXml.Wpg, "wgp"))) return new WordShapeGroup(this, drawing);
+                }
+                return null;
             }
         }
 

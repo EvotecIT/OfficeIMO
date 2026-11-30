@@ -1,4 +1,6 @@
 using DocumentFormat.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml.Drawing;
 using DocumentFormat.OpenXml.Wordprocessing;
 using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
@@ -30,31 +32,26 @@ namespace OfficeIMO.Word {
 
         /// <summary>Enumerates independent DrawingML or VML images represented by this run.</summary>
         internal IEnumerable<WordImage> EnumerateImages() {
-            if (_run == null || !HasGraphicCandidate()) yield break;
-
-            foreach (WordDrawing drawing in EnumerateEffectiveRunContent().SelectMany(
-                         element => element is WordDrawing direct
-                             ? new[] { direct }
-                             : element.Descendants<WordDrawing>())) {
-                bool inlinePicture = drawing.Inline?.Graphic?.GraphicData?.ChildElements
-                    .OfType<DocumentFormat.OpenXml.Drawing.Pictures.Picture>()
-                    .Any() == true;
-                bool anchoredPicture = drawing.Anchor?.Elements<Graphic>()
-                    .Any(graphic => graphic.GraphicData?.ChildElements
-                        .OfType<DocumentFormat.OpenXml.Drawing.Pictures.Picture>()
-                        .Any() == true) == true;
-                if (inlinePicture || anchoredPicture) {
-                    yield return new WordImage(_document, drawing);
-                }
+            OfficeXmlNode run = InlineRunNode;
+            if (run.IsNone) yield break;
+            OfficeXmlNode[] content = GraphicContent(run).ToArray();
+            foreach (OfficeXmlNode drawing in content) {
+                if (!drawing.Is(WordXml.W, "drawing") || drawing.Ancestor(WordXml.W, "r") != run || !WordImage.ContainsPicture(drawing)) continue;
+                yield return new WordImage(this, drawing);
             }
+            foreach (OfficeXmlNode shape in content) {
+                if (!shape.Is(WordXml.V, "shape") || shape.Ancestor(WordXml.W, "r") != run || shape.Child(WordXml.V, "imagedata").IsNone ||
+                    !shape.AncestorOrSelf(WordXml.V, "group").IsNone) continue;
+                yield return new WordImage(this, shape);
+            }
+        }
 
-            foreach (V.Shape shape in EnumerateEffectiveRunContent().SelectMany(
-                         element => element is V.Shape direct
-                             ? new[] { direct }
-                             : element.Descendants<V.Shape>())) {
-                if (!shape.Ancestors<V.Group>().Any() && shape.GetFirstChild<V.ImageData>() != null) {
-                    yield return new WordImage(_document, _paragraph, _run, shape);
-                }
+        private IEnumerable<OfficeXmlNode> GraphicContent(OfficeXmlNode run) {
+            IEnumerable<OfficeXmlNode> children = VisibleRunSourceChildren ?? run.Elements();
+            foreach (OfficeXmlNode child in children) {
+                if (child.LocalName == "extLst" || !WordXml.IsWordStoryMarkup(child)) continue;
+                if (!child.Is(WordXml.Mc, "AlternateContent")) yield return child;
+                foreach (OfficeXmlNode nested in WordStoryContent.Descendants(child)) yield return nested;
             }
         }
 
@@ -89,7 +86,8 @@ namespace OfficeIMO.Word {
         }
 
         private IEnumerable<OpenXmlElement> VisibleSourceRunChildren() =>
-            _visibleRunSourceChildren ?? (IEnumerable<OpenXmlElement>?)_run?.ChildElements ?? Array.Empty<OpenXmlElement>();
+            VisibleRunSourceChildren == null ? (IEnumerable<OpenXmlElement>?)_run?.ChildElements ?? Array.Empty<OpenXmlElement>()
+                : VisibleRunSourceChildren.Select(node => node.SdkElement).OfType<OpenXmlElement>();
 
         private IEnumerable<T> VisibleSourceRunDescendants<T>() where T : OpenXmlElement =>
             VisibleSourceRunChildren().SelectMany(child =>
@@ -179,32 +177,53 @@ namespace OfficeIMO.Word {
         public WordTextBox? TextBox => GetTextBoxes().FirstOrDefault();
 
         internal IEnumerable<WordTextBox> GetTextBoxes() {
-            if (_run == null || !HasGraphicCandidate()) yield break;
-            foreach (OpenXmlElement child in EnumerateEffectiveRunContent()) {
-                if (child is WordDrawing drawing) {
-                    if (drawing.Descendants<Wps.TextBoxInfo2>().Any(box => !box.Ancestors<Wpg.WordprocessingGroup>().Any()))
-                        yield return new WordTextBox(_document, _paragraph, _run, selectedDrawing: drawing);
+            OfficeXmlNode run = InlineRunNode;
+            if (run.IsNone) yield break;
+            foreach (OfficeXmlNode child in DirectGraphicContent(run)) {
+                if (child.Is(WordXml.W, "drawing")) {
+                    if (InsideDrawingTextBoxes(child).Any(box => !InsideShapeGroup(box)))
+                        yield return new WordTextBox(this, child);
                     continue;
                 }
-
-                foreach (V.TextBox box in child.Descendants<V.TextBox>()) {
-                    if (!box.Ancestors<V.Group>().Any() && ReferenceEquals(box.Ancestors<Run>().FirstOrDefault(), _run))
-                        yield return new WordTextBox(_document, _paragraph, _run, selectedVmlTextBox: box);
+                foreach (OfficeXmlNode box in WordFieldInventory.EnumerateFieldContent(child)) {
+                    if (box.Is(WordXml.V, "textbox") && box.AncestorOrSelf(WordXml.V, "group").IsNone &&
+                        box.AncestorOrSelf(W, "r") == run) yield return new WordTextBox(this, box);
                 }
             }
         }
 
-        /// <summary>
-        /// Text boxes that sit inside DrawingML shape groups, such as the boxes that hold the
-        /// number in the grouped page-number building blocks. <see cref="GetTextBoxes"/> leaves these out.
-        /// </summary>
+        /// <summary>Enumerates selected text boxes inside DrawingML groups.</summary>
         internal IEnumerable<WordTextBox> GetGroupTextBoxes() {
-            if (_run == null || !HasGraphicCandidate()) yield break;
-            foreach (OpenXmlElement child in EnumerateEffectiveRunContent()) {
-                if (child is WordDrawing drawing &&
-                    drawing.Descendants<Wps.TextBoxInfo2>().Any(box => box.Ancestors<Wpg.WordprocessingGroup>().Any()) &&
-                    !drawing.Descendants<Wps.TextBoxInfo2>().Any(box => !box.Ancestors<Wpg.WordprocessingGroup>().Any())) {
-                    yield return new WordTextBox(_document, _paragraph, _run, selectedDrawing: drawing);
+            OfficeXmlNode run = InlineRunNode;
+            if (run.IsNone) yield break;
+            foreach (OfficeXmlNode drawing in DirectGraphicContent(run)) {
+                if (!drawing.Is(WordXml.W, "drawing")) continue;
+                OfficeXmlNode[] boxes = InsideDrawingTextBoxes(drawing).ToArray();
+                if (boxes.Length > 0 && boxes.All(InsideShapeGroup))
+                    yield return new WordTextBox(this, drawing);
+            }
+        }
+
+        private static bool InsideShapeGroup(OfficeXmlNode node) {
+            for (OfficeXmlNode parent = node.Parent; !parent.IsNone; parent = parent.Parent) {
+                if (parent.Is(WordXml.Wpg, "wgp")) return true;
+            }
+            return false;
+        }
+
+        private static IEnumerable<OfficeXmlNode> InsideDrawingTextBoxes(OfficeXmlNode drawing) =>
+            WordFieldInventory.EnumerateFieldContent(drawing).Where(node => node.Is(WordXml.Wps, "txbx"));
+
+        private IEnumerable<OfficeXmlNode> DirectGraphicContent(OfficeXmlNode run) {
+            IEnumerable<OfficeXmlNode> children = VisibleRunSourceChildren ?? run.Elements();
+            foreach (OfficeXmlNode child in children) {
+                if (child.LocalName == "extLst" || !WordXml.IsWordStoryMarkup(child)) continue;
+                if (!child.Is(WordXml.Mc, "AlternateContent")) yield return child;
+                else {
+                    OfficeXmlNode branch = WordAlternateContentResolver.SelectBranch(child);
+                    foreach (OfficeXmlNode selected in branch.SelectedChildren()) {
+                        if (WordXml.IsWordStoryMarkup(selected)) yield return selected;
+                    }
                 }
             }
         }
@@ -216,23 +235,24 @@ namespace OfficeIMO.Word {
 
         /// <summary>Enumerates the independent shapes associated with this run.</summary>
         internal IEnumerable<WordShape> EnumerateShapes() {
-            if (_run == null || !HasGraphicCandidate() || TextBox != null) yield break;
-            foreach (OpenXmlElement element in EnumerateEffectiveRunContent()
-                         .SelectMany(child => child.Descendants().Prepend(child))) {
-                if (!element.Ancestors<V.Group>().Any() &&
-                    (element is V.Rectangle or V.RoundRectangle or V.Oval or V.Line or V.PolyLine ||
-                     element is V.Shape shape && !shape.Descendants<V.ImageData>().Any() && !shape.Descendants<V.TextBox>().Any())) {
-                    yield return new WordShape(_document, _paragraph, _run, selectedVmlShape: element);
+            OfficeXmlNode run = InlineRunNode;
+            if (run.IsNone || TextBox != null) yield break;
+            foreach (OfficeXmlNode node in GraphicContent(run)) {
+                if (node.NamespaceId != WordXml.V || !node.AncestorOrSelf(WordXml.V, "group").IsNone) continue;
+                if (node.LocalName is "rect" or "roundrect" or "oval" or "line" or "polyline" ||
+                    node.LocalName == "shape" && !WordFieldInventory.EnumerateFieldContent(node).Any(child =>
+                        child.Is(WordXml.V, "imagedata") || child.Is(WordXml.V, "textbox"))) {
+                    yield return new WordShape(this, node);
                 }
             }
-            foreach (WordDrawing drawing in EnumerateEffectiveRunContent().OfType<WordDrawing>()) {
-                bool hasPicture = drawing.Descendants<DocumentFormat.OpenXml.Drawing.Pictures.Picture>().Any();
-                bool hasTextBox = drawing.Descendants<Wps.TextBoxInfo2>().Any();
-                bool hasShapeGroup = drawing.Descendants<Wpg.WordprocessingGroup>().Any();
-                bool hasShape = drawing.Descendants<Wps.WordprocessingShape>().Any();
-                if (!hasPicture && !hasTextBox && !hasShapeGroup && hasShape) {
-                    yield return new WordShape(_document, _paragraph, _run, drawing);
+            foreach (OfficeXmlNode drawing in DirectGraphicContent(run)) {
+                if (!drawing.Is(WordXml.W, "drawing")) continue;
+                bool hasShape = false, hasOtherDrawing = false;
+                foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(drawing)) {
+                    if (node.Is(WordXml.Wps, "wsp")) hasShape = true;
+                    else if (node.Is(WordXml.Pic, "pic") || node.Is(WordXml.Wps, "txbx") || node.Is(WordXml.Wpg, "wgp")) hasOtherDrawing = true;
                 }
+                if (hasShape && !hasOtherDrawing) yield return new WordShape(this, drawing);
             }
         }
 
@@ -241,13 +261,9 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordLine? Line {
             get {
-                if (_run is not null) {
-                    var line = VisibleSourceRunDescendants<V.Line>().FirstOrDefault();
-                    if (line is not null) {
-                        return new WordLine(_document, _paragraph, _run, line);
-                    }
-                }
-                return null;
+                OfficeXmlNode run = InlineRunNode;
+                OfficeXmlNode line = GraphicContent(run).FirstOrDefault(element => element.Is(WordXml.V, "line"));
+                return line.IsNone ? null : new WordLine(this, line);
             }
         }
 

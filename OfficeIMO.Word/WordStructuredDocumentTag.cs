@@ -1,330 +1,115 @@
-using DocumentFormat.OpenXml.Wordprocessing;
-using OfficeColor = OfficeIMO.OfficeColor;
+using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
-    /// <summary>
-    /// Represents a structured document tag (content control) within a Word document.
-    /// </summary>
+    /// <summary>Represents a structured document tag (content control) in a Word document.</summary>
     public class WordStructuredDocumentTag : WordElement {
-        private WordDocument _document;
-        private Paragraph? _paragraph;
-        private SdtRun? _stdRun;
-        private SdtBlock? _sdtBlock;
+        private const int W = OfficeXmlNamespaces.WordprocessingML;
+        internal WordDocument Document { get; }
+        private readonly OfficeXmlNode _node;
+        internal OfficeXmlNode Node => Document.ReadRetainedNode(_node);
+        private readonly bool _isBlock;
+        internal OfficeXmlNode BlockNode => _isBlock ? Node : default;
 
-        /// <summary>
-        /// Gets the underlying block-level structured document tag for internal converters.
-        /// </summary>
-        internal SdtBlock? SdtBlock => _sdtBlock;
-
-        /// <summary>
-        /// Gets the underlying structured document tag element for internal content-control workflows.
-        /// </summary>
-        internal SdtElement? SdtElement => _stdRun != null ? _stdRun : _sdtBlock;
-
-        /// <summary>
-        /// Gets the parent document for internal converters.
-        /// </summary>
-        internal WordDocument Document => _document;
-
-        /// <summary>
-        /// Gets the alias associated with this content control.
-        /// </summary>
-        public string? Alias {
-            get {
-                if (_stdRun != null) {
-                    var sdtAlias = _stdRun.SdtProperties?.OfType<SdtAlias>().FirstOrDefault();
-                    return sdtAlias?.Val;
-                }
-
-                if (_sdtBlock != null) {
-                    var sdtAlias = _sdtBlock.SdtProperties?.OfType<SdtAlias>().FirstOrDefault();
-                    return sdtAlias?.Val;
-                }
-
-                return null;
-            }
+        internal WordStructuredDocumentTag(WordDocument document, OfficeXmlNode node, bool isBlock = false) {
+            Document = document;
+            _node = Document.TrackRetainedNode(node);
+            _isBlock = isBlock;
         }
 
-        /// <summary>
-        /// Gets or sets the tag value for this content control.
-        /// </summary>
+        /// <summary>Gets the alias associated with this content control.</summary>
+        public string? Alias => ReadAlias(Node);
+
+        /// <summary>Gets or sets the tag value for this content control.</summary>
         public string? Tag {
-            get {
-                if (_stdRun != null) {
-                    var tag = _stdRun.SdtProperties?.OfType<Tag>().FirstOrDefault();
-                    return tag?.Val;
-                }
-
-                if (_sdtBlock != null) {
-                    var tag = _sdtBlock.SdtProperties?.OfType<Tag>().FirstOrDefault();
-                    return tag?.Val;
-                }
-
-                return null;
-            }
-            set {
-                if (_stdRun != null) {
-                    var properties = _stdRun.SdtProperties ??= new SdtProperties();
-                    var tag = properties.OfType<Tag>().FirstOrDefault();
-                    if (tag == null) {
-                        tag = new Tag();
-                        properties.Append(tag);
-                    }
-                    tag.Val = value;
-                } else if (_sdtBlock != null) {
-                    var properties = _sdtBlock.SdtProperties ??= new SdtProperties();
-                    var tag = properties.OfType<Tag>().FirstOrDefault();
-                    if (tag == null) {
-                        tag = new Tag();
-                        properties.Append(tag);
-                    }
-                    tag.Val = value;
-                }
-            }
+            get => ReadTag(Node);
+            set => WriteTag(Document, Node, value);
         }
 
-        /// <summary>
-        /// Gets or sets the inner text of the content control.
-        /// </summary>
+        /// <summary>Gets or sets the inner text of the content control.</summary>
         public string? Text {
-            get => ReadText(SdtElement);
-            set {
-                if (_stdRun != null) {
-                    var run = _stdRun.SdtContentRun?.ChildElements.OfType<Run>().FirstOrDefault();
-                    if (run == null) {
-                        run = new Run();
-                        _stdRun.SdtContentRun ??= new SdtContentRun();
-                        _stdRun.SdtContentRun.Append(run);
-                    }
-
-                    var text = run.OfType<Text>().FirstOrDefault();
-                    if (text == null) {
-                        text = new Text { Space = SpaceProcessingModeValues.Preserve };
-                        run.Append(text);
-                    }
-
-                    text.Text = value ?? string.Empty;
-                } else if (_sdtBlock != null) {
-                    _sdtBlock.SdtContentBlock ??= new SdtContentBlock();
-                    var paragraph = _sdtBlock.SdtContentBlock.ChildElements.OfType<Paragraph>().FirstOrDefault();
-                    if (paragraph == null) {
-                        paragraph = new Paragraph();
-                        _sdtBlock.SdtContentBlock.Append(paragraph);
-                    }
-
-                    var run = paragraph.ChildElements.OfType<Run>().FirstOrDefault();
-                    if (run == null) {
-                        run = new Run();
-                        paragraph.Append(run);
-                    }
-
-                    var text = run.OfType<Text>().FirstOrDefault();
-                    if (text == null) {
-                        text = new Text { Space = SpaceProcessingModeValues.Preserve };
-                        run.Append(text);
-                    }
-
-                    text.Text = value ?? string.Empty;
-                }
-            }
+            get => ReadText(Node, _isBlock);
+            set => WriteText(Document, Node, value ?? string.Empty, _isBlock, preserveExistingSpace: true);
         }
 
-        /// <summary>Uses the established generic SDT text projection for native specialized wrappers as well.</summary>
-        internal static string? ReadText(SdtElement? element) {
-            Run? run = element switch {
-                SdtRun inline => inline.SdtContentRun?.ChildElements.OfType<Run>().FirstOrDefault(),
-                SdtBlock block => block.SdtContentBlock?.ChildElements.OfType<Paragraph>().FirstOrDefault()?.ChildElements.OfType<Run>().FirstOrDefault(),
-                _ => null
-            };
-            return run?.OfType<Text>().FirstOrDefault()?.Text;
-        }
-
-        /// <summary>
-        /// Gets or sets a value indicating whether the content control text is bold.
-        /// </summary>
+        /// <summary>Gets or sets whether the content control text is bold.</summary>
         public bool Bold {
-            get {
-                var runProperties = GetRunProperties();
-                return runProperties != null && runProperties.Bold != null;
-            }
-            set {
-                var runProperties = VerifyRunProperties();
-                if (value) {
-                    runProperties.Bold = new Bold();
-                    runProperties.BoldComplexScript = new BoldComplexScript();
-                } else {
-                    runProperties.BoldComplexScript?.Remove();
-                    runProperties.Bold?.Remove();
-                }
-            }
+            get => !RunProperties.WChild("b").IsNone;
+            set => ToggleRunProperty(value, "b", "bCs");
         }
 
-        /// <summary>
-        /// Gets or sets a value indicating whether the content control text is italic.
-        /// </summary>
+        /// <summary>Gets or sets whether the content control text is italic.</summary>
         public bool Italic {
-            get {
-                var runProperties = GetRunProperties();
-                return runProperties != null && runProperties.Italic != null;
-            }
-            set {
-                var runProperties = VerifyRunProperties();
-                if (value) {
-                    runProperties.Italic = new Italic();
-                    runProperties.ItalicComplexScript = new ItalicComplexScript();
-                } else {
-                    runProperties.ItalicComplexScript?.Remove();
-                    runProperties.Italic?.Remove();
-                }
-            }
+            get => !RunProperties.WChild("i").IsNone;
+            set => ToggleRunProperty(value, "i", "iCs");
         }
 
-        /// <summary>
-        /// Gets or sets the underline style for the content control text.
-        /// </summary>
+        /// <summary>Gets or sets the underline style for the content control text.</summary>
         public WordUnderlineStyle? Underline {
             get {
-                var runProperties = GetRunProperties();
-                return runProperties?.Underline?.Val?.Value.ToOfficeEnum();
+                string? token = RunProperties.WChild("u").WVal();
+                return token == null ? null : WordXmlEdits.Token(WordUnderlineStyleTokens.TryParse(token, out WordUnderlineStyle style), style, token);
             }
             set {
-                var runProperties = VerifyRunProperties();
-                if (value != null) {
-                    runProperties.Underline ??= new Underline();
-                    runProperties.Underline.Val = value.Value.ToOpenXml();
-                } else {
-                    runProperties.Underline?.Remove();
-                }
+                OfficeXmlNode properties = EditRunProperties();
+                if (value.HasValue)
+                    properties.GetOrAddChild(W, "u", WRPrView.Order).SetAttribute(W, "val", WordUnderlineStyleTokens.ToToken(value.Value));
+                else
+                    WordXmlEdits.RemoveChild(properties, "u");
             }
         }
 
-        /// <summary>
-        /// Gets or sets the font size in points for the content control text.
-        /// </summary>
-        public global::OfficeIMO.OfficeLength? FontSize {
-            get {
-                var runProperties = GetRunProperties();
-                if (runProperties?.FontSize?.Val != null &&
-                    int.TryParse(runProperties.FontSize.Val, out var halfPoints)) {
-                    return global::OfficeIMO.OfficeLength.Emus((long)halfPoints * 6350);
-                }
-                return null;
-            }
-            set {
-                var runProperties = VerifyRunProperties();
-                if (value != null) {
-                    runProperties.FontSize = new FontSize { Val = checked((int)value.Value.ToHalfPoints()).ToString(System.Globalization.CultureInfo.InvariantCulture) };
-                } else {
-                    runProperties.FontSize?.Remove();
-                }
-            }
+        /// <summary>Gets or sets the font size for the content control text.</summary>
+        public OfficeLength? FontSize {
+            get => RunProperties.WChild("sz").WInt32("val") is int size ? OfficeLength.Emus((long)size * 6350) : null;
+            set => SetRunValue("sz", value.HasValue ? checked((int)value.Value.ToHalfPoints()).ToString(CultureInfo.InvariantCulture) : null);
         }
 
-        /// <summary>
-        /// Gets or sets the font family for the content control text.
-        /// </summary>
+        /// <summary>Gets or sets the font family for the content control text.</summary>
         public string? FontFamily {
-            get {
-                var runProperties = GetRunProperties();
-                return runProperties?.RunFonts?.Ascii;
-            }
+            get => RunProperties.WChild("rFonts").WAttr("ascii");
             set {
-                var runProperties = VerifyRunProperties();
-                runProperties.RunFonts ??= new RunFonts();
-
-                if (string.IsNullOrEmpty(value)) {
-                    runProperties.RunFonts.Ascii = null;
-                    runProperties.RunFonts.HighAnsi = null;
-                    runProperties.RunFonts.ComplexScript = null;
-                    runProperties.RunFonts.EastAsia = null;
-                } else {
-                    runProperties.RunFonts.Ascii = value;
-                    runProperties.RunFonts.HighAnsi = value;
-                    runProperties.RunFonts.ComplexScript = value;
-                    runProperties.RunFonts.EastAsia = value;
-                }
+                OfficeXmlNode fonts = EditRunProperties().GetOrAddChild(W, "rFonts", WRPrView.Order);
+                string? family = string.IsNullOrEmpty(value) ? null : value;
+                fonts.SetAttribute(W, "ascii", family);
+                fonts.SetAttribute(W, "hAnsi", family);
+                fonts.SetAttribute(W, "eastAsia", family);
+                fonts.SetAttribute(W, "cs", family);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the text color using <see cref="Color"/>.
-        /// </summary>
+        /// <summary>Gets or sets the content control's text color.</summary>
         public OfficeColor? Color {
-            get => WordRunColor.Read(GetRunProperties()?.Color);
-            set {
-                if (value.HasValue) VerifyRunProperties().Color = WordRunColor.Create(value.Value, _document);
-                else ColorValue = string.Empty;
-            }
-        }
-
-        /// <summary>Native run colour value (hexadecimal or <c>auto</c>); empty removes it.</summary>
-        private string ColorValue {
             get {
-                var runProperties = GetRunProperties();
-                return runProperties?.Color?.Val?.Value ?? string.Empty;
+                OfficeXmlNode color = RunProperties.WChild("color");
+                return color.IsNone ? null : WordRunColor.Read(color.WAttr("themeColor"), color.HasAttribute(W, "themeTint"),
+                    color.HasAttribute(W, "themeShade"), color.WVal());
             }
             set {
-                var runProperties = VerifyRunProperties();
-                if (!string.IsNullOrEmpty(value)) {
-                    runProperties.Color = new DocumentFormat.OpenXml.Wordprocessing.Color {
-                        Val = value.Replace("#", "").ToUpperInvariant()
-                    };
-                } else {
-                    runProperties.Color?.Remove();
+                OfficeXmlNode properties = EditRunProperties();
+                if (!value.HasValue) {
+                    WordXmlEdits.RemoveChild(properties, "color");
+                    return;
                 }
+                OfficeXmlNode color = WordXmlEdits.ReplaceChild(properties, "color", WRPrView.Order,
+                    WordRunColor.Resolve(value.Value, Document).ToRgbHex());
+                color.SetAttribute(W, "themeColor", WordRunColor.ThemeColorToken(value.Value));
             }
         }
 
-        /// <summary>
-        /// Gets or sets the highlight color applied to the content control text.
-        /// </summary>
+        /// <summary>Gets or sets the highlight color applied to the content control text.</summary>
         public WordHighlightColor? Highlight {
             get {
-                var runProperties = GetRunProperties();
-                return runProperties?.Highlight?.Val?.Value.ToOfficeEnum();
+                string? token = RunProperties.WChild("highlight").WVal();
+                return token == null ? null : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordHighlightColor color), color, token);
             }
-            set {
-                var runProperties = VerifyRunProperties();
-                if (value.HasValue) {
-                    runProperties.Highlight = new Highlight { Val = value.Value.ToOpenXml() };
-                } else {
-                    runProperties.Highlight?.Remove();
-                }
-            }
+            set => SetRunValue("highlight", value.HasValue ? value.Value.ToOpenXmlToken() : null);
         }
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="WordStructuredDocumentTag"/> class.
-        /// </summary>
-        /// <param name="document">Parent document.</param>
-        /// <param name="paragraph">Paragraph that contains the content control.</param>
-        /// <param name="stdRun">Underlying structured document run.</param>
-        internal WordStructuredDocumentTag(WordDocument document, Paragraph paragraph, SdtRun stdRun) {
-            this._document = document;
-            this._paragraph = paragraph;
-            this._stdRun = stdRun;
-        }
-
-        /// <summary>
-        /// Initializes a new instance from a structured document block.
-        /// </summary>
-        /// <param name="document">Parent document.</param>
-        /// <param name="sdtBlock">Structured document block.</param>
-        internal WordStructuredDocumentTag(WordDocument document, SdtBlock sdtBlock) {
-            this._document = document;
-            this._sdtBlock = sdtBlock;
-        }
-
-        /// <summary>
-        /// Removes the structured document tag from the document.
-        /// </summary>
-        public void Remove() {
-            if (this._stdRun != null) {
-                this._stdRun.Remove();
-            } else if (this._sdtBlock != null) {
-                this._sdtBlock.Remove();
-            }
-        }
+        /// <summary>Removes the structured document tag from the document.</summary>
+        public void Remove() => Remove(Document, Node);
 
         /// <summary>
         /// Sets the content control text to bold and returns the instance for chaining.
@@ -389,59 +174,83 @@ namespace OfficeIMO.Word {
             return this;
         }
 
-        private RunProperties? GetRunProperties() {
-            var run = GetRun();
-            return run?.GetFirstChild<RunProperties>();
+        private OfficeXmlNode RunProperties => GetRun(Node, _isBlock, create: false).WChild("rPr");
+
+        private OfficeXmlNode EditRunProperties() {
+            MarkChanged(Document, Node);
+            return GetRun(Node, _isBlock, create: true).GetOrPrependChild(W, "rPr");
         }
 
-        private RunProperties VerifyRunProperties() {
-            var run = VerifyRun();
-            var runProperties = run.GetFirstChild<RunProperties>();
-            return runProperties ?? run.PrependChild(new RunProperties());
+        private void SetRunValue(string name, string? value) {
+            OfficeXmlNode properties = EditRunProperties();
+            if (value == null) WordXmlEdits.RemoveChild(properties, name);
+            else WordXmlEdits.ReplaceChild(properties, name, WRPrView.Order, value);
         }
 
-        private Run? GetRun() {
-            if (_stdRun != null) {
-                return _stdRun.SdtContentRun?.ChildElements.OfType<Run>().FirstOrDefault();
+        private void ToggleRunProperty(bool value, string latin, string complex) {
+            OfficeXmlNode properties = EditRunProperties();
+            if (value) {
+                WordXmlEdits.ReplaceChild(properties, latin, WRPrView.Order);
+                WordXmlEdits.ReplaceChild(properties, complex, WRPrView.Order);
+            } else {
+                WordXmlEdits.RemoveChild(properties, complex);
+                WordXmlEdits.RemoveChild(properties, latin);
             }
-
-            if (_sdtBlock != null) {
-                var paragraph = _sdtBlock.SdtContentBlock?.ChildElements.OfType<Paragraph>().FirstOrDefault();
-                return paragraph?.ChildElements.OfType<Run>().FirstOrDefault();
-            }
-
-            return null;
         }
 
-        private Run VerifyRun() {
-            if (_stdRun != null) {
-                _stdRun.SdtContentRun ??= new SdtContentRun();
-                var run = _stdRun.SdtContentRun.ChildElements.OfType<Run>().FirstOrDefault();
-                if (run == null) {
-                    run = new Run();
-                    _stdRun.SdtContentRun.Append(run);
-                }
-                return run;
+        internal static string? ReadAlias(OfficeXmlNode node) => node.WChild("sdtPr").WChild("alias").WVal();
+
+        internal static string? ReadTag(OfficeXmlNode node) => node.WChild("sdtPr").WChild("tag").WVal();
+
+        internal static void WriteTag(WordDocument document, OfficeXmlNode node, string? value) {
+            OfficeXmlNode properties = node.GetOrPrependChild(W, "sdtPr");
+            Child(properties, "tag", create: true).SetAttribute(W, "val", value);
+            MarkChanged(document, node);
+        }
+
+        internal static string? ReadText(OfficeXmlNode node, bool block = false) {
+            OfficeXmlNode text = GetRun(node, block, create: false).WChild("t");
+            return text.IsNone ? null : text.InnerText;
+        }
+
+        internal static void WriteText(WordDocument document, OfficeXmlNode node, string value, bool block = false,
+            bool preserveExistingSpace = false) {
+            OfficeXmlNode run = GetRun(node, block, create: true);
+            OfficeXmlNode text = run.WChild("t");
+            if (text.IsNone) {
+                text = Child(run, "t", create: true);
+                text.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+            } else if (!preserveExistingSpace) {
+                text.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
             }
+            text.SetInnerText(value);
+            MarkChanged(document, node);
+        }
 
-            if (_sdtBlock != null) {
-                _sdtBlock.SdtContentBlock ??= new SdtContentBlock();
-                var paragraph = _sdtBlock.SdtContentBlock.ChildElements.OfType<Paragraph>().FirstOrDefault();
-                if (paragraph == null) {
-                    paragraph = new Paragraph();
-                    _sdtBlock.SdtContentBlock.Append(paragraph);
-                }
+        internal static void Remove(WordDocument document, OfficeXmlNode node) {
+            document.RemoveContentWithOwnedParts(node);
+            MarkChanged(document, node);
+        }
 
-                var run = paragraph.ChildElements.OfType<Run>().FirstOrDefault();
-                if (run == null) {
-                    run = new Run();
-                    paragraph.Append(run);
-                }
-
-                return run;
+        internal static void MarkChanged(WordDocument document, OfficeXmlNode node) {
+            if (node.Tree != null && document._ownedModel is { } model) {
+                WordOwnedEdits.PrepareBodyEdit(model);
+                model.NoteBodyFieldAdded();
+                model.MarkChanged();
             }
+        }
 
-            throw new InvalidOperationException("Structured document tag is not initialized.");
+        private static OfficeXmlNode GetRun(OfficeXmlNode node, bool block, bool create) {
+            OfficeXmlNode content = Child(node, "sdtContent", create);
+            if (block) content = Child(content, "p", create);
+            return Child(content, "r", create);
+        }
+
+        internal static OfficeXmlNode Child(OfficeXmlNode parent, string name, bool create) {
+            OfficeXmlNode node = parent.WChild(name);
+            return node.IsNone && create
+                ? WordParagraph.InsertBeforeTerminalExtension(parent, parent.CreateElement(W, name))
+                : node;
         }
     }
 }

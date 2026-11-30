@@ -65,7 +65,7 @@ public static partial class WordPdfConverterExtensions {
         foreach (OfficeXmlNode copy in copies) options?.DiagnosedFrameParagraphs.Add(copy);
         try {
             using (UseNativeFrameSources(sources))
-            using (WordConverterNodes.UseListParagraphAliases(first._document, sources))
+            using (WordDocumentTraversal.UseListParagraphAliases(first._document, sources))
             using (WordConverterNodes.UseDetachedOwner(table.Node(), first._document, first.Node()))
                 block = BuildNativeTableBlock(table, frameMarker, notes, options, contentWidth, defaults, fontMap, pdf.SupportsPositionedTables);
         } finally {

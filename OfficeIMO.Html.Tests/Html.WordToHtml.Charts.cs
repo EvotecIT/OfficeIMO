@@ -317,7 +317,7 @@ public sealed class HtmlWordChartTests {
         var target = document.Paragraphs[0].GetRuns().Single()._run!;
         foreach (var item in new[] { (firstImage, "First"), (secondImage, "Second") }) {
             string id = item.Item1.RelationshipId!;
-            item.Item1._Image.Remove();
+            item.Item1.ImageDrawingNode.Remove();
             target.Append(new DocumentFormat.OpenXml.Wordprocessing.Picture(
                 new DocumentFormat.OpenXml.Vml.Shape(new DocumentFormat.OpenXml.Vml.ImageData { RelationshipId = id }) {
                     Id = item.Item2, Style = "width:15pt;height:15pt"

@@ -22,6 +22,241 @@ public sealed class WordWithoutSdkTests {
     private static bool _lastRunStayedOwned;
 
     [Fact]
+    public void InlineMediaSkipsExtensionListsAndLeavesTheTerminalListLast() {
+        byte[] source = CreatePackage(BodyXml("""
+            <w:p xmlns:v="urn:schemas-microsoft-com:vml" xmlns:ex="urn:officeimo:extension"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="ex">
+              <w:r><w:t>Before shapes</w:t>
+                <mc:AlternateContent>
+                  <mc:Choice Requires="ex"><w:pict><v:rect id="inactive"/></w:pict></mc:Choice>
+                  <mc:Fallback><w:pict><v:rect id="visible"/></w:pict></mc:Fallback>
+                </mc:AlternateContent>
+                <ex:extLst><w:pict><v:rect id="opaque"/></w:pict></ex:extLst>
+              </w:r>
+            </w:p>
+            """));
+        using WordDocument document = WordDocument.Load(new MemoryStream(source));
+        Assert.Single(document.Shapes);
+        document.Paragraphs[0].AddShape(OfficeLength.Points(50), OfficeLength.Points(30));
+        Assert.Equal(2, document.Shapes.Count);
+        byte[] saved = document.ToBytes();
+        Assert.True(document.IsSdkDeferred);
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+
+        XNamespace extension = "urn:officeimo:extension";
+        XElement before = Assert.Single(ReadPart(source, "word/document.xml").Descendants(Wn + "r"));
+        XElement after = Assert.Single(ReadPart(saved, "word/document.xml").Descendants(Wn + "r"));
+        Assert.True(XNode.DeepEquals(before.Element(extension + "extLst"), after.Elements().Last()));
+        Assert.True(XNode.DeepEquals(before.Element(Mc + "AlternateContent"), after.Element(Mc + "AlternateContent")));
+    }
+
+    [Fact]
+    public void InlineControlsSkipExtensionListsAndInactiveCompatibilityBranches() {
+        byte[] source = CreatePackage(BodyXml("""
+            <w:p xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:ex="urn:officeimo:extension" mc:Ignorable="ex">
+              <mc:AlternateContent>
+                <mc:Choice Requires="ex"><w:sdt><w:sdtPr><w:tag w:val="hidden"/></w:sdtPr><w:sdtContent/></w:sdt></mc:Choice>
+                <mc:Fallback><w:sdt><w:sdtPr><w:tag w:val="shown"/></w:sdtPr><w:sdtContent><w:r><w:t>Old</w:t></w:r></w:sdtContent></w:sdt></mc:Fallback>
+              </mc:AlternateContent>
+              <ex:extLst><w:sdt><w:sdtPr><w:tag w:val="opaque"/></w:sdtPr><w:sdtContent/></w:sdt></ex:extLst>
+            </w:p>
+            """));
+        using WordDocument document = WordDocument.Load(new MemoryStream(source));
+        WordStructuredDocumentTag visible = Assert.Single(document.StructuredDocumentTags);
+        Assert.Equal("shown", visible.Tag);
+        visible.Text = "New";
+        document.Paragraphs[0].AddCheckBox(true, tag: "added");
+        Assert.Equal(new[] { "shown", "added" }, document.StructuredDocumentTags.Select(control => control.Tag));
+        Assert.True(Assert.Single(document.CheckBoxes).IsChecked);
+        byte[] saved = document.ToBytes();
+        Assert.True(document.IsSdkDeferred);
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+
+        XNamespace extension = "urn:officeimo:extension";
+        XElement original = Assert.Single(ReadPart(source, "word/document.xml").Descendants(Wn + "p"));
+        XElement edited = Assert.Single(ReadPart(saved, "word/document.xml").Descendants(Wn + "p"));
+        Assert.True(XNode.DeepEquals(original.Descendants(Mc + "Choice").Single(), edited.Descendants(Mc + "Choice").Single()));
+        Assert.True(XNode.DeepEquals(original.Element(extension + "extLst"), edited.Elements().Last()));
+        Assert.Equal("New", edited.Descendants(Mc + "Fallback").Single().Descendants(Wn + "t").Single().Value);
+    }
+
+    [Fact]
+    public void ParagraphBordersSkipExtensionAndInactiveMarkupWhenReadingAndEditing() {
+        const string extensions = "urn:officeimo:extension";
+        byte[] source = CreatePackage(BodyXml("""
+            <w:p><w:pPr xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                       xmlns:ex="urn:officeimo:extension" mc:Ignorable="ex">
+              <mc:AlternateContent>
+                <mc:Choice Requires="ex"><w:pBdr><w:top w:val="double"/></w:pBdr></mc:Choice>
+                <mc:Fallback><w:keepNext/></mc:Fallback>
+              </mc:AlternateContent>
+              <ex:extLst><w:pBdr><w:top w:val="dashed"/></w:pBdr></ex:extLst>
+            </w:pPr><w:r><w:t>New border</w:t></w:r></w:p>
+            <w:p><w:pPr xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                       xmlns:ex="urn:officeimo:extension" mc:Ignorable="ex">
+              <w:pBdr><w:left w:val="double"/><ex:extLst><w:top w:val="dashed"/></ex:extLst></w:pBdr>
+            </w:pPr><w:r><w:t>Existing border</w:t></w:r></w:p>
+            """));
+
+        using WordDocument document = WordDocument.Load(new MemoryStream(source));
+        WordParagraphBorders added = document.Paragraphs[0].Borders;
+        WordParagraphBorders existing = document.Paragraphs[1].Borders;
+        Assert.Equal(WordBorder.None, added.Type);
+        Assert.Null(added.TopStyle);
+        Assert.Null(existing.TopStyle);
+        Assert.Equal(WordBorderStyle.Double, existing.LeftStyle);
+
+        added.Type = WordBorder.Shadow;
+        existing.TopStyle = WordBorderStyle.Single;
+        byte[] saved = document.ToBytes();
+        Assert.True(document.IsSdkDeferred);
+        Assert.Empty(document.OpenXmlSdkFallbacks);
+
+        XNamespace extension = extensions;
+        XElement[] original = ReadPart(source, "word/document.xml").Descendants(Wn + "pPr").ToArray();
+        XElement[] edited = ReadPart(saved, "word/document.xml").Descendants(Wn + "pPr").ToArray();
+        Assert.Equal(Wn + "pBdr", edited[0].Elements().First().Name);
+        Assert.Equal(extension + "extLst", edited[0].Elements().Last().Name);
+        Assert.True(XNode.DeepEquals(original[0].Element(extension + "extLst"), edited[0].Element(extension + "extLst")));
+        Assert.True(XNode.DeepEquals(original[0].Element(Mc + "AlternateContent"), edited[0].Element(Mc + "AlternateContent")));
+        XElement border = edited[1].Element(Wn + "pBdr")!;
+        Assert.Equal(new[] { Wn + "top", Wn + "left", extension + "extLst" }, border.Elements().Select(element => element.Name));
+        Assert.True(XNode.DeepEquals(original[1].Element(Wn + "pBdr")!.Element(extension + "extLst"),
+            border.Element(extension + "extLst")));
+
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+        Assert.Equal(WordBorder.Shadow, reopened.Paragraphs[0].Borders.Type);
+        Assert.Equal(WordBorderStyle.Single, reopened.Paragraphs[1].Borders.TopStyle);
+    }
+
+    [Fact]
+    public void ParagraphOverridesTabsBreaksAndRevisionsEditOnlyVisibleMarkup() {
+        byte[] source = CreatePackage(BodyXml("""
+            <w:p xmlns:ex="urn:officeimo:extension">
+              <w:pPr><ex:extLst><w:keepNext w:val="true"/><w:tabs><w:tab w:val="right" w:pos="90"/></w:tabs></ex:extLst></w:pPr>
+              <w:r><w:t>Body</w:t></w:r>
+              <ex:extLst><w:r><w:br w:type="page"/></w:r></ex:extLst>
+            </w:p>
+            """));
+        using WordDocument document = WordDocument.Load(new MemoryStream(source));
+        WordParagraph paragraph = Assert.Single(document.Paragraphs);
+        Assert.Null(paragraph.KeepWithNextOverride);
+        Assert.Empty(paragraph.TabStops);
+        Assert.Null(paragraph.Break);
+
+        paragraph.KeepWithNextOverride = false;
+        paragraph.OutlineLevel = 2;
+        WordTabStop stop = paragraph.AddTabStop(OfficeLength.Points(22), WordTabAlignment.Center);
+        stop.Leader = WordTabLeader.Dot;
+        Assert.NotNull(paragraph.AddTab().Tab);
+        Assert.Equal(WordBreakType.Column, paragraph.AddBreak(WordBreakType.Column).Break?.BreakType);
+        paragraph.AddInsertedText(" visible", "Test Author", new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc));
+        paragraph.AddText(" last");
+        byte[] saved = document.ToBytes();
+        Assert.True(document.IsSdkDeferred);
+
+        XNamespace extension = "urn:officeimo:extension";
+        XElement original = ReadPart(source, "word/document.xml").Descendants(Wn + "p").First();
+        XElement edited = ReadPart(saved, "word/document.xml").Descendants(Wn + "p").First();
+        Assert.True(XNode.DeepEquals(original.Element(extension + "extLst"), edited.Elements().Last()));
+        Assert.Equal("false", (string?)edited.Element(Wn + "pPr")!.Element(Wn + "keepNext")!.Attribute(Wn + "val"));
+        Assert.Equal(" visible", edited.Element(Wn + "ins")!.Descendants(Wn + "t").Single().Value);
+
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+        WordParagraph restored = reopened.Paragraphs[0];
+        Assert.Equal(2, restored.OutlineLevel);
+        WordTabStop restoredStop = Assert.Single(restored.TabStops);
+        Assert.Equal(WordTabLeader.Dot, restoredStop.Leader);
+        Assert.Equal(OfficeLength.Points(22), restoredStop.Position);
+    }
+
+    [Fact]
+    public void EquationsProjectAndRoundTripWithoutReadingMatchingExtensionNodes() {
+        const string omml = """
+            <m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:ex="urn:officeimo:extension">
+              <mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml">
+                <mc:Choice Requires="w14"><m:r><m:t>x</m:t></m:r></mc:Choice>
+                <mc:Fallback><m:r><m:t>ignored by compatibility</m:t></m:r></mc:Fallback>
+              </mc:AlternateContent>
+              <ex:extLst><m:r><m:t>ignored by the extension list</m:t></m:r></ex:extLst>
+            </m:oMath>
+            """;
+        Assert.Equal("x", WordMathMarkup.FromOmml(omml).ToPlainText());
+
+        using WordDocument document = WordDocument.Create();
+        WordEquation added = document.AddParagraph("Body").AddEquation(omml);
+        Assert.Equal("x", added.Text);
+        byte[] saved = document.ToBytes();
+        Assert.True(document.IsSdkDeferred);
+
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+        WordEquation equation = Assert.Single(reopened.Equations);
+        Assert.Equal("x", equation.Text);
+        Assert.Equal("x", equation.ToLatex());
+        Assert.IsType<WordSection>(equation.Paragraph.Parent);
+        Assert.Equal("Body", Assert.Single(reopened.Paragraphs[0].GetRuns()).Text);
+        Assert.Equal("x", Assert.Single(reopened.Paragraphs, paragraph => paragraph.IsEquation).Text);
+        Assert.True(reopened.IsSdkDeferred);
+    }
+
+    [Fact]
+    public void ComplexEquationFieldStaysEditableAndSkipsExtensionFields() {
+        byte[] source = CreatePackage(BodyXml("""
+            <w:p xmlns:ex="urn:officeimo:extension">
+              <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+              <w:r><w:instrText xml:space="preserve"> EQ x </w:instrText></w:r>
+              <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+              <w:r><w:t>visible</w:t></w:r>
+              <w:r><w:fldChar w:fldCharType="end"/></w:r>
+              <ex:extLst><w:fldSimple w:instr=" EQ hidden "><w:r><w:t>hidden</w:t></w:r></w:fldSimple></ex:extLst>
+            </w:p>
+            """));
+        using WordDocument document = WordDocument.Load(new MemoryStream(source));
+
+        WordEquation equation = Assert.Single(document.Equations);
+        Assert.Equal(WordEquationRepresentation.EquationField, equation.Representation);
+        Assert.Equal(" EQ x ", equation.FieldInstruction);
+        Assert.Equal("visible", Assert.Single(document.Paragraphs).Text);
+        equation.Text = "edited";
+        Assert.True(document.IsSdkDeferred);
+
+        byte[] saved = document.ToBytes();
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+        Assert.Equal("edited", Assert.Single(reopened.Equations).Text);
+        Assert.True(reopened.IsSdkDeferred);
+    }
+
+    [Fact]
+    public void RemovingACommentThreadLeavesMatchingExtensionMarkersAlone() {
+        byte[] source = CreatePackage(BodyXml("""
+            <w:p xmlns:ex="urn:officeimo:extension">
+              <w:r><w:t>Reviewed text</w:t></w:r>
+              <ex:extLst><w:commentRangeStart w:id="1"/><w:r><w:commentReference w:id="1"/></w:r></ex:extLst>
+            </w:p>
+            """));
+        using WordDocument document = WordDocument.Load(new MemoryStream(source));
+        WordComment comment = Assert.Single(document.Paragraphs).AddComment("Test Author", "TA", "A comment");
+        WordComment reply = comment.AddReply("Test Reviewer", "TR", "A reply").MarkResolved();
+        Assert.Equal(comment.ParaId, reply.ParentParaId);
+        Assert.True(reply.IsResolved);
+        Assert.Equal("A reply", Assert.Single(comment.Replies).Text);
+
+        comment.DeleteThread();
+        Assert.Empty(document.Comments);
+        byte[] saved = document.ToBytes();
+        Assert.True(document.IsSdkDeferred);
+
+        XNamespace extension = "urn:officeimo:extension";
+        XElement paragraph = ReadPart(saved, "word/document.xml").Descendants(Wn + "p").First();
+        Assert.Empty(paragraph.Elements(Wn + "commentRangeStart"));
+        XElement preserved = Assert.Single(paragraph.Elements(extension + "extLst"));
+        Assert.Equal("1", (string?)Assert.Single(preserved.Elements(Wn + "commentRangeStart")).Attribute(Wn + "id"));
+        Assert.Single(preserved.Descendants(Wn + "commentReference"));
+    }
+
+    [Fact]
     public void PlainDocumentLoadsReadsEditsAndSavesWithoutTheSdk() {
         byte[] source = CreatePackage(BodyXml(
             "<w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">Bold </w:t></w:r><w:r><w:t>plain</w:t></w:r></w:p>"
@@ -302,9 +537,9 @@ public sealed class WordWithoutSdkTests {
         List<WordParagraph> paragraphs = document.Paragraphs;
         Assert.True(document.IsSdkDeferred);
 
-        // Removing the first paragraph opens the SDK; the others must still reach their own elements afterwards.
+        // Editing one paragraph keeps the other handles on their own elements.
         paragraphs[0].Remove();
-        Assert.False(document.IsSdkDeferred);
+        Assert.True(document.IsSdkDeferred);
         Assert.Equal("B", paragraphs[1].Text);
         paragraphs[1].Remove();
         paragraphs[2].Bold = true;

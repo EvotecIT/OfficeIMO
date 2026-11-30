@@ -149,7 +149,7 @@ namespace OfficeIMO.Word.Pdf {
 
                 if (hidden) continue;
                 if (child.IsW("t")) {
-                    string sourceText = WordConverterNodes.VisibleText(child);
+                    string sourceText = WordXml.VisibleText(child);
                     string visibleText = ApplyNativeTextTransform(sourceText, sourceRun, state.Paragraph);
                     builder.Append(visibleText);
                     // Keep source case until styled replacement segmentation has
@@ -162,7 +162,7 @@ namespace OfficeIMO.Word.Pdf {
                     builder.AppendLine();
                     state.SerializedRuns?.Add((run, Environment.NewLine, false, child, null));
                 } else if (child.IsW("drawing") || child.IsW("pict") || child.Is(WordXml.Mc, "AlternateContent")) {
-                    string drawingText = WordConverterNodes.VisibleText(child);
+                    string drawingText = WordXml.VisibleText(child);
                     builder.Append(drawingText);
                     state.SerializedRuns?.Add((run, drawingText, false, child, null));
                 }

@@ -3,6 +3,51 @@ using System.IO.Compression;
 namespace OfficeIMO.Archives.Tests;
 
 public sealed class TarArchiveTests {
+
+    [Theory]
+    [InlineData(TarCompression.Zstandard, false)]
+    [InlineData(TarCompression.Zstandard, true)]
+    [InlineData(TarCompression.Lz4, false)]
+    [InlineData(TarCompression.Lz4, true)]
+    public void FailedEntrySourceDoesNotFinishTheCompressedTar(TarCompression compression, bool opening) {
+        using var destination = new MemoryStream();
+        using (var writer = new TarArchiveWriter(destination, new() { Compression = compression }, leaveOpen: true)) {
+            writer.AddFile("complete.txt", new byte[] { 1 });
+            Assert.Throws<IOException>(() => {
+                if (opening) writer.Add(ArchiveWriteEntry.File("failed.txt", () => throw new IOException("Cannot open source.")));
+                else {
+                    using var input = new BrokenTarSource();
+                    writer.AddFile("failed.txt", input);
+                }
+            });
+        }
+        Assert.True(destination.CanWrite);
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(destination));
+    }
+
+    [Theory]
+    [InlineData(TarCompression.Zstandard, ArchiveFormat.TarZstandard)]
+    [InlineData(TarCompression.Lz4, ArchiveFormat.TarLz4)]
+    public void TarPathIsPublishedAfterTheEntrySourceCompletes(TarCompression compression, ArchiveFormat format) {
+        using var fixture = new ArchiveFixtures();
+        string destination = fixture.Destination;
+        TarArchiveWriter.Create(destination, new[] {
+            ArchiveWriteEntry.File("data.txt", () => {
+                Assert.False(File.Exists(destination));
+                return new MemoryStream(new byte[] { 42 });
+            })
+        }, new() { Compression = compression });
+        using var archive = ArchiveInspector.Open(destination);
+        Assert.Equal(format, archive.Format);
+        using var member = archive.OpenRead(0);
+        Assert.Equal(42, member.ReadByte());
+    }
+
+    private sealed class BrokenTarSource : MemoryStream {
+        public override bool CanSeek => false;
+        public override int Read(byte[] buffer, int offset, int count) => throw new IOException("Cannot read source.");
+    }
+
     private static readonly string LongPath = "docs/" + new string('d', 120) + "/" + new string('f', 90) + ".txt";
     private static readonly string VeryLongName = "docs/" + new string('n', 160) + ".txt";
 
@@ -12,12 +57,13 @@ public sealed class TarArchiveTests {
     }).ToArray();
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void WrittenArchivesRoundTripThroughListingReadingAndExtraction(bool gzip) {
-        byte[] tar = Write(Entries(), new TarArchiveWriterOptions { GZip = gzip });
-        if (gzip) Assert.Equal(new byte[] { 0x1f, 0x8b }, tar.Take(2));
-        else Assert.Equal(0, Write(Entries()).Length % 10240);
+    [InlineData(TarCompression.None, ArchiveFormat.Tar)]
+    [InlineData(TarCompression.GZip, ArchiveFormat.TarGZip)]
+    [InlineData(TarCompression.Zstandard, ArchiveFormat.TarZstandard)]
+    [InlineData(TarCompression.Lz4, ArchiveFormat.TarLz4)]
+    public void WrittenArchivesRoundTripThroughListingReadingAndExtraction(TarCompression compression, ArchiveFormat format) {
+        byte[] tar = Write(Entries(), new TarArchiveWriterOptions { Compression = compression });
+        if (compression == TarCompression.None) Assert.Equal(0, tar.Length % 10240);
 
         var listing = ArchiveReader.ListTar(new MemoryStream(tar));
         Assert.Equal(new[] { "docs", "docs/readme.txt", "docs/zażółć-gęślą-jaźń.txt", "empty.bin", "data/random.bin", LongPath, VeryLongName },
@@ -32,7 +78,7 @@ public sealed class TarArchiveTests {
 
         using var fixture = new ArchiveFixtures();
         var result = ArchiveExtractor.Extract(fixture.Package(tar), fixture.Destination);
-        Assert.Equal(gzip ? ArchiveFormat.TarGZip : ArchiveFormat.Tar, result.Format);
+        Assert.Equal(format, result.Format);
         Assert.Equal(6, result.Files.Count);
         Assert.Equal("Zażółć gęślą jaźń.\n", File.ReadAllText(Path.Combine(fixture.Destination, "docs", "zażółć-gęślą-jaźń.txt")));
     }
@@ -57,6 +103,17 @@ public sealed class TarArchiveTests {
         // The same digests are expected from every target framework and operating system.
         Assert.Equal("321a11e0cf250d4a", ZipArchiveWriterTests.Hash(tar));
         Assert.Equal("aec0fe300b2bcd8e", ZipArchiveWriterTests.Hash(tgz));
+    }
+
+    [Fact]
+    public void ExplicitCompressionPreservesLegacyGzipAndRefusesConflictingWrappers() {
+        byte[] legacy = Write(Entries(), new TarArchiveWriterOptions { GZip = true });
+        Assert.Equal(legacy, Write(Entries(), new TarArchiveWriterOptions { Compression = TarCompression.GZip }));
+        Assert.Equal(legacy, Write(Entries(), new TarArchiveWriterOptions { GZip = true, Compression = TarCompression.GZip }));
+        using var output = new MemoryStream();
+        Assert.Throws<ArgumentException>(() => TarArchiveWriter.Create(output, Entries(),
+            new TarArchiveWriterOptions { GZip = true, Compression = TarCompression.Zstandard }));
+        Assert.Equal(0L, output.Length);
     }
 
     [Fact]

@@ -1,3 +1,5 @@
+using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.OpenXml.Internal;
@@ -106,6 +108,39 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>The root element, read from the part on first use; none for a part without XML content.</summary>
         internal OfficeXmlNode Root => OfficeXmlNode.FromSdk(_part?.RootElement);
+
+        /// <summary>Reads a pivot payload without loading an SDK part root.</summary>
+        internal OfficeXmlNode ReadPivotRoot() {
+            if (_part == null || !_part.IsOwnedPivotPart()) return default;
+            // An unloaded part still has its original encoded stream. Loaded SDK markup is already decoded.
+            string? exposedMarkup = _part.IsRootElementLoaded ? _part.ReadExposedPivotMarkup() : null;
+            using Stream source = exposedMarkup == null ? OpenRead() : new MemoryStream(Encoding.UTF8.GetBytes(exposedMarkup), writable: false);
+            long maximum = _part.OpenXmlPackage.MaxCharactersInPart;
+            if (maximum > 0) {
+                var settings = new XmlReaderSettings {
+                    DtdProcessing = DtdProcessing.Prohibit, MaxCharactersInDocument = maximum
+                };
+                using var text = exposedMarkup == null ? null : new StringReader(exposedMarkup);
+                using var reader = text == null ? XmlReader.Create(source, settings) : XmlReader.Create(text, settings);
+                while (reader.Read()) { }
+            }
+            using var copy = new MemoryStream();
+            if (maximum == 0) {
+                source.CopyTo(copy);
+            } else if (source.CanSeek) {
+                source.Position = 0;
+                source.CopyTo(copy);
+            } else {
+                using Stream reread = OpenRead();
+                reread.CopyTo(copy);
+            }
+            if (copy.Length == 0) return default;
+            var compatibility = _part.PivotCompatibilityNamespaceResolver();
+            OfficeXmlTree tree = OfficeXmlTree.Parse(copy.GetBuffer(), checked((int)copy.Length), new OfficeXmlNamespaces.Table(),
+                compatibility != null, compatibility);
+            _part.MarkInspectedPivotPayload();
+            return new OfficeXmlNode(tree, tree.Root);
+        }
 
         /// <summary>Writes the root element back to the part.</summary>
         internal void SaveRoot() {

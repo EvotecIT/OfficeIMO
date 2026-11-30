@@ -8,7 +8,10 @@ namespace OfficeIMO.Excel {
         internal IReadOnlyList<ExcelMutationDiagnostic> GetMutationDiagnostics(
             int maximumDiagnostics,
             CancellationToken cancellationToken = default) {
-            var validator = new OpenXmlValidator(FileFormatVersions.Microsoft365) {
+            var compatibility = _spreadSheetDocument.MarkupCompatibilityProcessSettings;
+            FileFormatVersions version = compatibility.ProcessMode == MarkupCompatibilityProcessMode.NoProcess
+                ? FileFormatVersions.Microsoft365 : compatibility.TargetFileFormatVersions;
+            var validator = new OpenXmlValidator(version) {
                 MaxNumberOfErrors = maximumDiagnostics
             };
             if (TryValidateWithReducedGrids(validator, cancellationToken)) {

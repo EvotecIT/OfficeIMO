@@ -22,15 +22,28 @@ namespace OfficeIMO.Word.Pdf {
                 document.UpdateFieldsAndGetReport(operation.DateTimeFieldUpdateOptions);
                 operation.CancellationToken.ThrowIfCancellationRequested();
             }
-            PdfCore.PdfDocument pdf;
-            using IDisposable runPaintScope = WordRunFormatting.BeginConversionScope(cancellationToken);
-            using IDisposable storyScope = WordHeaderFooterResolutionSnapshot.Begin(document, cancellationToken);
-            using IDisposable trackedChangeScope = UseNativeTrackedChangeView(operation.TrackedChanges);
-            ReportNativeTrackedChanges(document, operation);
-            using (WordComplexFieldRunVisibility.BeginConversionScope())
-                pdf = CreateOfficeIMOPdfDocument(document, operation);
-            operation.CancellationToken.ThrowIfCancellationRequested();
-            return new PdfCore.PdfDocumentConversionResult(pdf, operation.Report);
+            // Rendering reads a snapshot so callers keep their editable Word story handles.
+            WordDocument? snapshot = document.IsSdkDeferred ? document.CreateWritableSnapshot() : null;
+            if (snapshot != null) {
+                operation.ConversionSource = document;
+                snapshot.FilePath = document.FilePath;
+                document = snapshot;
+            }
+            try {
+                PdfCore.PdfDocument pdf;
+                using IDisposable runPaintScope = WordRunFormatting.BeginConversionScope(cancellationToken);
+                using IDisposable storyScope = WordHeaderFooterResolutionSnapshot.Begin(document, cancellationToken);
+                using IDisposable trackedChangeScope = UseNativeTrackedChangeView(operation.TrackedChanges);
+                ReportNativeTrackedChanges(document, operation);
+                using (WordComplexFieldRunVisibility.BeginConversionScope())
+                    pdf = CreateOfficeIMOPdfDocument(document, operation);
+                operation.CancellationToken.ThrowIfCancellationRequested();
+                if (snapshot != null) pdf.RetainConversionInput(snapshot);
+                return new PdfCore.PdfDocumentConversionResult(pdf, operation.Report);
+            } catch {
+                snapshot?.Dispose();
+                throw;
+            }
         }
 
 

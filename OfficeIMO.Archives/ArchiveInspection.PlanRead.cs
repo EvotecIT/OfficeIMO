@@ -1,8 +1,8 @@
 namespace OfficeIMO.Archives {
     public sealed partial class ArchiveInspection {
         /// <summary>Plans a grouped read from immutable inventory without decoding, checking payload checksums,
-        /// consuming quotas or reserving future capacity. Full shared CAB folders count once; separate OpenRead calls
-        /// repeat their containing-folder cost. Ordinals must be distinct and readable, as for ReadMembers.
+        /// consuming quotas or reserving future capacity. Full shared CAB and 7z folders count once; separate OpenRead
+        /// calls repeat their containing-folder cost. Ordinals must be distinct and readable, as for ReadMembers.
         /// The detached plan survives inspection disposal; actual reads still enforce their current limits.</summary>
         /// <param name="ordinals">Distinct source ordinals in the desired result order.</param>
         /// <param name="cancellationToken">Cancellation while validating and summing the selection.</param>
@@ -35,6 +35,10 @@ namespace OfficeIMO.Archives {
                         decoded = checked(decoded + TarReadExpansion(entry));
                         compressed = checked(compressed + (entry.CompressedLength ?? 0));
                         work = checked(work + entry.Length);
+                    } else if (_package != null) {
+                        decoded = checked(decoded + entry.Length);
+                        compressed = checked(compressed + entry.Length);
+                        work = checked(work + _package.WorkFor(ordinal));
                     } else if (_rar5 != null) {
                         decoded = checked(decoded + entry.Length);
                         compressed = checked(compressed + (entry.CompressedLength ?? 0));

@@ -145,15 +145,15 @@ namespace OfficeIMO.Excel {
 
         private IEnumerable<string> EnumerateMutationPivotSourceReferences(ExcelSheet editedSheet) {
             foreach (PivotTableCacheDefinitionPart cachePart in WorkbookPartRoot.PivotTableCacheDefinitionParts) {
-                foreach (WorksheetSource source in cachePart.PivotCacheDefinition?.Descendants<WorksheetSource>() ?? Enumerable.Empty<WorksheetSource>()) {
-                    if (string.IsNullOrWhiteSpace(source.Id?.Value)
-                        && string.Equals(source.Sheet?.Value, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
-                        && source.Reference?.Value is string reference) yield return reference;
+                foreach (PivotXml.WorksheetSource source in cachePart.ReadPivotCacheDefinitionXml()?.ContentDescendants<PivotXml.WorksheetSource>() ?? Enumerable.Empty<PivotXml.WorksheetSource>()) {
+                    if (string.IsNullOrWhiteSpace(source.Id)
+                        && string.Equals(source.Sheet, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
+                        && source.Reference is string reference) yield return reference;
                 }
-                foreach (RangeSet rangeSet in cachePart.PivotCacheDefinition?.Descendants<RangeSet>() ?? Enumerable.Empty<RangeSet>()) {
-                    if (string.IsNullOrWhiteSpace(rangeSet.Id?.Value)
-                        && string.Equals(rangeSet.Sheet?.Value, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
-                        && rangeSet.Reference?.Value is string reference) yield return reference;
+                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotCacheDefinitionXml()?.ContentDescendants<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
+                    if (string.IsNullOrWhiteSpace(rangeSet.Id)
+                        && string.Equals(rangeSet.Sheet, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
+                        && rangeSet.Reference is string reference) yield return reference;
                 }
             }
         }
@@ -214,7 +214,9 @@ namespace OfficeIMO.Excel {
                         foreach (string formula in EnumerateMutationFormulaTexts(tablePart.Table)) yield return new MutationFormulaContext(formula, ownerIsEdited);
                     }
                     foreach (PivotTablePart pivotPart in worksheetPart.PivotTableParts) {
-                        foreach (string formula in EnumerateMutationFormulaTexts(pivotPart.PivotTableDefinition)) yield return new MutationFormulaContext(formula, ownerIsEdited);
+                        foreach (var formula in PivotXml.PivotReferences.FormulaElements(pivotPart.ReadPivotTableDefinitionXml())) {
+                            if (formula.Value.Length != 0) yield return new MutationFormulaContext(formula.Value, ownerIsEdited);
+                        }
                     }
                     foreach (string formula in EnumerateMutationDrawingFormulaTexts(worksheetPart.DrawingsPart)) yield return new MutationFormulaContext(formula, ownerIsEdited);
                 } else if (part is ChartsheetPart chartsheetPart) {

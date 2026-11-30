@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 return FindUnrenderedPivotTables(worksheet, ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot)
-                    .Select(part => ReadPivotLocation(part.Root)));
+                    .Select(part => ReadPivotLocation(part.ReadPivotRoot())));
             }, includePendingCells: true);
         }
 

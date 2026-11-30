@@ -10,7 +10,8 @@ namespace OfficeIMO.Word {
     /// Represents a row within a <see cref="WordTable"/> and exposes row level operations.
     /// </summary>
     public class WordTableRow : System.IEquatable<WordTableRow> {
-        internal OfficeXmlNode RowNode { get; }
+        private readonly OfficeXmlNode _rowNode;
+        internal OfficeXmlNode RowNode => _document.ReadRetainedNode(_rowNode);
 
         /// <summary>
         /// Gets the row's cells in document order, including cells inside content controls and custom XML.
@@ -127,12 +128,12 @@ namespace OfficeIMO.Word {
         private readonly ConditionalWeakTable<object, WordTableCell> _cellCache = new();
 
         internal void TrackCell(WordTableCell cell) {
-            object element = cell.CellNode.SdkElement!;
-            if (!_cellCache.TryGetValue(element, out _)) _cellCache.Add(element, cell);
+            if (cell.CellNode.SdkElement is { } element && !_cellCache.TryGetValue(element, out _))
+                _cellCache.Add(element, cell);
         }
 
         private WordTableCell GetOrCreateCell(OfficeXmlNode cell) {
-            object element = cell.SdkElement!;
+            if (cell.SdkElement is not { } element) return new WordTableCell(_document, _wordTable, this, cell);
             if (_cellCache.TryGetValue(element, out WordTableCell? existing)) return existing;
             var wordCell = new WordTableCell(_document, _wordTable, this, cell);
             _cellCache.Add(element, wordCell);
@@ -150,7 +151,7 @@ namespace OfficeIMO.Word {
         /// <param name="document">The parent <see cref="WordDocument"/>.</param>
         /// <param name="wordTable">The table to which this row belongs.</param>
         public WordTableRow(WordDocument document, WordTable wordTable) {
-            RowNode = wordTable.TableNode.CreateElement(W, "tr");
+            _rowNode = document.TrackRetainedNode(wordTable.TableNode.CreateElement(W, "tr"));
             _document = document;
             _wordTable = wordTable;
             wordTable.TrackRow(this);
@@ -164,7 +165,7 @@ namespace OfficeIMO.Word {
         /// <param name="document">The parent <see cref="WordDocument"/>.</param>
         internal WordTableRow(WordTable wordTable, OfficeXmlNode row, WordDocument document) {
             _document = document;
-            RowNode = row;
+            _rowNode = document.TrackRetainedNode(row);
             _wordTable = wordTable;
         }
 
@@ -177,7 +178,7 @@ namespace OfficeIMO.Word {
         public void Remove() {
             _wordTable.ReleaseVerticalMerges(this.Node());
             _wordTable.InvalidateRowElements();
-            WordDocument.RemoveWithOwnedParts((OpenXmlElement)RowNode.SdkElement!);
+            _document.RemoveContentWithOwnedParts(RowNode);
         }
 
         internal OfficeXmlNode AddTableRowProperties() => this.Node().GetOrPrependChild(W, "trPr");

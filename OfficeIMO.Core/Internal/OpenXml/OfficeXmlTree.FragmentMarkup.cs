@@ -118,6 +118,38 @@ internal sealed partial class OfficeXmlTree {
         return start >= 0 && end > start && Array.IndexOf(_source, (byte)'<', start, end - start) >= 0;
     }
 
+    /// <summary>Removes a wrapper while retaining its children and all source markup between them.</summary>
+    internal void UnwrapElement(int element) {
+        int parent = ParentOf(element);
+        int nextSibling = NextSiblingOf(element);
+        byte[]? pending = FragmentGap(element, leading: true);
+        for (int child = FirstChildOf(element); child != NoNode;) {
+            int next = NextSiblingOf(child);
+            byte[]? leading = JoinMarkup(pending, FragmentGap(child, leading: true));
+            Remove(child);
+            InsertBefore(parent, child, element);
+            if (leading != null) SetFragmentLeadingMarkup(child, leading);
+            pending = null;
+            child = next;
+        }
+        pending = JoinMarkup(pending, FragmentGap(element, leading: false));
+        Remove(element);
+        if (pending == null) return;
+
+        if (nextSibling != NoNode) {
+            SetFragmentLeadingMarkup(nextSibling, JoinMarkup(pending, FragmentGap(nextSibling, leading: true))!);
+        } else {
+            var trailing = _fragmentTrailingMarkup ??= new Dictionary<int, byte[]>();
+            trailing.TryGetValue(parent, out byte[]? existing);
+            trailing[parent] = JoinMarkup(pending, existing)!;
+        }
+    }
+
+    private void SetFragmentLeadingMarkup(int node, byte[] markup) {
+        if (node < _sourceNodeCount) _spans[node].GapStart = -1;
+        (_fragmentLeadingMarkup ??= new Dictionary<int, byte[]>())[node] = markup;
+    }
+
     private void PreserveFragmentBindings(OfficeXmlTree source, int element, int copy) {
         HashSet<string>? prefixes = null;
         source.CollectCompatibilityPrefixes(element, ref prefixes);

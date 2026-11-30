@@ -100,6 +100,18 @@ internal sealed class OfficeZipPackageReader : IDisposable {
         return true;
     }
 
+    /// <summary>Opens a member without allocating a buffer for its decoded contents.</summary>
+    internal Stream? OpenMember(string name) {
+        if (!_entries.TryGetValue(name, out int index)) return null;
+        OfficeArchiveSafety.ZipCentralDirectoryRecord record = _records[index];
+        EnsureReadable(record);
+        long payload = OfficeArchiveSafety.ValidateEntryPayload(_source, record);
+        Stream compressed = _buffer == null
+            ? new SeekableReadWindowStream(_source, payload, record.CompressedSize, preserveSourcePosition: true)
+            : new MemoryStream(_buffer, checked(_bufferOrigin + (int)payload), checked((int)record.CompressedSize), writable: false, publiclyVisible: true);
+        return new OfficeZipMemberReadStream(compressed, record);
+    }
+
     /// <summary>Copies and verifies a member without materializing its expanded contents.</summary>
     internal bool TryCopyTo(string name, Stream destination) {
         if (!_entries.TryGetValue(name, out int index)) return false;

@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
@@ -19,7 +20,7 @@ public sealed class WordTableStyleIdentityTests {
 
         WordTable table = Assert.Single(document.Tables);
         Assert.Null(table.Style);
-        Assert.Equal("FF0000", WordRunFormatting.ResolveTableShading(table)?.Fill?.Value);
+        Assert.Equal("FF0000", WordRunFormatting.ResolveTableShading(table).WAttr("fill"));
 
         Assert.Equal(before, document.MainDocumentPartRoot.Document.OuterXml);
     }

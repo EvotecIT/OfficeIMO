@@ -1,0 +1,56 @@
+{
+  "producer": "Python lz4.frame using liblz4",
+  "bindingVersion": "4.0.2+dfsg",
+  "libraryVersion": "1.9.4",
+  "files": [
+    {
+      "file": "text.lz4",
+      "sha256": "2ce9d924da906fdfda18ea55145ebc82c898821b1630f4ac6f38bcf481490d0a",
+      "decodedLength": 14450,
+      "decodedSha256": "4d865f7f194bb91dd46c23db5abc46cd2fdf4480222c1598ac28676cbecfcd20",
+      "options": {
+        "block_size": "BLOCKSIZE_MAX64KB",
+        "store_size": true,
+        "block_checksum": true,
+        "content_checksum": true
+      }
+    },
+    {
+      "file": "raw.lz4",
+      "sha256": "b822b41de47b1abdc14c6ccceb58c84f2cd8ed43c5012ad9ab8a957e44004b77",
+      "decodedLength": 4096,
+      "decodedSha256": "dc171d3f5761a8d3d80f49d5133cb37b37d3ef86e20f72c02929f59b2e3ad947",
+      "options": {
+        "block_size": "BLOCKSIZE_MAX64KB",
+        "store_size": false,
+        "block_checksum": false,
+        "content_checksum": true
+      }
+    },
+    {
+      "file": "linked.lz4",
+      "sha256": "1c20264b9b9531b3ed1ac59fc1a079c08d26950d08402594dfec917fbeee5ed2",
+      "decodedLength": 131072,
+      "decodedSha256": "641c5f69a840bd1399281debf0cfc1e7fc4ba7efc01743262451e98178f3d1af",
+      "options": {
+        "block_size": "BLOCKSIZE_MAX64KB",
+        "block_linked": true,
+        "store_size": false,
+        "block_checksum": true,
+        "content_checksum": true
+      }
+    },
+    {
+      "file": "archive.tar.lz4",
+      "sha256": "1817dbe0129a3cd6c83a61ffcc8d086aae8b6f7e90fe25cfa63cd9bef433ef1b",
+      "decodedLength": 241664,
+      "decodedSha256": "15cfc1ca019d7b9d630267f9546e092e6a8153f22d3fb1ee56e1385bdb8960cc",
+      "options": {
+        "block_size": "BLOCKSIZE_MAX64KB",
+        "store_size": true,
+        "block_checksum": true,
+        "content_checksum": true
+      }
+    }
+  ]
+}

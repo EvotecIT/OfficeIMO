@@ -1,7 +1,7 @@
-using DocumentFormat.OpenXml.Wordprocessing;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Word;
 using Xunit;
 
@@ -23,9 +23,12 @@ public partial class Word {
             });
         }
 
-        var definitions = WordDocumentTraversal.BuildListNumberingDefinitions(OfficeXmlNode.FromSdk(numbering));
+        OfficeXmlNode root = source.GetNumberingNode(create: false);
+        var definitions = WordDocumentTraversal.BuildListNumberingDefinitions(root,
+            WordListNumberingResolver.GetCanonicalAbstractDefinitions(root));
         OfficeXmlNode snapshot = definitions[first.NumberID!.Value].Levels[0].LevelTabStops;
-        Assert.Equal(16, snapshot.Children(OfficeXmlNamespaces.WordprocessingML, "tab").Count);
+        const int w = OfficeXmlNamespaces.WordprocessingML;
+        Assert.Equal(16, snapshot.Children(w, "tab").Count);
         Assert.NotEqual(OfficeXmlNode.FromSdk(level.PreviousParagraphProperties.Tabs), snapshot);
         for (int index = 1; index <= 128; index++) {
             Assert.Equal(snapshot, definitions[first.NumberID.Value + index].Levels[0].LevelTabStops);

@@ -92,7 +92,8 @@ public partial class Word {
                 JsonElement expectedFormat = Assert.Single(span.GetProperty("effectivePortions").EnumerateArray());
                 var sources = new List<OpenXmlCompositeElement>();
                 if (selected._run.RunProperties != null) sources.Add(selected._run.RunProperties);
-                sources.AddRange(WordRunFormatting.EnumerateRunStyleProperties(selected));
+                sources.AddRange(WordRunFormatting.EnumerateRunStyleProperties(selected)
+                    .Select(node => (OpenXmlCompositeElement)node.SdkElement!));
                 W.RunPropertiesBaseStyle? defaults = document.OpenXmlDocument.MainDocumentPart.StyleDefinitionsPart?.Styles?.DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle;
                 if (defaults != null) sources.Add(defaults);
                 W.Bold? bold = sources.Select(item => item.GetFirstChild<W.Bold>()).FirstOrDefault(value => value != null);
@@ -121,7 +122,7 @@ public partial class Word {
         W.Styles? styles = document.OpenXmlDocument.MainDocumentPart!.StyleDefinitionsPart?.Styles;
         var sources = new List<OpenXmlCompositeElement>();
         if (paragraph.ParagraphProperties != null) sources.Add(paragraph.ParagraphProperties);
-        sources.AddRange(WordRunFormatting.EnumerateStyleChain(styles, paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value, W.StyleValues.Paragraph)
+        sources.AddRange(WordStyleCatalog.ForLoaded(styles).EnumerateChain(paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value, W.StyleValues.Paragraph)
             .Select(style => style.StyleParagraphProperties).OfType<OpenXmlCompositeElement>());
         if (styles?.DocDefaults?.ParagraphPropertiesDefault?.ParagraphPropertiesBaseStyle is { } defaults) sources.Add(defaults);
         var indents = sources.Select(item => item.GetFirstChild<W.Indentation>()).OfType<W.Indentation>().ToArray();

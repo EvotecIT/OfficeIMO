@@ -208,9 +208,11 @@ namespace OfficeIMO.Excel {
                     ownerIsEdited,
                     transform);
                 foreach (PivotTablePart pivotPart in worksheetPart.PivotTableParts) {
-                    RewriteMutationFormulaLeaves(pivotPart.PivotTableDefinition, editedSheet.Name, ownerIsEdited, transform);
-                    if (ownerIsEdited) RewriteMutationAddressAttributes(pivotPart.PivotTableDefinition, transform);
-                    pivotPart.PivotTableDefinition?.Save();
+                    if (pivotPart.ReadPivotTableDefinitionXml() is not { } pivot) continue;
+                    PivotXml.PivotReferences.RewriteFormulas(pivot,
+                        text => RewriteMutationFormula(text, editedSheet.Name, ownerIsEdited, transform));
+                    if (ownerIsEdited) PivotXml.PivotReferences.RewriteAddresses(pivot, text => RewriteReferenceList(text, transform));
+                    pivot.Save();
                 }
                 // The edited sheet is saved with the workbook; serializing its grid here repeats that for every edit.
                 if (!ownerIsEdited) worksheetPart.Worksheet?.Save();
@@ -224,17 +226,17 @@ namespace OfficeIMO.Excel {
             }
             foreach (PivotTableCacheDefinitionPart cachePart in WorkbookPartRoot.PivotTableCacheDefinitionParts) {
                 bool cacheSourceChanged = false;
-                foreach (WorksheetSource source in cachePart.PivotCacheDefinition?.Descendants<WorksheetSource>() ?? Enumerable.Empty<WorksheetSource>()) {
-                    if (!string.Equals(source.Sheet?.Value, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
-                        || !ExcelReference.TryParse(source.Reference?.Value, out ExcelReference? parsed)) continue;
+                foreach (PivotXml.WorksheetSource source in cachePart.ReadPivotCacheDefinitionXml()?.ContentDescendants<PivotXml.WorksheetSource>() ?? Enumerable.Empty<PivotXml.WorksheetSource>()) {
+                    if (!string.Equals(source.Sheet, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
+                        || !ExcelReference.TryParse(source.Reference, out ExcelReference? parsed)) continue;
                     ExcelReference? rewritten = transform(parsed!);
                     source.Reference = rewritten?.ToString() ?? "#REF!";
                     cacheSourceChanged = true;
                 }
-                foreach (RangeSet rangeSet in cachePart.PivotCacheDefinition?.Descendants<RangeSet>() ?? Enumerable.Empty<RangeSet>()) {
-                    if (!string.Equals(rangeSet.Sheet?.Value, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
-                        || !string.IsNullOrWhiteSpace(rangeSet.Id?.Value)
-                        || !ExcelReference.TryParse(rangeSet.Reference?.Value, out ExcelReference? parsed)) continue;
+                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotCacheDefinitionXml()?.ContentDescendants<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
+                    if (!string.Equals(rangeSet.Sheet, editedSheet.Name, StringComparison.OrdinalIgnoreCase)
+                        || !string.IsNullOrWhiteSpace(rangeSet.Id)
+                        || !ExcelReference.TryParse(rangeSet.Reference, out ExcelReference? parsed)) continue;
                     ExcelReference? rewritten = transform(parsed!);
                     rangeSet.Reference = rewritten?.ToString() ?? "#REF!";
                     cacheSourceChanged = true;

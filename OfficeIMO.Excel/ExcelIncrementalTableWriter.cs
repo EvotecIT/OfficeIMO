@@ -1,5 +1,3 @@
-using OfficeIMO.Core.Internal;
-
 namespace OfficeIMO.Excel;
 
 /// <summary>Spools normalized scalar rows to disk while collecting columns in first-seen order.</summary>
@@ -8,7 +6,7 @@ public sealed class ExcelIncrementalTableWriter : IDisposable {
     private readonly ExcelWorkbookWriter _owner;
     private readonly string _name;
     private readonly CancellationToken _cancellationToken;
-    private readonly FileStream _spool;
+    private readonly ExcelSpillStream _spool;
     private readonly BinaryWriter _writer;
     private readonly List<string> _headers = new();
     private readonly Dictionary<string, int> _columns = new(StringComparer.OrdinalIgnoreCase);
@@ -23,7 +21,7 @@ public sealed class ExcelIncrementalTableWriter : IDisposable {
         _name = name;
         _maximumBytes = maximumBytes;
         _cancellationToken = cancellationToken;
-        _spool = OfficeTemporaryFile.Create("OfficeIMO-Excel-Rows-", ".bin", FileOptions.SequentialScan, out _);
+        _spool = new ExcelSpillStream(memoryLimit: 0, "OfficeIMO-Excel-Rows-", ".bin");
         _writer = new BinaryWriter(_spool, System.Text.Encoding.UTF8, leaveOpen: true);
     }
 
@@ -42,7 +40,7 @@ public sealed class ExcelIncrementalTableWriter : IDisposable {
                 WriteValue(values[index]);
             }
             _rowCount++;
-            if (_maximumBytes.HasValue && _spool.Position > _maximumBytes.Value)
+            if (_maximumBytes.HasValue && _spool.Length > _maximumBytes.Value)
                 throw new InvalidOperationException("The row spool exceeds MaxTemporaryPackageBytes.");
         } catch {
             _failed = true;
@@ -77,7 +75,7 @@ public sealed class ExcelIncrementalTableWriter : IDisposable {
         try {
             EnsureActive();
             _writer.Flush();
-            _spool.Position = 0;
+            _spool.Rewind();
             ExcelDataSetImportResult result = _owner.CompleteIncrementalTable(this, _name, _headers, ReadRows(), _cancellationToken);
             _completed = true;
             return result;

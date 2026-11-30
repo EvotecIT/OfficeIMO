@@ -1,7 +1,6 @@
 using System.Globalization;
-using DocumentFormat.OpenXml.Wordprocessing;
-using W14 = DocumentFormat.OpenXml.Office2010.Word;
-using W15 = DocumentFormat.OpenXml.Office2013.Word;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -318,7 +317,7 @@ namespace OfficeIMO.Word {
                     "cannot be converted to repeating-section item values.");
             }
 
-            HashSet<SdtElement> specializedElements = GetSpecializedStructuredDocumentTagElements();
+            HashSet<OfficeXmlNode> specializedElements = GetSpecializedStructuredDocumentTagElements();
 
             foreach (WordStructuredDocumentTag structuredDocumentTag in StructuredDocumentTags) {
                 if (IsSpecializedStructuredDocumentTag(structuredDocumentTag, specializedElements)) {
@@ -381,20 +380,20 @@ namespace OfficeIMO.Word {
             return IsSpecializedStructuredDocumentTag(structuredDocumentTag, GetSpecializedStructuredDocumentTagElements());
         }
 
-        private HashSet<SdtElement> GetSpecializedStructuredDocumentTagElements() {
-            var elements = new HashSet<SdtElement>();
-            foreach (WordCheckBox checkBox in CheckBoxes) elements.Add(checkBox._sdtRun);
-            foreach (WordDatePicker datePicker in DatePickers) elements.Add(datePicker._sdtRun);
-            foreach (WordDropDownList dropDownList in DropDownLists) elements.Add(dropDownList._sdtRun);
-            foreach (WordComboBox comboBox in ComboBoxes) elements.Add(comboBox._sdtRun);
-            foreach (WordPictureControl pictureControl in PictureControls) elements.Add(pictureControl._sdtRun);
-            foreach (WordRepeatingSection repeatingSection in RepeatingSections) elements.Add(repeatingSection._sdtRun);
+        private HashSet<OfficeXmlNode> GetSpecializedStructuredDocumentTagElements() {
+            var elements = new HashSet<OfficeXmlNode>();
+            foreach (WordCheckBox checkBox in CheckBoxes) elements.Add(checkBox.Node);
+            foreach (WordDatePicker datePicker in DatePickers) elements.Add(datePicker.Node);
+            foreach (WordDropDownList dropDownList in DropDownLists) elements.Add(dropDownList.Node);
+            foreach (WordComboBox comboBox in ComboBoxes) elements.Add(comboBox.Node);
+            foreach (WordPictureControl pictureControl in PictureControls) elements.Add(pictureControl.Node);
+            foreach (WordRepeatingSection repeatingSection in RepeatingSections) elements.Add(repeatingSection.Node);
             return elements;
         }
 
-        private static bool IsSpecializedStructuredDocumentTag(WordStructuredDocumentTag structuredDocumentTag, ISet<SdtElement> specializedElements) {
-            SdtElement? element = structuredDocumentTag.SdtElement;
-            return element != null && specializedElements.Contains(element);
+        private static bool IsSpecializedStructuredDocumentTag(WordStructuredDocumentTag structuredDocumentTag, ISet<OfficeXmlNode> specializedElements) {
+            OfficeXmlNode element = structuredDocumentTag.Node;
+            return !element.IsNone && specializedElements.Contains(element);
         }
 
         private static bool TryGetFormValue(
@@ -683,31 +682,20 @@ namespace OfficeIMO.Word {
         private static string? FormChoiceText(IEnumerable<string> allowedValues, object? value) =>
             ResolveChoice(allowedValues, value) ?? ConvertFormValueToString(value);
 
-        private static IEnumerable<string> EnumerateDropDownListChoices(WordDropDownList dropDownList) {
-            SdtContentDropDownList? list = dropDownList._sdtRun.SdtProperties?.Elements<SdtContentDropDownList>().FirstOrDefault();
-            return list == null
-                ? dropDownList.Items
-                : EnumerateListItemChoices(list.Elements<ListItem>());
-        }
+        private static IEnumerable<string> EnumerateDropDownListChoices(WordDropDownList list) =>
+            EnumerateListItemChoices(list.Node.WChild("sdtPr").WChild("dropDownList"));
 
-        private static IEnumerable<string> EnumerateComboBoxChoices(WordComboBox comboBox) {
-            SdtContentComboBox? list = comboBox._sdtRun.SdtProperties?.Elements<SdtContentComboBox>().FirstOrDefault();
-            return list == null
-                ? comboBox.Items
-                : EnumerateListItemChoices(list.Elements<ListItem>());
-        }
+        private static IEnumerable<string> EnumerateComboBoxChoices(WordComboBox list) =>
+            EnumerateListItemChoices(list.Node.WChild("sdtPr").WChild("comboBox"));
 
-        private static IEnumerable<string> EnumerateListItemChoices(IEnumerable<ListItem> items) {
-            foreach (ListItem item in items) {
-                string? value = item.Value?.Value;
-                if (!string.IsNullOrEmpty(value)) {
-                    yield return value!;
-                }
+        private static IEnumerable<string> EnumerateListItemChoices(OfficeXmlNode list) {
+            foreach (OfficeXmlNode item in list.Children(WordXml.W, "listItem")) {
+                string? value = item.WAttr("value");
+                if (!string.IsNullOrEmpty(value)) yield return value!;
 
-                string? displayText = item.DisplayText?.Value;
-                if (!string.IsNullOrEmpty(displayText) && !string.Equals(displayText, value, StringComparison.OrdinalIgnoreCase)) {
-                    yield return displayText!;
-                }
+                string? label = item.WAttr("displayText");
+                if (!string.IsNullOrEmpty(label) && !string.Equals(label, value, StringComparison.OrdinalIgnoreCase))
+                    yield return label!;
             }
         }
 

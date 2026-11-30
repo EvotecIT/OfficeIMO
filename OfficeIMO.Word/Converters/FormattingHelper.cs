@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>Internal formatting projection shared by the public paragraph API and first-party adapters.</summary>
@@ -48,6 +49,7 @@ namespace OfficeIMO.Word {
                 yield break;
             }
 
+            string? documentFont = WordRunFormatting.GetDocumentDefaultRunProperties(paragraph).WChild("rFonts").WAttr("ascii");
             foreach (WordParagraph run in paragraph.GetRuns()) {
                 if (run.IsImage && run.Image != null) {
                     yield return new WordFormattedRun(null, run.Image, false, false, false, false, false, false, false, null);
@@ -63,7 +65,7 @@ namespace OfficeIMO.Word {
                 bool strike = run.Strikethrough;
                 bool superscript = run.VerticalTextAlignment == WordVerticalTextPosition.Superscript;
                 bool subscript = run.VerticalTextAlignment == WordVerticalTextPosition.Subscript;
-                bool code = IsCodeRun(run, paragraph._document?.Settings.FontFamily);
+                bool code = IsCodeRun(run, documentFont);
                 yield return new WordFormattedRun(text, null, run.Bold, run.Italic, run.Underline != null, strike, superscript, subscript, code, hyperlink);
             }
         }

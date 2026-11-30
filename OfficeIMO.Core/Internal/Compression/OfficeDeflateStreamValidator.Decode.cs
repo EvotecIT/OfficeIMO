@@ -24,9 +24,7 @@ namespace OfficeIMO.Core.Internal {
                     if (!reader.TryReadBits(1, out int finalValue) || !reader.TryReadBits(2, out int kind)) return false;
                     final = finalValue != 0;
                     if (kind == 0) {
-                        reader.AlignToByte();
-                        if (!reader.TryReadBits(16, out int length) || !reader.TryReadBits(16, out int complement)
-                            || (ushort)length != unchecked((ushort)~complement) || length > outputLength - written
+                        if (!TryReadStoredLength(reader, out int length) || length > outputLength - written
                             || !reader.TryCopyBytes(output, written, length)) return false;
                         written += length;
                     } else {
@@ -70,15 +68,8 @@ namespace OfficeIMO.Core.Internal {
                     continue;
                 }
                 if (symbol == 256) return true;
-                if (symbol < 257 || symbol > 285) return false;
-                int lengthIndex = symbol - 257;
-                if (!reader.TryReadBits(LengthExtraBits[lengthIndex], out int lengthExtra)
-                    || !distances.TryDecode(reader, out int distanceSymbol)
-                    || (uint)distanceSymbol >= (uint)DistanceBases.Length
-                    || !reader.TryReadBits(DistanceExtraBits[distanceSymbol], out int distanceExtra)) return false;
-                int length = LengthBases[lengthIndex] + lengthExtra;
-                int distance = DistanceBases[distanceSymbol] + distanceExtra;
-                if (distance > written || length > outputLength - written) return false;
+                if (!TryReadMatch(reader, distances, symbol, out int length, out int distance)
+                    || distance > written || length > outputLength - written) return false;
                 if (distance == 1) {
                     output.AsSpan(written, length).Fill(output[written - 1]);
                 } else {

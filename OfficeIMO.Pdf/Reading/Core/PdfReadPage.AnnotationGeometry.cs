@@ -35,6 +35,9 @@ public sealed partial class PdfReadPage {
         }
 
         var regions = new List<PdfSelectionQuad>(points.Length / 8);
+        var unique = points.Length > 8
+            ? new HashSet<(PdfSelectionPoint, PdfSelectionPoint, PdfSelectionPoint, PdfSelectionPoint)>()
+            : null;
         var corners = new PdfSelectionPoint[4];
         for (int offset = 0; offset < points.Length; offset += 8) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -44,7 +47,9 @@ public sealed partial class PdfReadPage {
             }
             // An unusable enclosed quad can leave part of the link unrepresented. Keep its standalone entry.
             if (PdfSelectionQuad.FromUnorderedCorners(corners) is not { } quad) return Array.Empty<PdfSelectionQuad>();
-            regions.Add(quad);
+            if (unique == null || unique.Add((quad.TopLeft, quad.TopRight, quad.BottomRight, quad.BottomLeft))) {
+                regions.Add(quad);
+            }
         }
         return regions.AsReadOnly();
     }

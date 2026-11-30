@@ -2164,7 +2164,7 @@ namespace OfficeIMO.Tests {
 
         private static string GetNoteRunText(WordParagraph run) {
             return run.IsHyperLink
-                ? GetHyperlinkDisplayText(run.Hyperlink!._hyperlink)
+                ? GetHyperlinkDisplayText(ReadHyperlinkXml(run.Hyperlink!))
                 : run.Text;
         }
 
@@ -2376,9 +2376,9 @@ namespace OfficeIMO.Tests {
         }
 
         private static IEnumerable<WordHyperLink> DistinctHyperlinks(IEnumerable<WordHyperLink?> hyperlinks) {
-            var seen = new HashSet<Hyperlink>();
+            var seen = new HashSet<OfficeIMO.OpenXml.Internal.OfficeXmlNode>();
             foreach (WordHyperLink? hyperlink in hyperlinks) {
-                if (hyperlink != null && seen.Add(hyperlink._hyperlink)) {
+                if (hyperlink != null && seen.Add(hyperlink.ElementNode)) {
                     yield return hyperlink;
                 }
             }
@@ -3117,6 +3117,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
+                    _ = document.OpenXmlDocument;
                     WordParagraph paragraph = document.AddParagraph("Mixed ");
                     paragraph.AddHyperLink("A", new Uri("https://officeimo.net/mixed"), addStyle: true);
                     Hyperlink hyperlink = paragraph.Hyperlink!._hyperlink;
@@ -3139,9 +3140,9 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 WordHyperLink mixedLink = Assert.Single(reloaded.HyperLinks, link => link.Uri?.ToString() == "https://officeimo.net/mixed");
-                Assert.Equal("ABCRDE", GetHyperlinkText(mixedLink._hyperlink));
-                Assert.Single(mixedLink._hyperlink.Descendants<TabChar>());
-                IReadOnlyList<Break> breaks = mixedLink._hyperlink.Descendants<Break>().ToArray();
+                Assert.Equal("ABCRDE", GetHyperlinkText(ReadHyperlinkXml(mixedLink)));
+                Assert.Single(ReadHyperlinkXml(mixedLink).Descendants<TabChar>());
+                IReadOnlyList<Break> breaks = ReadHyperlinkXml(mixedLink).Descendants<Break>().ToArray();
                 Assert.Equal(4, breaks.Count);
                 Assert.Null(breaks[0].Type);
                 Assert.Null(breaks[1].Type);
@@ -3642,6 +3643,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using WordDocument document = WordDocument.Create();
+                _ = document.OpenXmlDocument;
                 WordParagraph paragraph = document.AddParagraph("Open ");
                 paragraph.AddHyperLink("site", new Uri("https://officeimo.net/docs"), addStyle: true);
                 paragraph.Hyperlink!._hyperlink.AppendChild(new Run(new FootnoteReference { Id = 1 }));
@@ -3682,6 +3684,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
+                    _ = document.OpenXmlDocument;
                     WordParagraph bodyParagraph = document.AddParagraph("Body ");
                     bodyParagraph.AddHyperLink("placeholder", new Uri("https://officeimo.net/body-inline-control"), addStyle: true);
                     ReplaceHyperlinkDisplayWithInlineContentControl(bodyParagraph.Hyperlink!._hyperlink, "Legacy DOC body hyperlink inline content control", "BodyLinkOne", "BodyLinkNested", "BodyLinkTwo");
@@ -3720,35 +3723,35 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
 
-                WordHyperLink bodyLink = Assert.Single(DistinctHyperlinks(reloaded.HyperLinks), link => GetHyperlinkText(link._hyperlink) == "BodyLinkOneBodyLinkNestedBodyLinkTwo");
+                WordHyperLink bodyLink = Assert.Single(DistinctHyperlinks(reloaded.HyperLinks), link => GetHyperlinkText(ReadHyperlinkXml(link)) == "BodyLinkOneBodyLinkNestedBodyLinkTwo");
                 Assert.Equal("https://officeimo.net/body-inline-control", bodyLink.Uri?.ToString());
 
                 WordHyperLink tableLink = Assert.Single(
                     DistinctHyperlinks(Assert.Single(reloaded.Tables).Rows[0].Cells[0].Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
-                    link => GetHyperlinkText(link!._hyperlink) == "CellLinkOneCellLinkNestedCellLinkTwo")!;
+                    link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "CellLinkOneCellLinkNestedCellLinkTwo")!;
                 Assert.Equal("mailto:cell@example.org", tableLink.Uri?.ToString());
 
                 WordSection reloadedSection = Assert.Single(reloaded.Sections);
                 WordHyperLink headerLink = Assert.Single(
                     DistinctHyperlinks(reloadedSection.PageSetup.Header.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
-                    link => GetHyperlinkText(link!._hyperlink) == "HeaderLinkOneHeaderLinkNestedHeaderLinkTwo")!;
+                    link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "HeaderLinkOneHeaderLinkNestedHeaderLinkTwo")!;
                 Assert.Equal("https://officeimo.net/header-inline-control", headerLink.Uri?.ToString());
 
                 WordHyperLink footerLink = Assert.Single(
                     DistinctHyperlinks(reloadedSection.PageSetup.Footer.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
-                    link => GetHyperlinkText(link!._hyperlink) == "FooterLinkOneFooterLinkNestedFooterLinkTwo")!;
+                    link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "FooterLinkOneFooterLinkNestedFooterLinkTwo")!;
                 Assert.Equal("mailto:footer@example.org", footerLink.Uri?.ToString());
 
                 WordFootNote footnote = Assert.Single(reloaded.FootNotes);
                 WordHyperLink footnoteLink = Assert.Single(
                     DistinctHyperlinks(footnote.Paragraphs!.Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
-                    link => GetHyperlinkText(link!._hyperlink) == "FootnoteLinkOneFootnoteLinkNestedFootnoteLinkTwo")!;
+                    link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "FootnoteLinkOneFootnoteLinkNestedFootnoteLinkTwo")!;
                 Assert.Equal("https://officeimo.net/footnote-inline-control", footnoteLink.Uri?.ToString());
 
                 WordEndNote endnote = Assert.Single(reloaded.EndNotes);
                 WordHyperLink endnoteLink = Assert.Single(
                     DistinctHyperlinks(endnote.Paragraphs!.Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
-                    link => GetHyperlinkText(link!._hyperlink) == "EndnoteLinkOneEndnoteLinkNestedEndnoteLinkTwo")!;
+                    link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "EndnoteLinkOneEndnoteLinkNestedEndnoteLinkTwo")!;
                 Assert.Equal("mailto:endnote@example.org", endnoteLink.Uri?.ToString());
 
                 MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
@@ -4252,6 +4255,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
+                    _ = document.OpenXmlDocument;
                     document.AddParagraph("Body with linked header footer");
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
@@ -4293,12 +4297,12 @@ namespace OfficeIMO.Tests {
                     .SelectMany(paragraph => paragraph.GetRuns())
                     .Where(run => run.IsHyperLink)
                     .Select(run => run.Hyperlink)
-                    .FirstOrDefault(link => GetHyperlinkText(link!._hyperlink) == "sitetabcolumnpage");
+                    .FirstOrDefault(link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "sitetabcolumnpage");
                 Assert.NotNull(headerLink);
                 Assert.Equal("https://officeimo.net/header", headerLink.Uri?.ToString());
-                Assert.Equal("site\ttab\u000Ecolumn\fpage", GetHyperlinkDisplayText(headerLink._hyperlink));
-                Assert.Single(headerLink._hyperlink.Descendants<TabChar>());
-                Break[] headerBreaks = headerLink._hyperlink.Descendants<Break>().ToArray();
+                Assert.Equal("site\ttab\u000Ecolumn\fpage", GetHyperlinkDisplayText(ReadHyperlinkXml(headerLink)));
+                Assert.Single(ReadHyperlinkXml(headerLink).Descendants<TabChar>());
+                Break[] headerBreaks = ReadHyperlinkXml(headerLink).Descendants<Break>().ToArray();
                 Assert.Equal(2, headerBreaks.Length);
                 Assert.Equal(BreakValues.Column, headerBreaks[0].Type!.Value);
                 Assert.Equal(BreakValues.Page, headerBreaks[1].Type!.Value);
@@ -4307,11 +4311,11 @@ namespace OfficeIMO.Tests {
                     .SelectMany(paragraph => paragraph.GetRuns())
                     .Where(run => run.IsHyperLink)
                     .Select(run => run.Hyperlink)
-                    .FirstOrDefault(link => GetHyperlinkText(link!._hyperlink) == "mailbreakcolumnpage");
+                    .FirstOrDefault(link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "mailbreakcolumnpage");
                 Assert.NotNull(footerLink);
                 Assert.Equal("mailto:footer@example.org", footerLink.Uri?.ToString());
-                Assert.Equal("mail\vbreak\u000Ecolumn\fpage", GetHyperlinkDisplayText(footerLink._hyperlink));
-                Break[] footerBreaks = footerLink._hyperlink.Descendants<Break>().ToArray();
+                Assert.Equal("mail\vbreak\u000Ecolumn\fpage", GetHyperlinkDisplayText(ReadHyperlinkXml(footerLink)));
+                Break[] footerBreaks = ReadHyperlinkXml(footerLink).Descendants<Break>().ToArray();
                 Assert.Equal(3, footerBreaks.Length);
                 Assert.Null(footerBreaks[0].Type);
                 Assert.Equal(BreakValues.Column, footerBreaks[1].Type!.Value);
@@ -4386,6 +4390,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
+                    _ = document.OpenXmlDocument;
                     WordParagraph paragraph = document.AddParagraph("Body with linked notes");
 
                     WordParagraph footnoteReference = paragraph.AddFootNote("footnote ").Paragraph;
@@ -4423,11 +4428,11 @@ namespace OfficeIMO.Tests {
                 WordHyperLink? footnoteLink = footnoteRuns
                     .Where(run => run.IsHyperLink)
                     .Select(run => run.Hyperlink)
-                    .FirstOrDefault(link => GetHyperlinkText(link!._hyperlink) == "sitetabreturnpage");
+                    .FirstOrDefault(link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "sitetabreturnpage");
                 Assert.NotNull(footnoteLink);
                 Assert.Equal("https://officeimo.net/footnote", footnoteLink.Uri?.ToString());
-                Assert.Single(footnoteLink._hyperlink.Descendants<TabChar>());
-                Break[] footnoteBreaks = footnoteLink._hyperlink.Descendants<Break>().ToArray();
+                Assert.Single(ReadHyperlinkXml(footnoteLink).Descendants<TabChar>());
+                Break[] footnoteBreaks = ReadHyperlinkXml(footnoteLink).Descendants<Break>().ToArray();
                 Assert.Equal(2, footnoteBreaks.Length);
                 Assert.Null(footnoteBreaks[0].Type);
                 Assert.Equal(BreakValues.Page, footnoteBreaks[1].Type!.Value);
@@ -4440,10 +4445,10 @@ namespace OfficeIMO.Tests {
                 WordHyperLink? endnoteLink = endnoteRuns
                     .Where(run => run.IsHyperLink)
                     .Select(run => run.Hyperlink)
-                    .FirstOrDefault(link => GetHyperlinkText(link!._hyperlink) == "mailbreakreturn");
+                    .FirstOrDefault(link => GetHyperlinkText(ReadHyperlinkXml(link!)) == "mailbreakreturn");
                 Assert.NotNull(endnoteLink);
                 Assert.Equal("mailto:endnote@example.org", endnoteLink.Uri?.ToString());
-                Break[] endnoteBreaks = endnoteLink._hyperlink.Descendants<Break>().ToArray();
+                Break[] endnoteBreaks = ReadHyperlinkXml(endnoteLink).Descendants<Break>().ToArray();
                 Assert.Equal(2, endnoteBreaks.Length);
                 Assert.All(endnoteBreaks, item => Assert.Null(item.Type));
             } finally {
@@ -6133,6 +6138,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
+                    _ = document.OpenXmlDocument;
                     WordParagraph body = document.AddParagraph("Body");
                     body._paragraph.Append(
                         new Run(new NoBreakHyphen()),
@@ -6170,7 +6176,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reloaded.Paragraphs, paragraph => paragraph._paragraph.InnerText == $"Body{noBreak}NoBreak{soft}Soft");
 
                 WordHyperLink link = Assert.Single(reloaded.HyperLinks, item => item.Uri?.ToString() == "https://officeimo.net/hyphens");
-                Assert.Equal($"A{noBreak}B{soft}C", GetHyperlinkText(link._hyperlink));
+                Assert.Equal($"A{noBreak}B{soft}C", GetHyperlinkText(ReadHyperlinkXml(link)));
 
                 WordSection reloadedSection = Assert.Single(reloaded.Sections);
                 Assert.Equal($"Header{noBreak}NoBreak{soft}Soft", Assert.Single(reloadedSection.PageSetup.Header.Paragraphs)._paragraph.InnerText);
@@ -6188,6 +6194,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
+                    _ = document.OpenXmlDocument;
                     WordParagraph body = document.AddParagraph("Body");
                     body._paragraph.Append(new Run(new LastRenderedPageBreak()), new Run(new Text("After")));
 
@@ -6220,8 +6227,8 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(reloaded.Paragraphs, paragraph => paragraph._paragraph.Descendants<LastRenderedPageBreak>().Any());
 
                 WordHyperLink link = Assert.Single(reloaded.HyperLinks, item => item.Uri?.ToString() == "https://officeimo.net/rendered-page-break");
-                Assert.Equal("AB", GetHyperlinkText(link._hyperlink));
-                Assert.False(link._hyperlink.Descendants<LastRenderedPageBreak>().Any());
+                Assert.Equal("AB", GetHyperlinkText(ReadHyperlinkXml(link)));
+                Assert.False(ReadHyperlinkXml(link).Descendants<LastRenderedPageBreak>().Any());
 
                 WordSection reloadedSection = Assert.Single(reloaded.Sections);
                 Assert.Equal("HeaderAfter", Assert.Single(reloadedSection.PageSetup.Header.Paragraphs)._paragraph.InnerText);
@@ -6239,6 +6246,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
+                    _ = document.OpenXmlDocument;
                     WordParagraph body = document.AddParagraph("Body");
                     body._paragraph.Append(new ProofError { Type = ProofingErrorValues.SpellStart }, new Run(new Text("After")), new ProofError { Type = ProofingErrorValues.SpellEnd });
                     WordParagraph bodyLink = document.AddParagraph("BodyLink ");
@@ -6283,7 +6291,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(reloaded.Paragraphs, paragraph => paragraph._paragraph.InnerText == "BodyAfter");
                 WordHyperLink bodyHyperlink = Assert.Single(DistinctHyperlinks(reloaded.HyperLinks), link => link.Uri?.ToString() == "https://officeimo.net/proofing");
                 Assert.Equal("site", bodyHyperlink.Text);
-                Assert.Empty(bodyHyperlink._hyperlink.Descendants<ProofError>());
+                Assert.Empty(ReadHyperlinkXml(bodyHyperlink).Descendants<ProofError>());
                 Assert.DoesNotContain(reloaded.Paragraphs, paragraph => paragraph._paragraph.Descendants<ProofError>().Any());
 
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
@@ -6295,7 +6303,7 @@ namespace OfficeIMO.Tests {
                     DistinctHyperlinks(reloadedTable.Rows[0].Cells[0].Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
                     link => link?.Uri?.ToString() == "https://officeimo.net/table-proofing")!;
                 Assert.Equal("link", tableHyperlink.Text);
-                Assert.Empty(tableHyperlink._hyperlink.Descendants<ProofError>());
+                Assert.Empty(ReadHyperlinkXml(tableHyperlink).Descendants<ProofError>());
 
                 WordSection reloadedSection = Assert.Single(reloaded.Sections);
                 WordParagraph reloadedHeader = reloadedSection.PageSetup.Header.Paragraphs
@@ -6306,7 +6314,7 @@ namespace OfficeIMO.Tests {
                     DistinctHyperlinks(reloadedSection.PageSetup.Header.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
                     link => link?.Uri?.ToString() == "https://officeimo.net/header-proofing")!;
                 Assert.Equal("link", headerHyperlink.Text);
-                Assert.Empty(headerHyperlink._hyperlink.Descendants<ProofError>());
+                Assert.Empty(ReadHyperlinkXml(headerHyperlink).Descendants<ProofError>());
                 WordParagraph reloadedFooter = reloadedSection.PageSetup.Footer.Paragraphs
                     .First(paragraph => paragraph._paragraph.InnerText == "FooterAfterlink");
                 Assert.Equal("FooterAfterlink", reloadedFooter._paragraph.InnerText);
@@ -6315,21 +6323,21 @@ namespace OfficeIMO.Tests {
                     DistinctHyperlinks(reloadedSection.PageSetup.Footer.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
                     link => link?.Uri?.ToString() == "https://officeimo.net/footer-proofing")!;
                 Assert.Equal("link", footerHyperlink.Text);
-                Assert.Empty(footerHyperlink._hyperlink.Descendants<ProofError>());
+                Assert.Empty(ReadHyperlinkXml(footerHyperlink).Descendants<ProofError>());
                 WordFootNote footnote = Assert.Single(reloaded.FootNotes);
                 Assert.Equal(" FootnoteAfterlink", footnote.Paragraphs![1]._paragraph.InnerText);
                 WordHyperLink footnoteHyperlink = Assert.Single(
                     DistinctHyperlinks(footnote.Paragraphs![1].GetRuns().Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
                     link => link?.Uri?.ToString() == "https://officeimo.net/footnote-proofing")!;
                 Assert.Equal("link", footnoteHyperlink.Text);
-                Assert.Empty(footnoteHyperlink._hyperlink.Descendants<ProofError>());
+                Assert.Empty(ReadHyperlinkXml(footnoteHyperlink).Descendants<ProofError>());
                 WordEndNote endnote = Assert.Single(reloaded.EndNotes);
                 Assert.Equal(" EndnoteAfterlink", endnote.Paragraphs![1]._paragraph.InnerText);
                 WordHyperLink endnoteHyperlink = Assert.Single(
                     DistinctHyperlinks(endnote.Paragraphs![1].GetRuns().Where(run => run.IsHyperLink).Select(run => run.Hyperlink)),
                     link => link?.Uri?.ToString() == "mailto:endnote-proofing@example.org")!;
                 Assert.Equal("link", endnoteHyperlink.Text);
-                Assert.Empty(endnoteHyperlink._hyperlink.Descendants<ProofError>());
+                Assert.Empty(ReadHyperlinkXml(endnoteHyperlink).Descendants<ProofError>());
             } finally {
                 DeleteIfExists(docPath);
             }

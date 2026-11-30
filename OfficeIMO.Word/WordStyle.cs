@@ -1,6 +1,7 @@
 using System.Globalization;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word;
 
@@ -195,7 +196,7 @@ public sealed class WordStyle {
     /// <summary>Gets or sets the text colour. A theme colour reads as its current value in the document theme.</summary>
     /// <remarks>Setting an RGB colour replaces a theme colour selection. Automatic colour reads as <see langword="null"/>.</remarks>
     public OfficeColor? Color {
-        get => Helpers.ParseNativeColor(WordRunFormatting.ResolveColorHex(ReadRun()?.GetFirstChild<Color>(), _document));
+        get => Helpers.ParseNativeColor(WordRunFormatting.ResolveColorHex(OfficeXmlNode.FromSdk(ReadRun()?.GetFirstChild<Color>()), _document));
         set {
             OpenXmlCompositeElement run = EnsureRun();
             run.RemoveAllChildren<Color>();
@@ -212,7 +213,7 @@ public sealed class WordStyle {
             run.RemoveAllChildren<Color>();
             if (!value.HasValue) { PruneRun(); return; }
             var color = new Color { ThemeColor = value.Value.ToOpenXml() };
-            color.Val = WordRunFormatting.ResolveColorHex(color, _document) ?? "auto";
+            color.Val = WordRunFormatting.ResolveColorHex(OfficeXmlNode.FromSdk(color), _document) ?? "auto";
             run.AddChild(color, true);
         }
     }
@@ -401,7 +402,7 @@ public sealed class WordStyle {
 
     /// <summary>Gets or sets the paragraph background colour.</summary>
     public OfficeColor? ShadingFillColor {
-        get => Helpers.ParseNativeColor(WordRunFormatting.ResolveShadingFillColorHex(ReadParagraph()?.Shading, _document));
+        get => Helpers.ParseNativeColor(WordRunFormatting.ResolveShadingFillColorHex(OfficeXmlNode.FromSdk(ReadParagraph()?.Shading), _document));
         set {
             StyleParagraphProperties paragraph = EnsureParagraph();
             paragraph.Shading = value.HasValue
@@ -417,8 +418,8 @@ public sealed class WordStyle {
         get {
             RequireParagraphFormatting();
             return new WordParagraphBorders(
-                () => Element.StyleParagraphProperties,
-                EnsureParagraph);
+                () => OfficeXmlNode.FromSdk(Element.StyleParagraphProperties),
+                createOrReplace => OfficeXmlNode.FromSdk(createOrReplace ? EnsureParagraph() : Element.StyleParagraphProperties));
         }
     }
 

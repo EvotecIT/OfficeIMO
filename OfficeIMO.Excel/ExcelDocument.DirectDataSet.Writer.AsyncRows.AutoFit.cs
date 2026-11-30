@@ -24,9 +24,9 @@ namespace OfficeIMO.Excel {
                     bodyWriter.Flush();
                 }
 
-                spool.Position = 0;
+                spool.Rewind();
                 double[] widths = MeasureStreamingColumns(spool, sheet, styles, dateSystem, ct);
-                spool.Position = 0;
+                spool.Rewind();
                 using var stream = archive.OpenEntry("xl/worksheets/sheet" + InvariantNumberText.Get(sheet.Index) + ".xml", CompressionLevel.Fastest, background: true);
                 using (var writer = new PooledUtf8TextWriter(stream, Utf8NoBom, XmlWriterBufferSize, leaveOpen: true)) {
                     writer.Write(StreamingWorksheetRoot);
@@ -48,13 +48,12 @@ namespace OfficeIMO.Excel {
             }
 
             /// <summary>Measures each cell from the fast spool scanner or from a forward-only XML reader.</summary>
-            private static double[] MeasureStreamingColumns(Stream spool, DirectDataSetSheetModel sheet,
+            private static double[] MeasureStreamingColumns(ExcelSpillStream spool, DirectDataSetSheetModel sheet,
                 ExcelSheet.AutoFitStyleCatalog styles, ExcelDateSystem dateSystem, CancellationToken ct) {
                 var widths = new double[sheet.Table.ColumnCount];
                 var measurer = new ExcelSheet.AutoFitWidthMeasurer(styles);
-                long start = spool.Position;
                 if (TryMeasureSpooledCells(spool, sheet, measurer, dateSystem, widths, ct)) return widths;
-                spool.Position = start;
+                spool.Rewind();
                 Array.Clear(widths, 0, widths.Length);
                 using var reader = XmlReader.Create(spool, new XmlReaderSettings { CloseInput = false, DtdProcessing = DtdProcessing.Prohibit });
                 int row = 0;

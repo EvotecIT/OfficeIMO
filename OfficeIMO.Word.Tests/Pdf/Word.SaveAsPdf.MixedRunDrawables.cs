@@ -15,6 +15,7 @@ public partial class Word {
     public void SaveAsPdf_MixedPictureRunPreservesFollowingDrawable(string kind, bool leadingText) {
         string sourcePath = Path.Combine(_directoryWithFiles, $"PdfMixedRunDrawable-{kind}-{leadingText}.docx");
         using WordDocument document = WordDocument.Create(sourcePath);
+        _ = document.OpenXmlDocument;
         WordParagraph paragraph = document.AddParagraph(leadingText ? "BeforeDrawable" : string.Empty);
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
         paragraph.AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
@@ -27,7 +28,7 @@ public partial class Word {
             drawableRun = chart.Drawing!.Ancestors<W.Run>().Single();
         } else {
             WordShape shape = document.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36), OfficeIMO.OfficeLength.Points(18), OfficeIMO.OfficeColor.Parse("#CCB399"), OfficeIMO.OfficeColor.Parse("#1A334D"), OfficeIMO.OfficeLength.Points(2.5));
-            drawableRun = shape._run;
+            drawableRun = shape.SdkShapeRun();
         }
         W.Paragraph drawableParagraph = drawableRun.Ancestors<W.Paragraph>().Single();
         foreach (var child in drawableRun.ChildElements.Where(child => child is not W.RunProperties).ToArray()) {

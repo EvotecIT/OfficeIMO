@@ -1,3 +1,5 @@
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -343,80 +345,29 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the structured document tags contained in the header or footer.
         /// </summary>
-        public List<WordStructuredDocumentTag> StructuredDocumentTags {
-            get {
-                List<WordStructuredDocumentTag> list = new List<WordStructuredDocumentTag>();
-                var paragraphs = Paragraphs.Where(p => p.IsStructuredDocumentTag).ToList();
-                foreach (var paragraph in paragraphs) {
-                    var sdt = paragraph.StructuredDocumentTag;
-                    if (sdt != null) list.Add(sdt);
-                }
+        public List<WordStructuredDocumentTag> StructuredDocumentTags => GetInlineControlParagraphs()
+            .Select(paragraph => paragraph.StructuredDocumentTag).OfType<WordStructuredDocumentTag>().ToList();
 
-                return list;
-            }
-        }
+        /// <summary>Gets the check boxes in the header or footer.</summary>
+        public List<WordCheckBox> CheckBoxes => GetInlineControlParagraphs()
+            .Select(paragraph => paragraph.CheckBox).OfType<WordCheckBox>().ToList();
 
-        /// <summary>
-        /// Gets the check boxes contained in the header or footer.
-        /// </summary>
-        public List<WordCheckBox> CheckBoxes {
-            get {
-                List<WordCheckBox> list = new List<WordCheckBox>();
-                var paragraphs = Paragraphs.Where(p => p.IsCheckBox).ToList();
-                foreach (var paragraph in paragraphs) {
-                    var cb = paragraph.CheckBox;
-                    if (cb != null) list.Add(cb);
-                }
+        /// <summary>Gets the date pickers in the header or footer.</summary>
+        public List<WordDatePicker> DatePickers => GetInlineControlParagraphs()
+            .Select(paragraph => paragraph.DatePicker).OfType<WordDatePicker>().ToList();
 
-                return list;
-            }
-        }
-        /// <summary>
-        /// Gets the date pickers contained in the header or footer.
-        /// </summary>
-        public List<WordDatePicker> DatePickers {
-            get {
-                List<WordDatePicker> list = new List<WordDatePicker>();
-                var paragraphs = Paragraphs.Where(p => p.IsDatePicker).ToList();
-                foreach (var paragraph in paragraphs) {
-                    var dp = paragraph.DatePicker;
-                    if (dp != null) list.Add(dp);
-                }
+        /// <summary>Gets the dropdown lists in the header or footer.</summary>
+        public List<WordDropDownList> DropDownLists => GetInlineControlParagraphs()
+            .Select(paragraph => paragraph.DropDownList).OfType<WordDropDownList>().ToList();
 
-                return list;
-            }
-        }
+        /// <summary>Gets the repeating sections in the header or footer.</summary>
+        public List<WordRepeatingSection> RepeatingSections => GetInlineControlParagraphs()
+            .Select(paragraph => paragraph.RepeatingSection).OfType<WordRepeatingSection>().ToList();
 
-        /// <summary>
-        /// Gets the dropdown lists contained in the header or footer.
-        /// </summary>
-        public List<WordDropDownList> DropDownLists {
-            get {
-                List<WordDropDownList> list = new List<WordDropDownList>();
-                var paragraphs = Paragraphs.Where(p => p.IsDropDownList).ToList();
-                foreach (var paragraph in paragraphs) {
-                    var ddl = paragraph.DropDownList;
-                    if (ddl != null) list.Add(ddl);
-                }
-
-                return list;
-            }
-        }
-
-        /// <summary>
-        /// Gets the repeating sections contained in the header or footer.
-        /// </summary>
-        public List<WordRepeatingSection> RepeatingSections {
-            get {
-                List<WordRepeatingSection> list = new List<WordRepeatingSection>();
-                var paragraphs = Paragraphs.Where(p => p.IsRepeatingSection).ToList();
-                foreach (var paragraph in paragraphs) {
-                    var rs = paragraph.RepeatingSection;
-                    if (rs != null) list.Add(rs);
-                }
-
-                return list;
-            }
+        private IEnumerable<WordParagraph> GetInlineControlParagraphs() {
+            OfficeXmlNode story = StoryRoot;
+            if (story.Tree is { } tree) TrackOwnedParagraphs(tree);
+            return WordInlineCollections.Controls(_document, story.WElements("p"));
         }
 
         /// <summary>
@@ -424,14 +375,11 @@ namespace OfficeIMO.Word {
         /// </summary>
         public List<WordWatermark> Watermarks {
             get {
-                if (_header != null) {
-                    return WordSection.ConvertStdBlockToWatermark(_document, _header.ChildElements.OfType<SdtBlock>());
-                } else if (_footer != null) {
-                    return WordSection.ConvertStdBlockToWatermark(_document, _footer.ChildElements.OfType<SdtBlock>());
-                }
-
-                return new List<WordWatermark>();
+                OfficeXmlNode story = StoryRoot;
+                if (story.Tree is { } tree) TrackOwnedParagraphs(tree);
+                return WordSection.ProjectWatermarks(_document, story.SelectedChildren());
             }
         }
+
     }
 }

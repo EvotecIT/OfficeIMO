@@ -52,6 +52,7 @@ public partial class Word {
     public void ShapeLengths_DrawingMlEditsPersistWithoutChangingGraphicMetadata(string placement) {
         using var output = new MemoryStream();
         using (var document = WordDocument.Create()) {
+            _ = document.OpenXmlDocument;
             var paragraph = document.AddParagraph("Geometry marker");
             bool anchored = placement != "inline";
             var shape = anchored
@@ -59,7 +60,7 @@ public partial class Word {
                     OfficeLength.Emus(3), OfficeLength.Emus(5))
                 : paragraph.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Emus(9526), OfficeLength.Emus(19051));
             shape.FillColor = OfficeColor.Blue;
-            var drawing = shape._drawing!;
+            var drawing = shape.SdkShapeDrawing();
             var withoutOutline = drawing.OuterXml;
             shape.StrokeWeight = null;
             Assert.Equal(withoutOutline, drawing.OuterXml);
@@ -158,6 +159,7 @@ public partial class Word {
         }
         output.Position = 0;
         using var loaded = WordDocument.Load(output);
+        _ = loaded.OpenXmlDocument;
         var saved = Assert.Single(loaded.Shapes);
         Assert.Equal(OfficeLength.Inches(2), saved.Width);
         Assert.Equal(OfficeLength.Inches(0.5), saved.Height);
@@ -182,6 +184,7 @@ public partial class Word {
         }
         cleared.Position = 0;
         using var reopened = WordDocument.Load(cleared);
+        _ = reopened.OpenXmlDocument;
         Assert.Equal(OfficeLength.Emus(-2), Assert.Single(reopened.Shapes).Left);
         Assert.Null(Assert.Single(reopened.Shapes).Top);
         Assert.Equal(OfficeLength.Inches(2), Assert.Single(reopened.Shapes).Width);

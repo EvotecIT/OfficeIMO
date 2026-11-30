@@ -166,9 +166,9 @@ namespace OfficeIMO.Excel {
 
         private static void CollectExcelPivotCacheSources(WorkbookPart workbookPart, OfficeHiddenDataCollector collector) {
             foreach (PivotTableCacheDefinitionPart part in workbookPart.PivotTableCacheDefinitionParts) {
-                CacheSource? source = part.PivotCacheDefinition?.CacheSource;
-                WorksheetSource? worksheetSource = source?.WorksheetSource;
-                string? relationshipId = worksheetSource?.Id?.Value;
+                PivotXml.CacheSource? source = part.ReadPivotCacheDefinitionXml()?.CacheSource;
+                PivotXml.WorksheetSource? worksheetSource = source?.WorksheetSource;
+                string? relationshipId = worksheetSource?.Id;
                 if (relationshipId == null) continue;
                 string? path = part.ExternalRelationships.FirstOrDefault(relationship => relationship.Id == relationshipId)?.Uri.OriginalString;
                 if (path == null) continue;

@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 
@@ -26,7 +27,7 @@ namespace OfficeIMO.Word {
                         }
                     };
                     // w:val is required; it caches the theme colour for applications that ignore the theme.
-                    color.Val = WordRunFormatting.ResolveColorHex(color, _document) ?? "auto";
+                    color.Val = WordRunFormatting.ResolveColorHex(OfficeXmlNode.FromSdk(color), _document) ?? "auto";
                     runProperties.Color = color;
                 } else {
                     if (runProperties.Color != null) runProperties.Color.Remove();

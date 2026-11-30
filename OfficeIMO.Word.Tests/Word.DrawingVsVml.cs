@@ -48,8 +48,8 @@ namespace OfficeIMO.Tests {
                 WordImage persisted = reopened.Sections[0].PageSetup.Header.Paragraphs.Single(paragraph => paragraph.IsImage).Image!;
                 Assert.Equal(expected, persisted.ToBytes());
                 Assert.Equal("Stream image", persisted.AltText);
-                Assert.Contains("width:24.5pt", persisted._vmlShape!.Style!.Value);
-                Assert.Contains("height:12.25pt", persisted._vmlShape.Style.Value);
+                Assert.Contains("width:24.5pt", persisted.ImageVmlNode.Attribute("style"));
+                Assert.Contains("height:12.25pt", persisted.ImageVmlNode.Attribute("style"));
             } finally {
                 CultureInfo.CurrentCulture = originalCulture;
             }
