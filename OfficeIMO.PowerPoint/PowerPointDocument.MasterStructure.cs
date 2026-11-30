@@ -4,7 +4,6 @@ using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
-using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
@@ -20,21 +19,14 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public PowerPointSlideMaster AddSlideMaster(string? name = null) {
             ThrowIfDisposed();
+            OfficeOpcEditablePackage package = EditablePackage
+                ?? throw new InvalidOperationException("The presentation cannot be edited.");
             using var source = new MemoryStream(DefaultPackage.Value, writable: false);
-            if (EditablePackage is { } package) {
-                using var scaffold = OfficeOpcEditablePackage.Open(source, leaveOpen: true);
-                string masterName = RelatedParts(scaffold, PowerPointPackageModel.PresentationPartName, SlideMasterRelationshipType).First();
-                if (TryCopyPackageMaster(package, scaffold, masterName) is { } added) {
-                    added.Name = name ?? "Slide Master " + MasterPartRefs().Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    return added;
-                }
-                source.Position = 0;
-            }
-            using PresentationDocument template = PresentationDocument.Open(source, false);
-            SlideMasterPart templateMaster = template.PresentationPart?.SlideMasterParts.FirstOrDefault()
-                ?? throw new InvalidOperationException("The default presentation scaffold has no slide master.");
-            PowerPointSlideMaster master = GetMaster(PowerPointPartRef.FromSdk(CloneSlideMasterPart(templateMaster, out _)));
-            master.Name = name ?? "Slide Master " + SdkPresentationPart.SlideMasterParts.Count().ToString(System.Globalization.CultureInfo.InvariantCulture);
+            using var scaffold = OfficeOpcEditablePackage.Open(source);
+            string masterName = RelatedParts(scaffold, PowerPointPackageModel.PresentationPartName, SlideMasterRelationshipType).First();
+            PowerPointSlideMaster master = TryCopyPackageMaster(package, scaffold, masterName)
+                ?? throw new InvalidDataException("The default PowerPoint slide master could not be copied.");
+            master.Name = name ?? "Slide Master " + MasterPartRefs().Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
             return master;
         }
 
@@ -53,21 +45,12 @@ namespace OfficeIMO.PowerPoint {
                     + " slide(s). Move those slides to another master's layout first.");
             }
 
-            if (EditablePackage is { } package) {
-                IReadOnlyList<PowerPointSlideLayout> layouts = master.Layouts;
-                RemovePackageSurface(package, PresentationPartRef, master.PartRef, SlideMasterRelationshipType, "sldMasterId");
-                foreach (PowerPointSlideLayout layout in layouts) ForgetSurface(layout);
-                ForgetSurface(master);
-                return;
-            }
-
-            SlideMasterPart masterPart = SdkMasterPart(master);
-            string relationshipId = SdkPresentationPart.GetIdOfPart(masterPart);
-            PresentationRoot.SlideMasterIdList?.Elements<SlideMasterId>()
-                .FirstOrDefault(id => PowerPointUtils.GetRelationshipIdValue(id) == relationshipId)?.Remove();
-            foreach (PowerPointSlideLayout layout in master.Layouts) ForgetSurface(layout);
+            OfficeOpcEditablePackage package = EditablePackage
+                ?? throw new InvalidOperationException("The presentation cannot be edited.");
+            IReadOnlyList<PowerPointSlideLayout> layouts = master.Layouts;
+            RemovePackageSurface(package, PresentationPartRef, master.PartRef, SlideMasterRelationshipType, "sldMasterId");
+            foreach (PowerPointSlideLayout layout in layouts) ForgetSurface(layout);
             ForgetSurface(master);
-            SdkPresentationPart.DeletePart(masterPart);
         }
 
         internal void EnsureLayoutCanBeRemoved(PowerPointSlideLayout layout) {
@@ -80,40 +63,16 @@ namespace OfficeIMO.PowerPoint {
         internal void RemoveLayout(PowerPointSlideLayout layout) {
             EnsureLayoutCanBeRemoved(layout);
             PowerPointSlideMaster master = layout.Master;
-            if (EditablePackage is { } package) {
-                RemovePackageSurface(package, master.PartRef, layout.PartRef, SlideLayoutRelationshipType, "sldLayoutId");
-                ForgetSurface(layout);
-                return;
-            }
-
-            SlideMasterPart masterPart = SdkMasterPart(master);
-            SlideLayoutPart layoutPart = (SlideLayoutPart)SdkPartOf(layout);
-
-            string relationshipId = masterPart.GetIdOfPart(layoutPart);
-            masterPart.SlideMaster?.SlideLayoutIdList?.Elements<SlideLayoutId>()
-                .FirstOrDefault(id => id.RelationshipId?.Value == relationshipId)?.Remove();
+            OfficeOpcEditablePackage package = EditablePackage
+                ?? throw new InvalidOperationException("The presentation cannot be edited.");
+            RemovePackageSurface(package, master.PartRef, layout.PartRef, SlideLayoutRelationshipType, "sldLayoutId");
             ForgetSurface(layout);
-            masterPart.DeletePart(layoutPart);
         }
 
         internal PowerPointSlideLayout AddLayout(PowerPointSlideMaster master, string name, PowerPointSlideLayoutType layoutType) {
-            if (EditablePackage is { } package) {
-                return AddPackageLayout(package, master, name, layoutType.ToOpenXmlToken());
-            }
-
-            var layout = new SlideLayout(
-                new CommonSlideData(new ShapeTree(
-                    new NonVisualGroupShapeProperties(
-                        new NonVisualDrawingProperties { Id = 1U, Name = string.Empty },
-                        new NonVisualGroupShapeDrawingProperties(),
-                        new ApplicationNonVisualDrawingProperties()),
-                    PowerPointUtils.CreateDefaultGroupShapeProperties())) { Name = name },
-                new ColorMapOverride(new A.MasterColorMapping())) {
-                Type = new SlideLayoutValues(layoutType.ToOpenXmlToken()),
-                Preserve = true,
-                UserDrawn = true
-            };
-            return GetLayout(PowerPointPartRef.FromSdk(AttachLayout(SdkMasterPart(master), layout, null)));
+            OfficeOpcEditablePackage package = EditablePackage
+                ?? throw new InvalidOperationException("The presentation cannot be edited.");
+            return AddPackageLayout(package, master, name, layoutType.ToOpenXmlToken());
         }
 
         internal PowerPointSlideLayout DuplicateLayout(PowerPointSlideLayout source) {
