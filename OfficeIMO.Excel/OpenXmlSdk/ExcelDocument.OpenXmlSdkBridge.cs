@@ -4,6 +4,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     /// <summary>
@@ -37,6 +38,19 @@ namespace OfficeIMO.Excel {
                 assembled.Position = 0;
                 return ExcelPackageStructureValidator.Validate(assembled, maximumErrors);
             });
+
+        private byte[]? ReadMaterializedVbaProject(long maximumBytes) {
+            VbaProjectPart? part = WorkbookPartRoot?.VbaProjectPart;
+            return part == null ? null : OfficeVbaProjectPartEditor.Read(part, maximumBytes);
+        }
+
+        private void EnsureCanReplaceMaterializedVbaProject(byte[] bytes, OfficeVbaWriteOptions options) =>
+            OfficeVbaProjectPartEditor.EnsureCanApply(WorkbookPartRoot.VbaProjectPart, bytes, options);
+
+        private bool ReplaceMaterializedVbaProject(byte[] bytes, OfficeVbaWriteOptions options) {
+            WorkbookPart workbook = WorkbookPartRoot;
+            return OfficeVbaProjectPartEditor.Apply(workbook, workbook.VbaProjectPart, bytes, options, out _);
+        }
 
         private void CloseMaterializedPackageBeforeReload() {
             try { _spreadSheetDocument.Dispose(); } catch { }
@@ -73,11 +87,11 @@ namespace OfficeIMO.Excel {
             _ => ExcelDocumentType.Workbook
         };
 
-        private void RestoreOpenDocumentType(ExcelDocumentType originalType) {
+        private void RestoreOpenDocumentType(ExcelDocumentType originalType, bool markDirty = true) {
             SpreadsheetDocumentType target = originalType.ToOpenXml();
             if (_spreadSheetDocument.DocumentType == target) return;
             ChangeSpreadsheetDocumentType(target);
-            MarkPackageDirty();
+            if (markDirty) MarkPackageDirty();
         }
 
         internal ExcelPartRef GetMaterializedPropertiesPart(ExcelPartKind kind, bool create = false) {
