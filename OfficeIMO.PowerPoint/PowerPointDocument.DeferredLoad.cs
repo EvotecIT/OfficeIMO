@@ -124,16 +124,27 @@ namespace OfficeIMO.PowerPoint {
             // An unreferenced signature part still counts as metadata.
             hasSignatureCarrier = package.DeclaresContentType(SignatureContentType)
                 || package.DeclaresContentType(SignatureOriginContentType);
+            string? main = null;
+            string? application = null;
             int signatureOrigins = 0;
-            foreach (OfficeOpcRelationship relationship in relationships) {
-                if (relationship.Type != DigitalSignatureOriginRelationshipType) continue;
-                hasSignatureCarrier = true;
-                if (++signatureOrigins > 1 || relationship.IsExternal ||
-                    relationship.TargetPartName is not { } target || !package.PartExists(target) ||
-                    package.GetContentType(target) != SignatureOriginContentType)
-                    throw new InvalidDataException("The presentation has an invalid digital signature origin relationship.");
+            for (int index = 0; index < relationships.Count; index++) {
+                OfficeOpcRelationship relationship = relationships[index];
+                switch (relationship.Type) {
+                    case OfficeOpcPackage.OfficeDocumentRelationshipType:
+                        main ??= relationship.TargetPartName;
+                        break;
+                    case ExtendedPropertiesRelationshipType:
+                        application ??= relationship.TargetPartName;
+                        break;
+                    case DigitalSignatureOriginRelationshipType:
+                        hasSignatureCarrier = true;
+                        if (++signatureOrigins > 1 || relationship.IsExternal ||
+                            relationship.TargetPartName is not { } target || !package.PartExists(target) ||
+                            package.GetContentType(target) != SignatureOriginContentType)
+                            throw new InvalidDataException("The presentation has an invalid digital signature origin relationship.");
+                        break;
+                }
             }
-            string? main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
             if (main == null || !package.PartExists(main)) throw new InvalidDataException("The package has no presentation part.");
 
             string? contentType = package.GetContentType(main);
@@ -144,7 +155,6 @@ namespace OfficeIMO.PowerPoint {
                 throw new InvalidDataException("The presentation has invalid package relationships.");
             PowerPointPackageFingerprint.EnforcePartCharacterLimit(package, main, maximumCharactersInPart);
             bool linkedSignature = signatureOrigins > 0;
-            string? application = package.GetRelatedPartName(null, ExtendedPropertiesRelationshipType);
             bool linkedApplication = application != null;
             // The signature check reads the conventional properties part even when nothing relates to it.
             bool validateApplicationRoot = validateRoot && linkedApplication;
@@ -206,6 +216,7 @@ namespace OfficeIMO.PowerPoint {
             strict = false;
             OfficeXmlPullReader reader = package.OpenXml(main, out OfficePooledBytes content, processMarkupCompatibility: false);
             using (content) {
+                IReadOnlyDictionary<string, OfficeOpcRelationship>? relationships = null;
                 bool root = false;
                 // The SDK reads the first slide list under the root; entries anywhere else are not slides to it.
                 bool inSlideList = false, slideListSeen = false;
@@ -224,8 +235,8 @@ namespace OfficeIMO.PowerPoint {
                     }
                     if (reader.Depth != 3 || !inSlideList || !reader.IsElement(OfficeXmlNamespaces.PresentationML, "sldId")) continue;
                     if (!reader.TryGetAttribute(OfficeXmlNamespaces.Relationships, "id", out string id) || id.Length == 0) continue;
-                    OfficeOpcRelationship? slide = package.FindRelationship(main, id);
-                    if (slide == null || slide.IsExternal
+                    relationships ??= package.GetRelationshipsById(main);
+                    if (!relationships.TryGetValue(id, out OfficeOpcRelationship? slide) || slide.IsExternal
                         || !string.Equals(slide.Type, OfficeOpcPackage.SlideRelationshipType, StringComparison.Ordinal)
                         || slide.TargetPartName is not { } target || !package.PartExists(target)
                         || !string.Equals(package.GetContentType(target), SlideContentType, StringComparison.OrdinalIgnoreCase)) {

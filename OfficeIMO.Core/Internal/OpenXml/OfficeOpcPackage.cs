@@ -158,7 +158,11 @@ internal sealed class OfficeOpcPackage : IDisposable {
 
     /// <summary>The relationship of <paramref name="sourcePartName"/> (or the package) with this id, or null.</summary>
     internal OfficeOpcRelationship? FindRelationship(string? sourcePartName, string relationshipId) =>
-        GetRelationshipSet(sourcePartName).ById.TryGetValue(relationshipId, out OfficeOpcRelationship? relationship) ? relationship : null;
+        GetRelationshipsById(sourcePartName).TryGetValue(relationshipId, out OfficeOpcRelationship? relationship) ? relationship : null;
+
+    /// <summary>Look up several relationships from one source without resolving its relationship part for each ID.</summary>
+    internal IReadOnlyDictionary<string, OfficeOpcRelationship> GetRelationshipsById(string? sourcePartName) =>
+        GetRelationshipSet(sourcePartName).ById;
 
     /// <summary>Checks that a part, usually the main document part, has one of the content types a reader accepts.</summary>
     /// <exception cref="InvalidDataException">The part's content type is missing or not one of <paramref name="contentTypes"/>.</exception>
@@ -261,7 +265,9 @@ internal sealed class OfficeOpcPackage : IDisposable {
     /// <summary>The once-decoded spelling two part names share when they name the same part; compare it ASCII
     /// case-insensitively with <see cref="OfficeAsciiIgnoreCaseComparer"/>.</summary>
     internal static string GetPartIdentity(string partName) =>
-        partName.Length > 1 && partName[0] == '/' && ToIdentity(partName.Substring(1)) is { } identity ? "/" + identity : partName;
+        partName.Length > 1 && partName[0] == '/' && partName.IndexOf('%') >= 0
+            ? OfficeOpcPartNames.DecodePartIdentity(partName) ?? partName
+            : partName;
 
     // Part names are URIs, and a writer may store a member name with or without percent-encoding, so members and
     // references both compare by their once-decoded spelling.
