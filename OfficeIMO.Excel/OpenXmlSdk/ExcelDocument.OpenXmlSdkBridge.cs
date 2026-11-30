@@ -50,6 +50,24 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        private static OpenSettings CreateOpenSettings(OfficeOpenXmlLoadSettings? openSettings) =>
+            openSettings.ToOpenXml();
+
+        private ExcelDocumentType ReadOpenDocumentType() => _spreadSheetDocument.DocumentType switch {
+            SpreadsheetDocumentType.Template => ExcelDocumentType.Template,
+            SpreadsheetDocumentType.MacroEnabledWorkbook => ExcelDocumentType.MacroEnabledWorkbook,
+            SpreadsheetDocumentType.MacroEnabledTemplate => ExcelDocumentType.MacroEnabledTemplate,
+            SpreadsheetDocumentType.AddIn => ExcelDocumentType.AddIn,
+            _ => ExcelDocumentType.Workbook
+        };
+
+        private void RestoreOpenDocumentType(ExcelDocumentType originalType) {
+            SpreadsheetDocumentType target = originalType.ToOpenXml();
+            if (_spreadSheetDocument.DocumentType == target) return;
+            ChangeSpreadsheetDocumentType(target);
+            MarkPackageDirty();
+        }
+
         internal IEnumerable<ExcelPartRef> ReadPackageRootParts() {
             foreach (IdPartPair pair in OpenXmlDocument.Parts) yield return ExcelPartRef.FromSdk(pair.OpenXmlPart);
         }
@@ -244,5 +262,17 @@ namespace OfficeIMO.Excel {
         private static bool IsPlainOpenSettings(OpenSettings settings) =>
             settings.MaxCharactersInPart == 0
             && settings.MarkupCompatibilityProcessSettings.ProcessMode == MarkupCompatibilityProcessMode.NoProcess;
+    }
+
+    internal static class ExcelDocumentTypeExtensions {
+        internal static SpreadsheetDocumentType ToOpenXml(this ExcelDocumentType documentType) =>
+            documentType switch {
+                ExcelDocumentType.Workbook => SpreadsheetDocumentType.Workbook,
+                ExcelDocumentType.Template => SpreadsheetDocumentType.Template,
+                ExcelDocumentType.MacroEnabledWorkbook => SpreadsheetDocumentType.MacroEnabledWorkbook,
+                ExcelDocumentType.MacroEnabledTemplate => SpreadsheetDocumentType.MacroEnabledTemplate,
+                ExcelDocumentType.AddIn => SpreadsheetDocumentType.AddIn,
+                _ => throw new ArgumentOutOfRangeException(nameof(documentType), documentType, "Unsupported Excel document type.")
+            };
     }
 }

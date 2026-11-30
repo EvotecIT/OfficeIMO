@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel {
         public OfficeFormatDescriptor SourceFormatDescriptor => SourceFormat switch {
             ExcelFileFormat.Xls => ExcelFormatCatalog.GetDescriptor(SourceFormat, _legacyXlsSourcePath),
             ExcelFileFormat.Xlsb => ExcelFormatCatalog.GetDescriptor(SourceFormat, _xlsbSourcePath),
-            _ => ExcelFormatCatalog.GetDescriptor(_spreadSheetDocument.DocumentType)
+            _ => ExcelFormatCatalog.GetDescriptor(TryReadDeferredDocumentType(out ExcelDocumentType type, out _) ? type : ReadOpenDocumentType())
         };
 
         /// <summary>Gets the original legacy source path, or the current Open XML file association.</summary>
