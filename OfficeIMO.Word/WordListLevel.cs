@@ -137,23 +137,32 @@ namespace OfficeIMO.Word {
         /// Initializes a new instance of the <see cref="WordListLevel"/> class over an existing <c>w:lvl</c> element.
         /// </summary>
         /// <param name="level">The list level element.</param>
-        internal WordListLevel(OfficeXmlNode level) {
+        /// <param name="definition">The numbering definition that owns the level.</param>
+        internal WordListLevel(OfficeXmlNode level, WordListNumbering definition) {
             if (level.IsNone) throw new ArgumentNullException(nameof(level));
-            Node = level;
+            Attach(definition, level);
         }
 
-        /// <summary>
-        /// The <c>w:lvl</c> element: in a small tree of its own until the level is added to a list, then the element
-        /// the numbering part holds.
-        /// </summary>
-        internal OfficeXmlNode Node { get; set; }
+        private OfficeXmlNode _node;
+        private WordListNumbering? _definition;
+        private OfficeXmlNode _definitionNode;
+        internal OfficeXmlNode Node => _definition is { } definition ? definition.ResolveLevel(ref _node, ref _definitionNode) : _node;
+        private WordPackageModel? Model => _definition?.Model;
+
+        internal void Attach(WordListNumbering definition, OfficeXmlNode level) {
+            _definition = definition;
+            _node = level;
+            _definitionNode = level.Parent;
+        }
 
         /// <summary>Gets the zero-based list level index.</summary>
         public int LevelIndex => OfficeXmlViewValues.ParseInt32(Node.Attribute(W, "ilvl")) ?? 0;
 
         /// <summary>Sets the zero-based list level index.</summary>
-        internal void SetLevelIndex(int levelIndex) =>
-            Node.SetAttribute(W, "ilvl", levelIndex.ToString(CultureInfo.InvariantCulture));
+        internal void SetLevelIndex(int levelIndex) {
+            string index = levelIndex.ToString(CultureInfo.InvariantCulture);
+            SetAttribute(Node, "ilvl", index);
+        }
 
         /// <summary>The level's w:start, added with a value of 1 when missing.</summary>
         private OfficeXmlNode GetStartNumberingValueElement() {
@@ -170,7 +179,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode paragraphProperties = Node.GetOrAddChild(W, "pPr", WLvlView.Order);
             OfficeXmlNode indentation = paragraphProperties.AddOrdered(W, "ind", WPPrView.Order);
             indentation.SetAttribute(W, "left", "0");
-            indentation.SetAttribute(W, "hanging", "0");
+            SetAttribute(indentation, "hanging", "0");
             return indentation;
         }
 
@@ -182,7 +191,7 @@ namespace OfficeIMO.Word {
 
         private OfficeXmlNode AddValueElement(string localName, string value) {
             OfficeXmlNode element = Node.AddOrdered(W, localName, WLvlView.Order);
-            element.SetAttribute(W, "val", value);
+            SetAttribute(element, "val", value);
             return element;
         }
 
@@ -193,9 +202,16 @@ namespace OfficeIMO.Word {
         private string ReadValue(OfficeXmlNode element, string defaultValue, Func<string, bool> isValid) {
             string? value = element.Attribute(W, "val");
             if (value != null && isValid(value)) return value;
-            element.SetAttribute(W, "val", defaultValue);
+            SetAttribute(element, "val", defaultValue);
             return defaultValue;
         }
+
+        private void SetAttribute(OfficeXmlNode node, string name, string value) {
+            node.SetAttribute(W, name, value);
+            NotifyChanged();
+        }
+
+        private void NotifyChanged() => WordListNumbering.NotifyChanged(Node.AncestorOrSelf(W, "numbering"), Model);
 
         /// <summary>
         /// Reads a list level justification, accepting every ST_Jc token Word and other
@@ -236,7 +252,7 @@ namespace OfficeIMO.Word {
         public int StartNumberingValue {
             get => int.Parse(ReadValue(GetStartNumberingValueElement(), "1", static value => OfficeXmlViewValues.ParseInt32(value) != null).Trim(),
                 NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
-            set => GetStartNumberingValueElement().SetAttribute(W, "val", value.ToString(CultureInfo.InvariantCulture));
+            set => SetAttribute(GetStartNumberingValueElement(), "val", value.ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>Gets or sets whether this level shows the numbers of the levels above it as Arabic numerals ("1.1" under "I"), Word's legal numbering (<c>w:isLgl</c>).</summary>
@@ -251,6 +267,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode legal = Node.Child(W, "isLgl");
                 if (!legal.IsNone) legal.Remove();
                 if (value) Node.AddOrdered(W, "isLgl", WLvlView.Order);
+                NotifyChanged();
             }
         }
 
@@ -266,7 +283,7 @@ namespace OfficeIMO.Word {
                 string token = value.ToOpenXmlToken();
                 OfficeXmlNode existing = Node.Child(W, "numFmt");
                 if (!existing.IsNone) existing.Remove();
-                Node.AddOrdered(W, "numFmt", WLvlView.Order).SetAttribute(W, "val", token);
+                SetAttribute(Node.AddOrdered(W, "numFmt", WLvlView.Order), "val", token);
             }
         }
 
@@ -295,7 +312,7 @@ namespace OfficeIMO.Word {
             get => ReadTwips(GetIndentationElement().Attribute(W, "left"));
             set {
                 string twips = checked((int)value.ToTwips()).ToString(CultureInfo.InvariantCulture);
-                GetIndentationElement().SetAttribute(W, "left", twips);
+                SetAttribute(GetIndentationElement(), "left", twips);
             }
         }
 
@@ -304,7 +321,7 @@ namespace OfficeIMO.Word {
             get => ReadTwips(GetIndentationElement().Attribute(W, "hanging"));
             set {
                 string twips = checked((int)value.ToTwips()).ToString(CultureInfo.InvariantCulture);
-                GetIndentationElement().SetAttribute(W, "hanging", twips);
+                SetAttribute(GetIndentationElement(), "hanging", twips);
             }
         }
 
@@ -318,7 +335,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public string LevelText {
             get => ReadValue(GetValueElement("lvlText", string.Empty), string.Empty, static _ => true);
-            set => GetValueElement("lvlText", string.Empty).SetAttribute(W, "val", value ?? string.Empty);
+            set => SetAttribute(GetValueElement("lvlText", string.Empty), "val", value ?? string.Empty);
         }
 
         /// <summary>
@@ -328,7 +345,7 @@ namespace OfficeIMO.Word {
             get => ReadLevelJustification(ReadValue(GetValueElement("lvlJc", "left"), "left", static token => ReadLevelJustification(token) != null))!.Value;
             set {
                 string token = value.ToOpenXmlToken();
-                GetValueElement("lvlJc", "left").SetAttribute(W, "val", token);
+                SetAttribute(GetValueElement("lvlJc", "left"), "val", token);
             }
         }
 
@@ -344,7 +361,7 @@ namespace OfficeIMO.Word {
             }
             set {
                 string token = value.ToOpenXmlToken();
-                GetValueElement("suff", "tab").SetAttribute(W, "val", token);
+                SetAttribute(GetValueElement("suff", "tab"), "val", token);
             }
         }
 
@@ -352,14 +369,19 @@ namespace OfficeIMO.Word {
         /// Removes this level from the list.
         /// </summary>
         public void Remove() {
-            object? numbering = Node.AncestorOrSelf(W, "numbering").SdkElement;
-            Node.Remove();
-            WordListNumberingResolver.InvalidateNumbering(numbering);
+            OfficeXmlNode node = Node;
+            OfficeXmlNode numbering = node.AncestorOrSelf(W, "numbering");
+            node.Remove();
+            WordListNumbering.NotifyChanged(numbering, Model);
+            _node = node;
+            _definition = null;
         }
 
         /// <summary>Puts <paramref name="replacement"/> where this level is, and removes this level.</summary>
         internal void ReplaceWith(WordListLevel replacement) {
-            replacement.Node = Node.InsertAfterSelf(replacement.Node);
+            OfficeXmlNode added = Node.InsertAfterSelf(replacement.Node);
+            if (_definition is { } definition) replacement.Attach(definition, added);
+            else replacement._node = added;
             Remove();
         }
 
@@ -369,7 +391,7 @@ namespace OfficeIMO.Word {
         /// <param name="simplifiedListNumbers"></param>
         /// <exception cref="ArgumentOutOfRangeException"></exception>
         public WordListLevel(WordListLevelKind simplifiedListNumbers) {
-            Node = CreateLevel(simplifiedListNumbers);
+            _node = CreateLevel(simplifiedListNumbers);
         }
 
         /// <summary>

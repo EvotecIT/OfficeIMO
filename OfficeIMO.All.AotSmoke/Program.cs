@@ -15,6 +15,8 @@ using OfficeIMO.Pdf;
 using OfficeIMO.Reader;
 using OfficeIMO.Workflows;
 
+ArchiveScenario.Run();
+
 var adfAttributes = new ReadOnlyObjectDictionary(new Dictionary<string, object?> {
     ["html"] = "<strong>Ready</strong>",
     ["enabled"] = true

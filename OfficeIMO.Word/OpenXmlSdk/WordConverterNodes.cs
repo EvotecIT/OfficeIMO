@@ -140,13 +140,13 @@ internal static class WordConverterNodes {
         Wrap(paragraph._paragraphProperties);
 
     /// <summary>The run this paragraph object stands for, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode RunNode(this WordParagraph paragraph) => Wrap(paragraph._run);
+    internal static OfficeXmlNode RunNode(this WordParagraph paragraph) => paragraph.InlineRunNode;
 
     /// <summary>The run properties this paragraph object reads, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode RunPropertiesNode(this WordParagraph paragraph) => Wrap(paragraph._runProperties);
 
     /// <summary>The hyperlink this paragraph object stands in, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode HyperlinkNode(this WordParagraph paragraph) => Wrap(paragraph._hyperlink);
+    internal static OfficeXmlNode HyperlinkNode(this WordParagraph paragraph) => paragraph.InlineHyperlinkNode;
 
     /// <summary>The table's <c>w:tbl</c>.</summary>
     internal static OfficeXmlNode Node(this WordTable table) => table.TableNode;
@@ -171,13 +171,13 @@ internal static class WordConverterNodes {
         Wrap((object?)headerFooter._header ?? headerFooter._footer);
 
     /// <summary>The image's <c>w:drawing</c>, or <see cref="OfficeXmlNode.None"/> for a VML image.</summary>
-    internal static OfficeXmlNode DrawingNode(this WordImage image) => Wrap(image._Image);
+    internal static OfficeXmlNode DrawingNode(this WordImage image) => image.ImageDrawingNode;
 
     /// <summary>The image's VML <c>v:shape</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode VmlShapeNode(this WordImage image) => Wrap(image._vmlShape);
+    internal static OfficeXmlNode VmlShapeNode(this WordImage image) => image.ImageVmlNode;
 
     /// <summary>The element that places the image in the story: its VML shape or its drawing.</summary>
-    internal static OfficeXmlNode OccurrenceNode(this WordImage image) => Wrap(image.OccurrenceElement);
+    internal static OfficeXmlNode OccurrenceNode(this WordImage image) => image.OccurrenceNode;
 
     /// <summary>The chart's <c>w:drawing</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode DrawingNode(this WordChart chart) => Wrap(chart.Drawing);
@@ -189,31 +189,31 @@ internal static class WordConverterNodes {
     internal static OfficeXmlNode DrawingNode(this WordSmartArt smartArt) => smartArt._drawing;
 
     /// <summary>The text box's <c>w:drawing</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode DrawingNode(this WordTextBox textBox) => Wrap(textBox.Drawing);
+    internal static OfficeXmlNode DrawingNode(this WordTextBox textBox) => textBox.DrawingNode;
 
     /// <summary>The text box's <c>wp:anchor</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode AnchorNode(this WordTextBox textBox) => Wrap(textBox.Anchor);
+    internal static OfficeXmlNode AnchorNode(this WordTextBox textBox) => textBox.AnchorNode;
 
     /// <summary>The text box's <c>w:txbxContent</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode ContentNode(this WordTextBox textBox) => Wrap(textBox.Content);
+    internal static OfficeXmlNode ContentNode(this WordTextBox textBox) => textBox.BoxContentNode;
 
     /// <summary>The text box shape's <c>wps:spPr</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode ShapePropertiesNode(this WordTextBox textBox) => Wrap(textBox.DrawingShapeProperties);
+    internal static OfficeXmlNode ShapePropertiesNode(this WordTextBox textBox) => textBox.ShapePropertiesNode;
 
     /// <summary>The text box shape's <c>wps:bodyPr</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode TextBodyPropertiesNode(this WordTextBox textBox) => Wrap(textBox.DrawingTextBodyProperties);
+    internal static OfficeXmlNode TextBodyPropertiesNode(this WordTextBox textBox) => textBox.BodyPropertiesNode;
 
     /// <summary>The shape's <c>w:drawing</c>, or <see cref="OfficeXmlNode.None"/> for a VML shape.</summary>
-    internal static OfficeXmlNode DrawingNode(this WordShape shape) => Wrap(shape._drawing);
+    internal static OfficeXmlNode DrawingNode(this WordShape shape) => shape.ShapeDrawingNode;
 
     /// <summary>The shape's <c>wps:wsp</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode WpsShapeNode(this WordShape shape) => Wrap(shape._wpsShape);
+    internal static OfficeXmlNode WpsShapeNode(this WordShape shape) => shape.DrawingShapeNode;
 
     /// <summary>The run that holds the shape, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode RunNode(this WordShape shape) => Wrap(shape.Run);
+    internal static OfficeXmlNode RunNode(this WordShape shape) => shape.ShapeRunNode;
 
     /// <summary>The content control's <c>w:sdt</c> block.</summary>
-    internal static OfficeXmlNode SdtBlockNode(this WordStructuredDocumentTag tag) => Wrap(tag.SdtBlock);
+    internal static OfficeXmlNode SdtBlockNode(this WordStructuredDocumentTag tag) => tag.BlockNode;
 
     /// <summary>The cover page's <c>w:sdt</c> block.</summary>
     internal static OfficeXmlNode SdtBlockNode(this WordCoverPage coverPage) => Wrap(coverPage.SdtBlock);
@@ -222,25 +222,25 @@ internal static class WordConverterNodes {
     internal static OfficeXmlNode SdtBlockNode(this WordTableOfContent tableOfContent) => Wrap(tableOfContent.SdtBlock);
 
     /// <summary>The shape's VML <c>v:line</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode VmlLineNode(this WordShape shape) => Wrap(shape._line);
+    internal static OfficeXmlNode VmlLineNode(this WordShape shape) => shape.VmlShapeNode.Is(WordXml.V, "line") ? shape.VmlShapeNode : default;
 
     /// <summary>The shape's VML <c>v:polyline</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode VmlPolygonNode(this WordShape shape) => Wrap(shape._polygon);
+    internal static OfficeXmlNode VmlPolygonNode(this WordShape shape) => shape.VmlShapeNode.Is(WordXml.V, "polyline") ? shape.VmlShapeNode : default;
 
     /// <summary>The shape's VML <c>v:oval</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode VmlOvalNode(this WordShape shape) => Wrap(shape._ellipse);
+    internal static OfficeXmlNode VmlOvalNode(this WordShape shape) => shape.VmlShapeNode.Is(WordXml.V, "oval") ? shape.VmlShapeNode : default;
 
     /// <summary>The shape's VML <c>v:roundrect</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode VmlRoundRectangleNode(this WordShape shape) => Wrap(shape._roundRectangle);
+    internal static OfficeXmlNode VmlRoundRectangleNode(this WordShape shape) => shape.VmlShapeNode.Is(WordXml.V, "roundrect") ? shape.VmlShapeNode : default;
 
     /// <summary>The URI of the chart's part, as text, or null.</summary>
     internal static string? ChartPartUri(this WordChart chart) => chart.ChartPart?.Uri?.ToString();
 
     /// <summary>The inline content control (<c>w:sdt</c>) this paragraph object stands for, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode SdtRunNode(this WordParagraph paragraph) => Wrap(paragraph._stdRun);
+    internal static OfficeXmlNode SdtRunNode(this WordParagraph paragraph) => paragraph.InlineControl;
 
     /// <summary>The run properties the hyperlink's run carries, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode RunPropertiesNode(this WordHyperLink hyperlink) => Wrap(hyperlink._runProperties);
+    internal static OfficeXmlNode RunPropertiesNode(this WordHyperLink hyperlink) => hyperlink.PropertiesNode;
 
     /// <summary>The style's <c>w:style</c> element, parsed when first asked for.</summary>
     internal static OfficeXmlNode ElementNode(this WordStyleDefinitionsReader.StyleDefinition style) => Wrap(style.Element);
@@ -253,7 +253,6 @@ internal static class WordConverterNodes {
         Wrap(WordStyleCatalog.For(document).DocumentDefaults);
 
     /// <summary>The <c>w:tabs</c> of the paragraph's numbering level, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode LevelTabStopsNode(this WordDocumentTraversal.ListInfo info) => info.LevelTabStops;
 
     /// <summary>The element the field was read from.</summary>
     internal static OfficeXmlNode SourceNode(this WordFieldInventory.FieldInfoCandidate field) => Wrap(field.SourceElement);
@@ -267,16 +266,14 @@ internal static class WordConverterNodes {
 
     /// <summary>The source children a run view projects, or null when it shows the whole source run.</summary>
     internal static IReadOnlyList<OfficeXmlNode>? VisibleRunSourceChildNodes(this WordParagraph paragraph) =>
-        paragraph._visibleRunSourceChildren is { } children ? ToNodes(children) : null;
+        paragraph.VisibleRunSourceChildren;
 
     /// <summary>
     /// The run content a run view shows: its visible source children when it was narrowed to them, otherwise every
     /// child of its run.
     /// </summary>
-    internal static IEnumerable<OfficeXmlNode> ProjectedRunChildNodes(this WordParagraph run) {
-        IEnumerable<OpenXmlElement> children = run._visibleRunSourceChildren ?? run._run!.ChildElements;
-        foreach (OpenXmlElement child in children) yield return Wrap(child);
-    }
+    internal static IEnumerable<OfficeXmlNode> ProjectedRunChildNodes(this WordParagraph run) =>
+        run.VisibleRunSourceChildren ?? run.InlineRunNode.Elements();
 
     /// <summary>The branch of an <c>mc:AlternateContent</c> Word selects, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode SelectAlternateContentBranch(OfficeXmlNode alternateContent) =>
@@ -284,15 +281,8 @@ internal static class WordConverterNodes {
             ? Wrap(WordAlternateContentResolver.SelectBranch(alternate))
             : default;
 
-    /// <summary>The element's visible text, as <see cref="WordParagraph.ReadVisibleText(OpenXmlElement)"/>.</summary>
-    internal static string VisibleText(this OfficeXmlNode element) => WordParagraph.ReadVisibleText((OpenXmlElement)element.SdkElement!);
-
-    /// <summary>The element's visible text with non-text breaks replaced, as <c>WordParagraph.ReadVisibleText</c>.</summary>
-    internal static string VisibleText(this OfficeXmlNode element, char nonTextBreakReplacement) =>
-        WordParagraph.ReadVisibleText((OpenXmlElement)element.SdkElement!, nonTextBreakReplacement);
-
     /// <summary>The text of the Office Math below <paramref name="element"/>.</summary>
-    internal static string MathText(OfficeXmlNode element) => WordMath.GetText((OpenXmlElement)element.SdkElement!);
+    internal static string MathText(OfficeXmlNode element) => WordMath.GetText(element);
 
     // ---- Model views over nodes -----------------------------------------------------------------------------------
 
@@ -331,8 +321,8 @@ internal static class WordConverterNodes {
         IReadOnlyList<OfficeXmlNode>? visibleRunSourceChildren = null) =>
         new(document, (W.Paragraph)paragraph.SdkElement!, (W.Run)run.SdkElement!) {
             _hyperlink = (W.Hyperlink?)hyperlink.SdkElement,
-            _visibleRun = (W.Run?)visibleRun.SdkElement,
-            _visibleRunSourceChildren = visibleRunSourceChildren == null ? null : ToElements(visibleRunSourceChildren)
+            VisibleRunNode = visibleRun,
+            VisibleRunSourceChildren = visibleRunSourceChildren
         };
 
     /// <summary>A paragraph object over an inline content control in <paramref name="paragraph"/>.</summary>
@@ -370,34 +360,34 @@ internal static class WordConverterNodes {
 
     internal static List<WordParagraph> ConvertParagraphNodeToWordParagraphs(this WordDocument document, OfficeXmlNode paragraph,
         CancellationToken cancellationToken) =>
-        WordSection.ConvertParagraphToWordParagraphs(document, (W.Paragraph)paragraph.SdkElement!, cancellationToken: cancellationToken);
+        paragraph.Tree != null
+            ? WordOwnedParagraphs.ProjectParagraph(document, paragraph)
+            : WordSection.ConvertParagraphToWordParagraphs(document, (W.Paragraph)paragraph.SdkElement!, cancellationToken: cancellationToken);
 
     /// <summary>A table object for a <c>w:tbl</c>.</summary>
-    internal static WordTable CreateTable(WordDocument document, OfficeXmlNode table) => new(document, (W.Table)table.SdkElement!);
+    internal static WordTable CreateTable(WordDocument document, OfficeXmlNode table) => new(document, table);
 
     /// <summary>A read-only table view over a <c>w:tbl</c> that builds no child objects up front.</summary>
     internal static WordTable ReadOnlyTableView(this WordDocument document, OfficeXmlNode table) =>
-        new(document, (W.Table)table.SdkElement!, initializeChildren: false, readOnly: true);
+        new(document, table, readOnly: true);
 
     /// <summary>A shape object for a drawing in a run of a paragraph.</summary>
     internal static WordShape CreateShape(WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode run, OfficeXmlNode drawing) =>
-        new(document, (W.Paragraph)paragraph.SdkElement!, (W.Run)run.SdkElement!, drawing.SdkElement as W.Drawing);
+        new(WordParagraph.Wrap(document, paragraph, run), drawing);
 
     /// <summary>
     /// A shape for one <c>wps:wsp</c> of a DrawingML group, read in the run and drawing that hold the group, as
     /// <see cref="WordShape"/>'s own constructor builds it.
     /// </summary>
     internal static WordShape CreateGroupChildShape(WordParagraph run, OfficeXmlNode drawing, OfficeXmlNode wpsShape) =>
-        new(run._document, run._paragraph!, run._run!, (W.Drawing?)drawing.SdkElement) {
-            _wpsShape = (Wps.WordprocessingShape?)wpsShape.SdkElement
-        };
+        new(run, drawing, wpsShape);
 
     /// <summary>
     /// A tab stop of <paramref name="paragraph"/> over a detached copy of a <c>w:tab</c>. An alignment or leader token
     /// the schema doesn't define is left out of the copy, so it reads as missing.
     /// </summary>
     internal static WordTabStop DetachedTabStop(WordParagraph paragraph, OfficeXmlNode tabStop) =>
-        WordDocumentTraversal.CreateDetachedTabStop(paragraph, tabStop);
+        WordTabStop.FromDetachedCopy(paragraph, tabStop);
 
     // ---- Detached elements ----------------------------------------------------------------------------------------
 
@@ -435,15 +425,15 @@ internal static class WordConverterNodes {
 
     /// <summary>The complex-field visibility at the start of <paramref name="paragraph"/>.</summary>
     internal static WordComplexFieldRunVisibility FieldVisibilityForParagraph(OfficeXmlNode paragraph) =>
-        WordComplexFieldRunVisibility.ForParagraph((W.Paragraph)paragraph.SdkElement!);
+        WordComplexFieldRunVisibility.ForParagraph(paragraph);
 
     /// <summary>Whether no enclosing field hides <paramref name="element"/>.</summary>
     internal static bool IsFieldVisibleBefore(OfficeXmlNode element) =>
-        WordComplexFieldRunVisibility.IsVisibleBefore((OpenXmlElement)element.SdkElement!);
+        WordComplexFieldRunVisibility.IsVisibleBefore(element);
 
     /// <summary>The <c>w:fldChar</c> that began the innermost open field, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode BeginMarkerNode(this WordComplexFieldRunVisibility visibility) =>
-        Wrap(visibility.CurrentState?.BeginMarker);
+        visibility.CurrentState?.BeginMarker ?? default;
 
     /// <summary>
     /// The visible form of <paramref name="run"/>: the run itself, a projection holding only its visible children, or
@@ -451,29 +441,22 @@ internal static class WordConverterNodes {
     /// </summary>
     internal static OfficeXmlNode GetVisibleRunNode(this WordComplexFieldRunVisibility visibility, OfficeXmlNode run,
         out IReadOnlyList<OfficeXmlNode>? visibleSourceChildren) {
-        W.Run? visible = visibility.GetVisibleRun((W.Run)run.SdkElement!, out IReadOnlyList<OpenXmlElement>? children);
-        visibleSourceChildren = children == null ? null : ToNodes(children);
-        return Wrap(visible);
+        return visibility.GetVisibleRun(run, out visibleSourceChildren);
     }
 
-    /// <summary>Advances the field state past the <c>w:r</c> <paramref name="run"/>, observing its field characters.</summary>
+    /// <summary>Advances the field state past the run, observing its field characters.</summary>
     internal static void ObserveRun(this WordComplexFieldRunVisibility visibility, OfficeXmlNode run) =>
-        visibility.GetVisibleRun((W.Run)run.SdkElement!);
+        visibility.GetVisibleRun(run);
 
-    /// <summary>Advances the field state over the runs below <paramref name="container"/>.</summary>
-    internal static void ObserveDescendantRuns(this WordComplexFieldRunVisibility visibility, OfficeXmlNode container) =>
-        visibility.ObserveDescendantRuns((OpenXmlElement)container.SdkElement!);
-
-    /// <summary>Carries the source paragraph's field state onto the two fragments split at <paramref name="boundary"/>.</summary>
+    /// <summary>Carries the source paragraph's field state onto the fragments split at the boundary.</summary>
     internal static void PreserveFragmentContext(OfficeXmlNode source, OfficeXmlNode before, OfficeXmlNode after, OfficeXmlNode boundary) =>
-        WordComplexFieldRunVisibility.PreserveFragmentContext((W.Paragraph)source.SdkElement!, (W.Paragraph)before.SdkElement!,
-            (W.Paragraph)after.SdkElement!, (OpenXmlElement)boundary.SdkElement!);
+        WordComplexFieldRunVisibility.PreserveFragmentContext(source, before, after, boundary);
 
     // ---- Equations and content controls ---------------------------------------------------------------------------
 
     /// <summary>The visible equations of <paramref name="paragraph"/>, in child order.</summary>
     internal static IReadOnlyList<WordEquationOccurrence> EquationOccurrences(this WordDocument document, OfficeXmlNode paragraph) =>
-        WordEquation.GetOccurrences(document, (W.Paragraph)paragraph.SdkElement!);
+        WordEquation.GetOccurrences(document, paragraph);
 
     /// <summary>
     /// The children of <paramref name="element"/> as the model counts them, XML comments and processing instructions
@@ -511,13 +494,25 @@ internal static class WordConverterNodes {
     /// The text a code block takes from a run child: <c>w:t</c> text, a tab character, a text-wrapping break or a carriage
     /// return, each as the model types it (a <c>w:tab</c> tab stop is not a tab character). Null for anything else.
     /// </summary>
-    internal static string? CodeRunChildText(OfficeXmlNode child) => child.SdkElement switch {
-        W.Text text => text.Text,
-        W.TabChar => "\t",
-        W.Break lineBreak when lineBreak.Type == null || lineBreak.Type.Value == W.BreakValues.TextWrapping => "\n",
-        W.CarriageReturn => "\n",
-        _ => null
-    };
+    internal static string? CodeRunChildText(OfficeXmlNode child) {
+        if (child.SdkElement is { } sdk) {
+            return sdk switch {
+                W.Text text => text.Text,
+                W.TabChar => "\t",
+                W.Break lineBreak when lineBreak.Type == null || lineBreak.Type.Value == W.BreakValues.TextWrapping => "\n",
+                W.CarriageReturn => "\n",
+                _ => null
+            };
+        }
+        if (child.NamespaceId != WordXml.W) return null;
+        return child.LocalName switch {
+            "t" => child.InnerText,
+            "tab" when !child.Parent.IsW("tabs") => "\t",
+            "br" when child.WAttr("type") is null or "textWrapping" => "\n",
+            "cr" => "\n",
+            _ => null
+        };
+    }
 
     /// <summary>
     /// Whether the element is an inline content control as the model types it. The SDK also types a <c>w:sdt</c> under a
@@ -533,29 +528,28 @@ internal static class WordConverterNodes {
 
     /// <summary>Whether the element backs the equation, as <see cref="WordEquation.IsBackingElement"/>.</summary>
     internal static bool IsBackingNode(this WordEquation equation, OfficeXmlNode element) =>
-        element.SdkElement is OpenXmlElement sdk && equation.IsBackingElement(sdk);
+        equation.IsBackingElement(element);
 
     /// <summary>The visible text and equation segments of <paramref name="container"/>.</summary>
     internal static IReadOnlyList<WordEquationContentSegment> VisibleEquationContentSegments(OfficeXmlNode container,
         IReadOnlyList<WordEquationOccurrence> occurrences, Func<OfficeXmlNode, bool>? includeElement = null) =>
-        WordEquation.GetVisibleContentSegments((OpenXmlElement)container.SdkElement!, occurrences,
-            includeElement == null ? null : element => includeElement(Wrap(element)));
+        WordEquation.GetVisibleContentSegments(container, occurrences, includeElement);
 
     /// <summary>The run artifact (break, note reference, ...) the equation segment stands for, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode ArtifactNode(this WordEquationContentSegment segment) => Wrap(segment.ArtifactElement);
+    internal static OfficeXmlNode ArtifactNode(this WordEquationContentSegment segment) => segment.ArtifactElement;
 
     /// <summary>The run object the equation segment's text comes from, or <paramref name="paragraph"/>.</summary>
     internal static WordParagraph CreateSourceParagraph(this WordEquationContentSegment segment, WordParagraph paragraph) =>
-        segment.CreateSourceParagraph(paragraph._document, paragraph._paragraph, paragraph);
+        segment.CreateSourceParagraph(paragraph._document, paragraph.ParagraphNode, paragraph);
 
     /// <summary>The run object the segment's text comes from in <paramref name="paragraph"/>, or <paramref name="fallback"/>.</summary>
     internal static WordParagraph CreateSourceParagraph(this WordEquationContentSegment segment, WordDocument document,
         OfficeXmlNode paragraph, WordParagraph fallback) =>
-        segment.CreateSourceParagraph(document, (W.Paragraph)paragraph.SdkElement!, fallback);
+        segment.CreateSourceParagraph(document, paragraph, fallback);
 
     /// <summary>The item texts of a repeating-section content control.</summary>
     internal static IReadOnlyList<string> ReadRepeatingSectionItemTexts(OfficeXmlNode repeatingSection) =>
-        WordRepeatingSection.ReadItemTexts((W.SdtRun)repeatingSection.SdkElement!);
+        WordRepeatingSection.ReadItemTexts(repeatingSection);
 
     /// <summary>The elements a block content control shows, as <see cref="WordDocumentTraversal.GetBlockContentElements"/> projects them.</summary>
     internal static IReadOnlyList<WordElement> GetBlockContentElements(WordDocument document, OfficeXmlNode block,
@@ -595,40 +589,39 @@ internal static class WordConverterNodes {
 
     /// <summary>A <c>w:color</c> as an RGB hex value, theme references first; null when the element is missing.</summary>
     internal static string? ResolveColorHex(OfficeXmlNode color, WordDocument? document) =>
-        WordRunFormatting.ResolveColorHex(color.SdkElement as W.Color, document);
+        WordRunFormatting.ResolveColorHex(color, document);
 
     /// <summary>A <c>w:shd</c> fill resolved against the document theme, as RGB hex, or null.</summary>
     internal static string? ResolveShadingFillColorHex(OfficeXmlNode shading, WordDocument document) =>
-        WordRunFormatting.ResolveShadingFillColorHex(shading.SdkElement as W.Shading, document);
+        WordRunFormatting.ResolveShadingFillColorHex(shading, document);
 
     /// <summary>A border's color resolved against the document theme, as RGB hex, or null.</summary>
     internal static string? ResolveBorderColorHex(OfficeXmlNode border, WordDocument document) =>
-        WordRunFormatting.ResolveBorderColorHex(border.SdkElement as W.BorderType, document);
+        WordRunFormatting.ResolveBorderColorHex(border, document);
 
     /// <summary>The shading of the nearest table cell holding the paragraph, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode ContainingTableCellShadingNode(this WordParagraph paragraph) =>
-        Wrap(WordRunFormatting.ResolveContainingTableCellShading(paragraph));
+        WordRunFormatting.ResolveContainingTableCellShading(paragraph);
 
     /// <summary>The cell's resolved <c>w:shd</c>, as <see cref="WordRunFormatting.ResolveTableCellShading(WordTableCell)"/>.</summary>
     internal static OfficeXmlNode ResolveTableCellShading(WordTableCell cell) =>
-        Wrap(WordRunFormatting.ResolveTableCellShading(cell));
+        WordRunFormatting.ResolveTableCellShading(cell);
 
     /// <summary>The table's resolved <c>w:shd</c>, as <see cref="WordRunFormatting.ResolveTableShading(WordTable)"/>.</summary>
     internal static OfficeXmlNode ResolveTableShading(WordTable table) =>
-        Wrap(WordRunFormatting.ResolveTableShading(table));
+        WordRunFormatting.ResolveTableShading(table);
 
     /// <summary>The highlight token of run properties, as <see cref="WordRunFormatting.ReadRunHighlight"/>.</summary>
     internal static string? ReadRunHighlight(OfficeXmlNode properties) =>
-        EnumToken(WordRunFormatting.ReadRunHighlight(properties.SdkElement as OpenXmlCompositeElement));
+        WordRunFormatting.ReadRunHighlight(properties);
 
     /// <summary>The run's highlight token from its properties, styles, the table style and the document defaults.</summary>
     internal static string? ResolveRunHighlightToken(WordParagraph paragraph, string? tableStyleHighlight = null) =>
-        EnumToken(WordRunFormatting.ResolveRunHighlight(paragraph,
-            tableStyleHighlight == null ? null : new W.HighlightColorValues(tableStyleHighlight)));
+        WordRunFormatting.ResolveRunHighlight(paragraph, tableStyleHighlight);
 
     /// <summary>The RGB hex value of a highlight token; none and unknown tokens have no paint.</summary>
     internal static string? HighlightColorHexOfToken(string? highlight) =>
-        WordRunFormatting.GetHighlightColorHex(highlight == null ? null : new W.HighlightColorValues(highlight));
+        WordRunFormatting.GetHighlightColorHex(highlight);
 
     /// <summary>A <c>w:tblHeader</c> flag as the table row reads it: a missing value is on, explicit off forms are off.</summary>
     internal static bool ReadTableHeaderOnOff(OfficeXmlNode tableHeader) =>
@@ -746,27 +739,27 @@ internal static class WordConverterNodes {
     internal static bool HasFirstRowFormatting(OfficeXmlNode table) => WordTable.HasFirstRowFormatting(table);
 
     /// <summary>The check box's <c>w:sdt</c>.</summary>
-    internal static OfficeXmlNode SdtRunNode(this WordCheckBox checkBox) => Wrap(checkBox._sdtRun);
+    internal static OfficeXmlNode SdtRunNode(this WordCheckBox checkBox) => checkBox.Node;
 
     /// <summary>The drop-down list's <c>w:sdt</c>.</summary>
-    internal static OfficeXmlNode SdtRunNode(this WordDropDownList dropDownList) => Wrap(dropDownList._sdtRun);
+    internal static OfficeXmlNode SdtRunNode(this WordDropDownList dropDownList) => dropDownList.Node;
 
     /// <summary>The combo box's <c>w:sdt</c>.</summary>
-    internal static OfficeXmlNode SdtRunNode(this WordComboBox comboBox) => Wrap(comboBox._sdtRun);
+    internal static OfficeXmlNode SdtRunNode(this WordComboBox comboBox) => comboBox.Node;
 
     /// <summary>The date picker's <c>w:sdt</c>.</summary>
-    internal static OfficeXmlNode SdtRunNode(this WordDatePicker datePicker) => Wrap(datePicker._sdtRun);
+    internal static OfficeXmlNode SdtRunNode(this WordDatePicker datePicker) => datePicker.Node;
 
     /// <summary>The content control's inline or block <c>w:sdt</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode SdtElementNode(this WordStructuredDocumentTag tag) => Wrap(tag.SdtElement);
+    internal static OfficeXmlNode SdtElementNode(this WordStructuredDocumentTag tag) => tag.Node;
 
     /// <summary>The cell's resolved border on <paramref name="side"/>, as <see cref="WordRunFormatting.ResolveTableCellBorder(WordTableCell, WordTableBorderSide)"/>.</summary>
     internal static OfficeXmlNode ResolveTableCellBorderNode(WordTableCell cell, WordTableBorderSide side) =>
-        Wrap(WordRunFormatting.ResolveTableCellBorder(cell, side));
+        WordRunFormatting.ResolveTableCellBorder(cell, side);
 
     /// <summary>The cell's resolved diagonal border, as <see cref="WordRunFormatting.ResolveTableCellDiagonalBorder"/>.</summary>
     internal static OfficeXmlNode ResolveTableCellDiagonalBorderNode(WordTableCell cell, bool descending) =>
-        Wrap(WordRunFormatting.ResolveTableCellDiagonalBorder(cell, descending));
+        WordRunFormatting.ResolveTableCellDiagonalBorder(cell, descending);
 
     /// <summary>The footnote a <c>w:footnoteReference</c> in <paramref name="run"/>'s paragraph names, read from a detached run holding a copy of the reference.</summary>
     internal static WordFootNote FootNoteForReference(this WordParagraph run, OfficeXmlNode footnoteReference) =>
@@ -897,10 +890,6 @@ internal static class WordConverterNodes {
     /// <summary>The run properties the run's formatting reads, its content control's included, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode ScopedRunPropertiesNode(this WordParagraph run) => Wrap(run.ScopedRunProperties);
 
-    /// <summary>A hyperlink object over the <c>w:hyperlink</c> <paramref name="hyperlink"/> in <paramref name="paragraph"/>.</summary>
-    internal static WordHyperLink HyperlinkView(this WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode hyperlink) =>
-        new(document, (W.Paragraph)paragraph.SdkElement!, (W.Hyperlink)hyperlink.SdkElement!);
-
     /// <summary>Whether the <c>w:drawing</c> holds a chart, as <see cref="WordParagraph.DrawingOwnsChart"/>.</summary>
     internal static bool DrawingOwnsChart(OfficeXmlNode drawing) => WordParagraph.DrawingOwnsChart((W.Drawing)drawing.SdkElement!);
 
@@ -910,22 +899,22 @@ internal static class WordConverterNodes {
 
     /// <summary>An image object over the picture <c>w:drawing</c> <paramref name="drawing"/>.</summary>
     internal static WordImage ImageView(this WordDocument document, OfficeXmlNode drawing) =>
-        new(document, (W.Drawing)drawing.SdkElement!);
+        new(WordParagraph.Wrap(document, drawing.AncestorOrSelf(WordXml.W, "p"), drawing.AncestorOrSelf(WordXml.W, "r")), drawing);
 
     /// <summary>An image object over the VML <c>v:shape</c> <paramref name="shape"/> in <paramref name="run"/>.</summary>
     internal static WordImage VmlImageView(WordParagraph run, OfficeXmlNode shape) =>
-        new(run._document, run._paragraph, run._run!, (V.Shape)shape.SdkElement!);
+        new(run, shape);
 
     /// <summary>Whether the paragraph child carries visible equation content, as <see cref="WordEquation.IsVisibleEquationContentContainer"/>.</summary>
     internal static bool IsVisibleEquationContentContainer(OfficeXmlNode element) =>
-        WordEquation.IsVisibleEquationContentContainer((OpenXmlElement)element.SdkElement!);
+        WordEquation.IsVisibleEquationContentContainer(element);
 
-    /// <summary>The direct child of <paramref name="paragraph"/> that holds <paramref name="element"/>, as <see cref="WordEquation.GetDirectParagraphChild"/>.</summary>
+    /// <summary>The direct child of <paramref name="paragraph"/> that holds <paramref name="element"/>, as <see cref="WordEquation.GetDirectChild"/>.</summary>
     internal static OfficeXmlNode GetDirectParagraphChild(OfficeXmlNode paragraph, OfficeXmlNode element) =>
-        Wrap(WordEquation.GetDirectParagraphChild((W.Paragraph)paragraph.SdkElement!, element.SdkElement as OpenXmlElement));
+        WordEquation.GetDirectChild(paragraph, element);
 
     /// <summary>The hyperlink's <c>w:hyperlink</c>.</summary>
-    internal static OfficeXmlNode Node(this WordHyperLink hyperlink) => Wrap(hyperlink._hyperlink);
+    internal static OfficeXmlNode Node(this WordHyperLink hyperlink) => hyperlink.ElementNode;
 
     // ---- Word.Html (build) ---
 
@@ -986,25 +975,22 @@ internal static class WordConverterNodes {
     /// <summary>Adds an internal hyperlink to <paramref name="anchor"/> holding <paramref name="inlineContent"/>.</summary>
     internal static WordParagraph AddHyperLinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, string anchor,
         bool addStyle = false, string tooltip = "", bool history = true, bool moveContent = false) =>
-        WordHyperLink.AddHyperLinkContent(paragraph, inlineContent.Select(node => (OpenXmlElement)node.SdkElement!), anchor,
+        WordHyperLink.AddHyperLinkContent(paragraph, inlineContent, anchor,
             addStyle, tooltip, history, moveContent);
 
     /// <summary>Adds an external hyperlink to <paramref name="uri"/> holding <paramref name="inlineContent"/>.</summary>
     internal static WordParagraph AddHyperLinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, Uri uri,
         bool addStyle = false, string tooltip = "", bool history = true, bool moveContent = false) =>
-        WordHyperLink.AddHyperLinkContent(paragraph, inlineContent.Select(node => (OpenXmlElement)node.SdkElement!), uri,
+        WordHyperLink.AddHyperLinkContent(paragraph, inlineContent, uri,
             addStyle, tooltip, history, moveContent);
 
     /// <summary>The story root (document, header, footer, notes or comments) that holds the paragraph.</summary>
     internal static OfficeXmlNode LocationNode(this WordParagraph paragraph) => Wrap(paragraph.Location());
 
     /// <summary>The <c>wp:positionH</c> of an anchored image; throws for an inline image, as the model does.</summary>
-    internal static OfficeXmlNode HorizontalPositionNode(this WordImage image) => Wrap(image.horizontalPosition);
+    internal static OfficeXmlNode HorizontalPositionNode(this WordImage image) => image.PositionNode(horizontal: true, required: true);
 
     // ---- Word.Markdown ---
-
-    /// <summary>The run a run view shows when a field narrowed it to its visible children, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode VisibleRunNode(this WordParagraph run) => Wrap(run._visibleRun);
 
     /// <summary>
     /// The identifier of the first default style of the <c>w:type</c> token <paramref name="type"/>, as
@@ -1033,7 +1019,7 @@ internal static class WordConverterNodes {
 
     /// <summary>The EQ field instruction for an Office Math element, as <see cref="WordMath.ToEquationFieldInstruction"/>.</summary>
     internal static string MathEquationFieldInstruction(OfficeXmlNode element) =>
-        WordMath.ToEquationFieldInstruction((OpenXmlElement)element.SdkElement!);
+        WordMath.ToEquationFieldInstruction(element);
 
     /// <summary>The footnote the <c>w:footnoteReference</c> <paramref name="footnoteReference"/> in this run names.</summary>
     internal static WordFootNote FootNoteView(this WordParagraph run, OfficeXmlNode footnoteReference) =>
@@ -1045,11 +1031,11 @@ internal static class WordConverterNodes {
 
     /// <summary>A comment holding the detached <c>w:p</c> elements <paramref name="paragraphs"/>, as <c>WordComment.Create</c> adds it.</summary>
     internal static WordComment CreateComment(WordDocument document, string author, string initials, IReadOnlyList<OfficeXmlNode> paragraphs) =>
-        WordComment.Create(document, author, initials, paragraphs.Select(paragraph => (W.Paragraph)paragraph.SdkElement!).ToList());
+        WordComment.Create(document, author, initials, paragraphs);
 
     /// <summary>A <c>w:shd</c> pattern color resolved against the document theme, as RGB hex, or null.</summary>
     internal static string? ResolveShadingForegroundColorHex(OfficeXmlNode shading, WordDocument document) =>
-        WordRunFormatting.ResolveShadingForegroundColorHex(shading.SdkElement as W.Shading, document);
+        WordRunFormatting.ResolveShadingForegroundColorHex(shading, document);
 
     /// <summary>The native type token of a preferred width, as <see cref="WordTableWidthNative.NativeType"/>.</summary>
     internal static string? NativeTableWidthType(OfficeXmlNode width) =>

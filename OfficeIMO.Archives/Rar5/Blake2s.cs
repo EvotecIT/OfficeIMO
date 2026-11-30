@@ -21,50 +21,109 @@ internal static class Blake2s {
         10, 2, 8, 4, 7, 6, 1, 5, 15, 11, 9, 14, 3, 12, 13, 0
     };
 
+    private const uint TreeParameter = 0x02080020; // Digest length 32, fanout 8, depth 2.
+
     internal static byte[] Digest(byte[] input, CancellationToken token = default) {
         var digest = new byte[DigestSize];
-        HashNode(input, input.Length, digest, 0, 0, BlockSize, 0x01010020, 0, 0, false, token);
+        var node = new Node(0x01010020, 0, 0, false);
+        for (int offset = 0; offset < input.Length;) {
+            token.ThrowIfCancellationRequested();
+            int count = Math.Min(65536, input.Length - offset);
+            node.Append(input, offset, count);
+            offset += count;
+        }
+        token.ThrowIfCancellationRequested();
+        node.Finish(digest, 0);
         return digest;
     }
 
     internal static byte[] TreeDigest(byte[] input, int offset, int length, CancellationToken token) {
-        var digest = new byte[DigestSize];
-        var leaves = new byte[Lanes * DigestSize];
-        const uint treeParameter = 0x02080020; // Digest length 32, fanout 8, depth 2.
-        for (int lane = 0; lane < Lanes; lane++) {
-            HashNode(input, offset + length, leaves, lane * DigestSize, offset + Math.Min(length, lane * BlockSize), Lanes * BlockSize,
-                treeParameter, (uint)lane, 0x20000000, lane == Lanes - 1, token);
+        var tree = new TreeHasher();
+        while (length > 0) {
+            token.ThrowIfCancellationRequested();
+            int count = Math.Min(65536, length);
+            tree.Append(input, offset, count);
+            length -= count;
+            offset += count;
         }
-        HashNode(leaves, leaves.Length, digest, 0, 0, BlockSize, treeParameter, 0, 0x20010000, true, token);
-        return digest;
+        token.ThrowIfCancellationRequested();
+        return tree.Finish();
     }
 
-    private static void HashNode(byte[] input, int end, byte[] digest, int digestOffset, int start, int stride,
-        uint mode, uint offset, uint depth, bool lastNode, CancellationToken token) {
-        var state = (uint[])InitialWords.Clone();
-        state[0] ^= mode;
-        state[2] ^= offset;
-        state[3] ^= depth;
-        var finalBlock = new byte[BlockSize];
-        var words = new uint[16];
-        var work = new uint[16];
-        long consumed = 0;
-        int position = start;
-        int remaining = end - start;
-        while (remaining > stride) {
-            if ((consumed & 0xffff) == 0) token.ThrowIfCancellationRequested();
-            consumed += BlockSize;
-            Compress(state, input, position, (ulong)consumed, false, false, words, work);
-            position += stride;
-            remaining -= stride;
+    /// <summary>Assignments to the eight leaves follow 64-byte stripes independent of input chunk boundaries.</summary>
+    internal sealed class TreeHasher {
+        private readonly Node[] _leaves = new Node[Lanes];
+        private int _lane;
+        private int _stripeBytes;
+
+        internal TreeHasher() {
+            for (int lane = 0; lane < Lanes; lane++)
+                _leaves[lane] = new Node(TreeParameter, (uint)lane, 0x20000000, lane == Lanes - 1);
         }
 
-        token.ThrowIfCancellationRequested();
-        int size = Math.Min(remaining, BlockSize);
-        Buffer.BlockCopy(input, position, finalBlock, 0, size);
-        Compress(state, finalBlock, 0, (ulong)(consumed + size), true, lastNode, words, work);
-        for (int i = 0; i < state.Length; i++) {
-            for (int j = 0; j < sizeof(uint); j++) digest[digestOffset + i * sizeof(uint) + j] = (byte)(state[i] >> (8 * j));
+        internal void Append(byte[] data, int offset, int length) {
+            while (length > 0) {
+                int count = Math.Min(BlockSize - _stripeBytes, length);
+                _leaves[_lane].Append(data, offset, count);
+                offset += count;
+                length -= count;
+                _stripeBytes += count;
+                if (_stripeBytes == BlockSize) {
+                    _lane = (_lane + 1) % Lanes;
+                    _stripeBytes = 0;
+                }
+            }
+        }
+
+        internal byte[] Finish() {
+            var leafDigests = new byte[Lanes * DigestSize];
+            for (int lane = 0; lane < Lanes; lane++) _leaves[lane].Finish(leafDigests, lane * DigestSize);
+            var root = new Node(TreeParameter, 0, 0x20010000, true);
+            root.Append(leafDigests, 0, leafDigests.Length);
+            var digest = new byte[DigestSize];
+            root.Finish(digest, 0);
+            return digest;
+        }
+    }
+
+    private sealed class Node {
+        private readonly uint[] _state = (uint[])InitialWords.Clone();
+        private readonly byte[] _pending = new byte[BlockSize];
+        private readonly uint[] _words = new uint[16];
+        private readonly uint[] _work = new uint[16];
+        private readonly bool _lastNode;
+        private ulong _consumed;
+        private int _pendingBytes;
+
+        internal Node(uint mode, uint offset, uint depth, bool lastNode) {
+            _state[0] ^= mode;
+            _state[2] ^= offset;
+            _state[3] ^= depth;
+            _lastNode = lastNode;
+        }
+
+        internal void Append(byte[] data, int offset, int length) {
+            while (length > 0) {
+                // Keep even a full block until another byte establishes that it is not the final block.
+                if (_pendingBytes == BlockSize) {
+                    _consumed += BlockSize;
+                    Compress(_state, _pending, 0, _consumed, false, false, _words, _work);
+                    _pendingBytes = 0;
+                }
+                int count = Math.Min(BlockSize - _pendingBytes, length);
+                Buffer.BlockCopy(data, offset, _pending, _pendingBytes, count);
+                _pendingBytes += count;
+                offset += count;
+                length -= count;
+            }
+        }
+
+        internal void Finish(byte[] digest, int digestOffset) {
+            Array.Clear(_pending, _pendingBytes, BlockSize - _pendingBytes);
+            Compress(_state, _pending, 0, _consumed + (uint)_pendingBytes, true, _lastNode, _words, _work);
+            for (int i = 0; i < _state.Length; i++) {
+                for (int j = 0; j < sizeof(uint); j++) digest[digestOffset + i * sizeof(uint) + j] = (byte)(_state[i] >> (8 * j));
+            }
         }
     }
 

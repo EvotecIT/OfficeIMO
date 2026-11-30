@@ -22,11 +22,17 @@ namespace OfficeIMO.Word {
         public WordComment AddComment(string author, string initials, string comment) {
             WordComment wordComment = WordComment.Create(_document, author, initials, comment);
 
-            OpenXmlElement? first = _paragraph.ChildElements.FirstOrDefault(child => child is not ParagraphProperties);
-            OpenXmlElement? last = _paragraph.ChildElements.LastOrDefault(child => child is not ParagraphProperties);
-            var start = _paragraph.InsertBefore(new CommentRangeStart { Id = wordComment.Id }, first);
-            var end = _paragraph.InsertAfter(new CommentRangeEnd { Id = wordComment.Id }, last ?? start);
-            _paragraph.InsertAfter(new Run(new CommentReference { Id = wordComment.Id }), end);
+            OfficeXmlNode paragraph = ParagraphNode;
+            OfficeXmlNode first = paragraph.FirstChild;
+            if (first.Is(W, "pPr")) first = first.NextSibling;
+            OfficeXmlNode marker = paragraph.CreateElement(W, "commentRangeStart");
+            marker.SetAttribute(W, "id", wordComment.Id);
+            paragraph.InsertBefore(marker, first);
+            OfficeXmlNode end = InsertBeforeTerminalExtension(paragraph, paragraph.CreateElement(W, "commentRangeEnd"));
+            end.SetAttribute(W, "id", wordComment.Id);
+            OfficeXmlNode run = InsertBeforeTerminalExtension(paragraph, paragraph.CreateElement(W, "r"));
+            run.Append(run.CreateElement(W, "commentReference")).SetAttribute(W, "id", wordComment.Id);
+            MarkInlineEdit(paragraph);
             return wordComment;
         }
 
@@ -150,38 +156,11 @@ namespace OfficeIMO.Word {
                 throw new ArgumentNullException(nameof(omml));
             }
 
-            XElement x = XElement.Parse(omml);
-            WordEquation equation;
-
-            if (x.Name.LocalName == "oMath") {
-                var officeMath = new OfficeMath(omml);
-                EnsureKnownOfficeMathElements(officeMath, nameof(omml));
-                _paragraph.Append(officeMath);
-                equation = new WordEquation(this._document, this._paragraph, officeMath);
-            } else {
-                var mathPara = new MathParagraph(omml);
-                EnsureKnownOfficeMathElements(mathPara, nameof(omml));
-                _paragraph.Append(mathPara);
-                equation = new WordEquation(this._document, this._paragraph, mathPara);
-            }
-
-            return equation;
-        }
-
-        // Word refuses to open (or repairs away) math elements outside the OMML schema,
-        // so an unknown math element such as <m:int> is an input error, not content.
-        private static void EnsureKnownOfficeMathElements(DocumentFormat.OpenXml.OpenXmlElement math, string parameterName) {
-            const string mathNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/math";
-            string[] unknown = math.Descendants<DocumentFormat.OpenXml.OpenXmlUnknownElement>()
-                .Where(element => element.NamespaceUri == mathNamespace)
-                .Select(element => "<m:" + element.LocalName + ">")
-                .Distinct(StringComparer.Ordinal)
-                .ToArray();
-            if (unknown.Length > 0) {
-                throw new ArgumentException(
-                    "The OMML fragment contains elements that are not part of Office Math: " + string.Join(", ", unknown) +
-                    ". Integrals and other n-ary operators use <m:nary> with an <m:chr> character.", parameterName);
-            }
+            OfficeXmlNode math = WordMathMarkup.ParseAuthoredEquation(omml);
+            OfficeXmlNode paragraph = EditParagraphForField();
+            OfficeXmlNode inserted = InsertBeforeTerminalExtension(paragraph, math);
+            MarkInlineEdit(inserted);
+            return WrapInlineEquation(paragraph, inserted);
         }
 
         /// <summary>
@@ -217,37 +196,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="includingParagraph">If true removes the paragraph when it becomes empty.</param>
         public void RemoveHyperLink(bool includingParagraph = false) {
-            if (_hyperlink != null) {
-                if (!string.IsNullOrEmpty(_hyperlink.Id)) {
-                    OpenXmlElement? parent = _paragraph.Parent;
-                    while (parent != null && parent is not Body and not Header and not Footer) {
-                        parent = parent.Parent;
-                    }
-
-                    OpenXmlPart? part = _document._wordprocessingDocument.MainDocumentPart;
-                    if (parent is Header header) {
-                        part = header.HeaderPart;
-                    } else if (parent is Footer footer) {
-                        part = footer.FooterPart;
-                    }
-
-                    var rel = WordHyperLink.FindHyperlinkRelationship(part, _hyperlink.Id?.Value);
-                    if (rel != null && part != null) {
-                        part.DeleteReferenceRelationship(rel);
-                    }
-                }
-
-                _hyperlink.Remove();
-                _hyperlink = null!;
-
-                if (includingParagraph) {
-                    if (this._paragraph.ChildElements.Count == 0) {
-                        this._paragraph.Remove();
-                    } else if (this._paragraph.ChildElements.Count == 1 && this._paragraph.ChildElements.OfType<ParagraphProperties>().Any()) {
-                        this._paragraph.Remove();
-                    }
-                }
-            }
+            Hyperlink?.RemoveHyperLink(includingParagraph);
+            SetInlineHyperlink(default);
         }
     }
 }

@@ -29,6 +29,7 @@ public partial class Word {
     [Fact]
     public void LegacyDoc_SaveFieldInsideHyperlinkWritesNestedFieldEndFlags() {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         WordParagraph paragraph = document.AddParagraph("Nested prefix ");
         paragraph.AddHyperLink("NestedLinkMarker", new Uri("https://example.test/nested-field"), addStyle: true);
         paragraph.Hyperlink!._hyperlink.Append(new SimpleField(new Run(new Text("1"))) { Instruction = "PAGE" });

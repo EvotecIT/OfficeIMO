@@ -107,6 +107,7 @@ namespace OfficeIMO.Tests {
 
         private static WordDocument CreateDocument(string story, bool extension, string? svg) {
             WordDocument document = WordDocument.Create();
+            _ = document.OpenXmlDocument;
             document.AddParagraph("SVG preview");
             WordParagraph paragraph = story == "cell" ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0] :
                 story == "header" ? document.Sections[0].PageSetup.Header.AddParagraph() :
@@ -125,7 +126,7 @@ namespace OfficeIMO.Tests {
                 }
                 OpenXmlUnknownElement svgBlip = new OpenXmlUnknownElement("asvg", "svgBlip", SvgNamespace);
                 svgBlip.SetAttribute(new OpenXmlAttribute("r", "embed", RelationshipNamespace, id));
-                image._Image.Descendants<A.Blip>().Single().GetFirstChild<A.BlipExtensionList>()!.Append(
+                image.SdkDrawing().Descendants<A.Blip>().Single().GetFirstChild<A.BlipExtensionList>()!.Append(
                     new A.BlipExtension(svgBlip) { Uri = "{96DAC541-7B7A-43D3-8B79-8F7C33B92B69}" });
             }
             return document;

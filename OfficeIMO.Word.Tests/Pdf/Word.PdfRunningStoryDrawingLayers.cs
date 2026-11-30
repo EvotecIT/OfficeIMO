@@ -188,6 +188,7 @@ public sealed class PdfRunningStoryDrawingLayersTests {
     [InlineData(false)]
     public void SaveAsPdf_WrappedHeaderPictureKeepsItsZOrderOverInFrontDrawings(bool wrappedOnTop) {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         document.AddParagraph("BODYTEXT");
         _ = document.PageSetup.Header;
         WordParagraph anchor = document.PageSetup.GetHeader(WordHeaderFooterType.Default)!.AddParagraph("ANCHORLINE");
@@ -233,10 +234,10 @@ public sealed class PdfRunningStoryDrawingLayersTests {
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeLength.Points(left);
         image.VerticalPositionOffset = OfficeLength.Points(top);
-        image._Image!.Anchor!.RelativeHeight = zOrder;
+        image.SdkDrawing().Anchor!.RelativeHeight = zOrder;
         // Rectangular wrapping needs zero effect extents.
-        image._Image.Anchor.GetFirstChild<DW.EffectExtent>()!.BottomEdge = 0L;
-        image._Image.Anchor.BehindDoc = false;
+        image.SdkDrawing().Anchor.GetFirstChild<DW.EffectExtent>()!.BottomEdge = 0L;
+        image.SdkDrawing().Anchor.BehindDoc = false;
     }
 
     // Counts dark text pixels inside a word's box on a 792pt page rendered at 72 dpi.

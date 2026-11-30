@@ -29,7 +29,15 @@ public enum ArchiveFormat {
     /// <summary>A TAR archive compressed with lzip (.tar.lz, .tlz).</summary>
     TarLzip,
     /// <summary>A single file compressed with lzip (.lz) whose content is not a TAR archive.</summary>
-    Lzip
+    Lzip,
+    /// <summary>A TAR archive compressed with LZ4 (.tar.lz4).</summary>
+    TarLz4,
+    /// <summary>A single file compressed with LZ4 (.lz4) whose content is not a TAR archive.</summary>
+    Lz4,
+    /// <summary>An ordinary System V/GNU or BSD ar archive, including the outer container of a Debian binary package.</summary>
+    Ar,
+    /// <summary>A portable ASCII cpio archive using newc, crc or odc headers.</summary>
+    Cpio
 }
 
 /// <summary>A verified file published by an extraction operation.</summary>

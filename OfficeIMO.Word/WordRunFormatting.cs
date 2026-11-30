@@ -1,22 +1,19 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenXml.Internal;
-using A = DocumentFormat.OpenXml.Drawing;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
 /// <summary>Resolves inherited Word run backgrounds without performing page layout or rendering.</summary>
 internal static partial class WordRunFormatting {
-    /// <summary>Resolves run shading, including theme colors and a blended fill for shading patterns.</summary>
     internal static string? ResolveRunShadingFillColorHex(WordParagraph paragraph) {
         RunPaintConversion? conversion = RunPaintConversions.Value;
-        if (conversion == null || paragraph._paragraph == null) {
+        if (conversion == null)
             return ResolveShadingFillColorHex(ResolveRunShading(paragraph), paragraph._document);
-        }
 
-        var key = new RunPaintKey(GetDirectRunProperties(paragraph), paragraph.CharacterStyleId, paragraph._paragraph);
+        var key = new RunPaintKey(GetDirectRunProperties(paragraph), paragraph.CharacterStyleId, paragraph.ParagraphNode);
         lock (conversion.RunShadings) {
             if (conversion.RunShadings.TryGetValue(key, out string? cached)) return cached;
         }
@@ -26,145 +23,119 @@ internal static partial class WordRunFormatting {
     }
 
     /// <summary>Resolves an authored table, cell or run fill against its document theme without changing its XML.</summary>
-    internal static string? ResolveShadingFillColorHex(Shading? shading, WordDocument document) {
-        A.ColorScheme? colorScheme = GetLiveColorScheme(document);
-        return TryResolveShadingFillColor(shading, colorScheme, out OfficeColor fill)
-            ? fill.ToRgbHex()
-            : null;
-    }
+    internal static string? ResolveShadingFillColorHex(OfficeXmlNode shading, WordDocument document) =>
+        TryResolveShadingFillColor(shading, GetLiveColorScheme(document), out OfficeColor fill) ? fill.ToRgbHex() : null;
 
-    /// <summary>Resolves the source background independently of the foreground and pattern retained by format writers.</summary>
-    internal static string? ResolveShadingBackgroundColorHex(Shading? shading, WordDocument document) =>
-        shading == null || shading.Val?.Value == ShadingPatternValues.Nil ? null :
+    internal static string? ResolveShadingBackgroundColorHex(OfficeXmlNode shading, WordDocument document) =>
+        shading.IsNone || shading.WVal() == "nil" ? null :
             TryResolveShadingBackground(shading, GetLiveColorScheme(document), out OfficeColor background)
                 ? background.ToRgbHex() : null;
 
-    /// <summary>Resolves the source pattern foreground without flattening it into its background.</summary>
-    internal static string? ResolveShadingForegroundColorHex(Shading? shading, WordDocument document) =>
-        shading != null && TryResolveShadingForeground(shading, GetLiveColorScheme(document), out OfficeColor foreground)
+    internal static string? ResolveShadingForegroundColorHex(OfficeXmlNode shading, WordDocument document) =>
+        !shading.IsNone && TryResolveShadingForeground(shading, GetLiveColorScheme(document), out OfficeColor foreground)
             ? foreground.ToRgbHex() : null;
 
-    /// <summary>Resolves Word text color with theme references taking precedence over cached RGB.</summary>
-    internal static string? ResolveColorHex(Color? color, WordDocument? document) => color == null ? null :
-        ResolveThemeColor(color.ThemeColor?.InnerText, color.ThemeTint?.Value, color.ThemeShade?.Value,
-            GetLiveColorScheme(document)) ?? color.Val?.Value;
+    internal static string? ResolveColorHex(OfficeXmlNode color, WordDocument? document) => color.IsNone ? null :
+        ResolveThemeColor(color.WAttr("themeColor"), color.WAttr("themeTint"), color.WAttr("themeShade"),
+            GetLiveColorScheme(document)) ?? color.WVal();
 
-    /// <summary>Resolves an authored border color while retaining automatic-color declarations.</summary>
-    internal static string? ResolveBorderColorHex(BorderType? border, WordDocument document) => border == null ? null :
-        ResolveThemeColor(border.ThemeColor?.InnerText, border.ThemeTint?.Value, border.ThemeShade?.Value,
-            GetLiveColorScheme(document)) ?? border.Color?.Value;
+    internal static string? ResolveBorderColorHex(OfficeXmlNode border, WordDocument document) => border.IsNone ? null :
+        ResolveThemeColor(border.WAttr("themeColor"), border.WAttr("themeTint"), border.WAttr("themeShade"),
+            GetLiveColorScheme(document)) ?? border.WAttr("color");
 
-    /// <summary>Resolves a theme colour selector with its tint and shade against the document's current theme.</summary>
     internal static string? ResolveThemeColorHex(string? themeColor, string? tint, string? shade, WordDocument? document) =>
         ResolveThemeColor(themeColor, tint, shade, GetLiveColorScheme(document));
 
-    private static A.ColorScheme? GetLiveColorScheme(WordDocument? document) =>
-        document?._wordprocessingDocument?.MainDocumentPart?.ThemePart?.Theme?.ThemeElements?.ColorScheme;
+    private static OfficeXmlNode GetLiveColorScheme(WordDocument? document) {
+        if (document == null) return default;
+        RunPaintConversion? conversion = RunPaintConversions.Value;
+        if (conversion == null) return ReadColorScheme(document);
+        lock (conversion.ColorSchemes) {
+            if (!conversion.ColorSchemes.TryGetValue(document, out OfficeXmlNode scheme)) {
+                scheme = ReadColorScheme(document);
+                conversion.ColorSchemes.Add(document, scheme);
+            }
+            return scheme;
+        }
+    }
+
+    private static OfficeXmlNode ReadColorScheme(WordDocument document) {
+        const string type = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme";
+        OfficeXmlNode theme = WordPackageView.For(document).Main?.FirstPart(type)?.Root ?? default;
+        return theme.Child(WordXml.A, "themeElements").Child(WordXml.A, "clrScheme");
+    }
 
     /// <summary>Resolves direct and styled highlighting, then table style and document defaults; explicit none stops inheritance.</summary>
-    internal static HighlightColorValues? ResolveRunHighlight(WordParagraph paragraph, HighlightColorValues? tableStyleHighlight = null) {
+    internal static string? ResolveRunHighlight(WordParagraph paragraph, string? tableStyleHighlight = null) {
         RunPaintConversion? conversion = RunPaintConversions.Value;
-        if (conversion == null || paragraph._paragraph == null) return ResolveRunHighlightCore(paragraph, tableStyleHighlight);
+        if (conversion == null) return ResolveRunHighlightCore(paragraph, tableStyleHighlight);
 
-        var key = (new RunPaintKey(GetDirectRunProperties(paragraph), paragraph.CharacterStyleId, paragraph._paragraph), tableStyleHighlight);
+        var key = (new RunPaintKey(GetDirectRunProperties(paragraph), paragraph.CharacterStyleId, paragraph.ParagraphNode), tableStyleHighlight);
         lock (conversion.RunHighlights) {
-            if (conversion.RunHighlights.TryGetValue(key, out HighlightColorValues? cached)) return cached;
+            if (conversion.RunHighlights.TryGetValue(key, out string? cached)) return cached;
         }
-        HighlightColorValues? resolved = ResolveRunHighlightCore(paragraph, tableStyleHighlight);
+        string? resolved = ResolveRunHighlightCore(paragraph, tableStyleHighlight);
         lock (conversion.RunHighlights) conversion.RunHighlights[key] = resolved;
         return resolved;
     }
 
-    private static HighlightColorValues? ResolveRunHighlightCore(WordParagraph paragraph, HighlightColorValues? tableStyleHighlight) {
-        foreach (OpenXmlCompositeElement properties in EnumerateRunPropertySources(paragraph, includeDocumentDefaults: false)) {
-            HighlightColorValues? highlight = ReadRunHighlight(properties);
-            if (highlight.HasValue) return highlight;
+    private static string? ResolveRunHighlightCore(WordParagraph paragraph, string? tableStyleHighlight) {
+        foreach (OfficeXmlNode properties in EnumerateRunPropertySources(paragraph, includeDocumentDefaults: false)) {
+            string? highlight = ReadRunHighlight(properties);
+            if (highlight != null) return highlight;
         }
         return tableStyleHighlight ?? ReadRunHighlight(GetDocumentDefaultRunProperties(paragraph));
     }
 
-    /// <summary>Reads typed or unknown SDK highlight elements after a style/default run-property round trip.</summary>
-    internal static HighlightColorValues? ReadRunHighlight(OpenXmlCompositeElement? properties) {
-        OpenXmlElement? highlight = properties?.ChildElements.FirstOrDefault(child =>
-            child.LocalName == "highlight" && child.NamespaceUri == properties.NamespaceUri);
-        if (highlight == null) return null;
-        string? value = highlight.GetAttributes().FirstOrDefault(attribute =>
-            attribute.LocalName == "val" && attribute.NamespaceUri == highlight.NamespaceUri).Value;
-        return string.IsNullOrEmpty(value) ? null : new HighlightColorValues(value!);
+    internal static string? ReadRunHighlight(OfficeXmlNode properties) {
+        string? token = properties.WChild("highlight").WVal();
+        return string.IsNullOrEmpty(token) ? null : token;
     }
 
-    private static Shading? ResolveRunShading(WordParagraph paragraph) {
-        foreach (OpenXmlCompositeElement properties in EnumerateRunPropertySources(paragraph)) {
-            Shading? shading = properties.GetFirstChild<Shading>();
-            if (shading != null) {
-                return shading;
-            }
+    private static OfficeXmlNode ResolveRunShading(WordParagraph paragraph) {
+        foreach (OfficeXmlNode properties in EnumerateRunPropertySources(paragraph)) {
+            OfficeXmlNode shading = properties.WChild("shd");
+            if (!shading.IsNone) return shading;
         }
-
-        return null;
+        return default;
     }
 
-    private static RunProperties? GetDirectRunProperties(WordParagraph paragraph) =>
-        paragraph.IsHyperLink
-            ? paragraph.Hyperlink?._runProperties
-            : paragraph._runProperties;
+    internal static OfficeXmlNode GetDirectRunProperties(WordParagraph paragraph) =>
+        paragraph.Hyperlink?.PropertiesNode ?? paragraph.DirectRunPropertiesNode;
 
-    /// <summary>Enumerates direct, character-style, paragraph-style, table-style, then document-default run properties.</summary>
-    private static IEnumerable<OpenXmlCompositeElement> EnumerateRunPropertySources(WordParagraph paragraph, bool includeDocumentDefaults = true) {
-        RunProperties? directProperties = GetDirectRunProperties(paragraph);
-        if (directProperties != null) {
-            yield return directProperties;
-        }
-
-        foreach (StyleRunProperties properties in EnumerateRunStyleProperties(paragraph)) {
-            yield return properties;
-        }
-
-        foreach (OpenXmlCompositeElement properties in EnumerateTableRunPropertySources(paragraph)) {
-            yield return properties;
-        }
-
-        RunPropertiesBaseStyle? defaults = includeDocumentDefaults ? GetDocumentDefaultRunProperties(paragraph) : null;
-        if (defaults != null) yield return defaults;
-    }
-
-    private static RunPropertiesBaseStyle? GetDocumentDefaultRunProperties(WordParagraph paragraph) =>
-        paragraph._document == null ? null
-            : WordStyleCatalog.For(paragraph._document).DocumentDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle;
-
-    /// <summary>Enumerates character-style then paragraph-style run properties, each in override order.</summary>
-    internal static IEnumerable<StyleRunProperties> EnumerateRunStyleProperties(WordParagraph paragraph) {
-        if (paragraph._document == null) yield break;
-        WordStyleCatalog styles = WordStyleCatalog.For(paragraph._document);
-        foreach (Style style in GetStyleChain(styles, paragraph.CharacterStyleId, StyleValues.Character)) {
-            if (style.StyleRunProperties != null) {
-                yield return style.StyleRunProperties;
-            }
-        }
-        foreach (Style style in GetStyleChain(styles, paragraph.StyleId, StyleValues.Paragraph)) {
-            if (style.StyleRunProperties != null) {
-                yield return style.StyleRunProperties;
-            }
+    private static IEnumerable<OfficeXmlNode> EnumerateRunPropertySources(WordParagraph paragraph, bool includeDocumentDefaults = true) {
+        OfficeXmlNode direct = GetDirectRunProperties(paragraph);
+        if (!direct.IsNone) yield return direct;
+        foreach (OfficeXmlNode properties in EnumerateRunStyleProperties(paragraph)) yield return properties;
+        foreach (OfficeXmlNode properties in EnumerateTableRunPropertySources(paragraph)) yield return properties;
+        if (includeDocumentDefaults) {
+            OfficeXmlNode defaults = GetDocumentDefaultRunProperties(paragraph);
+            if (!defaults.IsNone) yield return defaults;
         }
     }
 
-    /// <summary>
-    /// Enumerates a style and its ancestors in override order, using the default style only when no ID is supplied.
-    /// Missing styles, mismatched style types, and inheritance cycles terminate the chain.
-    /// </summary>
-    internal static IEnumerable<Style> EnumerateStyleChain(Styles? styles, string? styleId, StyleValues expectedType) =>
-        WordStyleCatalog.ForLoaded(styles).EnumerateChain(styleId, expectedType);
+    internal static OfficeXmlNode GetDocumentDefaultRunProperties(WordParagraph paragraph) =>
+        GetStylesRoot(paragraph._document).WChild("docDefaults").WChild("rPrDefault").WChild("rPr");
+
+    internal static IEnumerable<OfficeXmlNode> EnumerateRunStyleProperties(WordParagraph paragraph) {
+        OfficeXmlNode styles = GetStylesRoot(paragraph._document);
+        foreach (OfficeXmlNode style in GetStyleChain(styles, paragraph.CharacterStyleId, "character")
+                     .Concat(GetStyleChain(styles, paragraph.StyleId, "paragraph"))) {
+            OfficeXmlNode properties = style.WChild("rPr");
+            if (!properties.IsNone) yield return properties;
+        }
+    }
 
     private static bool TryResolveShadingFillColor(
-        Shading? shading,
-        A.ColorScheme? colorScheme,
+        OfficeXmlNode shading,
+        OfficeXmlNode colorScheme,
         out OfficeColor fillColor) {
         fillColor = OfficeColor.White;
-        if (shading == null || shading.Val?.Value == ShadingPatternValues.Nil) {
+        if (shading.IsNone || shading.WVal() == "nil") {
             return false;
         }
 
-        string pattern = GetWordAttribute(shading, "val") ?? "clear";
+        string pattern = Attribute(shading, "val") ?? "clear";
         bool hasBackground = TryResolveShadingBackground(shading, colorScheme, out OfficeColor background);
         if (pattern.Equals("clear", StringComparison.OrdinalIgnoreCase)) {
             if (hasBackground) {
@@ -184,27 +155,27 @@ internal static partial class WordRunFormatting {
             ? foreground
             : BlendShadingPattern(foreground, background, ResolveShadingPatternForegroundRatio(pattern));
 
-    private static bool TryResolveShadingForeground(Shading shading, A.ColorScheme? colorScheme, out OfficeColor foreground) {
+    private static bool TryResolveShadingForeground(OfficeXmlNode shading, OfficeXmlNode colorScheme, out OfficeColor foreground) {
         string? resolvedThemeForeground = ResolveThemeColor(
-            GetWordAttribute(shading, "themeColor"),
-            GetWordAttribute(shading, "themeTint"),
-            GetWordAttribute(shading, "themeShade"),
+            Attribute(shading, "themeColor"),
+            Attribute(shading, "themeTint"),
+            Attribute(shading, "themeShade"),
             colorScheme);
         return OfficeColor.TryParseHex(resolvedThemeForeground, out foreground)
-            || OfficeColor.TryParseHex(shading.Color?.Value, out foreground);
+            || OfficeColor.TryParseHex(Attribute(shading, "color"), out foreground);
     }
 
-    private static bool TryResolveShadingBackground(Shading shading, A.ColorScheme? colorScheme, out OfficeColor background) {
+    private static bool TryResolveShadingBackground(OfficeXmlNode shading, OfficeXmlNode colorScheme, out OfficeColor background) {
         string? resolvedThemeBackground = ResolveThemeColor(
-            GetWordAttribute(shading, "themeFill"),
-            GetWordAttribute(shading, "themeFillTint"),
-            GetWordAttribute(shading, "themeFillShade"),
+            Attribute(shading, "themeFill"),
+            Attribute(shading, "themeFillTint"),
+            Attribute(shading, "themeFillShade"),
             colorScheme);
         if (OfficeColor.TryParseHex(resolvedThemeBackground, out background)) {
             return true;
         }
 
-        return OfficeColor.TryParseHex(shading.Fill?.Value, out background);
+        return OfficeColor.TryParseHex(Attribute(shading, "fill"), out background);
     }
 
     private static double ResolveShadingPatternForegroundRatio(string pattern) {
@@ -232,7 +203,7 @@ internal static partial class WordRunFormatting {
             (byte)Math.Round(foreground.B * foregroundRatio + background.B * backgroundRatio));
     }
 
-    private static string? ResolveThemeColor(string? themeColor, string? tint, string? shade, A.ColorScheme? colorScheme) {
+    private static string? ResolveThemeColor(string? themeColor, string? tint, string? shade, OfficeXmlNode colorScheme) {
         OfficeColor? resolvedColor = OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(colorScheme, themeColor);
         if (!resolvedColor.HasValue) {
             return null;
@@ -256,17 +227,10 @@ internal static partial class WordRunFormatting {
         return transformed;
     }
 
-    private static string? GetWordAttribute(OpenXmlElement? element, string localName) {
-        if (element == null) {
-            return null;
+    private static string? Attribute(OfficeXmlNode element, string name) {
+        foreach (OfficeXmlAttribute attribute in element.Attributes()) {
+            if (string.Equals(attribute.LocalName, name, StringComparison.Ordinal)) return attribute.Value;
         }
-
-        foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
-            if (string.Equals(attribute.LocalName, localName, StringComparison.Ordinal)) {
-                return attribute.Value;
-            }
-        }
-
         return null;
     }
 

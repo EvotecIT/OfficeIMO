@@ -199,6 +199,7 @@ public sealed class WordPdfTabInheritanceTests {
 
     private static WordParagraph NumberedParagraph(WordDocument document, string? styleId = null,
         W.Tabs? tabs = null, int listTabPosition = 720) {
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordListLevel level = list.Numbering.Levels[0];

@@ -180,15 +180,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the table's rows in document order, including rows inside content controls and custom XML.
         /// </summary>
-        public List<WordTableRow> Rows {
-            get {
-                var list = new List<WordTableRow>(_table.ChildElements.Count);
-
-                list.AddRange(EnumerateRows());
-
-                return list;
-            }
-        }
+        public List<WordTableRow> Rows => EnumerateRows().ToList();
 
         /// <summary>
         /// Gets the first row of the table.
@@ -208,7 +200,8 @@ namespace OfficeIMO.Word {
         }
 
         internal Table _table => (Table)TableNode.SdkElement!;
-        internal OfficeXmlNode TableNode { get; }
+        private readonly OfficeXmlNode _tableNode;
+        internal OfficeXmlNode TableNode => _document.ReadRetainedNode(_tableNode);
         // Conversion views read valid omitted properties without provisioning the
         // editing defaults used by ordinary public table wrappers.
         internal bool IsReadOnlyView { get; }
@@ -218,8 +211,8 @@ namespace OfficeIMO.Word {
         private static readonly ConditionalWeakTable<Table, List<OfficeXmlNode>> IndexedRows = new();
 
         internal void TrackRow(WordTableRow row) {
-            object element = row.RowNode.SdkElement!;
-            if (!_rowCache.TryGetValue(element, out _)) _rowCache.Add(element, row);
+            if (row.RowNode.SdkElement is { } element && !_rowCache.TryGetValue(element, out _))
+                _rowCache.Add(element, row);
         }
 
         private IEnumerable<WordTableRow> EnumerateRows() {
@@ -227,7 +220,7 @@ namespace OfficeIMO.Word {
         }
 
         private WordTableRow GetOrCreateRow(OfficeXmlNode row) {
-            object element = row.SdkElement!;
+            if (row.SdkElement is not { } element) return new WordTableRow(this, row, _document);
             if (_rowCache.TryGetValue(element, out WordTableRow? existing)) return existing;
             var wordRow = new WordTableRow(this, row, _document);
             _rowCache.Add(element, wordRow);
@@ -350,7 +343,7 @@ namespace OfficeIMO.Word {
         internal WordTable(WordDocument document, OfficeXmlNode table, bool readOnly = false) {
             IsReadOnlyView = readOnly;
             if (!readOnly) document.MarkTableNormalizationRequired();
-            TableNode = table;
+            _tableNode = document.TrackRetainedNode(table);
             _document = document;
             // Rows and cells are wrapped lazily; reading a table never changes its XML.
 
@@ -372,7 +365,7 @@ namespace OfficeIMO.Word {
 
         internal WordTable(WordDocument document, WordParagraph wordParagraph, int rows, int columns, WordTableStyle tableStyle, string location) {
             _document = document;
-            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
+            _tableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
 
             // Establish Position property
             Position = new WordTablePosition(this);
@@ -396,7 +389,7 @@ namespace OfficeIMO.Word {
         /// <param name="insert">If set to <c>true</c> the table is appended to the document immediately.</param>
         internal WordTable(WordDocument document, int rows, int columns, WordTableStyle tableStyle, bool insert = true) {
             _document = document;
-            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
+            _tableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
 
             // Establish Position property
             Position = new WordTablePosition(this);
@@ -418,17 +411,19 @@ namespace OfficeIMO.Word {
         internal WordTable(WordDocument document, OfficeXmlNode cell, int rows, int columns, WordTableStyle tableStyle) {
             _document = document;
 
-            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle, GetCellTextWidthTwips(document, cell)));
+            cell = document.TrackRetainedNode(cell);
+            OfficeXmlNode generated = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle,
+                GetCellTextWidthTwips(document, cell)));
+            cell = document.ReadRetainedNode(cell);
+            _tableNode = document.TrackRetainedNode(cell.InsertBefore(generated, WordTableXml.TerminalExtension(cell)));
+            if (_tableNode != generated) SetDerivedGridState(_tableNode, true);
 
-            // Establish Position property
             Position = new WordTablePosition(this);
-
-            cell.InsertBefore(TableNode, WordTableXml.TerminalExtension(cell));
         }
 
         internal WordTable(WordDocument document, Footer footer, int rows, int columns, WordTableStyle tableStyle) {
             _document = document;
-            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
+            _tableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
 
             // Establish Position property
             Position = new WordTablePosition(this);
@@ -438,7 +433,7 @@ namespace OfficeIMO.Word {
         }
         internal WordTable(WordDocument document, Header header, int rows, int columns, WordTableStyle tableStyle) {
             _document = document;
-            TableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
+            _tableNode = OfficeXmlNode.FromSdk(GenerateTable(document, rows, columns, tableStyle));
 
             // Establish Position property
             Position = new WordTablePosition(this);
@@ -460,7 +455,9 @@ namespace OfficeIMO.Word {
             return row;
         }
 
-        internal void InvalidateRowElements() => IndexedRows.Remove(_table);
+        internal void InvalidateRowElements() {
+            if (TableNode.SdkElement is Table table) IndexedRows.Remove(table);
+        }
 
         /// <summary>
         /// Add cells to an existing row
@@ -511,16 +508,16 @@ namespace OfficeIMO.Word {
         /// Remove table from document
         /// </summary>
         public void Remove() {
-            WordDocument.RemoveWithOwnedParts(_table);
+            _document.RemoveContentWithOwnedParts(TableNode);
         }
 
         private OfficeIMO.OpenXml.Internal.OfficeXmlNode GetIndexedRowNode(int rowIndex) {
             ArgumentOutOfRangeException.ThrowIfNegative(rowIndex);
             OfficeXmlNode row;
-            if (_document._openXmlDocumentAccessed) {
+            if (TableNode.SdkElement is not Table sdkTable || _document._openXmlDocumentAccessed) {
                 row = WordTableXml.Rows(TableNode).ElementAtOrDefault(rowIndex);
             } else {
-                List<OfficeXmlNode> rows = IndexedRows.GetValue(_table, static table =>
+                List<OfficeXmlNode> rows = IndexedRows.GetValue(sdkTable, static table =>
                     WordTableXml.Rows(OfficeXmlNode.FromSdk(table)).ToList());
                 row = rowIndex < rows.Count ? rows[rowIndex] : default;
             }

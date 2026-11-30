@@ -1,6 +1,5 @@
-using DocumentFormat.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Text;
-using M = DocumentFormat.OpenXml.Math;
 
 namespace OfficeIMO.Word {
     internal sealed class WordMathMlOutputLimitExceededException : InvalidOperationException {
@@ -15,12 +14,12 @@ namespace OfficeIMO.Word {
     }
 
     internal static partial class WordMath {
-        internal static string ToMathMl(OpenXmlElement element) => ToMathMl(element, long.MaxValue);
+        internal static string ToMathMl(OfficeXmlNode element) => ToMathMl(element, long.MaxValue);
 
-        internal static string ToMathMl(OpenXmlElement element, long maxCharacters) =>
+        internal static string ToMathMl(OfficeXmlNode element, long maxCharacters) =>
             ToMathMl(element, maxCharacters, DefaultMaximumProjectionDepth);
 
-        internal static string ToMathMl(OpenXmlElement element, long maxCharacters, int maxDepth) {
+        internal static string ToMathMl(OfficeXmlNode element, long maxCharacters, int maxDepth) {
             EnsureMaximumProjectionDepth(element, maxDepth);
             var builder = new BoundedStringBuilder(maxCharacters);
             builder.Append("<math xmlns=\"http://www.w3.org/1998/Math/MathML\">");
@@ -36,10 +35,10 @@ namespace OfficeIMO.Word {
             return builder.ToString();
         }
 
-        private static void AppendMathMl(BoundedStringBuilder builder, OpenXmlElement element) {
-            if (element is M.Text text) {
+        private static void AppendMathMl(BoundedStringBuilder builder, OfficeXmlNode element) {
+            if (element.Is(MathNamespaceId, "t")) {
                 builder.Append("<mtext>");
-                AppendEscapedXml(builder, text.Text);
+                AppendEscapedXml(builder, MathTokenText(element));
                 builder.Append("</mtext>");
                 return;
             }
@@ -66,8 +65,8 @@ namespace OfficeIMO.Word {
                     builder.Append("</mmultiscripts>");
                     return;
                 case "rad":
-                    OpenXmlElement? degree = FindFirstChild(element, "deg");
-                    if (degree == null || !HasProjectedText(degree)) {
+                    OfficeXmlNode degree = FindFirstChild(element, "deg");
+                    if (degree.IsNone || !HasProjectedText(degree)) {
                         builder.Append("<msqrt>");
                         AppendMathMlChild(builder, element, "e");
                         builder.Append("</msqrt>");
@@ -84,8 +83,8 @@ namespace OfficeIMO.Word {
                     return;
                 case "func":
                     builder.Append("<mrow><mi>");
-                    OpenXmlElement? functionName = FindFirstChild(element, "fName");
-                    if (functionName != null) {
+                    OfficeXmlNode functionName = FindFirstChild(element, "fName");
+                    if (!functionName.IsNone) {
                         AppendEscapedXml(
                             builder,
                             GetTextValidated(functionName, builder.RemainingCharacters));
@@ -123,7 +122,7 @@ namespace OfficeIMO.Word {
                     return;
                 case "eqArr":
                     builder.Append("<mtable>");
-                    foreach (OpenXmlElement expression in FindChildren(element, "e")) {
+                    foreach (OfficeXmlNode expression in FindChildren(element, "e")) {
                         builder.Append("<mtr><mtd>");
                         AppendMathMl(builder, expression);
                         builder.Append("</mtd></mtr>");
@@ -138,19 +137,19 @@ namespace OfficeIMO.Word {
                     return;
             }
 
-            foreach (OpenXmlElement child in element.ChildElements) {
+            foreach (OfficeXmlNode child in MathChildren(element)) {
                 AppendMathMl(builder, child);
             }
         }
 
-        private static void AppendMathMlTwoChildElement(BoundedStringBuilder builder, string tag, OpenXmlElement element, string first, string second) {
+        private static void AppendMathMlTwoChildElement(BoundedStringBuilder builder, string tag, OfficeXmlNode element, string first, string second) {
             builder.Append('<').Append(tag).Append('>');
             AppendMathMlChild(builder, element, first);
             AppendMathMlChild(builder, element, second);
             builder.Append("</").Append(tag).Append('>');
         }
 
-        private static void AppendFractionMathMl(BoundedStringBuilder builder, OpenXmlElement element) {
+        private static void AppendFractionMathMl(BoundedStringBuilder builder, OfficeXmlNode element) {
             switch (ReadFractionType(element)) {
                 case MathFractionType.Linear:
                     builder.Append("<mrow>");
@@ -177,7 +176,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void AppendMathMlThreeChildElement(BoundedStringBuilder builder, string tag, OpenXmlElement element, string first, string second, string third) {
+        private static void AppendMathMlThreeChildElement(BoundedStringBuilder builder, string tag, OfficeXmlNode element, string first, string second, string third) {
             builder.Append('<').Append(tag).Append('>');
             AppendMathMlChild(builder, element, first);
             AppendMathMlChild(builder, element, second);
@@ -185,18 +184,18 @@ namespace OfficeIMO.Word {
             builder.Append("</").Append(tag).Append('>');
         }
 
-        private static void AppendMathMlChild(BoundedStringBuilder builder, OpenXmlElement element, string localName) {
-            OpenXmlElement? child = FindFirstChild(element, localName);
-            if (child != null) AppendMathMl(builder, child);
+        private static void AppendMathMlChild(BoundedStringBuilder builder, OfficeXmlNode element, string localName) {
+            OfficeXmlNode child = FindFirstChild(element, localName);
+            if (!child.IsNone) AppendMathMl(builder, child);
         }
 
-        private static void AppendMathMlChildOrNone(BoundedStringBuilder builder, OpenXmlElement element, string localName) {
-            OpenXmlElement? child = FindFirstChild(element, localName);
-            if (child == null || !HasProjectedText(child)) builder.Append("<none/>");
+        private static void AppendMathMlChildOrNone(BoundedStringBuilder builder, OfficeXmlNode element, string localName) {
+            OfficeXmlNode child = FindFirstChild(element, localName);
+            if (child.IsNone || !HasProjectedText(child)) builder.Append("<none/>");
             else AppendMathMl(builder, child);
         }
 
-        private static void AppendNaryMathMl(BoundedStringBuilder builder, OpenXmlElement element) {
+        private static void AppendNaryMathMl(BoundedStringBuilder builder, OfficeXmlNode element) {
             builder.Append("<mrow><munderover>");
             AppendMathMlOperator(builder, ReadNaryOperatorText(element) switch {
                 "sum" => "∑",
@@ -211,7 +210,7 @@ namespace OfficeIMO.Word {
             builder.Append("</mrow>");
         }
 
-        private static void AppendDelimiterMathMl(BoundedStringBuilder builder, OpenXmlElement element) {
+        private static void AppendDelimiterMathMl(BoundedStringBuilder builder, OfficeXmlNode element) {
             MathCharacter begin = ReadCharacter(element, "begChr");
             MathCharacter end = ReadCharacter(element, "endChr");
             builder.Append("<mrow>");
@@ -219,7 +218,7 @@ namespace OfficeIMO.Word {
             if (beginValue.Length > 0) AppendMathMlOperator(builder, beginValue, fence: true);
             string separator = ReadDelimiterSeparator(element);
             bool first = true;
-            foreach (OpenXmlElement expression in FindChildren(element, "e")) {
+            foreach (OfficeXmlNode expression in FindChildren(element, "e")) {
                 if (!first && separator.Length > 0) AppendMathMlOperator(builder, separator);
                 AppendMathMl(builder, expression);
                 first = false;
@@ -229,11 +228,11 @@ namespace OfficeIMO.Word {
             builder.Append("</mrow>");
         }
 
-        private static void AppendMatrixMathMl(BoundedStringBuilder builder, OpenXmlElement element) {
+        private static void AppendMatrixMathMl(BoundedStringBuilder builder, OfficeXmlNode element) {
             builder.Append("<mtable>");
-            foreach (OpenXmlElement row in FindChildren(element, "mr")) {
+            foreach (OfficeXmlNode row in FindChildren(element, "mr")) {
                 builder.Append("<mtr>");
-                foreach (OpenXmlElement cell in FindChildren(row, "e")) {
+                foreach (OfficeXmlNode cell in FindChildren(row, "e")) {
                     builder.Append("<mtd>");
                     AppendMathMl(builder, cell);
                     builder.Append("</mtd>");
@@ -269,7 +268,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static bool HasProjectedText(OpenXmlElement element) {
+        private static bool HasProjectedText(OfficeXmlNode element) {
             try {
                 return GetTextValidated(element, 1).Length > 0;
             } catch (WordMathMlOutputLimitExceededException) {

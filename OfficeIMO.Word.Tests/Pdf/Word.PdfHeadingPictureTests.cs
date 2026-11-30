@@ -83,6 +83,7 @@ public partial class Word {
 
     private static WordDocument CreateHeadingPictureDocument(string style, string content, bool atDocumentStart = false) {
         WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         SetObjectMarkNormalStyle(document);
         if (!atDocumentStart) document.AddParagraph("BEFORE");
         if (style == "Title") {
@@ -108,7 +109,7 @@ public partial class Word {
             if (content == "picture-control") {
                 // Exercise the separately owned picture-SDT path with the same
                 // valid inline image, without a temporary filesystem asset.
-                W.Run imageRun = (W.Run)inserted._Image!.Parent!;
+                W.Run imageRun = (W.Run)inserted.SdkDrawing().Parent!;
                 imageRun.Remove();
                 paragraph._paragraph.Append(new W.SdtRun(
                     new W.SdtProperties(new W.SdtId { Val = 731 }, new W.SdtContentPicture()),
@@ -126,7 +127,7 @@ public partial class Word {
         }
         if (content == "date-control") {
             WordDatePicker date = paragraph.AddDatePicker(new DateTime(2026, 10, 20), tag: "HeadingPictureDate");
-            date._sdtRun.SdtContentRun = new W.SdtContentRun(new W.Run(new W.Text("CACHED")));
+            ((W.SdtRun)date.Node.SdkElement!).SdtContentRun = new W.SdtContentRun(new W.Run(new W.Text("CACHED")));
         }
         if (content is "text" or "date-control") paragraph.AddText(" TAIL");
         foreach (W.Run run in paragraph._paragraph.Descendants<W.Run>())

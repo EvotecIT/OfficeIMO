@@ -65,7 +65,7 @@ public partial class WordDocument {
         if (paragraph.ParagraphProperties?.OutlineLevel?.Val?.Value is int directOutline)
             return directOutline >= 0 && directOutline <= 8 ? (ThemeTextRole)(directOutline + 1) : context;
         string? styleId = paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value;
-        Style[] chain = WordRunFormatting.EnumerateStyleChain(styles, styleId, StyleValues.Paragraph).ToArray();
+        Style[] chain = WordStyleCatalog.ForLoaded(styles).EnumerateChain(styleId, StyleValues.Paragraph).ToArray();
         if (chain.Length == 0) {
             if (styleId == "Title") return ThemeTextRole.Title;
             if (styleId == "Subtitle") return ThemeTextRole.Subtitle;

@@ -1,4 +1,5 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -6,68 +7,75 @@ public partial class WordImage {
     /// <summary>Gets the paragraph containing this image occurrence.</summary>
     public WordParagraph Paragraph {
         get {
-            var paragraph = OccurrenceElement.Ancestors<Paragraph>().FirstOrDefault()
-                ?? throw new InvalidOperationException("The image is not attached to a paragraph.");
-            var run = OccurrenceElement.Ancestors<Run>().FirstOrDefault();
-            return run == null ? new WordParagraph(_document, paragraph) : new WordParagraph(_document, paragraph, run);
+            OfficeXmlNode paragraph = OccurrenceNode.AncestorOrSelf(WordXml.W, "p");
+            if (paragraph.IsNone) throw new InvalidOperationException("The image is not attached to a paragraph.");
+            return WordParagraph.Wrap(_document, paragraph, OccurrenceNode.AncestorOrSelf(WordXml.W, "r"));
         }
     }
 
     /// <summary>Gets or sets the external hyperlink wrapping this image. Null removes the link.</summary>
     public Uri? Hyperlink {
         get {
-            var link = OccurrenceElement.Ancestors<Hyperlink>().FirstOrDefault();
-            return link == null ? null : new WordHyperLink(_document, Paragraph._paragraph, link).Uri;
+            OfficeXmlNode link = OccurrenceNode.AncestorOrSelf(WordXml.W, "hyperlink");
+            return link.IsNone ? null : new WordHyperLink(_document, Paragraph.ParagraphNode, link).Uri;
         }
         set {
-            var run = OccurrenceElement.Ancestors<Run>().FirstOrDefault()
-                ?? throw new InvalidOperationException("The image is not attached to a run.");
-            var paragraph = Paragraph;
-            if (run.Parent is Hyperlink existing) {
-                if (value != null) new WordHyperLink(_document, paragraph._paragraph, existing).Uri = value;
-                else {
-                    foreach (var content in existing.ChildElements.ToArray()) {
+            OfficeXmlNode run = OccurrenceNode.AncestorOrSelf(WordXml.W, "r");
+            if (run.IsNone) throw new InvalidOperationException("The image is not attached to a run.");
+            OfficeXmlNode paragraph = Paragraph.ParagraphNode;
+            OfficeXmlNode parent = run.Parent;
+            if (parent.Is(WordXml.W, "hyperlink")) {
+                if (value != null) {
+                    new WordHyperLink(_document, paragraph, parent).Uri = value;
+                } else {
+                    foreach (OfficeXmlNode content in parent.Elements().ToList()) {
                         content.Remove();
-                        existing.InsertBeforeSelf(content);
+                        parent.Parent.InsertBefore(content, parent);
                     }
-                    existing.Remove();
+                    parent.Remove();
+                    MarkImageChanged();
                 }
                 return;
             }
             if (value == null) return;
-            run = IsolateImageRun(run);
-            var owner = WordHyperLink.ResolveRelationshipPart(_document, paragraph._paragraph)
+            WordPartView owner = WordPackageView.PartContaining(_document, paragraph)
                 ?? throw new InvalidOperationException("The image's relationship owner is missing.");
-            var relationship = owner.AddHyperlinkRelationship(value, true);
-            var hyperlink = new Hyperlink { Id = relationship.Id };
-            run.InsertBeforeSelf(hyperlink);
+            run = IsolateImageRun(run);
+            OfficeXmlNode hyperlink = run.Parent.CreateElement(WordXml.W, "hyperlink");
+            hyperlink.SetAttribute(WordXml.R, "id", owner.AddHyperlinkRelationship(value.OriginalString, isExternal: true));
+            hyperlink = run.Parent.InsertBefore(hyperlink, run);
             run.Remove();
             hyperlink.Append(run);
+            MarkImageChanged();
         }
     }
 
-    private Run IsolateImageRun(Run run) {
-        OpenXmlElement content = OccurrenceElement;
-        while (content.Parent != run) content = content.Parent
-            ?? throw new InvalidOperationException("The image is not contained in its run.");
-        var siblings = run.ChildElements.Where(element => element is not RunProperties).ToArray();
+    private OfficeXmlNode IsolateImageRun(OfficeXmlNode run) {
+        OfficeXmlNode content = OccurrenceNode;
+        while (content.Parent != run) {
+            content = content.Parent;
+            if (content.IsNone) throw new InvalidOperationException("The image is not contained in its run.");
+        }
+        OfficeXmlNode[] siblings = run.Elements().Where(element => !element.Is(WordXml.W, "rPr") && element.LocalName != "extLst").ToArray();
         if (siblings.Length == 1) return run;
-        var isolated = new Run();
-        if (run.RunProperties != null) isolated.RunProperties = (RunProperties)run.RunProperties.CloneNode(true);
-        Run? suffix = null;
-        foreach (var following in siblings.SkipWhile(element => element != content).Skip(1)) {
-            if (suffix == null) {
-                suffix = new Run();
-                if (run.RunProperties != null) suffix.RunProperties = (RunProperties)run.RunProperties.CloneNode(true);
-                run.InsertAfterSelf(suffix);
-            }
+        OfficeXmlNode properties = run.WChild("rPr");
+        OfficeXmlNode isolated = NewRun();
+        OfficeXmlNode suffix = default;
+        foreach (OfficeXmlNode following in siblings.SkipWhile(element => element != content).Skip(1)) {
+            if (suffix.IsNone) suffix = run.InsertAfterSelf(NewRun());
             following.Remove();
             suffix.Append(following);
         }
-        run.InsertAfterSelf(isolated);
+        isolated = run.InsertAfterSelf(isolated);
         content.Remove();
         isolated.Append(content);
         return isolated;
+
+        OfficeXmlNode NewRun() {
+            OfficeXmlNode newRun = run.CreateElement(WordXml.W, "r");
+            if (!properties.IsNone) newRun.Append(properties.Clone());
+            return newRun;
+        }
     }
 
     /// <summary>Clamps the displayed width while retaining the image's other authoring properties.</summary>

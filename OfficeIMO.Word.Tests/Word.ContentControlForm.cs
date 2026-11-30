@@ -162,13 +162,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "DocumentWithContentControlFormListItemValues.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
+                _ = document.OpenXmlDocument;
                 WordDropDownList country = document.AddParagraph("Country:").AddDropDownList(new[] { "United States" }, "Country Alias", "Country");
-                ListItem countryItem = country._sdtRun.SdtProperties!.GetFirstChild<SdtContentDropDownList>()!.Elements<ListItem>().Single();
+                ListItem countryItem = ((SdtRun)country.Node.SdkElement!).SdtProperties!.GetFirstChild<SdtContentDropDownList>()!.Elements<ListItem>().Single();
                 countryItem.Value = "US";
                 countryItem.DisplayText = "United States";
 
                 WordComboBox status = document.AddParagraph("Status:").AddComboBox(new[] { "In progress" }, "Status Alias", "Status", defaultValue: "In progress");
-                ListItem statusItem = status._sdtRun.SdtProperties!.GetFirstChild<SdtContentComboBox>()!.Elements<ListItem>().Single();
+                ListItem statusItem = ((SdtRun)status.Node.SdkElement!).SdtProperties!.GetFirstChild<SdtContentComboBox>()!.Elements<ListItem>().Single();
                 statusItem.Value = "IP";
                 statusItem.DisplayText = "In progress";
 

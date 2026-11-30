@@ -15,46 +15,6 @@ internal sealed class ZstandardDecoder {
     private const int MatchLengthMaxSymbol = 52;
     private const int OffsetMaxSymbol = 31;
 
-    private static readonly int[] LiteralLengthBaselines = {
-        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
-        16, 18, 20, 22, 24, 28, 32, 40, 48, 64, 128, 256, 512, 1024, 2048, 4096,
-        8192, 16384, 32768, 65536
-    };
-
-    private static readonly byte[] LiteralLengthExtraBits = {
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        1, 1, 1, 1, 2, 2, 3, 3, 4, 6, 7, 8, 9, 10, 11, 12,
-        13, 14, 15, 16
-    };
-
-    private static readonly int[] MatchLengthBaselines = {
-        3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
-        19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
-        35, 37, 39, 41, 43, 47, 51, 59, 67, 83, 99, 131, 259, 515, 1027, 2051,
-        4099, 8195, 16387, 32771, 65539
-    };
-
-    private static readonly byte[] MatchLengthExtraBits = {
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        1, 1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 7, 8, 9, 10, 11,
-        12, 13, 14, 15, 16
-    };
-
-    private static readonly ZstandardFseTable DefaultLiteralLengths = ZstandardFseTable.Build(new short[] {
-        4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 1, 1, 1, 1, 1,
-        -1, -1, -1, -1
-    }, 36, 6, 0, "predefined literal lengths table");
-
-    private static readonly ZstandardFseTable DefaultMatchLengths = ZstandardFseTable.Build(new short[] {
-        1, 4, 3, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1
-    }, 53, 6, 0, "predefined match lengths table");
-
-    private static readonly ZstandardFseTable DefaultOffsets = ZstandardFseTable.Build(new short[] {
-        1, 1, 1, 1, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1
-    }, 29, 5, 0, "predefined offsets table");
-
     private readonly Stream _source;
     private readonly Stream _destination;
     private readonly ZstandardDecoderSettings _settings;
@@ -373,11 +333,11 @@ internal sealed class ZstandardDecoder {
         if (position >= size) throw Corrupt(offset + position, "the symbol compression modes");
         int modes = _block[position++];
         if ((modes & 3) != 0) throw Corrupt(offset + position - 1, "the reserved compression mode bits to be zero");
-        _literalLengths = SelectTable(modes >> 6, ref position, size, offset, DefaultLiteralLengths, LiteralLengthMaxSymbol, 9,
+        _literalLengths = SelectTable(modes >> 6, ref position, size, offset, ZstandardSequenceTables.DefaultLiteralLengths, LiteralLengthMaxSymbol, 9,
             _literalLengths, "literal lengths table");
-        _offsets = SelectTable((modes >> 4) & 3, ref position, size, offset, DefaultOffsets, OffsetMaxSymbol, 8,
+        _offsets = SelectTable((modes >> 4) & 3, ref position, size, offset, ZstandardSequenceTables.DefaultOffsets, OffsetMaxSymbol, 8,
             _offsets, "offsets table");
-        _matchLengths = SelectTable((modes >> 2) & 3, ref position, size, offset, DefaultMatchLengths, MatchLengthMaxSymbol, 9,
+        _matchLengths = SelectTable((modes >> 2) & 3, ref position, size, offset, ZstandardSequenceTables.DefaultMatchLengths, MatchLengthMaxSymbol, 9,
             _matchLengths, "match lengths table");
         ExecuteSequences(sequenceCount, position, size, offset, literalCount, limit);
     }
@@ -525,8 +485,8 @@ internal sealed class ZstandardDecoder {
             int matchCode = matchLengths.Symbols[matchState];
             int literalCode = literalLengths.Symbols[literalState];
             long offsetValue = (1L << offsetCode) + bits.Read(offsetCode);
-            int matchLength = MatchLengthBaselines[matchCode] + (int)bits.Read(MatchLengthExtraBits[matchCode]);
-            int literalLength = LiteralLengthBaselines[literalCode] + (int)bits.Read(LiteralLengthExtraBits[literalCode]);
+            int matchLength = ZstandardSequenceTables.MatchLengthBaselines[matchCode] + (int)bits.Read(ZstandardSequenceTables.MatchLengthExtraBits[matchCode]);
+            int literalLength = ZstandardSequenceTables.LiteralLengthBaselines[literalCode] + (int)bits.Read(ZstandardSequenceTables.LiteralLengthExtraBits[literalCode]);
             if (sequence != count - 1) {
                 literalState = literalLengths.Baselines[literalState] + (int)bits.Read(literalLengths.Bits[literalState]);
                 matchState = matchLengths.Baselines[matchState] + (int)bits.Read(matchLengths.Bits[matchState]);

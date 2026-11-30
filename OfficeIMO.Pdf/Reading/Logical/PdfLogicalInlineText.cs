@@ -2,10 +2,11 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>A piece of reflowed text with one style and at most one link annotation over it.</summary>
 internal readonly struct PdfLogicalInlineSegment {
-    internal PdfLogicalInlineSegment(string text, PdfLogicalTextRun? run, PdfLogicalLinkAnnotation? link) {
+    internal PdfLogicalInlineSegment(string text, PdfLogicalTextRun? run, PdfLogicalLinkAnnotation? link, PdfSelectionQuad? quad = null) {
         Text = text;
         Run = run;
         Link = link;
+        Quad = quad;
     }
 
     internal string Text { get; }
@@ -14,6 +15,7 @@ internal readonly struct PdfLogicalInlineSegment {
     internal PdfLogicalTextRun? Run { get; }
 
     internal PdfLogicalLinkAnnotation? Link { get; }
+    internal PdfSelectionQuad? Quad { get; }
 
     internal bool IsBold => Run?.IsBold == true;
 
@@ -29,7 +31,8 @@ internal static class PdfLogicalInlineText {
 
     /// <summary>Projects styles and optional geometry-matched links when the runs describe the reflowed text exactly.</summary>
     internal static List<PdfLogicalInlineSegment>? SegmentAligned(string text, IReadOnlyList<PdfLogicalTextBlock> lines,
-        IReadOnlyList<PdfLogicalTextRun>? bodyRuns = null, IReadOnlyList<PdfLogicalLinkAnnotation>? links = null, string? listMarker = null) {
+        IReadOnlyList<PdfLogicalTextRun>? bodyRuns = null, IReadOnlyList<PdfLogicalLinkAnnotation>? links = null, string? listMarker = null,
+        Action<PdfLogicalLinkAnnotation, PdfSelectionQuad>? onQuadMapped = null) {
         List<PdfLogicalInlineSegment> segments;
         if (bodyRuns is null) {
             int firstLineStart = 0;
@@ -38,7 +41,8 @@ internal static class PdfLogicalInlineText {
                 marker == listMarker) {
                 firstLineStart = Math.Max(0, lines[0].Text.LastIndexOf(body, StringComparison.Ordinal));
             }
-            segments = Segment(lines, links ?? Array.Empty<PdfLogicalLinkAnnotation>(), exactLinkBoundaries: true, firstLineStart: firstLineStart);
+            segments = Segment(lines, links ?? Array.Empty<PdfLogicalLinkAnnotation>(), exactLinkBoundaries: true,
+                firstLineStart: firstLineStart, onQuadMapped: onQuadMapped);
         } else {
             segments = new List<PdfLogicalInlineSegment>(bodyRuns.Count);
             foreach (PdfLogicalTextRun run in bodyRuns) {
@@ -71,30 +75,36 @@ internal static class PdfLogicalInlineText {
     internal static List<PdfLogicalInlineSegment> Segment(
         IReadOnlyList<PdfLogicalTextBlock> lines,
         IReadOnlyList<PdfLogicalLinkAnnotation> links,
-        bool exactLinkBoundaries = false, int firstLineStart = 0) {
+        bool exactLinkBoundaries = false, int firstLineStart = 0,
+        Action<PdfLogicalLinkAnnotation, PdfSelectionQuad>? onQuadMapped = null) {
         var segments = new List<PdfLogicalInlineSegment>();
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             PdfLogicalTextBlock line = lines[lineIndex];
             if (line.Text.Length == 0) continue;
-            PdfLogicalLinkAnnotation?[] owners = MapLinks(line, links, exactLinkBoundaries);
+            IReadOnlyList<PdfLogicalTextRun> runs = line.Runs.Count > 0
+                ? line.Runs
+                : new[] { new PdfLogicalTextRun(line.Text, sourceSpan: null) };
+            int firstCharacter = lineIndex == 0 ? firstLineStart : 0;
+            int emittedEnd = onQuadMapped is null ? 0 : Math.Min(line.Text.Length, runs.Sum(static run => run.Text.Length));
+            PdfLogicalLinkAnnotation?[] owners = MapLinks(line, links, exactLinkBoundaries,
+                firstCharacter, emittedEnd, onQuadMapped, out PdfSelectionQuad?[]? ownerQuads);
             if (segments.Count > 0) {
                 // A link that wraps onto the next line keeps the joining space.
                 PdfLogicalLinkAnnotation? previous = segments[segments.Count - 1].Link;
                 Add(segments, new PdfLogicalInlineSegment(" ", null, previous != null && ReferenceEquals(previous, FirstOwner(owners)) ? previous : null));
             }
 
-            IReadOnlyList<PdfLogicalTextRun> runs = line.Runs.Count > 0
-                ? line.Runs
-                : new[] { new PdfLogicalTextRun(line.Text, sourceSpan: null) };
             int position = 0;
             foreach (PdfLogicalTextRun run in runs) {
                 int runStart = Math.Min(position, line.Text.Length);
                 int runEnd = Math.Min(runStart + run.Text.Length, line.Text.Length);
                 position = runEnd;
-                int pieceStart = lineIndex == 0 ? Math.Max(runStart, firstLineStart) : runStart;
+                int pieceStart = Math.Max(runStart, firstCharacter);
                 for (int index = pieceStart + 1; index <= runEnd; index++) {
-                    if (index < runEnd && ReferenceEquals(owners[index], owners[pieceStart])) continue;
-                    Add(segments, new PdfLogicalInlineSegment(line.Text.Substring(pieceStart, index - pieceStart), run, owners[pieceStart]));
+                    if (index < runEnd && ReferenceEquals(owners[index], owners[pieceStart])
+                        && ReferenceEquals(ownerQuads?[index], ownerQuads?[pieceStart])) continue;
+                    Add(segments, new PdfLogicalInlineSegment(line.Text.Substring(pieceStart, index - pieceStart), run,
+                        owners[pieceStart], ownerQuads?[pieceStart]));
                     pieceStart = index;
                 }
             }
@@ -105,15 +115,16 @@ internal static class PdfLogicalInlineText {
 
     /// <summary>Finds, for each character of the line, the link annotation drawn over it.</summary>
     private static PdfLogicalLinkAnnotation?[] MapLinks(PdfLogicalTextBlock line, IReadOnlyList<PdfLogicalLinkAnnotation> links,
-        bool exactLinkBoundaries) {
+        bool exactLinkBoundaries, int firstCharacter, int emittedEnd,
+        Action<PdfLogicalLinkAnnotation, PdfSelectionQuad>? onQuadMapped, out PdfSelectionQuad?[]? ownerQuads) {
         string text = line.Text;
         var owners = new PdfLogicalLinkAnnotation?[text.Length];
-        PdfSelectionQuad?[]? ownerQuads = null;
+        ownerQuads = null;
         var candidates = new List<PdfLogicalLinkAnnotation>();
         foreach (PdfLogicalLinkAnnotation link in links) {
             if (exactLinkBoundaries && link.SourceLink.QuadRegions is { } quads) {
                 if (quads.Count > 0) candidates.Add(link);
-            } else if (exactLinkBoundaries ? GetHorizontalOverlap(link, line) > 0D : Overlaps(link, line)) {
+            } else if (exactLinkBoundaries || Overlaps(link, line)) {
                 candidates.Add(link);
             }
         }
@@ -141,8 +152,11 @@ internal static class PdfLogicalInlineText {
             if (exactLinkBoundaries && !measured) {
                 boundaries = span.LeadingTrimmedCharacterBoundaries ?? Array.Empty<double>();
                 measured = boundaries.Length == spanText.Length + 1;
+            }
+            double[]? paintedCenters = exactLinkBoundaries ? span.SpacedPaintedGlyphCenters : null;
+            if (exactLinkBoundaries && paintedCenters is null) {
                 bool singleCharacter = spanText.Length == 1 || spanText.Length == 2 && char.IsSurrogatePair(spanText, 0);
-                if (!measured && (!singleCharacter || !(span.Advance > 0D))) continue;
+                if (!span.CanScaleAggregateAdvance || !measured && (!singleCharacter || !(span.Advance > 0D))) continue;
             }
 
             // Approximate the vertical center of horizontal glyphs from their baseline and font size.
@@ -155,13 +169,17 @@ internal static class PdfLogicalInlineText {
                 int width = exactLinkBoundaries && index + 1 < end && char.IsSurrogatePair(text, index) ? 2 : 1;
                 // A single character can use its whole span's advance. Only word-level placement estimates
                 // interior positions when a span has no resolved character boundaries.
-                double center = measured && source + width <= spanText.Length
-                    ? span.X + (boundaries[source] + boundaries[source + width]) / 2D
-                    : span.X + (exactLinkBoundaries ? span.Advance / 2D : span.Advance * ((index - start) + width / 2D) / count);
+                double offsetFromOrigin = paintedCenters != null && source < paintedCenters.Length
+                    ? paintedCenters[source]
+                    : measured && source + width <= spanText.Length
+                        ? (boundaries[source] + boundaries[source + width]) / 2D
+                        : exactLinkBoundaries ? span.Advance / 2D : span.Advance * ((index - start) + width / 2D) / count;
+                double center = span.X + offsetFromOrigin;
                 source += width;
                 foreach (PdfLogicalLinkAnnotation link in candidates) {
                     if (exactLinkBoundaries && link.SourceLink.QuadRegions is { } quads) {
-                        PdfSelectionQuad? quad = FindCoveringQuad(quads, center, centerY);
+                        PdfSelectionQuad? quad = FindCoveringQuad(link, quads, center, centerY,
+                            index >= firstCharacter && index < emittedEnd ? onQuadMapped : null);
                         if (quad is null) continue;
                         ownerQuads ??= new PdfSelectionQuad?[text.Length];
                         for (int offset = 0; offset < width; offset++) ownerQuads[index + offset] = quad;
@@ -235,12 +253,18 @@ internal static class PdfLogicalInlineText {
         return owners;
     }
 
-    private static PdfSelectionQuad? FindCoveringQuad(IReadOnlyList<PdfSelectionQuad> quads, double x, double y) {
+    private static PdfSelectionQuad? FindCoveringQuad(PdfLogicalLinkAnnotation link, IReadOnlyList<PdfSelectionQuad> quads,
+        double x, double y, Action<PdfLogicalLinkAnnotation, PdfSelectionQuad>? onQuadMapped) {
         if (double.IsNaN(x) || double.IsNaN(y)) return null;
+        // Keep the first region for spacing and report every region covered by this glyph's link.
+        PdfSelectionQuad? first = null;
         foreach (PdfSelectionQuad quad in quads) {
-            if (quad.Contains(x, y)) return quad;
+            if (!quad.Contains(x, y)) continue;
+            if (onQuadMapped is null) return quad;
+            first ??= quad;
+            onQuadMapped(link, quad);
         }
-        return null;
+        return first;
     }
 
     // Spaces within the same link region belong to it.
@@ -250,7 +274,10 @@ internal static class PdfLogicalInlineText {
             if (char.IsWhiteSpace(text[index])) continue;
             if (previousOwned >= 0 && owners[index] != null && ReferenceEquals(owners[index], owners[previousOwned]) &&
                 ReferenceEquals(ownerQuads?[index], ownerQuads?[previousOwned])) {
-                for (int gap = previousOwned + 1; gap < index; gap++) owners[gap] = owners[index];
+                for (int gap = previousOwned + 1; gap < index; gap++) {
+                    owners[gap] = owners[index];
+                    if (ownerQuads != null) ownerQuads[gap] = ownerQuads[index];
+                }
             }
             previousOwned = index;
         }
@@ -346,8 +373,10 @@ internal static class PdfLogicalInlineText {
         if (segment.Text.Length == 0) return;
         if (segments.Count > 0) {
             PdfLogicalInlineSegment previous = segments[segments.Count - 1];
-            if (ReferenceEquals(previous.Link, segment.Link) && ((segment.Run is null && IsBlank(segment.Text)) || SameStyle(previous.Run, segment.Run))) {
-                segments[segments.Count - 1] = new PdfLogicalInlineSegment(previous.Text + segment.Text, previous.Run ?? segment.Run, previous.Link);
+            if (ReferenceEquals(previous.Link, segment.Link) && ReferenceEquals(previous.Quad, segment.Quad)
+                && ((segment.Run is null && IsBlank(segment.Text)) || SameStyle(previous.Run, segment.Run))) {
+                segments[segments.Count - 1] = new PdfLogicalInlineSegment(previous.Text + segment.Text,
+                    previous.Run ?? segment.Run, previous.Link, previous.Quad);
                 return;
             }
         }

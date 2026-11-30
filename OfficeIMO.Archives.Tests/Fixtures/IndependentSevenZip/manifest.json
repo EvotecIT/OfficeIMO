@@ -2,7 +2,12 @@
   "producer": "7-Zip 26.06 (arm64 macOS)",
   "source": "https://www.7-zip.org/download.html",
   "verification": "7zz t -pfixture applied to each untouched archive.",
+
+  "streamingGenerator": "../../../Build/Archives/New-SevenZipStreamingFixtures.py",
+  "streamingProducer": "7-Zip 26.06 (x64 Linux), official 7z2606-linux-x64.tar.xz SHA-256 2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e",
   "inputs": {
+    "a-small.bin": "First 513 bytes of the generated binary block; SHA-256 ab182cb13c8d36bff940ecd402025009b617ea9a1d8917d6f1e6615d7ba4da3b.",
+    "z-large.bin": "80 repetitions of the 65,536-byte generated binary block; CRC-32 d6307556; SHA-256 8bcb1a85c101c35881cf154094467563114839194df0b3137fc63d469974ebaa.",
     "notes/café.txt": "800 repetitions of UTF-8 Harbour lights, chapter two. followed by LF.",
     "notes/second.txt": "800 repetitions of UTF-8 Harbour lights, chapter ten. followed by LF.",
     "notes/empty.txt": "Zero-length file.",
@@ -11,6 +16,21 @@
     "mixed.bin": "2000 repetitions of UTF-8 Tide returns to the harbour. followed by LF, then the first 100,000 bytes of Python Random(1234).randbytes(120000), then 4000 repetitions of the same text and LF."
   },
   "fixtures": [
+    {
+      "file": "streaming-solid.7z",
+      "command": "7zz a -t7z -m0=LZMA2:d=64k -ms=on -mhc=off -mmt=off -mtm=off streaming-solid.7z a-small.bin z-large.bin",
+      "sha256": "074d49cc98d09fd64e5ad711541d984feee340599bb8afef643fa498d2217956"
+    },
+    {
+      "file": "streaming-solid-lzma.7z",
+      "command": "7zz a -t7z -m0=LZMA:d=64k -ms=on -mhc=off -mmt=off -mtm=off streaming-solid-lzma.7z a-small.bin z-large.bin",
+      "sha256": "af3dec493f835da2f6ab933f900e9515950c858e6fe7df3a5cb68960de122eff"
+    },
+    {
+      "file": "streaming-solid-delta.7z",
+      "command": "7zz a -t7z -m0=Delta:2 -m1=LZMA2:d=64k -ms=on -mhc=off -mmt=off -mtm=off streaming-solid-delta.7z a-small.bin z-large.bin",
+      "sha256": "d9957c376b21fc76dbe0074779794f636209631c58f7104c7e6fc78d62d8b0b7"
+    },
     {
       "file": "solid-lzma2.7z",
       "command": "7zz a -t7z -m0=LZMA2 -ms=on -mhc=on -mmt=off -mtm=off solid-lzma2.7z notes multi.txt",

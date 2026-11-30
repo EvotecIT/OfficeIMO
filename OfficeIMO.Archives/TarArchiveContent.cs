@@ -11,7 +11,7 @@ public enum ArchiveEntryKind {
     Directory,
     /// <summary>A symbolic link. Its target is metadata only; extraction never creates links.</summary>
     SymbolicLink,
-    /// <summary>A hard link to an earlier member. Extraction never creates links.</summary>
+    /// <summary>A hard link to another archived member. Extraction never creates links.</summary>
     HardLink,
     /// <summary>A character device, block device or FIFO record. Extraction never creates these.</summary>
     Special

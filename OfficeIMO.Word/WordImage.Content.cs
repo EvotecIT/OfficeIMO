@@ -1,118 +1,27 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Drawing;
-using DocumentFormat.OpenXml.Drawing.Wordprocessing;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
-using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
-using Anchor = DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor;
-using ShapeProperties = DocumentFormat.OpenXml.Drawing.Pictures.ShapeProperties;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
-using V = DocumentFormat.OpenXml.Vml;
-
-using DocumentFormat.OpenXml.Office2010.Word.Drawing;
-using Pic = DocumentFormat.OpenXml.Drawing.Pictures;
-using A = DocumentFormat.OpenXml.Drawing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     // Represents an image contained in a WordDocument and provides
     // functionality to insert and manipulate pictures.
     public partial class WordImage : WordElement {
 
-        /// <summary>
-        /// Wraps an existing WordDrawing as a WordImage.
-        /// </summary>
-        internal WordImage(WordDocument document, WordDrawing drawing) {
-            _document = document;
-            _Image = drawing;
+        private WordParagraph? _sourceParagraph;
 
-            var initialBlip = GetBlip();
-            if (initialBlip != null) {
-                if (initialBlip.Link != null) {
-                    _externalRelationshipId = initialBlip.Link;
-                } else if (initialBlip.Embed?.Value is { Length: > 0 } embedId) {
-                    var part = GetContainingPart();
-                    _imagePart = (GetSvgRelationshipId() is string svgId && part.TryGetPartById(svgId, out OpenXmlPart? svgPart)
-                        ? svgPart : part.GetPartById(embedId)) as ImagePart;
-                }
-            }
-
-            var picture = GetPicture();
-            if (picture != null) {
-                var nv = picture.NonVisualPictureProperties;
-                if (nv != null) {
-                    _title = nv.NonVisualDrawingProperties?.Title;
-                    _hidden = nv.NonVisualDrawingProperties?.Hidden?.Value;
-                    var nvPic = nv.NonVisualPictureDrawingProperties;
-                    if (nvPic != null) {
-                        _preferRelativeResize = nvPic.PreferRelativeResize?.Value;
-                        var locks = nvPic.PictureLocks;
-                        if (locks != null) {
-                            _noChangeAspect = locks.NoChangeAspect?.Value;
-                            _noCrop = locks.NoCrop?.Value;
-                            _noMove = locks.NoMove?.Value;
-                            _noResize = locks.NoResize?.Value;
-                            _noRotation = locks.NoRotation?.Value;
-                            _noSelection = locks.NoSelection?.Value;
-                        }
-                    }
-                }
-
-                var pictureBlip = picture.BlipFill?.Blip;
-                if (pictureBlip != null) {
-                    var ar = pictureBlip.GetFirstChild<AlphaReplace>();
-                    if (ar?.Alpha != null) _fixedOpacity = (int?)(ar.Alpha.Value / 1000);
-                    var ai = pictureBlip.GetFirstChild<AlphaInverse>();
-                    _alphaInversionColorValue = ai?.GetFirstChild<RgbColorModelHex>()?.Val;
-                    var bi = pictureBlip.GetFirstChild<BiLevel>();
-                    _blackWhiteThreshold = bi?.Threshold?.Value != null ? (int?)(bi.Threshold.Value / 1000) : null;
-                    var blur = pictureBlip.GetFirstChild<Blur>();
-                    if (blur != null) { _blurRadius = (int?)blur.Radius?.Value; _blurGrow = blur.Grow?.Value; }
-                    var cc = pictureBlip.GetFirstChild<ColorChange>();
-                    if (cc != null) {
-                        _colorChangeFromValue = cc.ColorFrom?.GetFirstChild<RgbColorModelHex>()?.Val;
-                        _colorChangeToValue = cc.ColorTo?.GetFirstChild<RgbColorModelHex>()?.Val;
-                    }
-                    var cr = pictureBlip.GetFirstChild<ColorReplacement>();
-                    _colorReplacementValue = cr?.GetFirstChild<RgbColorModelHex>()?.Val;
-                    var duo = pictureBlip.GetFirstChild<Duotone>();
-                    if (duo != null) {
-                        _duotoneColor1Value = duo.GetFirstChild<RgbColorModelHex>()?.Val;
-                        _duotoneColor2Value = duo.Elements<RgbColorModelHex>().Skip(1).FirstOrDefault()?.Val;
-                    }
-                    _grayScale = pictureBlip.GetFirstChild<Grayscale>() != null;
-                    var lum = pictureBlip.GetFirstChild<LuminanceEffect>();
-                    if (lum != null) {
-                        _luminanceBrightness = lum.Brightness != null ? (int?)(lum.Brightness.Value / 1000) : null;
-                        _luminanceContrast = lum.Contrast != null ? (int?)(lum.Contrast.Value / 1000) : null;
-                    }
-                    var tint = pictureBlip.GetFirstChild<TintEffect>();
-                    if (tint != null) {
-                        _tintAmount = tint.Amount != null ? (int?)(tint.Amount.Value / 1000) : null;
-                        _tintHue = tint.Hue != null ? (int?)(tint.Hue.Value / 60000) : null;
-                    }
-                    var ext = pictureBlip.GetFirstChild<BlipExtensionList>()?.OfType<BlipExtension>()
-                        .FirstOrDefault(e => e.Uri == "{28A0092B-C50C-407E-A947-70E740481C1C}");
-                    _useLocalDpi = ext?.GetFirstChild<DocumentFormat.OpenXml.Office2010.Drawing.UseLocalDpi>()?.Val?.Value;
-                }
-            }
-        }
-
-        /// <summary>
-        /// Wraps an existing VML image as a WordImage.
-        /// </summary>
-        internal WordImage(WordDocument document, DocumentFormat.OpenXml.Wordprocessing.Paragraph paragraph, DocumentFormat.OpenXml.Wordprocessing.Run run, V.Shape shape) {
-            _document = document;
-            _vmlShape = shape;
-            _vmlImageData = shape.GetFirstChild<V.ImageData>();
-            _Image = new WordDrawing();
-            string? relationshipId = _vmlImageData?.RelationshipId?.Value;
-            if (!string.IsNullOrEmpty(relationshipId)) {
-                var owner = WordPartOwnership.Resolve(document, shape);
-                if (owner.TryGetPartById(relationshipId!, out OpenXmlPart? imagePart))
-                    _imagePart = imagePart as ImagePart;
-                else if (owner.ExternalRelationships.Any(relationship => relationship.Id == relationshipId))
-                    _externalRelationshipId = relationshipId;
+        /// <summary>Wraps a DrawingML or VML occurrence in its owning story.</summary>
+        internal WordImage(WordParagraph paragraph, OfficeXmlNode occurrence) {
+            _sourceParagraph = paragraph;
+            _document = paragraph._document;
+            if (occurrence.Is(WordXml.V, "shape")) {
+                SetOccurrence(occurrence);
+                if (RelationshipId is string id && GetContainingPart()?.Relationships.Any(
+                    relationship => relationship.IsExternal && relationship.Id == id) == true)
+                    _externalRelationshipId = id;
+            } else {
+                SetOccurrence(occurrence);
+                _externalRelationshipId = ImageBlipNode.Attribute(WordXml.R, "link");
             }
         }
 
@@ -132,7 +41,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="fileToSave"></param>
         public void Save(string fileToSave) {
-            if (_imagePart == null) {
+            if (ResolveImagePart() == null) {
                 throw new InvalidOperationException("Image is linked externally and cannot be saved.");
             }
 
@@ -177,42 +86,41 @@ namespace OfficeIMO.Word {
         /// Retrieves the image data as a stream without loading the entire image into memory.
         /// </summary>
         /// <returns>A <see cref="Stream"/> for reading the image bytes.</returns>
-        public Stream OpenRead() {
-            ImagePart? part = ResolveImagePart();
-            if (part == null) {
-                throw new InvalidOperationException("Image is linked externally and cannot be extracted.");
+        public Stream OpenRead() => ResolveImagePart()?.OpenRead()
+            ?? throw new InvalidOperationException("Image is linked externally and cannot be extracted.");
+
+        private WordPartView? ResolveImagePart() {
+            if (IsExternal) return null;
+            WordPartView? owner = GetContainingPart();
+            return RelatedImage(GetSvgRelationshipId()) ?? RelatedImage(RelationshipId);
+
+            WordPartView? RelatedImage(string? id) {
+                if (string.IsNullOrEmpty(id) || owner?.PartRelationshipType(id!) != WordPackageView.ImageRelationshipType) return null;
+                return owner.GetPartById(id!);
             }
-
-            return part.GetStream(FileMode.Open, FileAccess.Read);
         }
 
-        private ImagePart? ResolveImagePart() {
-            // Optimizing a BMP/GIF can change its media carrier while preserving the occurrence's relationship ID.
-            // A picture with an SVG extension is that SVG; its ordinary blip is only the raster fallback.
-            if (_imagePart != null && (GetSvgRelationshipId() ?? RelationshipId) is string id &&
-                GetContainingPart().TryGetPartById(id, out OpenXmlPart? current))
-                _imagePart = current as ImagePart;
-            return _imagePart;
-        }
+        private string? GetSvgRelationshipId() => GetSvgRelationshipIds().FirstOrDefault();
 
-        private string? GetSvgRelationshipId() {
-            OpenXmlElement? svgBlip = GetBlip()?.Descendants().FirstOrDefault(element => element.LocalName == "svgBlip" &&
-                (element.NamespaceUri == "http://schemas.microsoft.com/office/drawing/2016/SVG/main" ||
-                 element.NamespaceUri == "http://schemas.microsoft.com/office/drawing/2010/main"));
-            string? id = svgBlip?.GetAttribute("embed", "http://schemas.openxmlformats.org/officeDocument/2006/relationships").Value;
-            return string.IsNullOrEmpty(id) ? null : id;
+        private IEnumerable<string> GetSvgRelationshipIds(bool includeInactiveBranches = false) {
+            OfficeXmlNode extensions = ImageBlipNode.Child(WordXml.A, "extLst");
+            foreach (OfficeXmlNode entry in extensions.Elements(WordXml.A, "ext")) {
+                IEnumerable<OfficeXmlNode> content = includeInactiveBranches
+                    ? entry.DescendantElements()
+                    : WordStoryContent.Descendants(entry, traverseOpaqueWrappers: true);
+                foreach (OfficeXmlNode svg in content) {
+                    if (!svg.Is(SvgNamespace, "svgBlip") && !svg.Is(WordXml.A14, "svgBlip")) continue;
+                    if (svg.Attribute(WordXml.R, "embed") is { Length: > 0 } id) yield return id;
+                }
+            }
         }
 
         /// <summary>
         /// Retrieves the image data as a byte array.
         /// </summary>
         /// <returns>Bytes representing the image.</returns>
-        public byte[] ToBytes() {
-            using var stream = OpenRead();
-            using var ms = new MemoryStream();
-            stream.CopyTo(ms);
-            return ms.ToArray();
-        }
+        public byte[] ToBytes() => ResolveImagePart()?.ReadBytes()
+            ?? throw new InvalidOperationException("Image is linked externally and cannot be extracted.");
 
         /// <summary>Returns the image bytes in a new stream positioned at the beginning.</summary>
         public MemoryStream ToStream() => new MemoryStream(ToBytes());
@@ -221,47 +129,37 @@ namespace OfficeIMO.Word {
         /// Remove image from a Word Document
         /// </summary>
         public void Remove() {
-            OpenXmlElement occurrence = _vmlShape ?? (OpenXmlElement)_Image;
-            if (occurrence.Parent == null) throw new InvalidOperationException("The image occurrence is no longer attached to the document.");
-            OpenXmlPart owner = GetContainingPart();
-            ResolveImagePart();
+            OfficeXmlNode image = OccurrenceNode;
+            if (image.Parent.IsNone) throw new InvalidOperationException("The image occurrence is no longer attached to the document.");
+            WordPartView? owner = GetContainingPart();
             string? relationshipId = _externalRelationshipId ?? RelationshipId;
-            string? svgRelationshipId = GetSvgRelationshipId();
-            occurrence.Remove();
-            bool IsReferenced(string? id) => id != null && owner.RootElement?.Descendants().Any(element =>
-                element.GetAttributes().Any(attribute =>
-                    attribute.NamespaceUri == "http://schemas.openxmlformats.org/officeDocument/2006/relationships" &&
-                    attribute.Value == id)) == true;
-            if (svgRelationshipId != null && svgRelationshipId != relationshipId && !IsReferenced(svgRelationshipId) &&
-                owner.TryGetPartById(svgRelationshipId, out OpenXmlPart? svgPart)) {
-                owner.DeletePart(svgPart);
-                if (ReferenceEquals(svgPart, _imagePart)) _imagePart = null;
+            string[] svgRelationshipIds = GetSvgRelationshipIds(includeInactiveBranches: true).Distinct(StringComparer.Ordinal).ToArray();
+            image.Remove();
+            MarkImageChanged();
+            if (owner == null) return;
+
+            foreach (string svgRelationshipId in svgRelationshipIds) {
+                if (svgRelationshipId != relationshipId) RemoveRelationship(svgRelationshipId);
             }
-            if (IsReferenced(relationshipId)) return;
-            if (relationshipId != null && svgRelationshipId != null && _externalRelationshipId == null &&
-                owner.TryGetPartById(relationshipId, out OpenXmlPart? fallbackPart)) {
-                owner.DeletePart(fallbackPart);
-                _imagePart = null;
-            } else if (_imagePart != null) {
-                owner.DeletePart(_imagePart);
-                _imagePart = null;
-            } else if (!string.IsNullOrEmpty(_externalRelationshipId)) {
-                var rel = owner.ExternalRelationships.FirstOrDefault(r => r.Id == _externalRelationshipId);
-                if (rel != null) {
-                    owner.DeleteExternalRelationship(rel);
-                }
-                _externalRelationshipId = null;
+            if (relationshipId != null && RemoveRelationship(relationshipId)) _externalRelationshipId = null;
+
+            bool RemoveRelationship(string id) {
+                string relationshipNamespace = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.KnownUri(WordXml.R)!;
+                if (owner.Root.DescendantElements().Any(node => node.Attributes().Any(
+                    attribute => attribute.NamespaceUri == relationshipNamespace && attribute.Value == id))) return false;
+                return owner.RemoveImageRelationship(id);
             }
         }
 
-        private void AddImage(WordDocument document, WordParagraph paragraph, Stream imageStream, string fileName, double? width, double? height, ShapeTypeValues shape, BlipCompressionValues compressionQuality, string description, WordImageTextWrapping wrapImage) {
+        private void AddImage(WordDocument document, WordParagraph paragraph, Stream imageStream, string fileName,
+            double? width, double? height, OfficePresetShapeType shape, WordImageCompressionQuality compressionQuality,
+            string description, WordImageTextWrapping wrapImage) {
             _document = document;
-            // Read from the start of a seekable copy so the fallback and the stored SVG use the same bytes,
-            // and the caller's stream keeps its position.
-            (WordImageLocation imageLocation, string? svgRelationshipId, ImagePart? svgImagePart) = Helpers.UseSeekableImageStream(imageStream, stream => {
+            _sourceParagraph = paragraph;
+            (WordImageLocation location, string? svgRelationshipId) = Helpers.UseSeekableImageStream(imageStream, stream => {
                 if (OfficeImageReader.FromExtension(fileName) != OfficeImageFormat.Svg ||
                     !TryCreateSvgPngFallback(stream, out byte[] svgBytes, out byte[] fallbackPng, out double svgWidth, out double svgHeight)) {
-                    return (AddImageToLocation(document, paragraph, stream, fileName, width, height), (string?)null, (ImagePart?)null);
+                    return (AddImageToLocation(document, paragraph, stream, fileName, width, height), (string?)null);
                 }
 
                 double? pictureWidth = width, pictureHeight = height;
@@ -274,34 +172,17 @@ namespace OfficeIMO.Word {
                     pictureHeight = svgHeight * pictureWidth.Value / svgWidth;
                 }
 
-                using var pngStream = new MemoryStream(fallbackPng, writable: false);
-                WordImageLocation fallbackLocation = AddImageToLocation(document, paragraph, pngStream, System.IO.Path.ChangeExtension(fileName, ".png"), pictureWidth, pictureHeight);
-                using var svgStream = new MemoryStream(svgBytes, writable: false);
-                WordImageLocation svgLocation = AddImageToLocation(document, paragraph, svgStream, fileName, pictureWidth, pictureHeight);
-                return (fallbackLocation, (string?)svgLocation.RelationshipId, (ImagePart?)svgLocation.ImagePart);
+                using var png = new MemoryStream(fallbackPng, writable: false);
+                WordImageLocation fallback = AddImageToLocation(document, paragraph, png, System.IO.Path.ChangeExtension(fileName, ".png"), pictureWidth, pictureHeight);
+                using var svg = new MemoryStream(svgBytes, writable: false);
+                WordImageLocation primary = AddImageToLocation(document, paragraph, svg, fileName, pictureWidth, pictureHeight);
+                return (fallback, primary.RelationshipId);
             });
 
-            // The SVG is the picture's content; the ordinary blip carries its PNG fallback.
-            this._imagePart = svgImagePart ?? imageLocation.ImagePart;
-
-            //calculate size in emu
-            double emuWidth = imageLocation.Width * EnglishMetricUnitsPerInch / PixelsPerInch;
-            double emuHeight = imageLocation.Height * EnglishMetricUnitsPerInch / PixelsPerInch;
-
-            var drawing = new WordDrawing();
-            uint firstDrawingId = WordDrawingIdAllocator.Reserve(document, 2U);
-            UInt32Value docPropertiesId = firstDrawingId;
-            uint picturePropertiesId = firstDrawingId + 1U;
-
-            if (wrapImage == WordImageTextWrapping.InLineWithText) {
-                var inline = GetInline(emuWidth, emuHeight, docPropertiesId, picturePropertiesId, imageLocation.ImageName, fileName, imageLocation.RelationshipId, shape, compressionQuality, description, svgRelationshipId: svgRelationshipId);
-                drawing.Append(inline);
-            } else {
-                var graphic = GetGraphic(emuWidth, emuHeight, picturePropertiesId, fileName, imageLocation.RelationshipId, shape, compressionQuality, description, svgRelationshipId: svgRelationshipId);
-                var anchor = GetAnchor(emuWidth, emuHeight, docPropertiesId, graphic, imageLocation.ImageName, description, wrapImage);
-                drawing.Append(anchor);
-            }
-            this._Image = drawing;
+            uint id = WordDrawingIdAllocator.Reserve(document, 2U);
+            SetOccurrence(CreateDrawing(paragraph, id, PixelsToEmus(location.Width), PixelsToEmus(location.Height),
+                location.ImageName, fileName, location.RelationshipId, shape, compressionQuality, description, wrapImage,
+                external: false, svgRelationshipId));
         }
 
         // Renders the PNG fallback blip that Word expects alongside an SVG picture. When the SVG cannot be drawn
@@ -336,51 +217,39 @@ namespace OfficeIMO.Word {
                     }
                 }
 
-                var imagePartType = imageCharacteristics.Type;
-                var imageName = System.IO.Path.GetFileNameWithoutExtension(embeddedFileName);
-
-                ImagePart imagePart;
-                string relationshipId;
-                var location = paragraph.Location();
-                if (location.GetType() == typeof(Header)) {
-                    var part = ((Header)location).HeaderPart ?? throw new InvalidOperationException("Header part is missing.");
-                    imagePart = part.AddImagePart(OfficeImageInfo.GetMimeType(imagePartType));
-                    relationshipId = part.GetIdOfPart(imagePart);
-                } else if (location.GetType() == typeof(Footer)) {
-                    var part = ((Footer)location).FooterPart ?? throw new InvalidOperationException("Footer part is missing.");
-                    imagePart = part.AddImagePart(OfficeImageInfo.GetMimeType(imagePartType));
-                    relationshipId = part.GetIdOfPart(imagePart);
-                } else if (location.GetType() == typeof(Document)) {
-                    var part = document._wordprocessingDocument.MainDocumentPart ?? throw new InvalidOperationException("MainDocumentPart is missing.");
-                    imagePart = part.AddImagePart(OfficeImageInfo.GetMimeType(imagePartType));
-                    relationshipId = part.GetIdOfPart(imagePart);
-                } else if (location.GetType() == typeof(Footnotes)) {
-                    var part = document._wordprocessingDocument.MainDocumentPart?.FootnotesPart ?? throw new InvalidOperationException("FootnotesPart is missing.");
-                    imagePart = part.AddImagePart(OfficeImageInfo.GetMimeType(imagePartType));
-                    relationshipId = part.GetIdOfPart(imagePart);
-                } else if (location.GetType() == typeof(Endnotes)) {
-                    var part = document._wordprocessingDocument.MainDocumentPart?.EndnotesPart ?? throw new InvalidOperationException("EndnotesPart is missing.");
-                    imagePart = part.AddImagePart(OfficeImageInfo.GetMimeType(imagePartType));
-                    relationshipId = part.GetIdOfPart(imagePart);
-                } else if (location.GetType() == typeof(Comments)) {
-                    var part = document._wordprocessingDocument.MainDocumentPart?.WordprocessingCommentsPart ?? throw new InvalidOperationException("WordprocessingCommentsPart is missing.");
-                    imagePart = part.AddImagePart(OfficeImageInfo.GetMimeType(imagePartType));
-                    relationshipId = part.GetIdOfPart(imagePart);
-                } else {
-                    throw new InvalidOperationException("Paragraph is not in a supported document story.");
-                }
-
+                OfficeImageFormat format = imageCharacteristics.Type;
+                WordPartView owner = WordPackageView.PartContaining(document, paragraph.ParagraphNode)
+                    ?? throw new InvalidOperationException("Paragraph is not in a supported document story.");
                 embeddedStream.Position = 0;
-                imagePart.FeedData(embeddedStream);
-
-                return new WordImageLocation() {
-                    ImagePart = imagePart,
-                    RelationshipId = relationshipId,
+                string relationship = document._ownedModel is { } model
+                    ? StoreOwnedImage(model, owner.PartName, embeddedStream, format, "/media/")
+                    : owner.AddImagePart(OfficeImageInfo.GetMimeType(format), embeddedStream);
+                return new WordImageLocation {
+                    RelationshipId = relationship,
                     Width = width.Value,
                     Height = height.Value,
-                    ImageName = imageName
+                    ImageName = System.IO.Path.GetFileNameWithoutExtension(embeddedFileName)
                 };
             });
+        }
+
+        /// <summary>Stores an image in the owned package and relates it to the part that uses it.</summary>
+        internal static string StoreOwnedImage(WordPackageModel model, string owner, Stream content,
+            OfficeImageFormat format, string directory) {
+            string extension = OfficeImageInfo.GetDefaultExtension(format);
+            string path = directory + "image" + extension;
+            for (int suffix = 2; model.Package.PartExists(path); suffix++)
+                path = directory + "image" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
+
+            byte[] image = OfficeStreamReader.ReadRemainingBytes(content);
+            string contentType = OfficeImageInfo.GetMimeType(format);
+            model.Package.AddDefaultContentType(extension.Substring(1), contentType);
+            model.Package.CreateBinaryPart(path,
+                model.Package.GetContentType(path) == contentType ? null : contentType, image);
+            string relationshipId = model.Package.AddRelationship(owner, WordPackageView.ImageRelationshipType, path,
+                id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+            model.MarkChanged();
+            return relationshipId;
         }
 
         internal static void ValidateImagePayload(Stream imageStream, string fileName) =>
@@ -436,7 +305,7 @@ namespace OfficeIMO.Word {
             return new MemoryStream(pngBytes, writable: false);
         }
 
-        private void AddExternalImage(WordDocument document, WordParagraph paragraph, Uri uri, double width, double height, ShapeTypeValues shape, BlipCompressionValues compressionQuality, string description, WordImageTextWrapping wrapImage, bool allowFileUri = false) {
+        private void AddExternalImage(WordDocument document, WordParagraph paragraph, Uri uri, double width, double height, OfficePresetShapeType shape, WordImageCompressionQuality compressionQuality, string description, WordImageTextWrapping wrapImage, bool allowFileUri = false) {
             ArgumentNullException.ThrowIfNull(uri);
             if (!uri.IsAbsoluteUri ||
                 (!string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
@@ -448,49 +317,23 @@ namespace OfficeIMO.Word {
             }
 
             _document = document;
-
-            var location = paragraph.Location();
-            ExternalRelationship rel;
-            if (location is Header header) {
-                var part = header.HeaderPart ?? throw new InvalidOperationException("Header part is missing.");
-                rel = part.AddExternalRelationship("http://schemas.openxmlformats.org/officeDocument/2006/relationships/image", uri);
-            } else if (location is Footer footer) {
-                var part = footer.FooterPart ?? throw new InvalidOperationException("Footer part is missing.");
-                rel = part.AddExternalRelationship("http://schemas.openxmlformats.org/officeDocument/2006/relationships/image", uri);
-            } else if (location is Footnotes) {
-                var part = document._wordprocessingDocument.MainDocumentPart?.FootnotesPart ?? throw new InvalidOperationException("FootnotesPart is missing.");
-                rel = part.AddExternalRelationship("http://schemas.openxmlformats.org/officeDocument/2006/relationships/image", uri);
-            } else if (location is Endnotes) {
-                var part = document._wordprocessingDocument.MainDocumentPart?.EndnotesPart ?? throw new InvalidOperationException("EndnotesPart is missing.");
-                rel = part.AddExternalRelationship("http://schemas.openxmlformats.org/officeDocument/2006/relationships/image", uri);
-            } else if (location is Comments) {
-                var part = document._wordprocessingDocument.MainDocumentPart?.WordprocessingCommentsPart ?? throw new InvalidOperationException("WordprocessingCommentsPart is missing.");
-                rel = part.AddExternalRelationship("http://schemas.openxmlformats.org/officeDocument/2006/relationships/image", uri);
-            } else {
-                var part = document._wordprocessingDocument.MainDocumentPart ?? throw new InvalidOperationException("MainDocumentPart is missing.");
-                rel = part.AddExternalRelationship("http://schemas.openxmlformats.org/officeDocument/2006/relationships/image", uri);
-            }
-
-            _externalRelationshipId = rel.Id;
-
-            double emuWidth = width * EnglishMetricUnitsPerInch / PixelsPerInch;
-            double emuHeight = height * EnglishMetricUnitsPerInch / PixelsPerInch;
-
-            var drawing = new WordDrawing();
-            uint firstDrawingId = WordDrawingIdAllocator.Reserve(document, 2U);
-            UInt32Value docPropertiesId = firstDrawingId;
-            uint picturePropertiesId = firstDrawingId + 1U;
-            if (wrapImage == WordImageTextWrapping.InLineWithText) {
-                var inline = GetInline(emuWidth, emuHeight, docPropertiesId, picturePropertiesId, System.IO.Path.GetFileNameWithoutExtension(uri.ToString()), System.IO.Path.GetFileName(uri.ToString()), rel.Id, shape, compressionQuality, description, true);
-                drawing.Append(inline);
-            } else {
-                var graphic = GetGraphic(emuWidth, emuHeight, picturePropertiesId, System.IO.Path.GetFileName(uri.ToString()), rel.Id, shape, compressionQuality, description, true);
-                var anchor = GetAnchor(emuWidth, emuHeight, docPropertiesId, graphic, System.IO.Path.GetFileNameWithoutExtension(uri.ToString()), description, wrapImage);
-                drawing.Append(anchor);
-            }
-            _Image = drawing;
+            _sourceParagraph = paragraph;
+            WordPartView owner = WordPackageView.PartContaining(document, paragraph.ParagraphNode)
+                ?? throw new InvalidOperationException("Unable to resolve external image relationship owner.");
+            _externalRelationshipId = owner.AddExternalRelationship(WordPackageView.ImageRelationshipType, uri.OriginalString);
+            uint id = WordDrawingIdAllocator.Reserve(document, 2U);
+            SetOccurrence(CreateDrawing(paragraph, id, PixelsToEmus(width), PixelsToEmus(height),
+                System.IO.Path.GetFileNameWithoutExtension(uri.ToString()), System.IO.Path.GetFileName(uri.ToString()),
+                _externalRelationshipId, shape, compressionQuality, description, wrapImage, external: true, svgRelationship: null));
         }
 
-        private OpenXmlPart GetContainingPart() => WordPartOwnership.Resolve(_document, _vmlShape ?? (OpenXmlElement)_Image);
+        private static long PixelsToEmus(double value) => (long)(value * EnglishMetricUnitsPerInch / PixelsPerInch);
+
+        private WordPartView? GetContainingPart() {
+            OfficeXmlNode occurrence = OccurrenceNode;
+            OfficeXmlNode paragraph = occurrence.Ancestor(WordXml.W, "p");
+            // A converter can move the drawing into a hyperlink after its temporary paragraph is removed.
+            return WordPackageView.PartContaining(_document, !paragraph.IsNone ? paragraph : _sourceParagraph?.ParagraphNode ?? occurrence);
+        }
     }
 }

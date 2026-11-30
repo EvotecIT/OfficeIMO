@@ -16,7 +16,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordTableCellBorder Borders => _borders ??= new WordTableCellBorder(_document, this);
 
-        internal OfficeXmlNode CellNode { get; }
+        private readonly OfficeXmlNode _cellNode;
+        internal OfficeXmlNode CellNode => _document.ReadRetainedNode(_cellNode);
 
         // The SDK's XML comments and processing instructions are physical children too.
         internal static IEnumerable<OfficeXmlNode> PhysicalChildren(OfficeXmlNode cell) =>
@@ -114,10 +115,7 @@ namespace OfficeIMO.Word {
             get {
                 OfficeXmlNode shading = this.PropertiesNode().WChild("shd");
                 if (shading.WVal() == "nil") return "";
-                string? theme = shading.WAttr("themeFill");
-                string? fill = theme == null ? null : WordRunFormatting.ResolveThemeColorHex(theme,
-                    shading.WAttr("themeFillTint"), shading.WAttr("themeFillShade"), _document);
-                if (!OfficeColor.TryParseHex(fill, out _)) fill = shading.WAttr("fill");
+                string? fill = WordRunFormatting.ResolveShadingBackgroundColorHex(shading, _document) ?? shading.WAttr("fill");
                 return fill?.ToUpperInvariant() ?? "";
             }
             set {
@@ -149,17 +147,30 @@ namespace OfficeIMO.Word {
         /// </param>
         /// <returns>A reference to the added paragraph.</returns>
         public WordParagraph AddParagraph(WordParagraph? paragraph = null, bool removeExistingParagraphs = false) {
-            if (removeExistingParagraphs) {
-                foreach (OfficeXmlNode child in CellNode.ModelChildren("p").ToArray()) child.Remove();
+            if (paragraph == null && CellNode is { Tree: not null } ownedCell) {
+                RemoveExisting(ownedCell);
+                OfficeXmlNode inserted = WordTableXml.AppendContent(ownedCell, "p");
+                inserted.Append(inserted.CreateElement(W, "pPr"));
+                WordParagraph attached = WordParagraph.Wrap(_document, inserted);
+                attached.Parent = this;
+                return attached;
             }
-            if (paragraph == null) {
-                paragraph = new WordParagraph(this._document, newParagraph: true, newRun: false);
-            }
-            WordParagraph.EnsureParagraphCanBeInserted(this._document, (TableCell)CellNode.SdkElement!, paragraph,
+
+            // Moving an existing paragraph uses the SDK's document and section checks and keeps its public handle.
+            if (paragraph != null) _document.OpenSdkPackage("Adding an existing paragraph to a table cell");
+            OfficeXmlNode cell = CellNode;
+            paragraph ??= new WordParagraph(_document, newParagraph: true, newRun: false);
+            WordParagraph.EnsureParagraphCanBeInserted(_document, (TableCell)cell.SdkElement!, paragraph,
                 "append a paragraph to the table cell");
-            CellNode.InsertBefore(paragraph.ParagraphNode, WordTableXml.TerminalExtension(CellNode));
+            RemoveExisting(cell);
+            cell.InsertBefore(paragraph.ParagraphNode, WordTableXml.TerminalExtension(cell));
             paragraph.Parent = this;
             return paragraph;
+
+            void RemoveExisting(OfficeXmlNode owner) {
+                if (!removeExistingParagraphs) return;
+                foreach (OfficeXmlNode child in owner.ModelChildren("p").ToArray()) child.Remove();
+            }
         }
 
         /// <summary>
@@ -181,7 +192,7 @@ namespace OfficeIMO.Word {
                 } else if (element.Is(W, "altChunk")) {
                     elements.Add(new WordEmbeddedDocument(_document, (AltChunk)element.SdkElement!));
                 } else if (element.Is(W, "sdt")) {
-                    elements.AddRange(WordConverterNodes.WrapBlockElements(_document, new[] { element }));
+                    elements.Add(WordDocumentTraversal.ProjectBlockControl(_document, element));
                 } else if (element.Is(W, "tbl")) {
                     elements.Add(WrapNestedTable(element));
                 }
@@ -340,7 +351,7 @@ namespace OfficeIMO.Word {
                 .ElementAtOrDefault(columnIndex).WAttr("w");
             OfficeXmlNode cell = WordTableXml.AppendContent(row, "tc");
             WordTable.AddAuthoredCellContent(cell, string.IsNullOrEmpty(gridWidth) ? "2400" : gridWidth!, initializeParagraph: true);
-            CellNode = cell;
+            _cellNode = document.TrackRetainedNode(cell);
             _wordTable = wordTable;
             _wordTableRow = wordTableRow;
             _document = document;
@@ -355,7 +366,7 @@ namespace OfficeIMO.Word {
         /// <param name="wordTableRow"></param>
         /// <param name="cell"></param>
         internal WordTableCell(WordDocument document, WordTable wordTable, WordTableRow wordTableRow, OfficeXmlNode cell) {
-            CellNode = cell;
+            _cellNode = document.TrackRetainedNode(cell);
             _wordTable = wordTable;
             _wordTableRow = wordTableRow;
             _document = document;
@@ -376,7 +387,7 @@ namespace OfficeIMO.Word {
         /// Remove a cell from a table
         /// </summary>
         public void Remove() {
-            WordDocument.RemoveWithOwnedParts((TableCell)CellNode.SdkElement!);
+            _document.RemoveContentWithOwnedParts(CellNode);
         }
 
         /// <summary>
@@ -394,7 +405,7 @@ namespace OfficeIMO.Word {
 
             var table = new WordTable(_document, cell, rows, columns, tableStyle);
             // Word requires a trailing paragraph after a table in a cell.
-            OfficeXmlNode trailing = WordTableXml.AppendContent(cell, "p");
+            OfficeXmlNode trailing = WordTableXml.AppendContent(CellNode, "p");
             OfficeXmlNode spacing = WordTableXml.AppendContent(WordTableXml.AppendContent(trailing, "pPr"), "spacing");
             spacing.SetAttribute(W, "before", "0");
             spacing.SetAttribute(W, "after", "0");
@@ -437,7 +448,7 @@ namespace OfficeIMO.Word {
                                           !HasMeaningfulParagraphContent(insertionAnchor.ParagraphNode);
             WordList wordList = new WordList(
                 this._document,
-                (TableCell)CellNode.SdkElement!,
+                CellNode,
                 insertionAnchor,
                 replaceInsertionAnchor);
             wordList.AddList(style);

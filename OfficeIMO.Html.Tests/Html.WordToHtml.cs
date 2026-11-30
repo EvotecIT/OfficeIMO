@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 using AngleSharp.Dom;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -885,9 +886,9 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_BulletType() {
             using var doc = WordDocument.Create();
             var list = doc.AddList(WordListStyle.Bulleted);
-            list.Numbering.Levels[0].OpenXmlLevel().LevelText!.Val = "o";
+            list.Numbering.Levels[0].LevelText = "o";
             // These are literal text markers, not character codes in a symbol font.
-            list.Numbering.Levels[0].OpenXmlLevel().NumberingSymbolRunProperties = null;
+            list.Numbering.Levels[0].Node.WChild("rPr").Remove();
             list.AddItem("One");
             list.AddItem("Two");
 
@@ -900,7 +901,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_LowerLetter() {
             using var doc = WordDocument.Create();
             var list = doc.AddList(WordListStyle.ArticleSections);
-            list.Numbering.Levels[0].OpenXmlLevel().NumberingFormat!.Val = NumberFormatValues.LowerLetter;
+            list.Numbering.Levels[0].NumberFormat = WordNumberFormat.LowerLetter;
             list.AddItem("alpha");
             list.AddItem("beta");
 
@@ -914,7 +915,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_DecimalLeadingZero() {
             using var doc = WordDocument.Create();
             var list = doc.AddList(WordListStyle.ArticleSections);
-            list.Numbering.Levels[0].OpenXmlLevel().NumberingFormat!.Val = NumberFormatValues.DecimalZero;
+            list.Numbering.Levels[0].NumberFormat = WordNumberFormat.DecimalZero;
             list.Numbering.Levels[0].SetStartNumberingValue(3);
             list.AddItem("three");
             list.AddItem("four");
@@ -930,7 +931,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_InternationalListStyle() {
             using var doc = WordDocument.Create();
             var list = doc.AddList(WordListStyle.Numbered);
-            list.Numbering.Levels[0].OpenXmlLevel().NumberingFormat!.Val = NumberFormatValues.RussianLower;
+            list.Numbering.Levels[0].NumberFormat = WordNumberFormat.RussianLower;
             list.AddItem("alpha");
             list.AddItem("beta");
 
@@ -944,8 +945,8 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_DashBulletListStyle() {
             using var doc = WordDocument.Create();
             var list = doc.AddList(WordListStyle.Bulleted);
-            list.Numbering.Levels[0].OpenXmlLevel().LevelText!.Val = "-";
-            list.Numbering.Levels[0].OpenXmlLevel().NumberingSymbolRunProperties = null;
+            list.Numbering.Levels[0].LevelText = "-";
+            list.Numbering.Levels[0].Node.WChild("rPr").Remove();
             list.AddItem("One");
             list.AddItem("Two");
 
@@ -960,12 +961,12 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_EditorMarkerBulletListStyles() {
             using var doc = WordDocument.Create();
             var starList = doc.AddList(WordListStyle.Bulleted);
-            starList.Numbering.Levels[0].OpenXmlLevel().LevelText!.Val = "*";
-            starList.Numbering.Levels[0].OpenXmlLevel().NumberingSymbolRunProperties = null;
+            starList.Numbering.Levels[0].LevelText = "*";
+            starList.Numbering.Levels[0].Node.WChild("rPr").Remove();
             starList.AddItem("Star");
             var plusList = doc.AddList(WordListStyle.Bulleted);
-            plusList.Numbering.Levels[0].OpenXmlLevel().LevelText!.Val = "+";
-            plusList.Numbering.Levels[0].OpenXmlLevel().NumberingSymbolRunProperties = null;
+            plusList.Numbering.Levels[0].LevelText = "+";
+            plusList.Numbering.Levels[0].Node.WChild("rPr").Remove();
             plusList.AddItem("Plus");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeListStyles = true });
@@ -978,10 +979,10 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_CustomBulletListStyle() {
             using var doc = WordDocument.Create();
             var checkList = doc.AddList(WordListStyle.Bulleted);
-            checkList.Numbering.Levels[0].OpenXmlLevel().LevelText!.Val = "✓";
+            checkList.Numbering.Levels[0].LevelText = "✓";
             checkList.AddItem("Done");
             var diamondList = doc.AddList(WordListStyle.Bulleted);
-            diamondList.Numbering.Levels[0].OpenXmlLevel().LevelText!.Val = "◆";
+            diamondList.Numbering.Levels[0].LevelText = "◆";
             diamondList.AddItem("Diamond");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeListStyles = true });
@@ -1098,12 +1099,11 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_DropDownList_PreservesDistinctValuesAndDisplayTextOnRoundTrip() {
             using var doc = WordDocument.Create();
             WordDropDownList dropDown = doc.AddParagraph().AddDropDownList(new[] { "placeholder" });
-            ListItem item = dropDown._sdtRun.SdtProperties!
-                .GetFirstChild<SdtContentDropDownList>()!
-                .Elements<ListItem>()
+            var item = dropDown.Node.WChild("sdtPr").WChild("dropDownList")
+                .WElements("listItem")
                 .Single();
-            item.Value = "internal-id";
-            item.DisplayText = "Visible label";
+            item.SetAttribute(WordXml.W, "value", "internal-id");
+            item.SetAttribute(WordXml.W, "displayText", "Visible label");
             dropDown.SelectedValue = "Visible label";
 
             string html = doc.ToHtml();
@@ -1112,12 +1112,11 @@ namespace OfficeIMO.Tests {
             WordDropDownList imported = Assert.Single(roundTrip.DropDownLists);
             Assert.Equal(new[] { "Visible label" }, imported.Items.ToArray());
             Assert.Equal("internal-id", imported.SelectedValue);
-            ListItem importedItem = imported._sdtRun.SdtProperties!
-                .GetFirstChild<SdtContentDropDownList>()!
-                .Elements<ListItem>()
+            var importedItem = imported.Node.WChild("sdtPr").WChild("dropDownList")
+                .WElements("listItem")
                 .Single();
-            Assert.Equal("internal-id", importedItem.Value!.Value);
-            Assert.Equal("Visible label", importedItem.DisplayText!.Value);
+            Assert.Equal("internal-id", importedItem.WAttr("value"));
+            Assert.Equal("Visible label", importedItem.WAttr("displayText"));
         }
 
         [Fact]
@@ -1142,12 +1141,11 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ComboBox_UsesSelectedDisplayTextForDistinctInternalValue() {
             using var doc = WordDocument.Create();
             WordComboBox comboBox = doc.AddParagraph().AddComboBox(new[] { "placeholder" });
-            SdtContentComboBox properties = comboBox._sdtRun.SdtProperties!
-                .GetFirstChild<SdtContentComboBox>()!;
-            ListItem item = Assert.Single(properties.Elements<ListItem>());
-            item.Value = "internal-id";
-            item.DisplayText = "Visible label";
-            properties.LastValue = "internal-id";
+            var properties = comboBox.Node.WChild("sdtPr").WChild("comboBox");
+            var item = Assert.Single(properties.WElements("listItem"));
+            item.SetAttribute(WordXml.W, "value", "internal-id");
+            item.SetAttribute(WordXml.W, "displayText", "Visible label");
+            properties.SetAttribute(WordXml.W, "lastValue", "internal-id");
 
             string html = doc.ToHtml();
 
@@ -1158,11 +1156,10 @@ namespace OfficeIMO.Tests {
 
             using WordDocument roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
             WordComboBox imported = Assert.Single(roundTrip.ComboBoxes);
-            ListItem importedItem = Assert.Single(imported._sdtRun.SdtProperties!
-                .GetFirstChild<SdtContentComboBox>()!
-                .Elements<ListItem>());
-            Assert.Equal("internal-id", importedItem.Value?.Value);
-            Assert.Equal("Visible label", importedItem.DisplayText?.Value);
+            var importedItem = Assert.Single(imported.Node.WChild("sdtPr").WChild("comboBox")
+                .WElements("listItem"));
+            Assert.Equal("internal-id", importedItem.WAttr("value"));
+            Assert.Equal("Visible label", importedItem.WAttr("displayText"));
             Assert.Equal("internal-id", imported.SelectedValue);
         }
 

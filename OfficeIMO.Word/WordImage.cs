@@ -1,29 +1,16 @@
-using DocumentFormat.OpenXml.Drawing;
-using DocumentFormat.OpenXml.Drawing.Wordprocessing;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
-using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
-using Anchor = DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor;
-using ShapeProperties = DocumentFormat.OpenXml.Drawing.Pictures.ShapeProperties;
-using V = DocumentFormat.OpenXml.Vml;
-
-using DocumentFormat.OpenXml.Office2010.Word.Drawing;
-using Pic = DocumentFormat.OpenXml.Drawing.Pictures;
-using A = DocumentFormat.OpenXml.Drawing;
+using System.Globalization;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
-    /// <summary>
-    /// Represents an image contained in a <see cref="WordDocument"/> and provides
-    /// functionality to insert and manipulate pictures.
-    /// </summary>
+    /// <summary>Represents a picture in a Word document.</summary>
     public partial class WordImage : WordElement {
-
         private const double EnglishMetricUnitsPerInch = 914400;
         private const double PixelsPerInch = 96;
         private const int DrawingAngleUnitsPerDegree = 60000;
 
-        internal WordDrawing _Image = null!;
-        private ImagePart? _imagePart;
+        private WordDrawingOccurrence _occurrence;
+        private bool _isVmlOccurrence;
         private string? _externalRelationshipId;
         private WordDocument _document = null!;
         private int? _cropTop;
@@ -46,454 +33,195 @@ namespace OfficeIMO.Word {
         private int? _blackWhiteThreshold;
         private int? _blurRadius;
         private bool? _blurGrow;
-        private string? _colorChangeFromValue;
-        private string? _colorChangeToValue;
+        private string? _clearedColorChangeSide;
         private string? _colorReplacementValue;
-        private string? _duotoneColor1Value;
-        private string? _duotoneColor2Value;
+        private int? _clearedDuotoneColor;
         private bool? _grayScale;
-        private int? _luminanceBrightness;
-        private int? _luminanceContrast;
-        private int? _tintAmount;
-        private int? _tintHue;
 
-        internal V.Shape? _vmlShape;
-        internal V.ImageData? _vmlImageData;
+        internal OfficeXmlNode ImageDrawingNode => _isVmlOccurrence ? default : OccurrenceNode;
+        internal OfficeXmlNode ImageVmlNode => _isVmlOccurrence ? OccurrenceNode : default;
 
-        /// <summary>Returns the source occurrence that owns the image's run position and visibility.</summary>
-        /// <remarks>VML images retain a detached DrawingML wrapper for model compatibility; it is not their source node.</remarks>
-        internal OpenXmlElement OccurrenceElement => _vmlShape ?? (OpenXmlElement)_Image;
-
-
-        /// <summary>
-        /// Get or set the Image's horizontal position.
-        /// </summary>
-        internal HorizontalPosition horizontalPosition {
-            get {
-                if (_Image.Inline == null) {
-                    var anchor = _Image.Anchor ?? throw new InvalidOperationException("Anchor is missing.");
-                    return anchor.HorizontalPosition ?? throw new InvalidOperationException("HorizontalPosition is missing.");
-                }
-
-                throw new InvalidOperationException("Inline images do not have HorizontalPosition property.");
-            }
-            set {
-                if (_Image.Inline == null) {
-                    var anchor = _Image.Anchor ?? throw new InvalidOperationException("Anchor is missing.");
-                    anchor.HorizontalPosition = value;
-                } else {
-                    throw new InvalidOperationException("Inline images do not have HorizontalPosition property.");
-                }
-            }
+        internal void AppendDrawingTo(WordParagraph paragraph) {
+            OfficeXmlNode drawing = ImageDrawingNode;
+            _sourceParagraph = paragraph;
+            SetOccurrence(paragraph.AppendInlineDrawing(drawing));
         }
 
-        /// <summary>
-        /// Get or set the Image's vertical position.
-        /// </summary>
-        internal VerticalPosition verticalPosition {
-            get {
-                if (_Image.Inline == null) {
-                    var anchor = _Image.Anchor ?? throw new InvalidOperationException("Anchor is missing.");
-                    return anchor.VerticalPosition ?? throw new InvalidOperationException("VerticalPosition is missing.");
-                }
+        internal OfficeXmlNode OccurrenceNode => _occurrence.Node;
 
-                throw new InvalidOperationException("Inline images do not have VerticalPosition property.");
-            }
-            set {
-                if (_Image.Inline == null) {
-                    var anchor = _Image.Anchor ?? throw new InvalidOperationException("Anchor is missing.");
-                    anchor.VerticalPosition = value;
-                } else {
-                    throw new InvalidOperationException("Inline images do not have VerticalPosition property.");
-                }
-            }
+        private void SetOccurrence(OfficeXmlNode occurrence) {
+            _occurrence = new WordDrawingOccurrence(_sourceParagraph, occurrence);
+            _isVmlOccurrence = occurrence.Is(WordXml.V, "shape");
         }
 
-        /// <summary>
-        /// Gets or sets the compression quality for embedded images.
-        /// </summary>
+        private OfficeXmlNode VmlImageData => ImageVmlNode.Child(WordXml.V, "imagedata");
+        private OfficeXmlNode ImageBlipNode => ImagePicture.Child(WordXml.Pic, "blipFill").Child(WordXml.A, "blip");
+        private OfficeXmlNode ImageTransform => ImageShapeProperties.Child(WordXml.A, "xfrm");
+        private OfficeXmlNode ImageShapeProperties => ImagePicture.Child(WordXml.Pic, "spPr");
+        private OfficeXmlNode PictureProperties => ImagePicture.Child(WordXml.Pic, "nvPicPr").Child(WordXml.Pic, "cNvPr");
+        private OfficeXmlNode FrameProperties => ImageFrame.Child(WordXml.Wp, "docPr");
+
+        /// <summary>Gets or sets the compression quality for embedded images.</summary>
         public WordImageCompressionQuality? CompressionQuality {
             get {
-                var picture = GetPicture();
-                return picture?.BlipFill?.Blip?.CompressionState?.Value.ToOfficeEnum();
+                string? token = ImageBlipNode.Attribute("cstate");
+                return token == null ? null : WordXmlEdits.Token(
+                    WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordImageCompressionQuality state), state, token);
             }
-            set {
-                var picture = GetPicture();
-                if (picture?.BlipFill?.Blip != null) {
-                    if (value.HasValue) {
-                        picture.BlipFill.Blip.CompressionState = value.Value.ToOpenXml();
-                    } else {
-                        picture.BlipFill.Blip.CompressionState = null;
-                    }
-                    SetPicture(picture);
-                }
-            }
+            set => SetPictureAttribute(ImageBlipNode, "cstate", value?.ToOpenXmlToken());
         }
 
-        /// <summary>
-        /// Gets the relationship id of the embedded image.
-        /// </summary>
-        public string? RelationshipId => _vmlImageData?.RelationshipId?.Value ?? GetBlip()?.Embed?.Value;
+        /// <summary>Gets the relationship identifier of the embedded picture.</summary>
+        public string? RelationshipId => VmlImageData.Attribute(WordXml.R, "id") ?? ImageBlipNode.Attribute(WordXml.R, "embed");
 
-        /// <summary>
-        /// Gets the relationship id of an externally linked image, if any.
-        /// </summary>
+        /// <summary>Gets the relationship identifier of an externally linked image.</summary>
         public string? ExternalRelationshipId => _externalRelationshipId;
 
-        /// <summary>
-        /// Indicates whether the image is stored outside the package.
-        /// </summary>
+        /// <summary>Indicates whether the image is stored outside the package.</summary>
         public bool IsExternal => _externalRelationshipId != null;
 
-        /// <summary>
-        /// Gets the content type of the embedded image part, or an empty string for external images.
-        /// </summary>
+        /// <summary>Gets the content type of an embedded image.</summary>
         public string ContentType => ResolveImagePart()?.ContentType ?? string.Empty;
 
-        /// <summary>
-        /// Gets the URI of the externally linked image.
-        /// </summary>
+        /// <summary>Gets the URI of the externally linked image.</summary>
         public Uri? ExternalUri {
             get {
-                if (_externalRelationshipId == null) return null;
-                var part = GetContainingPart();
-                var rel = part.ExternalRelationships.FirstOrDefault(r => r.Id == _externalRelationshipId);
-                return rel?.Uri;
+                string? id = _externalRelationshipId;
+                if (id == null) return null;
+                string? target = GetContainingPart()?.Relationships.FirstOrDefault(relationship => relationship.IsExternal && relationship.Id == id).Target;
+                return Uri.TryCreate(target, UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : null;
             }
         }
 
-        /// <summary>
-        /// Gets or sets the file path or name for the image.
-        /// </summary>
+        /// <summary>Gets or sets the original source path.</summary>
         public string FilePath { get; set; } = string.Empty;
 
-        /// <summary>
-        /// Get or sets the image's file name
-        /// </summary>
+        /// <summary>Gets or sets the image's file name.</summary>
         public string? FileName {
             get {
-                if (_vmlShape == null) return GetPicture()?.NonVisualPictureProperties?.NonVisualDrawingProperties?.Name;
-                string? title = _vmlImageData?.Title?.Value;
-                return !string.IsNullOrWhiteSpace(title)
-                    ? title
-                    : ResolveImagePart()?.Uri.ToString().Split('/').LastOrDefault();
+                if (!_isVmlOccurrence) return PictureProperties.Attribute("name");
+                string? title = VmlImageData.Attribute(WordXml.O, "title");
+                return !string.IsNullOrWhiteSpace(title) ? title : ResolveImagePart()?.PartName.Split('/').LastOrDefault();
             }
             set {
                 ArgumentNullException.ThrowIfNull(value);
-                if (_vmlShape != null) {
-                    if (_vmlImageData != null) _vmlImageData.Title = value;
-                    return;
-                }
-                var drawingProperties = GetPicture()?.NonVisualPictureProperties?.NonVisualDrawingProperties;
-                if (drawingProperties != null) {
-                    drawingProperties.Name = value;
+                if (!_isVmlOccurrence) SetPictureAttribute(PictureProperties, "name", value);
+                else if (!VmlImageData.IsNone) {
+                    VmlImageData.SetAttribute(WordXml.O, "title", value);
+                    MarkImageChanged();
                 }
             }
         }
 
-        /// <summary>
-        /// Gets or sets the image's alternative text.
-        /// </summary>
+        /// <summary>Gets or sets the image's alternative text.</summary>
         public string? AltText {
-            get => _vmlShape != null ? _vmlShape.GetAttributes().FirstOrDefault(attribute => attribute.LocalName == "alt").Value : GetDocProperties()?.Description;
+            get => !_isVmlOccurrence ? FrameProperties.Attribute("descr") : ImageVmlNode.Attribute("alt");
             set {
-                if (_vmlShape != null) {
-                    if (string.IsNullOrEmpty(value)) _vmlShape.RemoveAttribute("alt", "");
-                    else _vmlShape.SetAttribute(new OpenXmlAttribute("", "alt", "", value));
-                } else GetWritableDocProperties()?.Description = value;
+                if (!_isVmlOccurrence) SetPictureAttribute(EditFrameProperties(), "descr", value);
+                else SetPictureAttribute(ImageVmlNode, "alt", string.IsNullOrEmpty(value) ? null : value);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the image's title.
-        /// </summary>
+        /// <summary>Gets or sets the image's title.</summary>
         public string? Title {
-            get {
-                _title = GetDocProperties()?.Title;
-                return _title;
-            }
+            get => _title = FrameProperties.Attribute("title");
             set {
                 _title = value;
-                GetWritableDocProperties()?.Title = string.IsNullOrEmpty(value) ? null : new StringValue(value);
-                var drawingProperties = GetPicture()?.NonVisualPictureProperties?.NonVisualDrawingProperties;
-                if (drawingProperties != null) {
-                    drawingProperties.Title = string.IsNullOrEmpty(value) ? null : new StringValue(value);
-                }
+                string? token = string.IsNullOrEmpty(value) ? null : value;
+                SetPictureAttribute(EditFrameProperties(), "title", token);
+                SetPictureAttribute(PictureProperties, "title", token);
             }
         }
 
-        /// <summary>
-        /// Specifies whether the picture is hidden.
-        /// </summary>
+        /// <summary>Gets or sets whether the picture is hidden.</summary>
         public bool? Hidden {
-            get {
-                _hidden = GetDocProperties()?.Hidden?.Value;
-                return _hidden;
-            }
+            get => _hidden = WordXml.ParseBoolean(FrameProperties.Attribute("hidden"));
             set {
                 _hidden = value;
-                GetWritableDocProperties()?.Hidden = value;
-                var drawingProperties = GetPicture()?.NonVisualPictureProperties?.NonVisualDrawingProperties;
-                if (drawingProperties != null) {
-                    drawingProperties.Hidden = value;
-                }
+                string? token = XmlBoolean(value);
+                SetPictureAttribute(EditFrameProperties(), "hidden", token);
+                SetPictureAttribute(PictureProperties, "hidden", token);
             }
         }
 
-        /// <summary>
-        /// Gets or sets the shape type used to display the image.
-        /// </summary>
+        /// <summary>Gets or sets the shape type used to display the image.</summary>
         public OfficePresetShapeType? Shape {
             get {
-                var pictureInline = _Image.Inline?.Graphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                var presetInline = pictureInline?.ShapeProperties?.GetFirstChild<PresetGeometry>()?.Preset?.Value;
-                if (presetInline.HasValue) return presetInline.Value.ToOfficeEnum();
-
-                var anchorGraphic = _Image.Anchor?.OfType<Graphic>().FirstOrDefault();
-                var pictureAnchor = anchorGraphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                var presetAnchor = pictureAnchor?.ShapeProperties?.GetFirstChild<PresetGeometry>()?.Preset?.Value;
-                if (presetAnchor.HasValue) return presetAnchor.Value.ToOfficeEnum();
-
-                return null;
+                string? token = ImageShapeProperties.Child(WordXml.A, "prstGeom").Attribute("prst");
+                return token == null ? null : WordXmlEdits.Token(
+                    WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out OfficePresetShapeType value), value, token);
             }
-            set {
-                if (_Image.Inline != null) {
-                    var picture = _Image.Inline?.Graphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    var geom = picture?.ShapeProperties?.GetFirstChild<PresetGeometry>();
-                    if (geom != null) geom.Preset = value?.ToOpenXml();
-                } else if (_Image.Anchor != null) {
-                    var anchorGraphic = _Image.Anchor.OfType<Graphic>().FirstOrDefault();
-                    var picture = anchorGraphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    var geom = picture?.ShapeProperties?.GetFirstChild<PresetGeometry>();
-                    if (geom != null) geom.Preset = value?.ToOpenXml();
-                }
-
-            }
+            set => SetPictureAttribute(ImageShapeProperties.Child(WordXml.A, "prstGeom"), "prst", value?.ToOpenXmlToken());
         }
 
-        /// <summary>
-        /// Microsoft Office does not seem to fully support this attribute, and ignores this setting.
-        /// More information: http://officeopenxml.com/drwSp-SpPr.php
-        /// </summary>
+        /// <summary>Gets or sets the image's black-and-white mode.</summary>
         public WordImageBlackWhiteMode? BlackWhiteMode {
             get {
-                var pictureInline = _Image.Inline?.Graphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                var bwInline = pictureInline?.ShapeProperties?.BlackWhiteMode?.Value;
-                if (bwInline.HasValue) return bwInline.Value.ToOfficeEnum();
-
-                var anchorGraphic = _Image.Anchor?.OfType<Graphic>().FirstOrDefault();
-                var pictureAnchor = anchorGraphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                var bwAnchor = pictureAnchor?.ShapeProperties?.BlackWhiteMode?.Value;
-                if (bwAnchor.HasValue) return bwAnchor.Value.ToOfficeEnum();
-
-                return null;
+                string? token = ImageShapeProperties.Attribute("bwMode");
+                return token == null ? null : WordXmlEdits.Token(
+                    WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordImageBlackWhiteMode value), value, token);
             }
             set {
-                if (_Image.Inline != null) {
-                    var picture = _Image.Inline?.Graphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    var sp = picture?.ShapeProperties;
-                    if (sp != null) {
-                        if (value == null) {
-                            // no change
-                        } else {
-                            sp.BlackWhiteMode ??= new EnumValue<BlackWhiteModeValues>();
-                            sp.BlackWhiteMode.Value = value.Value.ToOpenXml();
-                        }
-                    }
-                } else if (_Image.Anchor != null) {
-                    var anchorGraphic = _Image.Anchor.OfType<Graphic>().FirstOrDefault();
-                    var picture = anchorGraphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    var sp = picture?.ShapeProperties;
-                    if (sp != null) {
-                        if (value == null) {
-                            // no change
-                        } else {
-                            sp.BlackWhiteMode ??= new EnumValue<BlackWhiteModeValues>();
-                            sp.BlackWhiteMode.Value = value.Value.ToOpenXml();
-                        }
-                    }
-                }
+                if (value.HasValue) SetPictureAttribute(ImageShapeProperties, "bwMode", value.Value.ToOpenXmlToken());
             }
         }
 
-        /// <summary>
-        /// Gets or sets whether the image is vertically flipped.
-        /// </summary>
+        /// <summary>Gets or sets whether the image is vertically flipped.</summary>
         public bool? VerticalFlip {
-            get {
-                if (_Image.Inline != null) {
-                    var picture = _Image.Inline?.Graphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    var vf = picture?.ShapeProperties?.Transform2D?.VerticalFlip?.Value;
-                    if (vf.HasValue) return vf.Value;
-                } else if (_Image.Anchor != null) {
-                    var anchorGraphic = _Image.Anchor.OfType<Graphic>().FirstOrDefault();
-                    var picture = anchorGraphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    var vf = picture?.ShapeProperties?.Transform2D?.VerticalFlip?.Value;
-                    if (vf.HasValue) return vf.Value;
-                }
-
-                return null;
-            }
-            set {
-                if (!value.HasValue) return;
-                if (_Image.Inline != null) {
-                    var picture = _Image.Inline?.Graphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    var sp = picture?.ShapeProperties;
-                    if (sp != null) {
-                        sp.Transform2D ??= new A.Transform2D();
-                        sp.Transform2D.VerticalFlip = value.Value;
-                    }
-                } else if (_Image.Anchor != null) {
-                    var anchorGraphic = _Image.Anchor.OfType<Graphic>().FirstOrDefault();
-                    var picture = anchorGraphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    var sp = picture?.ShapeProperties;
-                    if (sp != null) {
-                        sp.Transform2D ??= new A.Transform2D();
-                        sp.Transform2D.VerticalFlip = value.Value;
-                    }
-                }
-            }
+            get => WordXml.ParseBoolean(ImageTransform.Attribute("flipV"));
+            set => WriteFlip(value, "flipV");
         }
-        /// <summary>
-        /// Gets or sets whether the image is horizontally flipped.
-        /// </summary>
+
+        /// <summary>Gets or sets whether the image is horizontally flipped.</summary>
         public bool? HorizontalFlip {
-            get {
-                if (_Image.Inline != null) {
-                    var picture = _Image.Inline?.Graphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    var hf = picture?.ShapeProperties?.Transform2D?.HorizontalFlip?.Value;
-                    if (hf.HasValue) return hf.Value;
-                } else if (_Image.Anchor != null) {
-                    var anchorGraphic = _Image.Anchor.OfType<Graphic>().FirstOrDefault();
-                    var picture = anchorGraphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    var hf = picture?.ShapeProperties?.Transform2D?.HorizontalFlip?.Value;
-                    if (hf.HasValue) return hf.Value;
-                }
-
-                return null;
-            }
-            set {
-                if (!value.HasValue) return;
-                if (_Image.Inline != null) {
-                    var picture = _Image.Inline?.Graphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    var sp = picture?.ShapeProperties;
-                    if (sp != null) {
-                        sp.Transform2D ??= new A.Transform2D();
-                        sp.Transform2D.HorizontalFlip = value.Value;
-                    }
-                } else if (_Image.Anchor != null) {
-                    var anchorGraphic = _Image.Anchor.OfType<Graphic>().FirstOrDefault();
-                    var picture = anchorGraphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    var sp = picture?.ShapeProperties;
-                    if (sp != null) {
-                        sp.Transform2D ??= new A.Transform2D();
-                        sp.Transform2D.HorizontalFlip = value.Value;
-                    }
-                }
-            }
+            get => WordXml.ParseBoolean(ImageTransform.Attribute("flipH"));
+            set => WriteFlip(value, "flipH");
         }
 
-
-        /// <summary>
-        /// Gets or sets the image rotation in degrees.
-        /// </summary>
+        /// <summary>Gets or sets the image's rotation in degrees.</summary>
         public int? Rotation {
-            get {
-                if (_Image.Inline != null) {
-                    var picture = _Image.Inline.Graphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    if (picture?.ShapeProperties?.Transform2D?.Rotation != null) {
-                        return picture.ShapeProperties.Transform2D.Rotation / DrawingAngleUnitsPerDegree;
-                    }
-                } else if (_Image.Anchor != null) {
-                    var anchorGraphic = _Image.Anchor.OfType<Graphic>().FirstOrDefault();
-                    if (anchorGraphic?.GraphicData != null) {
-                        var picture = anchorGraphic.GraphicData.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                        if (picture?.ShapeProperties?.Transform2D?.Rotation != null) {
-                            return picture.ShapeProperties.Transform2D.Rotation / DrawingAngleUnitsPerDegree;
-                        }
-                    }
-                }
-
-                return null;
-            }
+            get => ImageTransform.Int32Attribute("rot") / DrawingAngleUnitsPerDegree;
             set {
-                if (_Image.Inline != null) {
-                    var picture = _Image.Inline.Graphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                    SetPictureRotation(picture, value);
-                } else if (_Image.Anchor != null) {
-                    var anchorGraphic = _Image.Anchor.OfType<Graphic>().FirstOrDefault();
-                    if (anchorGraphic?.GraphicData != null) {
-                        var picture = anchorGraphic.GraphicData.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                        SetPictureRotation(picture, value);
-                    }
+                if (!value.HasValue) {
+                    SetPictureAttribute(ImageTransform, "rot", null);
+                    return;
                 }
+                int angle = checked(value.Value * DrawingAngleUnitsPerDegree);
+                OfficeXmlNode picture = ImagePicture;
+                OfficeXmlNode shape = ImageShapeProperties;
+                if (shape.IsNone && !picture.IsNone)
+                    shape = WordParagraph.InsertBeforeTerminalExtension(picture, picture.CreateElement(WordXml.Pic, "spPr"));
+                if (!shape.IsNone)
+                    SetPictureAttribute(shape.GetOrPrependChild(WordXml.A, "xfrm"), "rot", angle.ToString(CultureInfo.InvariantCulture));
             }
         }
 
-        private static void SetPictureRotation(
-            DocumentFormat.OpenXml.Drawing.Pictures.Picture? picture,
-            int? value) {
-            if (picture == null) return;
-            A.Transform2D? transform = picture.ShapeProperties?.Transform2D;
-            if (!value.HasValue) {
-                if (transform != null) transform.Rotation = null;
-                return;
-            }
-
-            ShapeProperties shape = picture.ShapeProperties ?? new ShapeProperties();
-            if (picture.ShapeProperties == null) picture.ShapeProperties = shape;
-            transform ??= new A.Transform2D();
-            if (shape.Transform2D == null) shape.Transform2D = transform;
-            transform.Rotation = checked(value.Value * DrawingAngleUnitsPerDegree);
+        private void WriteFlip(bool? value, string name) {
+            OfficeXmlNode shape = ImageShapeProperties;
+            if (value.HasValue && !shape.IsNone)
+                SetPictureAttribute(shape.GetOrPrependChild(WordXml.A, "xfrm"), name, XmlBoolean(value));
         }
 
-        private DocumentFormat.OpenXml.Drawing.Pictures.Picture? GetPicture() {
-            if (_Image.Inline != null) {
-                return _Image.Inline.Graphic?.GraphicData?.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-            }
-
-            if (_Image.Anchor != null) {
-                var anchorGraphic = _Image.Anchor.OfType<Graphic>().FirstOrDefault();
-                if (anchorGraphic?.GraphicData != null) {
-                    return anchorGraphic.GraphicData.GetFirstChild<DocumentFormat.OpenXml.Drawing.Pictures.Picture>();
-                }
-            }
-
-            return null;
+        private OfficeXmlNode EditFrameProperties() {
+            OfficeXmlNode frame = ImageFrame;
+            OfficeXmlNode properties = FrameProperties;
+            if (!properties.IsNone || !frame.Is(WordXml.Wp, "inline")) return properties;
+            OfficeXmlNode reference = frame.Child(WordXml.Wp, "cNvGraphicFramePr");
+            if (reference.IsNone) reference = frame.Child(WordXml.A, "graphic");
+            if (reference.IsNone) return WordParagraph.InsertBeforeTerminalExtension(frame, frame.CreateElement(WordXml.Wp, "docPr"));
+            return frame.InsertBefore(frame.CreateElement(WordXml.Wp, "docPr"), reference);
         }
 
-        private DocProperties? GetDocProperties() {
-            if (_Image.Inline != null) {
-                return _Image.Inline.DocProperties;
-            }
+        private static string? XmlBoolean(bool? value) => value.HasValue ? value.Value ? "1" : "0" : null;
 
-            return _Image.Anchor?.OfType<DocProperties>().FirstOrDefault();
+        private void SetPictureAttribute(OfficeXmlNode element, string name, string? value) {
+            if (element.IsNone) return;
+            element.SetAttribute(name, value);
+            MarkImageChanged();
         }
 
-        private DocProperties? GetWritableDocProperties() {
-            if (_Image.Inline != null) {
-                _Image.Inline.DocProperties ??= new DocProperties();
-                return _Image.Inline.DocProperties;
-            }
-
-            return _Image.Anchor?.OfType<DocProperties>().FirstOrDefault();
+        private void MarkImageChanged() {
+            if (OccurrenceNode.Tree != null) _document._ownedModel?.MarkChanged();
         }
-
-        private void SetPicture(Pic.Picture picture) {
-            if (_Image.Inline != null) {
-                var graphicData = _Image.Inline.Graphic?.GraphicData;
-                if (graphicData != null) {
-                    graphicData.RemoveAllChildren<Pic.Picture>();
-                    graphicData.AppendChild(picture);
-                }
-            } else if (_Image.Anchor != null) {
-                var anchorGraphic = _Image.Anchor.OfType<Graphic>().FirstOrDefault();
-                if (anchorGraphic?.GraphicData != null) {
-                    anchorGraphic.GraphicData.RemoveAllChildren<Pic.Picture>();
-                    anchorGraphic.GraphicData.AppendChild(picture);
-                }
-            }
-        }
-
     }
 }

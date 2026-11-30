@@ -43,6 +43,13 @@ namespace OfficeIMO.Word {
         /// password-protected documents can be copied too.
         /// </summary>
         internal byte[] CreatePackageSnapshot() {
+            if (_ownedModel is { } owned && !AutoUpdateToc && _generatedTableOfContent == null) {
+                if (!IsOwnedReadOnly) {
+                    WordCustomProperties.Write(this);
+                    if (_documentVariables != null) WordDocumentVariables.Write(this);
+                }
+                return owned.CurrentBytes();
+            }
             if (FileOpenAccess != FileAccess.Read) {
                 PreSaving();
             }

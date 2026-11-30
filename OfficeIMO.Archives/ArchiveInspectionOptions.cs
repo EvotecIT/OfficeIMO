@@ -11,7 +11,7 @@ public sealed class ArchiveInspectionOptions {
     /// encrypted members unreadable: they raise <see cref="ArchivePasswordException"/> when opened.</summary>
     public string? ZipPassword { get; set; }
 
-    /// <summary>Maximum decoder history for Zstandard, xz and lzip. Defaults to 64 MiB.</summary>
+    /// <summary>Maximum decoder history for Zstandard, xz, lzip and LZ4. Defaults to 64 MiB.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
     /// <summary>Maximum input snapshot size. Defaults to 512 MiB. ZIP snapshots spill above 64 MiB; CAB/MSI arrays also require an Int32 length.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
@@ -21,7 +21,7 @@ public sealed class ArchiveInspectionOptions {
     public int MaxCabinetCount { get; set; } = 256;
     /// <summary>Maximum declared size of a file member or bytes returned by one storage-stream read.</summary>
     public long MaxEntryBytes { get; set; } = 256L * 1024 * 1024;
-    /// <summary>Maximum decoded bytes staged privately by one CopyTo operation, across ZIP, CAB and MSI.
+    /// <summary>Maximum decoded bytes staged privately by one CopyTo operation.
     /// Defaults to 256 MiB; zero permits only empty members. Checked before creating a spool or charging reads.
     /// Excludes input snapshots and filesystem extraction. This is a disk bound, not a process-memory bound.</summary>
     public long MaxTemporaryBytes { get; set; } = 256L * 1024 * 1024;

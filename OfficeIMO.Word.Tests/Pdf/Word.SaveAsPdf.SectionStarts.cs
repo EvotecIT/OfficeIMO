@@ -181,6 +181,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_InlinePageBreakRetainsHyperlinkOnBothFragments() {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         WordParagraph paragraph = document.AddParagraph();
         WordParagraph link = paragraph.AddHyperLink("Before", new Uri("https://example.com/section")).Paragraph;
         link._hyperlink!.Elements<W.Run>().Single().Append(new W.Break { Type = W.BreakValues.Page }, new W.Text("After"));

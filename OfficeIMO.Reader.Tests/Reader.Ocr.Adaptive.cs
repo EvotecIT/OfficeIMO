@@ -205,25 +205,35 @@ public sealed class AdaptiveOcrTests {
     }
 
     [Fact]
-    public async Task RetryTimeoutRetainsReviewableBaselineAndKeepsUnderlyingProviderGate() {
+    public async Task RetryTimeoutWaitingForAnOccupiedProviderRetainsReviewableBaseline() {
         var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int providerCalls = 0;
         var retry = new DelegateOcrEngine("retry", async (_, _) => {
-            entered.TrySetResult(true); await release.Task; return Words("A", 1);
+            if (Interlocked.Increment(ref providerCalls) != 1) return Words("Unexpected retry", 1, 1);
+            entered.TrySetResult(true);
+            await release.Task;
+            return Words("A", 1);
         });
         var engine = new AdaptiveOcrEngine("adaptive", new[] {
             Attempt("baseline", () => Words("A", .1)), new OcrRecognitionAttempt("retry", retry)
-        }, timeout: TimeSpan.FromSeconds(1));
-        Task<AdaptiveOcrResult> pending = engine.RecognizeWithReviewAsync(Request());
+        }, timeout: TimeSpan.FromSeconds(5));
+        Task<OcrResult> active = OcrEngineRunner.RecognizeAsync(retry, Request(), TimeSpan.FromMinutes(1));
         try {
-            Assert.Same(entered.Task, await Task.WhenAny(entered.Task, Task.Delay(TimeSpan.FromSeconds(10))));
-            AdaptiveOcrResult result = await pending;
-            Assert.Equal("A", result.Result.Text); Assert.True(result.RetryIncomplete);
+            Assert.Same(entered.Task, await Task.WhenAny(entered.Task, active, Task.Delay(TimeSpan.FromSeconds(10))));
+
+            AdaptiveOcrResult result = await engine.RecognizeWithReviewAsync(Request());
+
+            Assert.Equal("A", result.Result.Text);
+            Assert.Equal(0, result.SelectedAttempt);
+            Assert.True(result.RetryIncomplete);
+            Assert.True(result.ReviewRecommended);
             Assert.Equal("timed-out", result.Attempts[1].Outcome);
-            OcrEngineTimeoutException error = await Assert.ThrowsAsync<OcrEngineTimeoutException>(() =>
-                OcrEngineRunner.RecognizeAsync(retry, Request(), TimeSpan.FromMilliseconds(50)));
-            Assert.False(error.ProviderCallStarted);
-        } finally { release.TrySetResult(true); }
+            Assert.Equal(1, Volatile.Read(ref providerCalls));
+        } finally {
+            release.TrySetResult(true);
+            await active;
+        }
     }
 
     [Fact]

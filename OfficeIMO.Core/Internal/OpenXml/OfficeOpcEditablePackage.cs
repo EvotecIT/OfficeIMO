@@ -74,6 +74,14 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     internal bool PartExists(string partName) => _byIdentity.TryGetValue(Identity(partName), out Part? part) && !part.Deleted;
 
+    /// <summary>Whether an attached XML part has changed, without parsing any additional parts.</summary>
+    internal bool HasChangedXml(OfficeXmlTree? except = null) {
+        foreach (Part part in _parts) {
+            if (!part.Deleted && part.Tree is { IsChanged: true } tree && !ReferenceEquals(tree, except)) return true;
+        }
+        return false;
+    }
+
     /// <summary>Part names in package order, the content-types catalog included.</summary>
     internal IEnumerable<string> PartNames {
         get {
@@ -163,6 +171,15 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     /// <summary>The package spelling of this part name, or null when the part is absent.</summary>
     internal string? GetPartName(string partName) => Find(partName)?.Name;
+
+    /// <summary>A read-only stream of the current bytes of a part. Stored members are decoded on demand.</summary>
+    internal Stream OpenPartRead(string partName) {
+        Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+        if (part.Tree != null || part.Writer != null || part.ContentPooled)
+            return new MemoryStream(ReadPartBytes(partName), writable: false);
+        if (part.Content != null) return new MemoryStream(part.Content, 0, part.ContentLength, writable: false);
+        return _zip?.OpenMember(part.Member) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+    }
 
     /// <summary>Adds a part with binary content, such as an image.</summary>
     internal void CreateBinaryPart(string partName, string? contentType, byte[] content) {

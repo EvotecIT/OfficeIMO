@@ -159,7 +159,7 @@ public sealed class WordPdfImportedHeadingColorTests {
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(0L);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0L);
-        DW.Anchor anchor = image._Image.Anchor!;
+        DW.Anchor anchor = image.SdkDrawing().Anchor!;
         anchor.DistanceFromLeft = anchor.DistanceFromTop = anchor.DistanceFromRight = anchor.DistanceFromBottom = 101600U;
         anchor.BehindDoc = false;
         foreach (DW.EffectExtent extent in anchor.Descendants<DW.EffectExtent>())

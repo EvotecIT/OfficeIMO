@@ -14,7 +14,7 @@ internal static partial class ArchiveReaderAdapter {
     };
 
     private static readonly HashSet<string> ArchiveExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-        ".zip", ".7z", ".rar", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz"
+        ".zip", ".7z", ".rar", ".cab", ".tar", ".tgz", ".gz", ".tzst", ".zst", ".txz", ".xz", ".tlz", ".lz", ".lz4", ".a", ".ar", ".deb", ".cpio"
     };
 
     /// <summary>Reads supported files from an archive and emits normalized chunks.</summary>
@@ -105,13 +105,17 @@ internal static partial class ArchiveReaderAdapter {
             case ArchiveFormat.TarZstandard:
             case ArchiveFormat.TarXz:
             case ArchiveFormat.TarLzip:
+            case ArchiveFormat.TarLz4:
             case ArchiveFormat.GZip:
             case ArchiveFormat.Zstandard:
             case ArchiveFormat.Xz:
             case ArchiveFormat.Lzip:
+            case ArchiveFormat.Lz4:
             case ArchiveFormat.SevenZip:
             case ArchiveFormat.Rar5:
             case ArchiveFormat.Cab:
+            case ArchiveFormat.Ar:
+            case ArchiveFormat.Cpio:
                 return ReadInspected(source, format.Value, archivePath, nestedDepth, budget, context);
             case ArchiveFormat.Msi:
                 return context.Archive.ReadInstallerPackages

@@ -1546,13 +1546,13 @@
 <!--------------------------------------------------------------------------------------------------------------------->
 /word/header1.xml
 <!--------------------------------------------------------------------------------------------------------------------->
-<w:hdr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:hdr xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:ns="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:p>
     <w:pPr />
     <w:r>
       <w:t xml:space="preserve">Header image</w:t>
       <w:drawing>
-        <wp:anchor distT="0" distB="0" distL="114300" distR="114300" simplePos="0" relativeHeight="251658240" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1" wp14:editId="E00000001" wp14:anchorId="00000001" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+        <wp:anchor xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:ns="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" distT="0" distB="0" distL="114300" distR="114300" simplePos="0" relativeHeight="251658240" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1" ns:editId="E00000001" ns:anchorId="00000001">
           <wp:simplePos x="0" y="0" />
           <wp:positionH relativeFrom="column">
             <wp:posOffset>0</wp:posOffset>
@@ -1567,7 +1567,7 @@
           <wp:cNvGraphicFramePr>
             <a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1" />
           </wp:cNvGraphicFramePr>
-          <a:graphic>
+          <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
             <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
               <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
                 <pic:nvPicPr>
@@ -1575,7 +1575,7 @@
                   <pic:cNvPicPr />
                 </pic:nvPicPr>
                 <pic:blipFill>
-                  <a:blip r:embed="R00000001" cstate="print" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+                  <a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="R00000001" cstate="print">
                     <a:extLst>
                       <a:ext uri="{28A0092B-C50C-407E-A947-70E740481C1C}">
                         <a14:useLocalDpi xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main" val="0" />
@@ -1598,10 +1598,10 @@
               </pic:pic>
             </a:graphicData>
           </a:graphic>
-          <wp14:sizeRelH relativeFrom="page">
+          <wp14:sizeRelH xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" relativeFrom="page">
             <wp14:pctWidth>0</wp14:pctWidth>
           </wp14:sizeRelH>
-          <wp14:sizeRelV relativeFrom="page">
+          <wp14:sizeRelV xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" relativeFrom="page">
             <wp14:pctHeight>0</wp14:pctHeight>
           </wp14:sizeRelV>
         </wp:anchor>

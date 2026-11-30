@@ -309,7 +309,7 @@ namespace OfficeIMO.Word.Html {
             if (!string.IsNullOrEmpty(hyperlink.Tooltip)) {
                 SetOutputAttribute(htmlDocument, anchor, "title", hyperlink.Tooltip!, "EquationHyperlink:title");
             }
-            string? targetFrame = hyperlink.Node().WAttr("tgtFrame");
+            string? targetFrame = hyperlink.ElementNode.WAttr("tgtFrame");
             if (!string.IsNullOrEmpty(targetFrame)) {
                 SetOutputAttribute(htmlDocument, anchor, "target", targetFrame!, "EquationHyperlink:target");
             }
