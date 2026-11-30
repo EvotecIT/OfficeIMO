@@ -12,7 +12,8 @@ public sealed partial class PowerPointDocument {
 
     /// <summary>Writes the established Transitional form of a saved Strict presentation from its owned package.</summary>
     private static IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart> CreateStrictSaveProjection(
-        OfficeOpcEditablePackage package, IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart>? previous) {
+        OfficeOpcEditablePackage package, IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart>? previous,
+        HashSet<string>? partsToTranslate = null) {
         var result = new Dictionary<string, OfficeOpcEditablePackage.OutputPart>(OfficeAsciiIgnoreCaseComparer.Instance);
         if (previous != null) {
             foreach (var part in previous) result.Add(part.Key, part.Value);
@@ -25,7 +26,7 @@ public sealed partial class PowerPointDocument {
                 existing = projected.Tree;
                 if (savedName == null) continue;
             }
-            if (name == "/_rels/.rels" || !MayProjectStrictXml(package, name)) continue;
+            if (name == "/_rels/.rels" || (partsToTranslate == null ? !MayProjectStrictXml(package, name) : !partsToTranslate.Contains(name))) continue;
             byte[] content = existing == null ? package.ReadPartBytes(name) : existing.WriteFragment(existing.Root);
             byte[]? converted = ConvertStrictXml(content);
             if (converted != null)

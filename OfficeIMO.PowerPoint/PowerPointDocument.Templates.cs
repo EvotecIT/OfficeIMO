@@ -65,11 +65,10 @@ namespace OfficeIMO.PowerPoint {
             try {
                 bool isTemplate = string.Equals(sourceExtension, ".potx", StringComparison.OrdinalIgnoreCase);
                 if (!isTemplate || !TryCreateOwnedTemplate(source, stagingPath, resolved)) {
-                    File.Copy(source, stagingPath, overwrite: false);
                     if (isTemplate) {
-                        using PresentationDocument document = PresentationDocument.Open(stagingPath, true);
-                        document.ChangeDocumentType(PresentationDocumentType.Presentation);
-                        document.Save();
+                        CopyTemplateAsPresentation(source, stagingPath);
+                    } else {
+                        File.Copy(source, stagingPath, overwrite: false);
                     }
 
                     using PowerPointDocument presentation = Load(stagingPath);
@@ -127,7 +126,7 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
-        private static bool CanProjectTemplateContentTypes(OfficeOpcEditablePackage package) {
+        private static bool CanProjectTemplateContentTypes(OfficeOpcEditablePackage package, bool allowUnboundOverrides = false) {
             const int ns = OfficeXmlNamespaces.ContentTypes;
             OfficeXmlTree types = package.ContentTypes;
             var root = new OfficeXmlNode(types, types.Root);
@@ -139,7 +138,7 @@ namespace OfficeIMO.PowerPoint {
                 string key = byExtension ? "Extension" : "PartName";
                 string? name = types.GetAttribute(entry.Node, OfficeXmlNamespaces.None, key);
                 string? mediaType = types.GetAttribute(entry.Node, OfficeXmlNamespaces.None, "ContentType");
-                if (string.IsNullOrEmpty(name) || (!byExtension && !package.PartExists(name!)) || string.IsNullOrEmpty(mediaType) ||
+                if (string.IsNullOrEmpty(name) || (!byExtension && !allowUnboundOverrides && !package.PartExists(name!)) || string.IsNullOrEmpty(mediaType) ||
                     entry.FirstChild.Exists || HasRelationshipText(entry)) return false;
                 if (checkedTypes.Add(mediaType!) && new System.Net.Mime.ContentType(mediaType!).MediaType != mediaType) return false;
                 foreach (OfficeXmlAttribute attribute in entry.Attributes()) {

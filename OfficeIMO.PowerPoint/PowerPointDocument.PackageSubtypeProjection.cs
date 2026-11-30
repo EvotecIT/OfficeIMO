@@ -82,17 +82,22 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart> CreatePackageSaveProjection(
-            OfficeOpcEditablePackage package, PackageSaveProjection projection) {
+            OfficeOpcEditablePackage package, PackageSaveProjection projection, bool preservePackageMetadata = false) {
             if (projection.RootRelationships is { } rootPart) {
                 OfficeXmlTree root = CopyPackageTree(package, rootPart);
                 if (projection.MainRelationshipId is { } id) {
                     int mainRelationship = FindRelationship(root, id);
                     root.SetAttribute(mainRelationship, OfficeXmlNamespaces.None, "Target", projection.Parts[projection.Main].Name!);
+                    if (preservePackageMetadata && mainRelationship != root.LastChildOf(root.Root)) {
+                        root.RemoveKeepingAdjacentMarkup(mainRelationship);
+                        root.Append(root.Root, mainRelationship);
+                    }
                 }
                 const int rel = OfficeXmlNamespaces.PackageRelationships;
                 for (int relationship = root.FindChild(root.Root, rel, "Relationship"), next; relationship != OfficeXmlTree.NoNode; relationship = next) {
                     next = root.FindNextSibling(relationship, rel, "Relationship");
-                    if (root.GetAttribute(relationship, OfficeXmlNamespaces.None, "TargetMode") == "External") root.Remove(relationship);
+                    if (!preservePackageMetadata && root.GetAttribute(relationship, OfficeXmlNamespaces.None, "TargetMode") == "External")
+                        root.Remove(relationship);
                 }
                 projection.Parts.Add(rootPart, new OfficeOpcEditablePackage.OutputPart(rootPart, root));
             }
@@ -106,7 +111,7 @@ namespace OfficeIMO.PowerPoint {
                 if (types.GetAttribute(node, attribute, "PartName") is not { } declared) continue;
                 string? part = package.GetPartName(declared);
                 if (part == null) {
-                    types.Remove(node);
+                    if (!preservePackageMetadata) types.Remove(node);
                     continue;
                 }
                 if (!projection.Parts.TryGetValue(part, out OfficeOpcEditablePackage.OutputPart output) || part == output.Name) continue;

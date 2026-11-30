@@ -117,11 +117,16 @@ public sealed partial class PowerPointDocument {
                     System.Xml.XmlConvert.VerifyNCName(relationship.Id);
                     if (!Uri.TryCreate(relationship.Type, UriKind.Absolute, out _) ||
                         relationship.Target.Length == 0 ||
-                        !Uri.TryCreate(relationship.Target, UriKind.RelativeOrAbsolute, out Uri? targetUri) ||
-                        !relationship.IsExternal && targetUri.IsAbsoluteUri) return false;
-                    if (!relationship.IsExternal && relationship.Type == PowerPointPartRef.HyperlinkRelationshipType &&
-                        (relationship.TargetPartName is not { } hyperlinkTarget ||
-                        OfficeOpcPartNames.GetRelationshipSourceDirectory(hyperlinkTarget) != null)) return false;
+                        !Uri.TryCreate(relationship.Target, UriKind.RelativeOrAbsolute, out Uri? targetUri)) return false;
+                    if (!relationship.IsExternal) {
+                        bool hyperlink = relationship.Type == PowerPointPartRef.HyperlinkRelationshipType;
+                        if (targetUri.IsAbsoluteUri || hyperlink && (relationship.TargetPartName is not { } hyperlinkTarget ||
+                            OfficeOpcPartNames.GetRelationshipSourceDirectory(hyperlinkTarget) != null)) {
+                            if (hyperlink && rejectInvalidTargets)
+                                throw new ArgumentException("An internal hyperlink must target a package part.", "target");
+                            return false;
+                        }
+                    }
                 }
                 if (relationship.IsExternal) continue;
                 bool reference = IsReferenceRelationship(relationship.Type);

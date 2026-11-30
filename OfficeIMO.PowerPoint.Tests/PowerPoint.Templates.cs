@@ -467,7 +467,8 @@ namespace OfficeIMO.Tests {
                 File.Copy(sourcePotx, sdkCopy);
                 if (carrierCase is "invalid content type catalog" or "invalid media type" or "discarded Strict slide") {
                     Exception expectedError = Assert.ThrowsAny<Exception>(() => ChangeTemplateDocumentTypeThroughSdk(sdkCopy, PresentationDocumentType.Presentation));
-                    Assert.IsType(expectedError.GetType(), Record.Exception(() => PowerPointTemplate.CreateDocument(sourcePotx, outputPath).Dispose()));
+                    Type expectedType = carrierCase == "invalid media type" ? typeof(InvalidDataException) : expectedError.GetType();
+                    Assert.IsType(expectedType, Record.Exception(() => PowerPointTemplate.CreateDocument(sourcePotx, outputPath).Dispose()));
                     Assert.False(File.Exists(outputPath));
                     return;
                 }
@@ -494,6 +495,10 @@ namespace OfficeIMO.Tests {
                         Assert.Equal(expectedMain.TargetPartName, actualMain.TargetPartName);
                         Assert.Equal(expected.GetRelationships(null).Where(edge => edge.IsExternal).Select(edge => (edge.Id, edge.Type, edge.Target)),
                             actual.GetRelationships(null).Where(edge => edge.IsExternal).Select(edge => (edge.Id, edge.Type, edge.Target)));
+                        if (carrierCase == "external relationship") {
+                            Assert.Equal(expected.GetRelationships(null).Select(edge => (edge.Id, edge.Type, edge.Target)),
+                                actual.GetRelationships(null).Select(edge => (edge.Id, edge.Type, edge.Target)));
+                        }
                         if (carrierCase == "mixed relationship types") {
                             string slide = expected.GetRelatedPartName(expectedMain.TargetPartName, OfficeOpcPackage.SlideRelationshipType)!;
                             string part = OfficeOpcPartNames.GetRelationshipsPartName(slide);
