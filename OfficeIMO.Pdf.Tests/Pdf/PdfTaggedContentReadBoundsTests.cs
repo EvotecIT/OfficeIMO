@@ -64,6 +64,18 @@ public sealed class PdfTaggedContentReadBoundsTests {
         Assert.Contains("structure nesting limit", strict.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void PageReviewCanComparePagesBeforeReadingTheirInvalidParentTree() {
+        byte[] source = BuildDepthPdf("parent-tree", 257);
+        using var expected = PdfDocument.Load(source);
+        using var actual = PdfDocument.Load(source);
+
+        PdfReviewComparisonReport report = expected.Proof.CompareReview(actual);
+
+        Assert.True(report.IsMatch);
+        Assert.Equal(PdfPageChangeKind.Unchanged, Assert.Single(report.PageAlignment.Changes).Kind);
+    }
+
     private static byte[] BuildDepthPdf(string traversal, int depth) {
         var extraObjects = new List<string>();
         if (traversal == "parent-tree") {

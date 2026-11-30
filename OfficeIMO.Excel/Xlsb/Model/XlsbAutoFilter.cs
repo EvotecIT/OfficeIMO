@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml;
-
 namespace OfficeIMO.Excel.Xlsb.Model {
     /// <summary>Represents a worksheet AutoFilter and its common criteria.</summary>
     internal sealed class XlsbAutoFilter {
@@ -37,12 +35,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         /// <summary>
         /// The projected SpreadsheetML criterion other than an equality list (customFilters, top10, dynamicFilter or
-        /// iconFilter), or null.
+        /// iconFilter).
         /// </summary>
-        internal OpenXmlElement? Criterion { get; set; }
-
-        /// <summary>The decoded filter criterion as an Open XML element handle.</summary>
-        internal OfficeXmlNode CriterionMarkup => OfficeXmlNode.FromSdk(Criterion);
+        internal OfficeXmlNode CriterionMarkup { get; set; }
 
         /// <summary>True between BrtBeginCustomFilters and BrtEndCustomFilters.</summary>
         internal bool InCustomFilters { get; set; }
