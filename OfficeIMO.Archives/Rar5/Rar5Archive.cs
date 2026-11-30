@@ -59,7 +59,7 @@ internal sealed partial class Rar5Archive {
                     case 2:
                         if ((block.Flags & 8) != 0 && !firstFile)
                             throw new InvalidDataException("A continued RAR5 member must be the first file of its volume.");
-                        ReadFile(source, block, headerOffset, dataOffset, !isVolume && !isSolid, token);
+                        ReadFile(source, block, volume, headerOffset, dataOffset, isSolid, token);
                         firstFile = false;
                         break;
                     case 3:
@@ -107,7 +107,7 @@ internal sealed partial class Rar5Archive {
         }
     }
 
-    private void ReadFile(Stream source, Rar5Block block, long headerOffset, long dataOffset, bool standaloneNonSolid,
+    private void ReadFile(Stream source, Rar5Block block, int volume, long headerOffset, long dataOffset, bool isSolid,
         CancellationToken token) {
         var fields = new FileFields(block.Fields, _limits.PathLength);
         var extras = new FileExtras(block.Extras, fields, headerOffset, _limits.PathLength, token);
@@ -126,7 +126,7 @@ internal sealed partial class Rar5Archive {
         } else {
             ArchiveLimits.Check(_members.Count + 1L, _limits.Entries, nameof(ArchiveExtractionOptions.MaxEntryCount));
             _limits.Operation.AdmitEntries(1);
-            member = CreateMember(fields, extras, _members.Count, standaloneNonSolid, _paths, _limits, _budget);
+            member = CreateMember(fields, extras, _members.Count, _paths, _limits, _budget);
             _members.Add(member);
         }
 
@@ -135,7 +135,8 @@ internal sealed partial class Rar5Archive {
         long packed = member.PackedLength;
         ArchiveLimits.Add(ref packed, block.PackedLength, _limits.Input, nameof(ArchiveExtractionOptions.MaxInputBytes));
         member.PackedLength = packed;
-        member.Parts.Add(new Part(source, dataOffset, block.PackedLength, new Integrity(fields.Crc, extras.Hash, extras.UnknownHash)));
+        member.IsInSolidArchive |= isSolid;
+        member.Parts.Add(new Part(source, volume, dataOffset, block.PackedLength, new Integrity(fields.Crc, extras.Hash, extras.UnknownHash)));
         _split = toNext ? member : null;
         if (!toNext) FinishMember(member);
     }

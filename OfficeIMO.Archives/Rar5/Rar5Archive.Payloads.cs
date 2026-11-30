@@ -130,7 +130,7 @@ internal sealed partial class Rar5Archive {
             return member.Fields.Method == 0 ? checked(3 * size + hashes)
                 // Later block and filter work is charged as its framing and lengths are discovered.
                 : checked(4 * size + 8 * member.PackedLength + Math.Min(member.Fields.Dictionary, member.Fields.Size)
-                    + hashes + Rar5Decoder.TableWork);
+                    + hashes + PackedChecksumWork(member) + Rar5Decoder.TableWork);
         } catch (OverflowException error) {
             throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaximumBytes, error);
         }
@@ -141,7 +141,7 @@ internal sealed partial class Rar5Archive {
         Part finalPart = member.Parts[member.Parts.Count - 1];
         var whole = new PayloadVerification(finalPart.Integrity);
         if (member.Fields.Method != 0) {
-            CopyCompressedPayload(member, finalPart, whole, privateSink, token);
+            CopyCompressedPayload(member, whole, privateSink, token);
             whole.Check(member.Path, finalPart.Offset, token);
             return;
         }
@@ -171,14 +171,15 @@ internal sealed partial class Rar5Archive {
         whole.Check(member.Path, finalPart.Offset, token);
     }
 
-    private void CopyCompressedPayload(Member member, Part part, PayloadVerification integrity, Stream sink, CancellationToken token) {
-        part.Source.Position = part.Offset;
-        var decoder = new Rar5Decoder(part.Source, part.Length, member.Fields.Size, (int)member.Fields.Dictionary, _budget, Write, token);
+    private void CopyCompressedPayload(Member member, PayloadVerification integrity, Stream sink, CancellationToken token) {
+        var packed = new PackedMemberReader(member, token);
+        var decoder = new Rar5Decoder(packed.Read, member.PackedLength, member.Fields.Size,
+            (int)member.Fields.Dictionary, _budget, Write, token);
         try {
             decoder.Decode();
         } catch (InvalidDataException error) {
-            throw new InvalidDataException(
-                FormattableString.Invariant($"RAR5 member '{member.Path}' at byte offset {part.Offset}: {error.Message}"), error);
+            string location = member.Parts.Count == 1 ? FormattableString.Invariant($" at byte offset {member.Parts[0].Offset}") : string.Empty;
+            throw new InvalidDataException($"RAR5 member '{member.Path}'{location}: {error.Message}", error);
         }
 
         void Write(byte[] bytes, int count) {

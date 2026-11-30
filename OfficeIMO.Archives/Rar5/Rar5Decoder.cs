@@ -14,9 +14,9 @@ internal sealed class Rar5Decoder {
     private int _cursor;
     private int _lastLength;
 
-    internal Rar5Decoder(Stream source, long packedLength, long size, int dictionarySize,
+    internal Rar5Decoder(Func<byte[], int, int> readPacked, long packedLength, long size, int dictionarySize,
         ArchiveBlockBudget budget, Action<byte[], int> write, CancellationToken token) {
-        _reader = new Rar5PackedReader(source, packedLength, token);
+        _reader = new Rar5PackedReader(readPacked, packedLength, token);
         _output = new Rar5DecodedOutput(size, budget, write, token);
         _budget = budget;
         _token = token;

@@ -67,7 +67,6 @@ public sealed partial class Rar5ArchiveTests {
     }
 
     [Theory]
-    [InlineData(15, 0x01, "volume sets")]
     [InlineData(15, 0x04, "solid archives")]
     [InlineData(31, 0xc0, "solid archives")]
     [InlineData(31, 0x81, "algorithm version")]
@@ -88,6 +87,19 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal(entry.CompressionMethod, error.Method);
         Assert.Equal(entry.DictionarySize, error.DictionarySize);
         Assert.Contains(reason, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ReadsAnUnsplitCompressedMemberInACompleteVolume() {
+        byte[] data = Fixture("method-1.rar");
+        data[15] = 0x01;
+        RefreshCrc(data, 8, 16);
+        using var input = new MemoryStream(data, writable: false);
+        Stream[] volumes = { input };
+        Assert.True(Assert.Single(ArchiveReader.InspectRar5Volumes(volumes).Entries).CanRead);
+        input.Position = 0;
+        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadRar5Volumes(volumes));
+        Assert.Equal("DABCBAD", Encoding.ASCII.GetString(member.Data));
     }
 
     private static string Sha256(Stream input) {

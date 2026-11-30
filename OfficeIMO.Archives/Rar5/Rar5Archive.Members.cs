@@ -2,13 +2,12 @@ namespace OfficeIMO.Archives.Rar5;
 
 internal sealed partial class Rar5Archive {
     private sealed class Member {
-        internal Member(FileFields fields, FileExtras extras, string path, ArchiveEntryKind kind, int ordinal, bool standaloneNonSolid) {
+        internal Member(FileFields fields, FileExtras extras, string path, ArchiveEntryKind kind, int ordinal) {
             Fields = fields;
             Extras = extras;
             Path = path;
             Kind = kind;
             Ordinal = ordinal;
-            StandaloneNonSolid = standaloneNonSolid;
         }
 
         internal FileFields Fields { get; }
@@ -16,7 +15,7 @@ internal sealed partial class Rar5Archive {
         internal string Path { get; }
         internal ArchiveEntryKind Kind { get; }
         internal int Ordinal { get; }
-        private bool StandaloneNonSolid { get; }
+        internal bool IsInSolidArchive { get; set; }
         internal List<Part> Parts { get; } = new();
         internal long PackedLength { get; set; }
         internal Member? CopySource { get; set; }
@@ -26,8 +25,8 @@ internal sealed partial class Rar5Archive {
                 if (Fields.Method == 0) return null;
                 if (Kind != ArchiveEntryKind.File || Extras.Redirection != null)
                     return "Compressed RAR5 links and special files are unsupported.";
-                if (!StandaloneNonSolid || (Fields.Coder & 64) != 0)
-                    return "Compressed RAR5 members in solid archives or volume sets are unsupported.";
+                if (IsInSolidArchive || (Fields.Coder & 64) != 0)
+                    return "Compressed RAR5 members in solid archives are unsupported.";
                 if ((Fields.Coder & 63) != 0 || (Fields.Coder >> 15) != 0)
                     return "The RAR5 compression algorithm version or compression flags are unsupported.";
                 if (Fields.Method > 5)
@@ -57,13 +56,15 @@ internal sealed partial class Rar5Archive {
     }
 
     private readonly struct Part {
-        internal Part(Stream source, long offset, long length, Integrity integrity) {
+        internal Part(Stream source, int volume, long offset, long length, Integrity integrity) {
             Source = source;
+            Volume = volume;
             Offset = offset;
             Length = length;
             Integrity = integrity;
         }
         internal Stream Source { get; }
+        internal int Volume { get; }
         internal long Offset { get; }
         internal long Length { get; }
         internal Integrity Integrity { get; }
@@ -81,7 +82,7 @@ internal sealed partial class Rar5Archive {
         internal bool IsVerifiable => Crc.HasValue || Hash != null;
     }
 
-    private static Member CreateMember(FileFields fields, FileExtras extras, int ordinal, bool standaloneNonSolid, ArchivePaths paths,
+    private static Member CreateMember(FileFields fields, FileExtras extras, int ordinal, ArchivePaths paths,
         ArchiveLimits limits, ArchiveBlockBudget budget) {
         if (fields.Name.IndexOf('\\') >= 0 || fields.Name.IndexOf('\ufffe') >= 0)
             throw new InvalidDataException("The RAR5 member name is not portable: " + fields.Name);
@@ -95,7 +96,7 @@ internal sealed partial class Rar5Archive {
         limits.CheckEntry(fields.Size);
         ChargePathWork(fields.Name, kind == ArchiveEntryKind.Directory, budget);
         string path = kind == ArchiveEntryKind.Directory ? paths.AddDirectory(fields.Name) : paths.Add(fields.Name);
-        return new Member(fields, extras, path, kind, ordinal, standaloneNonSolid);
+        return new Member(fields, extras, path, kind, ordinal);
     }
 
     private static void ChargePathWork(string name, bool directory, ArchiveBlockBudget budget) {
