@@ -1,11 +1,11 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private readonly object _sheetWrapperCacheLock = new object();
         private readonly List<WeakReference<ExcelSheet>> _sheetWrappers = new();
-        private Dictionary<uint, WorksheetPart>? _sheetPartsBeforePackageClose;
+        private Dictionary<uint, ExcelPartRef>? _sheetPartsBeforePackageClose;
 
         internal void RegisterSheetWrapper(ExcelSheet sheet) {
             lock (_sheetWrapperCacheLock) {
@@ -14,20 +14,23 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Captures package-part identity before a save replaces the package.</summary>
-        private Dictionary<uint, WorksheetPart> CaptureActiveSheetPartsForReload(bool refreshSparklinePositions = false) {
-            // Changing XLSX/template/macro package type can replace the WorkbookPart before closing.
-            WorkbookPart workbookPart = WorkbookPartRoot;
-            var parts = (workbookPart.Workbook?.Sheets?.OfType<Sheet>() ?? Enumerable.Empty<Sheet>())
-                .Where(sheet => sheet.SheetId != null && sheet.Id?.Value != null
-                    && workbookPart.GetPartById(sheet.Id.Value) is WorksheetPart)
-                .ToDictionary(sheet => sheet.SheetId!.Value, sheet => (WorksheetPart)workbookPart.GetPartById(sheet.Id!.Value!));
+        private Dictionary<uint, ExcelPartRef> CaptureActiveSheetPartsForReload(bool refreshSparklinePositions = false) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            var parts = new Dictionary<uint, ExcelPartRef>();
+            foreach (OfficeXmlNode sheet in workbook.Root.Child(spreadsheet, "sheets").Children(spreadsheet, "sheet")) {
+                if (sheet.UInt32Attribute("sheetId") is not uint sheetId) continue;
+                if (sheet.Attribute(OfficeXmlNamespaces.Relationships, "id") is not string relationshipId) continue;
+                ExcelPartRef part = workbook.GetPartById(relationshipId);
+                if (part.Kind == ExcelPartKind.Worksheet) parts.Add(sheetId, part);
+            }
             if (refreshSparklinePositions) {
                 lock (_sheetWrapperCacheLock) {
                     foreach (var reference in _sheetWrappers) {
                         if (reference.TryGetTarget(out ExcelSheet? sheet)
-                            && sheet.SheetElement.SheetId?.Value is uint id
-                            && parts.TryGetValue(id, out WorksheetPart? part)
-                            && ReferenceEquals(sheet.DeferredMetadataWorksheetPart, part)) {
+                            && sheet.SheetEntryMarkup.UInt32Attribute("sheetId") is uint id
+                            && parts.TryGetValue(id, out ExcelPartRef part)
+                            && ExcelPartRef.WorksheetForMetadata(sheet) == part) {
                             sheet.RefreshSparklineHandlePositionsForReload();
                         }
                     }
@@ -40,13 +43,21 @@ namespace OfficeIMO.Excel {
         private void ClosePackageForReload() {
             _sheetPartsBeforePackageClose = CaptureActiveSheetPartsForReload(refreshSparklinePositions: true);
             _drawingHandlesBeforePackageClose = CaptureDrawingHandlesForReload(_sheetPartsBeforePackageClose);
-            try { _spreadSheetDocument.Dispose(); } catch { }
+            CloseMaterializedPackageBeforeReload();
         }
 
+        internal IReadOnlyList<ExcelDrawingHandle.ReloadSnapshot> CaptureDrawingHandlesForReload(
+            IReadOnlyDictionary<uint, ExcelPartRef>? activeParts = null) =>
+            CaptureDrawingHandles(activeParts ?? CaptureActiveSheetPartsForReload());
+
         /// <summary>Reconnects all live worksheet handles, including uncached aliases, after a save reloads the package.</summary>
-        private void RebindSheetWrappersAfterPackageReload(IReadOnlyDictionary<uint, WorksheetPart> previousParts, bool packageWasSaved = true) {
-            var elements = ReadSheetElements().Where(sheet => sheet.SheetId != null)
-                .ToDictionary(sheet => sheet.SheetId!.Value);
+        private void RebindSheetWrappersAfterPackageReload(IReadOnlyDictionary<uint, ExcelPartRef> previousParts, bool packageWasSaved = true) {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            var elements = new Dictionary<uint, OfficeXmlNode>();
+            foreach (OfficeXmlNode sheet in workbook.Root.Child(spreadsheet, "sheets").Children(spreadsheet, "sheet")) {
+                if (sheet.UInt32Attribute("sheetId") is uint id) elements.Add(id, sheet);
+            }
             lock (_sheetWrapperCacheLock) {
                 for (int index = _sheetWrappers.Count - 1; index >= 0; index--) {
                     if (!_sheetWrappers[index].TryGetTarget(out ExcelSheet? wrapper)) {
@@ -54,17 +65,14 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    Sheet previous = wrapper.SheetElement;
-                    // An attached old Sheet element alone does not prove active identity after rollback.
                     // A removed handle must never attach to a replacement reusing its ID.
-                    if (previous.SheetId == null
-                        || !previousParts.TryGetValue(previous.SheetId.Value, out WorksheetPart? previousPart)
-                        || !ReferenceEquals(wrapper.DeferredMetadataWorksheetPart, previousPart)
-                        || !elements.TryGetValue(previous.SheetId.Value, out Sheet? sheet)
-                        || sheet.Id?.Value == null
-                        || _workBookPart.GetPartById(sheet.Id.Value) is not WorksheetPart part) continue;
-
-                    wrapper.RebindAfterPackageReload(_spreadSheetDocument!, sheet, part, packageWasSaved);
+                    if (wrapper.SheetEntryMarkup.UInt32Attribute("sheetId") is not uint id
+                        || !previousParts.TryGetValue(id, out ExcelPartRef previousPart)
+                        || ExcelPartRef.WorksheetForMetadata(wrapper) != previousPart
+                        || !elements.TryGetValue(id, out OfficeXmlNode sheet)
+                        || sheet.Attribute(OfficeXmlNamespaces.Relationships, "id") is not string relationshipId) continue;
+                    ExcelPartRef part = workbook.GetPartById(relationshipId);
+                    if (part.Kind == ExcelPartKind.Worksheet) BindWorksheetAfterPackageReload(wrapper, sheet, part, packageWasSaved);
                 }
             }
         }
@@ -77,7 +85,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal void ResetStructuralMutationCaches(WorksheetPart worksheetPart) {
+        internal void ResetStructuralMutationCaches(ExcelPartRef worksheetPart) {
             var wrappers = new List<ExcelSheet>();
             lock (_sheetWrapperCacheLock) {
                 for (int index = _sheetWrappers.Count - 1; index >= 0; index--) {
@@ -86,7 +94,7 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    if (ReferenceEquals(sheet.DeferredMetadataWorksheetPart, worksheetPart)) {
+                    if (ExcelPartRef.WorksheetForMetadata(sheet) == worksheetPart) {
                         wrappers.Add(sheet);
                     }
                 }

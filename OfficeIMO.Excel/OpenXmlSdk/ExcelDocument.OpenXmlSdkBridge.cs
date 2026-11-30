@@ -38,6 +38,13 @@ namespace OfficeIMO.Excel {
                 return ExcelPackageStructureValidator.Validate(assembled, maximumErrors);
             });
 
+        private void CloseMaterializedPackageBeforeReload() {
+            try { _spreadSheetDocument.Dispose(); } catch { }
+        }
+
+        private void BindWorksheetAfterPackageReload(ExcelSheet wrapper, OfficeXmlNode sheet, ExcelPartRef part, bool packageWasSaved) =>
+            wrapper.RebindAfterPackageReload(_spreadSheetDocument!, (Sheet)sheet.SdkElement!, (WorksheetPart)part.SdkPart!, packageWasSaved);
+
         private ExcelSheet GetWorksheetForPart(ExcelPartRef part) =>
             GetWorksheetForPart((WorksheetPart)part.SdkPart!);
 

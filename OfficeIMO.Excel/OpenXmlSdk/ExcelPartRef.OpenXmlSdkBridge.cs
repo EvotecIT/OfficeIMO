@@ -544,15 +544,4 @@ namespace OfficeIMO.Excel {
             }
         }
     }
-
-    public partial class ExcelDocument {
-        /// <summary>Snapshots live drawing identity before package replacement or a transactional mutation.</summary>
-        internal IReadOnlyList<ExcelDrawingHandle.ReloadSnapshot> CaptureDrawingHandlesForReload(
-            IReadOnlyDictionary<uint, WorksheetPart>? activeParts = null) {
-            activeParts ??= CaptureActiveSheetPartsForReload();
-            var parts = new Dictionary<uint, OpenXml.ExcelPartRef>(activeParts.Count);
-            foreach (KeyValuePair<uint, WorksheetPart> pair in activeParts) parts.Add(pair.Key, OpenXml.ExcelPartRef.FromSdk(pair.Value));
-            return CaptureDrawingHandles(parts);
-        }
-    }
 }

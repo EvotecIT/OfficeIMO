@@ -1,16 +1,16 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         /// <summary>The package a transaction returns to, which the document already holds, so nothing is copied for a rollback that rarely happens.</summary>
         internal sealed class SourcePackageRollback {
-            internal SourcePackageRollback(byte[] package, Dictionary<uint, WorksheetPart> sheetParts) {
+            internal SourcePackageRollback(byte[] package, Dictionary<uint, ExcelPartRef> sheetParts) {
                 Package = package;
                 SheetParts = sheetParts;
             }
 
             internal byte[] Package { get; }
-            internal Dictionary<uint, WorksheetPart> SheetParts { get; }
+            internal Dictionary<uint, ExcelPartRef> SheetParts { get; }
         }
 
         /// <summary>
@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel {
         internal void RestoreSourcePackage(SourcePackageRollback rollback, IReadOnlyList<ExcelDrawingHandle.ReloadSnapshot> drawingHandles) {
             _sheetPartsBeforePackageClose = rollback.SheetParts;
             _drawingHandlesBeforePackageClose = drawingHandles;
-            try { _spreadSheetDocument.Dispose(); } catch { }
+            CloseMaterializedPackageBeforeReload();
             ReloadFromBytes(rollback.Package);
         }
     }

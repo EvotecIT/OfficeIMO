@@ -968,7 +968,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void ResetStructuralMutationCaches() {
-            _excelDocument.ResetStructuralMutationCaches(_worksheetPart);
+            _excelDocument.ResetStructuralMutationCaches(ExcelPartRef.WorksheetForMetadata(this));
         }
 
         internal void ResetStructuralMutationCachesLocal() {
