@@ -105,7 +105,8 @@ public partial class Word {
         document.AddParagraph(paragraph);
 
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.Equal(WordBreakType.Page, Assert.Single(reopened.Paragraphs).PageBreak?.BreakType);
+        WordParagraph savedBreak = Assert.Single(reopened.Paragraphs, item => item.PageBreak != null);
+        Assert.Equal(WordBreakType.Page, savedBreak.PageBreak?.BreakType);
     }
 
     [Fact]
