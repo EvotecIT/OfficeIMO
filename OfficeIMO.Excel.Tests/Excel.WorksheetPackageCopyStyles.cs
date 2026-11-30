@@ -434,8 +434,10 @@ namespace OfficeIMO.Tests {
             File.Delete(targetPath);
         }
 
-        [Fact]
-        public void CopyWorksheetFrom_BindsThemeColorsInTheSourceCompatibilityChoice() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CopyWorksheetFrom_BindsThemeColorsInCompatibleSourceMarkup(bool processContent) {
             string sourcePath = Path.Combine(_directoryWithFiles, "CopyCompatibilityThemeSource.xlsx");
             string targetPath = Path.Combine(_directoryWithFiles, "CopyCompatibilityThemeTarget.xlsx");
             using (var source = ExcelDocument.Create(sourcePath)) {
@@ -454,10 +456,19 @@ namespace OfficeIMO.Tests {
                 Font font = styles.Fonts!.Elements<Font>().Last();
                 Color color = font.GetFirstChild<Color>()!;
                 color.Remove();
-                font.AddNamespaceDeclaration("x14", "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main");
-                font.Append(new AlternateContent(
-                    new AlternateContentChoice(color) { Requires = "x14" },
-                    new AlternateContentFallback(new Color { Rgb = "FF010203" })));
+                if (processContent) {
+                    const string vendor = "urn:officeimo:style-wrapper";
+                    styles.AddNamespaceDeclaration("vendor", vendor);
+                    styles.MCAttributes = new MarkupCompatibilityAttributes { Ignorable = "vendor", ProcessContent = "vendor:markup" };
+                    var wrapper = new OpenXmlUnknownElement("vendor", "markup", vendor);
+                    wrapper.Append(color);
+                    font.Append(wrapper);
+                } else {
+                    font.AddNamespaceDeclaration("x14", "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main");
+                    font.Append(new AlternateContent(
+                        new AlternateContentChoice(color) { Requires = "x14" },
+                        new AlternateContentFallback(new Color { Rgb = "FF010203" })));
+                }
                 styles.Save();
             }
 

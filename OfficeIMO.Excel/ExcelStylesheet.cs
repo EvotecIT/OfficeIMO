@@ -104,10 +104,37 @@ namespace OfficeIMO.Excel {
         internal static IEnumerable<OfficeXmlNode> StyleChildren(OfficeXmlNode parent, string name) =>
             StyleChildren(parent, name, CompatibilityVersion(parent));
 
-        internal static void CopyCompatibilityTarget(OfficeXmlNode source, OfficeXmlTree fragment) {
+        internal static void CopyCompatibilityContext(OfficeXmlNode source, OfficeXmlNode fragment) {
             if (source.Tree is { } tree && CompatibilityTargets.TryGetValue(tree, out CompatibilityTarget? target)) {
-                CompatibilityTargets.Add(fragment, target);
+                CompatibilityTargets.Add(fragment.Tree!, target);
             }
+
+            const int compatibility = OfficeXmlNamespaces.MarkupCompatibility;
+            SortedSet<string>? process = null;
+            SortedSet<string>? ignorable = null;
+            for (OfficeXmlNode ancestor = source.Parent; ancestor.Exists; ancestor = ancestor.Parent) {
+                if (ancestor.Attribute(compatibility, "ProcessContent") is not string names) continue;
+                foreach (string name in Tokens(names)) {
+                    int colon = name.IndexOf(':');
+                    if (colon <= 0 || colon == name.Length - 1 || name.IndexOf(':', colon + 1) >= 0) continue;
+                    string originalPrefix = name.Substring(0, colon);
+                    string? uri = ResolvePrefix(ancestor, originalPrefix);
+                    if (string.IsNullOrEmpty(uri)) continue;
+
+                    string prefix = originalPrefix;
+                    for (int suffix = 1; ResolvePrefix(fragment, prefix) is string binding && binding != uri; suffix++) {
+                        prefix = originalPrefix + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    }
+                    if (ResolvePrefix(fragment, prefix) == null) fragment.SetAttribute(OfficeXmlNamespaces.Xmlns, prefix, uri!);
+                    (process ??= new SortedSet<string>(Tokens(fragment.Attribute(compatibility, "ProcessContent") ?? ""), StringComparer.Ordinal))
+                        .Add(prefix + name.Substring(colon));
+                    (ignorable ??= new SortedSet<string>(Tokens(fragment.Attribute(compatibility, "Ignorable") ?? ""), StringComparer.Ordinal))
+                        .Add(prefix);
+                }
+            }
+            if (process == null) return;
+            fragment.SetAttribute(compatibility, "ProcessContent", string.Join(" ", process));
+            fragment.SetAttribute(compatibility, "Ignorable", string.Join(" ", ignorable!));
         }
 
         private static OfficeOpenXmlFileFormatVersion CompatibilityVersion(OfficeXmlNode node) =>

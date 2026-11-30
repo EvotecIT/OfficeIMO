@@ -300,12 +300,6 @@ namespace OfficeIMO.Excel {
             throw new InvalidDataException("The Excel stylesheet has no root element.");
         }
 
-        internal static bool HasPendingWorkbookStyles(ExcelPartRef workbook) {
-            if (workbook.SdkPart is not WorkbookPart attached
-                || !WorkbookStylesState.ByWorkbook.TryGetValue(attached, out WorkbookStylesState? state)) return false;
-            lock (state) return state.Pending;
-        }
-
         internal static OfficeXmlNode ReadWorkbookStyles(ExcelPartRef workbook, CancellationToken cancellationToken = default) =>
             workbook.SdkPart is WorkbookPart attached ? ReadAttachedStyles(attached, cancellationToken)?.Root ?? default : default;
 

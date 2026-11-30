@@ -65,8 +65,10 @@ namespace OfficeIMO.Tests {
             Assert.False(loaded["Untouched"]);
         }
 
-        [Fact]
-        public void EditedReadersUseUnsavedOwnedDateFormats() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void EditedReadersUseUnsavedOwnedDateFormats(bool flushStyles) {
             byte[] package = CreatePackage(withStyles: true,
                 ("Data", "<row r=\"1\"><c r=\"A1\"><v>45351</v></c></row>"));
             using var document = ExcelDocument.Load(new MemoryStream(package));
@@ -74,6 +76,7 @@ namespace OfficeIMO.Tests {
 
             _ = document.Inspect();
             sheet.Cell(1, 1).SetNumberFormat("yyyy-mm-dd");
+            if (flushStyles) _ = document.InspectSignatures();
             Assert.False(document.WorkbookPartRoot.WorkbookStylesPart!.IsRootElementLoaded);
 
             var date = new DateTime(2024, 2, 29);

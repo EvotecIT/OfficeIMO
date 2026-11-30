@@ -1,6 +1,6 @@
 using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
-using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -110,7 +110,7 @@ namespace OfficeIMO.Excel {
                     if (numberFormatId != 0) {
                         var workbookPart = _excelDocument.WorkbookPartRoot
                             ?? throw new InvalidOperationException("WorkbookPart is null");
-                        if (!BuildNumberFormatCodeMap(OfficeXmlNode.FromSdk(workbookPart.WorkbookStylesPart?.Stylesheet)).TryGetValue(numberFormatId, out numberFormatCode)
+                        if (!BuildNumberFormatCodeMap(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.FromSdk(workbookPart))).TryGetValue(numberFormatId, out numberFormatCode)
                             || numberFormatCode is not ("#,##0" or "#,##0.00" or "#,##0.000" or "0.00" or "0.0" or "0.0%" or "0.00%" or "0.000"
                                 or "$#,##0" or "\\$#,##0" or "$#,##0.00" or "\\$#,##0.00"
                                 or "#,##0.00;(#,##0.00)" or "#,##0.00;\\(#,##0.00\\)"))

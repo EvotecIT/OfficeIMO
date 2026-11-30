@@ -25,7 +25,7 @@ namespace OfficeIMO.Excel {
             string DisplayCaption(PivotFieldValue key, uint? formatId) {
                 if (key.Kind != PivotFieldValueKind.Number || formatId is not uint id || id == 0)
                     return PivotMaterializedCaption(key, plan.SourceDateSystem);
-                numberFormatCodes ??= BuildNumberFormatCodeMap(ExcelPartRef.Workbook(_excelDocument).WorkbookStyles.Root);
+                numberFormatCodes ??= BuildNumberFormatCodeMap(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(_excelDocument)));
                 if (!numberFormatCodes.TryGetValue(id, out string? code))
                     throw new NotSupportedException("The pivot field number format is not available for subtotal captions.");
                 return PivotMaterializedCaption(key, plan.SourceDateSystem, id, code);

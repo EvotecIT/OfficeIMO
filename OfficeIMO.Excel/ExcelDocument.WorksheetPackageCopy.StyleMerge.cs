@@ -383,8 +383,9 @@ namespace OfficeIMO.Excel {
         private static OfficeXmlNode CopyStyleEntry(OfficeXmlNode entry, OfficeXmlNode target) {
             byte[] xml = entry.OuterXmlPreservingMarkup();
             OfficeXmlTree fragment = OfficeXmlTree.Parse(xml, xml.Length, target.Tree!.Namespaces);
-            ExcelStylesheet.CopyCompatibilityTarget(entry, fragment);
-            return new OfficeXmlNode(fragment, fragment.Root);
+            var copied = new OfficeXmlNode(fragment, fragment.Root);
+            ExcelStylesheet.CopyCompatibilityContext(entry, copied);
+            return copied;
         }
 
         private static void AppendStyleEntry(OfficeXmlNode target, OfficeXmlNode source, OfficeXmlNode entry, uint count) {

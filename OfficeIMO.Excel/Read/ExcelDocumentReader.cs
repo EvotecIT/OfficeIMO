@@ -186,13 +186,13 @@ namespace OfficeIMO.Excel {
         private ExcelSheetReader CreateSheetReader(string sheetName, string partName, ExcelPartRef? livePart) {
             ExcelPartRef worksheet = livePart.GetValueOrDefault();
             ExcelPartRef workbook = _liveWorkbook.GetValueOrDefault();
-            bool useLiveStyles = _snapshot != null
-                && (workbook.WorkbookStyles.IsRootLoaded || ExcelDocument.HasPendingWorkbookStyles(workbook));
-            StylesCacheProvider styles = useLiveStyles ? _editedStyles ??= new StylesCacheProvider(workbook) : _styles;
+            // The snapshot supplies worksheet bytes. Styles in the live workbook can change independently.
+            StylesCacheProvider styles = _snapshot != null && _liveWorkbook.HasValue
+                ? _editedStyles ??= new StylesCacheProvider(workbook)
+                : _styles;
             if (livePart == null || (_snapshot != null && !worksheet.IsRootLoaded && _package!.PartExists(partName))) {
                 bool canStream = !_qualifyWorksheets || _snapshot!.QualifiesForTabularReaders(partName, _opt);
-                if (canStream || livePart == null || (!useLiveStyles
-                    && !workbook.FindWorkbookPart(ExcelReadWorkbookParts.SharedStrings).IsRootLoaded)) {
+                if (canStream || livePart == null || !workbook.FindWorkbookPart(ExcelReadWorkbookParts.SharedStrings).IsRootLoaded) {
                     return new ExcelSheetReader(sheetName, partName, _sst, styles, _opt, _dateSystem,
                         _package!.Parts, _richValueErrors, package: _package, canStreamWorksheetPart: canStream,
                         readOnlySnapshot: _readOnlySnapshot);
