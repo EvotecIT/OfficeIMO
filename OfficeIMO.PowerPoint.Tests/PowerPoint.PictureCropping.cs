@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
             using (var deck = PowerPointDocument.Create(new MemoryStream())) {
                 deck.AddSlide().AddImage(imagePath);
                 using var fixture = new MemoryStream();
-                fixture.Write(deck.ToBytes());
+                PowerPointPackageFixture.WriteBytes(fixture, deck.ToBytes());
                 fixture.Position = 0;
                 using (var package = PresentationDocument.Open(fixture, true)) {
                     A.Blip blip = package.PresentationPart!.SlideParts.Single().Slide

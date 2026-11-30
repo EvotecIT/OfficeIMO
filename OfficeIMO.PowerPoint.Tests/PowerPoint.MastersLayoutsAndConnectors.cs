@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlideLayout layout = presentation.SlideMasters[0].AddLayout("Extension layout");
                 layout.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0),
                     OfficeLength.Points(10), OfficeLength.Points(10), "Visible shape");
-                input.Write(presentation.ToBytes());
+                PowerPointPackageFixture.WriteBytes(input, presentation.ToBytes());
             }
             input.Position = 0;
             using (var package = PresentationDocument.Open(input, true)) {

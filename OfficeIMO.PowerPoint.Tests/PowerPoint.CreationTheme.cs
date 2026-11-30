@@ -143,7 +143,7 @@ public sealed class PowerPointCreationThemeTests {
         using var author = PowerPointDocument.Create();
         author.AddSlide();
         using var fixture = new MemoryStream();
-        fixture.Write(author.ToBytes());
+        PowerPointPackageFixture.WriteBytes(fixture, author.ToBytes());
         fixture.Position = 0;
         using (var package = DocumentFormat.OpenXml.Packaging.PresentationDocument.Open(fixture, true)) {
             var master = Assert.Single(package.PresentationPart!.SlideMasterParts);

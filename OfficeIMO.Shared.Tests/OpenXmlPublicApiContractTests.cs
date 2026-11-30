@@ -150,16 +150,21 @@ public class OpenXmlPublicApiContractTests {
         Assembly assembly = Assembly.Load(new AssemblyName("OfficeIMO.PowerPoint"));
         Type mappings = assembly.GetType("OfficeIMO.PowerPoint.PowerPointOpenXmlValueTypeExtensions", throwOnError: true)!;
         MethodInfo[] methods = mappings.GetMethods(BindingFlags.Static | BindingFlags.NonPublic);
-        MethodInfo[] writers = methods.Where(method => method.Name == "ToOpenXmlToken" &&
-            method.ReturnType == typeof(string) && method.GetParameters() is [{ ParameterType.IsEnum: true }]).ToArray();
+        MethodInfo[] writers = methods.Where(method => {
+            ParameterInfo[] parameters = method.GetParameters();
+            return method.Name == "ToOpenXmlToken" && method.ReturnType == typeof(string) &&
+                parameters.Length == 1 && parameters[0].ParameterType.IsEnum;
+        }).ToArray();
         Assert.NotEmpty(writers);
 
         foreach (MethodInfo write in writers) {
             Type enumType = write.GetParameters()[0].ParameterType;
-            MethodInfo parse = Assert.Single(methods, method => method.Name == "TryParseOpenXmlValue" &&
-                method.ReturnType == typeof(bool) &&
-                method.GetParameters() is [var token, var result] && token.ParameterType == typeof(string) &&
-                result.IsOut && result.ParameterType.GetElementType() == enumType);
+            MethodInfo parse = Assert.Single(methods, method => {
+                ParameterInfo[] parameters = method.GetParameters();
+                return method.Name == "TryParseOpenXmlValue" && method.ReturnType == typeof(bool) &&
+                    parameters.Length == 2 && parameters[0].ParameterType == typeof(string) &&
+                    parameters[1].IsOut && parameters[1].ParameterType.GetElementType() == enumType;
+            });
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (object value in Enum.GetValues(enumType)) {
                 string written = Assert.IsType<string>(write.Invoke(null, new[] { value }));

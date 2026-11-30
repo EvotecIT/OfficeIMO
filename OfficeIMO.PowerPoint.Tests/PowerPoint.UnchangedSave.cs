@@ -161,7 +161,9 @@ public class PowerPointUnchangedSaveTests {
     internal static byte[] CreateStrictDeck(byte[] source) {
         using var strict = new MemoryStream();
         using (var archive = new ZipArchive(strict, ZipArchiveMode.Create, leaveOpen: true)) {
-            foreach ((string name, byte[] input) in ReadParts(source)) {
+            foreach (var part in ReadParts(source)) {
+                string name = part.Key;
+                byte[] input = part.Value;
                 byte[] content = input;
                 if (name.EndsWith(".xml", StringComparison.Ordinal) || name.EndsWith(".rels", StringComparison.Ordinal)) {
                     string xml = System.Text.Encoding.UTF8.GetString(input)

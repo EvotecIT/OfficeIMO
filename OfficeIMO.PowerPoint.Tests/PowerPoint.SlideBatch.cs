@@ -73,7 +73,7 @@ public sealed class PowerPointSlideBatchTests {
 
         byte[] before = presentation.ToBytes();
         using var expectedStream = new MemoryStream();
-        expectedStream.Write(before);
+        expectedStream.Write(before, 0, before.Length);
         expectedStream.Position = 0;
         using (var sdk = PresentationDocument.Open(expectedStream, true)) {
             PresentationPart main = sdk.PresentationPart!;
@@ -117,7 +117,7 @@ public sealed class PowerPointSlideBatchTests {
         source.AddSlide();
         source.AddSection("Opening", 0);
         using var stream = new MemoryStream();
-        stream.Write(source.ToBytes());
+        PowerPointPackageFixture.WriteBytes(stream, source.ToBytes());
         stream.Position = 0;
         using (var package = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
             ZipArchiveEntry original = package.GetEntry("ppt/presentation.xml")!;

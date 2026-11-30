@@ -592,7 +592,7 @@ namespace OfficeIMO.Tests {
             PowerPointMedia frame = slide.AddAudio(input, "audio/wav", ".wav");
             string mediaId = frame.MediaReferenceId!;
             using var fixture = new MemoryStream();
-            fixture.Write(presentation.ToBytes());
+            PowerPointPackageFixture.WriteBytes(fixture, presentation.ToBytes());
             fixture.Position = 0;
             const string MasterRelationshipId = "rIdMasterMedia";
             using (var package = PresentationDocument.Open(fixture, true)) {

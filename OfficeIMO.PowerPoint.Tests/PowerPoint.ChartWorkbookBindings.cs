@@ -14,7 +14,7 @@ public sealed class PowerPointChartWorkbookBindingsTests {
             new OfficeSeries("First", new[] { 1d, 2d, 3d }), new OfficeSeries("Second", new[] { 4d, 5d, 6d }) }));
         var embedded = chart.ChartPartRef.RelatedPart(PowerPointChartPart.PackageRelationshipType);
         using var stream = new MemoryStream();
-        stream.Write(embedded.ReadBytes());
+        PowerPointPackageFixture.WriteBytes(stream, embedded.ReadBytes());
         stream.Position = 0;
         using (var workbook = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(stream, true)) {
             var worksheet = workbook.WorkbookPart!.WorksheetParts.Single().Worksheet!;

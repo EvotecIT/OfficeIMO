@@ -218,7 +218,8 @@ public class PowerPointContentWithoutSdkTests {
                 if (authoredPictures.Length != 0) {
                     int pictureCount = name == AddImages ? 3 : 1;
                     PowerPointSlide slide = name == AddImages ? reopened.Slides[0] : reopened.Slides.Last();
-                    PowerPointImage[] pictures = slide.Images.TakeLast(pictureCount).ToArray();
+                    List<PowerPointImage> images = slide.Images.ToList();
+                    PowerPointImage[] pictures = images.Skip(Math.Max(0, images.Count - pictureCount)).ToArray();
                     string savedPictures = name == AddImages
                         ? string.Join("|", pictures.Select(image => image.Name + ":" + image.Left.ToEmus() + "," + image.Top.ToEmus()
                             + "," + image.Width.ToEmus() + "," + image.Height.ToEmus()))

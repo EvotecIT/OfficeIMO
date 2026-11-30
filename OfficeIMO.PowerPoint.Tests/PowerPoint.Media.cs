@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
         public void EmbeddedMediaCanBeSavedAfterTheNonSeekableSourceIsDisposed() {
             byte[] expected = Enumerable.Range(0, 25_000).Select(index => (byte)(index % 127)).ToArray();
             using var compressed = new MemoryStream();
-            using (var encoder = new GZipStream(compressed, CompressionMode.Compress, leaveOpen: true)) encoder.Write(expected);
+            using (var encoder = new GZipStream(compressed, CompressionMode.Compress, leaveOpen: true)) encoder.Write(expected, 0, expected.Length);
             compressed.Position = 0;
             using var document = PowerPointDocument.Create();
             PowerPointSlide slide = document.AddSlide();

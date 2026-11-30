@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             for (int index = 0; index < 3; index++) AddPictureBackgroundSlide(presentation, imageBytes);
             using var input = new MemoryStream();
-            input.Write(presentation.ToBytes());
+            PowerPointPackageFixture.WriteBytes(input, presentation.ToBytes());
             input.Position = 0;
             using (var package = PresentationDocument.Open(input, true)) {
                 SlidePart[] slides = package.PresentationPart!.SlideParts.ToArray();

@@ -17,7 +17,7 @@ public class PowerPointNotesWithoutSdkTests {
         using var authored = PowerPointDocument.Create();
         authored.AddSlide().Notes.Text = "Old notes";
         using var fixture = new MemoryStream();
-        fixture.Write(authored.ToBytes());
+        PowerPointPackageFixture.WriteBytes(fixture, authored.ToBytes());
         fixture.Position = 0;
         XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
         XNamespace vendor = "urn:officeimo:fixtures:notes";

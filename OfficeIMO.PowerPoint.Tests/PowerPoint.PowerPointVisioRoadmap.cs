@@ -179,7 +179,7 @@ namespace OfficeIMO.Tests {
             PowerPointPackageFixture.WriteChartSpace(chart, markup);
             var embedded = chart.ChartPartRef.RelatedPart(PowerPointChartPart.PackageRelationshipType);
             using var workbookBytes = new MemoryStream();
-            workbookBytes.Write(embedded.ReadBytes());
+            PowerPointPackageFixture.WriteBytes(workbookBytes, embedded.ReadBytes());
             workbookBytes.Position = 0;
             using (SpreadsheetDocument workbook = SpreadsheetDocument.Open(
                        workbookBytes, true)) {

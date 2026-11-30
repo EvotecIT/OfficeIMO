@@ -13,6 +13,8 @@ using P = DocumentFormat.OpenXml.Presentation;
 namespace OfficeIMO.Tests;
 
 internal static class PowerPointPackageFixture {
+    internal static void WriteBytes(Stream stream, byte[] bytes) => stream.Write(bytes, 0, bytes.Length);
+
     internal static PresentationDocument Open(PowerPointDocument document) =>
         Open(document.CapturePackageBytes());
 
@@ -36,7 +38,7 @@ internal static class PowerPointPackageFixture {
 
     internal static byte[] Edit(PowerPointDocument document, Action<PresentationDocument> edit) {
         using var stream = new MemoryStream();
-        stream.Write(document.ToBytes());
+        WriteBytes(stream, document.ToBytes());
         stream.Position = 0;
         using (var package = PresentationDocument.Open(stream, true)) {
             edit(package);
@@ -228,7 +230,7 @@ internal static class PowerPointPackageFixture {
     internal static void EditChartWorkbook(PowerPointChart chart, Action<SpreadsheetDocument> edit) {
         PowerPointPartRef part = chart.ChartPartRef.RelatedPart(PowerPointChartPart.PackageRelationshipType);
         using var bytes = new MemoryStream();
-        bytes.Write(part.ReadBytes());
+        WriteBytes(bytes, part.ReadBytes());
         bytes.Position = 0;
         using (var workbook = SpreadsheetDocument.Open(bytes, true)) {
             edit(workbook);

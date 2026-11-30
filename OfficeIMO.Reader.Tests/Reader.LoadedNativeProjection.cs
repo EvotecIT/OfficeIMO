@@ -132,7 +132,8 @@ public sealed class ReaderLoadedNativeProjectionTests {
         using var seed = PowerPointDocument.Create();
         seed.AddSlide();
         using var bytes = new MemoryStream();
-        bytes.Write(seed.ToBytes());
+        byte[] markup = seed.ToBytes();
+        bytes.Write(markup, 0, markup.Length);
         bytes.Position = 0;
         using (var package = PresentationDocument.Open(bytes, true))
             AddPayload(package.PresentationPart!.SlideParts.Single());

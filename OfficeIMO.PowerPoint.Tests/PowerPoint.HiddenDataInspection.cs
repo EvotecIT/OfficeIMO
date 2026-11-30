@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
                 var reviewer = new PowerPointCommentAuthor("Former Reviewer", "FR");
                 presentation.AddClassicComment(slide, reviewer, "Classic note.");
                 presentation.AddModernComment(slide, reviewer, "Modern note.");
-                seed.Write(presentation.ToBytes());
+                PowerPointPackageFixture.WriteBytes(seed, presentation.ToBytes());
             }
 
             seed.Position = 0;

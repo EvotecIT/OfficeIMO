@@ -539,7 +539,7 @@ namespace OfficeIMO.Tests {
                 "Package");
             first.Duplicate(OfficeLength.Emus(12700L), OfficeLength.Emus(12700L));
             using var fixture = new MemoryStream();
-            fixture.Write(presentation.ToBytes());
+            PowerPointPackageFixture.WriteBytes(fixture, presentation.ToBytes());
             fixture.Position = 0;
             using (PresentationDocument input = PresentationDocument.Open(fixture, true)) {
                 SlidePart part = Assert.Single(input.PresentationPart!.SlideParts);
@@ -587,7 +587,7 @@ namespace OfficeIMO.Tests {
             const string SharedRelationshipId = "rIdSharedOle";
 
             using var fixture = new MemoryStream();
-            fixture.Write(presentation.ToBytes());
+            PowerPointPackageFixture.WriteBytes(fixture, presentation.ToBytes());
             fixture.Position = 0;
             using (PresentationDocument input = PresentationDocument.Open(fixture, true)) {
                 SlidePart[] parts = input.PresentationPart!.SlideParts.ToArray();

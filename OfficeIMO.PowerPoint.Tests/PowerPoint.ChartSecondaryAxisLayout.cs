@@ -57,7 +57,7 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
             new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 12d }) }));
         var package = chart.ChartPartRef.RelatedPart(PowerPointChartPart.PackageRelationshipType);
         using var bytes = new MemoryStream();
-        bytes.Write(package.ReadBytes());
+        PowerPointPackageFixture.WriteBytes(bytes, package.ReadBytes());
         bytes.Position = 0;
         using (var workbook = SpreadsheetDocument.Open(bytes, true)) {
             var stylesPart = workbook.WorkbookPart!.WorkbookStylesPart ??

@@ -125,7 +125,7 @@ public sealed class PowerPointVbaProjectReadTests {
         }
 
         using var baselineStream = new MemoryStream();
-        baselineStream.Write(fixture);
+        baselineStream.Write(fixture, 0, fixture.Length);
         baselineStream.Position = 0;
         using var baseline = PresentationDocument.Open(baselineStream, true);
         PresentationPart baselinePart = baseline.PresentationPart!;
