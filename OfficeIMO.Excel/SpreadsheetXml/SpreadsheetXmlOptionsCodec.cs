@@ -18,6 +18,8 @@ internal static partial class SpreadsheetXmlOptionsCodec {
         if (view.IsNone) {
             view = AppendChild(views, "sheetView");
             view.SetUInt32Attribute("workbookViewId", 0);
+        }
+        if (view.Child(Ns, "selection").IsNone) {
             OfficeXmlNode selection = AppendChild(view, "selection");
             selection.SetAttribute("activeCell", "A1");
             selection.SetAttribute("sqref", "A1");
