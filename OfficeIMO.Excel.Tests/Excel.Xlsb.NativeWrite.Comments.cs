@@ -129,6 +129,18 @@ public sealed class ExcelXlsbCommentTests {
     }
 
     [Fact]
+    public void Native_write_refuses_processing_instruction_in_the_note_list() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.SetComment("A1", "Note", "Alice");
+        sheet.WorksheetPart.WorksheetCommentsPart!.Comments!.CommentList!.Append(
+            new DocumentFormat.OpenXml.OpenXmlMiscNode(System.Xml.XmlNodeType.ProcessingInstruction, "<?vendor preserve?>"));
+
+        var error = Assert.Throws<NotSupportedException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
+        Assert.Contains("legacy comment content", error.Message);
+    }
+
+    [Fact]
     public void Threaded_comments_are_refused_by_native_xlsb_generation() {
         byte[] xlsx = CreateXlsx(document => document.AddSheet("Data").AddThreadedComment("A1", "Discuss", "Alice"));
 

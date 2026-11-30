@@ -13,6 +13,19 @@ namespace OfficeIMO.Excel {
     /// the SDK package owns the document's saving. Everything the engine does without the SDK lives outside this folder.
     /// </summary>
     public partial class ExcelDocument {
+        internal static bool HasExternalPartRelationships(OpenXml.ExcelPartRef part) =>
+            part.SdkPart is OpenXmlPart sdk && sdk.ExternalRelationships.Any();
+
+        internal static bool HasPartRelationships(OpenXml.ExcelPartRef part, bool includeHyperlinks = true) =>
+            part.SdkPart is OpenXmlPart sdk && (sdk.Parts.Any() || sdk.ExternalRelationships.Any()
+                || includeHyperlinks && sdk.HyperlinkRelationships.Any());
+
+        internal static bool HasMiscellaneousPartChildren(OfficeXmlNode node) =>
+            node.SdkElement is OpenXmlElement element && element.ChildElements.OfType<OpenXmlMiscNode>().Any();
+
+        internal static void WritePackagePartRoot(OpenXml.ExcelPartRef part, Stream destination) =>
+            ((OpenXmlPart)part.SdkPart!).RootElement!.Save(destination);
+
         /// <summary>Enumerates the materialized package's root relationship targets.</summary>
         internal IEnumerable<ExcelPartRef> MaterializedPackageRootParts() =>
             OpenXmlDocument.Parts.Select(pair => ExcelPartRef.FromSdk(pair.OpenXmlPart));

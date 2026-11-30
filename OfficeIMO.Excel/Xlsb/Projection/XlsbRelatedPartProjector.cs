@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Package;
 
@@ -99,8 +100,8 @@ internal sealed class XlsbRelatedPartProjector {
     }
 
     /// <summary>Copies a worksheet-related native part and its own part graph under <paramref name="id"/>.</summary>
-    internal OpenXmlPart ProjectWorksheetPart(WorksheetPart owner, string sourceName, string relationshipType, string id) =>
-        Copy(owner, sourceName, relationshipType, id);
+    internal void ProjectWorksheetPart(ExcelPartRef owner, string sourceName, string relationshipType, string id) =>
+        Copy((WorksheetPart)owner.SdkPart!, sourceName, relationshipType, id);
 
     private OpenXmlPart Copy(OpenXmlPartContainer owner, string sourceName, string relationshipType, string id) {
         _cancellationToken.ThrowIfCancellationRequested();

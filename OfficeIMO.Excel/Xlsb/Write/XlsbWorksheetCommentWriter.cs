@@ -1,7 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Projection;
@@ -14,102 +12,107 @@ namespace OfficeIMO.Excel.Xlsb.Write {
     /// its LegacyDrawing element names, and nothing else related to the worksheet.
     /// </summary>
     internal sealed class XlsbWorksheetCommentModel {
-        private XlsbWorksheetCommentModel(WorksheetCommentsPart commentsPart, Comments comments, VmlDrawingPart? vmlPart) {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+
+        private XlsbWorksheetCommentModel(ExcelPartRef commentsPart, OfficeXmlNode comments, ExcelPartRef vmlPart) {
             CommentsPart = commentsPart;
             Comments = comments;
             VmlPart = vmlPart;
         }
 
-        private const string RelationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        internal ExcelPartRef CommentsPart { get; }
 
-        internal WorksheetCommentsPart CommentsPart { get; }
+        internal OfficeXmlNode Comments { get; }
 
-        internal Comments Comments { get; }
+        internal ExcelPartRef VmlPart { get; }
 
-        internal VmlDrawingPart? VmlPart { get; }
-
-        internal byte[] ReadVml() {
-            if (VmlPart == null) return Array.Empty<byte>();
-            using Stream input = VmlPart.GetStream(FileMode.Open, FileAccess.Read);
-            using var output = new MemoryStream();
-            input.CopyTo(output);
-            return output.ToArray();
-        }
+        internal byte[] ReadVml() => VmlPart.Exists ? VmlPart.ReadAllBytes() : Array.Empty<byte>();
 
         /// <summary>Reads and validates the worksheet's comments; null when the worksheet has none.</summary>
         internal static XlsbWorksheetCommentModel? Read(ExcelSheet sheet, string operation) {
             sheet.CommitCommentVmlChanges();
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
-            Worksheet worksheet = worksheetPart.Worksheet
-                ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
-            LegacyDrawing[] legacy = worksheet.Elements<LegacyDrawing>().ToArray();
-            WorksheetCommentsPart? commentsPart = worksheetPart.WorksheetCommentsPart;
-            if (commentsPart == null) {
-                if (legacy.Length != 0) throw new NotSupportedException($"{operation} supports a legacy VML drawing only for the comments of worksheet '{sheet.Name}'.");
+            ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(sheet);
+            OfficeXmlNode worksheet = XlsbWorksheetMarkup.Root(sheet);
+            var drawings = worksheet.Children(Spreadsheet, "legacyDrawing").ToList();
+            ExcelPartRef commentsPart = worksheetPart.Parts.Select(pair => pair.Part)
+                .FirstOrDefault(part => part.RelationshipType == XlsbCommentRelationships.Comments);
+            if (commentsPart.IsNone) {
+                if (drawings.Count != 0) throw new NotSupportedException($"{operation} supports a legacy VML drawing only for the comments of worksheet '{sheet.Name}'.");
                 return null;
             }
-            if (legacy.Length > 1) throw new NotSupportedException($"{operation} requires at most one legacy drawing on worksheet '{sheet.Name}'.");
-            VmlDrawingPart? vmlPart = null;
-            if (legacy.Length == 1) {
-                if (legacy[0].HasChildren || XlsbOpenXmlAttributeValidator.FindUnsupported(legacy[0], Array.Empty<string>(),
-                        attribute => attribute.LocalName == "id" && attribute.NamespaceUri == RelationshipNamespace) is OpenXmlAttribute
-                    || legacy[0].Id?.Value is not string id || worksheetPart.GetPartById(id) is not VmlDrawingPart vml) {
+            if (drawings.Count > 1) throw new NotSupportedException($"{operation} requires at most one legacy drawing on worksheet '{sheet.Name}'.");
+            ExcelPartRef vmlPart = default;
+            if (drawings.Count == 1) {
+                OfficeXmlNode drawing = drawings[0];
+                vmlPart = worksheetPart.GetPartById(drawing.Attribute(OfficeXmlNamespaces.Relationships, "id"));
+                if (drawing.FirstChild.Exists || ExcelDocument.HasMiscellaneousPartChildren(drawing) || drawing.Attributes().Count != 1
+                    || vmlPart.RelationshipType != XlsbCommentRelationships.VmlDrawing) {
                     throw new NotSupportedException($"{operation} found an unsupported legacy drawing on worksheet '{sheet.Name}'.");
                 }
-                vmlPart = vml;
             }
-            if (commentsPart.Parts.Any() || commentsPart.ExternalRelationships.Any()) {
+            if (ExcelDocument.HasPartRelationships(commentsPart, includeHyperlinks: false)) {
                 throw new NotSupportedException($"{operation} found relationships from the comments part of worksheet '{sheet.Name}'.");
             }
-            Comments comments = commentsPart.Comments
-                ?? throw new NotSupportedException($"{operation} found an empty comments part on worksheet '{sheet.Name}'.");
+            OfficeXmlNode comments = commentsPart.Root;
+            if (!comments.Is(Spreadsheet, "comments"))
+                throw new NotSupportedException($"{operation} found an empty comments part on worksheet '{sheet.Name}'.");
             Validate(comments, sheet.Name, operation);
             return new XlsbWorksheetCommentModel(commentsPart, comments, vmlPart);
         }
 
-        private static void Validate(Comments comments, string sheetName, string operation) {
+        private static void Validate(OfficeXmlNode comments, string sheetName, string operation) {
             string message = $"{operation} found legacy comment content it cannot encode on worksheet '{sheetName}'";
-            if (comments.GetAttributes().Count != 0 || comments.ChildElements.Any(child => child is not Authors and not CommentList)
-                || comments.Elements<Authors>().Count() > 1 || comments.Elements<CommentList>().Count() > 1) {
+            if (comments.HasAttributes || ExcelDocument.HasMiscellaneousPartChildren(comments) || comments.Children().ToList().Any(child => !child.Is(Spreadsheet, "authors") && !child.Is(Spreadsheet, "commentList"))
+                || comments.Children(Spreadsheet, "authors").ToList().Count > 1 || comments.Children(Spreadsheet, "commentList").ToList().Count > 1) {
                 throw new NotSupportedException(message + ".");
             }
-            string[] authors = (comments.Authors?.Elements<Author>() ?? Enumerable.Empty<Author>()).Select(author => author.Text ?? string.Empty).ToArray();
-            if (comments.Authors != null && (comments.Authors.ChildElements.Any(child => child is not Author) || comments.Authors.GetAttributes().Count != 0)) {
+            OfficeXmlNode authorList = comments.Child(Spreadsheet, "authors");
+            if (authorList.HasAttributes || ExcelDocument.HasMiscellaneousPartChildren(authorList) || authorList.Children().ToList().Any(child => !child.Is(Spreadsheet, "author"))) {
                 throw new NotSupportedException(message + ".");
             }
+            string[] authors = ReadAuthors(comments);
             foreach (string author in authors) {
                 if (author.Length < 1 || author.Length > Reader.MaximumAuthorLength) {
                     throw new NotSupportedException($"{operation} requires comment author names of 1 to {Reader.MaximumAuthorLength} characters on worksheet '{sheetName}'; '{author}' does not fit.");
                 }
             }
             var cells = new HashSet<(int Row, int Column)>();
-            foreach (OpenXmlElement child in comments.CommentList?.ChildElements ?? Enumerable.Empty<OpenXmlElement>()) {
-                if (child is not Comment comment || comment.ChildElements.Any(item => item is not CommentText) || comment.Elements<CommentText>().Count() != 1
-                    || XlsbOpenXmlAttributeValidator.FindUnsupported(comment, new[] { "ref", "authorId", "guid" }) is OpenXmlAttribute) {
+            OfficeXmlNode list = comments.Child(Spreadsheet, "commentList");
+            if (ExcelDocument.HasMiscellaneousPartChildren(list)) throw new NotSupportedException(message + ".");
+            foreach (OfficeXmlNode comment in list.Children()) {
+                OfficeXmlNode text = comment.FirstChild;
+                if (!comment.Is(Spreadsheet, "comment") || !text.Is(Spreadsheet, "text") || text.NextSibling.Exists
+                    || ExcelDocument.HasMiscellaneousPartChildren(comment)
+                    || XlsbWorkbookMarkup.UnsupportedAttribute(comment, new[] { "ref", "authorId", "guid" }) != null) {
                     throw new NotSupportedException(message + ".");
                 }
-                if (!TryParseCell(comment.Reference?.Value, out int row, out int column) || !cells.Add((row, column))) {
-                    throw new NotSupportedException($"{message}: comment reference '{comment.Reference?.Value}' is not a single, unique cell.");
+                string? reference = comment.Attribute("ref");
+                if (!TryParseCell(reference, out int row, out int column) || !cells.Add((row, column))) {
+                    throw new NotSupportedException($"{message}: comment reference '{reference}' is not a single, unique cell.");
                 }
-                if ((comment.AuthorId?.Value ?? 0U) >= (uint)authors.Length) {
-                    throw new NotSupportedException($"{message}: the comment on {comment.Reference?.Value} has no author.");
+                if ((XlsbWorkbookMarkup.ReadUInt32(comment, "authorId") ?? 0U) >= (uint)authors.Length) {
+                    throw new NotSupportedException($"{message}: the comment on {reference} has no author.");
                 }
-                CommentText text = comment.Elements<CommentText>().Single();
-                if (text.GetAttributes().Count != 0 || text.ChildElements.Any(item => item is not Run and not Text)
-                    || (text.Elements<Text>().Any() && text.ChildElements.Count != 1)
-                    || text.Elements<Run>().Any(run => run.ChildElements.Any(item => item is not RunProperties and not Text))) {
-                    throw new NotSupportedException($"{message}: the comment on {comment.Reference?.Value} has text structure other than plain or formatted runs.");
+                if (text.HasAttributes || ExcelDocument.HasMiscellaneousPartChildren(text) || text.Children().ToList().Any(item => !item.Is(Spreadsheet, "r") && !item.Is(Spreadsheet, "t"))
+                    || (text.Child(Spreadsheet, "t").Exists && (text.FirstChild.NextSibling.Exists))
+                    || text.Children(Spreadsheet, "r").ToList().Any(run => ExcelDocument.HasMiscellaneousPartChildren(run)
+                        || run.Children().ToList().Any(item => !item.Is(Spreadsheet, "rPr") && !item.Is(Spreadsheet, "t")))) {
+                    throw new NotSupportedException($"{message}: the comment on {reference} has text structure other than plain or formatted runs.");
                 }
                 if (GetText(text).Length > Reader.MaximumTextLength) {
-                    throw new NotSupportedException($"{message}: the comment on {comment.Reference?.Value} is longer than {Reader.MaximumTextLength} characters.");
+                    throw new NotSupportedException($"{message}: the comment on {reference} is longer than {Reader.MaximumTextLength} characters.");
                 }
             }
         }
 
-        internal static string GetText(CommentText text) {
-            Text? plain = text.GetFirstChild<Text>();
-            if (plain != null) return Utilities.ExcelSanitizer.DecodeXString(plain.Text ?? string.Empty);
-            return string.Concat(text.Elements<Run>().Select(run => Utilities.ExcelSanitizer.DecodeXString(run.Text?.Text ?? string.Empty)));
+        internal static string[] ReadAuthors(OfficeXmlNode comments) =>
+            comments.Child(Spreadsheet, "authors").Children(Spreadsheet, "author").ToList().Select(author => author.InnerText).ToArray();
+
+        internal static string GetText(OfficeXmlNode text) {
+            OfficeXmlNode plain = text.Child(Spreadsheet, "t");
+            if (plain.Exists) return Utilities.ExcelSanitizer.DecodeXString(plain.InnerText);
+            return string.Concat(text.Children(Spreadsheet, "r").ToList().Select(run =>
+                Utilities.ExcelSanitizer.DecodeXString(run.ChildText(Spreadsheet, "t") ?? string.Empty)));
         }
 
         internal static bool TryParseCell(string? reference, out int row, out int column) {
@@ -124,6 +127,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
     /// <summary>Encodes legacy comments as a BIFF12 Comments part (MS-XLSB 2.1.7.8) with its VML drawing and BrtLegacyDrawing.</summary>
     internal static class XlsbWorksheetCommentWriter {
         private const int BrtLegacyDrawing = 551;
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
 
         internal static void Append(XlsbWorksheetFeatureRecords records, XlsbWorksheetFeatureContext context) {
             XlsbWorksheetCommentModel? model = XlsbWorksheetCommentModel.Read(context.Sheet, "Native XLSB generation");
@@ -131,21 +135,22 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (context.Parts == null || context.RichText == null) {
                 throw new NotSupportedException($"Native XLSB rewriting cannot add the comments part of new worksheet '{context.Sheet.Name}'; save as .xlsx to retain the comments.");
             }
-            if (model.VmlPart == null) {
+            if (model.VmlPart.IsNone) {
                 throw new NotSupportedException($"Native XLSB generation requires the VML drawing that displays the comments on worksheet '{context.Sheet.Name}'.");
             }
-            if (model.VmlPart.Parts.Any() || model.VmlPart.ExternalRelationships.Any() || model.VmlPart.HyperlinkRelationships.Any()) {
+            if (ExcelDocument.HasPartRelationships(model.VmlPart, includeHyperlinks: true)) {
                 throw new NotSupportedException($"Native XLSB generation cannot carry the related parts of the comment drawing on worksheet '{context.Sheet.Name}'.");
             }
 
+            ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(context.Sheet);
             byte[] comments = CreatePart(model.Comments, context.RichText, native: null, nativeStyles: null, context.Sheet.Name);
             string commentsPartName = context.Parts.Names.Next("xl/comments", ".bin");
             context.Parts.AddPart(new XlsbGeneratedPart(commentsPartName, XlsbCommentRelationships.CommentsContentType, comments));
             // Keep the relationship ids of the editable model so the adopted package and the model still agree.
-            context.Parts.AddRelationship(XlsbCommentRelationships.Comments, commentsPartName, context.Sheet.WorksheetPart.GetIdOfPart(model.CommentsPart));
+            context.Parts.AddRelationship(XlsbCommentRelationships.Comments, commentsPartName, worksheetPart.GetIdOfPart(model.CommentsPart));
             string vmlPartName = context.Parts.Names.Next("xl/drawings/vmlDrawing", ".vml");
             context.Parts.AddPart(new XlsbGeneratedPart(vmlPartName, XlsbCommentRelationships.VmlDrawingContentType, model.ReadVml()));
-            string vmlId = context.Parts.AddRelationship(XlsbCommentRelationships.VmlDrawing, vmlPartName, context.Sheet.WorksheetPart.GetIdOfPart(model.VmlPart));
+            string vmlId = context.Parts.AddRelationship(XlsbCommentRelationships.VmlDrawing, vmlPartName, worksheetPart.GetIdOfPart(model.VmlPart));
             using var payload = new MemoryStream();
             XlsbPayloadWriter.WriteWideString(payload, vmlId);
             records.Drawings.Add(new XlsbGeneratedRecord(BrtLegacyDrawing, payload.ToArray()));
@@ -155,9 +160,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// Encodes COMMENTS for <paramref name="comments"/>. A comment equal to the projection of the native comment on the
         /// same cell keeps that comment's records, with only its author index updated.
         /// </summary>
-        internal static byte[] CreatePart(Comments comments, XlsbRichTextFontTable fonts, XlsbComments? native, XlsbStylesheet? nativeStyles,
+        internal static byte[] CreatePart(OfficeXmlNode comments, XlsbRichTextFontTable fonts, XlsbComments? native, XlsbStylesheet? nativeStyles,
             string sheetName) {
-            string[] authors = (comments.Authors?.Elements<Author>() ?? Enumerable.Empty<Author>()).Select(author => author.Text ?? string.Empty).ToArray();
+            string[] authors = XlsbWorksheetCommentModel.ReadAuthors(comments);
             var nativeByCell = native?.Items.ToDictionary(item => (item.Row, item.Column));
             using var output = new MemoryStream();
             XlsbRecordWriter.Write(output, Reader.BrtBeginComments);
@@ -169,15 +174,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
             XlsbRecordWriter.Write(output, Reader.BrtEndCommentAuthors);
             XlsbRecordWriter.Write(output, Reader.BrtBeginCommentList);
-            foreach (Comment comment in comments.CommentList?.Elements<Comment>() ?? Enumerable.Empty<Comment>()) {
-                XlsbWorksheetCommentModel.TryParseCell(comment.Reference?.Value, out int row, out int column);
-                int authorIndex = checked((int)(comment.AuthorId?.Value ?? 0U));
-                CommentText text = comment.Elements<CommentText>().Single();
+            foreach (OfficeXmlNode comment in comments.Child(Spreadsheet, "commentList").Children(Spreadsheet, "comment")) {
+                XlsbWorksheetCommentModel.TryParseCell(comment.Attribute("ref"), out int row, out int column);
+                int authorIndex = checked((int)(XlsbWorkbookMarkup.ReadUInt32(comment, "authorId") ?? 0U));
+                OfficeXmlNode text = comment.Child(Spreadsheet, "text");
                 if (nativeByCell != null && nativeByCell.TryGetValue((row, column), out XlsbComment? source)
-                    && comment.Guid == null
+                    && !comment.HasAttribute("guid")
                     && string.Equals(native!.Authors[source.AuthorIndex], authors[authorIndex], StringComparison.Ordinal)
-                    && XlsbProjectionXmlComparer.SameContent(OfficeXmlNode.FromSdk(text),
-                        OfficeXmlNode.FromSdk(XlsbWorksheetCommentProjector.Create(source, nativeStyles).CommentText))) {
+                    && XlsbProjectionXmlComparer.SameContent(text, XlsbWorksheetCommentProjector.CreateText(source, nativeStyles))) {
                     WriteNativeComment(output, source.Records, authorIndex);
                     continue;
                 }
@@ -189,14 +193,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return output.ToArray();
         }
 
-        private static void WriteComment(Stream output, Comment comment, int row, int column, int authorIndex, CommentText text,
+        private static void WriteComment(Stream output, OfficeXmlNode comment, int row, int column, int authorIndex, OfficeXmlNode text,
             XlsbRichTextFontTable fonts, string sheetName) {
             using (var begin = new MemoryStream(36)) {
                 XlsbPayloadWriter.WriteInt32(begin, authorIndex);
                 XlsbPayloadWriter.WriteRfX(begin, row, column, row, column);
                 // The GUID (MS-DTYP 2.3.4, the little-endian layout Guid.ToByteArray produces) matters only to shared workbooks.
                 byte[] guid = new byte[16];
-                if (comment.Guid?.Value is string guidText) {
+                if (comment.Attribute("guid") is string guidText) {
                     if (!System.Guid.TryParse(guidText, out Guid parsed)) {
                         throw new NotSupportedException($"Native XLSB generation found the invalid comment GUID '{guidText}' on worksheet '{sheetName}'.");
                     }
@@ -209,10 +213,10 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             // BrtCommentText: RichStr with fRichStr = 1 and fExtStr = 0; dwSizeStrRun is 0 when no run has its own font.
             string value = XlsbWorksheetCommentModel.GetText(text);
             // Plain text (a single <t> without runs) has no formatting runs to encode.
-            var sourceRuns = OfficeXmlNode.FromSdk(text).Children(OfficeXmlNamespaces.SpreadsheetML, "r");
+            var sourceRuns = text.Children(Spreadsheet, "r");
             XlsbTextRun[]? runs = sourceRuns.First().IsNone
                 ? null
-                : fonts.CreateRuns(sourceRuns, 0, value, $"the comment text on {sheetName}!{comment.Reference?.Value}");
+                : fonts.CreateRuns(sourceRuns, 0, value, $"the comment text on {sheetName}!{comment.Attribute("ref")}");
             using (var payload = new MemoryStream()) {
                 payload.WriteByte(0x01);
                 XlsbPayloadWriter.WriteWideString(payload, value);

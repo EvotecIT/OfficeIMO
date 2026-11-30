@@ -1,4 +1,5 @@
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
 
 namespace OfficeIMO.Excel.Xlsb.Write;
@@ -38,8 +39,9 @@ internal sealed class XlsbProjectionPreservationGuard {
     internal bool HasWorksheetChanges(ExcelDocument document) => !Matches(_worksheets, CaptureParts(document, worksheets: true));
 
     /// <summary>True when <paramref name="part"/> is an editable part whose content and relationships equal the captured state.</summary>
-    internal bool MatchesCaptured(OpenXmlPart part) =>
-        _worksheets.TryGetValue(part.Uri.OriginalString, out string? expected) && expected == Fingerprint(part, worksheets: true, renames: null);
+    internal bool MatchesCaptured(ExcelPartRef part) =>
+        _worksheets.TryGetValue(part.Name, out string? expected)
+        && expected == Fingerprint((OpenXmlPart)part.SdkPart!, worksheets: true, renames: null);
 
     private static bool Matches(Dictionary<string, string> expected, Dictionary<string, string> actual) =>
         expected.Count == actual.Count && expected.All(item => actual.TryGetValue(item.Key, out string? value) && value == item.Value);
