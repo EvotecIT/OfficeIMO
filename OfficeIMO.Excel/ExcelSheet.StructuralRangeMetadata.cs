@@ -189,9 +189,11 @@ namespace OfficeIMO.Excel {
                     && group.LocalName is "smartTags" or "cellSmartTags");
 
         private static IEnumerable<OfficeXmlNode> SmartTagEntries(OfficeXmlNode group) =>
-            ReadCompatibleMetadataChildren(group, allChoices: true)
-                .Where(entry => entry.NamespaceId == OfficeXmlNamespaces.SpreadsheetML
-                    && (entry.LocalName == "cellSmartTag" || group.LocalName == "smartTags" && entry.LocalName == "cellSmartTags"));
+            group.LocalName == "cellSmartTags"
+                ? group.Children(OfficeXmlNamespaces.SpreadsheetML, "cellSmartTag").ToList()
+                : ReadCompatibleMetadataChildren(group, allChoices: true)
+                    .Where(entry => entry.NamespaceId == OfficeXmlNamespaces.SpreadsheetML
+                        && entry.LocalName is "cellSmartTag" or "cellSmartTags");
 
         private static void UpdateRangeMetadataCount(OfficeXmlNode group, int namespaceId, string childName) {
             if (group.FirstChild.IsNone) {
