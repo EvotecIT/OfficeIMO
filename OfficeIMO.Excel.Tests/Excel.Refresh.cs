@@ -12,7 +12,11 @@ namespace OfficeIMO.Tests
         public void Test_ExcelRefreshOnOpen_UpdatesPivotCachesAndConnections()
         {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelRefreshOnOpen.PivotConnections.xlsx");
-            const string connectionXml = "<connections xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"1\"><connection id=\"1\" name=\"SalesConnection\" type=\"5\" refreshedVersion=\"7\"/></connections>";
+            const string connectionXml =
+                "<connections xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"1\">" +
+                "<connection id=\"1\" name=\"SalesConnection\" type=\"5\" refreshedVersion=\"7\"/>" +
+                "<extLst><ext uri=\"urn:officeimo:test:refresh\"><v:connection xmlns:v=\"urn:officeimo:test:refresh\"/></ext></extLst>" +
+                "</connections>";
             using (var document = ExcelDocument.Create(filePath))
             {
                 ExcelSheet sheet = document.AddSheet("Data");
@@ -38,8 +42,11 @@ namespace OfficeIMO.Tests
                 Assert.False(cacheDefinition.SaveData!.Value);
                 string connectionText = ReadSinglePackagePartText(spreadsheet.WorkbookPart!, "connections");
                 XDocument connections = XDocument.Parse(connectionText);
-                XElement connection = connections.Descendants().Single(element => element.Name.LocalName == "connection");
+                XNamespace spreadsheetNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+                XNamespace vendorNamespace = "urn:officeimo:test:refresh";
+                XElement connection = Assert.Single(connections.Descendants(spreadsheetNamespace + "connection"));
                 Assert.Equal("1", connection.Attribute("refreshOnLoad")?.Value);
+                Assert.Null(Assert.Single(connections.Descendants(vendorNamespace + "connection")).Attribute("refreshOnLoad"));
             }
         }
 
