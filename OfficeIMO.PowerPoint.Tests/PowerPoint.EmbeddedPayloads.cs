@@ -39,6 +39,61 @@ public sealed class PowerPointEmbeddedPayloadTests {
     }
 
     [Fact]
+    public void ImportingASlidePreservesOpaquePartBytesAndRelationshipIds() {
+        const string vendor = "urn:officeimo:fixture:opaque";
+        const string nested = "urn:officeimo:fixture:nested";
+        const string payload = "/ppt/slides/udata/data.vendor";
+        const string child = "/ppt/slides/udata/udata/data2.vendor";
+        const string id = "rIdVendorPayload";
+        const string childId = "rIdVendorChild";
+        byte[] original = { 13, 43, 101 };
+        byte[] originalChild = { 23, 41 };
+        using var authored = PowerPointDocument.Create();
+        authored.AddSlide().AddTextBox("Source slide");
+        using var sourcePackage = OfficeOpcEditablePackage.Open(new MemoryStream(authored.ToBytes(), writable: false));
+        sourcePackage.CreateBinaryPart(payload, "application/octet-stream", original);
+        sourcePackage.CreateBinaryPart(child, "application/octet-stream", originalChild);
+        sourcePackage.AddRelationship(Slide, vendor, payload, id: id);
+        sourcePackage.AddRelationship(payload, nested, child, id: childId);
+
+        const int presentation = OfficeXmlNamespaces.PresentationML;
+        OfficeXmlTree sourceSlide = sourcePackage.GetXml(Slide);
+        int extensionList = PowerPointDocument.Append(sourceSlide, sourceSlide.Root, presentation, "extLst");
+        int extension = PowerPointDocument.Append(sourceSlide, extensionList, presentation, "ext");
+        sourceSlide.SetAttribute(extension, OfficeXmlNamespaces.None, "uri", vendor);
+        int vendorNode = PowerPointDocument.Append(sourceSlide, extension, sourcePackage.Namespaces.GetId(vendor), "payload");
+        sourceSlide.SetAttribute(vendorNode, OfficeXmlNamespaces.Relationships, "id", id);
+
+        using var fixture = new MemoryStream();
+        sourcePackage.Save(fixture);
+        fixture.Position = 0;
+        using var source = PowerPointDocument.Load(fixture);
+        using var target = PowerPointDocument.Create();
+        Assert.Equal("Source slide", Assert.Single(target.ImportSlide(source, 0).TextBoxes).Text);
+
+        using var output = OfficeOpcPackage.Open(new MemoryStream(target.ToBytes(), writable: false));
+        Assert.False(source.IsSdkLoaded);
+        Assert.False(target.IsSdkLoaded);
+        OfficeOpcRelationship link = Assert.Single(output.GetRelationships(Slide), relationship => relationship.Type == vendor);
+        Assert.Equal(id, link.Id);
+        Assert.Equal("/ppt/slides/udata/datarIdVendorPayload", link.Target);
+        using OfficePooledBytes payloadBytes = output.ReadPart(link.TargetPartName!);
+        Assert.Equal(original, payloadBytes.Array.AsSpan(0, payloadBytes.Length).ToArray());
+        OfficeOpcRelationship nestedLink = Assert.Single(output.GetRelationships(link.TargetPartName), relationship => relationship.Type == nested);
+        Assert.Equal(childId, nestedLink.Id);
+        Assert.Equal("/ppt/slides/udata/udata/data2rIdVendorChild", nestedLink.Target);
+        using OfficePooledBytes nestedBytes = output.ReadPart(nestedLink.TargetPartName!);
+        Assert.Equal(originalChild, nestedBytes.Array.AsSpan(0, nestedBytes.Length).ToArray());
+
+        using OfficePooledBytes slide = output.ReadPart(Slide);
+        OfficeXmlTree actual = OfficeXmlTree.Parse(slide.Array, slide.Length, new OfficeXmlNamespaces.Table());
+        int list = actual.FindChild(actual.Root, presentation, "extLst");
+        int entry = actual.FindChild(list, presentation, "ext");
+        int vendorPayload = actual.FindChild(entry, actual.Namespaces.GetId(vendor), "payload");
+        Assert.Equal(id, actual.GetAttribute(vendorPayload, OfficeXmlNamespaces.Relationships, "id"));
+    }
+
+    [Fact]
     public void OwnedReadsRespectDecodedWorkLimitsAndReturnDetachedStreams() {
         const int payloadLength = 2 * 1024 * 1024;
         byte[] package = CreateFixture(payloadLength, incompressible: true);

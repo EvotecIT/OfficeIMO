@@ -14,6 +14,7 @@ public sealed partial class PowerPointDocument {
         private readonly bool _includeLinkedSlides;
         private readonly bool _strictSource;
         private readonly HashSet<string> _reserved = new(OfficeAsciiIgnoreCaseComparer.Instance);
+        private readonly HashSet<string> _activeParts = new(OfficeAsciiIgnoreCaseComparer.Instance);
         private readonly Dictionary<string, int> _sequences = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _media = new(OfficeAsciiIgnoreCaseComparer.Instance);
 
@@ -187,10 +188,22 @@ public sealed partial class PowerPointDocument {
         private bool TryPlanSlideChild(string owner, OfficeOpcRelationship edge, string original, string type,
             List<CopiedSlidePart> copies, int depth, out CopiedPartRelationship copy) {
             copy = default;
-            if (depth >= MaxPartCloneDepth ||
-                ReadEditablePackageRelationships(_source, original, strictXml: true) is not { } sourceLinks) return false;
+            string identity = PartIdentity(original);
+            if (depth >= MaxPartCloneDepth || !_activeParts.Add(identity)) return false;
+            try {
+                return TryPlanSlideChildContent(owner, edge, original, type, copies, depth, out copy);
+            } finally {
+                _activeParts.Remove(identity);
+            }
+        }
+
+        private bool TryPlanSlideChildContent(string owner, OfficeOpcRelationship edge, string original, string type,
+            List<CopiedSlidePart> copies, int depth, out CopiedPartRelationship copy) {
+            copy = default;
+            if (ReadEditablePackageRelationships(_source, original, strictXml: true) is not { } sourceLinks) return false;
 
             string part;
+            bool opaque = false;
             string? diagramStem = GetSmartArtPartStem(edge.Type, type);
             if (edge.Type == ImageRelationshipType && type.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) {
                 string extension = type switch {
@@ -214,10 +227,15 @@ public sealed partial class PowerPointDocument {
                 edge.Type is not NotesSlideRelationshipType) {
                 bool unnumbered = suffix == ".bin" || edge.Type is PowerPointChartPart.ChartStyleRelationshipType or ChartColorStyleRelationship;
                 part = Allocate(stem, suffix, type, allowUnnumbered: unnumbered);
+            } else if (IsVendorPartRelationship(edge.Type, type)) {
+                // Keep the existing clone name contract and preserve IDs that vendor XML or binary parts may reference.
+                string id = System.Xml.XmlConvert.VerifyNCName(edge.Id);
+                part = Allocate(PartDirectory(owner) + "udata/data", id, type, allowUnnumbered: true);
+                opaque = true;
             } else {
                 return false;
             }
-            byte[] markup = ReadImportPart(original);
+            byte[] markup = opaque ? _source.ReadPartBytes(original) : ReadImportPart(original);
             if (diagramStem != null) {
                 var diagram = OfficeXmlTree.Parse(markup, markup.Length, _source.Namespaces);
                 int version = diagram.Version;
@@ -240,6 +258,11 @@ public sealed partial class PowerPointDocument {
             copy = new CopiedPartRelationship(edge.Id, edge.Type, part, false);
             return true;
         }
+
+        private static bool IsVendorPartRelationship(string type, string contentType) =>
+            !type.StartsWith(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix, StringComparison.Ordinal) &&
+            !type.StartsWith("http://schemas.microsoft.com/office/", StringComparison.Ordinal) &&
+            !MatchesSubtypeSavePart(type, contentType) && MatchesSubtypeSavePart(type, contentType, allowUnknown: true);
 
         private static string? GetSmartArtPartStem(string relationshipType, string contentType) {
             const string diagram = "application/vnd.openxmlformats-officedocument.drawingml.diagram";
