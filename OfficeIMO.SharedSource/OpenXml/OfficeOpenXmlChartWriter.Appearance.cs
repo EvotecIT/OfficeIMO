@@ -1,4 +1,6 @@
+#if !OFFICEIMO_OWNED_CHARTS
 using DocumentFormat.OpenXml;
+#endif
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
@@ -242,10 +244,12 @@ namespace OfficeIMO.OpenXml.Internal {
             else series.Append(child);
         }
 
+#if !OFFICEIMO_OWNED_CHARTS
         // SDK callers
 
         internal static void MaterializeDefaultSeriesColor(OpenXmlCompositeElement element,
             OfficeChartType kind, int seriesIndex) =>
             MaterializeDefaultSeriesColor(OfficeXmlNode.FromSdk(element), kind, seriesIndex);
+#endif
     }
 }

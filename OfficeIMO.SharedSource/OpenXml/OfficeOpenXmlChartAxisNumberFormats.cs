@@ -1,7 +1,11 @@
+#if !OFFICEIMO_OWNED_CHARTS
 using DocumentFormat.OpenXml.Packaging;
+#endif
 using OfficeIMO.Core.Internal.OpenXml;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
+#if !OFFICEIMO_OWNED_CHARTS
 using C = DocumentFormat.OpenXml.Drawing.Charts;
+#endif
 using static OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWorkbookSecurity;
 
 namespace OfficeIMO.OpenXml.Internal;
@@ -74,7 +78,9 @@ internal static class OfficeOpenXmlChartAxisNumberFormats {
             string.Equals(format.InnerText, "General", StringComparison.OrdinalIgnoreCase)));
     }
 
+#if !OFFICEIMO_OWNED_CHARTS
     // SDK callers
     internal static string ResolveSourceLinkedGeneral(ChartPart chartPart, C.ValueAxis? axis = null) =>
         ResolveSourceLinkedGeneral(new OfficeSdkChartPart(chartPart), OfficeXmlNode.FromSdk(axis));
+#endif
 }

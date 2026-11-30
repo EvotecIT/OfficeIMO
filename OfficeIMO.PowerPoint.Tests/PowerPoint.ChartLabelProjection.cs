@@ -13,7 +13,7 @@ public sealed class PowerPointChartLabelProjectionTests {
     public void StyledLabelBodyRotationIsNotSilentlyDiscarded() {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         var slide = presentation.AddSlide();
-        PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered,
+        slide.AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A" }, new[] {
                 new OfficeSeries("Values", new[] { 3d })
             })).SetDataLabels(showValue: true);
@@ -25,14 +25,16 @@ public sealed class PowerPointChartLabelProjectionTests {
         style.Root!.Element(cs + "dataLabel")!.Add(new XElement(cs + "bodyPr", new XAttribute("rot", "5400000")));
         using (Stream stream = stylePart.GetStream(FileMode.Create, FileAccess.Write)) style.Save(stream);
 
-        Assert.False(chart.TryGetOfficeSnapshot(out _));
+        using var saved = Reload(presentation);
+        PowerPointChart savedChart = Assert.Single(saved.Slides[0].Charts);
+        Assert.False(savedChart.TryGetOfficeSnapshot(out _));
     }
 
     [Fact]
     public void StyledLabelTextUsesChartLocalTextColorMapping() {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         var slide = presentation.AddSlide();
-        PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered,
+        slide.AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A" }, new[] {
                 new OfficeSeries("Values", new[] { 3d })
             })).SetDataLabels(showValue: true);
@@ -54,15 +56,19 @@ public sealed class PowerPointChartLabelProjectionTests {
 
         foreach (C.TextProperties properties in presentation.Slides.Single().SlidePart.ChartParts.Single()
                      .ChartSpace!.Descendants<C.TextProperties>().ToArray()) properties.Remove();
-        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        using var inherited = Reload(presentation);
+        PowerPointChart inheritedChart = Assert.Single(inherited.Slides[0].Charts);
+        Assert.True(inheritedChart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(OfficeColor.White, snapshot.Style.DataLabelTextColor);
         part.ChartSpace.GetFirstChild<C.TextProperties>()?.Remove();
         part.ChartSpace.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
             new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
                 new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Text1 }))))), true);
-        Assert.True(chart.TryGetOfficeSnapshot(out snapshot));
+        using var explicitStyle = Reload(presentation);
+        PowerPointChart explicitStyleChart = Assert.Single(explicitStyle.Slides[0].Charts);
+        Assert.True(explicitStyleChart.TryGetOfficeSnapshot(out snapshot));
         Assert.Equal(OfficeColor.White, snapshot.Style.DataLabelTextColor);
-        Assert.Empty(presentation.ValidateDocument());
+        Assert.Empty(explicitStyle.ValidateDocument());
     }
 
     [Fact]
@@ -96,7 +102,7 @@ public sealed class PowerPointChartLabelProjectionTests {
     [InlineData(true)]
     public void StyledLabelRequiresBothFontFlagsToOverrideInheritedStyle(bool overrideItalic) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Pie,
+        presentation.AddSlide().AddChart(OfficeChartType.Pie,
             new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) }))
             .SetDataLabels(showValue: true)
             .SetDataLabelTextStyle(fontSize: OfficeLength.Points(9), bold: false,
@@ -111,7 +117,9 @@ public sealed class PowerPointChartLabelProjectionTests {
         run.SetAttributeValue("i", "1");
         using (Stream stream = stylePart.GetStream(FileMode.Create, FileAccess.Write)) style.Save(stream);
 
-        Assert.Equal(overrideItalic, chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        using var saved = Reload(presentation);
+        PowerPointChart savedChart = Assert.Single(saved.Slides[0].Charts);
+        Assert.Equal(overrideItalic, savedChart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         if (overrideItalic) Assert.Equal(OfficeFontStyle.Regular, snapshot.Layout.DataLabelFontStyle);
     }
 
@@ -140,29 +148,35 @@ public sealed class PowerPointChartLabelProjectionTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         // The chart style applies a 25% luminance offset to Text1.
         presentation.SetThemeColor(PowerPointThemeColor.Dark1, "000000");
-        presentation.SetThemeColor(PowerPointThemeColor.Dark1, "000000");
         presentation.SetThemeColor(PowerPointThemeColor.Accent3, "2468AC");
         var series = new OfficeSeries("Values", new[] { 3d, 4d },
             kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null);
-        PowerPointChart chart = presentation.AddSlide().AddChart(kind,
+        presentation.AddSlide().AddChart(kind,
             new OfficeChartData(new[] { "A", "B" }, new[] { series })).SetDataLabels(showValue: true);
         ChartPart chartPart = presentation.Slides.Single().SlidePart.ChartParts.Single();
         foreach (C.TextProperties properties in presentation.Slides.Single().SlidePart.ChartParts.Single()
                      .ChartSpace!.Descendants<C.TextProperties>().ToArray()) properties.Remove();
-        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot styled));
+        using var inherited = Reload(presentation);
+        PowerPointChart inheritedChart = Assert.Single(inherited.Slides[0].Charts);
+        Assert.True(inheritedChart.TryGetOfficeSnapshot(out OfficeChartSnapshot styled));
         Assert.Equal(11.97, styled.Layout.DataLabelFontSize);
-        Assert.Equal(presentation.OpenXmlDocument.PresentationPart.ThemePart!.Theme.ThemeElements!
-            .FontScheme!.MinorFont!.LatinFont!.Typeface!.Value, styled.Layout.DataLabelFontFamily);
+        Assert.Equal(OfficeTheme.Default.Fonts.Body.Family, styled.Layout.DataLabelFontFamily);
         Assert.Equal(OfficeColor.Parse("#404040"), styled.Style.DataLabelTextColor);
         foreach (ChartStylePart stylePart in chartPart.GetPartsOfType<ChartStylePart>().ToArray())
             chartPart.DeletePart(stylePart);
-        Assert.True(chart.TryGetOfficeSnapshot(out _));
+        using var withoutStyle = Reload(presentation);
+        PowerPointChart withoutStyleChart = Assert.Single(withoutStyle.Slides[0].Charts);
+        Assert.True(withoutStyleChart.TryGetOfficeSnapshot(out _));
         var labels = chartPart.ChartSpace!
             .Descendants<C.DataLabels>().Single();
         labels.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
             new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
                 new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent3 }))))), true);
-        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        using var explicitStyle = Reload(presentation);
+        PowerPointChart explicitStyleChart = Assert.Single(explicitStyle.Slides[0].Charts);
+        Assert.True(explicitStyleChart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(OfficeColor.Parse("#2468AC"), snapshot.Style.DataLabelTextColor);
     }
+    private static PowerPointDocument Reload(PowerPointDocument document) =>
+        PowerPointDocument.Load(new MemoryStream(document.ToBytes(), writable: false));
 }

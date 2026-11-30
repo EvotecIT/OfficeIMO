@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
+using OfficeIMO.PowerPoint.OpenXml;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
@@ -22,7 +23,8 @@ namespace OfficeIMO.Tests {
                 Accent1 = A.ColorSchemeIndexValues.Accent2
             }), true);
 
-            var map = OfficeIMO.OpenXml.Internal.OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(chart);
+            var part = new PowerPointChartPart(PowerPointPartRef.FromSdk(chart), PowerPointPartRef.FromSdk(notes));
+            var map = OfficeIMO.OpenXml.Internal.OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part);
             Assert.Equal("accent2", OfficeIMO.OpenXml.Internal.OfficeOpenXmlThemeColorResolver.MapSchemeColor("accent1", map));
         }
 

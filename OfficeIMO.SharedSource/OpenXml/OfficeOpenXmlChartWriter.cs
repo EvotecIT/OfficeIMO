@@ -1,10 +1,14 @@
 using System.Globalization;
+#if !OFFICEIMO_OWNED_CHARTS
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+#endif
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
+#if !OFFICEIMO_OWNED_CHARTS
 using C = DocumentFormat.OpenXml.Drawing.Charts;
+#endif
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartWriter {
@@ -635,6 +639,7 @@ namespace OfficeIMO.OpenXml.Internal {
             }
         }
 
+#if !OFFICEIMO_OWNED_CHARTS
         // SDK callers
 
         internal static void PopulateSharedChart(ChartPart chartPart, string embeddedRelId, OfficeChartData data,
@@ -658,5 +663,6 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal static IEnumerable<OpenXmlElement> GetSharedNativeChartLayers(C.PlotArea plotArea) =>
             GetSharedNativeChartLayers(OfficeXmlNode.FromSdk(plotArea)).Select(layer => (OpenXmlElement)layer.SdkElement!);
+#endif
     }
 }

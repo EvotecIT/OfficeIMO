@@ -542,8 +542,8 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(defaultColor,
                 OfficeOpenXmlThemeColorResolver.ResolveColor(
-                    nativeSeries.GetFirstChild<C.ChartShapeProperties>()!
-                        .GetFirstChild<A.SolidFill>(), colorScheme: null));
+                    OfficeXmlNode.FromSdk(nativeSeries.GetFirstChild<C.ChartShapeProperties>()!
+                        .GetFirstChild<A.SolidFill>()), colorScheme: default));
 
             uint[] axisIds = nativeChart.Elements<C.AxisId>()
                 .Select(axis => axis.Val!.Value).ToArray();
@@ -561,8 +561,8 @@ namespace OfficeIMO.Tests {
                 gridlineOutline.Width!.Value);
             Assert.Equal(OfficeChartStyle.Default.GridLineColor,
                 OfficeOpenXmlThemeColorResolver.ResolveColor(
-                    gridlineOutline.GetFirstChild<A.SolidFill>(),
-                    colorScheme: null));
+                    OfficeXmlNode.FromSdk(gridlineOutline.GetFirstChild<A.SolidFill>()),
+                    colorScheme: default));
 
             Assert.True(chart.TryGetOfficeSnapshot(
                 out OfficeChartSnapshot snapshot));

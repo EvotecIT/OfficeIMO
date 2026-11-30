@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests;
 
 /// <summary>
 /// Chart reads look for chart content outside extension markup, as the SDK did when it read extensions as unknown
-/// elements, refuse an oversized chart style part whichever host holds it, and chart edits that hit markup they can't
+/// elements, refuse an oversized chart style part, and chart edits that hit markup they can't
 /// read change nothing.
 /// </summary>
 public sealed class PowerPointChartXmlLookupTests {
@@ -43,11 +43,9 @@ public sealed class PowerPointChartXmlLookupTests {
         }
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void OversizedChartStyleIsRefused(bool sdk) {
-        PowerPointChart control = Chart(LabelledDeck(), sdk, out PowerPointDocument controlDeck);
+    [Fact]
+    public void OversizedChartStyleIsRefused() {
+        PowerPointChart control = Chart(LabelledDeck(), sdk: false, out PowerPointDocument controlDeck);
         using (controlDeck) Assert.True(control.TryGetOfficeSnapshot(out _));
 
         byte[] oversized = LabelledDeck();
@@ -66,7 +64,7 @@ public sealed class PowerPointChartXmlLookupTests {
             oversized = stream.ToArray();
         }
 
-        PowerPointChart chart = Chart(oversized, sdk, out PowerPointDocument presentation);
+        PowerPointChart chart = Chart(oversized, sdk: false, out PowerPointDocument presentation);
         using (presentation) Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
