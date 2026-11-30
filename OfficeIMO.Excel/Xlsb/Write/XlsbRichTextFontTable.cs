@@ -1,22 +1,25 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
 
 namespace OfficeIMO.Excel.Xlsb.Write;
 
 /// <summary>Turns rich cell text into RichStr formatting runs and the extra BrtFont records those runs reference.</summary>
 internal sealed class XlsbRichTextFontTable {
-    private readonly Font[] _baseFonts;
-    private readonly CellFormat[] _cellFormats;
+    private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+    private static readonly string[] RunFontProperties = {
+        "b", "i", "strike", "condense", "extend", "outline", "shadow", "u", "vertAlign"
+    };
+    private readonly List<OfficeXmlNode> _baseFonts;
+    private readonly List<OfficeXmlNode> _cellFormats;
     private readonly Dictionary<string, ushort> _fontIndexes = new(StringComparer.Ordinal);
-    private readonly List<Font> _addedFonts = new();
+    private readonly List<OfficeXmlNode> _addedFonts = new();
 
-    internal XlsbRichTextFontTable(Stylesheet stylesheet, XlsbCellTextRuns textRuns) {
-        _baseFonts = stylesheet.Fonts?.Elements<Font>().ToArray() ?? Array.Empty<Font>();
-        _cellFormats = stylesheet.CellFormats?.Elements<CellFormat>().ToArray() ?? Array.Empty<CellFormat>();
+    internal XlsbRichTextFontTable(OfficeXmlNode stylesheet, XlsbCellTextRuns textRuns) {
+        _baseFonts = stylesheet.Child(Spreadsheet, "fonts").Children(Spreadsheet, "font").ToList();
+        _cellFormats = stylesheet.Child(Spreadsheet, "cellXfs").Children(Spreadsheet, "xf").ToList();
         TextRuns = textRuns;
-        for (int index = 0; index < _baseFonts.Length && index <= ushort.MaxValue; index++) {
-            string key = _baseFonts[index].OuterXml;
+        for (int index = 0; index < _baseFonts.Count && index <= ushort.MaxValue; index++) {
+            string key = FontKey(_baseFonts[index]);
             if (!_fontIndexes.ContainsKey(key)) _fontIndexes.Add(key, (ushort)index);
         }
     }
@@ -25,11 +28,11 @@ internal sealed class XlsbRichTextFontTable {
     internal XlsbCellTextRuns TextRuns { get; }
 
     /// <summary>Fonts that rich runs need beyond the workbook's own font collection, in index order.</summary>
-    internal IReadOnlyList<Font> AddedFonts => _addedFonts;
+    internal IReadOnlyList<OfficeXmlNode> AddedFonts => _addedFonts;
 
     /// <summary>Returns the runs of a cell whose text has run formatting, or null for plain text.</summary>
     internal XlsbTextRun[]? CreateRuns(OfficeXmlNode cell, uint styleIndex, string text) {
-        Run[] items = TextRuns.GetRuns(cell);
+        var items = TextRuns.ReadRuns(cell);
         if (!XlsbCellTextRuns.HasFormattedRuns(items)) return null;
         return CreateRuns(items, GetCellFont(styleIndex), text, "rich cell text");
     }
@@ -38,13 +41,14 @@ internal sealed class XlsbRichTextFontTable {
     /// Returns the runs for <paramref name="items"/> whose concatenated text is <paramref name="text"/>, or null when
     /// every run uses <paramref name="cellFont"/>. Runs without properties use <paramref name="cellFont"/>.
     /// </summary>
-    internal XlsbTextRun[]? CreateRuns(IReadOnlyList<Run> items, ushort cellFont, string text, string purpose) {
+    internal XlsbTextRun[]? CreateRuns(OfficeXmlNode.ChildList items, ushort cellFont, string text, string purpose) {
         var result = new List<XlsbTextRun>(items.Count);
         int position = 0;
-        foreach (Run run in items) {
-            int length = Utilities.ExcelSanitizer.DecodeXString(run.Text?.Text ?? string.Empty).Length;
+        foreach (OfficeXmlNode run in items) {
+            int length = Utilities.ExcelSanitizer.DecodeXString(run.Child(Spreadsheet, "t").InnerText).Length;
             if (length == 0) continue;
-            ushort font = run.RunProperties == null || !run.RunProperties.HasChildren ? cellFont : GetOrAddFont(run.RunProperties, cellFont);
+            OfficeXmlNode properties = run.Child(Spreadsheet, "rPr");
+            ushort font = properties.FirstChild.IsNone ? cellFont : GetOrAddFont(properties, cellFont);
             if (result.Count == 0 || result[result.Count - 1].Font != font) result.Add(new XlsbTextRun(checked((ushort)position), font));
             position += length;
         }
@@ -55,15 +59,15 @@ internal sealed class XlsbRichTextFontTable {
     }
 
     private ushort GetCellFont(uint styleIndex) {
-        uint font = styleIndex < _cellFormats.Length ? _cellFormats[styleIndex].FontId?.Value ?? 0U : 0U;
+        uint font = styleIndex < _cellFormats.Count ? _cellFormats[(int)styleIndex].UInt32Attribute("fontId") ?? 0U : 0U;
         return checked((ushort)font);
     }
 
-    private ushort GetOrAddFont(RunProperties properties, ushort cellFont) {
-        Font font = CreateFont(properties, cellFont < _baseFonts.Length ? _baseFonts[cellFont] : null);
-        string key = font.OuterXml;
+    private ushort GetOrAddFont(OfficeXmlNode properties, ushort cellFont) {
+        OfficeXmlNode font = CreateFont(properties, cellFont < _baseFonts.Count ? _baseFonts[cellFont] : default);
+        string key = FontKey(font);
         if (_fontIndexes.TryGetValue(key, out ushort existing)) return existing;
-        int index = _baseFonts.Length + _addedFonts.Count;
+        int index = _baseFonts.Count + _addedFonts.Count;
         if (index > ushort.MaxValue) throw new NotSupportedException("Native XLSB generation found more rich-text fonts than the BrtFont index can address.");
         _addedFonts.Add(font);
         _fontIndexes.Add(key, (ushort)index);
@@ -72,37 +76,41 @@ internal sealed class XlsbRichTextFontTable {
 
     // CT_RPrElt carries the CT_Font properties under run names; emit them in CT_Font's sequence. A run that omits
     // the typeface or size keeps the cell font's, as a missing ExcelRichTextRun font or size inherits it.
-    private static Font CreateFont(RunProperties properties, Font? cellFont) {
-        var font = new Font();
-        void Add<T>() where T : OpenXmlElement {
-            T? value = properties.GetFirstChild<T>();
-            if (value != null) font.Append(value.CloneNode(true));
-        }
-        void Inherit<T>() where T : OpenXmlElement {
-            T? value = cellFont?.GetFirstChild<T>();
-            if (value != null) font.Append(value.CloneNode(true));
-        }
-        Add<Bold>();
-        Add<Italic>();
-        Add<Strike>();
-        Add<Condense>();
-        Add<Extend>();
-        Add<Outline>();
-        Add<Shadow>();
-        Add<Underline>();
-        Add<VerticalTextAlignment>();
-        if (properties.GetFirstChild<FontSize>() != null) Add<FontSize>(); else Inherit<FontSize>();
-        Add<Color>();
+    private static OfficeXmlNode CreateFont(OfficeXmlNode properties, OfficeXmlNode cellFont) {
+        // A repeated run can resolve to an existing font. Keep its candidate out of the retained stylesheet tree.
+        OfficeXmlNode font = OfficeXmlNode.None.CreateElement(Spreadsheet, "font");
+        foreach (string name in RunFontProperties) CopyProperty(font, properties.Child(Spreadsheet, name));
+        OfficeXmlNode size = properties.Child(Spreadsheet, "sz");
+        CopyProperty(font, size.Exists ? size : cellFont.Child(Spreadsheet, "sz"));
+        CopyProperty(font, properties.Child(Spreadsheet, "color"));
         // A run without its own typeface inherits the cell's family, character set and scheme as well, unless it sets
         // them itself. The character set may be stored as an untyped element, so it is read by name.
-        bool ownTypeface = properties.GetFirstChild<RunFont>()?.Val?.Value is string;
-        if (ownTypeface) font.Append(new FontName { Val = properties.GetFirstChild<RunFont>()!.Val!.Value }); else Inherit<FontName>();
-        if (properties.GetFirstChild<FontFamily>()?.Val?.Value is int family) font.Append(new FontFamilyNumbering { Val = family });
-        else if (!ownTypeface) Inherit<FontFamilyNumbering>();
-        if (ExcelRichTextRun.GetFontCharacterSet(properties) is byte charset) font.Append(new FontCharSet { Val = charset });
-        else if (!ownTypeface) Inherit<FontCharSet>();
-        if (properties.GetFirstChild<FontScheme>() != null) Add<FontScheme>();
-        else if (!ownTypeface) Inherit<FontScheme>();
+        string? typeface = properties.Child(Spreadsheet, "rFont").Attribute("val");
+        bool ownTypeface = typeface != null;
+        if (ownTypeface) font.Append(font.CreateElement(Spreadsheet, "name")).SetAttribute("val", typeface);
+        else CopyProperty(font, cellFont.Child(Spreadsheet, "name"));
+        if (properties.Child(Spreadsheet, "family").Attribute("val") is string family) {
+            font.Append(font.CreateElement(Spreadsheet, "family")).SetInt32Attribute("val", System.Xml.XmlConvert.ToInt32(family));
+        } else if (!ownTypeface) {
+            CopyProperty(font, cellFont.Child(Spreadsheet, "family"));
+        }
+
+        uint? charset = properties.Child(Spreadsheet, "charset").UInt32Attribute("val");
+        if (charset.HasValue && charset.Value <= byte.MaxValue) {
+            font.Append(font.CreateElement(Spreadsheet, "charset")).SetUInt32Attribute("val", charset.Value);
+        } else if (!ownTypeface) {
+            CopyProperty(font, cellFont.Child(Spreadsheet, "charset"));
+        }
+        OfficeXmlNode scheme = properties.Child(Spreadsheet, "scheme");
+        if (scheme.Exists || !ownTypeface) CopyProperty(font, scheme.Exists ? scheme : cellFont.Child(Spreadsheet, "scheme"));
         return font;
     }
+
+    private static void CopyProperty(OfficeXmlNode font, OfficeXmlNode property) {
+        if (property.Exists) font.Append(property);
+    }
+
+    // Existing BrtFont records can have heights outside the range allowed when authoring a new font.
+    private static string FontKey(OfficeXmlNode font) =>
+        Convert.ToBase64String(XlsbStylesheetPartWriter.CreateFontRecord(font, forComparison: true).Payload);
 }

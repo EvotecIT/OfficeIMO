@@ -163,6 +163,142 @@ public sealed class ExcelXlsbModelFidelityTests {
         Assert.Equal(OfficeLength.Points(20), bold.FontSize);
     }
 
+    [Fact]
+    public void Reading_native_rich_text_allows_an_unrelated_edit_to_be_saved() {
+        byte[] xlsx = CreateXlsx(document => {
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" plain"));
+            sheet.Cell(2, 1).SetValue(1);
+        });
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
+        ExcelSheet sheet = document["Data"];
+        Assert.True(sheet.Cell(1, 1).GetRichText()[0].Bold);
+        sheet.Cell(2, 1).SetValue(2);
+
+        using var saved = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        using ExcelDocument reopened = ExcelDocument.Load(saved);
+        ExcelSheet restored = reopened["Data"];
+        Assert.Equal(2, restored.Cell(2, 1).GetValue<int>());
+        var runs = restored.Cell(1, 1).GetRichText();
+        Assert.Equal(new[] { "Bold", " plain" }, runs.Select(run => run.Text));
+        Assert.True(runs[0].Bold);
+        Assert.False(runs[1].Bold);
+    }
+
+    [Fact]
+    public void Equivalent_rich_text_run_fonts_share_one_native_font() {
+        byte[] xlsx = CreateXlsx(document => {
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("One") { Bold = true });
+            sheet.Cell(2, 1).SetRichText(new ExcelRichTextRun("Two") { Bold = true });
+            sheet.Cell(3, 1).SetRichText(new ExcelRichTextRun("Three") { Italic = true });
+            Bold second = sheet.WorksheetPart.Worksheet!.Descendants<Bold>().ElementAt(1);
+            second.AddNamespaceDeclaration("alias", second.NamespaceUri);
+        });
+
+        byte[] xlsb = SaveAsXlsb(xlsx, out _, out _);
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(xlsb));
+        Assert.True(Assert.Single(reopened["Data"].Cell(1, 1).GetRichText()).Bold);
+        Assert.True(Assert.Single(reopened["Data"].Cell(2, 1).GetRichText()).Bold);
+        Assert.True(Assert.Single(reopened["Data"].Cell(3, 1).GetRichText()).Italic);
+        using var archive = new ZipArchive(new MemoryStream(xlsb), ZipArchiveMode.Read);
+        using Stream styles = archive.GetEntry("xl/styles.bin")!.Open();
+        Assert.Equal(3, XlsbRecordReader.ReadAll(styles).Count(record => record.Type == 43)); // BrtFont
+    }
+
+    [Theory]
+    [InlineData(9000)]
+    [InlineData(0)]
+    public void Editing_a_native_comment_retains_existing_font_heights(int heightTwips) {
+        const string stylesPart = "xl/styles.bin";
+        byte[] xlsx = CreateXlsx(document => document.AddSheet("Data").SetComment("A1", "Original", "Alice"));
+        byte[] xlsb = RewriteBinaryPart(SaveAsXlsb(xlsx, out _, out _), stylesPart, (records, output) => {
+            byte[] font = records.First(record => record.Type == 43).Data; // BrtFont
+            font[0] = (byte)(heightTwips & 0xff);
+            font[1] = (byte)(heightTwips >> 8);
+            foreach (XlsbRecord record in records) XlsbRecordWriter.Write(output, record.Type, record.Data);
+        });
+
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(xlsb));
+        document["Data"].SetComment("A1", "Edited", "Alice");
+
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved));
+        Assert.Equal("Edited", Assert.Single(reopened["Data"].GetComments()).Text);
+        Assert.Equal(ReadStyles(xlsb), ReadStyles(saved));
+
+        static byte[] ReadStyles(byte[] workbook) {
+            using var archive = new ZipArchive(new MemoryStream(workbook), ZipArchiveMode.Read);
+            using Stream entry = archive.GetEntry(stylesPart)!.Open();
+            using var buffer = new MemoryStream();
+            entry.CopyTo(buffer);
+            return buffer.ToArray();
+        }
+    }
+
+    [Fact]
+    public void A_namespace_declaration_does_not_rewrite_a_native_comment() {
+        const string part = "xl/comments1.bin";
+        byte[] xlsx = CreateXlsx(document => document.AddSheet("Data").SetComment("A1", "Keep me", "Alice"));
+        byte[] xlsb = SaveAsXlsb(xlsx, out _, out _);
+        Guid commentId = new Guid("f21872d6-25b0-4ad8-93fa-841485abeb32");
+        xlsb = RewriteBinaryPart(xlsb, part, (records, output) => {
+            foreach (XlsbRecord record in records) {
+                if (record.Type == 635) commentId.ToByteArray().CopyTo(record.Data, 20); // BrtBeginComment
+                XlsbRecordWriter.Write(output, record.Type, record.Data);
+            }
+        });
+
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(xlsb));
+        ExcelSheet sheet = document["Data"];
+        CommentText text = sheet.WorksheetPart.WorksheetCommentsPart!.Comments!.Descendants<CommentText>().Single();
+        text.AddNamespaceDeclaration("alias", text.NamespaceUri);
+        sheet.SetComment("B1", "New note", "Alice");
+
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved));
+        Assert.Equal(new[] { "Keep me", "New note" }, reopened["Data"].GetComments().Select(note => note.Text));
+        using var archive = new ZipArchive(new MemoryStream(saved), ZipArchiveMode.Read);
+        using Stream comments = archive.GetEntry(part)!.Open();
+        XlsbRecord first = XlsbRecordReader.ReadAll(comments).First(record => record.Type == 635);
+        Assert.Equal(commentId.ToByteArray(), first.Data.Skip(20).ToArray());
+    }
+
+    [Fact]
+    public void A_namespace_declaration_does_not_block_saving_a_table_with_native_extensions() {
+        const string part = "xl/tables/table1.bin";
+        byte[] xlsx = CreateXlsx(document => {
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).SetValue("Amount");
+            sheet.Cell(2, 1).SetValue(1);
+            sheet.AddTable("A1:A2", hasHeader: true, name: "Amounts");
+        });
+        byte[] xlsb = RewriteBinaryPart(SaveAsXlsb(xlsx, out _, out _), part, (records, output) => {
+            foreach (XlsbRecord record in records) {
+                if (record.Type == 344) { // BrtEndList
+                    XlsbRecordWriter.Write(output, 35, new byte[4]); // BrtFRTBegin
+                    XlsbRecordWriter.Write(output, 36); // BrtFRTEnd
+                }
+                XlsbRecordWriter.Write(output, record.Type, record.Data);
+            }
+        });
+
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(xlsb));
+        ExcelSheet sheet = document["Data"];
+        Table table = sheet.WorksheetPart.TableDefinitionParts.Single().Table!;
+        table.AddNamespaceDeclaration("alias", table.NamespaceUri);
+        sheet.Cell(2, 1).SetValue(2);
+
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved));
+        Assert.Equal(2, reopened["Data"].Cell(2, 1).GetValue<int>());
+        Assert.Equal("Amounts", Assert.Single(reopened["Data"].GetTables()).Name);
+        using var archive = new ZipArchive(new MemoryStream(saved), ZipArchiveMode.Read);
+        using Stream tablePart = archive.GetEntry(part)!.Open();
+        Assert.Contains(XlsbRecordReader.ReadAll(tablePart), record => record.Type == 35);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -294,6 +430,20 @@ public sealed class ExcelXlsbModelFidelityTests {
         var records = XlsbRecordReader.ReadAll(styles);
         int begin = records.ToList().FindIndex(record => record.Type == 617); // BrtBeginCellXFs
         return records.Skip(begin + 1).TakeWhile(record => record.Type == 47).Select(record => record.Data).ToArray();
+    }
+
+    private static byte[] RewriteBinaryPart(byte[] xlsb, string name, Action<IReadOnlyList<XlsbRecord>, Stream> rewrite) {
+        using var package = new MemoryStream();
+        package.Write(xlsb, 0, xlsb.Length);
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            ZipArchiveEntry entry = archive.GetEntry(name)!;
+            IReadOnlyList<XlsbRecord> records;
+            using (Stream input = entry.Open()) records = XlsbRecordReader.ReadAll(input);
+            entry.Delete();
+            using Stream output = archive.CreateEntry(name).Open();
+            rewrite(records, output);
+        }
+        return package.ToArray();
     }
 
     private static void MoveInlineTextToSharedStrings(ExcelDocument document, ExcelSheet sheet) {

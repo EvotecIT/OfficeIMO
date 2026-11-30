@@ -1,5 +1,5 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Projection;
@@ -7,6 +7,7 @@ using OfficeIMO.Excel.Xlsb.Projection;
 namespace OfficeIMO.Excel.Xlsb.Write {
     /// <summary>Builds a preservation-aware append-only rewrite for loaded XLSB style tables.</summary>
     internal sealed class XlsbStylesheetRewritePlan {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const int BrtBeginFonts = 611;
         private const int BrtEndFonts = 612;
         private const int BrtBeginCellXfs = 617;
@@ -35,9 +36,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(sourceWorkbook);
 
-            Stylesheet? current = document.WorkbookPartRoot.WorkbookStylesPart?.Stylesheet;
+            OfficeXmlNode current = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document));
             if (sourceWorkbook.Stylesheet == null) {
-                if (current != null) {
+                if (current.Exists) {
                     throw new NotSupportedException("Native XLSB rewriting cannot add a workbook style table to a source that did not contain one. Save style changes as .xlsx.");
                 }
                 return new XlsbStylesheetRewritePlan(partName: null, replacement: null, cellFormatCount: 1);
@@ -45,12 +46,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (string.IsNullOrWhiteSpace(sourceWorkbook.StylesheetPartName) || sourcePartBytes == null) {
                 throw new InvalidDataException("The loaded XLSB style table has no source package part.");
             }
-            if (current == null) {
+            if (current.IsNone) {
                 throw new NotSupportedException("Native XLSB rewriting cannot remove the workbook style table. Save style changes as .xlsx.");
             }
 
-            Stylesheet expected = XlsbStylesheetProjector.Create(sourceWorkbook.Stylesheet);
-            if (XlsbProjectionXmlComparer.SameContent(OfficeXmlNode.FromSdk(current), OfficeXmlNode.FromSdk(expected))) {
+            OfficeXmlNode expected = XlsbStylesheetProjector.Create(sourceWorkbook.Stylesheet).Root;
+            if (XlsbProjectionXmlComparer.SameContent(current, expected)) {
                 return new XlsbStylesheetRewritePlan(
                     sourceWorkbook.StylesheetPartName,
                     replacement: null,
@@ -58,12 +59,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             ValidateRootAndUnchangedCollections(current, expected);
-            Font[] fonts = GetAppendedItems<Font>(current.Fonts, expected.Fonts, "fonts");
-            Fill[] fills = GetAppendedItems<Fill>(current.Fills, expected.Fills, "fills");
-            Border[] borders = GetAppendedItems<Border>(current.Borders, expected.Borders, "borders");
-            NumberingFormat[] formats = GetAppendedItems<NumberingFormat>(current.NumberingFormats, expected.NumberingFormats, "number formats");
-            CellFormat[] xfs = GetAppendedItems<CellFormat>(current.CellFormats, expected.CellFormats, "cell formats");
-            DifferentialFormat[] dxfs = GetAppendedItems<DifferentialFormat>(current.DifferentialFormats, expected.DifferentialFormats, "differential formats");
+            OfficeXmlNode[] fonts = GetAppendedItems(current, expected, "fonts", "font", "fonts");
+            OfficeXmlNode[] fills = GetAppendedItems(current, expected, "fills", "fill", "fills");
+            OfficeXmlNode[] borders = GetAppendedItems(current, expected, "borders", "border", "borders");
+            OfficeXmlNode[] formats = GetAppendedItems(current, expected, "numFmts", "numFmt", "number formats");
+            OfficeXmlNode[] xfs = GetAppendedItems(current, expected, "cellXfs", "xf", "cell formats");
+            OfficeXmlNode[] dxfs = GetAppendedItems(current, expected, "dxfs", "dxf", "differential formats");
+            foreach (OfficeXmlNode font in fonts) ValidateAddedFont(font);
             int fontCount = checked(sourceWorkbook.Stylesheet.Fonts.Count + fonts.Length);
             int fillCount = checked(sourceWorkbook.Stylesheet.Fills.Count + fills.Length);
             int borderCount = checked(sourceWorkbook.Stylesheet.Borders.Count + borders.Length);
@@ -72,12 +74,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 throw new NotSupportedException("The XLSB formatting collection exceeds its native index limit.");
             ValidateAddedCellFormats(xfs, fontCount, fillCount, borderCount, sourceWorkbook.Stylesheet.CellStyleFormats.Count);
             var ids = new HashSet<uint>();
-            var appended = new HashSet<NumberingFormat>(formats);
-            foreach (var format in current.NumberingFormats?.Elements<NumberingFormat>() ?? Enumerable.Empty<NumberingFormat>()) {
-                uint id = format.NumberFormatId?.Value ?? 0;
+            var appended = new HashSet<OfficeXmlNode>(formats);
+            foreach (var format in current.Child(Spreadsheet, "numFmts").Children(Spreadsheet, "numFmt")) {
+                uint id = XlsbWorkbookMarkup.ReadUInt32(format, "numFmtId") ?? 0U;
                 if (id > ushort.MaxValue || (appended.Contains(format) && id < 164) || !ids.Add(id)) throw new NotSupportedException("XLSB number format ids must be unique and at most 65535; appended formats require ids of at least 164.");
             }
-            if (xfs.Any(format => (format.NumberFormatId?.Value ?? 0) >= 164 && !ids.Contains(format.NumberFormatId!.Value)))
+            if (xfs.Any(format => XlsbWorkbookMarkup.ReadUInt32(format, "numFmtId") is uint id && id >= 164 && !ids.Contains(id)))
                 throw new NotSupportedException("An appended XLSB cell format refers to an undefined custom number format.");
             var collections = new[] {
                 new Collection(615, 616, sourceWorkbook.Stylesheet.NumberFormats.Count, formats.Select(XlsbStylesheetPartWriter.CreateNumberFormatRecord).ToArray()),
@@ -85,76 +87,85 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 new Collection(603, 604, sourceWorkbook.Stylesheet.Fills.Count, fills.Select(XlsbStylesheetPartWriter.CreateFillRecord).ToArray()),
                 new Collection(613, 614, sourceWorkbook.Stylesheet.Borders.Count, borders.Select(XlsbStylesheetPartWriter.CreateBorderRecord).ToArray()),
                 new Collection(BrtBeginCellXfs, BrtEndCellXfs, sourceWorkbook.Stylesheet.CellFormats.Count, xfs.Select(format => XlsbStylesheetPartWriter.CreateCellFormatRecord(format)).ToArray()),
-                new Collection(BrtBeginDxfs, BrtEndDxfs, sourceWorkbook.Stylesheet.DifferentialFormats.Count, dxfs.Select(format => Styles.XlsbDifferentialFormatCodec.CreateRecord(OfficeXmlNode.FromSdk(format))).ToArray())
+                new Collection(BrtBeginDxfs, BrtEndDxfs, sourceWorkbook.Stylesheet.DifferentialFormats.Count, dxfs.Select(Styles.XlsbDifferentialFormatCodec.CreateRecord).ToArray())
             };
             byte[] replacement = RewriteCollections(sourcePartBytes, collections, maximumBytes);
             return new XlsbStylesheetRewritePlan(sourceWorkbook.StylesheetPartName, replacement, cellFormatCount);
         }
 
-        private static void ValidateRootAndUnchangedCollections(Stylesheet current, Stylesheet expected) {
+        private static void ValidateRootAndUnchangedCollections(OfficeXmlNode current, OfficeXmlNode expected) {
             if (!AttributesMatch(current, expected, ignoreCount: false)) ThrowUnsupportedMutation();
-            static bool Editable(OpenXmlElement element) => element is Fonts or Fills or Borders or NumberingFormats or CellFormats or DifferentialFormats;
-            if (current.ChildElements.Where(Editable).GroupBy(element => element.GetType()).Any(group => group.Count() != 1)) ThrowUnsupportedMutation();
-            OpenXmlElement[] currentChildren = current.ChildElements.Where(element => !Editable(element)).ToArray();
-            OpenXmlElement[] expectedChildren = expected.ChildElements.Where(element => !Editable(element)).ToArray();
+            static bool Editable(OfficeXmlNode node) => node.NamespaceId == Spreadsheet
+                && node.LocalName is "fonts" or "fills" or "borders" or "numFmts" or "cellXfs" or "dxfs";
+            if (current.Children().ToList().Where(Editable).GroupBy(element => element.LocalName).Any(group => group.Count() != 1)) ThrowUnsupportedMutation();
+            OfficeXmlNode[] currentChildren = current.Children().ToList().Where(element => !Editable(element)).ToArray();
+            OfficeXmlNode[] expectedChildren = expected.Children().ToList().Where(element => !Editable(element)).ToArray();
             if (currentChildren.Length != expectedChildren.Length) ThrowUnsupportedMutation();
             for (int index = 0; index < currentChildren.Length; index++)
-                if (!XlsbProjectionXmlComparer.SameContent(OfficeXmlNode.FromSdk(currentChildren[index]), OfficeXmlNode.FromSdk(expectedChildren[index]))) ThrowUnsupportedMutation();
-            foreach (var actual in current.ChildElements.Where(Editable)) {
-                var baseline = expected.ChildElements.FirstOrDefault(element => element.GetType() == actual.GetType());
-                if (baseline != null && !AttributesMatch(actual, baseline, ignoreCount: true)) ThrowUnsupportedMutation();
-                if (baseline == null && actual.GetAttributes().Any(attribute => attribute.LocalName != "count")) ThrowUnsupportedMutation();
+                if (!XlsbProjectionXmlComparer.SameContent(currentChildren[index], expectedChildren[index])) ThrowUnsupportedMutation();
+            foreach (OfficeXmlNode actual in current.Children().ToList().Where(Editable)) {
+                OfficeXmlNode baseline = expected.Child(Spreadsheet, actual.LocalName);
+                if (baseline.Exists && !AttributesMatch(actual, baseline, ignoreCount: true)) ThrowUnsupportedMutation();
+                if (baseline.IsNone && actual.Attributes().Any(attribute => attribute.LocalName != "count")) ThrowUnsupportedMutation();
             }
         }
 
-        private static T[] GetAppendedItems<T>(
-            OpenXmlCompositeElement? current,
-            OpenXmlCompositeElement? expected,
-            string collectionName) where T : OpenXmlElement {
-            T[] actualItems = current?.Elements<T>().ToArray() ?? Array.Empty<T>();
-            T[] expectedItems = expected?.Elements<T>().ToArray() ?? Array.Empty<T>();
-            if ((current != null && current.ChildElements.Count != actualItems.Length)
-                || (expected != null && expected.ChildElements.Count != expectedItems.Length)) {
+        private static OfficeXmlNode[] GetAppendedItems(OfficeXmlNode current, OfficeXmlNode expected,
+            string collection, string child, string collectionName) {
+            current = current.Child(Spreadsheet, collection);
+            expected = expected.Child(Spreadsheet, collection);
+            OfficeXmlNode[] actualItems = current.Children(Spreadsheet, child).ToList().ToArray();
+            OfficeXmlNode[] expectedItems = expected.Children(Spreadsheet, child).ToList().ToArray();
+            if (current.Children().Count != actualItems.Length || expected.Children().Count != expectedItems.Length) {
                 throw new NotSupportedException($"Native XLSB rewriting found unsupported child content in the {collectionName} collection.");
             }
             if (actualItems.Length < expectedItems.Length) ThrowUnsupportedMutation();
             for (int index = 0; index < expectedItems.Length; index++) {
-                if (!XlsbProjectionXmlComparer.SameContent(OfficeXmlNode.FromSdk(actualItems[index]), OfficeXmlNode.FromSdk(expectedItems[index]))) {
+                if (!XlsbProjectionXmlComparer.SameContent(actualItems[index], expectedItems[index])) {
                     throw new NotSupportedException($"Native XLSB rewriting cannot modify or reorder existing {collectionName}. Save style changes as .xlsx.");
                 }
             }
             return actualItems.Skip(expectedItems.Length).ToArray();
         }
 
-        private static bool AttributesMatch(OpenXmlElement current, OpenXmlElement expected, bool ignoreCount) {
-            OpenXmlAttribute[] actual = current.GetAttributes()
-                .Where(attribute => !ignoreCount || !string.Equals(attribute.LocalName, "count", StringComparison.Ordinal))
+        private static bool AttributesMatch(OfficeXmlNode current, OfficeXmlNode expected, bool ignoreCount) {
+            static IEnumerable<OfficeXmlAttribute> SortedAttributes(OfficeXmlNode node, bool ignoreCount) => node.Attributes()
+                .Where(attribute => !ignoreCount || attribute.LocalName != "count")
                 .OrderBy(attribute => attribute.NamespaceUri, StringComparer.Ordinal)
-                .ThenBy(attribute => attribute.LocalName, StringComparer.Ordinal)
-                .ToArray();
-            OpenXmlAttribute[] baseline = expected.GetAttributes()
-                .Where(attribute => !ignoreCount || !string.Equals(attribute.LocalName, "count", StringComparison.Ordinal))
-                .OrderBy(attribute => attribute.NamespaceUri, StringComparer.Ordinal)
-                .ThenBy(attribute => attribute.LocalName, StringComparer.Ordinal)
-                .ToArray();
-            return actual.Length == baseline.Length
-                && actual.Zip(baseline, (left, right) =>
-                    left.LocalName == right.LocalName
-                    && left.NamespaceUri == right.NamespaceUri
-                    && left.Value == right.Value).All(match => match);
+                .ThenBy(attribute => attribute.LocalName, StringComparer.Ordinal);
+            return SortedAttributes(current, ignoreCount).SequenceEqual(SortedAttributes(expected, ignoreCount));
+        }
+
+        private static void ValidateAddedFont(OfficeXmlNode font) {
+            var properties = new HashSet<string>(StringComparer.Ordinal);
+            if (font.HasAttributes || ExcelBinaryMarkup.HasUnsupportedFormattingContent(font, static name => name == "font"))
+                ThrowUnsupportedFont();
+            foreach (OfficeXmlNode child in font.Children()) {
+                if (child.NamespaceId != Spreadsheet || !properties.Add(child.LocalName)) ThrowUnsupportedFont();
+                string[] attributes = child.LocalName switch {
+                    "color" => new[] { "auto", "indexed", "rgb", "theme", "tint" },
+                    "b" or "i" or "strike" or "outline" or "shadow" or "condense" or "extend" or "vertAlign"
+                        or "u" or "family" or "charset" or "scheme" or "sz" or "name" => new[] { "val" },
+                    _ => Array.Empty<string>()
+                };
+                if (attributes.Length == 0 || XlsbWorkbookMarkup.UnsupportedAttribute(child, attributes) != null) ThrowUnsupportedFont();
+            }
+
+            static void ThrowUnsupportedFont() =>
+                throw new NotSupportedException("Native XLSB rewriting cannot encode opaque content in an appended font. Save style changes as .xlsx.");
         }
 
         private static void ValidateAddedCellFormats(
-            IEnumerable<CellFormat> formats,
+            IEnumerable<OfficeXmlNode> formats,
             int fontCount,
             int fillCount,
             int borderCount,
             int styleFormatCount) {
-            foreach (CellFormat format in formats) {
-                uint fontId = format.FontId?.Value ?? 0U;
-                uint fillId = format.FillId?.Value ?? 0U;
-                uint borderId = format.BorderId?.Value ?? 0U;
-                uint parentId = format.FormatId?.Value ?? 0U;
+            foreach (OfficeXmlNode format in formats) {
+                uint fontId = XlsbWorkbookMarkup.ReadUInt32(format, "fontId") ?? 0U;
+                uint fillId = XlsbWorkbookMarkup.ReadUInt32(format, "fillId") ?? 0U;
+                uint borderId = XlsbWorkbookMarkup.ReadUInt32(format, "borderId") ?? 0U;
+                uint parentId = XlsbWorkbookMarkup.ReadUInt32(format, "xfId") ?? 0U;
                 if (fontId >= fontCount || fillId >= fillCount || borderId >= borderCount || parentId >= styleFormatCount) {
                     throw new NotSupportedException("Native XLSB rewriting found an appended cell format with an out-of-range style reference.");
                 }

@@ -1,6 +1,6 @@
 using System.Text;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     // Represents an Excel document and provides methods for creating,
@@ -46,12 +46,12 @@ namespace OfficeIMO.Excel {
                 return this;
             }
 
-            var workbookPart = _spreadSheetDocument?.WorkbookPart ?? _workBookPart;
-            ThemePart themePart = workbookPart.GetPartsOfType<ThemePart>().FirstOrDefault() ?? workbookPart.AddNewPart<ThemePart>();
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            ExcelPartRef theme = workbook.Theme;
+            if (theme.IsNone) theme = workbook.AddNewPart(ExcelPartKind.Theme);
             byte[] bytes = Encoding.UTF8.GetBytes(themeXml);
-            using var stream = new MemoryStream(bytes);
             MarkPackageDirty();
-            themePart.FeedData(stream);
+            theme.Feed(bytes);
             _creationTheme = null;
 
             EnsureWorkbookThemeAndStyles();
@@ -88,13 +88,10 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public string? GetWorkbookThemeXml() {
             if (TryReadDeferredThemeXml(out string? ownedTheme)) return ownedTheme;
-            var workbookPart = _spreadSheetDocument?.WorkbookPart ?? _workBookPart;
-            ThemePart? themePart = workbookPart.GetPartsOfType<ThemePart>().FirstOrDefault();
-            if (themePart == null) {
-                return null;
-            }
+            ExcelPartRef theme = ExcelPartRef.Workbook(this).Theme;
+            if (theme.IsNone) return null;
 
-            using Stream stream = themePart.GetStream(FileMode.Open, FileAccess.Read);
+            using Stream stream = theme.OpenRead();
             using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
             return reader.ReadToEnd();
         }
