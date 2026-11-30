@@ -89,10 +89,12 @@ namespace OfficeIMO.Tests
                     ExternalRelationship relationship = cachePart.AddExternalRelationship("http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLinkPath", new Uri("https://example.test/source.xlsx"), "rIdExternalSource");
                     source.Id = relationship.Id;
                 }
+                CommitPivotFixture(cache);
 
                 ExcelSheet expanded = document.AddSheet("Expanded");
                 WritePivotSource(expanded, "Region", "Product", "Sales", 4);
                 original.UpdatePivotTableSource("SalesPivot", expanded, "A1:C5");
+                source = cachePart.PivotCacheDefinition!.CacheSource!.WorksheetSource!;
                 Assert.Equal("Expanded", source.Sheet!.Value);
                 Assert.Equal("A1:C5", source.Reference!.Value);
                 Assert.Null(source.Name);

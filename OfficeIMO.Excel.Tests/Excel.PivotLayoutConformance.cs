@@ -12,6 +12,7 @@ namespace OfficeIMO.Tests
             var sheet = document.GetSheet("ScalarCol");
             var definition = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
             definition.DataFields!.Elements<DataField>().Last().Name = "revenue";
+            CommitPivotFixture(definition);
             string before = sheet.WorksheetPart.Worksheet.OuterXml;
             Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotScalarCol"));
             Assert.Equal(before, sheet.WorksheetPart.Worksheet.OuterXml);
@@ -62,6 +63,7 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Load(PivotLayoutOraclePath);
             var sheet = document.GetSheet("BothRow");
             sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!.RowItems!.Elements<RowItem>().First().RepeatedItemCount = 1;
+            CommitPivotFixture(sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!);
             Assert.Throws<NotSupportedException>(() => sheet.GetPivotData("PivotBothRow", "Revenue"));
         }
 
@@ -108,6 +110,7 @@ namespace OfficeIMO.Tests
                 definition.DataFields.AppendChild(measure);
             }
             definition.DataFields.Count = 256;
+            CommitPivotFixture(definition);
             string before = sheet.WorksheetPart.Worksheet.OuterXml;
             var exception = Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotScalarCol", new ExcelMutationPlanOptions { MaximumAffectedCells = 512 }));
             Assert.Contains("measure input visits", exception.Message);

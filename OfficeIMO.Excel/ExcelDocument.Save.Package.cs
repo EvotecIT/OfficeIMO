@@ -88,6 +88,7 @@ namespace OfficeIMO.Excel {
             SaveCustomDocumentProperties();
             ReportSaveTiming(stageWatch, "Save.PrepareWorkbook.SaveCustomDocumentProperties");
 
+            if (!fastWritersReadWorksheets) ExcelPivotParts.CommitLoadedXml(WorkbookPartRoot);
             WorkbookRoot.Save();
             ReportSaveTiming(stageWatch, "Save.PrepareWorkbook.SaveWorkbookRoot");
             if (!_keepModifiedTimestampOnSave) _spreadSheetDocument.PackageProperties.Modified = DateTime.UtcNow;

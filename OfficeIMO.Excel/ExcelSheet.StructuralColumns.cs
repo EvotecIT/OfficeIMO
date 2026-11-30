@@ -224,7 +224,7 @@ namespace OfficeIMO.Excel {
                 if (overlap >= c2 - c1 + 1) throw new InvalidOperationException($"Column deletion would remove every column from table '{table!.Name?.Value}'.");
             }
             foreach (PivotTablePart part in InspectMutationPlanElements(_worksheetPart.PivotTableParts, budget)) {
-                if (!ExcelReference.TryParse(part.PivotTableDefinition?.Location?.Reference?.Value, out ExcelReference? range)) continue;
+                if (!ExcelReference.TryParse(part.ReadPivotTableDefinitionXml()?.Location?.Reference, out ExcelReference? range)) continue;
                 range!.GetBounds(out _, out int c1, out _, out int c2);
                 bool conflict = deleting
                     ? c1 <= lastColumn && c2 >= firstColumn

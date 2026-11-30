@@ -1,7 +1,6 @@
 using System.Text;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -93,19 +92,19 @@ namespace OfficeIMO.Excel {
 
         private bool IsDateOnlyPivotSourceField(ExcelPivotTableInfo pivot, string sourceField) {
             PivotTablePart? pivotPart = FindPivotTablePart(pivot);
-            CacheField? cacheField = pivotPart?
+            PivotXml.CacheField? cacheField = pivotPart?
                 .PivotTableCacheDefinitionPart?
-                .PivotCacheDefinition?
+                .ReadPivotCacheDefinitionXml()?
                 .CacheFields?
-                .Elements<CacheField>()
-                .FirstOrDefault(field => string.Equals(field.Name?.Value, sourceField, StringComparison.OrdinalIgnoreCase));
-            SharedItems? sharedItems = cacheField?.SharedItems;
+                .Elements<PivotXml.CacheField>()
+                .FirstOrDefault(field => string.Equals(field.Name, sourceField, StringComparison.OrdinalIgnoreCase));
+            PivotXml.SharedItems? sharedItems = cacheField?.SharedItems;
             if (sharedItems != null) {
-                bool containsDate = sharedItems.ContainsDate?.Value == true
-                    || sharedItems.Elements<DateTimeItem>().Any();
-                bool containsNonDate = sharedItems.ContainsString?.Value == true
-                    || sharedItems.ContainsNumber?.Value == true
-                    || sharedItems.ChildElements.Any(item => !(item is DateTimeItem) && !(item is MissingItem));
+                bool containsDate = sharedItems.ContainsDate == true
+                    || sharedItems.Elements<PivotXml.DateTimeItem>().Any();
+                bool containsNonDate = sharedItems.ContainsString == true
+                    || sharedItems.ContainsNumber == true
+                    || sharedItems.ChildElements.Any(item => !(item is PivotXml.DateTimeItem) && !(item is PivotXml.MissingItem));
                 if (containsDate || containsNonDate) {
                     return containsDate && !containsNonDate;
                 }
@@ -119,8 +118,8 @@ namespace OfficeIMO.Excel {
             return WorkbookPartRoot.WorksheetParts
                 .SelectMany(part => part.PivotTableParts)
                 .FirstOrDefault(part =>
-                    part.PivotTableDefinition?.CacheId?.Value == pivot.CacheId
-                    && string.Equals(part.PivotTableDefinition?.Name?.Value, pivot.Name, StringComparison.OrdinalIgnoreCase));
+                    part.ReadPivotTableDefinitionXml()?.CacheId == pivot.CacheId
+                    && string.Equals(part.ReadPivotTableDefinitionXml()?.Name, pivot.Name, StringComparison.OrdinalIgnoreCase));
         }
 
         private bool? TryIsDateOnlyPivotSourceFieldFromCurrentSource(
@@ -140,15 +139,15 @@ namespace OfficeIMO.Excel {
             }
 
             List<string> normalizedHeaders = sourceSheet.BuildPivotHeaders(firstRow, firstColumn, lastColumn);
-            List<CacheField> databaseFields = pivotPart?
+            List<PivotXml.CacheField> databaseFields = pivotPart?
                 .PivotTableCacheDefinitionPart?
-                .PivotCacheDefinition?
+                .ReadPivotCacheDefinitionXml()?
                 .CacheFields?
-                .Elements<CacheField>()
-                .Where(field => field.DatabaseField?.Value != false)
-                .ToList() ?? new List<CacheField>();
+                .Elements<PivotXml.CacheField>()
+                .Where(field => field.DatabaseField != false)
+                .ToList() ?? new List<PivotXml.CacheField>();
             int sourceFieldIndex = databaseFields.FindIndex(field =>
-                string.Equals(field.Name?.Value, sourceField, StringComparison.OrdinalIgnoreCase));
+                string.Equals(field.Name, sourceField, StringComparison.OrdinalIgnoreCase));
             if (sourceFieldIndex < 0) {
                 sourceFieldIndex = normalizedHeaders.FindIndex(header =>
                     string.Equals(header, sourceField, StringComparison.OrdinalIgnoreCase));

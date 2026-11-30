@@ -23,7 +23,7 @@ namespace OfficeIMO.Excel {
 
             if (pivotTables) {
                 foreach (var cachePart in WorkbookPartRoot.GetPartsOfType<PivotTableCacheDefinitionPart>()) {
-                    var cacheDefinition = cachePart.PivotCacheDefinition;
+                    var cacheDefinition = cachePart.ReadPivotCacheDefinitionXml();
                     if (cacheDefinition == null) {
                         continue;
                     }

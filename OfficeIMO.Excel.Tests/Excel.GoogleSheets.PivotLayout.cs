@@ -31,6 +31,7 @@ namespace OfficeIMO.Tests
             var axis = valuesOnRows ? (DocumentFormat.OpenXml.OpenXmlCompositeElement)definition.RowFields! : definition.ColumnFields!;
             axis.RemoveAllChildren();
             axis.Append(new Field { Index = 0 }, new Field { Index = -2 }, new Field { Index = 1 });
+            CommitPivotFixture(definition);
             var metadata = Assert.Single(sheet.GetPivotTables());
             Assert.Equal(1, metadata.ValuesAxisPosition);
             Assert.Equal(fields, valuesOnRows ? metadata.RowSourceFields : metadata.ColumnSourceFields);

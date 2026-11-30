@@ -38,8 +38,9 @@ namespace OfficeIMO.Tests
                 uint discardedCacheId = pivotParts[1].PivotTableDefinition!.CacheId!.Value;
                 pivotParts[1].DeletePart(discardedDefinition);
                 pivotParts[1].AddPart(sharedDefinition);
-                pivotParts[1].PivotTableDefinition.CacheId = sharedCacheId;
-                pivotParts[1].PivotTableDefinition.Save();
+                var sharedView = pivotParts[1].ReadPivotTableDefinitionXml()!;
+                sharedView.CacheId = sharedCacheId;
+                sharedView.Save();
                 WorkbookPart workbookPart = document._spreadSheetDocument.WorkbookPart!;
                 PivotCache discardedCache = workbookPart.Workbook.PivotCaches!.Elements<PivotCache>().Single(cache => cache.CacheId?.Value == discardedCacheId);
                 discardedCache.Remove();
@@ -80,6 +81,7 @@ namespace OfficeIMO.Tests
                 Assert.Contains(slicerPivotCache.PivotCacheDefinitionExtensionList!.Elements<PivotCacheDefinitionExtension>(), extension => extension.Uri?.Value == "{725AE2AE-9491-48BE-B2B4-4EB974FC3084}");
                 Assert.True(document.RemovePivotInteraction("SalesFilter"));
                 Assert.Empty(document._spreadSheetDocument.WorkbookPart.SlicerCacheParts);
+                slicerPivotCache = data.WorksheetPart.PivotTableParts.First().PivotTableCacheDefinitionPart!.PivotCacheDefinition!;
                 Assert.DoesNotContain(slicerPivotCache.PivotCacheDefinitionExtensionList?.Elements<PivotCacheDefinitionExtension>() ?? Enumerable.Empty<PivotCacheDefinitionExtension>(), extension => extension.Uri?.Value == "{725AE2AE-9491-48BE-B2B4-4EB974FC3084}");
                 Assert.Single(document.GetPivotInteractions());
                 Assert.Equal(timeline.Name, document.GetPivotInteractions()[0].Name);

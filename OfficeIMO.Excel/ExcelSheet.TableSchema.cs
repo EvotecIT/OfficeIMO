@@ -557,10 +557,10 @@ namespace OfficeIMO.Excel {
             RewriteFormulaRoots(text => ExcelFormulaSyntaxTree.Parse(text).RewriteTableNames(name =>
                 aliases.Contains(name) ? newName : name));
             foreach (PivotTableCacheDefinitionPart cachePart in WorkbookPartRoot.PivotTableCacheDefinitionParts) {
-                foreach (WorksheetSource source in cachePart.PivotCacheDefinition?.Descendants<WorksheetSource>() ?? Enumerable.Empty<WorksheetSource>()) {
-                    if (source.Name?.Value is string sourceName && aliases.Contains(sourceName)) source.Name = newName;
+                foreach (PivotXml.WorksheetSource source in cachePart.ReadPivotCacheDefinitionXml()?.Descendants<PivotXml.WorksheetSource>() ?? Enumerable.Empty<PivotXml.WorksheetSource>()) {
+                    if (source.Name is string sourceName && aliases.Contains(sourceName)) source.Name = newName;
                 }
-                cachePart.PivotCacheDefinition?.Save();
+                cachePart.ReadPivotCacheDefinitionXml()?.Save();
             }
         }
 
@@ -641,7 +641,11 @@ namespace OfficeIMO.Excel {
                     if (RewriteTableFormulaMarkup(tablePart.Root, rewrite)) tablePart.SaveRoot();
                 }
                 RewriteDrawingFormulaRoots(worksheetPart.DrawingsPart, rewrittenChartParts, rewrite);
-                foreach (PivotTablePart pivotPart in worksheetPart.PivotTableParts) RewriteFormulaLeaves(pivotPart.PivotTableDefinition, rewrite);
+                foreach (PivotTablePart pivotPart in worksheetPart.PivotTableParts) {
+                    // A scan for unrelated formula references must not schedule an untouched part for save.
+                    if (pivotPart.ReadPivotTableDefinitionXml(cacheLoad: false) is not { } pivot) continue;
+                    if (PivotXml.PivotReferences.RewriteFormulas(pivot, rewrite)) pivotPart.WritePivotXml(pivot);
+                }
             }
             foreach (ChartsheetPart chartsheetPart in WorkbookPartRoot.ChartsheetParts) {
                 RewriteDrawingFormulaRoots(chartsheetPart.DrawingsPart, rewrittenChartParts, rewrite);
