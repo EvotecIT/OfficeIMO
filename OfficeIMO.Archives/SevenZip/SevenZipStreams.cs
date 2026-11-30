@@ -83,6 +83,41 @@ internal sealed class SevenZipFolder {
         return output;
     }
 
+    /// <summary>Decodes a folder into private destinations. Every substream is checked, including those without an output.</summary>
+    internal void DecodeTo(Stream source, long maximum, ArchiveBlockBudget budget, Func<int, Stream?> openOutput,
+        bool leaveOutputOpen, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
+        ArchiveLimits.Check(Size, Math.Min(maximum, MaximumFolderBytes), nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+        if (Compression == ArchiveCompression.Unknown)
+            throw new NotSupportedException($"7z compression method 0x{Method:x} is unsupported.");
+        budget.Charge(Size, MinimumWork);
+
+        using var slice = new SeekableReadWindowStream(source, Offset, PackedSize, preserveSourcePosition: false);
+        using var packed = new BufferedStream(slice, 8192);
+        if (PackedCrc is { } checksum) VerifyPackedChecksum(packed, checksum, token);
+        using var sink = new SevenZipFolderSink(this, openOutput, leaveOutputOpen, token);
+        if (Method == Copy) {
+            var buffer = new byte[(int)Math.Min(Size, 65536)];
+            while (sink.Written < Size) {
+                int count = (int)Math.Min(buffer.Length, Size - sink.Written);
+                SevenZipInput.Fill(packed, buffer, 0, count, token);
+                sink.Write(buffer, 0, count);
+            }
+        } else {
+            uint declaredDictionary = Method == Lzma
+                ? SevenZipInput.UInt32At(Properties, 1)
+                : LzmaFolderDecoder.Lzma2DictionarySize(Properties[0]);
+            // No match can reach before the start of the folder. Large declared windows need only this much history.
+            uint dictionary = (uint)Math.Min(declaredDictionary, Size);
+            var decoder = LzmaFolderDecoder.CreateStreaming(dictionary, sink, budget, chargeChunkExpansion: false);
+            if (Method == Lzma) decoder.DecodeLzmaStreaming(packed, Properties[0], budget, token);
+            else decoder.DecodeLzma2Streaming(packed, budget, token);
+        }
+        if (packed.Position != packed.Length)
+            throw SevenZipInput.Invalid("The 7z packed stream does not end at its declared boundary.");
+        sink.Complete();
+    }
+
     internal static (int Method, byte[] Properties) ReadCoder(SevenZipInput input) {
         int count = input.Count(16, "MaxSevenZipCodersPerFolder");
         if (count == 0) throw SevenZipInput.Invalid("A 7z folder declares no coders.");

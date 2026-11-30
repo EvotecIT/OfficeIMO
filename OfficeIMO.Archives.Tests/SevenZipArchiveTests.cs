@@ -81,6 +81,44 @@ public sealed class SevenZipArchiveTests {
     }
 
     [Theory]
+    [InlineData("streaming-solid.7z", 36)]
+    [InlineData("streaming-solid-lzma.7z", 42)]
+    public void StagesOnlyTheSelectedMemberAndStillChecksTheLastSolidMember(string name, int secondDigestOffset) {
+        const long folderLength = 5243393;
+        byte[] archive = ReadFixture(name);
+        using var good = new ArchiveFixtures();
+        var options = new ArchiveExtractionOptions {
+            IncludeFile = path => path == "a-small.bin",
+            MaxExpandedBytes = folderLength
+        };
+
+        ArchiveExtractionResult result = ArchiveExtractor.Extract(good.Package(archive), good.Destination, options);
+
+        ExtractedArchiveFile file = Assert.Single(result.Files);
+        Assert.Equal("a-small.bin", file.RelativePath);
+        Assert.Equal(513, file.Length);
+        Assert.Equal(513, result.ResourceUsage.SelectedBytes);
+        Assert.Equal(folderLength, result.ResourceUsage.ExpandedBytes);
+        Assert.Single(Directory.GetFiles(good.Destination));
+        Assert.Equal("ab182cb13c8d36bff940ecd402025009b617ea9a1d8917d6f1e6615d7ba4da3b",
+            ContentHash(File.ReadAllBytes(Path.Combine(good.Destination, file.RelativePath))));
+
+        RewriteNextHeader(archive, (data, start) => {
+            // The independent producer's CRC of z-large.bin follows a-small.bin's substream digest.
+            Assert.Equal(0xd6307556u, BitConverter.ToUInt32(data, start + secondDigestOffset));
+            data[start + secondDigestOffset] ^= 1;
+        });
+        using var bad = new ArchiveFixtures();
+
+        var error = Assert.Throws<InvalidDataException>(() =>
+            ArchiveExtractor.Extract(bad.Package(archive), bad.Destination, options));
+
+        Assert.Contains("member checksum", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.False(Directory.Exists(bad.Destination));
+        Assert.Empty(Directory.GetDirectories(bad.Root, ".officeimo-archive-*"));
+    }
+
+    [Theory]
     [InlineData("encrypted-header.7z")]
     [InlineData("encrypted-member.7z")]
     public void RefusesEncryptionDuringInventory(string fixture) {
