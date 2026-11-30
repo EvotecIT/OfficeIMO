@@ -99,7 +99,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
             XlsbRecordWriter.Write(output, BrtEndSheetData);
             XlsbWorksheetProtectionWriter.Write(output, XlsbWorksheetMarkup.Child(worksheetRoot, XlsbWorksheetProtectionProjector.ElementName));
-            XlsbWorksheetAutoFilterWriter.Write(output, worksheet.GetFirstChild<AutoFilter>(), sheet.Name);
+            XlsbWorksheetAutoFilterWriter.Write(output, XlsbWorksheetMarkup.Child(worksheetRoot, "autoFilter"), sheet.Name);
             WriteRecords(output, geometry.SuffixRecords);
             WriteRecords(output, features.ConditionalFormatting);
             WriteRecords(output, features.DataValidations);

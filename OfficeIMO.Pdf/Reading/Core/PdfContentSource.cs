@@ -9,11 +9,20 @@ namespace OfficeIMO.Pdf;
 /// Both forms read one character per byte, so offsets and tokens are the same for either.
 /// </summary>
 internal readonly struct PdfContentSource {
-    private PdfContentSource(string? text, byte[]? bytes, int length) {
+    private PdfContentSource(string? text, byte[]? bytes, int length,
+        PdfContentOperationReplay? replay = null, string? replayPrefix = null) {
         Text = text;
         Bytes = bytes;
         Length = length;
+        OperationReplay = replay;
+        ReplayPrefix = replayPrefix;
     }
+
+    internal PdfContentOperationReplay? OperationReplay { get; }
+    internal string? ReplayPrefix { get; }
+
+    internal PdfContentSource WithOperationReplay(PdfContentOperationReplay replay, string? prefix = null) =>
+        new(Text, Bytes, Length, replay, prefix);
 
     internal string? Text { get; }
     internal byte[]? Bytes { get; }

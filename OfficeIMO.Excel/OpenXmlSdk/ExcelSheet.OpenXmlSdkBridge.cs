@@ -19,6 +19,7 @@ namespace OfficeIMO.Excel {
                 // State gathered before binding belongs to the part from now on, as it would have from the start.
                 WorksheetPersistenceStates.Remove(part);
                 WorksheetPersistenceStates.Add(part, _worksheetPersistence);
+                BindSparklineHandlesToSdk();
             }
         }
     }

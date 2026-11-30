@@ -1,9 +1,11 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Text;
+using System.Xml;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsDataValidationWriter {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const uint AllowBlankFlag = 0x00000100;
         private const uint SuppressDropDownFlag = 0x00000200;
         private const uint ShowInputMessageFlag = 0x00040000;
@@ -16,8 +18,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsFormulaNameIndex formulaNameIndex,
             out string? reason) {
             reason = null;
-            DataValidations? validations = GetWorksheetDataValidationCollection(sheet);
-            if (validations == null) {
+            OfficeXmlNode validations = GetWorksheetDataValidationCollection(sheet);
+            if (validations.IsNone) {
                 return true;
             }
 
@@ -25,7 +27,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            foreach (DataValidation validation in validations.Elements<DataValidation>()) {
+            foreach (OfficeXmlNode validation in validations.Children(Spreadsheet, "dataValidation")) {
                 if (!TryCreateRule(validation, sheetIndex, formulaNameIndex, out _, out reason)) {
                     return false;
                 }
@@ -36,7 +38,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal static bool TryCreateCollectionPayload(ExcelSheet sheet, out byte[]? payload) {
             payload = null;
-            int count = GetWorksheetDataValidations(sheet).Count;
+            int count = GetWorksheetDataValidationCollection(sheet).Children(Spreadsheet, "dataValidation").Count;
             if (count == 0) {
                 return false;
             }
@@ -56,7 +58,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             int sheetIndex,
             LegacyXlsFormulaNameIndex formulaNameIndex) {
             var payloads = new List<byte[]>();
-            foreach (DataValidation validation in GetWorksheetDataValidations(sheet)) {
+            foreach (OfficeXmlNode validation in GetWorksheetDataValidationCollection(sheet).Children(Spreadsheet, "dataValidation")) {
                 if (TryCreateRule(validation, sheetIndex, formulaNameIndex, out DataValidationRule rule, out _)) {
                     payloads.Add(BuildRulePayload(rule));
                 }
@@ -65,25 +67,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return payloads;
         }
 
-        private static IReadOnlyList<DataValidation> GetWorksheetDataValidations(ExcelSheet sheet) {
-            DataValidations? validations = GetWorksheetDataValidationCollection(sheet);
-            return validations == null
-                ? Array.Empty<DataValidation>()
-                : validations.Elements<DataValidation>().ToArray();
-        }
+        private static OfficeXmlNode GetWorksheetDataValidationCollection(ExcelSheet sheet) =>
+            sheet.WorksheetGridRoot.Child(Spreadsheet, "dataValidations");
 
-        private static DataValidations? GetWorksheetDataValidationCollection(ExcelSheet sheet) {
-            return sheet.WorksheetPart.Worksheet?.GetFirstChild<DataValidations>();
-        }
-
-        private static bool SupportsDataValidationCollection(DataValidations validations, out string? reason) {
+        private static bool SupportsDataValidationCollection(OfficeXmlNode validations, out string? reason) {
             reason = null;
             if (HasExtensionMetadata(validations)) {
                 reason = "data validation extension metadata";
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in validations.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in validations.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)
                     || !IsSupportedDataValidationCollectionAttribute(attribute.LocalName)) {
                     reason = "data validation collection metadata";
@@ -99,7 +93,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool TryCreateRule(
-            DataValidation validation,
+            OfficeXmlNode validation,
             int sheetIndex,
             LegacyXlsFormulaNameIndex formulaNameIndex,
             out DataValidationRule rule,
@@ -111,57 +105,81 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (!SupportsDataValidationAttributes(validation, out reason)) {
-                return false;
+            string type = "none";
+            string? comparison = null;
+            string? errorStyle = null;
+            string? reference = null;
+            string? allowBlank = null;
+            string? showDropDown = null;
+            string? showInputMessage = null;
+            string? showErrorMessage = null;
+            string promptTitle = string.Empty;
+            string errorTitle = string.Empty;
+            string prompt = string.Empty;
+            string error = string.Empty;
+            foreach (OfficeXmlAttribute attribute in validation.Attributes()) {
+                if (attribute.NamespaceUri.Length != 0) {
+                    reason = "data validation extension metadata";
+                    return false;
+                }
+
+                switch (attribute.LocalName) {
+                    case "type": type = attribute.Value; break;
+                    case "operator": comparison = attribute.Value; break;
+                    case "errorStyle": errorStyle = attribute.Value; break;
+                    case "sqref": reference = attribute.Value; break;
+                    case "allowBlank": allowBlank = attribute.Value; break;
+                    case "showDropDown": showDropDown = attribute.Value; break;
+                    case "showInputMessage": showInputMessage = attribute.Value; break;
+                    case "showErrorMessage": showErrorMessage = attribute.Value; break;
+                    case "promptTitle": promptTitle = attribute.Value; break;
+                    case "errorTitle": errorTitle = attribute.Value; break;
+                    case "prompt": prompt = attribute.Value; break;
+                    case "error": error = attribute.Value; break;
+                    default:
+                        reason = attribute.LocalName == "imeMode" ? "data validation IME mode metadata" : "data validation metadata";
+                        return false;
+                }
             }
 
-            DataValidationValues type = validation.Type?.Value ?? DataValidationValues.None;
             if (!TryGetValidationTypeCode(type, out uint typeCode)) {
                 reason = "data validation types outside the BIFF8 validation subset";
                 return false;
             }
 
-            if (!TryGetOperatorCode(validation.Operator?.Value, out uint operatorCode)) {
+            if (!TryGetOperatorCode(comparison, out uint operatorCode)) {
                 reason = "data validation operators outside the BIFF8 validation subset";
                 return false;
             }
 
-            if (!TryGetErrorStyleCode(validation.ErrorStyle?.Value, out uint errorStyleCode)) {
+            if (!TryGetErrorStyleCode(errorStyle, out uint errorStyleCode)) {
                 reason = "data validation error styles outside the BIFF8 validation subset";
                 return false;
             }
 
-            if (!SupportsSingleFormulaElement<Formula1>(validation, "Formula1", out reason)
-                || !SupportsSingleFormulaElement<Formula2>(validation, "Formula2", out reason)) {
+            if (!TryReadFormula(validation, "formula1", out string formula1, out reason)
+                || !TryReadFormula(validation, "formula2", out string formula2, out reason)) {
                 return false;
             }
 
-            string formula1 = validation.GetFirstChild<Formula1>()?.Text ?? string.Empty;
-            string formula2 = validation.GetFirstChild<Formula2>()?.Text ?? string.Empty;
-
-            if (!TryParseRanges(validation.SequenceOfReferences?.InnerText, out IReadOnlyList<CellRange> ranges, out reason)) {
+            if (!TryParseRanges(reference, out IReadOnlyList<CellRange> ranges, out reason)) {
                 return false;
             }
 
             ushort anchorRow = ranges[0].FirstRow;
             ushort anchorColumn = ranges[0].FirstColumn;
-            if (!TryEncodeFormula(type, formula1, required: type != DataValidationValues.None, sheetIndex, formulaNameIndex, anchorRow, anchorColumn, out byte[] formula1Tokens, out reason)) {
+            if (!TryEncodeFormula(type, formula1, required: type != "none", sheetIndex, formulaNameIndex, anchorRow, anchorColumn, out byte[] formula1Tokens, out reason)) {
                 return false;
             }
 
-            bool requiresSecondFormula = type != DataValidationValues.None
-                && type != DataValidationValues.List
-                && type != DataValidationValues.Custom
-                && (validation.Operator?.Value == DataValidationOperatorValues.Between
-                    || validation.Operator?.Value == DataValidationOperatorValues.NotBetween);
+            bool requiresSecondFormula = type != "none"
+                && type != "list"
+                && type != "custom"
+                && comparison is "between" or "notBetween";
             if (!TryEncodeFormula(type, formula2, required: requiresSecondFormula, sheetIndex, formulaNameIndex, anchorRow, anchorColumn, out byte[] formula2Tokens, out reason)) {
                 return false;
             }
 
-            string promptTitle = validation.PromptTitle?.Value ?? string.Empty;
-            string errorTitle = validation.ErrorTitle?.Value ?? string.Empty;
-            string prompt = validation.Prompt?.Value ?? string.Empty;
-            string error = validation.Error?.Value ?? string.Empty;
             if (!SupportsTextPayloads(promptTitle, errorTitle, prompt, error, out reason)) {
                 return false;
             }
@@ -175,10 +193,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 operatorCode,
                 errorStyleCode,
                 IsExplicitList(type, formula1),
-                validation.AllowBlank?.Value == true,
-                type == DataValidationValues.List && validation.ShowDropDown?.Value == true,
-                validation.ShowInputMessage?.Value == true,
-                validation.ShowErrorMessage?.Value == true,
+                IsTrue(allowBlank),
+                type == "list" && IsTrue(showDropDown),
+                IsTrue(showInputMessage),
+                IsTrue(showErrorMessage),
                 promptTitle,
                 errorTitle,
                 prompt,
@@ -188,6 +206,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ranges);
             return true;
         }
+
+        private static bool IsTrue(string? value) => value != null && XmlConvert.ToBoolean(value);
 
         private static bool SupportsTextPayloads(string promptTitle, string errorTitle, string prompt, string error, out string? reason) {
             reason = null;
@@ -240,67 +260,36 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return 3L + Encoding.Unicode.GetByteCount(text);
         }
 
-        private static bool SupportsDataValidationAttributes(DataValidation validation, out string? reason) {
-            reason = null;
-            foreach (OpenXmlAttribute attribute in validation.GetAttributes()) {
-                if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
-                    reason = "data validation extension metadata";
-                    return false;
-                }
-
-                if (!IsSupportedDataValidationAttribute(attribute.LocalName)) {
-                    reason = string.Equals(attribute.LocalName, "imeMode", StringComparison.Ordinal)
-                        ? "data validation IME mode metadata"
-                        : "data validation metadata";
-                    return false;
-                }
+        private static bool HasExtensionMetadata(OfficeXmlNode element) {
+            foreach (OfficeXmlNode list in element.Children(Spreadsheet, "extLst")) {
+                if (list.Child(Spreadsheet, "ext").Exists) return true;
             }
-
-            return true;
+            return false;
         }
 
-        private static bool IsSupportedDataValidationAttribute(string localName) {
-            return string.Equals(localName, "type", StringComparison.Ordinal)
-                || string.Equals(localName, "errorStyle", StringComparison.Ordinal)
-                || string.Equals(localName, "operator", StringComparison.Ordinal)
-                || string.Equals(localName, "allowBlank", StringComparison.Ordinal)
-                || string.Equals(localName, "showDropDown", StringComparison.Ordinal)
-                || string.Equals(localName, "showInputMessage", StringComparison.Ordinal)
-                || string.Equals(localName, "showErrorMessage", StringComparison.Ordinal)
-                || string.Equals(localName, "errorTitle", StringComparison.Ordinal)
-                || string.Equals(localName, "error", StringComparison.Ordinal)
-                || string.Equals(localName, "promptTitle", StringComparison.Ordinal)
-                || string.Equals(localName, "prompt", StringComparison.Ordinal)
-                || string.Equals(localName, "sqref", StringComparison.Ordinal);
-        }
-
-        private static bool HasExtensionMetadata(OpenXmlElement element) {
-            return element.Elements<ExtensionList>().Any(extensionList => extensionList.Elements<Extension>().Any());
-        }
-
-        private static bool SupportsSingleFormulaElement<TElement>(DataValidation validation, string elementName, out string? reason)
-            where TElement : OpenXmlElement {
+        private static bool TryReadFormula(OfficeXmlNode validation, string name, out string text, out string? reason) {
             reason = null;
-            TElement[] formulas = validation.Elements<TElement>().Take(2).ToArray();
-            if (formulas.Length > 1) {
-                reason = $"data validation formulas with duplicate {elementName} elements";
+            text = string.Empty;
+            OfficeXmlNode formula = validation.Child(Spreadsheet, name);
+            if (formula.IsNone) return true;
+
+            if (formula.NextSiblingNamed(Spreadsheet, name).Exists) {
+                string label = name == "formula1" ? "Formula1" : "Formula2";
+                reason = $"data validation formulas with duplicate {label} elements";
                 return false;
             }
 
-            if (formulas.Length == 0) {
-                return true;
-            }
-
-            if (formulas[0].HasChildren || formulas[0].GetAttributes().Any()) {
+            if (formula.FirstChild.Exists || formula.HasAttributes) {
                 reason = "data validation formula metadata";
                 return false;
             }
 
+            text = formula.InnerText;
             return true;
         }
 
         private static bool TryEncodeFormula(
-            DataValidationValues type,
+            string type,
             string formula,
             bool required,
             int sheetIndex,
@@ -321,7 +310,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             string? formulaReason;
-            bool encoded = type == DataValidationValues.List
+            bool encoded = type == "list"
                 ? LegacyXlsFormulaEncoder.TryEncodeListSourceWithRelativeReferenceAnchor(formula, formulaNameIndex, sheetIndex, anchorRow, anchorColumn, out tokens, out formulaReason)
                 : LegacyXlsFormulaEncoder.TryEncodeWithRelativeReferenceAnchor(formula, formulaNameIndex, sheetIndex, anchorRow, anchorColumn, out tokens, out formulaReason);
             if (!encoded) {
@@ -412,15 +401,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return stream.ToArray();
         }
 
-        private static bool TryGetValidationTypeCode(DataValidationValues type, out uint code) {
-            if (type == DataValidationValues.None) code = 0x00;
-            else if (type == DataValidationValues.Whole) code = 0x01;
-            else if (type == DataValidationValues.Decimal) code = 0x02;
-            else if (type == DataValidationValues.List) code = 0x03;
-            else if (type == DataValidationValues.Date) code = 0x04;
-            else if (type == DataValidationValues.Time) code = 0x05;
-            else if (type == DataValidationValues.TextLength) code = 0x06;
-            else if (type == DataValidationValues.Custom) code = 0x07;
+        private static bool TryGetValidationTypeCode(string type, out uint code) {
+            if (type == "none") code = 0x00;
+            else if (type == "whole") code = 0x01;
+            else if (type == "decimal") code = 0x02;
+            else if (type == "list") code = 0x03;
+            else if (type == "date") code = 0x04;
+            else if (type == "time") code = 0x05;
+            else if (type == "textLength") code = 0x06;
+            else if (type == "custom") code = 0x07;
             else {
                 code = 0;
                 return false;
@@ -429,15 +418,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool TryGetOperatorCode(DataValidationOperatorValues? value, out uint code) {
-            if (!value.HasValue || value.Value == DataValidationOperatorValues.Between) code = 0x00;
-            else if (value.Value == DataValidationOperatorValues.NotBetween) code = 0x01;
-            else if (value.Value == DataValidationOperatorValues.Equal) code = 0x02;
-            else if (value.Value == DataValidationOperatorValues.NotEqual) code = 0x03;
-            else if (value.Value == DataValidationOperatorValues.GreaterThan) code = 0x04;
-            else if (value.Value == DataValidationOperatorValues.LessThan) code = 0x05;
-            else if (value.Value == DataValidationOperatorValues.GreaterThanOrEqual) code = 0x06;
-            else if (value.Value == DataValidationOperatorValues.LessThanOrEqual) code = 0x07;
+        private static bool TryGetOperatorCode(string? value, out uint code) {
+            if (value == null || value == "between") code = 0x00;
+            else if (value == "notBetween") code = 0x01;
+            else if (value == "equal") code = 0x02;
+            else if (value == "notEqual") code = 0x03;
+            else if (value == "greaterThan") code = 0x04;
+            else if (value == "lessThan") code = 0x05;
+            else if (value == "greaterThanOrEqual") code = 0x06;
+            else if (value == "lessThanOrEqual") code = 0x07;
             else {
                 code = 0;
                 return false;
@@ -446,10 +435,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool TryGetErrorStyleCode(DataValidationErrorStyleValues? value, out uint code) {
-            if (!value.HasValue || value.Value == DataValidationErrorStyleValues.Stop) code = 0x00;
-            else if (value.Value == DataValidationErrorStyleValues.Warning) code = 0x01;
-            else if (value.Value == DataValidationErrorStyleValues.Information) code = 0x02;
+        private static bool TryGetErrorStyleCode(string? value, out uint code) {
+            if (value == null || value == "stop") code = 0x00;
+            else if (value == "warning") code = 0x01;
+            else if (value == "information") code = 0x02;
             else {
                 code = 0;
                 return false;
@@ -458,8 +447,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool IsExplicitList(DataValidationValues type, string formula) {
-            return type == DataValidationValues.List && IsQuotedStringLiteral(formula);
+        private static bool IsExplicitList(string type, string formula) {
+            return type == "list" && IsQuotedStringLiteral(formula);
         }
 
         private static bool IsQuotedStringLiteral(string formula) {
