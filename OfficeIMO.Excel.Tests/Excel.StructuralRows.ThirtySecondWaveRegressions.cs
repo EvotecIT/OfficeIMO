@@ -232,11 +232,14 @@ namespace OfficeIMO.Tests {
             source.Reference = null;
             source.Sheet = null;
             source.Name = "MissingPivotSource";
+            CommitPivotFixture((PivotCacheDefinition)source.Ancestors<PivotCacheDefinition>().Single());
             document.WorkbookRoot.DefinedNames = new DefinedNames(
                 new DefinedName("'Data'!$A$1:$A$2") { Name = "OtherName" });
 
             ExcelRowMutationPlan namedPlan = sheet.PlanInsertRows(5);
-            source.Name = null;
+            var cache = Assert.Single(sheet.WorksheetPart.PivotTableParts).PivotTableCacheDefinitionPart!.PivotCacheDefinition!;
+            cache.CacheSource!.WorksheetSource!.Name = null;
+            CommitPivotFixture(cache);
             ExcelRowMutationPlan unnamedPlan = sheet.PlanInsertRows(5);
 
             Assert.True(namedPlan.ScannedElements > unnamedPlan.ScannedElements);

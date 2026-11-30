@@ -35,6 +35,7 @@ namespace OfficeIMO.Tests {
                 new CacheSource(new WorksheetSource { Sheet = "Data", Reference = "A1:B4" }) {
                     Type = SourceValues.Worksheet
                 });
+            CommitPivotFixture(cachePart.PivotCacheDefinition!);
 
             InvalidOperationException move = Assert.Throws<InvalidOperationException>(() =>
                 sheet.Range("A1:A4").MoveTo("C1"));

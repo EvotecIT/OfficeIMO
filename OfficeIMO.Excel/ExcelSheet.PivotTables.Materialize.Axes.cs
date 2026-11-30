@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
-
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private sealed class PivotHierarchyNode {
@@ -11,10 +9,10 @@ namespace OfficeIMO.Excel {
         }
 
         private readonly struct PivotHierarchyEntry {
-            internal PivotHierarchyEntry(PivotHierarchyNode node, int measure, ItemValues type) { Node = node; Measure = measure; Type = type; }
+            internal PivotHierarchyEntry(PivotHierarchyNode node, int measure, string type) { Node = node; Measure = measure; Type = type; }
             internal PivotHierarchyNode Node { get; }
             internal int Measure { get; }
-            internal ItemValues Type { get; }
+            internal string Type { get; }
         }
 
         private sealed class PivotHierarchyAxis {
@@ -30,21 +28,21 @@ namespace OfficeIMO.Excel {
                 || (node.Depth == 0 ? GrandTotal : Subtotals[node.Depth - 1]);
         }
 
-        private static bool MaterializedAutomaticSubtotal(PivotField field) => field.DefaultSubtotal?.Value != false
-            || field.SumSubtotal?.Value == true || field.CountASubtotal?.Value == true || field.AverageSubTotal?.Value == true
-            || field.MaxSubtotal?.Value == true || field.MinSubtotal?.Value == true || field.ApplyProductInSubtotal?.Value == true
-            || field.CountSubtotal?.Value == true || field.ApplyStandardDeviationInSubtotal?.Value == true
-            || field.ApplyStandardDeviationPInSubtotal?.Value == true || field.ApplyVarianceInSubtotal?.Value == true
-            || field.ApplyVariancePInSubtotal?.Value == true;
+        private static bool MaterializedAutomaticSubtotal(PivotXml.PivotField field) => field.DefaultSubtotal != false
+            || field.SumSubtotal == true || field.CountASubtotal == true || field.AverageSubTotal == true
+            || field.MaxSubtotal == true || field.MinSubtotal == true || field.ApplyProductInSubtotal == true
+            || field.CountSubtotal == true || field.ApplyStandardDeviationInSubtotal == true
+            || field.ApplyStandardDeviationPInSubtotal == true || field.ApplyVarianceInSubtotal == true
+            || field.ApplyVariancePInSubtotal == true;
 
         // Grand totals add at most one prefix per axis; keeping them outside the
         // input budget preserves flat-view workloads and bounds actual updates
         // by at most four times the budget, including both grand-total axes.
-        private static int MaterializedInputLevels(PivotMaterializationAxis axis, PivotField[] fields) => axis.RealFields.Length == 0 ? 1
+        private static int MaterializedInputLevels(PivotMaterializationAxis axis, PivotXml.PivotField[] fields) => axis.RealFields.Length == 0 ? 1
             : 1 + axis.RealFields.Take(axis.RealFields.Length - 1).Count(field => MaterializedAutomaticSubtotal(fields[field]));
 
         private static PivotHierarchyAxis BuildMaterializedHierarchyAxis(ExcelSheet source, int firstRow, int lastRow, int firstColumn,
-            IReadOnlyList<PivotFieldValues> maps, PivotMaterializationAxis layout, PivotField[] fields,
+            IReadOnlyList<PivotFieldValues> maps, PivotMaterializationAxis layout, PivotXml.PivotField[] fields,
             IReadOnlyDictionary<int, PivotNumericGrouping> groupings,
             IReadOnlyDictionary<int, PivotDateGrouping> dateGroupings,
             IReadOnlyDictionary<int, PivotManualGrouping> manualGroupings,
@@ -104,13 +102,13 @@ namespace OfficeIMO.Excel {
                 node.ChildrenByKey = null;
             }
             Sort(result.Root);
-            void Add(PivotHierarchyNode node, int measure, ItemValues type) {
+            void Add(PivotHierarchyNode node, int measure, string type) {
                 if (result.Entries.Count >= 100_001) throw new InvalidOperationException("The generated pivot axis exceeds 100,001 saved items.");
                 result.Entries.Add(new PivotHierarchyEntry(node, measure, type));
             }
             void Visit(PivotHierarchyNode node, int position, int measure, bool hasMeasure) {
                 token.ThrowIfCancellationRequested();
-                if (position == layout.Fields.Length) { Add(node, measure, ItemValues.Data); return; }
+                if (position == layout.Fields.Length) { Add(node, measure, PivotXml.ItemValues.Data); return; }
                 if (layout.Fields[position] == -2) {
                     for (int value = 0; value < measures; value++) Visit(node, position + 1, value, true);
                 } else {
@@ -119,35 +117,35 @@ namespace OfficeIMO.Excel {
                             && (child.MeasureMask & (1 << measure)) == 0) continue;
                         Visit(child, position + 1, measure, hasMeasure);
                         if (child.Depth < layout.RealFields.Length && result.Subtotals[child.Depth - 1]) {
-                            if (layout.HasValues && !hasMeasure) for (int value = 0; value < measures; value++) Add(child, value, ItemValues.Default);
-                            else Add(child, measure, ItemValues.Default);
+                            if (layout.HasValues && !hasMeasure) for (int value = 0; value < measures; value++) Add(child, value, PivotXml.ItemValues.Default);
+                            else Add(child, measure, PivotXml.ItemValues.Default);
                         }
                     }
                 }
             }
             Visit(result.Root, 0, 0, false);
-            if (total) for (int measure = 0; measure < (layout.HasValues ? measures : 1); measure++) Add(result.Root, measure, ItemValues.Grand);
+            if (total) for (int measure = 0; measure < (layout.HasValues ? measures : 1); measure++) Add(result.Root, measure, PivotXml.ItemValues.Grand);
             return result;
         }
 
-        private static RowItem CreateMaterializedHierarchyItem(PivotHierarchyAxis axis, PivotHierarchyEntry entry) {
-            var item = new RowItem();
+        private static PivotXml.RowItem CreateMaterializedHierarchyItem(PivotHierarchyAxis axis, PivotHierarchyEntry entry) {
+            var item = new PivotXml.RowItem();
             if (axis.Layout.HasValues) item.Index = (uint)entry.Measure;
-            if (entry.Type == ItemValues.Grand) {
-                item.ItemType = ItemValues.Grand;
-                item.AppendChild(new MemberPropertyIndex { Val = 0 });
+            if (entry.Type == PivotXml.ItemValues.Grand) {
+                item.ItemType = PivotXml.ItemValues.Grand;
+                item.AppendChild(new PivotXml.MemberPropertyIndex { Val = 0 });
                 return item;
             }
-            if (entry.Type == ItemValues.Default) item.ItemType = ItemValues.Default;
+            if (entry.Type == PivotXml.ItemValues.Default) item.ItemType = PivotXml.ItemValues.Default;
             var keys = MaterializedHierarchyKeys(entry.Node);
             int depth = 0;
             foreach (int field in axis.Layout.Fields) {
-                if (entry.Type == ItemValues.Default && depth == keys.Length) break;
+                if (entry.Type == PivotXml.ItemValues.Default && depth == keys.Length) break;
                 if (field == -2) {
-                    item.AppendChild(new MemberPropertyIndex { Val = entry.Measure });
+                    item.AppendChild(new PivotXml.MemberPropertyIndex { Val = entry.Measure });
                 } else {
                     int key = keys[depth++];
-                    item.AppendChild(new MemberPropertyIndex {
+                    item.AppendChild(new PivotXml.MemberPropertyIndex {
                         Val = axis.ItemPositions.TryGetValue(field, out int[]? positions) ? positions[key] : key
                     });
                 }

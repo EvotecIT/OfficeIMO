@@ -1,3 +1,5 @@
+using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.OpenXml.Internal;
@@ -106,6 +108,48 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>The root element, read from the part on first use; none for a part without XML content.</summary>
         internal OfficeXmlNode Root => OfficeXmlNode.FromSdk(_part?.RootElement);
+
+        /// <summary>Reads a pivot payload without loading an SDK part root.</summary>
+        internal OfficeXmlNode ReadPivotRoot() {
+            if (_part == null || !_part.IsOwnedPivotPart()) return default;
+            string? exposedMarkup = _part.ReadExposedPivotMarkup();
+            using Stream source = exposedMarkup == null ? OpenRead() : new MemoryStream(Encoding.UTF8.GetBytes(exposedMarkup), writable: false);
+            long maximum = _part.OpenXmlPackage.MaxCharactersInPart;
+            if (maximum > 0) {
+                using var reader = XmlReader.Create(source, new XmlReaderSettings {
+                    DtdProcessing = DtdProcessing.Prohibit, MaxCharactersInDocument = maximum
+                });
+                while (reader.Read()) { }
+            }
+            using var copy = new MemoryStream();
+            if (maximum == 0) {
+                source.CopyTo(copy);
+            } else if (source.CanSeek) {
+                source.Position = 0;
+                source.CopyTo(copy);
+            } else {
+                using Stream reread = OpenRead();
+                reread.CopyTo(copy);
+            }
+            if (copy.Length == 0) return default;
+            bool processCompatibility = ProcessesMarkupCompatibility;
+            FileFormatVersions target = _part.OpenXmlPackage.MarkupCompatibilityProcessSettings.TargetFileFormatVersions;
+            OfficeXmlTree tree = OfficeXmlTree.Parse(copy.GetBuffer(), checked((int)copy.Length), new OfficeXmlNamespaces.Table(),
+                processCompatibility, processCompatibility ? uri => SupportsPivotNamespace(uri, target) : null);
+            _part.MarkInspectedPivotPayload();
+            return new OfficeXmlNode(tree, tree.Root);
+        }
+
+        private static bool SupportsPivotNamespace(string uri, FileFormatVersions target) {
+            FileFormatVersions introduced = uri switch {
+                "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main" or
+                "http://schemas.microsoft.com/office/excel/2006/main" => FileFormatVersions.Office2010,
+                "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main" => FileFormatVersions.Office2013,
+                "http://schemas.microsoft.com/office/spreadsheetml/2016/pivotdefaultlayout" => FileFormatVersions.Office2016,
+                _ => FileFormatVersions.None
+            };
+            return introduced != FileFormatVersions.None && (int)target >= (int)introduced;
+        }
 
         /// <summary>Writes the root element back to the part.</summary>
         internal void SaveRoot() {

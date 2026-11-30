@@ -1,6 +1,4 @@
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -147,7 +145,7 @@ namespace OfficeIMO.Excel {
             return maps;
         }
 
-        private PivotCacheRecords BuildPivotCacheRecords(
+        private PivotXml.PivotCacheRecords BuildPivotCacheRecords(
             int fieldCount,
             int firstDataRow,
             int lastDataRow,
@@ -159,12 +157,12 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<PivotFieldValues> generatedFieldValueMap,
             int calculatedFieldCount) {
             int recordCount = Math.Max(0, lastDataRow - firstDataRow + 1);
-            var records = new PivotCacheRecords { Count = (uint)recordCount };
+            var records = new PivotXml.PivotCacheRecords { Count = (uint)recordCount };
             var lookups = BuildPivotRecordSharedItemLookups(fieldValueMap, sharedItemFields);
             var generatedLookups = BuildPivotRecordSharedItemLookups(generatedFieldValueMap, null);
 
             for (int row = firstDataRow; row <= lastDataRow; row++) {
-                var record = new PivotCacheRecord();
+                var record = new PivotXml.PivotCacheRecord();
                 for (int field = 0; field < fieldCount; field++) {
                     groupingMap.TryGetValue(field, out var grouping);
                     record.Append(CreatePivotCacheRecordItem(GetPivotFieldValue(row, firstColumn + field, grouping), lookups[field]));
@@ -178,7 +176,7 @@ namespace OfficeIMO.Excel {
             return records;
         }
 
-        private PivotCacheRecords BuildPivotCacheRecords(
+        private PivotXml.PivotCacheRecords BuildPivotCacheRecords(
             IExcelSheetTabularRowSource source,
             int fieldCount,
             int firstDataRow,
@@ -190,7 +188,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<PivotFieldValues> generatedFieldValueMap,
             int calculatedFieldCount) {
             int recordCount = Math.Max(0, lastDataRow - firstDataRow + 1);
-            var records = new PivotCacheRecords { Count = (uint)recordCount };
+            var records = new PivotXml.PivotCacheRecords { Count = (uint)recordCount };
             var lookups = BuildPivotRecordSharedItemLookups(fieldValueMap, sharedItemFields);
             var generatedLookups = BuildPivotRecordSharedItemLookups(generatedFieldValueMap, null);
             int firstSourceRow = firstDataRow - 2;
@@ -205,7 +203,7 @@ namespace OfficeIMO.Excel {
             }
 
             for (int row = firstSourceRow; row <= lastSourceRow; row++) {
-                var record = new PivotCacheRecord();
+                var record = new PivotXml.PivotCacheRecord();
                 object?[]? rowValues = null;
                 bool hasBufferedRow = flatValues == null
                     && source.TryGetBufferedRow(row, out rowValues)
@@ -257,7 +255,7 @@ namespace OfficeIMO.Excel {
                 flatColumnCount = sourceFlatColumnCount;
             }
 
-            using (var stream = cacheRecordsPart.GetStream(FileMode.Create, FileAccess.Write))
+            using (var stream = cacheRecordsPart.OpenPivotRecordsForWrite())
             using (var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), 65536)) {
                 writer.Write("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
                 writer.Write("<pivotCacheRecords xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"");
@@ -291,7 +289,6 @@ namespace OfficeIMO.Excel {
                 writer.Write("</pivotCacheRecords>");
             }
 
-            ExcelDocument.MarkPivotCacheRecordsPartAsRawWritten(cacheRecordsPart);
         }
 
         private static object? NormalizePivotRowSourceValue(object? value)
@@ -324,7 +321,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void AppendGeneratedPivotCacheRecordItems(
-            PivotCacheRecord record,
+            PivotXml.PivotCacheRecord record,
             IReadOnlyList<GeneratedPivotGroupingField> generatedFields,
             IReadOnlyList<Dictionary<PivotFieldValue, uint>?> generatedLookups,
             int row,
@@ -336,9 +333,9 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void AppendCalculatedPivotCacheRecordItems(PivotCacheRecord record, int calculatedFieldCount) {
+        private static void AppendCalculatedPivotCacheRecordItems(PivotXml.PivotCacheRecord record, int calculatedFieldCount) {
             for (int i = 0; i < calculatedFieldCount; i++) {
-                record.Append(new MissingItem());
+                record.Append(new PivotXml.MissingItem());
             }
         }
 
@@ -450,18 +447,18 @@ namespace OfficeIMO.Excel {
                || (value >= 0x20 && value <= 0xD7FF)
                || (value >= 0xE000 && value <= 0xFFFD);
 
-        private static OpenXmlElement CreatePivotCacheRecordItem(PivotFieldValue value, IReadOnlyDictionary<PivotFieldValue, uint>? sharedItems) {
+        private static PivotXml.Element CreatePivotCacheRecordItem(PivotFieldValue value, IReadOnlyDictionary<PivotFieldValue, uint>? sharedItems) {
             if (sharedItems != null && sharedItems.TryGetValue(value, out uint index)) {
-                return new FieldItem { Val = index };
+                return new PivotXml.FieldItem { Val = index };
             }
 
             return value.Kind switch {
-                PivotFieldValueKind.Blank => new MissingItem(),
-                PivotFieldValueKind.Boolean => new BooleanItem { Val = value.Boolean!.Value },
-                PivotFieldValueKind.Number => new NumberItem { Val = value.Number!.Value },
-                PivotFieldValueKind.Date => new DateTimeItem { Val = value.Date!.Value },
-                PivotFieldValueKind.Error => new ErrorItem { Val = value.Text },
-                _ => new StringItem { Val = value.Text }
+                PivotFieldValueKind.Blank => new PivotXml.MissingItem(),
+                PivotFieldValueKind.Boolean => new PivotXml.BooleanItem { Val = value.Boolean!.Value },
+                PivotFieldValueKind.Number => new PivotXml.NumberItem { Val = value.Number!.Value },
+                PivotFieldValueKind.Date => new PivotXml.DateTimeItem { Val = value.Date!.Value },
+                PivotFieldValueKind.Error => new PivotXml.ErrorItem { Val = value.Text },
+                _ => new PivotXml.StringItem { Val = value.Text }
             };
         }
 

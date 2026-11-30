@@ -1,30 +1,28 @@
-using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
-using X15 = DocumentFormat.OpenXml.Office2013.Excel;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
 
         private const string WholeDayPivotFilterExtensionUri = "{0605FD5F-26C8-4aeb-8148-2DB25E43C511}";
 
-        private static void EnsurePivotAxisItems(PivotField field, CacheField cache) {
+        private static void EnsurePivotAxisItems(PivotXml.PivotField field, PivotXml.CacheField cache) {
             if (field.Axis == null || field.Items != null) return;
-            GroupItems? groupItems = cache.FieldGroup?.GetFirstChild<GroupItems>();
-            if (cache.DatabaseField?.Value == false && groupItems == null) return;
+            PivotXml.GroupItems? groupItems = cache.FieldGroup?.GetFirstChild<PivotXml.GroupItems>();
+            if (cache.DatabaseField == false && groupItems == null) return;
             int count = groupItems?.ChildElements.Count ?? cache.SharedItems?.ChildElements.Count ?? 0;
-            bool subtotal = field.DefaultSubtotal?.Value != false;
-            var items = new Items { Count = (uint)(count + (subtotal ? 1 : 0)) };
-            for (int index = 0; index < count; index++) items.Append(new Item { Index = (uint)index });
-            if (subtotal) items.Append(new Item { ItemType = ItemValues.Default });
+            bool subtotal = field.DefaultSubtotal != false;
+            var items = new PivotXml.Items { Count = (uint)(count + (subtotal ? 1 : 0)) };
+            for (int index = 0; index < count; index++) items.Append(new PivotXml.Item { Index = (uint)index });
+            if (subtotal) items.Append(new PivotXml.Item { ItemType = PivotXml.ItemValues.Default });
             field.Items = items;
         }
 
-        private static PageField CreatePageField(int fieldIndex, ExcelPivotFieldOptions? options, IReadOnlyList<string> values) {
-            var pageField = new PageField { Field = fieldIndex };
+        private static PivotXml.PageField CreatePageField(int fieldIndex, ExcelPivotFieldOptions? options, IReadOnlyList<string> values) {
+            var pageField = new PivotXml.PageField { Field = fieldIndex };
             if (options == null || options.SelectedItem == null) {
                 return pageField;
             }
@@ -34,11 +32,11 @@ namespace OfficeIMO.Excel {
             return pageField;
         }
 
-        private static void ApplyPivotFieldOptions(PivotField pivotField, ExcelPivotFieldOptions? options, WorkbookPart workbookPart,
+        private static void ApplyPivotFieldOptions(PivotXml.PivotField pivotField, ExcelPivotFieldOptions? options, WorkbookPart workbookPart,
             IReadOnlyList<string> values) {
             if (options == null) return;
 
-            if (options.SortType.HasValue) pivotField.SortType = options.SortType.Value.ToOpenXml();
+            if (options.SortType.HasValue) pivotField.SortType = options.SortType.Value.ToOpenXmlToken();
             if (options.DefaultSubtotal.HasValue) pivotField.DefaultSubtotal = options.DefaultSubtotal.Value;
             if (options.SubtotalTop.HasValue) pivotField.SubtotalTop = options.SubtotalTop.Value;
             if (options.InsertBlankRow.HasValue) pivotField.InsertBlankRow = options.InsertBlankRow.Value;
@@ -56,7 +54,7 @@ namespace OfficeIMO.Excel {
             ApplyPivotFieldItemFilters(pivotField, options, values);
         }
 
-        private static void ApplyPivotFieldItemFilters(PivotField pivotField, ExcelPivotFieldOptions options, IReadOnlyList<string> values) {
+        private static void ApplyPivotFieldItemFilters(PivotXml.PivotField pivotField, ExcelPivotFieldOptions options, IReadOnlyList<string> values) {
             if (options.HiddenItems.Count == 0 && options.VisibleItems.Count == 0 && options.SelectedItem == null) return;
             if (values.Count == 0) {
                 throw new ArgumentException($"Field '{options.FieldName}' has no cache items to filter.", nameof(options));
@@ -78,13 +76,13 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var items = new Items { Count = (uint)(values.Count + 1) };
+            var items = new PivotXml.Items { Count = (uint)(values.Count + 1) };
             for (int i = 0; i < values.Count; i++) {
-                var item = new Item { Index = (uint)i };
+                var item = new PivotXml.Item { Index = (uint)i };
                 if (hidden.Contains(i)) item.Hidden = true;
                 items.Append(item);
             }
-            items.Append(new Item { ItemType = ItemValues.Default });
+            items.Append(new PivotXml.Item { ItemType = PivotXml.ItemValues.Default });
 
             pivotField.Items = items;
             if (options.ShowAll == null) {
@@ -92,19 +90,19 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static PivotFilters? CreatePivotFilters(IReadOnlyList<ExcelPivotFilter> filters,
+        private static PivotXml.PivotFilters? CreatePivotFilters(IReadOnlyList<ExcelPivotFilter> filters,
             IDictionary<string, int> headerIndex,
             IReadOnlyList<ExcelPivotDataField> dataFields,
             ExcelDateSystem dateSystem) {
             if (filters.Count == 0) return null;
 
-            var pivotFilters = new PivotFilters { Count = (uint)filters.Count };
+            var pivotFilters = new PivotXml.PivotFilters { Count = (uint)filters.Count };
             for (int i = 0; i < filters.Count; i++) {
                 var filter = filters[i];
                 int fieldIndex = ResolveFieldIndex(filter.FieldName, headerIndex, nameof(filters));
-                var pivotFilter = new PivotFilter {
+                var pivotFilter = new PivotXml.PivotFilter {
                     Field = (uint)fieldIndex,
-                    Type = filter.Type.ToOpenXml(),
+                    Type = filter.Type.ToOpenXmlToken(),
                     EvaluationOrder = i,
                     Id = (uint)(i + 1)
                 };
@@ -121,8 +119,8 @@ namespace OfficeIMO.Excel {
 
                 pivotFilter.AutoFilter = CreatePivotFilterAutoFilter(filter, dateSystem);
                 if (filter.WholeDay) {
-                    pivotFilter.Append(new PivotFilterExtensionList(
-                        new PivotFilterExtension(new X15.PivotFilter { UseWholeDay = true }) {
+                    pivotFilter.Append(new PivotXml.PivotFilterExtensionList(
+                        new PivotXml.PivotFilterExtension(new PivotXml.PivotFilter2013 { UseWholeDay = true }) {
                             Uri = WholeDayPivotFilterExtensionUri
                         }));
                 }
@@ -132,17 +130,17 @@ namespace OfficeIMO.Excel {
             return pivotFilters;
         }
 
-        private static AutoFilter CreatePivotFilterAutoFilter(ExcelPivotFilter filter, ExcelDateSystem dateSystem) {
-            var autoFilter = new AutoFilter { Reference = "A1" };
-            var filterColumn = new FilterColumn { ColumnId = 0U };
+        private static PivotXml.AutoFilter CreatePivotFilterAutoFilter(ExcelPivotFilter filter, ExcelDateSystem dateSystem) {
+            var autoFilter = new PivotXml.AutoFilter { Reference = "A1" };
+            var filterColumn = new PivotXml.FilterColumn { ColumnId = 0U };
 
-            if (TryCreateTop10Filter(filter, out var top10)) {
+            if (TryCreateTop10Filter(filter, out PivotXml.Top10 top10)) {
                 filterColumn.Append(top10);
                 autoFilter.Append(filterColumn);
                 return autoFilter;
             }
 
-            if (TryCreateDynamicFilter(filter, out var dynamicFilter)) {
+            if (TryCreateDynamicFilter(filter, out PivotXml.DynamicFilter dynamicFilter)) {
                 filterColumn.Append(dynamicFilter);
                 autoFilter.Append(filterColumn);
                 return autoFilter;
@@ -150,31 +148,31 @@ namespace OfficeIMO.Excel {
 
             // Excel persists a plain caption equality as a value selection. A custom
             // equality can stop matching rounded numeric captions after refresh.
-            if (filter.Type.ToOpenXml() == PivotFilterValues.CaptionEqual
+            if (filter.Type.ToOpenXmlToken() == PivotXml.PivotFilterValues.CaptionEqual
                 && filter.Value1 is string exactCaption
                 && exactCaption.IndexOfAny(new[] { '*', '?', '~' }) < 0) {
-                var values = new Filters();
-                values.Append(new Filter { Val = exactCaption });
+                var values = new PivotXml.Filters();
+                values.Append(new PivotXml.Filter { Val = exactCaption });
                 filterColumn.Append(values);
                 autoFilter.Append(filterColumn);
                 return autoFilter;
             }
 
-            CustomFilters customFilters;
+            PivotXml.CustomFilters customFilters;
 
-            if (TryResolveBetweenFilter(filter.Type.ToOpenXml(), out var firstOperator, out var secondOperator, out bool matchAll)) {
+            if (TryResolveBetweenFilter(filter.Type.ToOpenXmlToken(), out string firstOperator, out string secondOperator, out bool matchAll)) {
                 string? value1 = GetPivotFilterValue1(filter, dateSystem);
                 string? value2 = GetPivotFilterValue2(filter, dateSystem);
                 if (value1 == null || value2 == null) {
                     throw new ArgumentException($"Pivot filter '{filter.Type}' requires two values.", nameof(filter));
                 }
 
-                customFilters = new CustomFilters { And = matchAll };
-                customFilters.Append(new CustomFilter {
+                customFilters = new PivotXml.CustomFilters { And = matchAll };
+                customFilters.Append(new PivotXml.CustomFilter {
                     Operator = firstOperator,
                     Val = value1
                 });
-                customFilters.Append(new CustomFilter {
+                customFilters.Append(new PivotXml.CustomFilter {
                     Operator = secondOperator,
                     Val = value2
                 });
@@ -184,10 +182,10 @@ namespace OfficeIMO.Excel {
                     throw new ArgumentException($"Pivot filter '{filter.Type}' requires a value.", nameof(filter));
                 }
 
-                customFilters = new CustomFilters();
-                customFilters.Append(new CustomFilter {
-                    Operator = ResolveSingleFilterOperator(filter.Type.ToOpenXml()),
-                    Val = NormalizePivotFilterAutoFilterValue(filter.Type.ToOpenXml(), value1)
+                customFilters = new PivotXml.CustomFilters();
+                customFilters.Append(new PivotXml.CustomFilter {
+                    Operator = ResolveSingleFilterOperator(filter.Type.ToOpenXmlToken()),
+                    Val = NormalizePivotFilterAutoFilterValue(filter.Type.ToOpenXmlToken(), value1)
                 });
             }
 
@@ -206,10 +204,10 @@ namespace OfficeIMO.Excel {
                 ? InvariantNumberText.Get(ExcelDateSystemConverter.ToSerial(filter.DateValue2.Value, dateSystem))
                 : filter.Value2;
 
-        private static bool TryCreateTop10Filter(ExcelPivotFilter filter, out Top10 top10) {
-            var filterType = filter.Type.ToOpenXml();
-            if (filterType != PivotFilterValues.Count && filterType != PivotFilterValues.Percent && filterType != PivotFilterValues.Sum) {
-                top10 = new Top10();
+        private static bool TryCreateTop10Filter(ExcelPivotFilter filter, out PivotXml.Top10 top10) {
+            var filterType = filter.Type.ToOpenXmlToken();
+            if (filterType != PivotXml.PivotFilterValues.Count && filterType != PivotXml.PivotFilterValues.Percent && filterType != PivotXml.PivotFilterValues.Sum) {
+                top10 = new PivotXml.Top10();
                 return false;
             }
 
@@ -221,9 +219,9 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException($"Pivot filter '{filter.Type}' value '{filter.Value1}' is not numeric.", nameof(filter));
             }
 
-            top10 = new Top10 {
+            top10 = new PivotXml.Top10 {
                 Top = filter.IsTop ?? true,
-                Percent = filter.IsPercent ?? filterType == PivotFilterValues.Percent,
+                Percent = filter.IsPercent ?? filterType == PivotXml.PivotFilterValues.Percent,
                 Val = value
             };
 
@@ -238,114 +236,114 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static bool TryCreateDynamicFilter(ExcelPivotFilter filter, out DynamicFilter dynamicFilter) {
-            DynamicFilterValues? dynamicType = ResolveDynamicFilterType(filter.Type.ToOpenXml());
-            if (!dynamicType.HasValue) {
-                dynamicFilter = new DynamicFilter();
+        private static bool TryCreateDynamicFilter(ExcelPivotFilter filter, out PivotXml.DynamicFilter dynamicFilter) {
+            string? dynamicType = ResolveDynamicFilterType(filter.Type.ToOpenXmlToken());
+            if (dynamicType == null) {
+                dynamicFilter = new PivotXml.DynamicFilter();
                 return false;
             }
 
-            dynamicFilter = new DynamicFilter { Type = dynamicType.Value };
+            dynamicFilter = new PivotXml.DynamicFilter { Type = dynamicType };
             return true;
         }
 
-        private static DynamicFilterValues? ResolveDynamicFilterType(PivotFilterValues type) {
-            if (type == PivotFilterValues.Today) return DynamicFilterValues.Today;
-            if (type == PivotFilterValues.Yesterday) return DynamicFilterValues.Yesterday;
-            if (type == PivotFilterValues.Tomorrow) return DynamicFilterValues.Tomorrow;
-            if (type == PivotFilterValues.ThisWeek) return DynamicFilterValues.ThisWeek;
-            if (type == PivotFilterValues.LastWeek) return DynamicFilterValues.LastWeek;
-            if (type == PivotFilterValues.NextWeek) return DynamicFilterValues.NextWeek;
-            if (type == PivotFilterValues.ThisMonth) return DynamicFilterValues.ThisMonth;
-            if (type == PivotFilterValues.LastMonth) return DynamicFilterValues.LastMonth;
-            if (type == PivotFilterValues.NextMonth) return DynamicFilterValues.NextMonth;
-            if (type == PivotFilterValues.ThisQuarter) return DynamicFilterValues.ThisQuarter;
-            if (type == PivotFilterValues.LastQuarter) return DynamicFilterValues.LastQuarter;
-            if (type == PivotFilterValues.NextQuarter) return DynamicFilterValues.NextQuarter;
-            if (type == PivotFilterValues.ThisYear) return DynamicFilterValues.ThisYear;
-            if (type == PivotFilterValues.LastYear) return DynamicFilterValues.LastYear;
-            if (type == PivotFilterValues.NextYear) return DynamicFilterValues.NextYear;
-            if (type == PivotFilterValues.YearToDate) return DynamicFilterValues.YearToDate;
-            if (type == PivotFilterValues.January) return DynamicFilterValues.January;
-            if (type == PivotFilterValues.February) return DynamicFilterValues.February;
-            if (type == PivotFilterValues.March) return DynamicFilterValues.March;
-            if (type == PivotFilterValues.April) return DynamicFilterValues.April;
-            if (type == PivotFilterValues.May) return DynamicFilterValues.May;
-            if (type == PivotFilterValues.June) return DynamicFilterValues.June;
-            if (type == PivotFilterValues.July) return DynamicFilterValues.July;
-            if (type == PivotFilterValues.August) return DynamicFilterValues.August;
-            if (type == PivotFilterValues.September) return DynamicFilterValues.September;
-            if (type == PivotFilterValues.October) return DynamicFilterValues.October;
-            if (type == PivotFilterValues.November) return DynamicFilterValues.November;
-            if (type == PivotFilterValues.December) return DynamicFilterValues.December;
-            if (type == PivotFilterValues.Quarter1) return DynamicFilterValues.Quarter1;
-            if (type == PivotFilterValues.Quarter2) return DynamicFilterValues.Quarter2;
-            if (type == PivotFilterValues.Quarter3) return DynamicFilterValues.Quarter3;
-            if (type == PivotFilterValues.Quarter4) return DynamicFilterValues.Quarter4;
+        private static string? ResolveDynamicFilterType(string type) {
+            if (type == PivotXml.PivotFilterValues.Today) return PivotXml.DynamicFilterValues.Today;
+            if (type == PivotXml.PivotFilterValues.Yesterday) return PivotXml.DynamicFilterValues.Yesterday;
+            if (type == PivotXml.PivotFilterValues.Tomorrow) return PivotXml.DynamicFilterValues.Tomorrow;
+            if (type == PivotXml.PivotFilterValues.ThisWeek) return PivotXml.DynamicFilterValues.ThisWeek;
+            if (type == PivotXml.PivotFilterValues.LastWeek) return PivotXml.DynamicFilterValues.LastWeek;
+            if (type == PivotXml.PivotFilterValues.NextWeek) return PivotXml.DynamicFilterValues.NextWeek;
+            if (type == PivotXml.PivotFilterValues.ThisMonth) return PivotXml.DynamicFilterValues.ThisMonth;
+            if (type == PivotXml.PivotFilterValues.LastMonth) return PivotXml.DynamicFilterValues.LastMonth;
+            if (type == PivotXml.PivotFilterValues.NextMonth) return PivotXml.DynamicFilterValues.NextMonth;
+            if (type == PivotXml.PivotFilterValues.ThisQuarter) return PivotXml.DynamicFilterValues.ThisQuarter;
+            if (type == PivotXml.PivotFilterValues.LastQuarter) return PivotXml.DynamicFilterValues.LastQuarter;
+            if (type == PivotXml.PivotFilterValues.NextQuarter) return PivotXml.DynamicFilterValues.NextQuarter;
+            if (type == PivotXml.PivotFilterValues.ThisYear) return PivotXml.DynamicFilterValues.ThisYear;
+            if (type == PivotXml.PivotFilterValues.LastYear) return PivotXml.DynamicFilterValues.LastYear;
+            if (type == PivotXml.PivotFilterValues.NextYear) return PivotXml.DynamicFilterValues.NextYear;
+            if (type == PivotXml.PivotFilterValues.YearToDate) return PivotXml.DynamicFilterValues.YearToDate;
+            if (type == PivotXml.PivotFilterValues.January) return PivotXml.DynamicFilterValues.January;
+            if (type == PivotXml.PivotFilterValues.February) return PivotXml.DynamicFilterValues.February;
+            if (type == PivotXml.PivotFilterValues.March) return PivotXml.DynamicFilterValues.March;
+            if (type == PivotXml.PivotFilterValues.April) return PivotXml.DynamicFilterValues.April;
+            if (type == PivotXml.PivotFilterValues.May) return PivotXml.DynamicFilterValues.May;
+            if (type == PivotXml.PivotFilterValues.June) return PivotXml.DynamicFilterValues.June;
+            if (type == PivotXml.PivotFilterValues.July) return PivotXml.DynamicFilterValues.July;
+            if (type == PivotXml.PivotFilterValues.August) return PivotXml.DynamicFilterValues.August;
+            if (type == PivotXml.PivotFilterValues.September) return PivotXml.DynamicFilterValues.September;
+            if (type == PivotXml.PivotFilterValues.October) return PivotXml.DynamicFilterValues.October;
+            if (type == PivotXml.PivotFilterValues.November) return PivotXml.DynamicFilterValues.November;
+            if (type == PivotXml.PivotFilterValues.December) return PivotXml.DynamicFilterValues.December;
+            if (type == PivotXml.PivotFilterValues.Quarter1) return PivotXml.DynamicFilterValues.Quarter1;
+            if (type == PivotXml.PivotFilterValues.Quarter2) return PivotXml.DynamicFilterValues.Quarter2;
+            if (type == PivotXml.PivotFilterValues.Quarter3) return PivotXml.DynamicFilterValues.Quarter3;
+            if (type == PivotXml.PivotFilterValues.Quarter4) return PivotXml.DynamicFilterValues.Quarter4;
 
             return null;
         }
 
-        private static bool TryResolveBetweenFilter(PivotFilterValues type,
-            out FilterOperatorValues firstOperator,
-            out FilterOperatorValues secondOperator,
+        private static bool TryResolveBetweenFilter(string type,
+            out string firstOperator,
+            out string secondOperator,
             out bool matchAll) {
-            if (type == PivotFilterValues.CaptionBetween || type == PivotFilterValues.ValueBetween || type == PivotFilterValues.DateBetween) {
-                firstOperator = FilterOperatorValues.GreaterThanOrEqual;
-                secondOperator = FilterOperatorValues.LessThanOrEqual;
+            if (type == PivotXml.PivotFilterValues.CaptionBetween || type == PivotXml.PivotFilterValues.ValueBetween || type == PivotXml.PivotFilterValues.DateBetween) {
+                firstOperator = PivotXml.FilterOperatorValues.GreaterThanOrEqual;
+                secondOperator = PivotXml.FilterOperatorValues.LessThanOrEqual;
                 matchAll = true;
                 return true;
             }
 
-            if (type == PivotFilterValues.CaptionNotBetween || type == PivotFilterValues.ValueNotBetween || type == PivotFilterValues.DateNotBetween) {
-                firstOperator = FilterOperatorValues.LessThan;
-                secondOperator = FilterOperatorValues.GreaterThan;
+            if (type == PivotXml.PivotFilterValues.CaptionNotBetween || type == PivotXml.PivotFilterValues.ValueNotBetween || type == PivotXml.PivotFilterValues.DateNotBetween) {
+                firstOperator = PivotXml.FilterOperatorValues.LessThan;
+                secondOperator = PivotXml.FilterOperatorValues.GreaterThan;
                 matchAll = false;
                 return true;
             }
 
-            firstOperator = FilterOperatorValues.Equal;
-            secondOperator = FilterOperatorValues.Equal;
+            firstOperator = PivotXml.FilterOperatorValues.Equal;
+            secondOperator = PivotXml.FilterOperatorValues.Equal;
             matchAll = true;
             return false;
         }
 
-        private static FilterOperatorValues ResolveSingleFilterOperator(PivotFilterValues type) {
-            if (type == PivotFilterValues.CaptionNotEqual || type == PivotFilterValues.CaptionNotContains
-                || type == PivotFilterValues.CaptionNotBeginsWith || type == PivotFilterValues.CaptionNotEndsWith
-                || type == PivotFilterValues.ValueNotEqual || type == PivotFilterValues.DateNotEqual) {
-                return FilterOperatorValues.NotEqual;
+        private static string ResolveSingleFilterOperator(string type) {
+            if (type == PivotXml.PivotFilterValues.CaptionNotEqual || type == PivotXml.PivotFilterValues.CaptionNotContains
+                || type == PivotXml.PivotFilterValues.CaptionNotBeginsWith || type == PivotXml.PivotFilterValues.CaptionNotEndsWith
+                || type == PivotXml.PivotFilterValues.ValueNotEqual || type == PivotXml.PivotFilterValues.DateNotEqual) {
+                return PivotXml.FilterOperatorValues.NotEqual;
             }
 
-            if (type == PivotFilterValues.CaptionGreaterThan || type == PivotFilterValues.ValueGreaterThan || type == PivotFilterValues.DateNewerThan) {
-                return FilterOperatorValues.GreaterThan;
+            if (type == PivotXml.PivotFilterValues.CaptionGreaterThan || type == PivotXml.PivotFilterValues.ValueGreaterThan || type == PivotXml.PivotFilterValues.DateNewerThan) {
+                return PivotXml.FilterOperatorValues.GreaterThan;
             }
 
-            if (type == PivotFilterValues.CaptionGreaterThanOrEqual || type == PivotFilterValues.ValueGreaterThanOrEqual || type == PivotFilterValues.DateNewerThanOrEqual) {
-                return FilterOperatorValues.GreaterThanOrEqual;
+            if (type == PivotXml.PivotFilterValues.CaptionGreaterThanOrEqual || type == PivotXml.PivotFilterValues.ValueGreaterThanOrEqual || type == PivotXml.PivotFilterValues.DateNewerThanOrEqual) {
+                return PivotXml.FilterOperatorValues.GreaterThanOrEqual;
             }
 
-            if (type == PivotFilterValues.CaptionLessThan || type == PivotFilterValues.ValueLessThan || type == PivotFilterValues.DateOlderThan) {
-                return FilterOperatorValues.LessThan;
+            if (type == PivotXml.PivotFilterValues.CaptionLessThan || type == PivotXml.PivotFilterValues.ValueLessThan || type == PivotXml.PivotFilterValues.DateOlderThan) {
+                return PivotXml.FilterOperatorValues.LessThan;
             }
 
-            if (type == PivotFilterValues.CaptionLessThanOrEqual || type == PivotFilterValues.ValueLessThanOrEqual || type == PivotFilterValues.DateOlderThanOrEqual) {
-                return FilterOperatorValues.LessThanOrEqual;
+            if (type == PivotXml.PivotFilterValues.CaptionLessThanOrEqual || type == PivotXml.PivotFilterValues.ValueLessThanOrEqual || type == PivotXml.PivotFilterValues.DateOlderThanOrEqual) {
+                return PivotXml.FilterOperatorValues.LessThanOrEqual;
             }
 
-            return FilterOperatorValues.Equal;
+            return PivotXml.FilterOperatorValues.Equal;
         }
 
-        private static string NormalizePivotFilterAutoFilterValue(PivotFilterValues type, string value) {
-            if (type == PivotFilterValues.CaptionContains || type == PivotFilterValues.CaptionNotContains) {
+        private static string NormalizePivotFilterAutoFilterValue(string type, string value) {
+            if (type == PivotXml.PivotFilterValues.CaptionContains || type == PivotXml.PivotFilterValues.CaptionNotContains) {
                 return "*" + value + "*";
             }
 
-            if (type == PivotFilterValues.CaptionBeginsWith || type == PivotFilterValues.CaptionNotBeginsWith) {
+            if (type == PivotXml.PivotFilterValues.CaptionBeginsWith || type == PivotXml.PivotFilterValues.CaptionNotBeginsWith) {
                 return value + "*";
             }
 
-            if (type == PivotFilterValues.CaptionEndsWith || type == PivotFilterValues.CaptionNotEndsWith) {
+            if (type == PivotXml.PivotFilterValues.CaptionEndsWith || type == PivotXml.PivotFilterValues.CaptionNotEndsWith) {
                 return "*" + value;
             }
 
@@ -389,24 +387,8 @@ namespace OfficeIMO.Excel {
             Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
             EnsureDefaultStylePrimitives(stylesheet);
 
-            stylesheet.NumberingFormats ??= new NumberingFormats();
-            NumberingFormat? existingFormat = stylesheet.NumberingFormats.Elements<NumberingFormat>()
-                .FirstOrDefault(n => n.FormatCode != null && string.Equals(n.FormatCode.Value, numberFormat, StringComparison.Ordinal));
-
-            if (existingFormat?.NumberFormatId?.Value is uint existingId) {
-                return existingId;
-            }
-
-            uint formatId = stylesheet.NumberingFormats.Elements<NumberingFormat>().Any()
-                ? Math.Max(164U, stylesheet.NumberingFormats.Elements<NumberingFormat>().Max(n => n.NumberFormatId?.Value ?? 0U) + 1U)
-                : 164U;
-
-            stylesheet.NumberingFormats.Append(new NumberingFormat {
-                NumberFormatId = formatId,
-                FormatCode = StringValue.FromString(numberFormat)
-            });
-            stylesheet.NumberingFormats.Count = (uint)stylesheet.NumberingFormats.Count();
-            stylesPart.Stylesheet.Save();
+            uint formatId = GetOrCreateNumberFormatId(stylesheet, numberFormat);
+            SaveStylesheet(stylesPart);
             return formatId;
         }
     }

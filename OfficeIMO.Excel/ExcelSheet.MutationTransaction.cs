@@ -259,10 +259,13 @@ namespace OfficeIMO.Excel {
                     TPart part) where TPart : OpenXmlPart, IFixedContentTypePart {
                     string relationshipId = parent.GetIdOfPart(part);
                     byte[] bytes = CapturePayload(part);
+                    bool wasWrittenPivot = part.HasWrittenPivotPayload();
                     snapshot._restore.Add(() => {
                         TPart restoredPart = RestorePartRelationship<TPart>(parent, relationshipId);
                         using var restore = new MemoryStream(bytes, writable: false);
+                        if (restoredPart.IsOwnedPivotPart()) restoredPart.ClearPivotXml();
                         restoredPart.FeedData(restore);
+                        if (wasWrittenPivot) restoredPart.MarkWrittenPivotPayload();
                     });
                 }
 
@@ -395,18 +398,10 @@ namespace OfficeIMO.Excel {
                     AddExtendedPartGraph(workbookPart, richValueRelationships);
                 }
                 foreach (SlicerCachePart part in workbookPart.SlicerCacheParts) {
-                    AddPartRoot(
-                        workbookPart,
-                        part,
-                        part.SlicerCacheDefinition,
-                        (restoredPart, value) => restoredPart.SlicerCacheDefinition = value);
+                    AddPartPayload(workbookPart, part);
                 }
                 foreach (TimeLineCachePart part in workbookPart.TimeLineCacheParts) {
-                    AddPartRoot(
-                        workbookPart,
-                        part,
-                        part.TimelineCacheDefinition,
-                        (restoredPart, value) => restoredPart.TimelineCacheDefinition = value);
+                    AddPartPayload(workbookPart, part);
                 }
                 CalculationChainPart? calculationChainPart = workbookPart.CalculationChainPart;
                 if (calculationChainPart?.CalculationChain != null) {
@@ -504,18 +499,10 @@ namespace OfficeIMO.Excel {
                         }
                     }
                     foreach (SlicersPart part in worksheetPart.SlicersParts) {
-                        AddPartRoot(
-                            worksheetPart,
-                            part,
-                            part.Slicers,
-                            (restoredPart, value) => restoredPart.Slicers = value);
+                        AddPartPayload(worksheetPart, part);
                     }
                     foreach (TimeLinePart part in worksheetPart.TimeLineParts) {
-                        AddPartRoot(
-                            worksheetPart,
-                            part,
-                            part.Timelines,
-                            (restoredPart, value) => restoredPart.Timelines = value);
+                        AddPartPayload(worksheetPart, part);
                     }
                     AddDrawingRoots(worksheetPart.DrawingsPart);
                     foreach (TableDefinitionPart part in worksheetPart.TableDefinitionParts) {
@@ -536,16 +523,16 @@ namespace OfficeIMO.Excel {
                         AddRoot(part.QueryTable, value => part.QueryTable = value);
                     }
                     foreach (PivotTablePart part in worksheetPart.PivotTableParts) {
-                        AddRoot(part.PivotTableDefinition, value => part.PivotTableDefinition = value);
+                        AddPartPayload(worksheetPart, part);
                     }
                 }
                 foreach (ChartsheetPart chartsheetPart in workbookPart.ChartsheetParts) {
                     AddDrawingRoots(chartsheetPart.DrawingsPart);
                 }
                 foreach (PivotTableCacheDefinitionPart part in workbookPart.PivotTableCacheDefinitionParts) {
-                    AddRoot(part.PivotCacheDefinition, value => part.PivotCacheDefinition = value);
+                    AddPartPayload(workbookPart, part);
                     PivotTableCacheRecordsPart? records = part.PivotTableCacheRecordsPart;
-                    AddRoot(records?.PivotCacheRecords, value => records!.PivotCacheRecords = value);
+                    if (records != null) AddPartPayload(part, records);
                 }
                 foreach (WorksheetPart worksheetPart in workbookPart.WorksheetParts) {
                     foreach (VmlDrawingPart part in worksheetPart.VmlDrawingParts) {

@@ -126,6 +126,7 @@ namespace OfficeIMO.Tests
             foreach (var field in definition.PivotFields!.Elements<PivotField>())
                 field.DefaultSubtotal = false;
             definition.ColumnGrandTotals = false;
+            CommitPivotFixture(definition);
             string before = definition.OuterXml;
             string cache = part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml;
             var error = Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaximumAffectedCells = 1000 }));
@@ -143,6 +144,7 @@ namespace OfficeIMO.Tests
             var sheet = document.GetSheet("Both2");
             var definition = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
             definition.ColumnFields!.Elements<Field>().Last().Index = 1;
+            CommitPivotFixture(definition);
             string before = definition.OuterXml;
             Assert.Throws<NotSupportedException>(() => sheet.MaterializePivotTable("PivotBoth2"));
             Assert.Equal(before, definition.OuterXml);

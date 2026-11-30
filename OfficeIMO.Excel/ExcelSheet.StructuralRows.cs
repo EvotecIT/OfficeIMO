@@ -314,10 +314,10 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (var cachePart in GetWorkbookPivotCacheDefinitionParts()) {
-                WorksheetSource? source = cachePart.PivotCacheDefinition?.CacheSource?.WorksheetSource;
-                if (source?.Reference?.Value is string reference
-                    && string.IsNullOrWhiteSpace(source.Id?.Value)
-                    && string.Equals(source.Sheet?.Value, Name, StringComparison.OrdinalIgnoreCase)
+                PivotXml.WorksheetSource? source = cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource;
+                if (source?.Reference is string reference
+                    && string.IsNullOrWhiteSpace(source.Id)
+                    && string.Equals(source.Sheet, Name, StringComparison.OrdinalIgnoreCase)
                     && ExcelA1.TryParseRange(
                         reference.Replace("$", string.Empty),
                         out int sourceFirstRow,
@@ -329,8 +329,8 @@ namespace OfficeIMO.Excel {
                     throw new InvalidOperationException(
                         $"Cannot delete the header row of pivot cache source range '{reference}'. Update or remove the pivot source first.");
                 }
-                if (string.IsNullOrWhiteSpace(source?.Id?.Value)
-                    && source?.Name?.Value is string sourceName) {
+                if (string.IsNullOrWhiteSpace(source?.Id)
+                    && source?.Name is string sourceName) {
                     bool resolvedNamedSource = TryResolveDefinedNameRange(
                             sourceName,
                             currentRow: null,
@@ -354,11 +354,11 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                foreach (RangeSet rangeSet in cachePart.PivotCacheDefinition?.CacheSource?
-                    .Consolidation?.RangeSets?.Elements<RangeSet>() ?? Enumerable.Empty<RangeSet>()) {
-                    if (string.IsNullOrWhiteSpace(rangeSet.Id?.Value)
-                        && string.Equals(rangeSet.Sheet?.Value, Name, StringComparison.OrdinalIgnoreCase)
-                        && rangeSet.Reference?.Value is string consolidationReference
+                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?
+                    .Consolidation?.RangeSets?.Elements<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
+                    if (string.IsNullOrWhiteSpace(rangeSet.Id)
+                        && string.Equals(rangeSet.Sheet, Name, StringComparison.OrdinalIgnoreCase)
+                        && rangeSet.Reference is string consolidationReference
                         && ExcelA1.TryParseRange(
                             consolidationReference.Replace("$", string.Empty),
                             out int consolidationFirstRow,
@@ -374,7 +374,7 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (var pivotPart in _worksheetPart.PivotTableParts) {
-                string? reference = pivotPart.PivotTableDefinition?.Location?.Reference?.Value;
+                string? reference = pivotPart.ReadPivotTableDefinitionXml()?.Location?.Reference;
                 if (reference == null
                     || !ExcelA1.TryParseRange(reference.Replace("$", string.Empty), out int pivotFirstRow, out _, out int pivotLastRow, out _)) {
                     continue;
@@ -391,7 +391,7 @@ namespace OfficeIMO.Excel {
 
         private void ValidateRowInsertionAgainstPivotOutputs(int firstRow) {
             foreach (var pivotPart in _worksheetPart.PivotTableParts) {
-                string? reference = pivotPart.PivotTableDefinition?.Location?.Reference?.Value;
+                string? reference = pivotPart.ReadPivotTableDefinitionXml()?.Location?.Reference;
                 if (reference != null
                     && ExcelA1.TryParseRange(reference.Replace("$", string.Empty), out int pivotFirstRow, out _, out int pivotLastRow, out _)
                     && firstRow > pivotFirstRow
@@ -673,24 +673,24 @@ namespace OfficeIMO.Excel {
         private void ValidatePivotReferenceCapacity(int firstRow, int count) {
             foreach (DocumentFormat.OpenXml.Packaging.PivotTableCacheDefinitionPart cachePart
                 in GetWorkbookPivotCacheDefinitionParts()) {
-                WorksheetSource? source = cachePart.PivotCacheDefinition?.CacheSource?.WorksheetSource;
+                PivotXml.WorksheetSource? source = cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?.WorksheetSource;
                 if (source != null
-                    && string.IsNullOrWhiteSpace(source.Id?.Value)
-                    && string.Equals(source.Sheet?.Value, Name, StringComparison.OrdinalIgnoreCase)) {
-                    ValidateReferenceListDoesNotOverflow(source.Reference?.Value, firstRow, count);
+                    && string.IsNullOrWhiteSpace(source.Id)
+                    && string.Equals(source.Sheet, Name, StringComparison.OrdinalIgnoreCase)) {
+                    ValidateReferenceListDoesNotOverflow(source.Reference, firstRow, count);
                 }
-                foreach (RangeSet rangeSet in cachePart.PivotCacheDefinition?.CacheSource?
-                    .Consolidation?.RangeSets?.Elements<RangeSet>() ?? Enumerable.Empty<RangeSet>()) {
-                    if (string.IsNullOrWhiteSpace(rangeSet.Id?.Value)
-                        && string.Equals(rangeSet.Sheet?.Value, Name, StringComparison.OrdinalIgnoreCase)) {
-                        ValidateReferenceListDoesNotOverflow(rangeSet.Reference?.Value, firstRow, count);
+                foreach (PivotXml.RangeSet rangeSet in cachePart.ReadPivotCacheDefinitionXml()?.CacheSource?
+                    .Consolidation?.RangeSets?.Elements<PivotXml.RangeSet>() ?? Enumerable.Empty<PivotXml.RangeSet>()) {
+                    if (string.IsNullOrWhiteSpace(rangeSet.Id)
+                        && string.Equals(rangeSet.Sheet, Name, StringComparison.OrdinalIgnoreCase)) {
+                        ValidateReferenceListDoesNotOverflow(rangeSet.Reference, firstRow, count);
                     }
                 }
             }
 
             foreach (DocumentFormat.OpenXml.Packaging.PivotTablePart pivotPart in _worksheetPart.PivotTableParts) {
                 ValidateReferenceListDoesNotOverflow(
-                    pivotPart.PivotTableDefinition?.Location?.Reference?.Value,
+                    pivotPart.ReadPivotTableDefinitionXml()?.Location?.Reference,
                     firstRow,
                     count);
             }

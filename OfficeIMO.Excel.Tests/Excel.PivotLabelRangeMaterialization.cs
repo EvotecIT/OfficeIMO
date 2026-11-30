@@ -114,6 +114,7 @@ namespace OfficeIMO.Tests
             var pivot = grouped.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
             pivot.PivotFilters!.Elements<PivotFilter>().Single().AutoFilter!
                 .Elements<FilterColumn>().Single().GetFirstChild<CustomFilters>()!.And = false;
+            CommitPivotFixture(pivot);
             string beforeView = grouped.WorksheetPart.Worksheet.OuterXml;
             string beforePivot = pivot.OuterXml;
             Assert.Throws<NotSupportedException>(() => grouped.MaterializePivotTable("LabelPivot"));

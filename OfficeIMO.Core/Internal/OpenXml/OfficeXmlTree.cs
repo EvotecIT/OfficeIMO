@@ -94,8 +94,9 @@ internal sealed partial class OfficeXmlTree {
 
     /// <summary>Parses the UTF-8 or UTF-16 bytes of a part. The tree keeps <paramref name="data"/>; don't reuse it while the tree lives.</summary>
     /// <exception cref="System.Xml.XmlException">The part is not well-formed XML.</exception>
-    internal static OfficeXmlTree Parse(byte[] data, int length, OfficeXmlNamespaces.Table namespaces) {
-        var reader = new OfficeXmlPullReader(data, length, namespaces, processMarkupCompatibility: false);
+    internal static OfficeXmlTree Parse(byte[] data, int length, OfficeXmlNamespaces.Table namespaces, bool processMarkupCompatibility = false, Func<string, bool>? supportsCompatibilityNamespace = null) {
+        var reader = new OfficeXmlPullReader(data, length, namespaces, processMarkupCompatibility,
+            supportsCompatibilityNamespace: supportsCompatibilityNamespace);
         // About one element per 40 bytes and one attribute per element in typical PresentationML.
         return new OfficeXmlTree(namespaces, reader, length / 40 + 8, length / 40 + 8);
     }

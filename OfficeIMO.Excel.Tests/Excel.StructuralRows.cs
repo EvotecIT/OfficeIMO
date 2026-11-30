@@ -383,11 +383,18 @@ namespace OfficeIMO.Tests
             Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
             chartFormula.Text = "'Data'!$A$1";
             pivotSource.Reference = $"A{ExcelA1.MaxRows - 1}:B{ExcelA1.MaxRows}";
+            var cachePart = pivotPart.PivotTableCacheDefinitionPart!;
+            CommitPivotFixture(cachePart.PivotCacheDefinition!);
             Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
+            pivotSource = cachePart.PivotCacheDefinition!.CacheSource!.WorksheetSource!;
             pivotSource.Reference = "A1:B2";
+            CommitPivotFixture(cachePart.PivotCacheDefinition);
             pivotLocation.Reference = $"E{ExcelA1.MaxRows - 1}:F{ExcelA1.MaxRows}";
+            CommitPivotFixture(pivotPart.PivotTableDefinition!);
             Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
+            pivotLocation = pivotPart.PivotTableDefinition!.Location!;
             pivotLocation.Reference = "E5:F6";
+            CommitPivotFixture(pivotPart.PivotTableDefinition);
             sparkline.ReferenceSequence!.Text = $"D{ExcelA1.MaxRows}";
             Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
             sparkline.ReferenceSequence.Text = "D1";
