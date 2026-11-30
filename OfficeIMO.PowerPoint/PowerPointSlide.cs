@@ -193,11 +193,6 @@ namespace OfficeIMO.PowerPoint {
             return firstShapeId;
         }
 
-        private void InsertTrackedShape(int index, PowerPointShape shape) {
-            shape.AttachTo(this);
-            ShapeList.Insert(index, shape);
-        }
-
         private string GenerateUniqueName(string baseName) {
             List<PowerPointShape> shapes = ShapeList;
             var names = new HashSet<string>(StringComparer.Ordinal);

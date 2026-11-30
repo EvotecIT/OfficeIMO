@@ -6,7 +6,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         private sealed record CopiedSlidePart(
-            string Name, string ContentType, byte[] Bytes, IReadOnlyList<CopiedPartRelationship> Relationships);
+            string Name, string ContentType, byte[] Bytes, IReadOnlyList<CopiedPartRelationship> Relationships, bool Opaque = false);
 
         private readonly record struct CopiedPartRelationship(string Id, string Type, string Target, bool External);
 
@@ -19,7 +19,12 @@ namespace OfficeIMO.PowerPoint {
             var active = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { PartIdentity(destination) };
             var sequences = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            return Plan(source, destination, contentType, 0) ? planned : null;
+            PackageSlideImportParts? opaque = null;
+            if (!Plan(source, destination, contentType, 0)) return null;
+            opaque?.RetargetOpaqueHyperlinks(new Dictionary<string, string>(OfficeAsciiIgnoreCaseComparer.Instance) {
+                [PartIdentity(source)] = destination
+            });
+            return planned;
 
             bool Plan(string original, string target, string contentType, int depth) {
                 if (depth >= MaxPartCloneDepth || !active.Add(PartIdentity(original))) return false;
@@ -46,6 +51,14 @@ namespace OfficeIMO.PowerPoint {
 
                         string relatedTarget = relatedName;
                         if (!SharesPart(edge.Type)) {
+                            if (PackageSlideImportParts.IsVendorPartRelationship(edge.Type, relatedType)) {
+                                opaque ??= new PackageSlideImportParts(package, package, includeLinkedSlides: false,
+                                    strictSource: false, reservedClearedSlideTargets: null);
+                                if (!opaque.TryPlanSlideChild(target, edge, relatedName, relatedType, planned, depth + 1,
+                                    out CopiedPartRelationship copied)) return false;
+                                relationships.Add(copied);
+                                continue;
+                            }
                             if (!TryGetDuplicatedPartStem(target, edge.Type, out string stem, out string extension)) return false;
                             if (!sequences.TryGetValue(relatedType, out int index)) index = package.CountParts(relatedType, includeDeleted: false);
                             do {
@@ -84,9 +97,19 @@ namespace OfficeIMO.PowerPoint {
                 string id = isChart ? LegacyPptImportParts.SmallestFreeRelationshipId(package, owner.Name) : NewRelationshipId();
                 WriteDuplicatedSlideParts(package, copies);
                 package.AddRelationship(owner.Name, type, destination, id: id);
+                RememberOpaqueCopies(copies);
                 PackageStructureChanged();
                 return id;
             };
+        }
+
+        private void RememberOpaqueCopies(IReadOnlyList<CopiedSlidePart> copies) {
+            if (!_strictSource) return;
+            foreach (CopiedSlidePart copy in copies) {
+                if (!copy.Opaque) continue;
+                (_opaqueCopiedPartNames ??= new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance))
+                    .Add(PartIdentity(copy.Name));
+            }
         }
 
         private static bool SharesPart(string relationship) => relationship is SlideLayoutRelationshipType

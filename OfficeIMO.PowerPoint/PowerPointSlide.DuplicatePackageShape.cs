@@ -5,16 +5,19 @@ using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
-        private PowerPointShape? TryDuplicatePackageShape(PowerPointShape shape, int index, OfficeLength offsetX, OfficeLength offsetY) {
-            if (!shape.TryEditPackage(out _, out _)) return null;
+        private PowerPointShape DuplicatePackageShape(PowerPointShape shape, int index, OfficeLength offsetX, OfficeLength offsetY) {
+            if (!shape.TryGetPackageElement(out _, out _)) {
+                throw new InvalidOperationException("The shape cannot be duplicated outside the presentation package.");
+            }
             PowerPointPartRef part = PartRef;
+            if (part.IsNone) throw new InvalidOperationException("The slide is no longer part of the presentation.");
             EnsureShapeIdsResolved();
-            part = part.Current;
-            if (part.IsSdk) return null;
 
             OfficeXmlNode original = shape.XmlElement;
             OfficeXmlNode parent = RequireShapeParent(original);
-            if (!HasBoundedCopyDepth(original)) return null;
+            if (!HasBoundedCopyDepth(original)) {
+                throw new InvalidDataException("The shape exceeds the supported XML copy depth.");
+            }
 
             bool shifted = offsetX != OfficeLength.Zero || offsetY != OfficeLength.Zero;
             OfficeLength left = shifted ? shape.Left + offsetX : default;
@@ -24,9 +27,13 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode originalPayload = DrawingPayloadReference(original, chart, ole);
             Func<string>? attachPayload = null;
             if (chart || ole) {
-                if (originalPayload.Attribute(OfficeXmlNamespaces.Relationships, "id") is not { } oldId) return null;
-                attachPayload = OwnerDocument?.PlanDuplicatedDrawingPayload(part, oldId, chart);
-                if (attachPayload == null) return null;
+                if (OwnerDocument is not { CanEditPackage: true } document) {
+                    throw new InvalidOperationException("The presentation cannot be edited.");
+                }
+                string oldId = originalPayload.Attribute(OfficeXmlNamespaces.Relationships, "id")
+                    ?? throw new InvalidDataException("The drawing payload relationship is missing.");
+                attachPayload = document.PlanDuplicatedDrawingPayload(part, oldId, chart)
+                    ?? throw new InvalidDataException("The drawing payload and its relationships could not be copied.");
             }
             OfficeXmlNode preview = ole ? originalPayload.Child(OfficeXmlNamespaces.PresentationML, "pic") : default;
             uint firstId = AllocateShapeIds(ShapeNodesToRenumber(original).Count() + (preview.Exists ? 1 : 0));
@@ -98,8 +105,7 @@ namespace OfficeIMO.PowerPoint {
             return data.Child(OfficeXmlNamespaces.Chart, "chart").Exists ? "Chart" : "GraphicFrame";
         }
 
-        // The shared clone helper recursively copies all markup, including extension payloads. Unusually deep shapes
-        // take the original copying path without recursing through the owned tree.
+        // The shared clone helper recursively copies the preserved markup, including extension payloads.
         private static bool HasBoundedCopyDepth(OfficeXmlNode root) {
             var pending = new Stack<(OfficeXmlNode Node, int Depth)>();
             pending.Push((root, 1));

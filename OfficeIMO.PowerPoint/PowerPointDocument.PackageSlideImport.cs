@@ -202,10 +202,7 @@ public sealed partial class PowerPointDocument {
         _slideRelationshipSearchStart = relationshipCursor;
         _deferredSlideCount = ids.Count + added.Count;
         _packageNotesAdded |= copies.Any(part => part.ContentType == NotesSlideContentType);
-        if (_strictSource && allocator.OpaquePartNames.Count > 0) {
-            (_opaqueImportedPartNames ??= new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance))
-                .UnionWith(allocator.OpaquePartNames.Select(PartIdentity));
-        }
+        RememberOpaqueCopies(copies);
         PackageSlidesChanged();
         PackageStructureChanged();
         return added.Take(requested.Count).ToArray();

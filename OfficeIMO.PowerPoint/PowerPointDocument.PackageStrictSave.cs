@@ -9,12 +9,12 @@ namespace OfficeIMO.PowerPoint;
 public sealed partial class PowerPointDocument {
     private const string StrictNamespacePrefix = "http://purl.oclc.org/ooxml/";
     private bool _strictSource;
-    private HashSet<string>? _opaqueImportedPartNames;
+    private HashSet<string>? _opaqueCopiedPartNames;
 
     /// <summary>Writes the established Transitional form of a saved Strict presentation from its owned package.</summary>
     private static IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart> CreateStrictSaveProjection(
         OfficeOpcEditablePackage package, IReadOnlyDictionary<string, OfficeOpcEditablePackage.OutputPart>? previous,
-        HashSet<string>? partsToTranslate = null, HashSet<string>? opaqueImportedPartNames = null) {
+        HashSet<string>? partsToTranslate = null, HashSet<string>? opaqueCopiedPartNames = null) {
         var result = new Dictionary<string, OfficeOpcEditablePackage.OutputPart>(OfficeAsciiIgnoreCaseComparer.Instance);
         if (previous != null) {
             foreach (var part in previous) result.Add(part.Key, part.Value);
@@ -27,7 +27,7 @@ public sealed partial class PowerPointDocument {
                 existing = projected.Tree;
                 if (savedName == null) continue;
             }
-            if (name == "/_rels/.rels" || opaqueImportedPartNames?.Contains(PartIdentity(name)) == true ||
+            if (name == "/_rels/.rels" || opaqueCopiedPartNames?.Contains(PartIdentity(name)) == true ||
                 (partsToTranslate == null ? !MayProjectStrictXml(package, name) : !partsToTranslate.Contains(name))) continue;
             byte[] content = existing == null ? package.ReadPartBytes(name) : existing.WriteFragment(existing.Root);
             byte[]? converted = ConvertStrictXml(content);

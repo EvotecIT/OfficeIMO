@@ -24,8 +24,6 @@ public sealed partial class PowerPointDocument {
         private int _opaqueRelationshipCount;
         private long _opaquePartBytes;
 
-        internal ICollection<string> OpaquePartNames => _opaqueParts.Values;
-
         internal (string Part, string Relationship)? PlannedNotesMaster { get; private set; }
         internal (string Part, string Relationship)? PlannedPresentationTheme { get; private set; }
 
@@ -194,7 +192,7 @@ public sealed partial class PowerPointDocument {
             return master;
         }
 
-        private bool TryPlanSlideChild(string owner, OfficeOpcRelationship edge, string original, string type,
+        internal bool TryPlanSlideChild(string owner, OfficeOpcRelationship edge, string original, string type,
             List<CopiedSlidePart> copies, int depth, out CopiedPartRelationship copy, bool opaqueParent = false) {
             copy = default;
             string identity = PartIdentity(original);
@@ -259,7 +257,7 @@ public sealed partial class PowerPointDocument {
                 if (diagram.Version != version) markup = diagram.WriteFragment(diagram.Root);
             }
             var relationships = new List<CopiedPartRelationship>();
-            copies.Add(new CopiedSlidePart(part, type, markup, relationships));
+            copies.Add(new CopiedSlidePart(part, type, markup, relationships, Opaque: opaque));
             var hyperlinks = new List<CopiedPartRelationship>();
             foreach (OfficeOpcRelationship link in sourceLinks) {
                 CopyReference(link, relationships, hyperlinks);
@@ -337,7 +335,7 @@ public sealed partial class PowerPointDocument {
             }
         }
 
-        private static bool IsVendorPartRelationship(string type, string contentType) =>
+        internal static bool IsVendorPartRelationship(string type, string contentType) =>
             !type.StartsWith(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix, StringComparison.Ordinal) &&
             !type.StartsWith("http://schemas.microsoft.com/office/", StringComparison.Ordinal) &&
             !MatchesSubtypeSavePart(type, contentType) && MatchesSubtypeSavePart(type, contentType, allowUnknown: true);

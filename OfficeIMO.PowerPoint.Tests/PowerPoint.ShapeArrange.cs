@@ -418,6 +418,93 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void DuplicatesReadOnlyShapeMarkupWithoutEditingTheSource() {
+            using var source = PowerPointDocument.Create();
+            source.AddSlide().AddTextBox("Copy me");
+            byte[] bytes = source.ToBytes();
+            using var input = new MemoryStream(bytes, writable: false);
+            using var presentation = PowerPointDocument.Load(input, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            PowerPointSlide slide = Assert.Single(presentation.Slides);
+            PowerPointShape original = Assert.Single(slide.Shapes);
+
+            PowerPointShape duplicate = slide.DuplicateShape(original, OfficeLength.Points(10));
+
+            Assert.NotEqual(original.Id, duplicate.Id);
+            Assert.False(presentation.IsSdkLoaded);
+            using var output = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false);
+            Assert.Equal(2, output.PresentationPart!.SlideParts.Single().Slide.CommonSlideData!.ShapeTree!.Elements<Shape>().Count());
+            Assert.Equal(bytes, input.ToArray());
+        }
+
+        [Fact]
+        public void RejectsOverlyDeepDrawingCopiesBeforeChangingTheSlide() {
+            using var source = PowerPointDocument.Create();
+            source.AddSlide().AddTextBox("Deep extension");
+            const string name = "/ppt/slides/slide1.xml";
+            XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+            XNamespace vendor = "urn:officeimo:fixture:depth";
+            using var package = OfficeOpcEditablePackage.Open(new MemoryStream(source.ToBytes(), writable: false));
+            XDocument sourceXml = XDocument.Parse(Encoding.UTF8.GetString(package.ReadPartBytes(name)));
+            var root = new XElement(vendor + "data");
+            XElement content = root;
+            for (int depth = 0; depth < 130; depth++) {
+                var child = new XElement(vendor + "level");
+                content.Add(child);
+                content = child;
+            }
+            sourceXml.Descendants(p + "sp").Single().Add(
+                new XElement(p + "extLst", new XElement(p + "ext", new XAttribute("uri", vendor.NamespaceName), root)));
+            byte[] markup = Encoding.UTF8.GetBytes(sourceXml.ToString(SaveOptions.DisableFormatting));
+            package.ReplacePart(name, markup, markup.Length);
+            using var fixture = new MemoryStream();
+            package.Save(fixture);
+            fixture.Position = 0;
+            using var presentation = PowerPointDocument.Load(fixture);
+            PowerPointSlide slide = Assert.Single(presentation.Slides);
+            PowerPointShape original = Assert.Single(slide.Shapes);
+
+            Assert.Throws<InvalidDataException>(() => slide.DuplicateShape(original));
+
+            Assert.Same(original, Assert.Single(slide.Shapes));
+            Assert.False(presentation.IsSdkLoaded);
+        }
+
+        [Fact]
+        public void DuplicatingAChartCopiesOpaquePayloadsWithoutOpeningTheSdk() {
+            const string vendor = "urn:officeimo:fixture:chart-binary";
+            const string reference = "rIdVendor";
+            const string payload = "/vendor/chart-attachment.dat";
+            byte[] originalPayload = { 17, 37, 71 };
+            using var source = PowerPointDocument.Create();
+            PowerPointSlide authored = source.AddSlide();
+            authored.AddChart();
+            const string chartType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "chart";
+            string originalChart = authored.PartRef.RelatedPart(chartType).Name;
+            using var package = OfficeOpcEditablePackage.Open(new MemoryStream(source.ToBytes(), writable: false));
+            package.CreateBinaryPart(payload, "application/octet-stream", originalPayload);
+            package.AddRelationship(originalChart, vendor, payload, id: reference);
+            using var fixture = new MemoryStream();
+            package.Save(fixture);
+            fixture.Position = 0;
+
+            using var presentation = PowerPointDocument.Load(fixture);
+            PowerPointSlide slide = Assert.Single(presentation.Slides);
+            slide.DuplicateShape(Assert.Single(slide.Charts));
+            using var output = OfficeOpcPackage.Open(new MemoryStream(presentation.ToBytes(), writable: false));
+
+            var charts = output.GetRelationships(slide.PackagePartName).Where(link => link.Type == chartType).ToArray();
+            Assert.Equal(2, charts.Length);
+            Assert.Equal(payload, Assert.Single(output.GetRelationships(originalChart), link => link.Type == vendor).TargetPartName);
+            var duplicate = Assert.Single(charts, link => link.TargetPartName != originalChart);
+            var attachment = Assert.Single(output.GetRelationships(duplicate.TargetPartName), link => link.Type == vendor);
+            Assert.Equal(reference, attachment.Id);
+            Assert.NotEqual(payload, attachment.TargetPartName);
+            using OfficePooledBytes copied = output.ReadPart(attachment.TargetPartName!);
+            Assert.Equal(originalPayload, copied.Array.AsSpan(0, copied.Length).ToArray());
+            Assert.False(presentation.IsSdkLoaded);
+        }
+
+        [Fact]
         public void DuplicateChart_CreatesIndependentChartPart() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
 

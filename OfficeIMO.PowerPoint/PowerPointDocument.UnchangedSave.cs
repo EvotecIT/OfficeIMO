@@ -103,7 +103,7 @@ namespace OfficeIMO.PowerPoint {
                         parts = ApplySubtypeCloneRelationships(editable, parts, values.MainPart,
                             keepsSubtype ? null : destinationContentType, unreferenced, retypeMainAfterClone: inferSubtype);
                     }
-                    if (_strictSource) parts = CreateStrictSaveProjection(editable, parts, opaqueImportedPartNames: _opaqueImportedPartNames);
+                    if (_strictSource) parts = CreateStrictSaveProjection(editable, parts, opaqueCopiedPartNames: _opaqueCopiedPartNames);
                     editable.Save(saved, parts);
                     bytes = saved.ToArray();
                 }

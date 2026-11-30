@@ -88,6 +88,7 @@ namespace OfficeIMO.PowerPoint {
                     }
                     throw;
                 }
+                if (copiedParts != null) RememberOpaqueCopies(copiedParts);
                 _rootedAuthoringTargets = rooted;
                 if (sections != null) PowerPointTreeSections.Apply(sections);
                 _pendingRelationships = null;
