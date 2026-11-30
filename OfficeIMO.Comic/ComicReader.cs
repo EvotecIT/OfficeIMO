@@ -113,7 +113,7 @@ public static partial class ComicReader {
     private static OfficeDiagnostic Loss(string code, string message, string? path = null) =>
         new(code, OfficeDiagnosticSeverity.Warning, message, path, Component, OfficeConversionLossKind.Omission);
 
-    private static bool IsComicInfo(string path) => path.Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase);
+    internal static bool IsComicInfo(string path) => path.Equals("ComicInfo.xml", StringComparison.OrdinalIgnoreCase);
 
     private static string? Text(XElement? metadata, string key) {
         string? value = metadata?.Element(key)?.Value.Trim();

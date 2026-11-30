@@ -266,7 +266,6 @@ namespace OfficeIMO.Excel {
         }
 
         private bool RemapShiftedTables(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             bool anyChanged = false;
             foreach (ExcelPartRef part in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Table)) {
                 OfficeXmlNode table = part.Root;
@@ -280,8 +279,7 @@ namespace OfficeIMO.Excel {
                     changed = true;
                 }
 
-                foreach (OfficeXmlNode autoFilter in ReadCompatibleMetadataChildren(table, allChoices: true)) {
-                    if (!autoFilter.Is(spreadsheet, "autoFilter")) continue;
+                foreach (OfficeXmlNode autoFilter in CompatibleRangeChildren(table, "autoFilter")) {
                     if (autoFilter.Attribute("ref") is string filterReference
                         && TryRemapShiftedReferenceListRows(filterReference, firstAffectedRow, rowDelta, lastDeletedRow, out var remappedFilter)
                         && remappedFilter.Count > 0

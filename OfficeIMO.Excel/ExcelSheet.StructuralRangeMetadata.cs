@@ -125,21 +125,30 @@ namespace OfficeIMO.Excel {
         private void RemapShiftedDataConsolidationReferences(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             foreach (ExcelPartRef part in ExcelPartRef.WorksheetParts(_excelDocument)) {
-                OfficeXmlNode consolidation = part.Root.Child(spreadsheet, "dataConsolidate");
-                OfficeXmlNode sources = consolidation.Child(spreadsheet, "dataRefs");
-                if (sources.IsNone) continue;
-
                 bool changed = false;
-                foreach (OfficeXmlNode source in sources.Children(spreadsheet, "dataRef").ToList()) {
-                    if (string.IsNullOrWhiteSpace(source.Attribute(OfficeXmlNamespaces.Relationships, "id"))
-                        && string.Equals(source.Attribute("sheet"), Name, StringComparison.OrdinalIgnoreCase)) {
-                        changed |= RemapShiftedMetadataReference(source, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
+                foreach (OfficeXmlNode consolidation in CompatibleRangeChildren(part.Root, "dataConsolidate")) {
+                    foreach (OfficeXmlNode sources in CompatibleRangeChildren(consolidation, "dataRefs").ToList()) {
+                        bool sourcesChanged = false;
+                        foreach (OfficeXmlNode source in CompatibleRangeChildren(sources, "dataRef").ToList()) {
+                            if (string.IsNullOrWhiteSpace(source.Attribute(OfficeXmlNamespaces.Relationships, "id"))
+                                && string.Equals(source.Attribute("sheet"), Name, StringComparison.OrdinalIgnoreCase)) {
+                                sourcesChanged |= RemapShiftedMetadataReference(source, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
+                            }
+                        }
+                        if (!sourcesChanged) continue;
+
+                        if (sources.FirstChild.IsNone) {
+                            sources.Remove();
+                        } else if (sources.Child(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent").Exists) {
+                            // Different versions can select different numbers of sources.
+                            sources.RemoveAttribute("count");
+                        } else {
+                            sources.SetUInt32Attribute("count", (uint)sources.Children(spreadsheet, "dataRef").Count);
+                        }
+                        changed = true;
                     }
                 }
-                if (!changed) continue;
-
-                UpdateRangeMetadataCount(sources, spreadsheet, "dataRef");
-                part.SaveRoot();
+                if (changed) part.SaveRoot();
             }
         }
 
@@ -163,19 +172,28 @@ namespace OfficeIMO.Excel {
         }
 
         private void RemapShiftedCellSmartTags(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = WorksheetMetadataRoot;
-            RemapTagGroup(worksheet.Child(spreadsheet, "cellSmartTags"), updateCount: true);
-            RemapTagGroup(worksheet.Child(spreadsheet, "smartTags"), updateCount: false);
-
-            void RemapTagGroup(OfficeXmlNode tags, bool updateCount) {
+            foreach (OfficeXmlNode group in SmartTagGroups(WorksheetMetadataRoot).ToList()) {
                 bool changed = false;
-                foreach (OfficeXmlNode tag in tags.Children(spreadsheet, "cellSmartTag").ToList()) {
-                    changed |= RemapShiftedMetadataReference(tag, "r", firstAffectedRow, rowDelta, lastDeletedRow);
+                foreach (OfficeXmlNode entry in SmartTagEntries(group).ToList()) {
+                    changed |= RemapShiftedMetadataReference(entry, "r", firstAffectedRow, rowDelta, lastDeletedRow);
                 }
-                if (changed && updateCount) UpdateRangeMetadataCount(tags, spreadsheet, "cellSmartTag");
+                if (!changed) continue;
+                if (group.FirstChild.IsNone) group.Remove();
+                else if (group.LocalName == "cellSmartTags") group.SetUInt32Attribute("count", (uint)SmartTagEntries(group).Count());
             }
         }
+
+        private static IEnumerable<OfficeXmlNode> SmartTagGroups(OfficeXmlNode worksheet) =>
+            ReadCompatibleMetadataChildren(worksheet, allChoices: true)
+                .Where(group => group.NamespaceId == OfficeXmlNamespaces.SpreadsheetML
+                    && group.LocalName is "smartTags" or "cellSmartTags");
+
+        private static IEnumerable<OfficeXmlNode> SmartTagEntries(OfficeXmlNode group) =>
+            group.LocalName == "cellSmartTags"
+                ? group.Children(OfficeXmlNamespaces.SpreadsheetML, "cellSmartTag").ToList()
+                : ReadCompatibleMetadataChildren(group, allChoices: true)
+                    .Where(entry => entry.NamespaceId == OfficeXmlNamespaces.SpreadsheetML
+                        && entry.LocalName is "cellSmartTag" or "cellSmartTags");
 
         private static void UpdateRangeMetadataCount(OfficeXmlNode group, int namespaceId, string childName) {
             if (group.FirstChild.IsNone) {
@@ -203,10 +221,8 @@ namespace OfficeIMO.Excel {
 
         private static bool RemapShiftedSortStates(
             OfficeXmlNode owner, int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             bool changed = false;
-            foreach (OfficeXmlNode state in ReadCompatibleMetadataChildren(owner, allChoices: true)) {
-                if (!state.Is(spreadsheet, "sortState") && !state.Is(Spreadsheet2010Namespace, "sortState")) continue;
+            foreach (OfficeXmlNode state in OwnedSortStates(owner).ToList()) {
                 changed |= RemapShiftedMetadataReference(state, "ref", firstAffectedRow, rowDelta, lastDeletedRow);
                 if (state.Parent.IsNone) continue;
                 foreach (OfficeXmlNode condition in SortConditions(state, allChoices: true)) {
@@ -214,6 +230,30 @@ namespace OfficeIMO.Excel {
                 }
             }
             return changed;
+        }
+
+        private static IEnumerable<OfficeXmlNode> CompatibleRangeChildren(OfficeXmlNode owner, string name) =>
+            ReadCompatibleMetadataChildren(owner, allChoices: true)
+                .Where(child => child.Is(OfficeXmlNamespaces.SpreadsheetML, name));
+
+        private static IEnumerable<OfficeXmlNode> OwnedSortStates(OfficeXmlNode owner) =>
+            ReadCompatibleMetadataChildren(owner, allChoices: true)
+                .Where(child => child.Is(OfficeXmlNamespaces.SpreadsheetML, "sortState")
+                    || child.Is(Spreadsheet2010Namespace, "sortState"));
+
+        private static IEnumerable<OfficeXmlNode> QueryTableSortStates(OfficeXmlNode queryTable) =>
+            CompatibleRangeChildren(queryTable, "queryTableRefresh").SelectMany(OwnedSortStates);
+
+        private static IEnumerable<string?> SortStateReferences(OfficeXmlNode state) =>
+            SortConditions(state, allChoices: true).Select(condition => condition.Attribute("ref")).Prepend(state.Attribute("ref"));
+
+        private static IEnumerable<string?> TableRangeReferences(OfficeXmlNode table) {
+            yield return table.Attribute("ref");
+            foreach (string? reference in OwnedSortStates(table).SelectMany(SortStateReferences)) yield return reference;
+            foreach (OfficeXmlNode filter in CompatibleRangeChildren(table, "autoFilter")) {
+                yield return filter.Attribute("ref");
+                foreach (string? reference in OwnedSortStates(filter).SelectMany(SortStateReferences)) yield return reference;
+            }
         }
 
         private static IEnumerable<OfficeXmlNode> WorksheetAutoFilters(OfficeXmlNode worksheet) {
@@ -233,7 +273,6 @@ namespace OfficeIMO.Excel {
         }
 
         private void RemapShiftedQueryTableSortStates(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
             var seen = new HashSet<Uri>();
             IEnumerable<ExcelPartRef> queryParts = QueryParts(worksheet)
@@ -241,35 +280,52 @@ namespace OfficeIMO.Excel {
             foreach (ExcelPartRef part in queryParts) {
                 if (part.Uri is not Uri uri || !seen.Add(uri)) continue;
                 bool changed = false;
-                foreach (OfficeXmlNode refresh in ReadCompatibleMetadataChildren(part.Root, allChoices: true)) {
-                    if (refresh.Is(spreadsheet, "queryTableRefresh")) {
-                        changed |= RemapShiftedSortStates(refresh, firstAffectedRow, rowDelta, lastDeletedRow);
-                    }
+                foreach (OfficeXmlNode refresh in CompatibleRangeChildren(part.Root, "queryTableRefresh")) {
+                    changed |= RemapShiftedSortStates(refresh, firstAffectedRow, rowDelta, lastDeletedRow);
                 }
                 if (changed) part.SaveRoot();
             }
         }
 
         private void RemapShiftedSelections(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = WorksheetMetadataRoot;
-            foreach (OfficeXmlNode views in worksheet.Children(spreadsheet, "sheetViews")) {
-                RemapViews(views, "sheetView");
-            }
-            foreach (OfficeXmlNode views in worksheet.Children(spreadsheet, "customSheetViews")) {
-                RemapViews(views, "customSheetView");
-            }
-
-            void RemapViews(OfficeXmlNode views, string viewName) {
-                foreach (OfficeXmlNode view in views.Children(spreadsheet, viewName)) {
-                    RemapShiftedViewTopLeftCell(view, firstAffectedRow, rowDelta, lastDeletedRow);
-                    RemapShiftedViewTopLeftCell(view.Child(spreadsheet, "pane"), firstAffectedRow, rowDelta, lastDeletedRow);
-                    foreach (OfficeXmlNode selection in view.Children(spreadsheet, "selection")) {
-                        RemapShiftedSelection(selection, firstAffectedRow, rowDelta, lastDeletedRow);
-                    }
+            foreach (OfficeXmlNode node in WorksheetViewReferenceNodes(WorksheetMetadataRoot)) {
+                if (node.LocalName == "selection") {
+                    RemapShiftedSelection(node, firstAffectedRow, rowDelta, lastDeletedRow);
+                } else {
+                    RemapShiftedViewTopLeftCell(node, firstAffectedRow, rowDelta, lastDeletedRow);
                 }
             }
         }
+
+        private static IEnumerable<OfficeXmlNode> WorksheetViewReferenceNodes(OfficeXmlNode worksheet) {
+            foreach (OfficeXmlNode views in ReadCompatibleMetadataChildren(worksheet, allChoices: true)) {
+                if (views.NamespaceId != OfficeXmlNamespaces.SpreadsheetML) continue;
+                string? name = views.LocalName switch {
+                    "sheetViews" => "sheetView",
+                    "customSheetViews" => "customSheetView",
+                    _ => null
+                };
+                if (name == null) continue;
+
+                foreach (OfficeXmlNode view in CompatibleRangeChildren(views, name)) {
+                    yield return view;
+                    foreach (OfficeXmlNode pane in CompatibleRangeChildren(view, "pane")) yield return pane;
+                    foreach (OfficeXmlNode selection in CompatibleRangeChildren(view, "selection")) yield return selection;
+                }
+            }
+        }
+
+        private static IEnumerable<string?> WorksheetViewReferences(OfficeXmlNode node) {
+            if (node.LocalName == "selection") {
+                yield return node.Attribute("activeCell");
+                yield return node.Attribute("sqref");
+            } else {
+                yield return node.Attribute("topLeftCell");
+            }
+        }
+
+        private static IEnumerable<OfficeXmlNode> WorksheetSortStates(OfficeXmlNode worksheet) =>
+            OwnedSortStates(worksheet).Concat(WorksheetAutoFilters(worksheet).SelectMany(OwnedSortStates));
 
         private static void RemapShiftedSelection(
             OfficeXmlNode selection, int firstAffectedRow, int rowDelta, int? lastDeletedRow) {

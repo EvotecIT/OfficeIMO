@@ -2,8 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Pdf;
 
 /// <summary>Independent reads of selected hierarchical rows, weighted native summaries and composed report sections.</summary>
@@ -18,19 +16,18 @@ internal static class HierarchicalReportVerifier {
 
     private static object VerifyWorkbook(string path, JsonElement contract) {
         WorkbookVerifier.Verify(path);
-        using var package = SpreadsheetDocument.Open(path, false);
-        WorkbookPart book = package.WorkbookPart!;
-        var sheets = book.Workbook!.Sheets!.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().ToArray();
+        using var package = new WorkbookMarkup(path);
+        var sheets = package.Sheets;
         JsonElement text = contract.GetProperty("text");
-        Require(sheets.Length == 3 && sheets.Select(sheet => sheet.Name!.Value!).SequenceEqual(new[] { Text(text, "context"), Text(text, "detail"), Text(text, "overview") }) &&
-            sheets.All(sheet => sheet.State is null || sheet.State.Value == SheetStateValues.Visible), "Context, grouped detail and overview sheets differ.");
-        WorksheetPart Part(int index) => (WorksheetPart)book.GetPartById(sheets[index].Id!.Value!);
-        string[] shared = book.SharedStringTablePart?.SharedStringTable?.Elements<SharedStringItem>().Select(item => item.InnerText).ToArray() ?? [];
+        Require(sheets.Length == 3 && sheets.Select(sheet => (string)sheet.Attribute("name")!).SequenceEqual(new[] { Text(text, "context"), Text(text, "detail"), Text(text, "overview") }) &&
+            sheets.All(sheet => (string?)sheet.Attribute("state") is null or "visible"), "Context, grouped detail and overview sheets differ.");
+        System.IO.Packaging.PackagePart Part(int index) => package.Worksheet(sheets[index]);
+        string[] shared = package.SharedStrings;
         var context = new SheetCells(Part(0), shared);
         var detail = new SheetCells(Part(1), shared);
         var overview = new SheetCells(Part(2), shared);
         Require(context.AllText.Contains(Text(text, "title"), StringComparison.Ordinal) && context.AllText.Contains(Text(text, "scope"), StringComparison.Ordinal), "Context sheet lost authored title/scope.");
-        Require(!Part(1).TableDefinitionParts.Any() && !detail.Xml.Descendants(Sheet + "autoFilter").Any(), "Grouped summaries entered a native data table/autofilter.");
+        Require(!package.Parts(Part(1), "table").Any() && !detail.Xml.Descendants(Sheet + "autoFilter").Any(), "Grouped summaries entered a native data table/autofilter.");
         string[] keys = Strings(contract.GetProperty("keys")), headers = Strings(contract.GetProperty("headers"));
         JsonElement[] rows = contract.GetProperty("rows").EnumerateArray().ToArray(), events = contract.GetProperty("events").EnumerateArray().ToArray();
         int depth = contract.GetProperty("groupKeys").GetArrayLength();
@@ -81,10 +78,10 @@ internal static class HierarchicalReportVerifier {
             Require(overview.Text(index + 2, 1) == Text(parents[index], "label"), "Overview category order differs.");
             Number(overview.Cell(index + 2, 2), parents[index].GetProperty("rows").GetDouble());
         }
-        var charts = Part(2).DrawingsPart?.ChartParts.ToArray() ?? [];
+        var charts = package.Charts(Part(2));
         Require(charts.Length == (parents.Length == 0 ? 0 : 1), "Native overview chart count differs.");
         if (charts.Length != 0) {
-            using var stream = charts[0].GetStream(FileMode.Open, FileAccess.Read); var chart = XDocument.Load(stream);
+            var chart = WorkbookMarkup.Read(charts[0]);
             Require(chart.Descendants(Chart + "numCache").Single().Elements(Chart + "pt").Select(point => double.Parse(point.Element(Chart + "v")!.Value, CultureInfo.InvariantCulture))
                 .SequenceEqual(parents.Select(parent => parent.GetProperty("rows").GetDouble())), "Overview chart cache differs from independently counted selected records.");
         }
@@ -208,8 +205,9 @@ internal static class HierarchicalReportVerifier {
         private readonly Dictionary<string, XElement> cells;
         private readonly string[] shared;
         internal XDocument Xml { get; }
-        internal SheetCells(WorksheetPart part, string[] strings) {
-            using var stream = part.GetStream(FileMode.Open, FileAccess.Read); Xml = XDocument.Load(stream); shared = strings;
+        internal SheetCells(System.IO.Packaging.PackagePart part, string[] strings) {
+            Xml = WorkbookMarkup.Read(part);
+            shared = strings;
             cells = Xml.Descendants(Sheet + "c").ToDictionary(cell => cell.Attribute("r")!.Value, StringComparer.Ordinal);
         }
         internal XElement? Cell(int row, int column) => cells.GetValueOrDefault(Column(column) + row.ToString(CultureInfo.InvariantCulture));

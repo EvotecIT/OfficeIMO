@@ -42,6 +42,21 @@ public sealed class ComicReaderTests {
     }
 
     [Fact]
+    public void CbtExportRequiresTruncationBeforeOverwritingASeekableDestination() {
+        using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour.cbt"));
+        byte[] original = Enumerable.Repeat((byte)42, 8192).ToArray();
+        using var output = new NonResizableStream((byte[])original.Clone());
+
+        Assert.Throws<NotSupportedException>(() => ComicWriter.ExportCbz(source, "harbour.cbt", output));
+
+        Assert.Equal(original, output.ToArray());
+    }
+
+    private sealed class NonResizableStream(byte[] contents) : MemoryStream(contents, writable: true) {
+        public override void SetLength(long value) => throw new NotSupportedException("This destination cannot be resized.");
+    }
+
+    [Fact]
     public void CbzExportRejectsLinkedCbtPagesBeforeChangingTheDestination() {
         using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour-linked.cbt"));
         using var output = new MemoryStream();

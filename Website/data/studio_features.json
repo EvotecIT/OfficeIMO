@@ -312,8 +312,8 @@
           "detail": "Word, Excel, PowerPoint, RTF, text, HTML, Markdown, XPS, Visio and Publisher",
           "support": { "windows": "available", "linux": "available", "mac": "available", "ipad": "available", "iphone": "available" },
           "notes": {
-            "windows": "Also DjVu, CHM, OpenDocument text, spreadsheets, presentations and Draw, email and EPUB, with conversion diagnostics. The conversion workbench also writes Word from Markdown, HTML, RTF and ODT, and converts between Office and OpenDocument. It converts CBZ, CB7, stored RAR5 CBR, FB2, FB2.ZIP and unencrypted MOBI, PalmDOC PDB and AZW3 to PDF. The reader supports stored records and PalmDOC compression.",
-            "linux": "Also DjVu, CHM, OpenDocument text, spreadsheets, presentations and Draw, email and EPUB, with conversion diagnostics. The conversion workbench also writes Word from Markdown, HTML, RTF and ODT, and converts between Office and OpenDocument. It converts CBZ, CB7, stored RAR5 CBR, FB2, FB2.ZIP and unencrypted MOBI, PalmDOC PDB and AZW3 to PDF. The reader supports stored records and PalmDOC compression."
+            "windows": "Also DjVu, CHM, OpenDocument text, spreadsheets, presentations and Draw, email and EPUB, with conversion diagnostics. The conversion workbench also writes Word from Markdown, HTML, RTF and ODT, and converts between Office and OpenDocument. It converts CBZ, CBT, CB7, stored RAR5 CBR, FB2, FB2.ZIP and unencrypted MOBI, PalmDOC PDB and AZW3 to PDF. The reader supports stored records and PalmDOC compression.",
+            "linux": "Also DjVu, CHM, OpenDocument text, spreadsheets, presentations and Draw, email and EPUB, with conversion diagnostics. The conversion workbench also writes Word from Markdown, HTML, RTF and ODT, and converts between Office and OpenDocument. It converts CBZ, CBT, CB7, stored RAR5 CBR, FB2, FB2.ZIP and unencrypted MOBI, PalmDOC PDB and AZW3 to PDF. The reader supports stored records and PalmDOC compression."
           }
         },
         {
@@ -324,9 +324,9 @@
           "notes": {
             "windows": "Office files go through the conversion workbench, which writes a PDF to open.",
             "linux": "Office files go through the conversion workbench, which writes a PDF to open.",
-            "mac": "An HTML page opens on its own, without the images and stylesheets saved beside it.",
-            "ipad": "An HTML page opens on its own, without the images and stylesheets saved beside it.",
-            "iphone": "An HTML page opens on its own, without the images and stylesheets saved beside it."
+            "mac": "CBT comics open read-only as PDFs. An HTML page opens on its own, without the images and stylesheets saved beside it.",
+            "ipad": "CBT comics open read-only as PDFs. An HTML page opens on its own, without the images and stylesheets saved beside it.",
+            "iphone": "CBT comics open read-only as PDFs. An HTML page opens on its own, without the images and stylesheets saved beside it."
           }
         },
         {

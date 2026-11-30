@@ -30,7 +30,8 @@ public static partial class OfficeConverter {
         var timer = Stopwatch.StartNew();
         var settings = (options ?? new()).Snapshot();
         settings.TargetName = Path.GetFileName(outputPath);
-        using var output = new OfficeBoundedMemoryStream(settings.MaximumOutputBytes);
+        SetStreamConversionSourceName(settings, sourceFormat);
+        using var output = CreateConversionOutput(settings, UsesDiskStaging(settings));
         var report = await ConvertStreamAsync(source, sourceFormat, output, FormatForExtension(Path.GetExtension(outputPath)),
             settings, outputPath, cancellationToken).ConfigureAwait(false);
         try {

@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel {
         }
 
         private int CountWorksheetRangeMetadataPlanImpacts(
-            IReadOnlyList<object> worksheetElements,
+            OfficeXmlNode worksheet, IReadOnlyList<object> worksheetElements,
             ExcelRowMutationKind kind,
             int firstRow,
             int lastRow,
@@ -65,16 +65,8 @@ namespace OfficeIMO.Excel {
                 count);
             ILookup<OpenXmlElement?, OpenXmlElement> directChildren =
                 worksheetElements.OfType<OpenXmlElement>()
-                    .Where(element => element is InputCells
-                        || element is SortCondition
-                        || element is X14.SortCondition)
+                    .Where(element => element is InputCells)
                     .ToLookup(element => element.Parent);
-
-            foreach (AutoFilter filter in worksheetElements.OfType<AutoFilter>()) {
-                if (Changes(filter.Reference?.Value)) {
-                    affected.Add(filter);
-                }
-            }
 
             SheetDimension? dimension = worksheetElements
                 .OfType<SheetDimension>()
@@ -120,56 +112,6 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach (OpenXmlElement tag in worksheetElements.OfType<OpenXmlElement>()
-                .Where(element => string.Equals(
-                    element.LocalName,
-                    "cellSmartTag",
-                    StringComparison.OrdinalIgnoreCase))) {
-                string? reference = tag.GetAttributes()
-                    .FirstOrDefault(attribute => string.Equals(
-                        attribute.LocalName,
-                        "r",
-                        StringComparison.OrdinalIgnoreCase))
-                    .Value;
-                if (Changes(reference)) {
-                    affected.Add(tag);
-                }
-            }
-
-            foreach (SortState sortState in worksheetElements.OfType<SortState>()) {
-                if (Changes(sortState.Reference?.Value)
-                    || directChildren[sortState]
-                        .OfType<SortCondition>()
-                        .Any(condition => Changes(condition.Reference?.Value))
-                    || directChildren[sortState]
-                        .OfType<X14.SortCondition>()
-                        .Any(condition => Changes(condition.Reference?.Value))) {
-                    affected.Add(sortState);
-                }
-            }
-
-            foreach (SheetView view in worksheetElements.OfType<SheetView>()) {
-                if (Changes(view.TopLeftCell?.Value)) {
-                    affected.Add(view);
-                }
-            }
-            foreach (CustomSheetView view in worksheetElements.OfType<CustomSheetView>()) {
-                if (Changes(view.TopLeftCell?.Value)) {
-                    affected.Add(view);
-                }
-            }
-            foreach (Pane pane in worksheetElements.OfType<Pane>()) {
-                if (Changes(pane.TopLeftCell?.Value)) {
-                    affected.Add(pane);
-                }
-            }
-            foreach (Selection selection in worksheetElements.OfType<Selection>()) {
-                if (Changes(selection.ActiveCell?.Value)
-                    || Changes(selection.SequenceOfReferences?.InnerText)) {
-                    affected.Add(selection);
-                }
-            }
-
             foreach (Break pageBreak in worksheetElements.OfType<Break>()
                 .Where(candidate => candidate.Parent is RowBreaks)) {
                 if (pageBreak.Id?.Value is uint rowId
@@ -180,84 +122,22 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            return affected.Count;
+            return affected.Count
+                + SmartTagGroups(worksheet).SelectMany(SmartTagEntries).Count(tag => Changes(tag.Attribute("r")))
+                + WorksheetAutoFilters(worksheet).Count(filter => Changes(filter.Attribute("ref")))
+                + WorksheetSortStates(worksheet).Count(sort => SortStateReferences(sort).Any(Changes))
+                + WorksheetViewReferenceNodes(worksheet).Count(node => WorksheetViewReferences(node).Any(Changes));
         }
 
         private int CountQueryTableSortPlanImpacts(
-            IReadOnlyList<OpenXmlElement> queryElements,
-            ExcelRowMutationKind kind,
-            int firstRow,
-            int lastRow,
-            int count) {
-            int impacts = 0;
-            ILookup<OpenXmlElement?, OpenXmlElement> directChildren =
-                queryElements
-                    .Where(element => element is SortCondition
-                        || element is X14.SortCondition)
-                    .ToLookup(element => element.Parent);
-            foreach (SortState sortState in queryElements.OfType<SortState>()) {
-                if (ReferenceListChangesForPlan(
-                        sortState.Reference?.Value,
-                        kind,
-                        firstRow,
-                        lastRow,
-                        count)
-                    || directChildren[sortState].OfType<SortCondition>().Any(condition =>
-                        ReferenceListChangesForPlan(
-                            condition.Reference?.Value,
-                            kind,
-                            firstRow,
-                            lastRow,
-                            count))
-                    || directChildren[sortState].OfType<X14.SortCondition>().Any(condition =>
-                        ReferenceListChangesForPlan(
-                            condition.Reference?.Value,
-                            kind,
-                            firstRow,
-                            lastRow,
-                            count))) {
-                    impacts++;
-                }
-            }
-            return impacts;
+            OfficeXmlNode queryTable, ExcelRowMutationKind kind, int firstRow, int lastRow, int count) {
+            return QueryTableSortStates(queryTable).Count(state => SortStateReferences(state)
+                .Any(reference => ReferenceListChangesForPlan(reference, kind, firstRow, lastRow, count)));
         }
 
         private bool TableMetadataChangesForPlan(
-            Table? table,
-            IReadOnlyList<OpenXmlElement> tableElements,
-            ExcelRowMutationKind kind,
-            int firstRow,
-            int lastRow,
-            int count) {
-            if (table == null) {
-                return false;
-            }
-
-            bool Changes(string? reference) => ReferenceListChangesForPlan(
-                reference,
-                kind,
-                firstRow,
-                lastRow,
-                count);
-            ILookup<OpenXmlElement?, OpenXmlElement> directChildren =
-                tableElements
-                    .Where(element => element is SortCondition
-                        || element is X14.SortCondition
-                        || element is AutoFilter)
-                    .ToLookup(element => element.Parent);
-
-            return Changes(table.Reference?.Value)
-                || Changes(directChildren[table]
-                    .OfType<AutoFilter>()
-                    .FirstOrDefault()
-                    ?.Reference?.Value)
-                || tableElements.OfType<SortState>().Any(sortState =>
-                    Changes(sortState.Reference?.Value)
-                    || directChildren[sortState].OfType<SortCondition>()
-                        .Any(condition => Changes(condition.Reference?.Value))
-                    || directChildren[sortState].OfType<X14.SortCondition>()
-                        .Any(condition => Changes(condition.Reference?.Value)));
-        }
+            OfficeXmlNode table, ExcelRowMutationKind kind, int firstRow, int lastRow, int count) =>
+            TableRangeReferences(table).Any(reference => ReferenceListChangesForPlan(reference, kind, firstRow, lastRow, count));
 
         private static bool ChartChildInvalidatesFormulaCache(OpenXmlElement element) {
             if (element.LocalName.EndsWith("Cache", StringComparison.OrdinalIgnoreCase)) {
@@ -309,14 +189,10 @@ namespace OfficeIMO.Excel {
             int firstRow,
             int lastRow,
             int count,
-            MutationPlanScanBudget budget,
-            out IReadOnlyList<OpenXmlElement> tableElements) {
+            MutationPlanScanBudget budget) {
             budget.Consume();
             Table? table = tablePart.Table;
-            if (table == null) {
-                tableElements = Array.Empty<OpenXmlElement>();
-                return 0;
-            }
+            if (table == null) return 0;
 
             int rowDelta = kind == ExcelRowMutationKind.Insert ? count : -count;
             int? lastDeletedRow = kind == ExcelRowMutationKind.Delete ? lastRow : null;
@@ -331,11 +207,7 @@ namespace OfficeIMO.Excel {
                 out int totalsRowAnchorRow);
 
             int impacts = 0;
-            var inspectedElements = new List<OpenXmlElement>();
-            foreach (OpenXmlElement element in table.Descendants()) {
-                budget.Consume();
-                inspectedElements.Add(element);
-            }
+            foreach (OpenXmlElement _ in table.Descendants()) budget.Consume();
             foreach (OfficeXmlNode formula in ReadTableColumnFormulas(OfficeXmlNode.FromSdk(table))) {
                 string text = formula.InnerText;
                 bool calculated = formula.LocalName == "calculatedColumnFormula";
@@ -350,7 +222,6 @@ namespace OfficeIMO.Excel {
                     impacts++;
                 }
             }
-            tableElements = inspectedElements;
             return impacts;
         }
 

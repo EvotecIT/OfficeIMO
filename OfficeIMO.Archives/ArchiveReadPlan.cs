@@ -17,8 +17,8 @@ namespace OfficeIMO.Archives {
         /// <summary>Declared compressed payload bytes for selected ZIP members or complete selected CAB folders.
         /// Excludes container headers and does not estimate total I/O, input snapshots or checksum passes.</summary>
         public long CompressedPayloadBytes { get; }
-        /// <summary>Planned work units. For 7z this is the declared folder cost, a lower bound that excludes model
-        /// setup and resets discovered during decoding. The batch reports the actual charged units.</summary>
+        /// <summary>Planned work units. For 7z and ZIP Zstandard this is a lower bound that excludes additional work
+        /// discovered during decoding. The batch reports the actual charged units.</summary>
         public long DecompressionWorkBytes { get; }
         /// <summary>Distinct selected cabinet/folder pairs, including embedded MSI cabinets; zero for ZIP.</summary>
         public int CabinetFolderCount { get; }

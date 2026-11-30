@@ -572,7 +572,7 @@ namespace OfficeIMO.Excel {
                     mutatedSheetIndex >= 0 && name.LocalSheetId?.Value == (uint)mutatedSheetIndex);
             }
 
-            ValidateReferenceAttributesDoNotOverflow(WorksheetRoot, firstRow, count);
+            ValidateReferenceAttributesDoNotOverflow(WorksheetRoot, firstRow, count, skipViewAndSortReferences: true);
             foreach (ExcelGridFormula dataTableFormula in ExcelWorksheetScan.CellFormulas(GetOrCreateSheetData())
                 .Where(formula => formula.FormulaType == ExcelFormulaKind.DataTable)) {
                 ValidateReferenceListDoesNotOverflow(dataTableFormula.R1, firstRow, count);
@@ -584,17 +584,12 @@ namespace OfficeIMO.Excel {
             foreach (InputCells input in WorksheetRoot.MetadataDescendants<InputCells>()) {
                 ValidateReferenceListDoesNotOverflow(input.CellReference?.Value, firstRow, count);
             }
-            foreach (Selection selection in WorksheetRoot.MetadataDescendants<Selection>()) {
-                ValidateReferenceListDoesNotOverflow(selection.ActiveCell?.Value, firstRow, count);
+            OfficeXmlNode viewRoot = WorksheetMetadataRoot;
+            foreach (string? reference in WorksheetViewReferenceNodes(viewRoot).SelectMany(WorksheetViewReferences)) {
+                ValidateReferenceListDoesNotOverflow(reference, firstRow, count);
             }
-            foreach (SheetView view in WorksheetRoot.MetadataDescendants<SheetView>()) {
-                ValidateReferenceListDoesNotOverflow(view.TopLeftCell?.Value, firstRow, count);
-            }
-            foreach (CustomSheetView view in WorksheetRoot.MetadataDescendants<CustomSheetView>()) {
-                ValidateReferenceListDoesNotOverflow(view.TopLeftCell?.Value, firstRow, count);
-            }
-            foreach (Pane pane in WorksheetRoot.MetadataDescendants<Pane>()) {
-                ValidateReferenceListDoesNotOverflow(pane.TopLeftCell?.Value, firstRow, count);
+            foreach (string? reference in WorksheetSortStates(viewRoot).SelectMany(SortStateReferences)) {
+                ValidateReferenceListDoesNotOverflow(reference, firstRow, count);
             }
             foreach (NamedSheetViewsPart part in _worksheetPart.NamedSheetViewsParts) {
                 foreach (Xnsv.NsvFilter filter
@@ -604,15 +599,12 @@ namespace OfficeIMO.Excel {
                 }
             }
             foreach (QueryTablePart part in ExcelPackageQueryTableParts.Enumerate(_worksheetPart)) {
-                if (part.QueryTable != null) {
-                    ValidateReferenceAttributesDoNotOverflow(part.QueryTable, firstRow, count);
+                foreach (string? reference in QueryTableSortStates(OfficeXmlNode.FromSdk(part.QueryTable)).SelectMany(SortStateReferences)) {
+                    ValidateReferenceListDoesNotOverflow(reference, firstRow, count);
                 }
             }
-            foreach (OpenXmlElement smartTag in WorksheetRoot.MetadataDescendants<OpenXmlElement>()
-                .Where(element => string.Equals(element.LocalName, "cellSmartTag", StringComparison.OrdinalIgnoreCase))) {
-                OpenXmlAttribute referenceAttribute = smartTag.GetAttributes()
-                    .FirstOrDefault(attribute => string.Equals(attribute.LocalName, "r", StringComparison.OrdinalIgnoreCase));
-                ValidateReferenceListDoesNotOverflow(referenceAttribute.Value, firstRow, count);
+            foreach (OfficeXmlNode smartTag in SmartTagGroups(viewRoot).SelectMany(SmartTagEntries)) {
+                ValidateReferenceListDoesNotOverflow(smartTag.Attribute("r"), firstRow, count);
             }
             foreach (WebPublishItem item in WorkbookRoot.Descendants<WebPublishItem>()) {
                 if (item.SourceType?.Value == WebSourceValues.Range
@@ -621,8 +613,8 @@ namespace OfficeIMO.Excel {
                 }
             }
             foreach (var tablePart in _worksheetPart.TableDefinitionParts) {
-                if (tablePart.Table != null) {
-                    ValidateReferenceAttributesDoNotOverflow(tablePart.Table, firstRow, count);
+                foreach (string? reference in TableRangeReferences(OfficeXmlNode.FromSdk(tablePart.Table))) {
+                    ValidateReferenceListDoesNotOverflow(reference, firstRow, count);
                 }
             }
             foreach (var commentsPart in _worksheetPart.WorksheetCommentsPart == null
@@ -889,11 +881,12 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void ValidateReferenceAttributesDoNotOverflow(OpenXmlElement root, int firstRow, int count) {
+        private static void ValidateReferenceAttributesDoNotOverflow(
+            OpenXmlElement root, int firstRow, int count, bool skipViewAndSortReferences = false) {
             foreach (OpenXmlElement element in root.Descendants().Prepend(root)) {
-                if (element is SheetDimension || element is DataReference) {
-                    continue;
-                }
+                if (element is SheetDimension || element is DataReference) continue;
+                // Worksheet views and sorts are validated at their owned metadata positions.
+                if (skipViewAndSortReferences && element.LocalName is "selection" or "sortState" or "sortCondition") continue;
                 foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
                     if (!string.Equals(attribute.LocalName, "ref", StringComparison.OrdinalIgnoreCase)
                         && !string.Equals(attribute.LocalName, "sqref", StringComparison.OrdinalIgnoreCase)) {

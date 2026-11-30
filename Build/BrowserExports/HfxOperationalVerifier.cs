@@ -2,8 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Pdf;
 
 /// <summary>Checks actual generated DOM capture and exported files against C# source-model expectations.</summary>
@@ -51,19 +49,17 @@ internal static class HfxOperationalVerifier {
 
     private static object VerifyWorkbook(string path, JsonElement model, JsonElement expected) {
         WorkbookVerifier.Verify(path);
-        using var package = SpreadsheetDocument.Open(path, false);
-        WorkbookPart book = package.WorkbookPart!;
-        var sheets = book.Workbook!.Sheets!.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().ToArray();
-        Require(sheets.Select(sheet => sheet.Name!.Value).SequenceEqual(new[] { "Report context", "Selected inventory" }), "Workbook context/analysis sheet order differs.");
-        var sheet = sheets.Single(sheet => sheet.Name!.Value == "Selected inventory");
-        var part = (WorksheetPart)book.GetPartById(sheet.Id!.Value!);
-        using var stream = part.GetStream(FileMode.Open, FileAccess.Read); var xml = XDocument.Load(stream);
-        string[] shared = book.SharedStringTablePart?.SharedStringTable?.Elements<SharedStringItem>().Select(item => item.InnerText).ToArray() ?? [];
+        using var package = new WorkbookMarkup(path);
+        var sheets = package.Sheets;
+        Require(sheets.Select(sheet => (string?)sheet.Attribute("name")).SequenceEqual(new[] { "Report context", "Selected inventory" }), "Workbook context/analysis sheet order differs.");
+        var sheet = sheets.Single(sheet => (string?)sheet.Attribute("name") == "Selected inventory");
+        var part = package.Worksheet(sheet);
+        var xml = WorkbookMarkup.Read(part);
+        string[] shared = package.SharedStrings;
         string Text(XElement? cell) => cell is null ? "" : (string?)cell.Attribute("t") == "s" ? shared[int.Parse(cell.Element(Sheet + "v")!.Value, CultureInfo.InvariantCulture)]
             : (string?)cell.Attribute("t") == "inlineStr" ? string.Concat(cell.Descendants(Sheet + "t").Select(value => value.Value)) : cell.Element(Sheet + "v")?.Value ?? "";
-        var contextPart = (WorksheetPart)book.GetPartById(sheets[0].Id!.Value!);
-        using var contextStream = contextPart.GetStream(FileMode.Open, FileAccess.Read);
-        var contextXml = XDocument.Load(contextStream);
+        var contextPart = package.Worksheet(sheets[0]);
+        var contextXml = WorkbookMarkup.Read(contextPart);
         string contextText = string.Join("\n", contextXml.Descendants(Sheet + "c").Select(Text));
         Require(contextText.Contains("Operational inventory review", StringComparison.Ordinal)
             && contextText.Contains("Counts in group labels describe the exported selection", StringComparison.Ordinal), "Workbook lacks its report scope/count interpretation.");
