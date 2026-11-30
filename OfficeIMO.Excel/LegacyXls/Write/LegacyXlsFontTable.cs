@@ -57,7 +57,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
-            string fontName = font.Child(FontNamespace, richText ? "rFont" : "name").Attribute("val") ?? DefaultFontName;
+            string fontName = ExcelStylesheet.StyleCollection(font, richText ? "rFont" : "name").Attribute("val") ?? DefaultFontName;
             if (string.IsNullOrWhiteSpace(fontName)) {
                 fontName = DefaultFontName;
             }
@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            OfficeXmlNode size = font.Child(FontNamespace, "sz");
+            OfficeXmlNode size = ExcelStylesheet.StyleCollection(font, "sz");
             double? parsedSize = size.DoubleAttribute("val");
             if (size.Exists && (!parsedSize.HasValue || double.IsNaN(parsedSize.Value))) {
                 reason = $"{context} font sizes that are not numbers";
@@ -80,14 +80,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (!TryGetColorIndex(font.Child(FontNamespace, "color"), richText ? "rich-text comment" : "cell", "font colors", out ushort colorIndex, out reason)) {
+            if (!TryGetColorIndex(ExcelStylesheet.StyleCollection(font, "color"), richText ? "rich-text comment" : "cell", "font colors", out ushort colorIndex, out reason)) {
                 return false;
             }
 
             if (!TryGetFontByteProperty(font, context, "family", "font family", 0, out byte family, out reason)
                 || !TryGetFontByteProperty(font, context, "charset", "font character set", 1, out byte characterSet, out reason)
-                || !TryGetUnderlineStyle(font.Child(FontNamespace, "u"), context, out byte underlineStyle, out reason)
-                || !TryGetFontEscapement(font.Child(FontNamespace, "vertAlign"), context, out LegacyXlsFontEscapement escapement, out reason)) {
+                || !TryGetUnderlineStyle(ExcelStylesheet.StyleCollection(font, "u"), context, out byte underlineStyle, out reason)
+                || !TryGetFontEscapement(ExcelStylesheet.StyleCollection(font, "vertAlign"), context, out LegacyXlsFontEscapement escapement, out reason)) {
                 return false;
             }
 
@@ -95,14 +95,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 fontName.Trim(),
                 ToTwips(fontSize),
                 colorIndex,
-                IsFontFlagEnabled(font.Child(FontNamespace, "b")),
-                IsFontFlagEnabled(font.Child(FontNamespace, "i")),
+                IsFontFlagEnabled(ExcelStylesheet.StyleCollection(font, "b")),
+                IsFontFlagEnabled(ExcelStylesheet.StyleCollection(font, "i")),
                 underlineStyle,
-                IsFontFlagEnabled(font.Child(FontNamespace, "strike")),
-                IsFontFlagEnabled(font.Child(FontNamespace, "outline")),
-                IsFontFlagEnabled(font.Child(FontNamespace, "shadow")),
-                IsFontFlagEnabled(font.Child(FontNamespace, "condense")),
-                IsFontFlagEnabled(font.Child(FontNamespace, "extend")),
+                IsFontFlagEnabled(ExcelStylesheet.StyleCollection(font, "strike")),
+                IsFontFlagEnabled(ExcelStylesheet.StyleCollection(font, "outline")),
+                IsFontFlagEnabled(ExcelStylesheet.StyleCollection(font, "shadow")),
+                IsFontFlagEnabled(ExcelStylesheet.StyleCollection(font, "condense")),
+                IsFontFlagEnabled(ExcelStylesheet.StyleCollection(font, "extend")),
                 escapement,
                 family,
                 characterSet);
@@ -306,7 +306,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             var names = new HashSet<string>(StringComparer.Ordinal);
             string? duplicate = null;
-            foreach (OfficeXmlNode child in font.Children()) {
+            foreach (OfficeXmlNode child in ExcelStylesheet.EffectiveStyleChildren(font)) {
                 string name = child.LocalName;
                 string? description = name switch {
                     "name" when !richText => "font name", "rFont" when richText => "font name", "sz" => "font size", "color" => "font color",
@@ -332,7 +332,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool TryGetFontByteProperty(OfficeXmlNode font, string context, string elementName, string subject,
             byte defaultValue, out byte value, out string? reason) {
-            string? text = font.Child(FontNamespace, elementName).Attribute("val");
+            string? text = ExcelStylesheet.StyleCollection(font, elementName).Attribute("val");
             value = defaultValue;
             reason = null;
             if (string.IsNullOrWhiteSpace(text)) return true;

@@ -26,6 +26,8 @@ namespace OfficeIMO.Tests {
             fieldItems.Count = 100_001;
             definition.RowItems.Count = 100_001;
             definition.Location!.Reference = "A1:B100002";
+            CommitPivotFixture(definition);
+            CommitPivotFixture(part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!);
             sheet.Cell(2, 2).SetValue(7d);
             sheet.Cell(100002, 2).SetValue(11d);
             Assert.Equal(7d, sheet.GetPivotData("PivotRowsOnly", "Metric", new Dictionary<string, object?> { ["Region"] = "Key0" }).Value);
@@ -96,9 +98,12 @@ namespace OfficeIMO.Tests {
             var sheet = document.GetSheet("Sum");
             var definition = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
             definition.Location!.FirstDataRow = uint.MaxValue;
+            CommitPivotFixture(definition);
+            definition = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
             Assert.Equal("#REF!", sheet.GetPivotData("PivotSum", "Metric").Value);
             definition.Location.FirstDataRow = 2;
             definition.RowItems = null;
+            CommitPivotFixture(definition);
             Assert.Throws<NotSupportedException>(() => sheet.GetPivotData("PivotSum", "Metric"));
             document.GetSheet("LookupEdges").ClearCachedFormulaResults();
             Assert.True(document.GetSheet("LookupEdges").RecalculateSupportedFormulas() < 35);
@@ -114,6 +119,7 @@ namespace OfficeIMO.Tests {
             var location = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!.Location!;
             if (rowOffset) location.FirstDataRow = null;
             else location.FirstDataColumn = null;
+            CommitPivotFixture(sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!);
             var actual = sheet.GetPivotData("PivotSum", "Metric");
             Assert.Equal(ExcelCellDataKind.Error, actual.Kind);
             Assert.Equal("#REF!", actual.Value);
@@ -138,6 +144,7 @@ namespace OfficeIMO.Tests {
                 definition.RowFields!.AppendChild(new Field { Index = -2 });
                 definition.ColumnFields!.AppendChild(new Field { Index = -2 });
             }
+            CommitPivotFixture(definition);
             Assert.Throws<NotSupportedException>(() => sheet.GetPivotData("PivotSum", "SecondMeasure"));
             var lookup = document.GetSheet("LookupEdges");
             lookup.Cell(1, 1).SetFormula("GETPIVOTDATA(\"SecondMeasure\",Sum!A1)");

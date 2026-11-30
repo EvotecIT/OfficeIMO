@@ -30,13 +30,13 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void DeclaredStylesShareAFontWhileKeepingTheirOwnNumberFormats() {
+        public void DeclaredStylesShareFontAndFillWhileKeepingTheirOwnNumberFormats() {
             using var output = new MemoryStream();
             var options = new ExcelWriterOptions {
                 RequireStreaming = true,
                 Styles = new Dictionary<string, ExcelStyleDefinition> {
-                    ["Short"] = new() { Bold = true, Underline = ExcelUnderlineStyle.None, NumberFormat = "0.0" },
-                    ["Long"] = new() { Bold = true, NumberFormat = "0.000" }
+                    ["Short"] = new() { Bold = true, Underline = ExcelUnderlineStyle.None, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.0" },
+                    ["Long"] = new() { Bold = true, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.000" }
                 }
             };
             using (var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
@@ -58,6 +58,10 @@ namespace OfficeIMO.Tests {
             Stylesheet styles = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             Assert.Equal(2U, styles.Fonts!.Count!.Value);
             Assert.Equal(Format(styles, shortStyle.StyleIndex).FontId!.Value, Format(styles, longStyle.StyleIndex).FontId!.Value);
+            Assert.Equal("FFFFFF00", shortStyle.FillColorArgb);
+            Assert.Equal("FFFFFF00", longStyle.FillColorArgb);
+            Assert.Equal(3U, styles.Fills!.Count!.Value);
+            Assert.Equal(Format(styles, shortStyle.StyleIndex).FillId!.Value, Format(styles, longStyle.StyleIndex).FillId!.Value);
         }
 
         [Theory]

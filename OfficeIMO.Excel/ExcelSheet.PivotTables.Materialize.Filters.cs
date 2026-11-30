@@ -1,6 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
-
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private sealed class PivotMaterializationVisibility {
@@ -11,7 +8,7 @@ namespace OfficeIMO.Excel {
         }
 
         private PivotMaterializationVisibility BuildPivotMaterializationVisibility(
-            ExcelSheet source, CacheField[] cacheFields, PivotField[] pivotFields, PageField[] pages,
+            ExcelSheet source, PivotXml.CacheField[] cacheFields, PivotXml.PivotField[] pivotFields, PivotXml.PageField[] pages,
             IReadOnlyList<PivotFieldValues> maps, IReadOnlyList<int> axisFields,
             IReadOnlyDictionary<int, PivotNumericGrouping> groupings,
             IReadOnlyDictionary<int, PivotDateGrouping> dateGroupings,
@@ -20,27 +17,27 @@ namespace OfficeIMO.Excel {
             var result = new PivotMaterializationVisibility { IncludedRows = new bool[lastRow - firstRow] };
             var filtered = new HashSet<int>();
             foreach (int field in axisFields.Concat(pages.Select(page => page.Field!.Value)).Distinct()) {
-                Item[] items = pivotFields[field].Items?.Elements<Item>().ToArray() ?? Array.Empty<Item>();
-                bool hidden = items.Any(item => item.Hidden?.Value == true);
-                PageField? page = pages.FirstOrDefault(candidate => candidate.Field?.Value == field);
+                PivotXml.Item[] items = pivotFields[field].Items?.Elements<PivotXml.Item>().ToArray() ?? Array.Empty<PivotXml.Item>();
+                bool hidden = items.Any(item => item.Hidden == true);
+                PivotXml.PageField? page = pages.FirstOrDefault(candidate => candidate.Field == field);
                 if (!hidden && page?.Item == null) continue;
                 if (items.Length > 100_001 || cacheFields[field].SharedItems?.ChildElements.Count > 100_000)
                     throw new NotSupportedException("The filtered pivot field exceeds materialization limits.");
-                OpenXmlElement[] shared = manualGroupings.TryGetValue(field, out var manual) ? manual.SavedItems
+                PivotXml.Element[] shared = manualGroupings.TryGetValue(field, out var manual) ? manual.SavedItems
                     : dateGroupings.TryGetValue(field, out var date) ? date.SavedItems
                     : groupings.TryGetValue(field, out var numeric) ? numeric.SavedItems
                     : cacheFields[field].SharedItems?.ChildElements.ToArray()
-                    ?? Array.Empty<OpenXmlElement>();
+                    ?? Array.Empty<PivotXml.Element>();
                 if (shared.Length == 0 || items.Length == 0)
                     throw new NotSupportedException("The filtered pivot field has no saved item mapping.");
                 bool manualGroup = manualGroupings.ContainsKey(field);
                 var hiddenKeys = new HashSet<PivotFieldValue>();
-                foreach (Item item in items) {
-                    if (item.Hidden?.Value != true) continue;
+                foreach (PivotXml.Item item in items) {
+                    if (item.Hidden != true) continue;
                     hiddenKeys.Add(OriginalPivotMaterializationKey(item, shared, manualGroup));
                 }
-                if (hiddenKeys.Count > 0 && pivotFields[field].IncludeNewItemsInFilter?.Value != true) {
-                    var known = new HashSet<PivotFieldValue>(items.Where(item => item.ItemType == null || item.ItemType.Value == ItemValues.Data)
+                if (hiddenKeys.Count > 0 && pivotFields[field].IncludeNewItemsInFilter != true) {
+                    var known = new HashSet<PivotFieldValue>(items.Where(item => item.ItemType == null || item.ItemType == PivotXml.ItemValues.Data)
                         .Select(item => OriginalPivotMaterializationKey(item, shared, manualGroup)));
                     foreach (PivotFieldValue key in maps[field].Items)
                         if (!known.Contains(key)) hiddenKeys.Add(key);
@@ -49,8 +46,8 @@ namespace OfficeIMO.Excel {
                 if (page?.Item != null) {
                     if (page.Item.Value >= items.Length)
                         throw new NotSupportedException("The selected page item is outside the saved pivot field.");
-                    Item selected = items[page.Item.Value];
-                    if (selected.ItemType?.Value != ItemValues.Default) {
+                    PivotXml.Item selected = items[page.Item.Value];
+                    if (selected.ItemType != PivotXml.ItemValues.Default) {
                         PivotFieldValue key = OriginalPivotMaterializationKey(selected, shared, manualGroup);
                         if (hiddenKeys.Contains(key))
                             throw new NotSupportedException("The selected page item is hidden.");
@@ -87,7 +84,7 @@ namespace OfficeIMO.Excel {
             return result;
         }
 
-        private static PivotFieldValue OriginalPivotMaterializationKey(Item item, OpenXmlElement[] shared,
+        private static PivotFieldValue OriginalPivotMaterializationKey(PivotXml.Item item, PivotXml.Element[] shared,
             bool manualGroup) {
             if (item.Index == null || item.Index.Value >= shared.Length)
                 throw new NotSupportedException("The filtered pivot item has no valid shared key.");
@@ -100,22 +97,22 @@ namespace OfficeIMO.Excel {
             return OriginalPivotMaterializationKey(shared[item.Index.Value]);
         }
 
-        private static PivotFieldValue OriginalPivotMaterializationKey(OpenXmlElement item) => item switch {
-                StringItem text => PivotFieldValue.FromText(text.Val?.Value ?? string.Empty),
-                NumberItem number when number.Val != null => PivotFieldValue.FromNumber(number.Val.Value),
-                BooleanItem boolean when boolean.Val != null => PivotFieldValue.FromBoolean(boolean.Val.Value),
-                DateTimeItem date when date.Val != null => PivotFieldValue.FromDate(date.Val.Value),
-                ErrorItem error => PivotFieldValue.FromError(error.Val?.Value ?? string.Empty),
-                MissingItem => PivotFieldValue.Blank(),
+        private static PivotFieldValue OriginalPivotMaterializationKey(PivotXml.Element item) => item switch {
+                PivotXml.StringItem text => PivotFieldValue.FromText(text.Val ?? string.Empty),
+                PivotXml.NumberItem number when number.Val != null => PivotFieldValue.FromNumber(number.Val.Value),
+                PivotXml.BooleanItem boolean when boolean.Val != null => PivotFieldValue.FromBoolean(boolean.Val.Value),
+                PivotXml.DateTimeItem date when date.Val != null => PivotFieldValue.FromDate(date.Val.Value),
+                PivotXml.ErrorItem error => PivotFieldValue.FromError(error.Val ?? string.Empty),
+                PivotXml.MissingItem => PivotFieldValue.Blank(),
                 _ => throw new NotSupportedException("The filtered pivot key type is not supported.")
             };
 
-        private static void NormalizeMaterializedPageFields(PivotTableDefinition definition,
+        private static void NormalizeMaterializedPageFields(PivotXml.PivotTableDefinition definition,
             IReadOnlyList<PivotFieldValues> maps,
             IReadOnlyDictionary<int, Dictionary<PivotFieldValue, string>> captions,
             PivotMaterializationVisibility visibility) {
-            var fields = definition.PivotFields!.Elements<PivotField>().ToArray();
-            foreach (PageField page in definition.PageFields?.Elements<PageField>() ?? Enumerable.Empty<PageField>()) {
+            var fields = definition.PivotFields!.Elements<PivotXml.PivotField>().ToArray();
+            foreach (PivotXml.PageField page in definition.PageFields?.Elements<PivotXml.PageField>() ?? Enumerable.Empty<PivotXml.PageField>()) {
                 int field = page.Field!.Value;
                 fields[field].Items = CreateMaterializedFilteredItems(maps[field],
                     visibility.Hidden.TryGetValue(field, out var hidden) ? hidden : null, true, false,
@@ -128,20 +125,20 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static Items CreateMaterializedFilteredItems(PivotFieldValues map,
+        private static PivotXml.Items CreateMaterializedFilteredItems(PivotFieldValues map,
             HashSet<PivotFieldValue>? hidden, bool includeDefault, bool subtotal,
             IReadOnlyDictionary<PivotFieldValue, string>? captions = null,
             IReadOnlyList<int>? order = null) {
-            var items = new Items { Count = (uint)(map.Items.Count + (includeDefault || subtotal ? 1 : 0)) };
+            var items = new PivotXml.Items { Count = (uint)(map.Items.Count + (includeDefault || subtotal ? 1 : 0)) };
             for (int position = 0; position < map.Items.Count; position++) {
                 int index = order == null ? position : order[position];
-                var item = new Item { Index = (uint)index };
+                var item = new PivotXml.Item { Index = (uint)index };
                 if (hidden?.Contains(map.Items[index]) == true) item.Hidden = true;
                 if (captions?.TryGetValue(map.Items[index], out string? caption) == true)
-                    item.SetAttribute(new OpenXmlAttribute("n", string.Empty, caption));
+                    item.Set("n", caption);
                 items.AppendChild(item);
             }
-            if (includeDefault || subtotal) items.AppendChild(new Item { ItemType = ItemValues.Default });
+            if (includeDefault || subtotal) items.AppendChild(new PivotXml.Item { ItemType = PivotXml.ItemValues.Default });
             return items;
         }
     }

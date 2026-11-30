@@ -23,6 +23,7 @@ namespace OfficeIMO.Tests {
                         new RangeSets(rangeSet) { Count = 1U })) {
                     Type = SourceValues.Consolidation
                 });
+            CommitPivotFixture(cachePart.PivotCacheDefinition!);
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                 () => sheet.DeleteRows(5, 2));

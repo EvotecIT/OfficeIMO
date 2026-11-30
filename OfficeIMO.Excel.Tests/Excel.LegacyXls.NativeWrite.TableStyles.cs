@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
@@ -53,6 +54,18 @@ namespace OfficeIMO.Tests {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);
             }
+        }
+
+        [Theory]
+        [InlineData("bad")]
+        [InlineData("1")]
+        public void LegacyXls_NativeSave_ReportsInvalidTableStyleCountsDuringPreflight(string count) {
+            AssertNativeXlsSaveNotSupported("custom table style counts", (document, sheet) => {
+                sheet.Cell(1, 1).SetValue("Default table styles").SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
+                Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                styles.TableStyles!.SetAttribute(new OpenXmlAttribute("count", string.Empty, count));
+                styles.Save();
+            });
         }
 
         [Fact]

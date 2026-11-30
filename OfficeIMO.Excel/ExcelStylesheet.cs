@@ -209,18 +209,25 @@ namespace OfficeIMO.Excel {
             node.Tree is { } tree && CompatibilityTargets.TryGetValue(tree, out CompatibilityTarget? target)
                 ? target.Version : OfficeOpenXmlFileFormatVersion.Office2007;
 
-        private static IEnumerable<OfficeXmlNode> StyleChildren(OfficeXmlNode parent, string name, OfficeOpenXmlFileFormatVersion version) {
+        /// <summary>Returns the selected style children, including opaque elements for writers that must reject them.</summary>
+        internal static IEnumerable<OfficeXmlNode> EffectiveStyleChildren(OfficeXmlNode parent) =>
+            StyleChildren(parent, null, CompatibilityVersion(parent));
+
+        private static IEnumerable<OfficeXmlNode> StyleChildren(OfficeXmlNode parent, string? name, OfficeOpenXmlFileFormatVersion version) {
             foreach (OfficeXmlNode child in parent.Children()) {
                 if (child.NamespaceId == Spreadsheet) {
-                    if (child.LocalName == name) yield return child;
+                    if (name == null || child.LocalName == name) yield return child;
                     continue;
                 }
 
                 OfficeXmlNode wrapper;
                 if (child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
                     wrapper = SelectBranch(child, version);
+                } else if (ProcessesContent(child)) {
+                    wrapper = child;
                 } else {
-                    wrapper = ProcessesContent(child) ? child : default;
+                    if (name == null) yield return child;
+                    continue;
                 }
 
                 if (wrapper.IsNone) continue;

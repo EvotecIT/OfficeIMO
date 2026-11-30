@@ -1,13 +1,10 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
-
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private sealed class PivotDateGrouping {
             internal int SourceField;
             internal ExcelPivotGroupBy GroupBy;
             internal DateTime? Start, End;
-            internal OpenXmlElement[] SavedItems = Array.Empty<OpenXmlElement>();
+            internal PivotXml.Element[] SavedItems = Array.Empty<PivotXml.Element>();
             internal PivotFieldValues Labels = null!;
             internal Dictionary<string, PivotFieldValue> LabelsByCaption = null!;
 
@@ -30,25 +27,25 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static PivotDateGrouping ReadPivotDateGrouping(CacheField[] fields, int index, int sourceFieldCount) {
+        private static PivotDateGrouping ReadPivotDateGrouping(PivotXml.CacheField[] fields, int index, int sourceFieldCount) {
             var field = fields[index];
-            FieldGroup? group = field.FieldGroup;
-            RangeProperties? range = group?.GetFirstChild<RangeProperties>();
-            if (field.DatabaseField?.Value != false || field.Formula != null || group?.Base == null
+            PivotXml.FieldGroup? group = field.FieldGroup;
+            PivotXml.RangeProperties? range = group?.GetFirstChild<PivotXml.RangeProperties>();
+            if (field.DatabaseField != false || field.Formula != null || group?.Base == null
                 || group!.Base!.Value >= sourceFieldCount || group.ParentId != null && group.ParentId.Value >= fields.Length
-                || range?.GroupBy == null || range.GroupBy.Value != GroupByValues.Years
-                    && range.GroupBy.Value != GroupByValues.Months && range.GroupBy.Value != GroupByValues.Quarters
+                || range?.GroupBy == null || range.GroupBy != PivotXml.GroupByValues.Years
+                    && range.GroupBy != PivotXml.GroupByValues.Months && range.GroupBy != PivotXml.GroupByValues.Quarters
                 || (range!.StartDate == null) != (range.EndDate == null))
                 throw new NotSupportedException("This derived date pivot grouping is not qualified for materialization or lookup.");
             int source = (int)group.Base.Value;
-            if (fields[source].DatabaseField?.Value == false || fields[source].Formula != null)
+            if (fields[source].DatabaseField == false || fields[source].Formula != null)
                 throw new NotSupportedException("A derived date pivot group must reference a source date field.");
-            OpenXmlElement[] items = group.GetFirstChild<GroupItems>()?.ChildElements.ToArray() ?? Array.Empty<OpenXmlElement>();
-            if (items.Length == 0 || items.Length > 100_000 || items.Any(item => item is not StringItem))
+            PivotXml.Element[] items = group.GetFirstChild<PivotXml.GroupItems>()?.ChildElements.ToArray() ?? Array.Empty<PivotXml.Element>();
+            if (items.Length == 0 || items.Length > 100_000 || items.Any(item => item is not PivotXml.StringItem))
                 throw new NotSupportedException("The date pivot group requires saved text labels.");
-            DateTime? start = range.StartDate?.Value, end = range.EndDate?.Value;
-            var by = range.GroupBy.Value == GroupByValues.Years ? ExcelPivotGroupBy.Years
-                : range.GroupBy.Value == GroupByValues.Quarters ? ExcelPivotGroupBy.Quarters : ExcelPivotGroupBy.Months;
+            DateTime? start = range.StartDate, end = range.EndDate;
+            var by = range.GroupBy == PivotXml.GroupByValues.Years ? ExcelPivotGroupBy.Years
+                : range.GroupBy == PivotXml.GroupByValues.Quarters ? ExcelPivotGroupBy.Quarters : ExcelPivotGroupBy.Months;
             if (start.HasValue) {
                 if (end < start) throw new NotSupportedException("The date pivot grouping bounds are invalid.");
                 int expected = by == ExcelPivotGroupBy.Years ? end!.Value.Year - start.Value.Year + 3
@@ -56,7 +53,7 @@ namespace OfficeIMO.Excel {
                 if (items.Length != expected)
                     throw new NotSupportedException("The date pivot group labels do not match its range boundaries.");
             }
-            var labels = items.Cast<StringItem>().Select(item => PivotFieldValue.FromText(item.Val?.Value ?? string.Empty)).ToList();
+            var labels = items.Cast<PivotXml.StringItem>().Select(item => PivotFieldValue.FromText(item.Val ?? string.Empty)).ToList();
             if (new HashSet<string>(labels.Select(item => item.Text), StringComparer.OrdinalIgnoreCase).Count != labels.Count)
                 throw new NotSupportedException("The date pivot group labels are not distinct.");
             return new PivotDateGrouping { SourceField = source, GroupBy = by, Start = start, End = end,
@@ -64,10 +61,10 @@ namespace OfficeIMO.Excel {
                 LabelsByCaption = labels.ToDictionary(item => item.Text, StringComparer.OrdinalIgnoreCase) };
         }
 
-        private static bool IsDerivedDateGroup(CacheField field) {
-            var by = field.FieldGroup?.GetFirstChild<RangeProperties>()?.GroupBy?.Value;
-            return field.DatabaseField?.Value == false && (by == GroupByValues.Years
-                || by == GroupByValues.Quarters || by == GroupByValues.Months);
+        private static bool IsDerivedDateGroup(PivotXml.CacheField field) {
+            var by = field.FieldGroup?.GetFirstChild<PivotXml.RangeProperties>()?.GroupBy;
+            return field.DatabaseField == false && (by == PivotXml.GroupByValues.Years
+                || by == PivotXml.GroupByValues.Quarters || by == PivotXml.GroupByValues.Months);
         }
     }
 }

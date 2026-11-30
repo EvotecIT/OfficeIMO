@@ -210,7 +210,7 @@ namespace OfficeIMO.Tests
                 Count = 1U
             };
             cache.CacheSource!.WorksheetSource!.Reference = "A1:A2147483647";
-            cache.Save();
+            CommitPivotFixture(cache);
             document.AddPivotTimelineCache("SalesPivot", "OrderDate");
             Assert.Equal("OrderDate", Assert.Single(document.GetWorkbookTimelineCaches()).SourceName);
         }

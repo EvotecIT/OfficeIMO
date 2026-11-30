@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Spreadsheet;
-
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private sealed class PivotValueFilterGroup {
@@ -9,8 +7,8 @@ namespace OfficeIMO.Excel {
         }
 
         private void ApplyMaterializedPivotValueFilter(
-            ExcelSheet source, bool[] includedRows, int[] fieldPrefix, DataField measure,
-            PivotFilterValues type, double first, double second, Top10? ranking,
+            ExcelSheet source, bool[] includedRows, int[] fieldPrefix, PivotXml.DataField measure,
+            string type, double first, double second, PivotXml.Top10? ranking,
             IReadOnlyDictionary<int, PivotNumericGrouping> groupings,
             IReadOnlyDictionary<int, PivotDateGrouping> dateGroupings,
             IReadOnlyDictionary<int, PivotManualGrouping> manualGroupings,
@@ -53,7 +51,7 @@ namespace OfficeIMO.Excel {
                 foreach (var parent in parents) next.AddRange(parent.Children!.Values);
                 parents = next;
             }
-            var function = (measure.Subtotal?.Value ?? DataConsolidateFunctionValues.Sum).ToOfficeEnum();
+            var function = ReadPivotDataFunction(measure);
             foreach (var parent in parents) {
                 token.ThrowIfCancellationRequested();
                 var aggregates = parent.Children!;
@@ -65,7 +63,7 @@ namespace OfficeIMO.Excel {
                         var results = aggregates.Select(pair => (pair.Key, Result: pair.Value.Aggregate!.GetValue(function))).ToArray();
                         if (results.Any(pair => pair.Result.Kind != ExcelCellDataKind.Error || pair.Result.Value is not string))
                             throw new NotSupportedException("Top/bottom ranking with no numeric or error aggregate is not qualified for materialization.");
-                        if (type != PivotFilterValues.Count)
+                        if (type != PivotXml.PivotFilterValues.Count)
                             throw new NotSupportedException("Top/bottom percent and sum ranking over only error aggregates is not qualified for materialization.");
                         included = RankMaterializedPivotErrorValues(results, ranking);
                     } else {
@@ -73,8 +71,8 @@ namespace OfficeIMO.Excel {
                     }
                 } else {
                     included = new HashSet<PivotFieldValue>(values.Where(pair =>
-                        type == PivotFilterValues.ValueBetween ? pair.Value >= first && pair.Value <= second
-                        : type == PivotFilterValues.ValueNotBetween ? pair.Value < first || pair.Value > second
+                        type == PivotXml.PivotFilterValues.ValueBetween ? pair.Value >= first && pair.Value <= second
+                        : type == PivotXml.PivotFilterValues.ValueNotBetween ? pair.Value < first || pair.Value > second
                         : MatchesMaterializedPivotValueComparison(pair.Value, first, ResolveSingleFilterOperator(type)))
                         .Select(pair => pair.Key));
                 }

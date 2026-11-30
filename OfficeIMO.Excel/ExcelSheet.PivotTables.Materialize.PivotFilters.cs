@@ -1,14 +1,13 @@
-using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
 using OfficeIMO.Excel.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private void ApplyMaterializedPivotFilters(
-            ExcelSheet source, PivotTableDefinition definition, CacheField[] cacheFields,
+            ExcelSheet source, PivotXml.PivotTableDefinition definition, PivotXml.CacheField[] cacheFields,
             IReadOnlyList<PivotFieldValues> maps,
             IReadOnlyDictionary<int, Dictionary<PivotFieldValue, string>> captions,
-            DataField[] measures, IReadOnlyList<int> axisFields,
+            PivotXml.DataField[] measures, IReadOnlyList<int> axisFields,
             int[] rowAxisFields, int[] columnAxisFields, bool qualifiedValuesPlacement,
             bool valuesBeforeInnerRowField,
             IReadOnlyDictionary<int, PivotNumericGrouping> groupings,
@@ -18,26 +17,26 @@ namespace OfficeIMO.Excel {
             int firstRow, int lastRow, int firstColumn, int limit,
             DateTime referenceDate, CancellationToken token) {
             if (definition.PivotFilters == null) return;
-            var filters = definition.PivotFilters.Elements<PivotFilter>().ToArray();
+            var filters = definition.PivotFilters.Elements<PivotXml.PivotFilter>().ToArray();
             if (filters.Length != definition.PivotFilters.ChildElements.Count || filters.Length > 256
                 || (long)(lastRow - firstRow) * filters.Length > limit)
                 throw new NotSupportedException("The pivot filters exceed the qualified materialization budget or shape.");
 
-            foreach (var filter in filters.Where(IsMaterializedPivotFixedDateFilter)) {
+            foreach (PivotXml.PivotFilter filter in filters.Where(IsMaterializedPivotFixedDateFilter)) {
                 int field = QualifiedPivotFilterField(filter, cacheFields, axisFields);
                 if (!maps[field].Items.Any(key => key.Kind == PivotFieldValueKind.Date)
                     || maps[field].Items.Any(key => key.Kind != PivotFieldValueKind.Date && key.Kind != PivotFieldValueKind.Blank))
                     throw new NotSupportedException("Fixed-date filter materialization requires a date-valued pivot field.");
-                PivotFilterValues type = filter.Type!.Value;
+                string type = filter.Type!;
                 bool wholeDay = QualifiedPivotWholeDay(filter);
                 double first, second = 0;
-                if (type == PivotFilterValues.DateBetween || type == PivotFilterValues.DateNotBetween) {
+                if (type == PivotXml.PivotFilterValues.DateBetween || type == PivotXml.PivotFilterValues.DateNotBetween) {
                     (first, second) = QualifiedPivotValueRange(filter);
                 } else {
                     var predicate = QualifiedPivotCustomFilter(filter);
-                    if ((predicate.Operator?.Value ?? FilterOperatorValues.Equal) != ResolveSingleFilterOperator(type)
-                        || !TryFinitePivotThreshold(predicate.Val?.Value, out first)
-                        || (filter.StringValue1 != null && (!TryFinitePivotThreshold(filter.StringValue1.Value, out double savedFirst)
+                    if ((predicate.Operator ?? PivotXml.FilterOperatorValues.Equal) != ResolveSingleFilterOperator(type)
+                        || !TryFinitePivotThreshold(predicate.Val, out first)
+                        || (filter.StringValue1 != null && (!TryFinitePivotThreshold(filter.StringValue1, out double savedFirst)
                             || savedFirst != first)) || filter.StringValue2 != null)
                         throw new NotSupportedException("The fixed-date filter has no qualified saved predicate.");
                 }
@@ -49,29 +48,29 @@ namespace OfficeIMO.Excel {
                     if (wholeDay) {
                         serial = Math.Floor(serial);
                     }
-                    return type == PivotFilterValues.DateBetween ? serial >= lower && serial <= upper
-                        : type == PivotFilterValues.DateNotBetween ? serial < lower || serial > upper
+                    return type == PivotXml.PivotFilterValues.DateBetween ? serial >= lower && serial <= upper
+                        : type == PivotXml.PivotFilterValues.DateNotBetween ? serial < lower || serial > upper
                         : MatchesMaterializedPivotValueComparison(serial, lower, ResolveSingleFilterOperator(type));
                 }));
                 FilterMaterializedSourceRows(source, visibility.IncludedRows, included, field,
                     groupings, dateGroupings, manualGroupings, firstRow, lastRow, firstColumn, token);
             }
 
-            foreach (var filter in filters.Where(IsMaterializedPivotCalendarFilter)) {
+            foreach (PivotXml.PivotFilter filter in filters.Where(IsMaterializedPivotCalendarFilter)) {
                 int field = QualifiedPivotFilterField(filter, cacheFields, axisFields);
                 if (!maps[field].Items.Any(key => key.Kind == PivotFieldValueKind.Date)
                     || maps[field].Items.Any(key => key.Kind != PivotFieldValueKind.Date && key.Kind != PivotFieldValueKind.Blank))
                     throw new NotSupportedException("Calendar-period filter materialization requires a date-valued pivot field.");
-                PivotFilterValues type = filter.Type!.Value;
+                string type = filter.Type!;
                 if (!TryMaterializedPivotCalendarMonths(type, out int firstMonth, out int lastMonth)
                     || filter.MeasureField != null || filter.StringValue1 != null || filter.StringValue2 != null)
                     throw new NotSupportedException("The calendar-period filter has no qualified saved predicate.");
-                var columns = filter.AutoFilter?.Elements<FilterColumn>().ToArray() ?? Array.Empty<FilterColumn>();
+                var columns = filter.AutoFilter?.Elements<PivotXml.FilterColumn>().ToArray() ?? Array.Empty<PivotXml.FilterColumn>();
                 if (filter.AutoFilter?.ChildElements.Count != 1 || columns.Length != 1
-                    || columns[0].ColumnId?.Value != 0 || columns[0].ChildElements.Count != 1
-                    || columns[0].GetFirstChild<DynamicFilter>() is not DynamicFilter dynamic
+                    || columns[0].ColumnId != 0 || columns[0].ChildElements.Count != 1
+                    || columns[0].GetFirstChild<PivotXml.DynamicFilter>() is not PivotXml.DynamicFilter dynamic
                     || dynamic.ChildElements.Count != 0 || dynamic.GetAttributes().Count != 1
-                    || dynamic.Type?.Value != ResolveDynamicFilterType(type))
+                    || dynamic.Type != ResolveDynamicFilterType(type))
                     throw new NotSupportedException("The calendar-period filter has no qualified saved dynamic predicate.");
                 var included = new HashSet<PivotFieldValue>(maps[field].Items.Where(key =>
                     key.Kind == PivotFieldValueKind.Date
@@ -80,13 +79,13 @@ namespace OfficeIMO.Excel {
                     groupings, dateGroupings, manualGroupings, firstRow, lastRow, firstColumn, token);
             }
 
-            foreach (var filter in filters.Where(IsMaterializedPivotRelativeDateFilter)) {
+            foreach (PivotXml.PivotFilter filter in filters.Where(IsMaterializedPivotRelativeDateFilter)) {
                 int field = QualifiedPivotFilterField(filter, cacheFields, axisFields);
                 if (!maps[field].Items.Any(key => key.Kind == PivotFieldValueKind.Date)
                     || maps[field].Items.Any(key => key.Kind != PivotFieldValueKind.Date && key.Kind != PivotFieldValueKind.Blank))
                     throw new NotSupportedException("Relative-date filter materialization requires a date-valued pivot field.");
                 QualifiedMaterializedPivotRelativeDateFilter(filter);
-                if (!TryMaterializedPivotRelativeDateBounds(filter.Type!.Value, referenceDate,
+                if (!TryMaterializedPivotRelativeDateBounds(filter.Type!, referenceDate,
                     out DateTime start, out DateTime end))
                     throw new NotSupportedException("The relative-date filter has no qualified calendar interval.");
                 var included = new HashSet<PivotFieldValue>(maps[field].Items.Where(key =>
@@ -95,7 +94,7 @@ namespace OfficeIMO.Excel {
                     groupings, dateGroupings, manualGroupings, firstRow, lastRow, firstColumn, token);
             }
 
-            foreach (var filter in filters.Where(IsMaterializedPivotLabelComparison)) {
+            foreach (PivotXml.PivotFilter filter in filters.Where(IsMaterializedPivotLabelComparison)) {
                 int field = QualifiedPivotFilterField(filter, cacheFields, axisFields);
                 bool numericItems = maps[field].Items.Any(key => key.Kind == PivotFieldValueKind.Number);
                 if (maps[field].Items.Any(key => key.Kind == PivotFieldValueKind.Date))
@@ -103,14 +102,13 @@ namespace OfficeIMO.Excel {
                 uint numberFormatId = 0;
                 string? numberFormatCode = null;
                 if (numericItems) {
-                    var pivotFields = definition.PivotFields?.Elements<PivotField>().ToArray() ?? Array.Empty<PivotField>();
+                    var pivotFields = definition.PivotFields?.Elements<PivotXml.PivotField>().ToArray() ?? Array.Empty<PivotXml.PivotField>();
                     if (field >= pivotFields.Length)
                         throw new NotSupportedException("The numeric label field has no saved pivot format.");
-                    numberFormatId = pivotFields[field].NumberFormatId?.Value ?? 0;
+                    numberFormatId = pivotFields[field].NumberFormatId ?? 0;
                     if (numberFormatId != 0) {
-                        var workbookPart = _excelDocument.WorkbookPartRoot
-                            ?? throw new InvalidOperationException("WorkbookPart is null");
-                        if (!BuildNumberFormatCodeMap(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.FromSdk(workbookPart))).TryGetValue(numberFormatId, out numberFormatCode)
+                        var workbook = ExcelPartRef.Workbook(_excelDocument);
+                        if (!BuildNumberFormatCodeMap(ExcelDocument.ReadWorkbookStyles(workbook)).TryGetValue(numberFormatId, out numberFormatCode)
                             || numberFormatCode is not ("#,##0" or "#,##0.00" or "#,##0.000" or "0.00" or "0.0" or "0.0%" or "0.00%" or "0.000"
                                 or "$#,##0" or "\\$#,##0" or "$#,##0.00" or "\\$#,##0.00"
                                 or "#,##0.00;(#,##0.00)" or "#,##0.00;\\(#,##0.00\\)"))
@@ -122,12 +120,12 @@ namespace OfficeIMO.Excel {
                         return renamed;
                     return PivotMaterializedCaption(key, _excelDocument.DateSystem, numberFormatId, numberFormatCode);
                 }
-                string needle = filter.StringValue1?.Value
+                string needle = filter.StringValue1
                     ?? throw new NotSupportedException("The label filter has no saved criterion.");
-                var type = filter.Type!.Value;
+                var type = filter.Type!;
                 HashSet<PivotFieldValue> included;
                 if (IsMaterializedPivotLabelRange(type)) {
-                    string? second = filter.StringValue2?.Value;
+                    string? second = filter.StringValue2;
                     ValidateMaterializedPivotLabelRangePredicate(filter, needle, second);
                     if (numericItems) {
                         if (maps[field].Items.Any(key => key.Kind != PivotFieldValueKind.Number)
@@ -147,7 +145,7 @@ namespace OfficeIMO.Excel {
                     string savedPattern = NormalizePivotFilterAutoFilterValue(type, needle);
                     var comparison = ResolveSingleFilterOperator(type);
                     ValidateMaterializedPivotLabelPredicate(filter, savedPattern, comparison);
-                    bool negate = comparison == FilterOperatorValues.NotEqual;
+                    bool negate = comparison == PivotXml.FilterOperatorValues.NotEqual;
                     included = new HashSet<PivotFieldValue>(maps[field].Items.Where(key => {
                         return MatchesFormulaWildcard(savedPattern, DisplayCaption(key)) != negate;
                     }));
@@ -156,7 +154,7 @@ namespace OfficeIMO.Excel {
                     groupings, dateGroupings, manualGroupings, firstRow, lastRow, firstColumn, token);
             }
 
-            foreach (var filter in filters.Where(IsMaterializedPivotValueFilter)) {
+            foreach (PivotXml.PivotFilter filter in filters.Where(IsMaterializedPivotValueFilter)) {
                 int field = QualifiedPivotFilterField(filter, cacheFields, axisFields);
                 if (filter.MeasureField == null || filter.MeasureField.Value >= measures.Length)
                     throw new NotSupportedException("Value-filter materialization requires a saved measure.");
@@ -164,47 +162,47 @@ namespace OfficeIMO.Excel {
                 int[] fieldPrefix = rowPosition >= 0
                     ? rowAxisFields.Take(rowPosition + 1).ToArray()
                     : columnAxisFields.Take(Array.IndexOf(columnAxisFields, field) + 1).ToArray();
-                var type = filter.Type!.Value;
+                var type = filter.Type!;
                 double first = 0, second = 0;
-                Top10? ranking = null;
+                PivotXml.Top10? ranking = null;
                 if (IsMaterializedPivotValueRanking(type)) {
                     ranking = QualifiedPivotRankingFilter(filter);
-                } else if (type == PivotFilterValues.ValueBetween || type == PivotFilterValues.ValueNotBetween) {
+                } else if (type == PivotXml.PivotFilterValues.ValueBetween || type == PivotXml.PivotFilterValues.ValueNotBetween) {
                     (first, second) = QualifiedPivotValueRange(filter);
                 } else {
                     var custom = QualifiedPivotCustomFilter(filter);
                     var comparison = ResolveSingleFilterOperator(type);
-                    if ((custom.Operator?.Value ?? FilterOperatorValues.Equal) != comparison
-                        || !TryFinitePivotThreshold(custom.Val?.Value, out first))
+                    if ((custom.Operator ?? PivotXml.FilterOperatorValues.Equal) != comparison
+                        || !TryFinitePivotThreshold(custom.Val, out first))
                         throw new NotSupportedException("The value filter does not have a qualified finite comparison threshold.");
                 }
                 bool qualifiedThreeLevelValueFilter = axisFields.Count == 3
                     && rowAxisFields.Length == 3 && columnAxisFields.Length == 0
                     && fieldPrefix.Length == 3 && measures.Length == 1
-                    && (type == PivotFilterValues.ValueGreaterThan
-                        || type == PivotFilterValues.ValueBetween
-                        || (type == PivotFilterValues.Count && ranking != null
-                            && (ranking.Top?.Value == false
-                                ? ranking.Val?.Value == 1d
-                                : ranking.Val?.Value is >= 1d and <= 2d)));
+                    && (type == PivotXml.PivotFilterValues.ValueGreaterThan
+                        || type == PivotXml.PivotFilterValues.ValueBetween
+                        || (type == PivotXml.PivotFilterValues.Count && ranking != null
+                            && (ranking.Top == false
+                                ? ranking.Val == 1d
+                                : ranking.Val is >= 1d and <= 2d)));
                 bool qualifiedThreeLevelMixedValueFilter = axisFields.Count == 3
                     && rowAxisFields.Length == 2 && columnAxisFields.Length == 1
                     && measures.Length == 1
                     && ((rowPosition == 1 && fieldPrefix.Length == 2
-                            && (type == PivotFilterValues.ValueGreaterThan
-                                || type == PivotFilterValues.ValueBetween
-                                || (type == PivotFilterValues.Count && ranking?.Val?.Value == 1d)))
+                            && (type == PivotXml.PivotFilterValues.ValueGreaterThan
+                                || type == PivotXml.PivotFilterValues.ValueBetween
+                                || (type == PivotXml.PivotFilterValues.Count && ranking?.Val == 1d)))
                         || (rowPosition < 0 && fieldPrefix.Length == 1
-                            && (type == PivotFilterValues.ValueGreaterThan
-                                || (type == PivotFilterValues.Count && ranking?.Val?.Value == 1d))));
+                            && (type == PivotXml.PivotFilterValues.ValueGreaterThan
+                                || (type == PivotXml.PivotFilterValues.Count && ranking?.Val == 1d))));
                 bool qualifiedTwoMeasureMixedTopCount = axisFields.Count == 3
                     && rowAxisFields.Length == 2 && columnAxisFields.Length == 1
                     && measures.Length == 2 && rowPosition == 1 && fieldPrefix.Length == 2
                     && qualifiedValuesPlacement && filters.Length == 1
-                    && measures.All(measure => (measure.Subtotal?.Value ?? DataConsolidateFunctionValues.Sum)
-                        == DataConsolidateFunctionValues.Sum)
-                    && type == PivotFilterValues.Count && ranking?.Top?.Value != false
-                    && ranking?.Val?.Value == 1d;
+                    && measures.All(measure => (measure.Subtotal ?? PivotXml.DataConsolidateFunctionValues.Sum)
+                        == PivotXml.DataConsolidateFunctionValues.Sum)
+                    && type == PivotXml.PivotFilterValues.Count && ranking?.Top != false
+                    && ranking?.Val == 1d;
                 if (axisFields.Count > 1 && !qualifiedThreeLevelValueFilter && !qualifiedThreeLevelMixedValueFilter
                     && !qualifiedTwoMeasureMixedTopCount
                     && (axisFields.Count != 2 || measures.Length != 1))
@@ -237,19 +235,20 @@ namespace OfficeIMO.Excel {
                 throw new NotSupportedException("The pivot filters select no source records for materialization.");
         }
 
-        private static bool IsMaterializedPivotLabelComparison(PivotFilter filter) {
-            var type = filter.Type?.Value;
-            return type == PivotFilterValues.CaptionEqual || type == PivotFilterValues.CaptionNotEqual
-                || type == PivotFilterValues.CaptionBeginsWith || type == PivotFilterValues.CaptionNotBeginsWith
-                || type == PivotFilterValues.CaptionEndsWith || type == PivotFilterValues.CaptionNotEndsWith
-                || type == PivotFilterValues.CaptionContains || type == PivotFilterValues.CaptionNotContains
-                || type == PivotFilterValues.CaptionGreaterThan || type == PivotFilterValues.CaptionGreaterThanOrEqual
-                || type == PivotFilterValues.CaptionLessThan || type == PivotFilterValues.CaptionLessThanOrEqual
-                || type == PivotFilterValues.CaptionBetween || type == PivotFilterValues.CaptionNotBetween;
+        private static bool IsMaterializedPivotLabelComparison(PivotXml.PivotFilter filter) {
+            var type = filter.Type;
+            return type == PivotXml.PivotFilterValues.CaptionEqual || type == PivotXml.PivotFilterValues.CaptionNotEqual
+                || type == PivotXml.PivotFilterValues.CaptionBeginsWith || type == PivotXml.PivotFilterValues.CaptionNotBeginsWith
+                || type == PivotXml.PivotFilterValues.CaptionEndsWith || type == PivotXml.PivotFilterValues.CaptionNotEndsWith
+                || type == PivotXml.PivotFilterValues.CaptionContains || type == PivotXml.PivotFilterValues.CaptionNotContains
+                || type == PivotXml.PivotFilterValues.CaptionGreaterThan || type == PivotXml.PivotFilterValues.CaptionGreaterThanOrEqual
+                || type == PivotXml.PivotFilterValues.CaptionLessThan || type == PivotXml.PivotFilterValues.CaptionLessThanOrEqual
+                || type == PivotXml.PivotFilterValues.CaptionBetween || type == PivotXml.PivotFilterValues.CaptionNotBetween;
         }
 
-        private static bool IsMaterializedPivotFixedDateFilter(PivotFilter filter) =>
-            IsMaterializedPivotFixedDateFilter(filter.Type?.Value.ToOfficeEnum());
+        private static bool IsMaterializedPivotFixedDateFilter(PivotXml.PivotFilter filter) =>
+            filter.Type is { } type && ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(type, out ExcelPivotFilterType value)
+                && IsMaterializedPivotFixedDateFilter(value);
 
         private static bool IsMaterializedPivotFixedDateFilter(ExcelPivotFilterType? type) => type is
             ExcelPivotFilterType.DateEqual or ExcelPivotFilterType.DateNotEqual
@@ -257,7 +256,12 @@ namespace OfficeIMO.Excel {
             or ExcelPivotFilterType.DateOlderThan or ExcelPivotFilterType.DateOlderThanOrEqual
             or ExcelPivotFilterType.DateBetween or ExcelPivotFilterType.DateNotBetween;
 
-        private static bool QualifiedPivotWholeDay(PivotFilter filter) => QualifiedPivotWholeDay(OfficeXmlNode.FromSdk(filter));
+        private static bool QualifiedPivotWholeDay(PivotXml.PivotFilter filter) {
+            byte[] bytes = Encoding.UTF8.GetBytes(filter.OuterXml);
+            var tree = OfficeIMO.Core.Internal.OpenXml.OfficeXmlTree.Parse(bytes, bytes.Length,
+                new OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Table());
+            return QualifiedPivotWholeDay(new OfficeXmlNode(tree, tree.Root));
+        }
 
         private static bool QualifiedPivotWholeDay(OfficeXmlNode filter) {
             const string x15 = "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main";
@@ -274,22 +278,22 @@ namespace OfficeIMO.Excel {
             return useWholeDay;
         }
 
-        private static readonly PivotFilterValues[] MaterializedPivotCalendarMonthTypes = {
-            PivotFilterValues.January, PivotFilterValues.February, PivotFilterValues.March,
-            PivotFilterValues.April, PivotFilterValues.May, PivotFilterValues.June,
-            PivotFilterValues.July, PivotFilterValues.August, PivotFilterValues.September,
-            PivotFilterValues.October, PivotFilterValues.November, PivotFilterValues.December
+        private static readonly string[] MaterializedPivotCalendarMonthTypes = {
+            PivotXml.PivotFilterValues.January, PivotXml.PivotFilterValues.February, PivotXml.PivotFilterValues.March,
+            PivotXml.PivotFilterValues.April, PivotXml.PivotFilterValues.May, PivotXml.PivotFilterValues.June,
+            PivotXml.PivotFilterValues.July, PivotXml.PivotFilterValues.August, PivotXml.PivotFilterValues.September,
+            PivotXml.PivotFilterValues.October, PivotXml.PivotFilterValues.November, PivotXml.PivotFilterValues.December
         };
 
-        private static readonly PivotFilterValues[] MaterializedPivotCalendarQuarterTypes = {
-            PivotFilterValues.Quarter1, PivotFilterValues.Quarter2,
-            PivotFilterValues.Quarter3, PivotFilterValues.Quarter4
+        private static readonly string[] MaterializedPivotCalendarQuarterTypes = {
+            PivotXml.PivotFilterValues.Quarter1, PivotXml.PivotFilterValues.Quarter2,
+            PivotXml.PivotFilterValues.Quarter3, PivotXml.PivotFilterValues.Quarter4
         };
 
-        private static bool IsMaterializedPivotCalendarFilter(PivotFilter filter)
-            => filter.Type != null && TryMaterializedPivotCalendarMonths(filter.Type.Value, out _, out _);
+        private static bool IsMaterializedPivotCalendarFilter(PivotXml.PivotFilter filter)
+            => filter.Type != null && TryMaterializedPivotCalendarMonths(filter.Type, out _, out _);
 
-        private static bool TryMaterializedPivotCalendarMonths(PivotFilterValues type, out int first, out int last) {
+        private static bool TryMaterializedPivotCalendarMonths(string type, out int first, out int last) {
             int month = Array.FindIndex(MaterializedPivotCalendarMonthTypes, candidate => candidate == type);
             if (month >= 0) {
                 first = last = month + 1;
@@ -305,10 +309,10 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static bool IsMaterializedPivotLabelRange(PivotFilterValues type)
-            => type == PivotFilterValues.CaptionGreaterThan || type == PivotFilterValues.CaptionGreaterThanOrEqual
-                || type == PivotFilterValues.CaptionLessThan || type == PivotFilterValues.CaptionLessThanOrEqual
-                || type == PivotFilterValues.CaptionBetween || type == PivotFilterValues.CaptionNotBetween;
+        private static bool IsMaterializedPivotLabelRange(string type)
+            => type == PivotXml.PivotFilterValues.CaptionGreaterThan || type == PivotXml.PivotFilterValues.CaptionGreaterThanOrEqual
+                || type == PivotXml.PivotFilterValues.CaptionLessThan || type == PivotXml.PivotFilterValues.CaptionLessThanOrEqual
+                || type == PivotXml.PivotFilterValues.CaptionBetween || type == PivotXml.PivotFilterValues.CaptionNotBetween;
 
         private static bool IsQualifiedPivotLabelOrderingText(string text)
             => text.Length > 0 && text.All(character => character is >= 'A' and <= 'Z' or >= 'a' and <= 'z');
@@ -337,25 +341,25 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static void ValidateMaterializedPivotLabelRangePredicate(PivotFilter filter, string first, string? second) {
-            PivotFilterValues type = filter.Type!.Value;
-            if (!TryResolveBetweenFilter(type, out var firstOperator, out var secondOperator, out bool matchAll)) {
+        private static void ValidateMaterializedPivotLabelRangePredicate(PivotXml.PivotFilter filter, string first, string? second) {
+            string type = filter.Type!;
+            if (!TryResolveBetweenFilter(type, out string firstOperator, out string secondOperator, out bool matchAll)) {
                 ValidateMaterializedPivotLabelPredicate(filter, first, ResolveSingleFilterOperator(type));
                 return;
             }
             if (second == null)
                 throw new NotSupportedException("The label range filter has no saved second criterion.");
-            var columns = filter.AutoFilter?.Elements<FilterColumn>().ToArray() ?? Array.Empty<FilterColumn>();
-            if (columns.Length != 1 || columns[0].ColumnId?.Value != 0
+            var columns = filter.AutoFilter?.Elements<PivotXml.FilterColumn>().ToArray() ?? Array.Empty<PivotXml.FilterColumn>();
+            if (columns.Length != 1 || columns[0].ColumnId != 0
                 || columns[0].ChildElements.Count != 1
-                || columns[0].GetFirstChild<CustomFilters>() is not CustomFilters custom
-                || (custom.And?.Value == true) != matchAll
+                || columns[0].GetFirstChild<PivotXml.CustomFilters>() is not PivotXml.CustomFilters custom
+                || (custom.And == true) != matchAll
                 || custom.ChildElements.Count != 2)
                 throw new NotSupportedException("The label range filter does not have a qualified saved predicate.");
-            var predicates = custom.Elements<CustomFilter>().ToArray();
-            if (predicates.Length != 2 || (predicates[0].Operator?.Value ?? FilterOperatorValues.Equal) != firstOperator
-                || predicates[0].Val?.Value != first || (predicates[1].Operator?.Value ?? FilterOperatorValues.Equal) != secondOperator
-                || predicates[1].Val?.Value != second)
+            var predicates = custom.Elements<PivotXml.CustomFilter>().ToArray();
+            if (predicates.Length != 2 || (predicates[0].Operator ?? PivotXml.FilterOperatorValues.Equal) != firstOperator
+                || predicates[0].Val != first || (predicates[1].Operator ?? PivotXml.FilterOperatorValues.Equal) != secondOperator
+                || predicates[1].Val != second)
                 throw new NotSupportedException("The label range filter does not have a qualified saved predicate.");
         }
 
@@ -371,100 +375,100 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool MatchesMaterializedPivotLabelRange(string label, string first, string? second,
-            PivotFilterValues type, CompareInfo compareInfo, bool numericCaption) {
+            string type, CompareInfo compareInfo, bool numericCaption) {
             int Compare(string left, string right) => numericCaption
                 ? CompareMaterializedPivotNumericLabels(left, right, compareInfo)
                 : compareInfo.Compare(left, right, CompareOptions.IgnoreCase);
             int firstComparison = Compare(label, first);
-            if (type == PivotFilterValues.CaptionGreaterThan) return firstComparison > 0;
-            if (type == PivotFilterValues.CaptionGreaterThanOrEqual) return firstComparison >= 0;
-            if (type == PivotFilterValues.CaptionLessThan) return firstComparison < 0;
-            if (type == PivotFilterValues.CaptionLessThanOrEqual) return firstComparison <= 0;
+            if (type == PivotXml.PivotFilterValues.CaptionGreaterThan) return firstComparison > 0;
+            if (type == PivotXml.PivotFilterValues.CaptionGreaterThanOrEqual) return firstComparison >= 0;
+            if (type == PivotXml.PivotFilterValues.CaptionLessThan) return firstComparison < 0;
+            if (type == PivotXml.PivotFilterValues.CaptionLessThanOrEqual) return firstComparison <= 0;
             int secondComparison = Compare(label, second
                 ?? throw new NotSupportedException("The label range filter has no saved second criterion."));
-            if (type == PivotFilterValues.CaptionBetween) return firstComparison >= 0 && secondComparison <= 0;
+            if (type == PivotXml.PivotFilterValues.CaptionBetween) return firstComparison >= 0 && secondComparison <= 0;
             return firstComparison < 0 || secondComparison > 0;
         }
 
-        private static void ValidateMaterializedPivotLabelPredicate(PivotFilter filter, string pattern,
-            FilterOperatorValues comparison) {
-            var columns = filter.AutoFilter?.Elements<FilterColumn>().ToArray() ?? Array.Empty<FilterColumn>();
-            if (comparison == FilterOperatorValues.Equal && filter.Type?.Value == PivotFilterValues.CaptionEqual
-                && columns.Length == 1 && columns[0].ColumnId?.Value == 0
+        private static void ValidateMaterializedPivotLabelPredicate(PivotXml.PivotFilter filter, string pattern,
+            string comparison) {
+            var columns = filter.AutoFilter?.Elements<PivotXml.FilterColumn>().ToArray() ?? Array.Empty<PivotXml.FilterColumn>();
+            if (comparison == PivotXml.FilterOperatorValues.Equal && filter.Type == PivotXml.PivotFilterValues.CaptionEqual
+                && columns.Length == 1 && columns[0].ColumnId == 0
                 && columns[0].ChildElements.Count == 1
-                && columns[0].GetFirstChild<Filters>() is Filters values
-                && values.ChildElements.Count == 1 && values.GetFirstChild<Filter>()?.Val?.Value == pattern)
+                && columns[0].GetFirstChild<PivotXml.Filters>() is PivotXml.Filters values
+                && values.ChildElements.Count == 1 && values.GetFirstChild<PivotXml.Filter>()?.Val == pattern)
                 return;
             var custom = QualifiedPivotCustomFilter(filter);
-            if ((custom.Operator?.Value ?? FilterOperatorValues.Equal) != comparison
-                || !string.Equals(custom.Val?.Value, pattern, StringComparison.Ordinal))
+            if ((custom.Operator ?? PivotXml.FilterOperatorValues.Equal) != comparison
+                || !string.Equals(custom.Val, pattern, StringComparison.Ordinal))
                 throw new NotSupportedException("The label filter does not have a qualified saved predicate.");
         }
 
-        private static bool IsMaterializedPivotValueFilter(PivotFilter filter) {
-            var type = filter.Type?.Value;
-            return type == PivotFilterValues.ValueEqual || type == PivotFilterValues.ValueNotEqual
-                || type == PivotFilterValues.ValueGreaterThan || type == PivotFilterValues.ValueGreaterThanOrEqual
-                || type == PivotFilterValues.ValueLessThan || type == PivotFilterValues.ValueLessThanOrEqual
-                || type == PivotFilterValues.ValueBetween || type == PivotFilterValues.ValueNotBetween
-                || type == PivotFilterValues.Count || type == PivotFilterValues.Percent || type == PivotFilterValues.Sum;
+        private static bool IsMaterializedPivotValueFilter(PivotXml.PivotFilter filter) {
+            var type = filter.Type;
+            return type == PivotXml.PivotFilterValues.ValueEqual || type == PivotXml.PivotFilterValues.ValueNotEqual
+                || type == PivotXml.PivotFilterValues.ValueGreaterThan || type == PivotXml.PivotFilterValues.ValueGreaterThanOrEqual
+                || type == PivotXml.PivotFilterValues.ValueLessThan || type == PivotXml.PivotFilterValues.ValueLessThanOrEqual
+                || type == PivotXml.PivotFilterValues.ValueBetween || type == PivotXml.PivotFilterValues.ValueNotBetween
+                || type == PivotXml.PivotFilterValues.Count || type == PivotXml.PivotFilterValues.Percent || type == PivotXml.PivotFilterValues.Sum;
         }
 
-        private static bool IsMaterializedPivotValueRanking(PivotFilterValues type)
-            => type == PivotFilterValues.Count || type == PivotFilterValues.Percent || type == PivotFilterValues.Sum;
+        private static bool IsMaterializedPivotValueRanking(string type)
+            => type == PivotXml.PivotFilterValues.Count || type == PivotXml.PivotFilterValues.Percent || type == PivotXml.PivotFilterValues.Sum;
 
         private static bool TryFinitePivotThreshold(string? text, out double value)
             => OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value)
                 && !double.IsNaN(value) && !double.IsInfinity(value);
 
-        private static (double First, double Second) QualifiedPivotValueRange(PivotFilter filter) {
-            PivotFilterValues type = filter.Type!.Value;
-            TryResolveBetweenFilter(type, out var firstOperator, out var secondOperator, out bool matchAll);
-            var columns = filter.AutoFilter?.Elements<FilterColumn>().ToArray() ?? Array.Empty<FilterColumn>();
-            if (columns.Length != 1 || columns[0].ColumnId?.Value != 0 || columns[0].ChildElements.Count != 1
-                || columns[0].GetFirstChild<CustomFilters>() is not CustomFilters custom
-                || (custom.And?.Value == true) != matchAll || custom.ChildElements.Count != 2)
+        private static (double First, double Second) QualifiedPivotValueRange(PivotXml.PivotFilter filter) {
+            string type = filter.Type!;
+            TryResolveBetweenFilter(type, out string firstOperator, out string secondOperator, out bool matchAll);
+            var columns = filter.AutoFilter?.Elements<PivotXml.FilterColumn>().ToArray() ?? Array.Empty<PivotXml.FilterColumn>();
+            if (columns.Length != 1 || columns[0].ColumnId != 0 || columns[0].ChildElements.Count != 1
+                || columns[0].GetFirstChild<PivotXml.CustomFilters>() is not PivotXml.CustomFilters custom
+                || (custom.And == true) != matchAll || custom.ChildElements.Count != 2)
                 throw new NotSupportedException("The value range filter has no qualified saved predicates.");
-            var predicates = custom.Elements<CustomFilter>().ToArray();
-            if (predicates.Length != 2 || (predicates[0].Operator?.Value ?? FilterOperatorValues.Equal) != firstOperator
-                || (predicates[1].Operator?.Value ?? FilterOperatorValues.Equal) != secondOperator
-                || !TryFinitePivotThreshold(predicates[0].Val?.Value, out double first)
-                || !TryFinitePivotThreshold(predicates[1].Val?.Value, out double second)
+            var predicates = custom.Elements<PivotXml.CustomFilter>().ToArray();
+            if (predicates.Length != 2 || (predicates[0].Operator ?? PivotXml.FilterOperatorValues.Equal) != firstOperator
+                || (predicates[1].Operator ?? PivotXml.FilterOperatorValues.Equal) != secondOperator
+                || !TryFinitePivotThreshold(predicates[0].Val, out double first)
+                || !TryFinitePivotThreshold(predicates[1].Val, out double second)
                 || first > second
-                || (filter.StringValue1 != null && (!TryFinitePivotThreshold(filter.StringValue1.Value, out double savedFirst) || savedFirst != first))
-                || (filter.StringValue2 != null && (!TryFinitePivotThreshold(filter.StringValue2.Value, out double savedSecond) || savedSecond != second)))
+                || (filter.StringValue1 != null && (!TryFinitePivotThreshold(filter.StringValue1, out double savedFirst) || savedFirst != first))
+                || (filter.StringValue2 != null && (!TryFinitePivotThreshold(filter.StringValue2, out double savedSecond) || savedSecond != second)))
                 throw new NotSupportedException("The value range filter has no qualified finite bounds.");
             return (first, second);
         }
 
-        private static Top10 QualifiedPivotRankingFilter(PivotFilter filter) {
-            var columns = filter.AutoFilter?.Elements<FilterColumn>().ToArray() ?? Array.Empty<FilterColumn>();
-            if (columns.Length != 1 || columns[0].ColumnId?.Value != 0 || columns[0].ChildElements.Count != 1
-                || columns[0].GetFirstChild<Top10>() is not Top10 ranking
-                || !TryFinitePivotThreshold(ranking.Val?.Value.ToString(CultureInfo.InvariantCulture), out double threshold)
-                || threshold <= 0 || (filter.Type!.Value == PivotFilterValues.Count && (threshold != Math.Truncate(threshold) || threshold > 100_000))
-                || (filter.Type.Value == PivotFilterValues.Percent && (threshold > 100 || ranking.Percent?.Value != true))
-                || (filter.Type.Value != PivotFilterValues.Percent && ranking.Percent?.Value == true)
-                || (filter.StringValue1 != null && (!TryFinitePivotThreshold(filter.StringValue1.Value, out double saved) || saved != threshold)))
+        private static PivotXml.Top10 QualifiedPivotRankingFilter(PivotXml.PivotFilter filter) {
+            var columns = filter.AutoFilter?.Elements<PivotXml.FilterColumn>().ToArray() ?? Array.Empty<PivotXml.FilterColumn>();
+            if (columns.Length != 1 || columns[0].ColumnId != 0 || columns[0].ChildElements.Count != 1
+                || columns[0].GetFirstChild<PivotXml.Top10>() is not PivotXml.Top10 ranking
+                || ranking.Val is not double threshold || double.IsInfinity(threshold) || double.IsNaN(threshold)
+                || threshold <= 0 || (filter.Type! == PivotXml.PivotFilterValues.Count && (threshold != Math.Truncate(threshold) || threshold > 100_000))
+                || (filter.Type == PivotXml.PivotFilterValues.Percent && (threshold > 100 || ranking.Percent != true))
+                || (filter.Type != PivotXml.PivotFilterValues.Percent && ranking.Percent == true)
+                || (filter.StringValue1 != null && (!TryFinitePivotThreshold(filter.StringValue1, out double saved) || saved != threshold)))
                 throw new NotSupportedException("The top/bottom value filter has no qualified saved ranking rule.");
             return ranking;
         }
 
         private static HashSet<PivotFieldValue> RankMaterializedPivotValues(
-            (PivotFieldValue Key, double Value)[] values, PivotFilterValues type, Top10 ranking) {
+            (PivotFieldValue Key, double Value)[] values, string type, PivotXml.Top10 ranking) {
             if (values.Length == 0) return new HashSet<PivotFieldValue>();
-            bool top = ranking.Top?.Value != false;
+            bool top = ranking.Top != false;
             Array.Sort(values, (left, right) => top
                 ? right.Value.CompareTo(left.Value) : left.Value.CompareTo(right.Value));
             double requested = ranking.Val!.Value;
-            double target = type == PivotFilterValues.Percent
+            double target = type == PivotXml.PivotFilterValues.Percent
                 ? values.Sum(pair => pair.Value) * (requested / 100d) : requested;
             if (double.IsNaN(target) || double.IsInfinity(target))
                 throw new NotSupportedException("The top/bottom percent total exceeds the qualified numeric range.");
-            if (type == PivotFilterValues.Percent && target == 0)
+            if (type == PivotXml.PivotFilterValues.Percent && target == 0)
                 return new HashSet<PivotFieldValue>(values.Select(pair => pair.Key));
             int cutoffIndex = 0;
-            if (type == PivotFilterValues.Count) {
+            if (type == PivotXml.PivotFilterValues.Count) {
                 cutoffIndex = Math.Min(values.Length, (int)requested) - 1;
             } else {
                 double accumulated = 0;
@@ -476,7 +480,7 @@ namespace OfficeIMO.Excel {
                 }
             }
             double cutoff = values[cutoffIndex].Value;
-            if (type != PivotFilterValues.Count && cutoffIndex + 1 < values.Length
+            if (type != PivotXml.PivotFilterValues.Count && cutoffIndex + 1 < values.Length
                 && values[cutoffIndex + 1].Value == cutoff)
                 throw new NotSupportedException(
                     "Top/bottom percent and sum ranking with a tied cutoff has no qualified Excel item order.");
@@ -485,7 +489,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static HashSet<PivotFieldValue> RankMaterializedPivotErrorValues(
-            (PivotFieldValue Key, ExcelCellData Result)[] results, Top10 ranking) {
+            (PivotFieldValue Key, ExcelCellData Result)[] results, PivotXml.Top10 ranking) {
             var values = new (PivotFieldValue Key, byte Code)[results.Length];
             for (int index = 0; index < results.Length; index++) {
                 string error = (string)results[index].Result.Value!;
@@ -493,7 +497,7 @@ namespace OfficeIMO.Excel {
                     throw new NotSupportedException("The pivot error ranking contains an unqualified error value.");
                 values[index] = (results[index].Key, code);
             }
-            bool top = ranking.Top?.Value != false;
+            bool top = ranking.Top != false;
             Array.Sort(values, (left, right) => top
                 ? left.Code.CompareTo(right.Code) : right.Code.CompareTo(left.Code));
             byte cutoff = values[Math.Min(values.Length, (int)ranking.Val!.Value) - 1].Code;
@@ -502,33 +506,33 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool MatchesMaterializedPivotValueComparison(double value, double threshold,
-            FilterOperatorValues comparison) {
-            if (comparison == FilterOperatorValues.Equal) return value == threshold;
-            if (comparison == FilterOperatorValues.NotEqual) return value != threshold;
-            if (comparison == FilterOperatorValues.GreaterThan) return value > threshold;
-            if (comparison == FilterOperatorValues.GreaterThanOrEqual) return value >= threshold;
-            if (comparison == FilterOperatorValues.LessThan) return value < threshold;
-            if (comparison == FilterOperatorValues.LessThanOrEqual) return value <= threshold;
+            string comparison) {
+            if (comparison == PivotXml.FilterOperatorValues.Equal) return value == threshold;
+            if (comparison == PivotXml.FilterOperatorValues.NotEqual) return value != threshold;
+            if (comparison == PivotXml.FilterOperatorValues.GreaterThan) return value > threshold;
+            if (comparison == PivotXml.FilterOperatorValues.GreaterThanOrEqual) return value >= threshold;
+            if (comparison == PivotXml.FilterOperatorValues.LessThan) return value < threshold;
+            if (comparison == PivotXml.FilterOperatorValues.LessThanOrEqual) return value <= threshold;
             return false;
         }
 
-        private static int QualifiedPivotFilterField(PivotFilter filter, CacheField[] fields, IReadOnlyList<int> axisFields) {
+        private static int QualifiedPivotFilterField(PivotXml.PivotFilter filter, PivotXml.CacheField[] fields, IReadOnlyList<int> axisFields) {
             if (filter.Field == null || filter.Field.Value >= fields.Length
                 || !axisFields.Contains((int)filter.Field.Value)
-                || fields[filter.Field.Value].DatabaseField?.Value == false
+                || fields[filter.Field.Value].DatabaseField == false
                 || fields[filter.Field.Value].FieldGroup != null)
                 throw new NotSupportedException("The pivot filter requires an ordinary row or column source field.");
             return (int)filter.Field.Value;
         }
 
-        private static CustomFilter QualifiedPivotCustomFilter(PivotFilter filter) {
-            var columns = filter.AutoFilter?.Elements<FilterColumn>().ToArray() ?? Array.Empty<FilterColumn>();
-            if (columns.Length != 1 || columns[0].ColumnId?.Value != 0
+        private static PivotXml.CustomFilter QualifiedPivotCustomFilter(PivotXml.PivotFilter filter) {
+            var columns = filter.AutoFilter?.Elements<PivotXml.FilterColumn>().ToArray() ?? Array.Empty<PivotXml.FilterColumn>();
+            if (columns.Length != 1 || columns[0].ColumnId != 0
                 || columns[0].ChildElements.Count != 1
-                || columns[0].GetFirstChild<CustomFilters>() is not CustomFilters customFilters
-                || customFilters.Elements<CustomFilter>().Count() != 1)
+                || columns[0].GetFirstChild<PivotXml.CustomFilters>() is not PivotXml.CustomFilters customFilters
+                || customFilters.Elements<PivotXml.CustomFilter>().Count() != 1)
                 throw new NotSupportedException("The pivot filter requires one saved custom-filter predicate.");
-            return customFilters.Elements<CustomFilter>().Single();
+            return customFilters.Elements<PivotXml.CustomFilter>().Single();
         }
 
         private static void FilterMaterializedSourceRows(

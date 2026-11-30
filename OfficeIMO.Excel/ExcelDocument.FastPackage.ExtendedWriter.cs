@@ -81,6 +81,9 @@ namespace OfficeIMO.Excel {
                     } else if (part.Stylesheet is { } stylesheet) {
                         WriteRawPartEntry(archive, part.Path, stylesheet.Write());
                         ReportTiming("Save.ExtendedPackage.WriteStylesheet");
+                    } else if (part.PivotRoot is { } pivotRoot) {
+                        using Stream pivotStream = archive.OpenEntry(part.Path, CompressionLevel.Fastest);
+                        pivotRoot.Write(pivotStream);
                     } else if (part.CopyRawPart) {
                         WriteRawPartEntry(archive, part.Path, part.Part);
                         ReportTiming("Save.ExtendedPackage.WriteRawPart");

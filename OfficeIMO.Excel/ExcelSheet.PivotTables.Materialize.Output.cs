@@ -1,25 +1,29 @@
 using OfficeIMO.Excel.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
-using PivotField2010 = DocumentFormat.OpenXml.Office2010.Excel.PivotField;
-using PivotTableDefinition2010 = DocumentFormat.OpenXml.Office2010.Excel.PivotTableDefinition;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
+        private static ExcelPivotDataFunction ReadPivotDataFunction(PivotXml.DataField measure) {
+            if (measure.Subtotal is not { } token) return ExcelPivotDataFunction.Sum;
+            if (ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out ExcelPivotDataFunction function)) return function;
+            throw new FormatException($"Invalid pivot measure function '{token}'.");
+        }
+
         private void FillMaterializedHierarchy(PivotMaterializationPlan plan, IReadOnlyList<PivotFieldValues> maps,
             IReadOnlyDictionary<int, Dictionary<PivotFieldValue, string>> captions,
             PivotHierarchyAxis rows, PivotHierarchyAxis columns, PivotMaterializationVisibility visibility,
-            DataField[] measures, IReadOnlyDictionary<int, int[]> fieldOrders,
+            PivotXml.DataField[] measures, IReadOnlyDictionary<int, int[]> fieldOrders,
             int dataRow, int dataColumn,
             Dictionary<(int Row, int Column), ExcelPivotAggregateAccumulator[]> groups,
             bool dateHierarchy, bool dateColumnHierarchy, bool manualRowHierarchy, bool manualColumnHierarchy, CancellationToken token) {
             var definition = plan.Definition;
-            var fields = plan.Cache.CacheFields!.Elements<CacheField>().ToArray();
-            var pivotFields = definition.PivotFields?.Elements<PivotField>().ToArray() ?? Array.Empty<PivotField>();
-            bool repeatLabelsDefault = definition.Descendants<PivotTableDefinition2010>()
-                .Any(extension => extension.FillDownLabelsDefault?.Value == true);
-            var repeatLabels = pivotFields.Select(field => field.Descendants<PivotField2010>()
-                .Select(extension => (bool?)extension.FillDownLabels?.Value)
+            var fields = plan.Cache.CacheFields!.Elements<PivotXml.CacheField>().ToArray();
+            var pivotFields = definition.PivotFields?.Elements<PivotXml.PivotField>().ToArray() ?? Array.Empty<PivotXml.PivotField>();
+            bool repeatLabelsDefault = definition.Descendants<PivotXml.PivotTableDefinition2010>()
+                .Any(extension => extension.FillDownLabelsDefault == true);
+            var repeatLabels = pivotFields.Select(field => field.Descendants<PivotXml.PivotField2010>()
+                .Select(extension => (bool?)extension.FillDownLabels)
                 .FirstOrDefault(value => value.HasValue) ?? repeatLabelsDefault).ToArray();
             Dictionary<uint, string>? numberFormatCodes = null;
             string DisplayCaption(PivotFieldValue key, uint? formatId) {
@@ -33,17 +37,17 @@ namespace OfficeIMO.Excel {
             var values = new ExcelCellData?[plan.Bottom - plan.Top + 1, plan.Right - plan.Left + 1];
             bool dateRowValues = dateHierarchy && rows.Layout.HasValues;
             int rowValuesPosition = Array.IndexOf(rows.Layout.Fields, -2);
-            string caption = measures.Length == 1 ? measures[0].Name?.Value ?? "Values" : definition.DataCaption?.Value ?? "Values";
-            string totalCaption = definition.GrandTotalCaption?.Value ?? "Grand Total";
+            string caption = measures.Length == 1 ? measures[0].Name ?? "Values" : definition.DataCaption ?? "Values";
+            string totalCaption = definition.GrandTotalCaption ?? "Grand Total";
             for (int level = 0; level < rows.Layout.Fields.Length; level++) {
                 int field = rows.Layout.Fields[level];
-                values[dataRow - 1, level] = PivotMaterializedText(field == -2 ? definition.DataCaption?.Value ?? "Values" : fields[field].Name?.Value ?? "");
+                values[dataRow - 1, level] = PivotMaterializedText(field == -2 ? definition.DataCaption ?? "Values" : fields[field].Name ?? "");
             }
             if (columns.Layout.RealFields.Length > 0) {
-                values[0, dataColumn] = PivotMaterializedText(definition.ColumnHeaderCaption?.Value ?? fields[columns.Layout.RealFields[0]].Name?.Value ?? "");
+                values[0, dataColumn] = PivotMaterializedText(definition.ColumnHeaderCaption ?? fields[columns.Layout.RealFields[0]].Name ?? "");
                 if (dateColumnHierarchy) {
                     for (int level = 1; level < columns.Layout.RealFields.Length; level++)
-                        values[0, dataColumn + level] = PivotMaterializedText(fields[columns.Layout.RealFields[level]].Name?.Value ?? "");
+                        values[0, dataColumn + level] = PivotMaterializedText(fields[columns.Layout.RealFields[level]].Name ?? "");
                 }
                 if (measures.Length == 1) {
                     if (rows.Layout.RealFields.Length > 0) values[0, 0] = PivotMaterializedText(caption);
@@ -53,8 +57,8 @@ namespace OfficeIMO.Excel {
             void Labels(PivotHierarchyAxis axis, PivotHierarchyEntry entry, int[]? rowKeys, bool dateRowLayout, bool firstMeasureRow,
                 Action<int, ExcelCellData, bool, uint?> put) {
                 if (axis.Layout.HasValues && (dateRowLayout || rowValuesPosition >= 0)
-                    && entry.Type == ItemValues.Grand) {
-                    put(0, PivotMaterializedText("Total " + (measures[entry.Measure].Name?.Value ?? "")), false, null);
+                    && entry.Type == PivotXml.ItemValues.Grand) {
+                    put(0, PivotMaterializedText("Total " + (measures[entry.Measure].Name ?? "")), false, null);
                     return;
                 }
                 int[] keys = rowKeys ?? MaterializedHierarchyKeys(entry.Node);
@@ -63,13 +67,13 @@ namespace OfficeIMO.Excel {
                 for (int level = 0; level < axis.Layout.Fields.Length; level++) {
                     int field = axis.Layout.Fields[level];
                     if (field == -2) {
-                        string measureCaption = measures[entry.Measure].Name?.Value ?? "";
+                        string measureCaption = measures[entry.Measure].Name ?? "";
                         if ((rowValuesPosition < 0 && !dateRowLayout)
-                            || entry.Type == ItemValues.Data && firstMeasureRow)
+                            || entry.Type == PivotXml.ItemValues.Data && firstMeasureRow)
                             put(level, PivotMaterializedText(measureCaption), false, null);
                         continue;
                     }
-                    if (entry.Type == ItemValues.Grand) {
+                    if (entry.Type == PivotXml.ItemValues.Grand) {
                         if (!grandLabel) { put(level, PivotMaterializedText(totalCaption), false, null); grandLabel = true; }
                     } else if (depth < keys.Length) {
                         var key = maps[field].Items[keys[depth++]];
@@ -78,12 +82,12 @@ namespace OfficeIMO.Excel {
                             && fieldCaptions.TryGetValue(key, out displayName);
                         var label = renamed ? PivotMaterializedText(displayName!)
                             : PivotMaterializedKey(key, plan.SourceDateSystem);
-                        bool subtotalLabel = entry.Type == ItemValues.Default && depth == keys.Length;
-                        uint? fieldFormatId = field < pivotFields.Length ? pivotFields[field].NumberFormatId?.Value : null;
+                        bool subtotalLabel = entry.Type == PivotXml.ItemValues.Default && depth == keys.Length;
+                        uint? fieldFormatId = field < pivotFields.Length ? pivotFields[field].NumberFormatId : null;
                         if (subtotalLabel) {
                             string text = renamed ? displayName! : DisplayCaption(key, fieldFormatId);
                             label = PivotMaterializedText(axis.Layout.HasValues && rowValuesPosition > 0
-                                ? text + " " + (measures[entry.Measure].Name?.Value ?? "") : text + " Total");
+                                ? text + " " + (measures[entry.Measure].Name ?? "") : text + " Total");
                         }
                         uint? formatId = !renamed && !subtotalLabel
                             && key.Kind is PivotFieldValueKind.Number or PivotFieldValueKind.Date
@@ -111,12 +115,12 @@ namespace OfficeIMO.Excel {
                     bool groupPrefix = rows.Layout.Fields[level] >= 0
                         && (realDepth < rows.Layout.RealFields.Length || rowValuesPosition > level)
                         && row > 0 && MaterializedKeyPrefixEquals(previousRowKeys!, rowKeys, realDepth);
-                    bool dateRepeat = dateHierarchy && groupPrefix && entry.Type != ItemValues.Grand
-                        && !(entry.Type == ItemValues.Default && realDepth == rowKeys.Length);
-                    bool manualRepeat = manualRowHierarchy && groupPrefix && entry.Type == ItemValues.Data
-                        && rows.Entries[row - 1].Type == ItemValues.Data;
+                    bool dateRepeat = dateHierarchy && groupPrefix && entry.Type != PivotXml.ItemValues.Grand
+                        && !(entry.Type == PivotXml.ItemValues.Default && realDepth == rowKeys.Length);
+                    bool manualRepeat = manualRowHierarchy && groupPrefix && entry.Type == PivotXml.ItemValues.Data
+                        && rows.Entries[row - 1].Type == PivotXml.ItemValues.Data;
                     bool ordinaryRepeat = !dateHierarchy && !manualRowHierarchy && groupPrefix
-                        && entry.Type == ItemValues.Data && rows.Entries[row - 1].Type == ItemValues.Data;
+                        && entry.Type == PivotXml.ItemValues.Data && rows.Entries[row - 1].Type == PivotXml.ItemValues.Data;
                     int field = rows.Layout.Fields[level];
                     if ((dateRepeat || manualRepeat || ordinaryRepeat)
                         && (field < 0 || field >= repeatLabels.Length || !repeatLabels[field])) return;
@@ -125,7 +129,7 @@ namespace OfficeIMO.Excel {
                     if (formatId is uint id && id != 0) plan.NumberFormatCells.Add((position, level), id);
                 });
                 previousRowKeys = rowKeys;
-                if (entry.Type == ItemValues.Data) {
+                if (entry.Type == PivotXml.ItemValues.Data) {
                     previousDataEntry = entry;
                     previousDataKeys = rowKeys;
                 }
@@ -146,12 +150,12 @@ namespace OfficeIMO.Excel {
                     bool groupPrefix = columns.Layout.Fields[level] >= 0
                         && realDepth < columns.Layout.RealFields.Length && column > 0
                         && MaterializedKeyPrefixEquals(previousColumnKeys!, columnKeys, realDepth);
-                    bool dateRepeat = dateColumnHierarchy && groupPrefix && entry.Type != ItemValues.Grand
-                        && !(entry.Type == ItemValues.Default && realDepth == columnKeys.Length);
-                    bool manualRepeat = manualColumnHierarchy && groupPrefix && entry.Type == ItemValues.Data
-                        && columns.Entries[column - 1].Type == ItemValues.Data;
+                    bool dateRepeat = dateColumnHierarchy && groupPrefix && entry.Type != PivotXml.ItemValues.Grand
+                        && !(entry.Type == PivotXml.ItemValues.Default && realDepth == columnKeys.Length);
+                    bool manualRepeat = manualColumnHierarchy && groupPrefix && entry.Type == PivotXml.ItemValues.Data
+                        && columns.Entries[column - 1].Type == PivotXml.ItemValues.Data;
                     bool ordinaryRepeat = !dateColumnHierarchy && !manualColumnHierarchy && groupPrefix
-                        && entry.Type == ItemValues.Data && columns.Entries[column - 1].Type == ItemValues.Data;
+                        && entry.Type == PivotXml.ItemValues.Data && columns.Entries[column - 1].Type == PivotXml.ItemValues.Data;
                     int field = columns.Layout.Fields[level];
                     if ((dateRepeat || manualRepeat || ordinaryRepeat)
                         && (field < 0 || field >= repeatLabels.Length || !repeatLabels[field])) return;
@@ -161,7 +165,7 @@ namespace OfficeIMO.Excel {
                 });
                 previousColumnKeys = columnKeys;
             }
-            var functions = measures.Select(measure => (measure.Subtotal?.Value ?? DataConsolidateFunctionValues.Sum).ToOfficeEnum()).ToArray();
+            var functions = measures.Select(measure => ReadPivotDataFunction(measure)).ToArray();
             for (int row = 0; row < rows.Entries.Count; row++) {
                 token.ThrowIfCancellationRequested();
                 var rowEntry = rows.Entries[row];
@@ -171,13 +175,13 @@ namespace OfficeIMO.Excel {
                     values[dataRow + row, dataColumn + column] = groups.TryGetValue((rowEntry.Node.Id, columnEntry.Node.Id), out var aggregate)
                         ? aggregate[measure].GetValue(functions[measure]) : new ExcelCellData(ExcelCellDataKind.Number, 0d);
                     // The data field's number format applies to its values, as in a refreshed pivot.
-                    if (measure >= 0 && measure < measures.Length && measures[measure].NumberFormatId?.Value is uint valueFormat && valueFormat != 0U) {
+                    if (measure >= 0 && measure < measures.Length && measures[measure].NumberFormatId is uint valueFormat && valueFormat != 0U) {
                         plan.NumberFormatCells[(dataRow + row, dataColumn + column)] = valueFormat;
                     }
                 }
             }
             plan.Values = values;
-            Location location = definition.Location ?? new Location();
+            PivotXml.Location location = definition.Location ?? new PivotXml.Location();
             location.Reference = $"{ExcelA1.CellReference(plan.Top, plan.Left)}:{ExcelA1.CellReference(plan.Bottom, plan.Right)}";
             location.FirstHeaderRow = columns.Layout.RealFields.Length > 0 || !columns.Layout.HasValues ? 1U : 0U;
             location.FirstDataRow = (uint)dataRow;
@@ -190,17 +194,17 @@ namespace OfficeIMO.Excel {
             NormalizeMaterializedPivotFields(definition, maps, captions, rows, visibility, fieldOrders);
             NormalizeMaterializedPivotFields(definition, maps, captions, columns, visibility, fieldOrders);
             NormalizeMaterializedPageFields(definition, maps, captions, visibility);
-            definition.RowItems = new RowItems { Count = (uint)rows.Entries.Count };
-            definition.ColumnItems = new ColumnItems { Count = (uint)columns.Entries.Count };
+            definition.RowItems = new PivotXml.RowItems { Count = (uint)rows.Entries.Count };
+            definition.ColumnItems = new PivotXml.ColumnItems { Count = (uint)columns.Entries.Count };
             foreach (var entry in rows.Entries) definition.RowItems.AppendChild(CreateMaterializedHierarchyItem(rows, entry));
             foreach (var entry in columns.Entries) definition.ColumnItems.AppendChild(CreateMaterializedHierarchyItem(columns, entry));
         }
 
-        private static void NormalizeMaterializedPivotFields(PivotTableDefinition definition, IReadOnlyList<PivotFieldValues> maps,
+        private static void NormalizeMaterializedPivotFields(PivotXml.PivotTableDefinition definition, IReadOnlyList<PivotFieldValues> maps,
             IReadOnlyDictionary<int, Dictionary<PivotFieldValue, string>> captions,
             PivotHierarchyAxis axis, PivotMaterializationVisibility visibility,
             IReadOnlyDictionary<int, int[]> fieldOrders) {
-            var fields = definition.PivotFields!.Elements<PivotField>().ToArray();
+            var fields = definition.PivotFields!.Elements<PivotXml.PivotField>().ToArray();
             for (int depth = 0; depth < axis.Layout.RealFields.Length; depth++) {
                 int field = axis.Layout.RealFields[depth];
                 bool subtotal = axis.Subtotals[depth];
@@ -223,7 +227,7 @@ namespace OfficeIMO.Excel {
                 fields[field].Compact = false;
                 fields[field].Outline = false;
                 fields[field].SubtotalTop = false;
-                fields[field].SortType = FieldSortValues.Manual;
+                fields[field].SortType = PivotXml.FieldSortValues.Manual;
             }
         }
 
@@ -271,7 +275,7 @@ namespace OfficeIMO.Excel {
                 && rr1 <= bottom && rr2 >= top && cc1 <= right && cc2 >= left;
             if (ReferenceEquals(_worksheetPart, source._worksheetPart) && r1 <= bottom && r2 >= top && c1 <= right && c2 >= left)
                 throw new InvalidOperationException("The pivot output overlaps its source range.");
-            if (_worksheetPart.PivotTableParts.Any(p => !ReferenceEquals(p, part) && Intersects(p.PivotTableDefinition?.Location?.Reference?.Value))
+            if (_worksheetPart.PivotTableParts.Any(p => !ReferenceEquals(p, part) && Intersects(p.ReadPivotTableDefinitionXml()?.Location?.Reference))
                 || _worksheetPart.TableDefinitionParts.Any(p => Intersects(p.Table?.Reference?.Value))
                 || WorksheetRoot.GetFirstChild<MergeCells>()?.Elements<MergeCell>().Any(m => Intersects(m.Reference?.Value)) == true)
                 throw new InvalidOperationException("The pivot output overlaps another pivot, table or merged range.");

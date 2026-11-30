@@ -15,6 +15,7 @@ internal sealed partial class ExcelStylesheet {
         private readonly OfficeXmlNode _cellFormats;
         private readonly OfficeXmlNode _styles;
         private readonly uint[] _temporalFormats;
+        private readonly Dictionary<(string Attribute, string Value), uint> _fillIds = new();
         private readonly Dictionary<(bool Bold, bool Italic, string? Underline, double Size, string? ColorAttribute,
             string? ColorValue, string Family), uint> _fontIds = new();
         private uint _styleCount = 1;
@@ -43,7 +44,7 @@ internal sealed partial class ExcelStylesheet {
             format.SetUInt32Attribute("numFmtId", numberFormat);
             format.SetUInt32Attribute("fontId", Font(definition));
             format.SetUInt32Attribute("fillId", definition.BackgroundColor is { } fill
-                ? _stylesheet.FindOrAppend(_fills, "fill", _stylesheet.SolidFill(ExcelStyleColor.From(fill, _theme))) : 0U);
+                ? Fill(fill) : 0U);
             format.SetUInt32Attribute("borderId", 0U);
             if (definition.NumberFormat != null) format.SetBooleanAttribute("applyNumberFormat", true);
             format.SetBooleanAttribute("applyFont", true);
@@ -89,6 +90,16 @@ internal sealed partial class ExcelStylesheet {
             OfficeXmlNode alignment = StyleCollection(source, "alignment");
             if (alignment.Exists) cellFormat.Append(alignment.Clone());
             return _cellFormatCount++;
+        }
+
+        private uint Fill(OfficeColor color) {
+            ExcelStyleColor resolved = ExcelStyleColor.From(color, _theme);
+            var key = (resolved.Attribute, resolved.Value);
+            if (_fillIds.TryGetValue(key, out uint id)) return id;
+
+            id = _stylesheet.FindOrAppend(_fills, "fill", _stylesheet.SolidFill(resolved));
+            _fillIds.Add(key, id);
+            return id;
         }
 
         private uint Font(ExcelStyleDefinition definition) {

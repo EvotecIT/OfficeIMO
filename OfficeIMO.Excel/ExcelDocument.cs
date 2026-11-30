@@ -426,6 +426,7 @@ namespace OfficeIMO.Excel {
                 SpreadsheetDocument document = _spreadSheetDocument;
                 CommitPendingPartStreams();
                 MarkPackageExposed(document);
+                ExcelPivotParts.MarkPackageExposed(document);
                 return document;
             }
         }

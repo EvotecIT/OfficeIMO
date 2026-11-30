@@ -31,7 +31,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (tableStyles.ReadUInt32Attribute("count") is uint declaredCount && declaredCount != customStyles.Count) {
+            if (tableStyles.Attribute("count") is string count
+                && (OfficeXmlViewValues.ParseUInt32(count) is not uint declaredCount || declaredCount != customStyles.Count)) {
                 reason = "custom table style counts outside native subset";
                 return false;
             }

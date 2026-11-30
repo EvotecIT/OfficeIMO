@@ -111,14 +111,16 @@ namespace OfficeIMO.Tests
                 "pivot-label-range-between-conformance.xlsx");
             using var document = ExcelDocument.Load(path);
             var grouped = document.GetSheet("Grouped");
-            var pivot = grouped.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
+            var part = grouped.WorksheetPart.PivotTableParts.Single();
+            var pivot = part.PivotTableDefinition!;
             pivot.PivotFilters!.Elements<PivotFilter>().Single().AutoFilter!
                 .Elements<FilterColumn>().Single().GetFirstChild<CustomFilters>()!.And = false;
+            CommitPivotFixture(pivot);
             string beforeView = grouped.WorksheetPart.Worksheet.OuterXml;
-            string beforePivot = pivot.OuterXml;
+            byte[] beforePivot = ReadPivotFixtureBytes(part);
             Assert.Throws<NotSupportedException>(() => grouped.MaterializePivotTable("LabelPivot"));
             Assert.Equal(beforeView, grouped.WorksheetPart.Worksheet.OuterXml);
-            Assert.Equal(beforePivot, pivot.OuterXml);
+            Assert.Equal(beforePivot, ReadPivotFixtureBytes(part));
         }
 
         [Fact]

@@ -17,6 +17,26 @@ public sealed class ExcelStylesheetTransactionTests {
     private static readonly XNamespace Unknown = "urn:officeimo:test:unknown-style";
 
     [Fact]
+    public void NativeXlsExportUsesProcessedFontProperties() {
+        using MemoryStream input = CreateWorkbook(styles => {
+            styles.SetAttributeValue(XNamespace.Xmlns + "vendor", Unknown.NamespaceName);
+            styles.SetAttributeValue(Compatibility + "Ignorable", "vendor");
+            styles.SetAttributeValue(Compatibility + "ProcessContent", "vendor:format");
+            XElement font = styles.Element(Spreadsheet + "fonts")!.Element(Spreadsheet + "font")!;
+            font.AddFirst(new XElement(Unknown + "format", new XElement(Spreadsheet + "b"), new XElement(Spreadsheet + "i")));
+        });
+        using ExcelDocument document = ExcelDocument.Load(input, new ExcelLoadOptions {
+            OpenSettings = new OfficeOpenXmlLoadSettings { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts }
+        });
+
+        using var output = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+        using ExcelDocument reopened = ExcelDocument.Load(output);
+        ExcelCellStyleInfo style = reopened.Sheets[0].Cell(1, 1).GetStyle();
+        Assert.True(style.Bold);
+        Assert.True(style.Italic);
+    }
+
+    [Fact]
     public void EditingLeftBorderPreservesOffice2019ChildOrder() {
         using MemoryStream input = CreateWorkbook(styles => {
             XElement border = styles.Element(Spreadsheet + "borders")!.Element(Spreadsheet + "border")!;

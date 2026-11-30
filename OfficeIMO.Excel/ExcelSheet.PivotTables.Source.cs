@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -50,26 +49,26 @@ namespace OfficeIMO.Excel {
 
                 PivotTablePart pivotTablePart = _worksheetPart.PivotTableParts
                     .FirstOrDefault(part => string.Equals(
-                        part.PivotTableDefinition?.Name?.Value,
+                        part.ReadPivotTableDefinitionXml()?.Name,
                         pivotTableName.Trim(),
                         StringComparison.OrdinalIgnoreCase))
                     ?? throw new ArgumentException($"Pivot table '{pivotTableName}' was not found on worksheet '{Name}'.", nameof(pivotTableName));
-                PivotTableDefinition pivotDefinition = pivotTablePart.PivotTableDefinition
+                PivotXml.PivotTableDefinition pivotDefinition = pivotTablePart.ReadPivotTableDefinitionXml()
                     ?? throw new InvalidOperationException($"Pivot table '{pivotTableName}' has no definition.");
                 PivotTableCacheDefinitionPart cachePart = pivotTablePart.PivotTableCacheDefinitionPart
                     ?? throw new InvalidOperationException($"Pivot table '{pivotTableName}' has no cache definition part.");
-                PivotCacheDefinition cacheDefinition = cachePart.PivotCacheDefinition
+                PivotXml.PivotCacheDefinition cacheDefinition = cachePart.ReadPivotCacheDefinitionXml()
                     ?? throw new InvalidOperationException($"Pivot table '{pivotTableName}' has no cache definition.");
 
-                if (cacheDefinition.CacheSource?.Type?.Value != SourceValues.Worksheet) {
+                if (cacheDefinition.CacheSource?.Type != PivotXml.SourceValues.Worksheet) {
                     throw new NotSupportedException("Only worksheet-backed pivot cache sources can be updated.");
                 }
 
                 List<string> newHeaders = sourceSheet.BuildPivotHeaders(firstRow, firstColumn, lastColumn);
                 List<string> existingHeaders = cacheDefinition.CacheFields?
-                    .Elements<CacheField>()
-                    .Where(field => field.DatabaseField?.Value != false)
-                    .Select(field => field.Name?.Value ?? string.Empty)
+                    .Elements<PivotXml.CacheField>()
+                    .Where(field => field.DatabaseField != false)
+                    .Select(field => field.Name ?? string.Empty)
                     .ToList() ?? new List<string>();
                 if (existingHeaders.Count != newHeaders.Count) {
                     throw new InvalidOperationException(
@@ -81,13 +80,13 @@ namespace OfficeIMO.Excel {
                         $"The new pivot source headers ({string.Join(", ", newHeaders)}) do not match the existing cache fields ({string.Join(", ", existingHeaders)}).");
                 }
 
-                uint cacheId = pivotDefinition.CacheId?.Value
+                uint cacheId = pivotDefinition.CacheId
                     ?? throw new InvalidOperationException($"Pivot table '{pivotTableName}' has no cache identifier.");
                 List<string> affectedPivotTables = WorkbookPartRoot.WorksheetParts
                     .SelectMany(part => part.PivotTableParts)
-                    .Select(part => part.PivotTableDefinition)
-                    .Where(definition => definition?.CacheId?.Value == cacheId)
-                    .Select(definition => definition!.Name?.Value ?? string.Empty)
+                    .Select(part => part.ReadPivotTableDefinitionXml())
+                    .Where(definition => definition?.CacheId == cacheId)
+                    .Select(definition => definition!.Name ?? string.Empty)
                     .Where(name => name.Length > 0)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
@@ -98,9 +97,12 @@ namespace OfficeIMO.Excel {
                         "Set AllowSharedCacheUpdate to true to update all of them.");
                 }
 
-                WorksheetSource worksheetSource = cacheDefinition.CacheSource.WorksheetSource
-                    ?? cacheDefinition.CacheSource.AppendChild(new WorksheetSource());
-                string? externalSourceRelationshipId = worksheetSource.Id?.Value;
+                PivotTableCacheRecordsPart? recordsPart = cachePart.PivotTableCacheRecordsPart;
+                PivotXml.PivotCacheRecords? existingRecords = recordsPart?.ReadPivotCacheRecordsXml();
+
+                PivotXml.WorksheetSource worksheetSource = cacheDefinition.CacheSource.WorksheetSource
+                    ?? cacheDefinition.CacheSource.AppendChild(new PivotXml.WorksheetSource());
+                string? externalSourceRelationshipId = worksheetSource.Id;
                 if (!string.IsNullOrWhiteSpace(externalSourceRelationshipId)) {
                     ExternalRelationship? externalSourceRelationship = cachePart.ExternalRelationships
                         .FirstOrDefault(relationship => string.Equals(
@@ -120,18 +122,12 @@ namespace OfficeIMO.Excel {
                 cacheDefinition.RefreshOnLoad = true;
                 cacheDefinition.SaveData = false;
 
-                uint invalidatedRecordCount = 0;
-                PivotTableCacheRecordsPart? recordsPart = cachePart.GetPartsOfType<PivotTableCacheRecordsPart>().FirstOrDefault();
-                if (recordsPart != null) {
-                    invalidatedRecordCount = recordsPart.PivotCacheRecords?.Count?.Value ?? 0U;
-                    recordsPart.PivotCacheRecords = new PivotCacheRecords { Count = 0U };
-                    ExcelDocument.MarkPivotCacheRecordsPartAsModelWritten(recordsPart);
-                    recordsPart.PivotCacheRecords.Save();
-                }
+                recordsPart?.WritePivotXml(new PivotXml.PivotCacheRecords { Count = 0U }.PreserveExtensionPayload(existingRecords));
+                uint invalidatedRecordCount = existingRecords?.Count ?? 0U;
 
                 cacheDefinition.Save();
                 result = new ExcelPivotSourceUpdateResult(
-                    pivotDefinition.Name?.Value ?? pivotTableName.Trim(),
+                    pivotDefinition.Name ?? pivotTableName.Trim(),
                     cacheId,
                     sourceSheet.Name,
                     normalizedSourceRange,

@@ -16,8 +16,8 @@ namespace OfficeIMO.Excel {
 
                 ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
                 return ReadPivotTables(workbook.Root, ExcelDocument.ReadWorkbookStyles(workbook),
-                    ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot).Select(part => part.Root),
-                    id => workbook.GetPartById(id).Root, Name);
+                    ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot).Select(part => part.ReadPivotRoot()),
+                    id => workbook.GetPartById(id).ReadPivotRoot(), Name);
             });
 
         private static IReadOnlyList<ExcelPivotTableInfo> ReadOwnedPivotTables(OfficeOpcPackage package, ExcelDeferredSheet sheet) {

@@ -322,7 +322,7 @@ namespace OfficeIMO.Excel {
                 .SelectMany(part => part.TableDefinitionParts)
                 .Any(part => part.Table?.ConnectionId?.Value == connectionId)) return true;
             if (WorkbookPartRoot.PivotTableCacheDefinitionParts.Any(part =>
-                part.PivotCacheDefinition?.CacheSource?.ConnectionId?.Value == connectionId)) return true;
+                part.ReadPivotCacheDefinitionXml()?.CacheSource?.ConnectionId == connectionId)) return true;
             if (WorkbookPartRoot.WorksheetParts.Any(part => part.SingleCellTablePart?.SingleXmlCells?
                 .Elements<SingleXmlCell>().Any(cell => cell.ConnectionId?.Value == connectionId) == true)) return true;
             return WorkbookPartRoot.CustomXmlMappingsPart?.MapInfo?
