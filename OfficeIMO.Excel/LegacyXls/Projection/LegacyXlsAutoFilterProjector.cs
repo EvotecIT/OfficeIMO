@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Model;
 
 namespace OfficeIMO.Excel.LegacyXls.Projection {
@@ -79,42 +79,38 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         }
 
         private static void ProjectBlankOrValueList(ExcelSheet sheet, string range, LegacyXlsAutoFilterCriteria criteria) {
-            Worksheet? worksheet = sheet.WorksheetPart.Worksheet;
-            if (worksheet == null) {
-                return;
-            }
-
-            AutoFilter? autoFilter = worksheet.GetFirstChild<AutoFilter>();
-            if (autoFilter == null || !string.Equals(autoFilter.Reference?.Value, range, StringComparison.OrdinalIgnoreCase)) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode worksheet = sheet.WorksheetGridRoot;
+            OfficeXmlNode filter = worksheet.Child(ns, "autoFilter");
+            if (filter.IsNone || !string.Equals(filter.Attribute("ref"), range, StringComparison.OrdinalIgnoreCase)) {
                 sheet.AddAutoFilterCore(range);
-                worksheet = sheet.WorksheetPart.Worksheet;
-                autoFilter = worksheet?.GetFirstChild<AutoFilter>();
+                filter = sheet.WorksheetGridRoot.Child(ns, "autoFilter");
             }
+            if (filter.IsNone) return;
 
-            if (autoFilter == null) {
-                return;
+            foreach (OfficeXmlNode column in filter.Children(ns, "filterColumn")) {
+                if (column.UInt32Attribute("colId") == criteria.ColumnId) {
+                    column.Remove();
+                    break;
+                }
             }
-
-            FilterColumn? existingColumn = autoFilter.Elements<FilterColumn>().FirstOrDefault(column => column.ColumnId?.Value == criteria.ColumnId);
-            existingColumn?.Remove();
 
             LegacyXlsAutoFilterCondition valueCondition = criteria.Conditions.Single(condition => condition.ValueKind != LegacyXlsAutoFilterValueKind.Blank);
-            var filterColumn = new FilterColumn { ColumnId = criteria.ColumnId };
-            filterColumn.Append(new Filters(
-                new Filter { Val = valueCondition.Value }) {
-                Blank = true
-            });
-            autoFilter.Append(filterColumn);
+            OfficeXmlNode filterColumn = filter.Append(filter.CreateElement(ns, "filterColumn"));
+            filterColumn.SetUInt32Attribute("colId", criteria.ColumnId);
+            OfficeXmlNode values = filterColumn.Append(filterColumn.CreateElement(ns, "filters"));
+            values.SetBooleanAttribute("blank", true);
+            values.Append(values.CreateElement(ns, "filter")).SetAttribute("val", valueCondition.Value);
         }
 
-        private static FilterOperatorValues ToOperator(LegacyXlsAutoFilterOperator @operator) {
+        private static string ToOperator(LegacyXlsAutoFilterOperator @operator) {
             return @operator switch {
-                LegacyXlsAutoFilterOperator.LessThan => FilterOperatorValues.LessThan,
-                LegacyXlsAutoFilterOperator.Equal => FilterOperatorValues.Equal,
-                LegacyXlsAutoFilterOperator.LessThanOrEqual => FilterOperatorValues.LessThanOrEqual,
-                LegacyXlsAutoFilterOperator.GreaterThan => FilterOperatorValues.GreaterThan,
-                LegacyXlsAutoFilterOperator.NotEqual => FilterOperatorValues.NotEqual,
-                _ => FilterOperatorValues.GreaterThanOrEqual
+                LegacyXlsAutoFilterOperator.LessThan => "lessThan",
+                LegacyXlsAutoFilterOperator.Equal => "equal",
+                LegacyXlsAutoFilterOperator.LessThanOrEqual => "lessThanOrEqual",
+                LegacyXlsAutoFilterOperator.GreaterThan => "greaterThan",
+                LegacyXlsAutoFilterOperator.NotEqual => "notEqual",
+                _ => "greaterThanOrEqual"
             };
         }
 

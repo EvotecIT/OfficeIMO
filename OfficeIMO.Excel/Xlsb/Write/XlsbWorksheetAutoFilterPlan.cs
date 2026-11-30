@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Projection;
 
@@ -39,15 +39,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     $"Native XLSB rewriting preserves but cannot modify the worksheet AutoFilter on worksheet '{sheet.Name}' because it contains criteria outside the supported equality-list, custom, top 10, dynamic and icon subset.");
             }
 
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet
-                ?? throw new InvalidDataException($"Worksheet '{sheet.Name}' has no worksheet root.");
-            AutoFilter[] filters = worksheet.Elements<AutoFilter>().ToArray();
-            if (filters.Length != 1) {
+            OfficeXmlNode worksheet = XlsbWorksheetMarkup.Root(sheet);
+            var filters = worksheet.Children(OfficeXmlNamespaces.SpreadsheetML, "autoFilter").GetEnumerator();
+            OfficeXmlNode filter = filters.MoveNext() ? filters.Current : default;
+            if (filter.IsNone || filters.MoveNext()) {
                 throw new NotSupportedException(
                     $"Native XLSB rewriting cannot remove the worksheet AutoFilter on worksheet '{sheet.Name}' yet because its workbook-level _FilterDatabase name must also be removed.");
             }
-            AutoFilter filter = filters[0];
-            if (!XlsbWorksheetAutoFilterWriter.TryGetRange(filter, out XlsbCellRange? range)
+            if (!XlsbWorksheetAutoFilterWriter.TryGetRange(filter.Attribute("ref"), out XlsbCellRange? range)
                 || range == null
                 || !RangesMatch(range, source.Range)) {
                 throw new NotSupportedException(

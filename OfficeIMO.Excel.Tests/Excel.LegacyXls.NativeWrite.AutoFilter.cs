@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
                         range,
                         1,
                         matchAll: false,
-                        new[] { (FilterOperatorValues.NotEqual, " ") });
+                        new[] { ("notEqual", " ") });
                     sheet.ApplyAutoFilterTop10Criteria(range, 2, 3, isTop: true, isPercent: false);
                     sheet.ApplyAutoFilterTop10Criteria(range, 3, 25, isTop: false, isPercent: true);
 

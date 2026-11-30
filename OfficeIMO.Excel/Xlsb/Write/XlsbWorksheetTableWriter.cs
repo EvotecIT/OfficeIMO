@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel.Xlsb.Projection;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
     /// <summary>
@@ -208,8 +209,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 records.Add(new XlsbGeneratedRecord(BrtBeginList, payload.ToArray()));
             }
 
-            AutoFilter? autoFilter = table.GetFirstChild<AutoFilter>();
-            if (autoFilter != null) {
+            OfficeXmlNode autoFilter = XlsbWorksheetMarkup.Child(OfficeXmlNode.FromSdk(table), "autoFilter");
+            if (autoFilter.Exists) {
                 if (headerRows == 0U) throw Refuse("a table without a header row cannot carry an AutoFilter");
                 records.AddRange(XlsbWorksheetAutoFilterWriter.CreateRecords(autoFilter, sheetName));
             }
