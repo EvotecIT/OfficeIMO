@@ -33,17 +33,32 @@ namespace OfficeIMO.Excel {
             // and follows the fresh object's normal default-value mapping.
             for (int rowIndex = r1 + 1; rowIndex <= r2; rowIndex++) {
                 ct.ThrowIfCancellationRequested();
+                if (!pendingRows.TryGetValue(rowIndex, out CellRaw?[]? cells)) {
+                    if (!_opt.SkipEmptyMappedRows) yield return new T();
+                    continue;
+                }
+
+                pendingRows.Remove(rowIndex);
+                if (_opt.SkipEmptyMappedRows && !HasStoredMappedValue(cells, bindings, ct)) continue;
+
                 var target = new T();
-                if (pendingRows.TryGetValue(rowIndex, out CellRaw?[]? cells)) {
-                    pendingRows.Remove(rowIndex);
-                    for (int column = 0; column < cols; column++) {
-                        if ((column & 1023) == 0) ct.ThrowIfCancellationRequested();
-                        if (cells[column] is CellRaw cell && bindings[column] is { } binding)
-                            TrySetRawCellForBinding(cell, binding, target);
+                for (int column = 0; column < cols; column++) {
+                    if ((column & 1023) == 0) ct.ThrowIfCancellationRequested();
+                    if (cells[column] is CellRaw cell && bindings[column] is { } binding) {
+                        TrySetRawCellForBinding(cell, binding, target);
                     }
                 }
                 yield return target;
             }
+        }
+
+        private static bool HasStoredMappedValue<T>(CellRaw?[] cells, TypedPropertyBinding<T>?[] bindings, CancellationToken ct) {
+            for (int column = 0; column < bindings.Length; column++) {
+                if ((column & 1023) == 0) ct.ThrowIfCancellationRequested();
+                if (bindings[column] != null && cells[column] is CellRaw cell && HasStoredTypedValue(cell)) return true;
+            }
+
+            return false;
         }
 
         private CellRaw?[]? BufferTypedRowsXml(

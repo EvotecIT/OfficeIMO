@@ -1,5 +1,6 @@
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word.OpenXml;
 
@@ -7,7 +8,7 @@ namespace OfficeIMO.Word.OpenXml;
 /// Run text on owned trees, with the rules of <see cref="WordParagraph.Text"/>: tabs read as <c>\t</c>, text-wrapping
 /// breaks and carriage returns as <c>\n</c>, other breaks as U+2028, and text without <c>xml:space="preserve"</c> loses
 /// its edge whitespace. Runs holding anything these rules don't cover (drawings, fields, comment references and the
-/// like) are left to the SDK path.
+/// like) are read by the visible-text traversal.
 /// </summary>
 internal static class WordOwnedText {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
@@ -113,65 +114,32 @@ internal static class WordOwnedText {
         }
     }
 
-    /// <summary>Whether <see cref="Write"/> covers the run: it holds only the elements the text rules know.</summary>
-    internal static bool CanWrite(OfficeXmlTree tree, int run) {
-        for (int child = tree.FirstChildOf(run); child != OfficeXmlTree.NoNode; child = tree.NextSiblingOf(child)) {
-            if (tree.KindOf(child) != OfficeXmlTreeNodeKind.Element) continue;
-            if (tree.NamespaceOf(child) != W) return false;
-            switch (tree.LocalNameOf(child)) {
-                case "rPr":
-                case "t":
-                case "tab":
-                case "ptab":
-                case "cr":
-                case "noBreakHyphen":
-                case "softHyphen":
-                case "lastRenderedPageBreak":
-                    continue;
-                case "br":
-                    if (!TryReadBreak(tree, child, out _)) return false;
-                    continue;
-                default:
-                    return false;
-            }
-        }
-        return true;
-    }
+    internal static void Write(OfficeXmlTree tree, int run, string value) =>
+        Write(new OfficeXmlNode(tree, run), value);
 
-    /// <summary>
-    /// Replaces the text of <paramref name="run"/> as the SDK path's setter does: text, tabs and text-wrapping breaks
-    /// are rewritten from <paramref name="value"/>, page and column breaks keep their positions, and every text element
-    /// preserves its whitespace.
-    /// </summary>
-    internal static void Write(OfficeXmlTree tree, int run, string value) {
-        if (value.IndexOfAny(SimpleRunUnsupportedCharacters) < 0 && TrySetSimpleText(tree, run, value)) return;
+    /// <summary>Rewrites run text while retaining non-text content and the positions of page and column breaks.</summary>
+    internal static void Write(OfficeXmlNode run, string value, IReadOnlyList<OfficeXmlNode>? sourceRuns = null,
+        IReadOnlyList<OfficeXmlNode>? sourceChildren = null) {
+        if (sourceRuns == null && sourceChildren == null && value.IndexOfAny(SimpleRunUnsupportedCharacters) < 0 &&
+            TrySetSimpleText(run, value)) return;
 
-        var preservedBreaks = new List<(int ContentIndex, int Node)>();
+        var preservedBreaks = new List<(int ContentIndex, OfficeXmlNode Node)>();
         int contentNodesEncountered = 0;
-        int child = tree.FirstChildOf(run);
-        while (child != OfficeXmlTree.NoNode) {
-            int next = tree.NextSiblingOf(child);
-            if (tree.KindOf(child) == OfficeXmlTreeNodeKind.Element && tree.NamespaceOf(child) == W) {
-                switch (tree.LocalNameOf(child)) {
-                    case "t":
-                        TryReadTextElement(tree, child, out string text);
-                        tree.Remove(child);
-                        contentNodesEncountered += CountContentUnits(text);
-                        break;
-                    case "tab":
-                    case "ptab":
-                        tree.Remove(child);
-                        contentNodesEncountered++;
-                        break;
-                    case "br":
-                        TryReadBreak(tree, child, out bool textWrapping);
-                        tree.Remove(child);
-                        if (textWrapping) contentNodesEncountered++;
-                        else preservedBreaks.Add((contentNodesEncountered, child));
-                        break;
-                }
-            }
-            child = next;
+        OfficeXmlNode target = run;
+        OfficeXmlNode boundary = run.LastChild.LocalName == "extLst" ? run.LastChild : default;
+        if (sourceChildren != null) {
+            // Keep replacement text on the same side of any field markers in the source run.
+            OfficeXmlNode first = sourceChildren.FirstOrDefault(child => !child.Is(W, "rPr"));
+            if (first.IsNone) return;
+            var removed = new HashSet<OfficeXmlNode>(sourceChildren.Where(IsEditableTextChild));
+            target = first.Parent;
+            boundary = first;
+            while (removed.Contains(boundary)) boundary = boundary.NextSibling;
+            foreach (OfficeXmlNode child in sourceChildren) ClearChild(child);
+        } else if (sourceRuns == null) {
+            ClearRun(run);
+        } else {
+            foreach (OfficeXmlNode source in sourceRuns) ClearRun(source);
         }
 
         string normalized = value.Replace("\r\n", "\n").Replace("\r", "\n");
@@ -179,80 +147,98 @@ internal static class WordOwnedText {
         int emitted = 0;
         int preservedIndex = 0;
 
-        void AppendPreserved(int contentIndex) {
-            while (preservedIndex < preservedBreaks.Count && preservedBreaks[preservedIndex].ContentIndex == contentIndex) {
-                tree.Append(run, preservedBreaks[preservedIndex].Node);
-                preservedIndex++;
+        AppendPreserved(0);
+        for (int index = 0; index < segments.Count; index++) {
+            (string segment, bool endsWithBreak) = segments[index];
+            if (segment.Length > 0 || segments.Count == 1 || index == segments.Count - 1) AppendTextWithTabs(segment);
+            if (endsWithBreak) AppendUnit(run.CreateElement(W, "br"));
+        }
+        while (preservedIndex < preservedBreaks.Count) InsertPayload(preservedBreaks[preservedIndex++].Node);
+
+        void ClearRun(OfficeXmlNode source) {
+            for (OfficeXmlNode child = source.FirstChild; !child.IsNone;) {
+                OfficeXmlNode next = child.NextSibling;
+                ClearChild(child);
+                child = next;
             }
+        }
+
+        void ClearChild(OfficeXmlNode child) {
+            if (!IsEditableTextChild(child)) return;
+            switch (child.LocalName) {
+                case "t":
+                    contentNodesEncountered += CountContentUnits(WordParagraph.NormalizeWordprocessingText(
+                        child.InnerText, child.Attribute(OfficeXmlNamespaces.Xml, "space") == "preserve"));
+                    break;
+                case "tab":
+                case "ptab":
+                case "cr":
+                case "noBreakHyphen":
+                case "softHyphen":
+                    contentNodesEncountered++;
+                    break;
+                case "br":
+                    if (child.WAttr("type") is null or "textWrapping") contentNodesEncountered++;
+                    else preservedBreaks.Add((contentNodesEncountered, child));
+                    break;
+            }
+            child.Remove();
+        }
+
+        void InsertPayload(OfficeXmlNode child) => target.InsertBefore(child, boundary);
+
+        void AppendPreserved(int contentIndex) {
+            while (preservedIndex < preservedBreaks.Count && preservedBreaks[preservedIndex].ContentIndex == contentIndex)
+                InsertPayload(preservedBreaks[preservedIndex++].Node);
+        }
+
+        void AppendUnit(OfficeXmlNode item) {
+            InsertPayload(item);
+            AppendPreserved(++emitted);
         }
 
         void AppendTextWithTabs(string segment) {
             if (segment.Length == 0) {
-                AppendText(tree, run, string.Empty);
-                emitted++;
-                AppendPreserved(emitted);
+                AppendUnit(CreateText(run, string.Empty));
                 return;
             }
             string[] parts = segment.Split('\t');
             for (int index = 0; index < parts.Length; index++) {
-                if (parts[index].Length > 0) {
-                    AppendText(tree, run, parts[index]);
-                    emitted++;
-                    AppendPreserved(emitted);
-                }
-                if (index < parts.Length - 1) {
-                    tree.Append(run, tree.CreateElement(W, "tab"));
-                    emitted++;
-                    AppendPreserved(emitted);
-                }
+                if (parts[index].Length > 0) AppendUnit(CreateText(run, parts[index]));
+                if (index < parts.Length - 1) AppendUnit(run.CreateElement(W, "tab"));
             }
-        }
-
-        AppendPreserved(0);
-        for (int index = 0; index < segments.Count; index++) {
-            (string segment, bool endsWithBreak) = segments[index];
-            bool isLast = index == segments.Count - 1;
-            if (segment.Length > 0 || segments.Count == 1 || isLast) AppendTextWithTabs(segment);
-            if (endsWithBreak) {
-                tree.Append(run, tree.CreateElement(W, "br"));
-                emitted++;
-                AppendPreserved(emitted);
-            }
-        }
-        while (preservedIndex < preservedBreaks.Count) {
-            tree.Append(run, preservedBreaks[preservedIndex].Node);
-            preservedIndex++;
         }
     }
 
-    private static bool TrySetSimpleText(OfficeXmlTree tree, int run, string value) {
-        int firstText = OfficeXmlTree.NoNode;
-        for (int child = tree.FirstChildOf(run); child != OfficeXmlTree.NoNode; child = tree.NextSiblingOf(child)) {
-            if (tree.KindOf(child) != OfficeXmlTreeNodeKind.Element) continue;
-            if (tree.IsElement(child, W, "rPr")) continue;
-            if (!tree.IsElement(child, W, "t")) return false;
-            if (firstText == OfficeXmlTree.NoNode) firstText = child;
+    private static bool IsEditableTextChild(OfficeXmlNode child) => child.NamespaceId == W &&
+        child.LocalName is "t" or "tab" or "ptab" or "br" or "cr" or "noBreakHyphen" or "softHyphen";
+
+    private static bool TrySetSimpleText(OfficeXmlNode run, string value) {
+        OfficeXmlNode firstText = default;
+        foreach (OfficeXmlNode child in run.Elements()) {
+            if (child.Is(W, "rPr")) continue;
+            if (!child.Is(W, "t")) return false;
+            if (firstText.IsNone) firstText = child;
         }
-        if (firstText == OfficeXmlTree.NoNode) {
-            AppendText(tree, run, value);
+        if (firstText.IsNone) {
+            WordParagraph.InsertBeforeTerminalExtension(run, CreateText(run, value));
             return true;
         }
-        int sibling = tree.NextSiblingOf(firstText);
-        while (sibling != OfficeXmlTree.NoNode) {
-            int next = tree.NextSiblingOf(sibling);
-            if (tree.IsElement(sibling, W, "t")) tree.Remove(sibling);
-            sibling = next;
+        for (OfficeXmlNode child = firstText.NextSibling; !child.IsNone;) {
+            OfficeXmlNode next = child.NextSibling;
+            if (child.Is(W, "t")) child.Remove();
+            child = next;
         }
-        tree.SetInnerText(firstText, value);
-        tree.SetAttribute(firstText, OfficeXmlNamespaces.Xml, "space", "preserve");
+        firstText.SetInnerText(value);
+        firstText.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
         return true;
     }
 
-    private static void AppendText(OfficeXmlTree tree, int run, string text) {
-        int element = tree.CreateElement(W, "t");
-        tree.SetAttribute(element, OfficeXmlNamespaces.Xml, "space", "preserve");
-        if (text.Length > 0) tree.Append(element, tree.CreateText(text));
-        tree.Append(run, element);
+    private static OfficeXmlNode CreateText(OfficeXmlNode run, string text) {
+        OfficeXmlNode element = run.CreateElement(W, "t");
+        element.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+        element.SetInnerText(text);
+        return element;
     }
 
     private static int CountContentUnits(string text) {

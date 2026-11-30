@@ -1,12 +1,21 @@
 using System.Text;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using SemanticComparison;
 using Xunit;
 using Color = OfficeIMO.OfficeColor;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
+
+        private static Hyperlink ReadHyperlinkXml(WordHyperLink hyperlink) =>
+            hyperlink.ElementNode.SdkElement as Hyperlink ?? new Hyperlink(Encoding.UTF8.GetString(hyperlink.ElementNode.OuterXml()));
+
+        private static RunProperties? ReadHyperlinkProperties(WordHyperLink hyperlink) {
+            var properties = hyperlink.PropertiesNode;
+            return properties.IsNone ? null : properties.SdkElement as RunProperties ?? new RunProperties(Encoding.UTF8.GetString(properties.OuterXml()));
+        }
 
         [Fact]
         public void Test_CreatingWordWithHyperlinks() {
@@ -355,17 +364,15 @@ namespace OfficeIMO.Tests {
                 paragraph.AddText(" after");
 
                 Assert.Single(document.HyperLinks);
-                Assert.NotNull(document._wordprocessingDocument);
-                Assert.NotNull(document._wordprocessingDocument!.MainDocumentPart);
-                Assert.Single(document._wordprocessingDocument.MainDocumentPart!.HyperlinkRelationships);
+                Assert.Single(WordPackageView.For(document).Main!.Relationships,
+                    relationship => relationship.Type == WordPackageView.HyperlinkRelationshipType);
 
                 paragraph.RemoveHyperLink();
 
                 Assert.Empty(document.HyperLinks);
-                Assert.NotNull(document._wordprocessingDocument);
-                Assert.NotNull(document._wordprocessingDocument!.MainDocumentPart);
-                Assert.Empty(document._wordprocessingDocument.MainDocumentPart!.HyperlinkRelationships);
-                Assert.Equal(2, paragraph._paragraph.ChildElements.OfType<Run>().Count());
+                Assert.DoesNotContain(WordPackageView.For(document).Main!.Relationships,
+                    relationship => relationship.Type == WordPackageView.HyperlinkRelationshipType);
+                Assert.Equal(2, paragraph.ParagraphNode.WElements("r").Count());
 
                 // No disk roundtrip: validate in-memory state
             }
@@ -380,23 +387,23 @@ namespace OfficeIMO.Tests {
 
                 var reference = paragraph.Hyperlink;
                 Assert.NotNull(reference);
-                Assert.NotNull(reference!._runProperties);
-                Assert.NotNull(reference._runProperties!.Color);
-                Assert.NotNull(reference._runProperties.Underline);
-                Assert.NotNull(reference._runProperties.RunStyle);
+                Assert.NotNull(ReadHyperlinkProperties(reference!));
+                Assert.NotNull(ReadHyperlinkProperties(reference)!.Color);
+                Assert.NotNull(ReadHyperlinkProperties(reference)!.Underline);
+                Assert.NotNull(ReadHyperlinkProperties(reference)!.RunStyle);
 
                 var created = WordHyperLink.CreateFormattedHyperlink(reference, "Bing", new Uri("https://bing.com"));
 
                 Assert.Equal("Bing", created.Text);
                 Assert.Equal(new Uri("https://bing.com"), created.Uri);
-                Assert.NotNull(created._runProperties);
-                Assert.NotNull(created._runProperties!.Color);
-                Assert.NotNull(created._runProperties.Underline);
-                Assert.NotNull(created._runProperties.RunStyle);
-                Assert.Equal(reference._runProperties.Color!.Val, created._runProperties.Color!.Val);
-                Assert.Equal(reference._runProperties.Color.ThemeColor, created._runProperties.Color.ThemeColor);
-                Assert.Equal(reference._runProperties.Underline!.Val, created._runProperties.Underline!.Val);
-                Assert.Equal(reference._runProperties.RunStyle!.Val, created._runProperties.RunStyle!.Val);
+                Assert.NotNull(ReadHyperlinkProperties(created));
+                Assert.NotNull(ReadHyperlinkProperties(created)!.Color);
+                Assert.NotNull(ReadHyperlinkProperties(created)!.Underline);
+                Assert.NotNull(ReadHyperlinkProperties(created)!.RunStyle);
+                Assert.Equal(ReadHyperlinkProperties(reference)!.Color!.Val, ReadHyperlinkProperties(created)!.Color!.Val);
+                Assert.Equal(ReadHyperlinkProperties(reference)!.Color.ThemeColor, ReadHyperlinkProperties(created)!.Color.ThemeColor);
+                Assert.Equal(ReadHyperlinkProperties(reference)!.Underline!.Val, ReadHyperlinkProperties(created)!.Underline!.Val);
+                Assert.Equal(ReadHyperlinkProperties(reference)!.RunStyle!.Val, ReadHyperlinkProperties(created)!.RunStyle!.Val);
                 Assert.Equal(2, paragraph._paragraph.Elements<Hyperlink>().Count());
 
                 document.Save();
@@ -427,8 +434,16 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Equal(2, document.Paragraphs[0]._paragraph.Elements<Hyperlink>().Count());
+                var links = document.HyperLinks;
+                Assert.Equal(2, links.Count);
+                links[1].Remove(includingParagraph: false);
                 document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                var link = Assert.Single(document.HyperLinks);
+                Assert.Equal(new Uri("https://google.com"), link.Uri);
+                Assert.Equal("Google", link.Text);
             }
         }
 
@@ -499,20 +514,20 @@ namespace OfficeIMO.Tests {
                 refPara.Bold = true;
                 var reference = refPara.Hyperlink;
                 Assert.NotNull(reference);
-                Assert.NotNull(reference!._runProperties);
-                Assert.NotNull(reference._runProperties!.Color);
-                Assert.NotNull(reference._runProperties.Underline);
+                Assert.NotNull(ReadHyperlinkProperties(reference!));
+                Assert.NotNull(ReadHyperlinkProperties(reference)!.Color);
+                Assert.NotNull(ReadHyperlinkProperties(reference)!.Underline);
 
                 paragraph.AddHyperLink("Bing", new Uri("https://bing.com"));
                 var target = paragraph.Hyperlink;
                 Assert.NotNull(target);
                 target!.CopyFormattingFrom(reference);
 
-                Assert.NotNull(target._runProperties);
-                Assert.NotNull(target._runProperties!.Color);
-                Assert.NotNull(target._runProperties.Underline);
-                Assert.Equal(reference._runProperties.Color!.Val, target._runProperties.Color!.Val);
-                Assert.Equal(reference._runProperties.Underline!.Val, target._runProperties.Underline!.Val);
+                Assert.NotNull(ReadHyperlinkProperties(target));
+                Assert.NotNull(ReadHyperlinkProperties(target)!.Color);
+                Assert.NotNull(ReadHyperlinkProperties(target)!.Underline);
+                Assert.Equal(ReadHyperlinkProperties(reference)!.Color!.Val, ReadHyperlinkProperties(target)!.Color!.Val);
+                Assert.Equal(ReadHyperlinkProperties(reference)!.Underline!.Val, ReadHyperlinkProperties(target)!.Underline!.Val);
 
                 document.Save();
             }

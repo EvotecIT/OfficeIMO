@@ -1,5 +1,3 @@
-using DocumentFormat.OpenXml.Wordprocessing;
-using OfficeIMO.Internal;
 using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Word {
@@ -99,7 +97,7 @@ namespace OfficeIMO.Word {
                 return;
             }
 
-            foreach (var group in paragraphs.GroupBy(paragraph => paragraph._paragraph, OfficeReferenceEqualityComparer<Paragraph>.Instance)) {
+            foreach (var group in paragraphs.GroupBy(paragraph => paragraph.ParagraphNode)) {
                 var matches = regex.Matches(string.Concat(group.Select(paragraph => paragraph.Text)));
                 if (matches.Count == 0) continue;
 

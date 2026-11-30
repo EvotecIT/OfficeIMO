@@ -1,3 +1,4 @@
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -204,7 +205,7 @@ namespace OfficeIMO.Word {
 
             void CollectRun(Run source) {
                 // Read the run before reading its children because hidden comment runs contribute no text.
-                if (WordParagraph.ReadVisibleText(source).Length == 0) {
+                if (WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(source)).Length == 0) {
                     return;
                 }
                 foreach (OpenXmlElement child in source.ChildElements) {
@@ -213,7 +214,7 @@ namespace OfficeIMO.Word {
             }
 
             void CollectLeaf(OpenXmlElement child) {
-                int nextOffset = offset + WordParagraph.ReadVisibleText(child).Length;
+                int nextOffset = offset + WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(child)).Length;
                 if (nextOffset > offset && nextOffset > begin && offset < end) {
                     if (child.Parent is not Run owningRun || owningRun.RunProperties?.GetFirstChild<RunPropertiesChange>() != null
                         || child is not (Text or TabChar or PositionalTab or CarriageReturn or NoBreakHyphen or SoftHyphen)
@@ -267,7 +268,7 @@ namespace OfficeIMO.Word {
             ParagraphProperties? properties = paragraph.ParagraphProperties;
             PageBreakBefore? pageBreak = properties?.PageBreakBefore;
             if (pageBreak == null) {
-                foreach (Style style in WordRunFormatting.EnumerateStyleChain(styles, properties?.ParagraphStyleId?.Val?.Value, StyleValues.Paragraph)) {
+                foreach (Style style in WordStyleCatalog.ForLoaded(styles).EnumerateChain(properties?.ParagraphStyleId?.Val?.Value, StyleValues.Paragraph)) {
                     pageBreak = style.StyleParagraphProperties?.PageBreakBefore;
                     if (pageBreak != null) {
                         break;
@@ -301,7 +302,7 @@ namespace OfficeIMO.Word {
             for (int index = 1; index < match.Slices.Count; index++) {
                 HtmlFragmentTextSlice slice = match.Slices[index];
                 Run run = (Run)slice.Node.Parent!;
-                string text = WordParagraph.ReadVisibleText(slice.Node);
+                string text = WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(slice.Node));
                 if (slice.Begin == 0 && slice.End == text.Length) {
                     slice.Node.Remove();
                     OpenXmlElement? parent = run.Parent;
@@ -337,7 +338,7 @@ namespace OfficeIMO.Word {
         private static OpenXmlElement? SplitFragmentStartRun(Run run, HtmlFragmentTextSlice first,
             HyperlinkRelationship? linkSplit, HashSet<string> changedLinkIds) {
             OpenXmlElement? followingChild = first.Node.NextSibling();
-            string text = WordParagraph.ReadVisibleText(first.Node);
+            string text = WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(first.Node));
             string suffix = text.Substring(first.End);
             if (suffix.Length > 0 || followingChild != null) {
                 Run continuation = (Run)run.CloneNode(false);

@@ -1,4 +1,4 @@
-using A = DocumentFormat.OpenXml.Drawing;
+using OfficeIMO.Word.OpenXml;
 using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
 using OfficeIMO.Html;
 using OfficeIMO.Word;
@@ -37,39 +37,38 @@ public sealed class HtmlEditableLayoutReviewWave27Tests {
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(stream.ToArray()));
         WordTextBox textBox = Assert.Single(loaded.TextBoxes);
-        Wps.ShapeProperties properties = Assert.IsType<Wps.ShapeProperties>(textBox.DrawingShapeProperties);
-        properties.GetFirstChild<A.PresetGeometry>()?.Remove();
-        properties.Append(new A.CustomGeometry());
-        properties.Append(new A.Outline());
-        properties.Append(new A.EffectList());
+        var properties = textBox.ShapePropertiesNode;
+        properties.RemoveChildren(WordXml.A, "prstGeom");
+        properties.Append(properties.CreateElement(WordXml.A, "custGeom"));
+        properties.Append(properties.CreateElement(WordXml.A, "ln"));
+        properties.Append(properties.CreateElement(WordXml.A, "effectLst"));
 
         textBox.FillColor = OfficeColor.Parse("ABCDEF");
 
-        List<DocumentFormat.OpenXml.OpenXmlElement> children = properties.ChildElements.ToList();
-        int fillIndex = children.IndexOf(Assert.Single(properties.Elements<A.SolidFill>()));
-        Assert.True(fillIndex > children.IndexOf(Assert.Single(properties.Elements<A.CustomGeometry>())));
-        Assert.True(fillIndex < children.IndexOf(Assert.Single(properties.Elements<A.Outline>())));
-        Assert.True(fillIndex < children.IndexOf(Assert.Single(properties.Elements<A.EffectList>())));
+        var children = properties.Elements().ToList();
+        int fillIndex = children.IndexOf(Assert.Single(properties.Elements(WordXml.A, "solidFill")));
+        Assert.True(fillIndex > children.IndexOf(Assert.Single(properties.Elements(WordXml.A, "custGeom"))));
+        Assert.True(fillIndex < children.IndexOf(Assert.Single(properties.Elements(WordXml.A, "ln"))));
+        Assert.True(fillIndex < children.IndexOf(Assert.Single(properties.Elements(WordXml.A, "effectLst"))));
     }
 
     [Fact]
     public void CustomGeometryWordShapeInsertsFillBeforeOutlineAndEffects() {
         using WordDocument document = WordDocument.Create();
         WordShape shape = document.AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(40));
-        Wps.ShapeProperties properties = Assert.IsType<Wps.ShapeProperties>(
-            shape._wpsShape?.GetFirstChild<Wps.ShapeProperties>());
-        properties.GetFirstChild<A.PresetGeometry>()?.Remove();
-        properties.Append(new A.CustomGeometry());
-        properties.Append(new A.Outline());
-        properties.Append(new A.EffectList());
+        var properties = Assert.Single(shape.DrawingShapeNode.Elements(WordXml.Wps, "spPr"));
+        properties.RemoveChildren(WordXml.A, "prstGeom");
+        properties.Append(properties.CreateElement(WordXml.A, "custGeom"));
+        properties.Append(properties.CreateElement(WordXml.A, "ln"));
+        properties.Append(properties.CreateElement(WordXml.A, "effectLst"));
 
         shape.FillColor = OfficeColor.Parse("ABCDEF");
 
-        List<DocumentFormat.OpenXml.OpenXmlElement> children = properties.ChildElements.ToList();
-        int fillIndex = children.IndexOf(Assert.Single(properties.Elements<A.SolidFill>()));
-        Assert.True(fillIndex > children.IndexOf(Assert.Single(properties.Elements<A.CustomGeometry>())));
-        Assert.True(fillIndex < children.IndexOf(Assert.Single(properties.Elements<A.Outline>())));
-        Assert.True(fillIndex < children.IndexOf(Assert.Single(properties.Elements<A.EffectList>())));
+        var children = properties.Elements().ToList();
+        int fillIndex = children.IndexOf(Assert.Single(properties.Elements(WordXml.A, "solidFill")));
+        Assert.True(fillIndex > children.IndexOf(Assert.Single(properties.Elements(WordXml.A, "custGeom"))));
+        Assert.True(fillIndex < children.IndexOf(Assert.Single(properties.Elements(WordXml.A, "ln"))));
+        Assert.True(fillIndex < children.IndexOf(Assert.Single(properties.Elements(WordXml.A, "effectLst"))));
     }
 
     [Fact]

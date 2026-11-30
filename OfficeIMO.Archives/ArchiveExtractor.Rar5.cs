@@ -39,16 +39,20 @@ public static partial class ArchiveExtractor {
     private static long StageRar5(Rar5Archive archive, string staging, ArchiveLimits limits,
         List<ExtractedArchiveFile> files, CancellationToken token) {
         long staged = 0;
-        var buffer = new byte[StagingCopyBufferSize];
-        archive.Read((path, data) => {
-            using var payload = new MemoryStream(data, writable: false);
-            WriteStream(staging, path, payload, data.LongLength, limits, files, ref staged, token, buffer);
-        }, token, path => {
+        archive.CopySelection((ordinal, path, length) => {
+            limits.CheckEntry(length);
+            ArchiveLimits.Add(ref staged, length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
+            using (FileStream output = OpenStagedArchiveFile(staging, path)) {
+                archive.CopyVerifiedMemberTo(ordinal, output, token);
+                if (output.Length != length) throw new InvalidDataException("Archive member length differs from its declared size.");
+            }
+            files.Add(new ExtractedArchiveFile(path, length));
+        }, path => {
             string target = Path.GetFullPath(Path.Combine(staging, path.Replace('/', Path.DirectorySeparatorChar)));
             ArchivePaths.RejectLinks(target, staging);
             Directory.CreateDirectory(target);
             ArchivePaths.RejectLinks(target, staging);
-        });
+        }, token);
         return staged;
     }
 }

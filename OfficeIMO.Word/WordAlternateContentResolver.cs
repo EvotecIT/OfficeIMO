@@ -5,6 +5,7 @@ namespace OfficeIMO.Word;
 /// <summary>Selects the first markup-compatibility branch whose required namespaces OfficeIMO understands.</summary>
 internal static class WordAlternateContentResolver {
     internal const string WordprocessingShapeNamespaceUri = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape";
+    internal const string SvgNamespaceUri = "http://schemas.microsoft.com/office/drawing/2016/SVG/main";
     private const string Chart2010NamespaceUri = "http://schemas.microsoft.com/office/drawing/2007/8/2/chart";
     private const string Chart2012NamespaceUri = "http://schemas.microsoft.com/office/drawing/2012/chart";
     private const string Chart2014NamespaceUri = "http://schemas.microsoft.com/office/drawing/2014/chart";
@@ -25,7 +26,8 @@ internal static class WordAlternateContentResolver {
             ["w16sdtdh"] = "http://schemas.microsoft.com/office/word/2020/wordml/sdtdatahash",
             ["c14"] = Chart2010NamespaceUri,
             ["c15"] = Chart2012NamespaceUri,
-            ["c16"] = Chart2014NamespaceUri
+            ["c16"] = Chart2014NamespaceUri,
+            ["asvg"] = SvgNamespaceUri
         };
 
     private static readonly HashSet<string> SupportedNamespaces = new(System.StringComparer.Ordinal) {
@@ -44,7 +46,8 @@ internal static class WordAlternateContentResolver {
         // Chart parts: Word draws the chart extensions of Office 2010, 2013 and 2016.
         Chart2010NamespaceUri,
         Chart2012NamespaceUri,
-        Chart2014NamespaceUri
+        Chart2014NamespaceUri,
+        SvgNamespaceUri
     };
 
     internal static bool IsSupportedExtensionNamespace(string namespaceUri) => SupportedNamespaces.Contains(namespaceUri);

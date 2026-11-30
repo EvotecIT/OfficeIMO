@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
@@ -48,6 +49,27 @@ namespace OfficeIMO.Word {
                 }
                 return _disposedReadModel;
             }
+        }
+
+        /// <summary>Keeps the owned story readable after a caller retains one of its elements.</summary>
+        internal OfficeXmlNode TrackRetainedNode(OfficeXmlNode node) {
+            if (node.Tree is { } tree && _ownedModel is { } model) {
+                model.ParagraphsHandedOut = true;
+                (_retainedTrees ??= new HashSet<OfficeXmlTree>()).Add(tree);
+            }
+            return node;
+        }
+
+        /// <summary>Resolves a retained element against the live package or the saved story of a disposed document.</summary>
+        internal OfficeXmlNode ReadRetainedNode(OfficeXmlNode node) {
+            if (node.Tree is not { } source) return node;
+            if (FindSdkWordNodeMap(source) is { } elements)
+                return node.Node >= 0 && node.Node < elements.Length ? OfficeXmlNode.FromSdk(elements[node.Node]) : default;
+            if (IsRetiredRunningStory(source)) return default;
+            if (!IsDisposed || DisposedReadModel is not { } copy) return source.NodeCount == 0 ? default : node;
+            OfficeXmlTree? target = GetDisposedWordTree(copy, source);
+            return target == null || ReferenceEquals(target, source)
+                ? node : new OfficeXmlNode(target, DisposedCopyNode(source, node.Node));
         }
 
         /// <summary>The copy's element that stands where <paramref name="node"/> stood in the disposed document, or NoNode.</summary>
@@ -188,16 +210,19 @@ namespace OfficeIMO.Word {
                 _sdkDeferredLoad = load;
                 throw;
             }
+            WordDrawingIdAllocator.BindSdkPackage(model, _wordprocessingDocumentValue!);
             _openXmlSdkFallbacks.Add(reason ?? DescribeSdkCaller());
             // Paragraphs handed out earlier resolve through this map, which is built before anything can edit the SDK tree.
             if (model.IsDocumentParsed) {
                 _ownedNodeTree = model.Document;
                 _ownedNodeElements = WordOpenXmlSdkBridge.MapOwnedTree(model.Document, _documentValue!);
                 BindOwnedSections();
-                BindOwnedRunningStories(model);
                 WordParagraph.BindPageNumberFormatting(model.Document, _ownedNodeElements);
-                if (!IsDisposed && model.BodyHasFieldsOrContentControls) WordTableOfContent.RetainPlaceholdersAtSdkHandoff(this);
             }
+            BindOwnedRunningStories(model);
+            BindRetainedPartNodes(model);
+            if (!IsDisposed && model.IsDocumentParsed && model.BodyHasFieldsOrContentControls)
+                WordTableOfContent.RetainPlaceholdersAtSdkHandoff(this);
             if (disposeModel) model.Dispose();
         }
 

@@ -12,11 +12,11 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordLine line = document.AddParagraph("line").AddLine(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(20), OfficeLength.Zero);
 
-        line._line.StrokeColor = "auto";
+        line.LineNode.SetAttribute("strokecolor", "auto");
         Assert.Equal(Color.Black, line.Color);
-        line._line.StrokeColor = "not-a-color";
+        line.LineNode.SetAttribute("strokecolor", "not-a-color");
         Assert.Equal(Color.Black, line.Color);
-        line._line.StrokeColor = null;
+        line.LineNode.SetAttribute("strokecolor", null);
         Assert.Equal(Color.Black, line.Color);
     }
 

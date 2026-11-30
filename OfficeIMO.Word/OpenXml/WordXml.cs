@@ -46,11 +46,42 @@ internal static class WordXml {
     internal const string Wp14 = "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing";
     internal const string A14 = "http://schemas.microsoft.com/office/drawing/2010/main";
 
+    /// <summary>Reads visible text from the XML in document order.</summary>
+    internal static string VisibleText(this OfficeXmlNode element) => WordParagraph.ReadVisibleText(element);
+
+    /// <summary>Reads visible text with a caller-selected separator for page and column breaks.</summary>
+    internal static string VisibleText(this OfficeXmlNode element, char nonTextBreakReplacement) =>
+        WordParagraph.ReadVisibleText(element, nonTextBreakReplacement);
+
     // ---- Navigation -----------------------------------------------------------------------------------------------
 
     /// <summary>The child elements, in document order.</summary>
     internal static IEnumerable<OfficeXmlNode> Elements(this OfficeXmlNode element) {
         for (OfficeXmlNode child = element.FirstChild; !child.IsNone; child = child.NextSibling) yield return child;
+    }
+
+    /// <summary>Immediate content, with matching compatibility branches flattened and extension lists skipped.</summary>
+    internal static IEnumerable<OfficeXmlNode> SelectedChildren(this OfficeXmlNode element) {
+        OfficeXmlNode child = element.FirstChild;
+        while (!child.IsNone) {
+            if (child.Is(Mc, "AlternateContent")) {
+                OfficeXmlNode selected = WordAlternateContentResolver.SelectBranch(child).FirstChild;
+                if (!selected.IsNone) {
+                    child = selected;
+                    continue;
+                }
+            } else if (child.LocalName != "extLst") {
+                yield return child;
+            }
+
+            while (child.NextSibling.IsNone && child.Parent != element) {
+                OfficeXmlNode branch = child.Parent;
+                if (branch.IsNone) yield break;
+                child = branch.Parent;
+                if (child.IsNone) yield break;
+            }
+            child = child.NextSibling;
+        }
     }
 
     /// <summary>The child elements with this name, in document order.</summary>

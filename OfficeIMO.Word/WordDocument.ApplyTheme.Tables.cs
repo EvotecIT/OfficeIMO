@@ -21,7 +21,7 @@ public partial class WordDocument {
         OpenXmlPartRootElement? root = table.Ancestors<OpenXmlPartRootElement>().LastOrDefault();
         Styles? styles = (root?.OpenXmlPart?.OpenXmlPackage as WordprocessingDocument)?.MainDocumentPart?.StyleDefinitionsPart?.Styles;
         string? styleId = table.GetFirstChild<TableProperties>()?.TableStyle?.Val?.Value;
-        return WordRunFormatting.EnumerateStyleChain(styles, styleId, StyleValues.Table)
+        return WordStyleCatalog.ForLoaded(styles).EnumerateChain(styleId, StyleValues.Table)
             .Any(style => style.Elements<TableStyleProperties>().Any(part => part.Type?.Value == TableStyleOverrideValues.FirstRow));
     }
 

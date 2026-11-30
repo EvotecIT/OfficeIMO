@@ -203,6 +203,18 @@ identity, member hashes, decoded-byte/work charges and per-thread read allocatio
 This is opt-in allocation evidence, not a timing or peak-memory benchmark. The
 synthetic producer does not establish native CAB compatibility.
 
+## Verified archive member copy evidence
+
+Use the packed consumer's `--member-copy-evidence` mode with an archive path,
+a source ordinal, the SHA-256 of the original member and a JSON report path.
+The run compares the complete payload from `OpenRead` and `CopyTo`, then
+checks destination failure and cancellation for nonempty members. An empty
+member has no destination writes, so the report lists both probes in
+`skippedOperations`. The report records selected and decoded bytes, work
+charges, calling-thread allocations and live private spool size.
+The allocation measurement excludes inventory and is separate from peak
+process memory.
+
 ## Verified CAB/MSI copy evidence
 
 Use `--cab-copy-evidence <task-owned CAB> <JSON report>` with the packed consumer
@@ -252,3 +264,17 @@ Explorer UI acceptance are separate checks. Neither installers nor extracted
 executables run. Optional allocation probes are excluded from net472; the
 ordinary packed-consumer contracts run on that target. The net472 target on
 .NET Framework 4.8 does not establish execution on an installed 4.7.2 runtime.
+
+## ar and cpio interoperability
+
+Run the managed writer output check on a host with GNU ar and GNU cpio.
+The test lists the BSD ar and ASCII cpio files and reads their complete payloads
+with those tools.
+
+```sh
+OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 dotnet test OfficeIMO.Archives.Tests/OfficeIMO.Archives.Tests.csproj -c Release -f net10.0 --filter FullyQualifiedName~GnuArAndCpioReadTheManagedWriterArtifacts
+```
+
+To regenerate the independent reader fixtures with GNU ar, GNU cpio, GCC,
+bsdtar and dpkg-deb, run `sh Build/Archives/New-PackageContainerFixtures.sh OfficeIMO.Archives.Tests/Fixtures/IndependentPackages`.
+The fixture manifest records the producer versions and SHA-256 values.

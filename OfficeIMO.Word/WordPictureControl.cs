@@ -1,148 +1,116 @@
-using DocumentFormat.OpenXml.Wordprocessing;
-using DocumentFormat.OpenXml;
-using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
-    /// <summary>
-    /// Represents a picture content control within a paragraph.
-    /// </summary>
+    /// <summary>Represents a picture content control within a paragraph.</summary>
     public class WordPictureControl : WordElement {
-        private readonly WordDocument _document;
-        private readonly Paragraph _paragraph;
-        internal readonly SdtRun _sdtRun;
+        private readonly WordParagraph _paragraph;
+        private readonly OfficeXmlNode _node;
+        internal OfficeXmlNode Node => _paragraph._document.ReadRetainedNode(_node);
+        private OfficeXmlNode Content => Node.WChild("sdtContent");
 
-        /// <summary>Gets the native content text using the same projection as a generic structured document tag; null means no ordinary text run.</summary>
-        public string? Text => WordStructuredDocumentTag.ReadText(_sdtRun);
-
-        internal WordPictureControl(WordDocument document, Paragraph paragraph, SdtRun sdtRun) {
-            _document = document;
+        internal WordPictureControl(WordParagraph paragraph, OfficeXmlNode node) {
             _paragraph = paragraph;
-            _sdtRun = sdtRun;
+            _node = _paragraph._document.TrackRetainedNode(node);
         }
 
-        /// <summary>
-        /// Gets the alias associated with this picture control.
-        /// </summary>
-        public string? Alias {
-            get {
-                var properties = _sdtRun.SdtProperties;
-                var sdtAlias = properties?.OfType<SdtAlias>().FirstOrDefault();
-                return sdtAlias?.Val;
-            }
-        }
+        /// <summary>Gets the ordinary text of this control, if present.</summary>
+        public string? Text => WordStructuredDocumentTag.ReadText(Node);
 
-        /// <summary>
-        /// Gets or sets the tag value for this picture control.
-        /// </summary>
+        /// <summary>Gets the alias associated with this picture control.</summary>
+        public string? Alias => WordStructuredDocumentTag.ReadAlias(Node);
+
+        /// <summary>Gets or sets the tag of the picture control.</summary>
         public string? Tag {
-            get {
-                var properties = _sdtRun.SdtProperties;
-                var tag = properties?.OfType<Tag>().FirstOrDefault();
-                return tag?.Val;
-            }
-            set {
-                var properties = EnsureProperties();
-                var tag = properties.OfType<Tag>().FirstOrDefault();
-                if (value == null) {
-                    tag?.Remove();
-                    return;
-                }
-                if (tag == null) {
-                    tag = new Tag();
-                    properties.Append(tag);
-                }
-                tag.Val = value;
-            }
+            get => WordStructuredDocumentTag.ReadTag(Node);
+            set => WordStructuredDocumentTag.WriteTag(_paragraph._document, Node, value);
         }
 
-        /// <summary>
-        /// Gets the image currently contained by the picture content control.
-        /// </summary>
+        /// <summary>Gets the image currently contained by the picture content control.</summary>
         public WordImage? Image {
             get {
-                var visibility = WordComplexFieldRunVisibility.ForParagraph(_paragraph);
-                foreach (Run run in _paragraph.Descendants<Run>()
-                    .Where(run => ReferenceEquals(run.Ancestors<Paragraph>().FirstOrDefault(), _paragraph))) {
-                    Run? visible = visibility.GetVisibleRun(run, out IReadOnlyList<OpenXmlElement>? sourceChildren);
-                    if (visible == null || !run.Ancestors<SdtRun>().Any(control => ReferenceEquals(control, _sdtRun))) continue;
-                    IEnumerable<OpenXmlElement> children = sourceChildren ?? run.ChildElements;
-                    WordDrawing? drawing = children.SelectMany(child => child.Descendants<WordDrawing>().Prepend(child).OfType<WordDrawing>())
-                        .FirstOrDefault();
-                    if (drawing != null) return new WordImage(_document, drawing);
+                OfficeXmlNode paragraph = _paragraph.ParagraphNode;
+                var visibility = WordComplexFieldRunVisibility.ForParagraph(paragraph);
+                foreach (OfficeXmlNode run in WordFieldInventory.EnumerateFieldContent(paragraph)) {
+                    if (!run.Is(WordXml.W, "r") || run.AncestorOrSelf(WordXml.W, "p") != paragraph) continue;
+                    OfficeXmlNode visible = visibility.GetVisibleRun(run, out var children);
+                    if (visible.IsNone || run.AncestorOrSelf(WordXml.W, "sdt") != Node) continue;
+                    foreach (OfficeXmlNode child in children ?? run.Elements()) {
+                        if (TryWrapDrawing(child, run) is { } direct) return direct;
+                        foreach (OfficeXmlNode nested in WordFieldInventory.EnumerateFieldContent(child)) {
+                            if (TryWrapDrawing(nested, run) is { } drawing) return drawing;
+                        }
+                    }
                 }
                 return null;
+
+                WordImage? TryWrapDrawing(OfficeXmlNode node, OfficeXmlNode run) => node.Is(WordXml.W, "drawing") && WordImage.ContainsPicture(node)
+                    ? new WordImage(WordParagraph.Wrap(_paragraph._document, paragraph, run), node) : null;
             }
         }
 
-        /// <summary>
-        /// Replaces the picture content-control image with the image at the supplied path.
-        /// </summary>
-        /// <param name="filePath">Image file path.</param>
-        /// <param name="width">Optional physical width of the image.</param>
-        /// <param name="height">Optional physical height of the image.</param>
+        /// <summary>Replaces the picture content-control image with the image at the supplied path.</summary>
         public void SetImage(string filePath, OfficeLength? width = null, OfficeLength? height = null) {
             if (string.IsNullOrWhiteSpace(filePath)) throw new ArgumentNullException(nameof(filePath));
-
-            var newRun = new Run();
-            var paragraph = new WordParagraph(_document, _paragraph, newRun);
-            paragraph.AddImage(filePath, width, height);
-
-            ReplaceContent(newRun);
+            using Stream stream = File.OpenRead(filePath);
+            SetImage(stream, Path.GetFileName(filePath), width, height);
         }
 
-        /// <summary>
-        /// Replaces the picture content-control image with image data from a stream.
-        /// </summary>
-        /// <param name="imageStream">Image stream.</param>
-        /// <param name="fileName">File name used to infer image type.</param>
-        /// <param name="width">Optional physical width of the image.</param>
-        /// <param name="height">Optional physical height of the image.</param>
+        /// <summary>Replaces the picture content-control image using the supplied stream.</summary>
         public void SetImage(Stream imageStream, string fileName, OfficeLength? width = null, OfficeLength? height = null) {
             ArgumentNullException.ThrowIfNull(imageStream);
             if (string.IsNullOrWhiteSpace(fileName)) throw new ArgumentNullException(nameof(fileName));
-
-            var newRun = new Run();
-            var paragraph = new WordParagraph(_document, _paragraph, newRun);
-            paragraph.AddImage(imageStream, fileName, width, height);
-
-            ReplaceContent(newRun);
+            OfficeXmlNode paragraph = _paragraph.ParagraphNode;
+            OfficeXmlNode replacementRun = paragraph.CreateElement(WordXml.W, "r");
+            WordParagraph.Wrap(_paragraph._document, paragraph, replacementRun).AddImage(imageStream, fileName, width, height);
+            OfficeXmlNode content = Content;
+            if (content.IsNone) content = WordParagraph.InsertBeforeTerminalExtension(Node, Node.CreateElement(WordXml.W, "sdtContent"));
+            OfficeXmlNode[] previous = content.Elements().Where(child => child.LocalName != "extLst").ToArray();
+            WordParagraph.InsertBeforeTerminalExtension(content, replacementRun);
+            foreach (OfficeXmlNode child in previous) {
+                if (child.Is(WordXml.Mc, "AlternateContent")) RemoveAlternatePictures(child);
+                else _paragraph._document.RemoveContentWithOwnedParts(child);
+            }
+            _paragraph.MarkInlineEdit(Node);
         }
 
-        /// <summary>
-        /// Extracts the current picture content-control image as a form-map value.
-        /// </summary>
+        private void RemoveAlternatePictures(OfficeXmlNode alternate) {
+            OfficeXmlNode control = Node;
+            OfficeXmlNode paragraph = control.Ancestor(WordXml.W, "p");
+            foreach (OfficeXmlNode image in alternate.DescendantElements().Where(node =>
+                (node.Is(WordXml.W, "drawing") && WordImage.ContainsPicture(node) || node.Is(WordXml.V, "imagedata")) &&
+                node.Ancestor(WordXml.W, "sdt") == control && node.Ancestor(WordXml.W, "p") == paragraph).ToList()) {
+                OfficeXmlNode occurrence = image;
+                OfficeXmlNode parent = occurrence.Parent;
+                if (image.Is(WordXml.V, "imagedata") && parent.Is(WordXml.V, "shape") &&
+                    !parent.Elements().Any(child => child != image)) {
+                    occurrence = parent;
+                    parent = occurrence.Parent;
+                }
+                _paragraph._document.RemoveContentWithOwnedParts(occurrence);
+                if (parent.Is(WordXml.W, "pict") && !parent.FirstChild.Exists) {
+                    OfficeXmlNode pict = parent;
+                    parent = pict.Parent;
+                    pict.Remove();
+                }
+                if (parent.Is(WordXml.W, "r") && !parent.Elements().Any(child => !child.Is(WordXml.W, "rPr"))) parent.Remove();
+            }
+            if (alternate.Elements().All(branch => !branch.FirstChild.Exists)) alternate.Remove();
+        }
+
+        /// <summary>Extracts the image or external link as a form-map value.</summary>
         public WordContentControlPictureValue? ExtractValue() {
             WordImage? image = Image;
-            if (image == null) {
-                return null;
-            }
-
-            if (image.IsExternal) {
-                return WordContentControlPictureValue.FromExternalImage(image.ExternalUri, image.FileName, image.ExternalRelationshipId);
-            }
-
-            return WordContentControlPictureValue.FromBytes(image.ToBytes(), image.FileName ?? "image.bin");
+            if (image == null) return null;
+            return image.IsExternal
+                ? WordContentControlPictureValue.FromExternalImage(image.ExternalUri, image.FileName, image.ExternalRelationshipId)
+                : WordContentControlPictureValue.FromBytes(image.ToBytes(), image.FileName ?? "image.bin");
         }
 
-        /// <summary>
-        /// Removes the picture control from the paragraph.
-        /// </summary>
+        /// <summary>Removes the picture control from the paragraph.</summary>
         public void Remove() {
-            _sdtRun.Remove();
-        }
-
-        private void ReplaceContent(Run run) {
-            Image?.Remove();
-            _sdtRun.SdtContentRun ??= new SdtContentRun();
-            _sdtRun.SdtContentRun.RemoveAllChildren();
-            _sdtRun.SdtContentRun.Append(run);
-        }
-
-        private SdtProperties EnsureProperties() {
-            if (_sdtRun.SdtProperties == null) {
-                _sdtRun.SdtProperties = new SdtProperties();
-            }
-            return _sdtRun.SdtProperties;
+            Node.Remove();
+            _paragraph.MarkInlineEdit(Node);
         }
     }
 }

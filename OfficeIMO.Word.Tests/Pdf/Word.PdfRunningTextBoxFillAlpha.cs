@@ -16,9 +16,10 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_TranslucentRunningTextBoxOutlineRetainsWarnedContent(bool footer) {
         using WordDocument document = CreateCompactRunningTextBoxPaintControl();
+        _ = document.OpenXmlDocument;
         WordHeaderFooter header = document.Sections[1].PageSetup.FirstPageHeader;
         WordTextBox box = header.TextBoxes.Single();
-        Wps.ShapeProperties shape = box.Anchor!.Descendants<Wps.ShapeProperties>().Single();
+        Wps.ShapeProperties shape = box.SdkTextBoxAnchor().Descendants<Wps.ShapeProperties>().Single();
         shape.RemoveAllChildren<A.Outline>();
         shape.AddChild(new A.Outline(new A.SolidFill(new A.RgbColorModelHex(
             new A.Alpha { Val = 65000 }, new A.AlphaOffset { Val = -15000 }) { Val = "FF0000" })) {
@@ -31,8 +32,8 @@ public partial class Word {
                 source.Remove();
                 target._footer!.Append(source);
             }
-            box.Anchor.VerticalPosition!.PositionOffset!.Text = "9271000";
-            box.Anchor.BehindDoc = true;
+            box.SdkTextBoxAnchor().VerticalPosition!.PositionOffset!.Text = "9271000";
+            box.SdkTextBoxAnchor().BehindDoc = true;
             target.AddParagraph("FOOTER COUNT ").AddField(WordFieldType.SectionPages);
         }
         // The fixed running canvas has no border-alpha channel. It must retain the
@@ -45,9 +46,10 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_RunningTextBoxFillAlphaReachesHeaderAndFooterCanvasOnce(bool footer) {
         using WordDocument document = CreateCompactRunningTextBoxPaintControl();
+        _ = document.OpenXmlDocument;
         WordHeaderFooter header = document.Sections[1].PageSetup.FirstPageHeader;
         WordTextBox box = header.TextBoxes.Single();
-        Wps.ShapeProperties shape = box.Anchor!.Descendants<Wps.ShapeProperties>().Single();
+        Wps.ShapeProperties shape = box.SdkTextBoxAnchor().Descendants<Wps.ShapeProperties>().Single();
         shape.RemoveAllChildren<A.NoFill>();
         shape.RemoveAllChildren<A.SolidFill>();
         shape.AddChild(new A.SolidFill(new A.SchemeColor(new A.Alpha { Val = 45000 }) {
@@ -63,8 +65,8 @@ public partial class Word {
                 source.Remove();
                 target._footer!.Append(source);
             }
-            box.Anchor.VerticalPosition!.PositionOffset!.Text = "9271000"; // 730pt on the page.
-            box.Anchor.BehindDoc = true;
+            box.SdkTextBoxAnchor().VerticalPosition!.PositionOffset!.Text = "9271000"; // 730pt on the page.
+            box.SdkTextBoxAnchor().BehindDoc = true;
             target.AddParagraph("FOOTER COUNT ").AddField(WordFieldType.SectionPages);
         }
         string[] before = AnchoredRunningStoryXml(document);

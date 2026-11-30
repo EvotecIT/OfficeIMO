@@ -21,11 +21,12 @@ public sealed class ArchiveReadOptions {
     public long MaxEntryBytes { get; set; } = DefaultMaxEntryBytes;
     /// <summary>Maximum expanded data, including siblings in a selected solid folder. Defaults to 64 MiB.</summary>
     public long MaxExpandedBytes { get; set; } = 64L * 1024 * 1024;
-    /// <summary>Maximum decompression work for 7z, Zstandard, xz and lzip. Zstandard charges each block before decoding it: its input
+    /// <summary>Maximum decompression work for 7z, Zstandard, xz, lzip and LZ4. Zstandard charges each block before decoding it: its input
     /// plus its largest possible output (the block maximum for a compressed block), at least 4 KiB per block. It also
     /// charges at least 4 KiB per skippable frame or its full size when larger, the dictionary copied into every frame that uses one, and the history copied
     /// when it grows or when a long window slides. xz and lzip charge every decoded byte, 68 KiB before each block or
-    /// member decoder is created, each reset of the LZMA models, 4 KiB per xz stream and the xz stream padding they scan. Defaults to 2 GiB.</summary>
+    /// member decoder is created, each reset of the LZMA models, 4 KiB per xz stream and the xz stream padding they scan. LZ4 charges packed bytes, block and frame overhead,
+    /// decoded bytes, checksum passes and retained history copies. Defaults to 2 GiB.</summary>
     public long MaxDecompressionWorkBytes { get; set; } = 2L * 1024 * 1024 * 1024;
     /// <summary>Maximum history window or dictionary a compressed stream may declare, checked before any history is
     /// allocated. Defaults to 64 MiB. For Zstandard that covers zstd's default parameters at levels up to 19; levels 20 to
@@ -34,7 +35,7 @@ public sealed class ArchiveReadOptions {
     /// that frame's window, and to the content of a supplied dictionary. Each frame starts with a buffer for its dictionary
     /// and two blocks. For xz and lzip it applies to each block's LZMA2 dictionary and each member's LZMA dictionary; the
     /// presets up to <c>xz -9</c> (64 MiB) and <c>lzip -9</c> (32 MiB) fit the default. History grows towards the
-    /// window only as output is produced.</summary>
+    /// window only as output is produced. LZ4 requires an allowance of at least its fixed 64 KiB window.</summary>
     public long MaxWindowBytes { get; set; } = DefaultMaxWindowBytes;
     /// <summary>Maximum member path segments.</summary>
     public int MaxPathDepth { get; set; } = 64;

@@ -633,17 +633,15 @@ Qualify complete script-free HtmlForgeX reports through the shared HTML scene an
 The [archive codecs and containers design](officeimo.archives-codecs-design.md) sets the codec set, package placement, specifications and proof for the items below. Each lands with reference-tool fixtures from a committed script, typed malformed-input errors with offsets, default-on limits and, for encoders, determinism pins.
 
 - [ ] Report corruption in the existing ZIP, 7z, CAB, MSI, TAR and gzip readers through `ArchiveCorruptionException` with offsets, and add one public checksum set (CRC-32, CRC-32C, CRC-64, Adler-32, xxHash32, xxHash64) that replaces the private CRC-32 copies in Core, Email, OneNote and Png.
-- [ ] Read TAR wrapped in LZ4 and Brotli (and bzip2 after the specification decision) as those decoders land, and write `.tar.zst`, `.tar.xz`, `.tar.lz` and Brotli-wrapped TAR once the encoders exist.
-- [ ] Decode and encode LZ4 blocks and frames, including content checksums and linked blocks, as single streams and `.tar.lz4`.
+- [ ] Read TAR wrapped in Brotli and bzip2 as those decoders land, and write `.tar.xz`, `.tar.lz` and Brotli-wrapped TAR once the encoders exist.
 - [ ] Decode Brotli (RFC 7932) in managed code on every target, so WOFF2 fonts and Brotli CSV files no longer require .NET 8.
-- [ ] Replace runtime inflate with a managed Deflate decoder so decoding is identical on every runtime, including browser WebAssembly.
-- [ ] Add deterministic encoders: Zstandard levels, LZMA, LZMA2 and xz, lzip, Brotli qualities and Deflate levels, pinned by SHA-256 across platforms and target frameworks.
+- [ ] Add further deterministic encoder profiles for Zstandard levels, LZMA, LZMA2 and xz, lzip, Brotli qualities and Deflate levels. Check exact output across platforms and target frameworks.
 - [ ] Connect newly supported containers and codecs to detection, inventory, planning, verified reads and extraction. Select Brotli by explicit format or a `.br` name because it has no signature.
-- [ ] Read and write cpio (odc, newc, crc) and ar (System V/GNU and BSD), and read TAR sparse members (GNU 0.0, 0.1 and 1.0).
+- [ ] Read TAR sparse members (GNU 0.0, 0.1 and 1.0).
 - [ ] Read ISO 9660 images with Joliet and Rock Ridge names, links and permissions, then write deterministic images.
 - [ ] Add opt-in recovery for damaged ZIPs with a report of recovered members and skipped ranges. Add LZMA and xz ZIP methods through the supported codec implementations.
 - [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
-- [ ] Add the 7z delta filter and a deterministic 7z writer (LZMA2, solid folders, encoded headers).
+- [ ] Add LZMA2, solid folders and encoded headers to the deterministic 7z writer.
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
 - [ ] Extend `OfficeIMO.Archives.Benchmarks` with opt-in codec comparison lanes (OneArchive and the runtime codecs) that validate identical decoded output before timing and compare compressed size and speed together. Keep comparison packages out of `OfficeIMO.slnx` and timing tests under `Category=Performance`.
 

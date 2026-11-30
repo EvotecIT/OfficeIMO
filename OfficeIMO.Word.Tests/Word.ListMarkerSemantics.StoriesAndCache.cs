@@ -66,6 +66,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void RemovingLevelInvalidatesStyleLinkedListMembership() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510RemovableLevel" });
@@ -84,6 +85,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void ReplacingAbstractDefinitionInvalidatesStyleLinkedListMembership() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510ReplaceDefinition" });

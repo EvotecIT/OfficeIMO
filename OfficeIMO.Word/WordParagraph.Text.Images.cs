@@ -1,35 +1,32 @@
-using DocumentFormat.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using System.Text;
 
 namespace OfficeIMO.Word;
 
 public partial class WordParagraph {
-    // The visible-text walker supplies offsets, including the placeholder occupied by a
-    // page/column break. Images sharing an offset retain their source order.
+    // The text projection supplies offsets that include page/column markers and retains source order at equal offsets.
     internal IReadOnlyList<(int Offset, WordImage Image)> GetPositionedImages() {
         var result = new List<(int Offset, WordImage Image)>();
-        OpenXmlElement? contentRun = _visibleRun ?? _run;
-        if (contentRun == null) return result;
-        var images = new Dictionary<OpenXmlElement, WordImage>();
-        foreach (WordImage image in EnumerateImages()) {
-            images[image.OccurrenceElement] = image;
-        }
+        OfficeXmlNode content = VisibleRunNode.IsNone ? InlineRunNode : VisibleRunNode;
+        if (content.IsNone) return result;
+        var images = new Dictionary<OfficeXmlNode, WordImage>();
+        foreach (WordImage image in EnumerateImages()) images[image.OccurrenceNode] = image;
         if (images.Count == 0) return result;
-        if (_visibleRun != null && _visibleRunSourceChildren != null) {
-            var projectedImages = new Dictionary<OpenXmlElement, WordImage>();
-            for (int index = 0; index < _visibleRunSourceChildren.Count; index++) {
-                OpenXmlElement sourceChild = _visibleRunSourceChildren[index];
-                OpenXmlElement projectedChild = _visibleRun.ChildElements[index];
-                OpenXmlElement[] sourceNodes = sourceChild.Descendants().Prepend(sourceChild).ToArray();
-                OpenXmlElement[] projectedNodes = projectedChild.Descendants().Prepend(projectedChild).ToArray();
-                for (int node = 0; node < sourceNodes.Length && node < projectedNodes.Length; node++) {
-                    if (images.TryGetValue(sourceNodes[node], out WordImage? image))
-                        projectedImages[projectedNodes[node]] = image;
+
+        if (VisibleRunSourceChildren is { } sourceChildren && content != InlineRunNode) {
+            var mapped = new Dictionary<OfficeXmlNode, WordImage>();
+            foreach ((OfficeXmlNode source, OfficeXmlNode projected) in sourceChildren.Zip(content.Elements(), (original, copy) => (original, copy))) {
+                IEnumerable<OfficeXmlNode> originalNodes = source.DescendantElements().Prepend(source);
+                IEnumerable<OfficeXmlNode> projectedNodes = projected.DescendantElements().Prepend(projected);
+                foreach ((OfficeXmlNode original, OfficeXmlNode copy) in originalNodes.Zip(projectedNodes, (a, b) => (a, b))) {
+                    if (images.TryGetValue(original, out WordImage? image)) mapped[copy] = image;
                 }
             }
-            images = projectedImages;
+            images = mapped;
         }
-        AppendVisibleText(new StringBuilder(), contentRun, observeElement: (element, offset) => {
+
+        AppendVisibleText(new StringBuilder(), content, observeElement: (element, offset) => {
             if (images.TryGetValue(element, out WordImage? image)) result.Add((offset, image));
         });
         return result;

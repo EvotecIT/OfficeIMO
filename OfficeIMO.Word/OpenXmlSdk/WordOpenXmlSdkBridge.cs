@@ -24,18 +24,27 @@ namespace OfficeIMO.Word {
         /// </summary>
         internal static object?[] MapOwnedTree(OfficeXmlTree tree, SdkElement sdkRoot) {
             var map = new object?[tree.NodeCount];
-            Map(tree, tree.Root, sdkRoot, map);
+            var pending = new Stack<(int Node, SdkElement Element)>();
+            pending.Push((tree.Root, sdkRoot));
+            while (pending.Count > 0) {
+                (int node, SdkElement element) = pending.Pop();
+                map[node] = element;
+                int sibling = NextOwnedElement(tree, tree.NextSiblingOf(node));
+                if (sibling != OfficeXmlTree.NoNode && NextElement(element.NextSibling()) is { } sdkSibling)
+                    pending.Push((sibling, sdkSibling));
+
+                int child = NextOwnedElement(tree, tree.FirstChildOf(node));
+                if (child != OfficeXmlTree.NoNode && NextElement(element.FirstChild) is { } sdkChild)
+                    pending.Push((child, sdkChild));
+            }
+            WordTable.BindOwnedGridNormalizationState(tree, map);
             return map;
         }
 
-        private static void Map(OfficeXmlTree tree, int node, SdkElement element, object?[] map) {
-            map[node] = element;
-            SdkElement? sdkChild = NextElement(element.FirstChild);
-            for (int child = tree.FirstChildOf(node); child != OfficeXmlTree.NoNode && sdkChild != null; child = tree.NextSiblingOf(child)) {
-                if (tree.KindOf(child) != OfficeXmlTreeNodeKind.Element) continue;
-                Map(tree, child, sdkChild, map);
-                sdkChild = NextElement(sdkChild.NextSibling());
-            }
+        private static int NextOwnedElement(OfficeXmlTree tree, int node) {
+            while (node != OfficeXmlTree.NoNode && tree.KindOf(node) != OfficeXmlTreeNodeKind.Element)
+                node = tree.NextSiblingOf(node);
+            return node;
         }
 
         private static SdkElement? NextElement(SdkElement? element) {

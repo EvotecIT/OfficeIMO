@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using Xunit;
@@ -9,13 +9,14 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ComboBox_RoundTripsSelectedInternalValueWithDuplicateLabels() {
             using WordDocument document = WordDocument.Create();
             WordComboBox comboBox = document.AddParagraph().AddComboBox(new[] { "placeholder" });
-            SdtContentComboBox properties = comboBox._sdtRun.SdtProperties!
-                .GetFirstChild<SdtContentComboBox>()!;
-            properties.RemoveAllChildren<ListItem>();
-            properties.Append(
-                new ListItem { Value = "id-a", DisplayText = "Same label" },
-                new ListItem { Value = "id-b", DisplayText = "Same label" });
-            properties.LastValue = "id-b";
+            var properties = comboBox.Node.WChild("sdtPr").WChild("comboBox");
+            properties.RemoveChildren(WordXml.W, "listItem");
+            foreach ((string value, string label) in new[] { ("id-a", "Same label"), ("id-b", "Same label") }) {
+                var item = properties.Append(properties.CreateElement(WordXml.W, "listItem"));
+                item.SetAttribute(WordXml.W, "value", value);
+                item.SetAttribute(WordXml.W, "displayText", label);
+            }
+            properties.SetAttribute(WordXml.W, "lastValue", "id-b");
 
             string html = document.ToHtml();
 
@@ -23,12 +24,11 @@ namespace OfficeIMO.Tests {
                 StringComparison.OrdinalIgnoreCase);
             using WordDocument roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
             WordComboBox imported = Assert.Single(roundTrip.ComboBoxes);
-            ListItem[] importedItems = imported._sdtRun.SdtProperties!
-                .GetFirstChild<SdtContentComboBox>()!
-                .Elements<ListItem>()
+            var importedItems = imported.Node.WChild("sdtPr").WChild("comboBox")
+                .WElements("listItem")
                 .ToArray();
-            Assert.Equal(new[] { "id-a", "id-b" }, importedItems.Select(item => item.Value?.Value).ToArray());
-            Assert.All(importedItems, item => Assert.Equal("Same label", item.DisplayText?.Value));
+            Assert.Equal(new[] { "id-a", "id-b" }, importedItems.Select(item => item.WAttr("value")).ToArray());
+            Assert.All(importedItems, item => Assert.Equal("Same label", item.WAttr("displayText")));
             Assert.Equal("id-b", imported.SelectedValue);
         }
 
@@ -36,12 +36,13 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_DropDownSelectsOneDisplayMatchBeforeAnInternalValueMatch() {
             using WordDocument document = WordDocument.Create();
             WordDropDownList dropDown = document.AddParagraph().AddDropDownList(new[] { "placeholder" });
-            SdtContentDropDownList properties = dropDown._sdtRun.SdtProperties!
-                .GetFirstChild<SdtContentDropDownList>()!;
-            properties.RemoveAllChildren<ListItem>();
-            properties.Append(
-                new ListItem { Value = "Red", DisplayText = "R" },
-                new ListItem { Value = "X", DisplayText = "Red" });
+            var properties = dropDown.Node.WChild("sdtPr").WChild("dropDownList");
+            properties.RemoveChildren(WordXml.W, "listItem");
+            foreach ((string value, string label) in new[] { ("Red", "R"), ("X", "Red") }) {
+                var item = properties.Append(properties.CreateElement(WordXml.W, "listItem"));
+                item.SetAttribute(WordXml.W, "value", value);
+                item.SetAttribute(WordXml.W, "displayText", label);
+            }
             dropDown.SelectedValue = "Red";
 
             string html = document.ToHtml();
@@ -51,11 +52,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, html.Split(new[] { " selected" }, StringSplitOptions.None).Length - 1);
             using WordDocument roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
             WordDropDownList imported = Assert.Single(roundTrip.DropDownLists);
-            ListItem[] importedItems = imported._sdtRun.SdtProperties!
-                .GetFirstChild<SdtContentDropDownList>()!
-                .Elements<ListItem>()
+            var importedItems = imported.Node.WChild("sdtPr").WChild("dropDownList")
+                .WElements("listItem")
                 .ToArray();
-            Assert.Equal(new[] { "Red", "X" }, importedItems.Select(item => item.Value?.Value).ToArray());
+            Assert.Equal(new[] { "Red", "X" }, importedItems.Select(item => item.WAttr("value")).ToArray());
             Assert.Equal("X", imported.SelectedValue);
         }
 

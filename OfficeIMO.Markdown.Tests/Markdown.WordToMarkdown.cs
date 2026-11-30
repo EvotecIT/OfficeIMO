@@ -550,10 +550,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_PreservesFormControlValueSharingContainerWithEquation() {
             using var doc = WordDocument.Create();
+            _ = doc.OpenXmlDocument;
             WordParagraph paragraph = doc.AddParagraph("Choice: ");
             WordDropDownList dropDown = paragraph.AddDropDownList(new[] { "First", "Selected" }, "Equation choice", "EquationChoice");
             dropDown.SelectedValue = "Selected";
-            SdtContentRun content = dropDown._sdtRun.SdtContentRun!;
+            SdtContentRun content = Assert.IsType<SdtRun>(dropDown.Node.SdkElement).SdtContentRun!;
             Run displayRun = Assert.Single(content.Elements<Run>());
             displayRun.Remove();
             content.Append(
@@ -575,9 +576,10 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_PreservesPictureControlSharingContainerWithEquation() {
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             using var doc = WordDocument.Create();
+            _ = doc.OpenXmlDocument;
             WordParagraph paragraph = doc.AddParagraph("Picture: ");
             WordPictureControl picture = paragraph.AddPictureControl(imagePath, alias: "Equation picture", tag: "EquationPicture");
-            picture._sdtRun.SdtContentRun!.Append(
+            Assert.IsType<SdtRun>(picture.Node.SdkElement).SdtContentRun!.Append(
                 new M.OfficeMath(new M.Run(new M.Text("picture-equation"))));
 
             string markdown = ((doc.ToMarkdown().ToMarkdown()));

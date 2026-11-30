@@ -998,9 +998,9 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var img = Assert.Single(doc.Images);
             Assert.Equal(WordImageTextWrapping.Square, img.WrapText);
-            var hPos = img.horizontalPosition;
-            Assert.NotNull(hPos.HorizontalAlignment);
-            Assert.Equal("left", hPos.HorizontalAlignment.Text);
+            var alignment = img.PositionNode(horizontal: true, required: true)
+                .Child(OfficeIMO.Word.OpenXml.WordXml.Wp, "align");
+            Assert.Equal("left", alignment.InnerText);
         }
 
         [Fact]
@@ -1011,9 +1011,9 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var img = Assert.Single(doc.Images);
             Assert.Equal(WordImageTextWrapping.Square, img.WrapText);
-            var hPos = img.horizontalPosition;
-            Assert.NotNull(hPos.HorizontalAlignment);
-            Assert.Equal("right", hPos.HorizontalAlignment.Text);
+            var alignment = img.PositionNode(horizontal: true, required: true)
+                .Child(OfficeIMO.Word.OpenXml.WordXml.Wp, "align");
+            Assert.Equal("right", alignment.InnerText);
         }
 
         [Fact]

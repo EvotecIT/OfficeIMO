@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+
 namespace OfficeIMO.Word;
 
 public partial class WordParagraph {
@@ -30,8 +32,15 @@ public partial class WordParagraph {
     }
 
     private WordImage AttachImage(WordImage image, WordImageOptions options) {
-        VerifyRun().Append(image._Image);
+        image.AppendDrawingTo(this);
         return options.Apply(image);
+    }
+
+    internal OfficeXmlNode AppendInlineDrawing(OfficeXmlNode content) {
+        EnsureInlineRun();
+        OfficeXmlNode run = InlineRunNode;
+        MarkInlineEdit(run);
+        return InsertBeforeTerminalExtension(run, content);
     }
 
     internal WordParagraph AddTrustedExternalImage(Uri uri, double width, double height,
@@ -39,7 +48,7 @@ public partial class WordParagraph {
         ArgumentNullException.ThrowIfNull(uri);
         if (!uri.IsFile) throw new ArgumentException("Trusted local external images must use the file scheme.", nameof(uri));
         var image = new WordImage(_document, this, uri, width, height, wrapping, description, shape: null, compressionQuality: null, allowFileUri: true);
-        VerifyRun().Append(image._Image);
+        image.AppendDrawingTo(this);
         return this;
     }
 }

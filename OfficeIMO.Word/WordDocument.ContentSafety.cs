@@ -1,12 +1,10 @@
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.ContentSafety;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Provenance;
-using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
-using W = DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -37,8 +35,10 @@ public partial class WordDocument {
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
         OfficeContentSafetyInputGuard.ValidateBytes(documentBytes, effective, inspectZipPackage: true);
         using var stream = new MemoryStream(documentBytes, writable: false);
-        using WordprocessingDocument document = WordprocessingDocument.Open(stream, false);
-        return InspectContentSafetyDocument(document, effective, targets: null, cancellationToken);
+        using OfficeOpcPackage relationships = OfficeOpcPackage.Open(stream, leaveOpen: true);
+        stream.Position = 0;
+        using OfficeOpcEditablePackage document = OfficeOpcEditablePackage.Open(stream, leaveOpen: true, poolTrees: true);
+        return InspectContentSafetyDocument(document, relationships, effective, targets: null, cancellationToken);
     }
 
     /// <summary>Removes exact selected concealed-content findings and reinspects the encoded document.</summary>
@@ -55,20 +55,22 @@ public partial class WordDocument {
         if (selected.Count == 0) return new OfficeContentCleanupResult((byte[])documentBytes.Clone(), before, before, Array.Empty<OfficeContentCleanupChange>());
 
         byte[] mutableBytes = PrepareContentSafetyMutation(documentBytes, options);
-        using var stream = new MemoryStream(mutableBytes.Length + 4096);
-        stream.Write(mutableBytes, 0, mutableBytes.Length);
+        using var stream = new MemoryStream(mutableBytes, writable: false);
+        using OfficeOpcPackage relationships = OfficeOpcPackage.Open(stream, leaveOpen: true);
         stream.Position = 0;
-        using (WordprocessingDocument document = WordprocessingDocument.Open(stream, true)) {
-            var targets = new Dictionary<string, WordCleanupTarget>(StringComparer.Ordinal);
-            OfficeContentSafetyReport current = InspectContentSafetyDocument(document, options.Inspection, targets);
-            IReadOnlyList<OfficeContentSafetyFinding> currentSelection = OfficeContentSafetyBuilder.ResolveSelection(current, selection);
-            foreach (IGrouping<WordCleanupTarget, OfficeContentSafetyFinding> group in currentSelection
-                .OrderByDescending(item => item.SourceTextOffset ?? -1)
-                .GroupBy(item => targets[item.Id])) {
-                group.Key.Remove();
-            }
+        using OfficeOpcEditablePackage document = OfficeOpcEditablePackage.Open(stream, leaveOpen: true, poolTrees: true);
+        var targets = new Dictionary<string, WordCleanupTarget>(StringComparer.Ordinal);
+        OfficeContentSafetyReport current = InspectContentSafetyDocument(document, relationships, options.Inspection, targets);
+        IReadOnlyList<OfficeContentSafetyFinding> currentSelection = OfficeContentSafetyBuilder.ResolveSelection(current, selection);
+        foreach (IGrouping<WordCleanupTarget, OfficeContentSafetyFinding> group in currentSelection
+            .OrderByDescending(item => item.SourceTextOffset ?? -1)
+            .GroupBy(item => targets[item.Id])) {
+            group.Key.Remove();
         }
-        byte[] output = stream.ToArray();
+
+        using var destination = new MemoryStream();
+        document.Save(destination);
+        byte[] output = destination.ToArray();
         OfficeContentSafetyReport after = InspectContentSafety(output, options.Inspection);
         OfficeContentCleanupChange[] changes = selected.Select(item => new OfficeContentCleanupChange(item.Id, item.Location, item.CleanupCapability)).ToArray();
         return new OfficeContentCleanupResult(output, before, after, changes);
@@ -90,37 +92,82 @@ public partial class WordDocument {
     }
 
     private static OfficeContentSafetyReport InspectContentSafetyDocument(
-        WordprocessingDocument document,
+        OfficeOpcEditablePackage document,
+        OfficeOpcPackage relationships,
         OfficeContentSafetyOptions? options,
         IDictionary<string, WordCleanupTarget>? targets, CancellationToken cancellationToken = default) {
-        MainDocumentPart main = document.MainDocumentPart ?? throw new InvalidDataException("The package has no Word main document part.");
+        string main = relationships.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)
+            ?? throw new InvalidDataException("The package has no Word main document part.");
+        return InspectContentSafetyDocument(ReadContentSafetyRoot(document, main, "document"), ReadRelatedRoots,
+            options, targets, cancellationToken);
+
+        IEnumerable<OfficeXmlNode> ReadRelatedRoots(string type, string rootName) {
+            foreach (OfficeOpcRelationship relationship in relationships.GetRelationships(main)) {
+                if (relationship.Type != type) continue;
+                cancellationToken.ThrowIfCancellationRequested();
+                OfficeXmlNode root = ReadContentSafetyRoot(document, relationship.TargetPartName, rootName);
+                if (root.Exists) yield return root;
+            }
+        }
+    }
+
+    private static OfficeContentSafetyReport InspectContentSafetyDocument(
+        OfficeXmlNode mainDocument,
+        Func<string, string, IEnumerable<OfficeXmlNode>> readRelatedRoots,
+        OfficeContentSafetyOptions? options,
+        IDictionary<string, WordCleanupTarget>? targets, CancellationToken cancellationToken) {
+        if (mainDocument.IsNone) throw new InvalidDataException("The Word main document part has no document root.");
+
         var builder = new OfficeContentSafetyBuilder("Word Open XML", options, cancellationToken);
-        WordStyleResolver? styleResolver = builder.Options.TextIntegrityOnly ? null : new WordStyleResolver(main);
-        W.Document mainDocument = main.Document ?? throw new InvalidDataException("The Word main document part has no document root.");
+        OfficeXmlNode styles = builder.Options.TextIntegrityOnly ? default :
+            readRelatedRoots(WordPackageView.StylesRelationshipType, "styles").FirstOrDefault();
+        WordStyleResolver? styleResolver = builder.Options.TextIntegrityOnly ? null : new WordStyleResolver(styles);
+        var primaryStories = new List<OfficeXmlNode> { mainDocument };
         InspectWordRoot(mainDocument, "Document", false, styleResolver, builder, targets);
-        int index = 0;
-        foreach (HeaderPart part in main.HeaderParts) if (part.Header != null) InspectWordRoot(part.Header, "Header[" + (++index).ToString(CultureInfo.InvariantCulture) + "]", false, styleResolver, builder, targets);
-        index = 0;
-        foreach (FooterPart part in main.FooterParts) if (part.Footer != null) InspectWordRoot(part.Footer, "Footer[" + (++index).ToString(CultureInfo.InvariantCulture) + "]", false, styleResolver, builder, targets);
-        if (main.FootnotesPart?.Footnotes != null) InspectWordRoot(main.FootnotesPart.Footnotes, "Footnotes", true, styleResolver, builder, targets);
-        if (main.EndnotesPart?.Endnotes != null) InspectWordRoot(main.EndnotesPart.Endnotes, "Endnotes", true, styleResolver, builder, targets);
-        if (main.WordprocessingCommentsPart?.Comments != null) InspectWordRoot(main.WordprocessingCommentsPart.Comments, "Comments", true, styleResolver, builder, targets);
-        InspectWordAlternativeText(main, builder, targets);
+        InspectRepeatingStories(WordPackageView.HeaderRelationshipType, "hdr", "Header");
+        InspectRepeatingStories(WordPackageView.FooterRelationshipType, "ftr", "Footer");
+        InspectSingleStory(WordPackageView.FootnotesRelationshipType, "footnotes", "Footnotes");
+        InspectSingleStory(WordPackageView.EndnotesRelationshipType, "endnotes", "Endnotes");
+        InspectSingleStory(WordPackageView.CommentsRelationshipType, "comments", "Comments");
+        InspectWordAlternativeText(primaryStories, builder, targets);
         cancellationToken.ThrowIfCancellationRequested();
         return builder.Build();
+
+        void InspectRepeatingStories(string type, string rootName, string label) {
+            int index = 0;
+            foreach (OfficeXmlNode root in readRelatedRoots(type, rootName)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                primaryStories.Add(root);
+                InspectWordRoot(root, label + "[" + (++index).ToString(CultureInfo.InvariantCulture) + "]", false, styleResolver, builder, targets);
+            }
+        }
+
+        void InspectSingleStory(string type, string rootName, string label) {
+            cancellationToken.ThrowIfCancellationRequested();
+            OfficeXmlNode root = readRelatedRoots(type, rootName).FirstOrDefault();
+            if (root.Exists) InspectWordRoot(root, label, true, styleResolver, builder, targets);
+        }
+    }
+
+    private static OfficeXmlNode ReadContentSafetyRoot(OfficeOpcEditablePackage document, string? part, string rootName) {
+        if (part == null || !document.PartExists(part)) return default;
+        OfficeXmlTree tree = document.GetXml(part);
+        return tree.IsElement(tree.Root, WordXml.W, rootName) ? new OfficeXmlNode(tree, tree.Root) : default;
     }
 
     private static void InspectWordRoot(
-        OpenXmlPartRootElement root,
+        OfficeXmlNode root,
         string rootLocation,
         bool nonPrimary,
         WordStyleResolver? styleResolver,
         OfficeContentSafetyBuilder builder,
         IDictionary<string, WordCleanupTarget>? targets) {
         int runIndex = 0;
-        foreach (W.Run run in root.Descendants<W.Run>()) {
+        foreach (OfficeXmlNode run in WordStoryContent.Descendants(root)) {
+            if (!run.Is(WordXml.W, "r")) continue;
             builder.CancellationToken.ThrowIfCancellationRequested();
-            string text = run.InnerText;
+            string text = string.Concat(WordStoryContent.Descendants(run)
+                .Where(WordStoryContent.IsText).Select(node => node.InnerText));
             if (text.Length == 0) continue;
             string location = rootLocation + "/Run[" + (++runIndex).ToString(CultureInfo.InvariantCulture) + "]";
             OfficeContentConcealmentKind? kind = null;
@@ -130,7 +177,7 @@ public partial class WordDocument {
                 if (style.Hidden) {
                     kind = OfficeContentConcealmentKind.HiddenByProperty;
                     evidence = "The effective Word run formatting enables vanish, webHidden, or specVanish.";
-                } else if (run.Ancestors<W.DeletedRun>().Any()) {
+                } else if (run.Ancestor(WordXml.W, "del").Exists) {
                     kind = OfficeContentConcealmentKind.HiddenByProperty;
                     evidence = "The run is retained as deleted revision content and is not ordinary current text.";
                 } else if (style.FontSizePoints.HasValue && style.FontSizePoints.Value <= builder.Options.MaximumTinyFontSize.ToPoints()) {
@@ -159,8 +206,9 @@ public partial class WordDocument {
                 if (targets != null) targets[finding.Id] = WordCleanupTarget.ForElement(run);
             }
             int textIndex = 0;
-            foreach (W.Text textNode in run.Descendants<W.Text>()) {
-                string nodeText = textNode.Text ?? string.Empty;
+            foreach (OfficeXmlNode textNode in WordStoryContent.Descendants(run)) {
+                if (!textNode.Is(WordXml.W, "t")) continue;
+                string nodeText = textNode.InnerText;
                 if (nodeText.Length == 0) continue;
                 string nodeLocation = location + "/Text[" + (++textIndex).ToString(CultureInfo.InvariantCulture) + "]";
                 IReadOnlyList<OfficeContentSafetyFinding> unicode = kind.HasValue
@@ -172,25 +220,22 @@ public partial class WordDocument {
     }
 
     private static void InspectWordAlternativeText(
-        MainDocumentPart main,
+        IEnumerable<OfficeXmlNode> roots,
         OfficeContentSafetyBuilder builder,
         IDictionary<string, WordCleanupTarget>? targets) {
         if (!builder.Options.IncludeNonPrimaryContent) return;
-        IEnumerable<OpenXmlPartRootElement> roots = new OpenXmlPartRootElement?[] { main.Document }
-            .Concat(main.HeaderParts.Select(part => (OpenXmlPartRootElement?)part.Header))
-            .Concat(main.FooterParts.Select(part => (OpenXmlPartRootElement?)part.Footer))
-            .Where(root => root != null)
-            .Cast<OpenXmlPartRootElement>();
         int index = 0;
-        foreach (DW.DocProperties properties in roots.SelectMany(root => root.Descendants<DW.DocProperties>())) {
+        foreach (OfficeXmlNode properties in roots.SelectMany(root => WordStoryContent.Descendants(root))) {
+            if (!properties.Is(WordXml.Wp, "docPr")) continue;
+            builder.CancellationToken.ThrowIfCancellationRequested();
             index++;
-            AddAlternativeText(properties, properties.Description?.Value, "description", "Description", index, builder, targets);
-            AddAlternativeText(properties, properties.Title?.Value, "title", "Title", index, builder, targets);
+            AddAlternativeText(properties, properties.Attribute("descr"), "description", "Description", index, builder, targets);
+            AddAlternativeText(properties, properties.Attribute("title"), "title", "Title", index, builder, targets);
         }
     }
 
     private static void AddAlternativeText(
-        DW.DocProperties properties,
+        OfficeXmlNode properties,
         string? value,
         string attributeName,
         string displayName,
@@ -213,14 +258,16 @@ public partial class WordDocument {
         if (targets != null) targets[finding.Id] = WordCleanupTarget.ForAttribute(properties, attributeName);
     }
 
-    private static bool HasZeroDrawingExtent(W.Run run) {
-        foreach (W.Drawing drawing in run.Descendants<W.Drawing>()) {
-            DW.Extent? extent = drawing.Descendants<DW.Extent>().FirstOrDefault();
-            if (extent != null && (extent.Cx?.Value <= 0 || extent.Cy?.Value <= 0)) return true;
+    private static bool HasZeroDrawingExtent(OfficeXmlNode run) {
+        foreach (OfficeXmlNode drawing in WordStoryContent.Descendants(run)) {
+            if (!drawing.Is(WordXml.W, "drawing")) continue;
+            OfficeXmlNode extent = WordStoryContent.Descendants(drawing)
+                .FirstOrDefault(node => node.Is(WordXml.Wp, "extent"));
+            if (extent.Int64Attribute("cx") <= 0 || extent.Int64Attribute("cy") <= 0) return true;
         }
-        foreach (OpenXmlElement ancestor in run.Ancestors()) {
+        for (OfficeXmlNode ancestor = run.Parent; ancestor.Exists; ancestor = ancestor.Parent) {
             if (!string.Equals(ancestor.LocalName, "shape", StringComparison.OrdinalIgnoreCase)) continue;
-            string style = ancestor.GetAttribute("style", string.Empty).Value ?? string.Empty;
+            string style = ancestor.Attribute("style") ?? string.Empty;
             string compact = style.Replace(" ", string.Empty).ToLowerInvariant();
             if (compact.Contains("width:0") || compact.Contains("height:0")) return true;
         }
@@ -260,66 +307,70 @@ public partial class WordDocument {
 
     private sealed class WordStyleResolver {
         private const int MaxStyleChainDepth = 256;
-        private readonly Dictionary<string, W.Style> _styles;
-        private readonly Dictionary<string, W.Style[]> _styleChains = new(StringComparer.Ordinal);
-        private readonly W.RunPropertiesBaseStyle? _defaults;
-        internal WordStyleResolver(MainDocumentPart main) {
-            _styles = main.StyleDefinitionsPart?.Styles?.Elements<W.Style>()
-                .Where(style => style.StyleId?.Value != null)
-                .ToDictionary(style => style.StyleId!.Value!, StringComparer.Ordinal) ?? new Dictionary<string, W.Style>(StringComparer.Ordinal);
-            _defaults = main.StyleDefinitionsPart?.Styles?.DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle;
+        private readonly Dictionary<string, OfficeXmlNode> _styles;
+        private readonly Dictionary<string, OfficeXmlNode[]> _styleChains = new(StringComparer.Ordinal);
+        private readonly OfficeXmlNode _defaults;
+
+        internal WordStyleResolver(OfficeXmlNode styles) {
+            _styles = styles.WElements("style")
+                .Where(style => style.WAttr("styleId") != null)
+                .ToDictionary(style => style.WAttr("styleId")!, StringComparer.Ordinal);
+            _defaults = styles.WChild("docDefaults").WChild("rPrDefault").WChild("rPr");
         }
-        internal EffectiveWordRunStyle Resolve(W.Run run) {
+
+        internal EffectiveWordRunStyle Resolve(OfficeXmlNode run) {
             var result = new EffectiveWordRunStyle();
             Apply(result, _defaults);
-            W.Paragraph? paragraph = run.Ancestors<W.Paragraph>().FirstOrDefault();
-            ApplyStyleChain(result, paragraph?.ParagraphProperties?.ParagraphStyleId?.Val?.Value);
-            ApplyStyleChain(result, run.RunProperties?.RunStyle?.Val?.Value);
-            Apply(result, paragraph?.ParagraphProperties?.ParagraphMarkRunProperties);
-            Apply(result, run.RunProperties);
-            W.Shading? paragraphShading = paragraph?.ParagraphProperties?.Shading;
-            if (!string.IsNullOrWhiteSpace(paragraphShading?.Fill?.Value) && string.IsNullOrWhiteSpace(result.Background)) result.Background = paragraphShading!.Fill!.Value;
-            W.TableCell? cell = run.Ancestors<W.TableCell>().FirstOrDefault();
-            W.Shading? cellShading = cell?.TableCellProperties?.Shading;
-            if (!string.IsNullOrWhiteSpace(cellShading?.Fill?.Value) && string.IsNullOrWhiteSpace(result.Background)) result.Background = cellShading!.Fill!.Value;
+            OfficeXmlNode paragraph = run.Ancestor(WordXml.W, "p").WChild("pPr");
+            OfficeXmlNode runProperties = run.WChild("rPr");
+            ApplyStyleChain(result, paragraph.WChild("pStyle").WVal());
+            ApplyStyleChain(result, runProperties.WChild("rStyle").WVal());
+            Apply(result, paragraph.WChild("rPr"));
+            Apply(result, runProperties);
+
+            string? paragraphFill = paragraph.WChild("shd").WAttr("fill");
+            if (!string.IsNullOrWhiteSpace(paragraphFill) && string.IsNullOrWhiteSpace(result.Background)) result.Background = paragraphFill;
+            string? cellFill = run.Ancestor(WordXml.W, "tc").WChild("tcPr").WChild("shd").WAttr("fill");
+            if (!string.IsNullOrWhiteSpace(cellFill) && string.IsNullOrWhiteSpace(result.Background)) result.Background = cellFill;
             return result;
         }
+
         private void ApplyStyleChain(EffectiveWordRunStyle target, string? styleId) {
             if (string.IsNullOrWhiteSpace(styleId)) return;
-            if (!_styleChains.TryGetValue(styleId!, out W.Style[]? chain)) {
-                var inherited = new List<W.Style>();
+            if (!_styleChains.TryGetValue(styleId!, out OfficeXmlNode[]? chain)) {
+                var inherited = new List<OfficeXmlNode>();
                 var visited = new HashSet<string>(StringComparer.Ordinal);
                 string? current = styleId;
-                while (!string.IsNullOrWhiteSpace(current) && visited.Add(current!) && _styles.TryGetValue(current!, out W.Style? style)) {
+                while (!string.IsNullOrWhiteSpace(current) && visited.Add(current!) && _styles.TryGetValue(current!, out OfficeXmlNode style)) {
                     if (inherited.Count == MaxStyleChainDepth) throw new InvalidDataException("The Word style inheritance chain exceeds the supported depth.");
                     inherited.Add(style);
-                    current = style.BasedOn?.Val?.Value;
+                    current = style.WChild("basedOn").WVal();
                 }
                 inherited.Reverse();
                 chain = inherited.ToArray();
                 _styleChains.Add(styleId!, chain);
             }
-            foreach (W.Style style in chain) Apply(target, style.StyleRunProperties);
+            foreach (OfficeXmlNode style in chain) Apply(target, style.WChild("rPr"));
         }
-        private static void Apply(EffectiveWordRunStyle target, OpenXmlElement? properties) {
-            if (properties == null) return;
-            ApplyHidden<W.Vanish>(properties, value => target.Vanish = value);
-            ApplyHidden<W.WebHidden>(properties, value => target.WebHidden = value);
-            ApplyHidden<W.SpecVanish>(properties, value => target.SpecVanish = value);
-            ApplyHidden<W.Bold>(properties, value => target.Bold = value);
-            W.FontSize? size = properties.GetFirstChild<W.FontSize>();
-            if (size?.Val?.Value != null && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(size.Val.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double halfPoints)) target.FontSizePoints = halfPoints / 2D;
-            W.Color? color = properties.GetFirstChild<W.Color>();
-            string? foreground = color?.Val?.Value;
+
+        private static void Apply(EffectiveWordRunStyle target, OfficeXmlNode properties) {
+            if (properties.IsNone) return;
+            target.Vanish = ReadRunToggle(properties, "vanish") ?? target.Vanish;
+            target.WebHidden = ReadRunToggle(properties, "webHidden") ?? target.WebHidden;
+            target.SpecVanish = ReadRunToggle(properties, "specVanish") ?? target.SpecVanish;
+            target.Bold = ReadRunToggle(properties, "b") ?? target.Bold;
+            if (OfficeRoundTripText.TryParse(properties.WChild("sz").WVal(), NumberStyles.Float, CultureInfo.InvariantCulture, out double halfPoints)) {
+                target.FontSizePoints = halfPoints / 2D;
+            }
+            string? foreground = properties.WChild("color").WVal();
             if (!string.IsNullOrWhiteSpace(foreground) && !string.Equals(foreground, "auto", StringComparison.OrdinalIgnoreCase)) target.Foreground = foreground;
-            W.Shading? shading = properties.GetFirstChild<W.Shading>();
-            string? background = shading?.Fill?.Value;
+            string? background = properties.WChild("shd").WAttr("fill");
             if (!string.IsNullOrWhiteSpace(background) && !string.Equals(background, "auto", StringComparison.OrdinalIgnoreCase)) target.Background = background;
         }
-        private static void ApplyHidden<T>(OpenXmlElement properties, Action<bool> apply) where T : W.OnOffType {
-            T? value = properties.GetFirstChild<T>();
-            if (value == null) return;
-            apply(value.Val?.Value != false);
+
+        private static bool? ReadRunToggle(OfficeXmlNode properties, string name) {
+            OfficeXmlNode child = properties.WChild(name);
+            return child.Exists ? WordXml.ParseOnOff(child.WVal()) ?? true : null;
         }
     }
 
@@ -335,33 +386,41 @@ public partial class WordDocument {
     }
 
     private sealed class WordCleanupTarget : IEquatable<WordCleanupTarget> {
-        private readonly OpenXmlElement _element;
+        private readonly OfficeXmlNode _element;
         private readonly string? _attribute;
         private readonly int? _offset;
         private readonly int? _length;
         private readonly string? _expected;
-        private WordCleanupTarget(OpenXmlElement element, string? attribute, int? offset = null, int? length = null, string? expected = null) { _element = element; _attribute = attribute; _offset = offset; _length = length; _expected = expected; }
-        internal static WordCleanupTarget ForElement(OpenXmlElement element) => new WordCleanupTarget(element, null);
-        internal static WordCleanupTarget ForAttribute(OpenXmlElement element, string attribute) => new WordCleanupTarget(element, attribute);
-        internal static WordCleanupTarget ForTextRange(W.Text text, OfficeContentSafetyFinding finding) => new WordCleanupTarget(
+        private WordCleanupTarget(OfficeXmlNode element, string? attribute, int? offset = null, int? length = null, string? expected = null) { _element = element; _attribute = attribute; _offset = offset; _length = length; _expected = expected; }
+        internal static WordCleanupTarget ForElement(OfficeXmlNode element) => new WordCleanupTarget(element, null);
+        internal static WordCleanupTarget ForAttribute(OfficeXmlNode element, string attribute) => new WordCleanupTarget(element, attribute);
+        internal static WordCleanupTarget ForTextRange(OfficeXmlNode text, OfficeContentSafetyFinding finding) => new WordCleanupTarget(
             text, null, finding.SourceTextOffset, finding.SourceTextLength,
-            text.Text.Substring(finding.SourceTextOffset!.Value, finding.SourceTextLength!.Value));
+            text.InnerText.Substring(finding.SourceTextOffset!.Value, finding.SourceTextLength!.Value));
         internal void Remove() {
-            if (_element is W.Text text && _offset.HasValue && _length.HasValue) {
-                string current = text.Text ?? string.Empty;
+            if (_offset.HasValue && _length.HasValue) {
+                string current = _element.InnerText;
                 if (_offset.Value > current.Length - _length.Value || !string.Equals(current.Substring(_offset.Value, _length.Value), _expected, StringComparison.Ordinal)) {
                     throw new InvalidOperationException("The selected Unicode text range no longer matches the inspected Word text node.");
                 }
-                text.Text = current.Remove(_offset.Value, _length.Value);
+                _element.SetInnerText(current.Remove(_offset.Value, _length.Value));
                 return;
             }
-            if (_attribute == null) { _element.Remove(); return; }
-            if (_element is DW.DocProperties properties) {
-                if (string.Equals(_attribute, "description", StringComparison.Ordinal)) properties.Description = null;
-                else if (string.Equals(_attribute, "title", StringComparison.Ordinal)) properties.Title = null;
+            if (_attribute != null) {
+                _element.RemoveAttribute(_attribute == "description" ? "descr" : _attribute);
+                return;
+            }
+            if (!WordStoryContent.HasOpaqueMarkup(_element)) {
+                _element.Remove();
+                return;
+            }
+
+            // The selection covers the exposed text of this run. Keep its extension and compatibility markup.
+            foreach (OfficeXmlNode text in WordStoryContent.Descendants(_element).Where(WordStoryContent.IsText).ToArray()) {
+                text.SetInnerText(string.Empty);
             }
         }
-        public bool Equals(WordCleanupTarget? other) => other != null && ReferenceEquals(_element, other._element) && string.Equals(_attribute, other._attribute, StringComparison.Ordinal) && _offset == other._offset && _length == other._length;
+        public bool Equals(WordCleanupTarget? other) => other != null && _element == other._element && string.Equals(_attribute, other._attribute, StringComparison.Ordinal) && _offset == other._offset && _length == other._length;
         public override bool Equals(object? obj) => Equals(obj as WordCleanupTarget);
         public override int GetHashCode() { unchecked { return (_element.GetHashCode() * 397) ^ (_attribute?.GetHashCode() ?? 0) ^ (_offset ?? 0); } }
     }

@@ -1,71 +1,69 @@
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
 internal static partial class WordRunFormatting {
-    /// <summary>Resolves a physical cell edge from authored cell, conditional, and table borders without changing source XML.</summary>
-    internal static BorderType? ResolveTableCellBorder(WordTableCell cell, WordTableBorderSide side) =>
+    internal static OfficeXmlNode ResolveTableCellBorder(WordTableCell cell, WordTableBorderSide side) =>
         ResolveTableCellBorder(cell, side, null);
 
-    /// <summary>Resolves a diagonal cell border through the same source cascade as physical edges.</summary>
-    internal static BorderType? ResolveTableCellDiagonalBorder(WordTableCell cell, bool descending) =>
+    internal static OfficeXmlNode ResolveTableCellDiagonalBorder(WordTableCell cell, bool descending) =>
         ResolveTableCellBorder(cell, null, descending);
 
-    private static BorderType? ResolveTableCellBorder(WordTableCell cell, WordTableBorderSide? side, bool? descending) {
-        var cellMarkup = (TableCell)cell.CellNode.SdkElement!;
-        Table? table = cellMarkup.Ancestors<Table>().FirstOrDefault();
-        bool rightToLeft = WordTableAlignmentResolver.IsRightToLeft(OfficeXmlNode.FromSdk(table?.GetFirstChild<TableProperties>()));
-        BorderType? direct = ReadBorder(cellMarkup.TableCellProperties?.TableCellBorders);
-        if (direct != null || table == null) return direct;
-        TableRunPaintState state = GetTableRunPaintState(table, WordStyleCatalog.For(cell.Document));
+    private static OfficeXmlNode ResolveTableCellBorder(WordTableCell cell, WordTableBorderSide? side, bool? descending) {
+        OfficeXmlNode node = cell.Node();
+        OfficeXmlNode table = node.Ancestor(WordXml.W, "tbl");
+        OfficeXmlNode tableProperties = table.WChild("tblPr");
+        bool rightToLeft = WordTableAlignmentResolver.IsRightToLeft(tableProperties);
+        OfficeXmlNode direct = ReadBorder(node.WChild("tcPr").WChild("tcBorders"));
+        if (!direct.IsNone || table.IsNone) return direct;
+        TableRunPaintState state = GetTableRunPaintState(table, GetStylesRoot(cell.Document));
         if (state.HasConditionalFormatting) {
-            foreach (TableStyleOverrideValues condition in EnumerateTableRunConditions(state, cellMarkup)) {
-                foreach (Style style in state.Chain) {
-                    foreach (TableStyleProperties conditional in style.Elements<TableStyleProperties>()
-                                 .Where(properties => properties.Type?.Value == condition).Reverse()) {
-                        BorderType? border = ReadBorder(conditional.GetFirstChild<TableStyleConditionalFormattingTableCellProperties>()?.GetFirstChild<TableCellBorders>());
-                        if (border != null) return border;
-                    }
+            foreach (string condition in EnumerateTableRunConditions(state, node)) {
+                foreach (OfficeXmlNode region in ConditionalRegions(state.Chain, condition)) {
+                    OfficeXmlNode border = ReadBorder(region.WChild("tcPr").WChild("tcBorders"));
+                    if (!border.IsNone) return border;
                 }
             }
         }
-        foreach (Style style in state.Chain) {
-            BorderType? border = ReadBorder(style.GetFirstChild<StyleTableCellProperties>()?.GetFirstChild<TableCellBorders>());
-            if (border != null) return border;
+        foreach (OfficeXmlNode style in state.Chain) {
+            OfficeXmlNode border = ReadBorder(style.WChild("tcPr").WChild("tcBorders"));
+            if (!border.IsNone) return border;
         }
-        if (!side.HasValue || !state.Cells.TryGetValue(cellMarkup, out var position)) return null;
+        if (!side.HasValue || !state.Cells.TryGetValue(node, out var position)) return default;
         int physicalColumn = rightToLeft ? state.ColumnCount - position.Column - position.Span : position.Column;
-        BorderType? tableBorder = ReadTableBorder(table.GetFirstChild<TableProperties>()?.TableBorders);
-        if (tableBorder != null) return tableBorder;
-        foreach (Style style in state.Chain) {
-            tableBorder = ReadTableBorder(style.StyleTableProperties?.TableBorders);
-            if (tableBorder != null) return tableBorder;
+        OfficeXmlNode tableBorder = ReadTableBorder(tableProperties.WChild("tblBorders"));
+        if (!tableBorder.IsNone) return tableBorder;
+        foreach (OfficeXmlNode style in state.Chain) {
+            tableBorder = ReadTableBorder(style.WChild("tblPr").WChild("tblBorders"));
+            if (!tableBorder.IsNone) return tableBorder;
         }
-        return null;
+        return default;
 
-        BorderType? ReadTableBorder(TableBorders? borders) => side switch {
-            WordTableBorderSide.Top => position.Row == 0 ? borders?.TopBorder : borders?.InsideHorizontalBorder,
-            WordTableBorderSide.Bottom => position.Row + cell.RowSpan >= state.RowCount ? borders?.BottomBorder : borders?.InsideHorizontalBorder,
-            WordTableBorderSide.Left => physicalColumn == 0 ? ReadCellBorder(borders, side.Value, rightToLeft) : borders?.InsideVerticalBorder,
-            WordTableBorderSide.Right => physicalColumn + position.Span >= state.ColumnCount ? ReadCellBorder(borders, side.Value, rightToLeft) : borders?.InsideVerticalBorder,
-            _ => null
+        OfficeXmlNode ReadTableBorder(OfficeXmlNode borders) => side switch {
+            WordTableBorderSide.Top => borders.WChild(position.Row == 0 ? "top" : "insideH"),
+            WordTableBorderSide.Bottom => borders.WChild(position.Row + cell.RowSpan >= state.RowCount ? "bottom" : "insideH"),
+            WordTableBorderSide.Left => physicalColumn == 0 ? ReadCellBorder(borders, side.Value, rightToLeft) : borders.WChild("insideV"),
+            WordTableBorderSide.Right => physicalColumn + position.Span >= state.ColumnCount
+                ? ReadCellBorder(borders, side.Value, rightToLeft) : borders.WChild("insideV"),
+            _ => default
         };
 
-        BorderType? ReadBorder(OpenXmlCompositeElement? borders) => side.HasValue
-            ? ReadCellBorder(borders, side.Value, rightToLeft)
-            : descending == true ? borders?.GetFirstChild<TopLeftToBottomRightCellBorder>()
-                : (BorderType?)borders?.GetFirstChild<TopRightToBottomLeftCellBorder>();
+        OfficeXmlNode ReadBorder(OfficeXmlNode borders) => side.HasValue
+            ? ReadCellBorder(borders, side.Value, rightToLeft) : borders.WChild(descending == true ? "tl2br" : "tr2bl");
     }
 
-    private static BorderType? ReadCellBorder(OpenXmlCompositeElement? borders, WordTableBorderSide side, bool rightToLeft) => side switch {
-        WordTableBorderSide.Top => borders?.GetFirstChild<TopBorder>(),
-        WordTableBorderSide.Bottom => borders?.GetFirstChild<BottomBorder>(),
-        WordTableBorderSide.Left => borders?.GetFirstChild<LeftBorder>() ??
-            (rightToLeft ? (BorderType?)borders?.GetFirstChild<EndBorder>() : borders?.GetFirstChild<StartBorder>()),
-        WordTableBorderSide.Right => borders?.GetFirstChild<RightBorder>() ??
-            (rightToLeft ? (BorderType?)borders?.GetFirstChild<StartBorder>() : borders?.GetFirstChild<EndBorder>()),
-        _ => null
-    };
+    private static OfficeXmlNode ReadCellBorder(OfficeXmlNode borders, WordTableBorderSide side, bool rightToLeft) {
+        string? name = side switch {
+            WordTableBorderSide.Top => "top",
+            WordTableBorderSide.Bottom => "bottom",
+            WordTableBorderSide.Left => "left",
+            WordTableBorderSide.Right => "right",
+            _ => null
+        };
+        if (name == null) return default;
+        OfficeXmlNode border = borders.WChild(name);
+        if (!border.IsNone || side is WordTableBorderSide.Top or WordTableBorderSide.Bottom) return border;
+        return borders.WChild((side == WordTableBorderSide.Left) != rightToLeft ? "start" : "end");
+    }
 }

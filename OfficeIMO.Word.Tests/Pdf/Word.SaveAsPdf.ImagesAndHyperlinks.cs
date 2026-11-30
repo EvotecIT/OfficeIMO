@@ -43,6 +43,7 @@ public partial class Word {
         const string altText = "Red status picture";
         using var source = new MemoryStream();
         using (WordDocument document = WordDocument.Create()) {
+            _ = document.OpenXmlDocument;
             WordTable table = document.AddTable(2, 1);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Status";
             using var image = new MemoryStream(OfficePngWriter.Encode(new OfficeRasterImage(16, 12, OfficeColor.Red)));
@@ -56,7 +57,7 @@ public partial class Word {
             if (drawingClick) {
                 MainDocumentPart part = document._wordprocessingDocument.MainDocumentPart!;
                 HyperlinkRelationship relationship = part.AddHyperlinkRelationship(new Uri(target), true);
-                picture._Image!.Descendants<DW.DocProperties>().Single()
+                picture.SdkDrawing().Descendants<DW.DocProperties>().Single()
                     .Append(new A.HyperlinkOnClick { Id = relationship.Id });
             }
             document.Save(source);
@@ -64,6 +65,7 @@ public partial class Word {
 
         source.Position = 0;
         using WordDocument loaded = WordDocument.Load(source);
+        _ = loaded.OpenXmlDocument;
         using var destination = new MemoryStream();
         loaded.SaveAsPdf(destination, new WordPdfExportOptions { IncludePageNumbers = false });
         byte[] bytes = destination.ToArray();
@@ -248,7 +250,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create()) {
             WordParagraph cellParagraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
             WordTextBox textBox = cellParagraph.AddTextBox("Image box", WordImageTextWrapping.Square);
-            Paragraph inner = textBox.Content!.Descendants<Paragraph>().First();
+            Paragraph inner = textBox.SdkTextBoxContent().Descendants<Paragraph>().First();
             new WordParagraph(document, inner).AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(24));
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
         }

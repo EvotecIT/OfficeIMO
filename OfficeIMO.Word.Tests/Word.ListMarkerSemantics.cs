@@ -184,6 +184,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void PdfTextBoxMarkersUseLevelFormatting() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"));
         list.Numbering.Levels[0].OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>()!
             .Append(new Bold(), new FontSize { Val = "36" });
@@ -200,13 +201,14 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void TextBoxListParagraphsKeepTheirOwnNumberingAndRenderOnce() {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordTextBox box = document.AddTextBox("First box line ");
-        Paragraph firstElement = box.Content!.Elements<Paragraph>().First();
+        Paragraph firstElement = box.SdkTextBoxContent().Elements<Paragraph>().First();
         firstElement.Append(new Run(new Text("continued")));
         Paragraph secondElement = new Paragraph(new Run(new Text("Second box line")));
-        box.Content.Append(secondElement);
+        box.SdkTextBoxContent().Append(secondElement);
         WordParagraph first = box.Paragraphs.First();
         WordParagraph second = box.Paragraphs.Last();
         AttachToList(first, list.NumberId);
@@ -226,6 +228,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void EmptyTextBoxListParagraphsStillAdvanceAndRenderNumbering() {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordTextBox box = document.AddTextBox("First line");
@@ -233,9 +236,9 @@ public sealed partial class WordListMarkerSemanticsTests {
         AttachToList(first, list.NumberId);
         Paragraph emptyElement = new Paragraph(new ParagraphProperties(new NumberingProperties(
             new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
-        box.Content!.Append(emptyElement);
+        box.SdkTextBoxContent().Append(emptyElement);
         Paragraph thirdElement = new Paragraph(new Run(new Text("Third line")));
-        box.Content.Append(thirdElement);
+        box.SdkTextBoxContent().Append(thirdElement);
         WordParagraph third = box.Paragraphs.Last();
         AttachToList(third, list.NumberId);
 
@@ -284,6 +287,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void PdfTableMarkersUseLevelFormatting() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"));
         WordListLevel level = list.Numbering.Levels[0];
         level.OpenXmlLevel().GetFirstChild<NumberingSymbolRunProperties>()!.Append(new Bold(), new FontSize { Val = "36" });
@@ -349,6 +353,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void FullLevelOverrideDoesNotInheritOmittedAbstractProperties() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomBulletList('\uf0b7', "Symbol", OfficeColor.Parse("FF0000"));
         WordParagraph item = list.AddItem("Override replacement");
         Level abstractLevel = list.Numbering.Levels[0].OpenXmlLevel();
@@ -447,6 +452,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void NumberingLevelLinkedStyleNeedsNoStyleNumberingProperties() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510OnlyLevelLinked" });
@@ -465,6 +471,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.False(cancelled.IsListItem);
     }
 
+#if NET
     [Fact]
     public void ListStyleCatalogIsReusedUntilDocumentStructureChanges() {
         using WordDocument document = WordDocument.Create();
@@ -487,6 +494,7 @@ public sealed partial class WordListMarkerSemanticsTests {
             .Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510NewStyle" });
         Assert.NotSame(afterLevel, WordListNumberingResolver.GetCachedStyleCatalog(document));
     }
+#endif
 
     [Fact]
     public void RawOpenXmlNumberingEditsDoNotUseStaleStyleCatalogs() {
@@ -511,6 +519,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
     public void StyleLinkedNumberingLevelOverridesStyleNumPrLevel() {
         using WordDocument document = WordDocument.Create();
+        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
@@ -531,7 +540,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.Contains("- Linked square", document.ToMarkdown().ToMarkdown(), StringComparison.Ordinal);
         Assert.Contains("<ul", document.ToHtml(), StringComparison.OrdinalIgnoreCase);
 
-        Numbering numbering = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering;
+        Numbering numbering = document.OpenXmlDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering;
         NumberingInstance instance = numbering.Elements<NumberingInstance>()
             .Single(candidate => candidate.NumberID?.Value == list.NumberId);
         instance.Elements<LevelOverride>().FirstOrDefault(level => level.LevelIndex?.Value == 2)?.Remove();

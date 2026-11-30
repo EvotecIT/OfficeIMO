@@ -33,6 +33,14 @@ public partial class WordTable {
         }
     }
 
+    internal static void BindOwnedGridNormalizationState(OfficeXmlTree tree, object?[] sdkElements) {
+        if (!DerivedGridsByTree.TryGetValue(tree, out HashSet<int>? ids)) return;
+        foreach (int id in ids) {
+            OfficeXmlNode table = OfficeXmlNode.FromSdk(sdkElements[id]);
+            if (table.Is(W, "tbl")) SetDerivedGridState(table, true);
+        }
+    }
+
     internal static void CopyPackageGridNormalizationState(WordPackageView source, WordPackageView copy) {
         var copiedParts = new Dictionary<string, WordPartView>(StringComparer.OrdinalIgnoreCase);
         foreach (WordPartView part in EnumerateWordParts(copy.Main)) copiedParts.Add(part.PartName, part);

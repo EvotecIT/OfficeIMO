@@ -1,63 +1,107 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
-using V = DocumentFormat.OpenXml.Vml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
 public partial class WordImage {
     private WordImage CloneToParagraph(WordParagraph paragraph) {
-        var sourceOwner = GetContainingPart();
-        var destinationOwner = WordPartOwnership.Resolve(paragraph._document, paragraph._paragraph);
-        const string relationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        WordPartView source = GetContainingPart()
+            ?? throw new InvalidOperationException("The source drawing relationship owner is missing.");
+        OfficeXmlNode target = paragraph.ParagraphNode;
+        WordPartView destination = WordPackageView.PartContaining(paragraph._document, target)
+            ?? throw new InvalidOperationException("The destination drawing relationship owner is missing.");
+        string relationshipNamespace = OfficeXmlNamespaces.KnownUri(WordXml.R)!;
         var relationships = new Dictionary<string, string>(StringComparer.Ordinal);
-        string Remap(string id) {
-            if (ReferenceEquals(sourceOwner, destinationOwner)) return id;
-            if (relationships.TryGetValue(id, out var mapped)) return mapped;
-            if (sourceOwner.TryGetPartById(id, out var part) && part is ImagePart imagePart) {
-                var destinationPart = destinationOwner.AddPart(imagePart);
-                mapped = destinationOwner.GetIdOfPart(destinationPart);
-            } else if (WordHyperLink.FindHyperlinkRelationship(sourceOwner, id) is HyperlinkRelationship hyperlink) {
-                mapped = destinationOwner.AddHyperlinkRelationship(hyperlink.Uri, hyperlink.IsExternal).Id;
+
+        OfficeXmlNode copy = OccurrenceNode.Clone(preserveMarkup: true);
+        OfficeXmlNode run = target.CreateElement(WordXml.W, "r");
+        OfficeXmlNode shapeType = default;
+        if (!ImageVmlNode.IsNone) {
+            OfficeXmlNode picture = Add(run, WordXml.W, "pict");
+            copy.SetAttribute("id", "image-" + Guid.NewGuid().ToString("N"));
+            string? reference = copy.Attribute("type");
+            if (reference?.StartsWith("#", StringComparison.Ordinal) == true) {
+                string definitionId = reference.Substring(1);
+                OfficeXmlNode definition = WordFieldInventory.EnumerateFieldContent(source.Root).FirstOrDefault(
+                    element => element.Is(WordXml.V, "shapetype") && element.Attribute("id") == definitionId);
+                if (!definition.IsNone) {
+                    shapeType = definition.Clone(preserveMarkup: true);
+                    string id = "image-type-" + Guid.NewGuid().ToString("N");
+                    shapeType.SetAttribute("id", id);
+                    copy.SetAttribute("type", "#" + id);
+                }
+            }
+            RemapRelationships(copy, shapeType);
+            if (!shapeType.IsNone) AppendClone(picture, shapeType);
+            copy = AppendClone(picture, copy);
+        } else {
+            RemapRelationships(copy, shapeType);
+            WordDrawingIdAllocator.Reassign(paragraph._document, copy);
+            copy = AppendClone(run, copy);
+        }
+        OfficeXmlNode attached = WordParagraph.InsertBeforeTerminalExtension(target, run);
+        if (attached != run) {
+            copy = ImageVmlNode.IsNone ? attached.WChild("drawing") : attached.WChild("pict").Child(WordXml.V, "shape");
+        }
+        paragraph.MarkInlineEdit(target);
+        return new WordImage(WordParagraph.Wrap(paragraph._document, target, attached), copy);
+
+        static OfficeXmlNode AppendClone(OfficeXmlNode parent, OfficeXmlNode child) {
+            if (ReferenceEquals(parent.Tree, child.Tree)) return parent.Append(child);
+            byte[] markup = child.OuterXmlPreservingMarkup();
+            var namespaces = parent.Tree?.Namespaces ?? new OfficeXmlNamespaces.Table();
+            OfficeXmlTree fragment = OfficeXmlTree.Parse(markup, markup.Length, namespaces);
+            return parent.InsertFragment(fragment, default, parent.LastChild);
+        }
+
+        void RemapRelationships(OfficeXmlNode element, OfficeXmlNode vmlDefinition) {
+            if (ReferenceEquals(_document, paragraph._document) &&
+                string.Equals(source.PartName, destination.PartName, StringComparison.OrdinalIgnoreCase)) return;
+
+            // Includes extension references and shared VML shape definitions. Validate all dependencies before copying any parts.
+            var references = new Dictionary<string, WordPartRelationship>(StringComparer.Ordinal);
+            var attributes = new List<(OfficeXmlNode Node, OfficeXmlAttribute Attribute)>();
+            Collect(element);
+            if (!vmlDefinition.IsNone) Collect(vmlDefinition);
+            foreach (var (node, attribute) in attributes) {
+                node.SetAttribute(WordXml.R, attribute.LocalName, Remap(attribute.Value, references[attribute.Value]));
+            }
+
+            void Collect(OfficeXmlNode root) {
+                foreach (OfficeXmlNode node in root.DescendantElements().Prepend(root)) {
+                    foreach (OfficeXmlAttribute attribute in node.Attributes()) {
+                        if (attribute.NamespaceUri != relationshipNamespace || attribute.Value.Length == 0) continue;
+                        attributes.Add((node, attribute));
+                        if (references.ContainsKey(attribute.Value)) continue;
+                        WordPartRelationship reference = source.Relationships.FirstOrDefault(relationship => relationship.Id == attribute.Value);
+                        if (reference.Target == null)
+                            throw new InvalidOperationException("The source drawing relationship cannot be resolved.");
+                        if (!reference.IsExternal && reference.Type != WordPackageView.HyperlinkRelationshipType &&
+                            (reference.Type != WordPackageView.ImageRelationshipType || source.GetPartById(attribute.Value)?.ContentType == null)) {
+                            throw new InvalidOperationException("Only image parts and links can be copied with a picture.");
+                        }
+                        references.Add(attribute.Value, reference);
+                    }
+                }
+            }
+        }
+
+        string Remap(string id, WordPartRelationship reference) {
+            if (relationships.TryGetValue(id, out string? existing)) return existing;
+            string mapped;
+            if (reference.Type == WordPackageView.HyperlinkRelationshipType && reference.Target != null) {
+                mapped = destination.AddHyperlinkRelationship(reference.Target, reference.IsExternal);
+            } else if (reference.IsExternal && reference.Target != null) {
+                mapped = destination.AddExternalRelationship(reference.Type, reference.Target);
+            } else if (reference.Type == WordPackageView.ImageRelationshipType &&
+                source.GetPartById(id) is { } part && part.ContentType is string contentType) {
+                mapped = destination.CopyImagePart(part, contentType);
             } else {
-                var external = sourceOwner.ExternalRelationships.FirstOrDefault(item => item.Id == id)
-                    ?? throw new InvalidOperationException("The source drawing relationship cannot be resolved.");
-                mapped = destinationOwner.AddExternalRelationship(external.RelationshipType, external.Uri).Id;
+                throw new InvalidOperationException("The source drawing relationship cannot be resolved.");
             }
             relationships.Add(id, mapped);
             return mapped;
         }
-        if (_vmlShape != null) {
-            var shape = (V.Shape)_vmlShape.CloneNode(true);
-            shape.Id = "image-" + Guid.NewGuid().ToString("N");
-            var picture = new Picture();
-            if (shape.Type?.Value is string reference && reference.StartsWith("#", StringComparison.Ordinal)) {
-                var definition = sourceOwner.RootElement?.Descendants<V.Shapetype>()
-                    .FirstOrDefault(item => item.Id?.Value == reference.Substring(1));
-                if (definition != null) {
-                    var copiedDefinition = (V.Shapetype)definition.CloneNode(true);
-                    copiedDefinition.Id = "image-type-" + Guid.NewGuid().ToString("N");
-                    shape.Type = "#" + copiedDefinition.Id.Value;
-                    picture.Append(copiedDefinition);
-                }
-            }
-            foreach (OpenXmlElement element in picture.Descendants().Concat(new OpenXmlElement[] { shape }).Concat(shape.Descendants())) {
-                foreach (OpenXmlAttribute attribute in element.GetAttributes().Where(attribute => attribute.NamespaceUri == relationshipNamespace).ToArray())
-                    if (!string.IsNullOrEmpty(attribute.Value))
-                        element.SetAttribute(new OpenXmlAttribute(attribute.Prefix, attribute.LocalName, attribute.NamespaceUri, Remap(attribute.Value!)));
-            }
-            picture.Append(shape);
-            var run = new Run(picture);
-            paragraph._paragraph.Append(run);
-            return new WordImage(paragraph._document, paragraph._paragraph, run, shape);
-        }
-        var drawing = (DocumentFormat.OpenXml.Wordprocessing.Drawing)_Image.CloneNode(true);
-        foreach (OpenXmlElement element in new OpenXmlElement[] { drawing }.Concat(drawing.Descendants()))
-            foreach (OpenXmlAttribute attribute in element.GetAttributes().Where(attribute => attribute.NamespaceUri == relationshipNamespace).ToArray())
-                if (!string.IsNullOrEmpty(attribute.Value))
-                    element.SetAttribute(new OpenXmlAttribute(attribute.Prefix, attribute.LocalName, attribute.NamespaceUri, Remap(attribute.Value!)));
-        WordDrawingIdAllocator.Reassign(paragraph._document, drawing);
-        paragraph._paragraph.Append(new Run(drawing));
-        return new WordImage(paragraph._document, drawing);
     }
 }

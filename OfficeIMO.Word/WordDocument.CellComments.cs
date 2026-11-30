@@ -1,8 +1,8 @@
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 using System.Globalization;
 using System.Xml;
-using DocumentFormat.OpenXml.Office2013.Word;
-using DocumentFormat.OpenXml.Wordprocessing;
+using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word;
 
@@ -18,10 +18,6 @@ public partial class WordDocument {
         foreach (WordCellComment definition in comments) {
             cancellationToken.ThrowIfCancellationRequested();
             if (definition == null) throw new ArgumentException("A cell comment cannot be null.", nameof(comments));
-            if (!ReferenceEquals(definition.Cell.Document, this)
-                || !((TableCell)definition.Cell.CellNode.SdkElement!).Ancestors<Body>().Any(body => ReferenceEquals(body,
-                    _wordprocessingDocument.MainDocumentPart?.Document?.Body)))
-                throw new ArgumentException("A comment target must be an attached cell in this document's body.", nameof(comments));
             if (!WordCellComment.CanPreserveText(definition.Text))
                 throw new ArgumentException("The comment text cannot be preserved by the plain-text paragraph owner.", nameof(comments));
             XmlConvert.VerifyXmlChars(definition.Author);
@@ -30,16 +26,23 @@ public partial class WordDocument {
         }
         if (definitions.Count == 0) return Array.Empty<WordComment>();
 
+        OfficeXmlNode body = WordPackageView.For(this).Main?.Root.WChild("body") ?? default;
+        foreach (WordCellComment definition in definitions) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(definition.Cell.Document, this) || body.IsNone ||
+                definition.Cell.CellNode.Ancestor(W, "body") != body)
+                throw new ArgumentException("A comment target must be an attached cell in this document's body.", nameof(comments));
+        }
+
         // Inspect existing parts without creating them, so preflight failure has no package side effects.
-        var main = _wordprocessingDocument.MainDocumentPart!;
-        Comments? existing = main.WordprocessingCommentsPart?.Comments;
-        CommentsEx? existingEx = main.WordprocessingCommentsExPart?.CommentsEx;
+        OfficeXmlNode existing = WordComment.GetCommentRoot(this, extended: false, create: false);
+        OfficeXmlNode existingEx = WordComment.GetCommentRoot(this, extended: true, create: false);
         long maximumId = 0;
         WordCommentIdentityPlan identities = WordCommentIdentityPlan.Prepare(existing, existingEx, cancellationToken);
         uint maximumParagraphId = identities.LastParagraphIdentifier;
-        foreach (Comment comment in existing?.Elements<Comment>() ?? Enumerable.Empty<Comment>()) {
+        foreach (OfficeXmlNode comment in existing.WElements("comment")) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!long.TryParse(comment.Id?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long identifier)
+            if (!long.TryParse(comment.WAttr("id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long identifier)
                 || identifier > int.MaxValue)
                 throw new InvalidOperationException("An existing comment identifier is outside the supported integer range.");
             maximumId = Math.Max(maximumId, identifier);
@@ -47,11 +50,11 @@ public partial class WordDocument {
         if (maximumId > int.MaxValue - definitions.Count || (ulong)maximumParagraphId + (uint)definitions.Count > uint.MaxValue)
             throw new InvalidOperationException("The comment identity range is exhausted.");
 
-        var prepared = new List<(WordComment Comment, Paragraph First, Paragraph Last)>(definitions.Count);
+        var prepared = new List<(WordComment Comment, OfficeXmlNode First, OfficeXmlNode Last)>(definitions.Count);
         for (int index = 0; index < definitions.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             WordCellComment definition = definitions[index];
-            Paragraph[] paragraphs = ((TableCell)definition.Cell.CellNode.SdkElement!).Elements<Paragraph>().ToArray();
+            OfficeXmlNode[] paragraphs = definition.Cell.CellNode.WElements("p").ToArray();
             if (paragraphs.Length == 0)
                 throw new ArgumentException("A comment target must contain a direct paragraph.", nameof(comments));
             string id = (maximumId + index + 1).ToString(CultureInfo.InvariantCulture);
@@ -59,17 +62,15 @@ public partial class WordDocument {
             prepared.Add((WordComment.CreateDetached(this, definition, id, paragraphId), paragraphs[0], paragraphs[paragraphs.Length - 1]));
         }
         cancellationToken.ThrowIfCancellationRequested();
-        Comments destination = WordComment.GetCommentsPart(this);
-        CommentsEx destinationEx = WordComment.GetCommentsExPart(this);
+        OfficeXmlNode destination = WordComment.GetCommentRoot(this, extended: false, create: true);
+        OfficeXmlNode destinationEx = WordComment.GetCommentRoot(this, extended: true, create: true);
         identities.Apply(destinationEx);
         for (int index = 0; index < prepared.Count; index++) {
             var item = prepared[index];
             item.Comment.AppendTo(destination, destinationEx);
-            OfficeXmlNode last = OfficeXmlNode.FromSdk(item.Last);
-            definitions[index].Cell.ParentTable.InsertComment(item.Comment, OfficeXmlNode.FromSdk(item.First), last, last);
+            definitions[index].Cell.ParentTable.InsertComment(item.Comment, item.First, item.Last, item.Last);
         }
-        destination.Save();
-        destinationEx.Save();
+        _ownedModel?.MarkChanged();
         return prepared.Select(item => item.Comment).ToArray();
 
     }

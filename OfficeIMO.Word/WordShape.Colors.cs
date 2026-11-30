@@ -1,85 +1,102 @@
-using A = DocumentFormat.OpenXml.Drawing;
-using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
 public partial class WordShape {
-    // Literal views are consumed by the native PDF adapter when no richer DrawingML fill is available.
+    private static readonly HashSet<string> DrawingFillChoices = new(StringComparer.Ordinal) {
+        "noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill"
+    };
+    private static readonly OfficeXmlChildOrder ShapePropertiesOrder = new(
+        new[] { WordXml.A, WordXml.A, WordXml.A, WordXml.A, WordXml.A, WordXml.A, WordXml.A, WordXml.A, WordXml.A, WordXml.A },
+        new[] { "xfrm", "prstGeom", "custGeom", "noFill", "solidFill", "gradFill", "pattFill", "blipFill", "grpFill", "ln" },
+        new[] { 0, 1, 1, 2, 2, 2, 2, 2, 2, 3 });
+
     internal string FillColorValue => ReadLiteralShapeColor(stroke: false) ?? string.Empty;
     internal string? StrokeColorValue => ReadLiteralShapeColor(stroke: true);
 
-    /// <summary>Gets the resolved fill color. Setting a role retains DrawingML theme slots and resolves VML colors against the document.</summary>
+    /// <summary>Gets or sets the resolved fill color, retaining DrawingML theme references.</summary>
     public OfficeColor FillColor {
         get => ReadShapeColor(stroke: false);
         set => SetShapeColor(value, stroke: false);
     }
 
-    /// <summary>Gets the resolved outline color. Setting a role retains DrawingML theme slots and resolves VML colors against the document.</summary>
+    /// <summary>Gets or sets the resolved outline color, retaining DrawingML theme references.</summary>
     public OfficeColor StrokeColor {
         get => ReadShapeColor(stroke: true);
         set => SetShapeColor(value, stroke: true);
     }
 
+    private OfficeXmlNode DrawingShapeProperties => DrawingShapeNode.Elements(WordXml.Wps, "spPr").FirstOrDefault();
+
     private OfficeColor ReadShapeColor(bool stroke) {
-        var properties = _wpsShape?.GetFirstChild<Wps.ShapeProperties>();
-        if (properties != null) {
-            var fill = stroke
-                ? properties.GetFirstChild<A.Outline>()?.GetFirstChild<A.SolidFill>()
-                : properties.GetFirstChild<A.SolidFill>();
-            var color = WordRunColor.ReadDrawingFill(fill, _document.ReadColorScheme);
-            return color.HasValue ? WordRunColor.Resolve(color.Value, _document) : OfficeColor.Transparent;
+        OfficeXmlNode properties = DrawingShapeProperties;
+        if (!properties.IsNone) {
+            if (stroke) properties = properties.Child(WordXml.A, "ln");
+            OfficeXmlNode fill = properties.Child(WordXml.A, "solidFill");
+            if (fill.IsNone) return OfficeColor.Transparent;
+            OfficeColor? resolved = OfficeXmlThemeColors.ResolveColor(fill, ReadShapeColorScheme());
+            if (resolved.HasValue) return resolved.Value;
+            OfficeXmlNode scheme = fill.Child(WordXml.A, "schemeClr");
+            return scheme.FirstChild.IsNone && WordRunColor.ReadRole(scheme.Attribute("val")) is { } role
+                ? role.Resolve(_document.EffectiveCreationTheme) : OfficeColor.Transparent;
         }
-        string? value = stroke
-            ? _rectangle?.StrokeColor?.Value ?? _roundRectangle?.StrokeColor?.Value ?? _ellipse?.StrokeColor?.Value
-                ?? _polygon?.StrokeColor?.Value ?? _line?.StrokeColor?.Value ?? _shape?.StrokeColor?.Value
-            : _rectangle?.FillColor?.Value ?? _roundRectangle?.FillColor?.Value ?? _ellipse?.FillColor?.Value
-                ?? _polygon?.FillColor?.Value ?? _shape?.FillColor?.Value;
-        return string.IsNullOrEmpty(value) ? OfficeColor.Transparent : OfficeColor.Parse(NormalizeHexNoHash(value));
+        string? value = VmlShapeNode.Attribute(stroke ? "strokecolor" : "fillcolor");
+        return value is { Length: > 0 } ? OfficeColor.Parse(NormalizeHexNoHash(value)) : OfficeColor.Transparent;
     }
 
     private string? ReadLiteralShapeColor(bool stroke) {
-        var properties = _wpsShape?.GetFirstChild<Wps.ShapeProperties>();
-        if (properties != null) {
-            var fill = stroke
-                ? properties.GetFirstChild<A.Outline>()?.GetFirstChild<A.SolidFill>()
-                : properties.GetFirstChild<A.SolidFill>();
-            var color = WordRunColor.ReadDrawingFill(fill, _document.ReadColorScheme);
-            return color.HasValue ? WordRunColor.Resolve(color.Value, _document).ToRgbHex() : null;
-        }
-        var literal = ReadShapeColor(stroke);
-        return literal == OfficeColor.Transparent ? null : literal.ToRgbHex();
+        OfficeColor color = ReadShapeColor(stroke);
+        return color == OfficeColor.Transparent ? null : color.ToRgbHex();
     }
 
     private void SetShapeColor(OfficeColor color, bool stroke) {
-        var properties = _wpsShape?.GetFirstChild<Wps.ShapeProperties>();
-        if (properties != null) {
-            if (stroke) {
-                var outline = properties.GetFirstChild<A.Outline>();
-                if (outline == null) {
-                    outline = new A.Outline();
-                    properties.AddChild(outline, true);
-                }
-                WordRunColor.SetDrawingFill(outline, color, _document);
-            } else {
-                WordRunColor.SetDrawingFill(properties, color, _document);
+        OfficeXmlNode properties = DrawingShapeProperties;
+        if (properties.IsNone) {
+            OfficeColor literal = ResolveShapeColor(color);
+            string? name = stroke ? "strokecolor" : VmlShapeNode.LocalName == "line" ? null : "fillcolor";
+            if (name != null) VmlShapeNode.SetAttribute(name, "#" + literal.ToRgbHex());
+        } else {
+            if (stroke) properties = properties.GetOrAddChild(WordXml.A, "ln", ShapePropertiesOrder);
+            ReplaceDrawingFill(properties, color, _document, stroke);
+        }
+        MarkShapeChanged();
+    }
+
+    internal static void ReplaceDrawingFill(OfficeXmlNode parent, OfficeColor color, WordDocument document, bool stroke) {
+        OfficeXmlNode selected = parent.CreateElement(WordXml.A, "solidFill");
+        OfficeXmlNode colorNode;
+        if (color.ThemeSlot is string slot) {
+            colorNode = selected.Append(selected.CreateElement(WordXml.A, "schemeClr"));
+            colorNode.SetAttribute("val", slot);
+        } else {
+            OfficeColor resolved = color.Resolve(document.EffectiveCreationTheme);
+            colorNode = selected.Append(selected.CreateElement(WordXml.A, "srgbClr"));
+            colorNode.SetAttribute("val", resolved.ToRgbHex());
+            if (resolved.A < 255) {
+                OfficeXmlNode alpha = colorNode.Append(colorNode.CreateElement(WordXml.A, "alpha"));
+                alpha.SetInt32Attribute("val", (int)Math.Round(resolved.A * 100000D / 255D));
             }
-            return;
         }
 
-        string value = "#" + WordRunColor.Resolve(color, _document).ToRgbHex();
-        if (stroke) {
-            if (_rectangle != null) _rectangle.StrokeColor = value;
-            if (_roundRectangle != null) _roundRectangle.StrokeColor = value;
-            if (_ellipse != null) _ellipse.StrokeColor = value;
-            if (_polygon != null) _polygon.StrokeColor = value;
-            if (_line != null) _line.StrokeColor = value;
-            if (_shape != null) _shape.StrokeColor = value;
-        } else {
-            if (_rectangle != null) _rectangle.FillColor = value;
-            if (_roundRectangle != null) _roundRectangle.FillColor = value;
-            if (_ellipse != null) _ellipse.FillColor = value;
-            if (_polygon != null) _polygon.FillColor = value;
-            if (_shape != null) _shape.FillColor = value;
-        }
+        foreach (OfficeXmlNode fill in parent.Elements().Where(child => child.NamespaceId == WordXml.A &&
+                DrawingFillChoices.Contains(child.LocalName)).ToList()) fill.Remove();
+        if (!stroke) parent.InsertOrdered(selected, ShapePropertiesOrder);
+        else parent.InsertBefore(selected, parent.FirstChild);
+    }
+
+    private static string NormalizeHexNoHash(string value) => value.Trim().TrimStart('#').ToUpperInvariant();
+
+    private OfficeColor ResolveShapeColor(OfficeColor color) =>
+        color.IsThemeRole ? OfficeXmlThemeColors.ResolveSchemeColor(ReadShapeColorScheme(), color.ThemeSlot) ??
+            color.Resolve(_document.EffectiveCreationTheme) : color;
+
+    private OfficeXmlNode ReadShapeColorScheme() {
+        OfficeXmlNode retained = _document.RetainedColorSchemeNode;
+        if (!retained.IsNone) return retained;
+        const string relationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme";
+        OfficeXmlNode theme = WordPackageView.For(_document).Main?.FirstPart(relationship)?.RootNamed(WordXml.A, "theme") ?? default;
+        return theme.Child(WordXml.A, "themeElements").Child(WordXml.A, "clrScheme");
     }
 }

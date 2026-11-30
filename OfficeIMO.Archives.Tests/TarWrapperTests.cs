@@ -5,6 +5,7 @@ public sealed class TarWrapperTests {
     [InlineData("archive.tar.zst", ArchiveFormat.TarZstandard)]
     [InlineData("archive.tar.xz", ArchiveFormat.TarXz)]
     [InlineData("archive.tar.lz", ArchiveFormat.TarLzip)]
+    [InlineData("archive.tar.lz4", ArchiveFormat.TarLz4)]
     public void CompressedTarsReadListAndExtractLikePlainTar(string fixture, ArchiveFormat format) {
         IReadOnlyList<ArchiveEntryData> expected = ArchiveReader.ReadTar(ReadFixture("archive.tar"));
         IReadOnlyList<ArchiveEntryData> files = ArchiveReader.ReadTar(ReadFixture(fixture));
@@ -57,6 +58,7 @@ public sealed class TarWrapperTests {
     [InlineData("archive.tar.zst", "Zstandard")]
     [InlineData("archive.tar.xz", "xz")]
     [InlineData("archive.tar.lz", "lzip")]
+    [InlineData("archive.tar.lz4", "LZ4")]
     public void TruncatedCompressedTarsFailWithTheCodecError(string fixture, string codec) {
         byte[] whole = ReadFixture(fixture);
         byte[] truncated = whole.Take(whole.Length / 2).ToArray();

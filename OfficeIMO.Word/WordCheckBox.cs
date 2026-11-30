@@ -1,124 +1,62 @@
-using DocumentFormat.OpenXml.Wordprocessing;
-using W14 = DocumentFormat.OpenXml.Office2010.Word;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
-namespace OfficeIMO.Word {
-    /// <summary>
-    /// Represents a checkbox content control within a paragraph.
-    /// </summary>
-    public class WordCheckBox : WordElement {
-        internal const string SymbolFont = "MS Gothic";
-        internal const string CheckedSymbol = "☑";
-        internal const string UncheckedSymbol = "☐";
-        internal const string CheckedStateValue = "2611";
-        internal const string UncheckedStateValue = "2610";
+namespace OfficeIMO.Word;
 
-        private readonly WordDocument _document;
-        private readonly Paragraph _paragraph;
-        internal readonly SdtRun _sdtRun;
+/// <summary>Represents a checkbox content control within a paragraph.</summary>
+public class WordCheckBox : WordElement {
+    internal const string SymbolFont = "MS Gothic";
+    internal const string CheckedSymbol = "☑";
+    internal const string UncheckedSymbol = "☐";
+    internal const string CheckedStateValue = "2611";
+    internal const string UncheckedStateValue = "2610";
 
-        /// <summary>Gets the native content text using the same projection as a generic structured document tag; null means no ordinary text run.</summary>
-        public string? Text => WordStructuredDocumentTag.ReadText(_sdtRun);
+    private readonly WordDocument _document;
+    private readonly OfficeXmlNode _node;
+    internal OfficeXmlNode Node => _document.ReadRetainedNode(_node);
+    private OfficeXmlNode CheckBox => Node.WChild("sdtPr").Elements(WordXml.W14, "checkbox").FirstOrDefault();
 
-        internal WordCheckBox(WordDocument document, Paragraph paragraph, SdtRun sdtRun) {
-            _document = document;
-            _paragraph = paragraph;
-            _sdtRun = sdtRun;
-        }
+    internal WordCheckBox(WordDocument document, OfficeXmlNode control) {
+        _document = document;
+        _node = _document.TrackRetainedNode(control);
+    }
 
-        /// <summary>
-        /// Gets or sets whether the checkbox is checked.
-        /// </summary>
-        public bool IsChecked {
-            get {
-                var cb = _sdtRun.SdtProperties?.Elements<W14.SdtContentCheckBox>().FirstOrDefault();
-                var ch = cb?.Elements<W14.Checked>().FirstOrDefault();
-                return ch != null && ch.Val != null && ch.Val.Value == W14.OnOffValues.One;
-            }
-            set {
-                var cb = _sdtRun.SdtProperties?.Elements<W14.SdtContentCheckBox>().FirstOrDefault();
-                if (cb != null) {
-                    var ch = cb.Elements<W14.Checked>().FirstOrDefault();
-                    if (ch == null) {
-                        ch = new W14.Checked();
-                        cb.Append(ch);
-                    }
-                    ch.Val = value ? W14.OnOffValues.One : W14.OnOffValues.Zero;
-                }
+    /// <summary>Gets the native text stored inside the control.</summary>
+    public string? Text => WordStructuredDocumentTag.ReadText(Node);
 
-                UpdateSymbol(value);
-            }
-        }
-
-        /// <summary>
-        /// Gets the alias associated with this checkbox control.
-        /// </summary>
-        public string? Alias {
-            get {
-                var sdtAlias = _sdtRun.SdtProperties?.OfType<SdtAlias>().FirstOrDefault();
-                return sdtAlias?.Val;
-            }
-        }
-
-        /// <summary>
-        /// Gets or sets the tag value for this checkbox control.
-        /// </summary>
-        public string? Tag {
-            get {
-                var tag = _sdtRun.SdtProperties?.OfType<Tag>().FirstOrDefault();
-                return tag?.Val;
-            }
-            set {
-                var tag = _sdtRun.SdtProperties?.OfType<Tag>().FirstOrDefault();
-                if (tag == null) {
-                    tag = new Tag();
-                    _sdtRun.SdtProperties?.Append(tag);
-                }
-                if (tag != null) {
-                    tag.Val = value;
-                }
-            }
-        }
-
-        /// <summary>
-        /// Removes the checkbox from the paragraph.
-        /// </summary>
-        public void Remove() {
-            _sdtRun.Remove();
-        }
-
-        private void UpdateSymbol(bool isChecked) {
-            var content = _sdtRun.SdtContentRun;
-            if (content == null) {
-                content = new SdtContentRun();
-                _sdtRun.Append(content);
+    /// <summary>Gets or sets whether the checkbox is checked.</summary>
+    public bool IsChecked {
+        get => CheckBox.Elements(WordXml.W14, "checked").FirstOrDefault().Attr(WordXml.W14, "val") == "1";
+        set {
+            OfficeXmlNode box = CheckBox;
+            if (!box.IsNone) {
+                OfficeXmlNode check = box.Elements(WordXml.W14, "checked").FirstOrDefault();
+                if (check.IsNone) check = WordParagraph.InsertBeforeTerminalExtension(box, box.CreateElement(WordXml.W14, "checked", "w14"));
+                WordXmlNodes.SetAttribute(check, "w14", WordXml.W14, "val", value ? "1" : "0");
             }
 
-            var run = content.Elements<Run>().FirstOrDefault();
-            if (run == null) {
-                run = new Run();
-                content.Append(run);
-            }
-
-            var runProperties = run.RunProperties ?? (run.RunProperties = new RunProperties());
-            var fonts = runProperties.Elements<RunFonts>().FirstOrDefault();
-            if (fonts == null) {
-                fonts = new RunFonts();
-                runProperties.Append(fonts);
-            }
-
-            fonts.Ascii = SymbolFont;
-            fonts.HighAnsi = SymbolFont;
-            fonts.EastAsia = SymbolFont;
-            fonts.ComplexScript = SymbolFont;
-
-            var text = run.Elements<Text>().FirstOrDefault();
-            if (text == null) {
-                text = new Text();
-                run.Append(text);
-            }
-
-            text.Text = isChecked ? CheckedSymbol : UncheckedSymbol;
-            text.Space = SpaceProcessingModeValues.Preserve;
+            OfficeXmlNode content = WordStructuredDocumentTag.Child(Node, "sdtContent", create: true);
+            OfficeXmlNode run = WordStructuredDocumentTag.Child(content, "r", create: true);
+            OfficeXmlNode fonts = run.GetOrPrependChild(WordXml.W, "rPr").GetOrAddChild(WordXml.W, "rFonts", WRPrView.Order);
+            fonts.SetAttribute(WordXml.W, "ascii", SymbolFont);
+            fonts.SetAttribute(WordXml.W, "hAnsi", SymbolFont);
+            fonts.SetAttribute(WordXml.W, "eastAsia", SymbolFont);
+            fonts.SetAttribute(WordXml.W, "cs", SymbolFont);
+            WordStructuredDocumentTag.WriteText(_document, Node, value ? CheckedSymbol : UncheckedSymbol);
         }
     }
+
+    /// <summary>Gets the alias associated with this checkbox control.</summary>
+    public string? Alias => WordStructuredDocumentTag.ReadAlias(Node);
+
+    /// <summary>Gets or sets the tag value for this checkbox control.</summary>
+    public string? Tag {
+        get => WordStructuredDocumentTag.ReadTag(Node);
+        set {
+            if (!Node.WChild("sdtPr").IsNone) WordStructuredDocumentTag.WriteTag(_document, Node, value);
+        }
+    }
+
+    /// <summary>Removes the checkbox from the paragraph.</summary>
+    public void Remove() => WordStructuredDocumentTag.Remove(_document, Node);
 }

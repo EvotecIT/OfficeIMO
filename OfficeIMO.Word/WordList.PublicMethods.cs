@@ -1,9 +1,8 @@
+using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Drawing;
-using V = DocumentFormat.OpenXml.Vml;
 
 namespace OfficeIMO.Word {
     // Provides public list manipulation methods.
@@ -34,68 +33,60 @@ namespace OfficeIMO.Word {
         }
 
         private WordParagraph AddItemCore(string? text, int level, WordParagraph? wordParagraph, bool preferSuppliedReference) {
-            var paragraph = new Paragraph();
+            bool isHeadingList = _isToc || IsToc;
+            int levelIndex = isHeadingList ? Math.Max(0, Math.Min(level, 8)) : level;
 
-            var levelIndex = level;
-            if (_isToc || IsToc) {
-                if (levelIndex < 0) levelIndex = 0;
-                else if (levelIndex > 8) levelIndex = 8;
-            }
+            string styleId = GetListParagraphStyleId();
 
-            var paragraphProperties = new ParagraphProperties();
-            paragraphProperties.Append(new ParagraphStyleId { Val = _document.UseBuiltInStyle("ListParagraph") });
-            paragraphProperties.Append(
-                new NumberingProperties(
-                    new NumberingLevelReference { Val = levelIndex },
-                    new NumberingId { Val = _numberId }
-                ));
-            paragraph.Append(paragraphProperties);
-
-            var insertionReference = GetInsertionReference(wordParagraph, preferSuppliedReference);
-
-            if (insertionReference is not null) {
-                insertionReference.InsertAfterSelf(paragraph);
-                if (_replaceInsertionAnchor &&
-                    ListItems.Count == 0 &&
-                    ReferenceEquals(insertionReference, _wordParagraph?._paragraph) &&
-                    insertionReference is Paragraph insertionParagraph &&
-                    !WordTableCell.HasMeaningfulParagraphContent(OfficeXmlNode.FromSdk(insertionParagraph))) {
-                    insertionReference.Remove();
-                }
+            OfficeXmlNode reference = GetInsertionReference(wordParagraph, preferSuppliedReference);
+            OfficeXmlNode parent;
+            OfficeXmlNode before;
+            if (!reference.IsNone) {
+                parent = reference.Parent;
+                before = reference.NextSibling;
             } else if (_headerFooter != null) {
-                if (_headerFooter._header is not null) {
-                    _headerFooter._header.Append(paragraph);
-                } else if (_headerFooter._footer is not null) {
-                    _headerFooter._footer.Append(paragraph);
-                }
-            } else if (_tableCell is not null) {
-                var lastItem = ListItems.LastOrDefault();
-                if (lastItem is not null) {
-                    lastItem._paragraph.InsertAfterSelf(paragraph);
-                } else {
-                    _tableCell.Append(paragraph);
-                }
-            } else if (_wordParagraph is not null && _wordParagraph._paragraph.Parent is TableCell parent) {
-                if (this.ListItems.Count > 0) {
-                    var lastItem = this.ListItems.Last();
-                    lastItem._paragraph.InsertAfterSelf(paragraph);
-                } else {
-                    parent.Append(paragraph);
-                }
-            } else if (_isToc || IsToc) {
-                _document.AppendBlockToBody(paragraph);
+                parent = _headerFooter.StoryRoot;
+                if (parent.Tree is { } headerTree) _headerFooter.TrackOwnedParagraphs(headerTree);
+                before = TerminalExtension(parent);
+            } else if (!TableCell.IsNone || _wordParagraph?.ParagraphNode.Parent.Is(WList, "tc") == true) {
+                OfficeXmlNode lastItem = ListItems.LastOrDefault()?.ParagraphNode ?? default;
+                parent = !lastItem.IsNone ? lastItem.Parent : !TableCell.IsNone ? TableCell : _wordParagraph!.ParagraphNode.Parent;
+                before = lastItem.IsNone ? TerminalExtension(parent) : lastItem.NextSibling;
             } else {
-                _document.AppendBlockToBody(paragraph);
+                if (_document._ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);
+                parent = WordPackageView.For(_document).Main?.RootNamed(WList, "document").Child(WList, "body") ?? default;
+                if (parent.IsNone) throw new InvalidOperationException("The document does not contain a body.");
+                OfficeXmlNode extension = TerminalExtension(parent);
+                OfficeXmlNode finalSection = parent.LastChild(WList, "sectPr");
+                if (!finalSection.IsNone && finalSection.NextSibling != extension) {
+                    finalSection.Remove();
+                    finalSection = parent.InsertBefore(finalSection, extension);
+                }
+                before = finalSection.IsNone ? extension : finalSection;
             }
 
-            var newParagraph = new WordParagraph(_document, paragraph);
+            OfficeXmlNode paragraph = parent.CreateElement(WList, "p");
+            OfficeXmlNode properties = AppendNumberingElement(paragraph, "pPr");
+            AppendNumberingElement(properties, "pStyle").SetAttribute(WList, "val", styleId);
+            OfficeXmlNode numbering = AppendNumberingElement(properties, "numPr");
+            AppendNumberingElement(numbering, "ilvl").SetAttribute(WList, "val", levelIndex.ToString(CultureInfo.InvariantCulture));
+            AppendNumberingElement(numbering, "numId").SetAttribute(WList, "val", _numberId.ToString(CultureInfo.InvariantCulture));
+            paragraph = parent.InsertBefore(paragraph, before);
+            if (_replaceInsertionAnchor && _listItems.Count == 0 && !reference.IsNone &&
+                reference == (_wordParagraph?.ParagraphNode ?? default) && !HasMeaningfulAnchorContent(reference)) {
+                reference.Remove();
+            }
+
+            var newParagraph = WordParagraph.Wrap(_document, paragraph);
+            if (_headerFooter != null) newParagraph.Parent = _headerFooter;
+            newParagraph.MarkInlineEdit(paragraph);
             newParagraph._list = this;
             _listItems.Add(newParagraph);
             if (text != null) {
                 newParagraph.Text = text;
             }
 
-            if (_isToc || IsToc) {
+            if (isHeadingList) {
                 newParagraph.Style = WordParagraphStyle.GetStyle(levelIndex);
             }
 
@@ -124,31 +115,27 @@ namespace OfficeIMO.Word {
                 ?? (levels.Count > level ? levels[level] : null);
             targetLevel?.SetStartNumberingValue(value);
 
-            var numbering = TryGetNumberingRoot();
-            if (numbering == null) {
-                return;
-            }
+            OfficeXmlNode numbering = _document.GetNumberingNode(create: false);
+            foreach (OfficeXmlNode instance in numbering.Children(WList, "num")) {
+                if (instance.WInt32("numId") != _numberId) continue;
 
-            var instance = numbering.Elements<NumberingInstance>()
-                .FirstOrDefault(n => n.NumberID?.Value == _numberId);
-            if (instance == null) {
-                return;
-            }
+                OfficeXmlNode levelOverride = default;
+                foreach (OfficeXmlNode candidate in instance.Children(WList, "lvlOverride")) {
+                    if (candidate.WInt32("ilvl") != level) continue;
+                    levelOverride = candidate;
+                    break;
+                }
+                if (levelOverride.IsNone) {
+                    levelOverride = AppendNumberingElement(instance, "lvlOverride");
+                    levelOverride.SetAttribute(WList, "ilvl", level.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
 
-            var levelOverride = instance.Elements<LevelOverride>()
-                .FirstOrDefault(l => l.LevelIndex?.Value == level);
-            if (levelOverride == null) {
-                levelOverride = new LevelOverride { LevelIndex = level };
-                instance.Append(levelOverride);
+                OfficeXmlNode start = levelOverride.Child(WList, "startOverride");
+                if (start.IsNone) start = AppendNumberingElement(levelOverride, "startOverride");
+                start.SetAttribute(WList, "val", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                if (numbering.Tree != null) _document._ownedModel?.MarkChanged();
+                break;
             }
-
-            var startOverride = levelOverride.GetFirstChild<StartOverrideNumberingValue>();
-            if (startOverride == null) {
-                startOverride = new StartOverrideNumberingValue();
-                levelOverride.Append(startOverride);
-            }
-
-            startOverride.Val = value;
         }
 
         /// <summary>
@@ -157,22 +144,31 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="wordParagraph">Anchor paragraph requested for the insertion.</param>
         /// <param name="preferSuppliedReference">When <c>true</c>, use the supplied anchor even after the list already has items.</param>
-        /// <returns>The <see cref="OpenXmlElement"/> that should be used as the insertion point, if any.</returns>
-        private OpenXmlElement? GetInsertionReference(WordParagraph? wordParagraph, bool preferSuppliedReference) {
-            var lastItem = ListItems.LastOrDefault();
+        /// <returns>The paragraph after which the item is inserted, if any.</returns>
+        private OfficeXmlNode GetInsertionReference(WordParagraph? wordParagraph, bool preferSuppliedReference) {
+            if (wordParagraph != null) {
+                if (preferSuppliedReference) return wordParagraph.ParagraphNode;
+                return ListItems.LastOrDefault()?.ParagraphNode ?? wordParagraph.ParagraphNode;
+            }
+            return _listItems.Count == 0 ? _wordParagraph?.ParagraphNode ?? default : default;
+        }
 
-            if (wordParagraph is not null) {
-                if (preferSuppliedReference) {
-                    return wordParagraph._paragraph;
+        private static OfficeXmlNode TerminalExtension(OfficeXmlNode parent) {
+            OfficeXmlNode last = parent.LastChild;
+            return last.LocalName == "extLst" ? last : default;
+        }
+
+        private static bool HasMeaningfulAnchorContent(OfficeXmlNode paragraph) {
+            OfficeXmlNode properties = paragraph.Child(WList, "pPr");
+            if (properties.HasChildren() || properties.HasAttributes) return true;
+            foreach (OfficeXmlNode element in paragraph.DescendantsSkippingExtLst()) {
+                if (element.Is(WList, "t")) {
+                    if (!string.IsNullOrWhiteSpace(element.InnerText)) return true;
+                } else if (!element.Is(WList, "pPr") && !element.Is(WList, "r") && !element.Is(WList, "rPr")) {
+                    return true;
                 }
-                return lastItem?._paragraph ?? wordParagraph._paragraph;
             }
-
-            if (ListItems.Count == 0 && _wordParagraph is not null) {
-                return _wordParagraph._paragraph;
-            }
-
-            return null;
+            return false;
         }
 
         internal void RemoveItem(WordParagraph paragraph) {
@@ -184,33 +180,45 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <remarks>If no other list references the underlying numbering definition, it is deleted from the document.</remarks>
         public void Remove() {
-            foreach (var listItem in _listItems.ToList()) {
-                listItem.Remove();
+            foreach (OfficeXmlNode paragraph in _listItems.Select(item => item.ParagraphNode).Distinct()) {
+                if (!paragraph.Parent.IsNone) _document.RemoveContentWithOwnedParts(paragraph);
             }
             _listItems.Clear();
 
-            var numberingPart = _document._wordprocessingDocument?.MainDocumentPart?.NumberingDefinitionsPart;
-            var numbering = numberingPart?.Numbering;
-            if (numbering != null) {
-                bool stillReferenced = _document.EnumerateAllParagraphs()
-                    .Any(p => p.IsListItem && p._listNumberId == _numberId);
+            if (_document.GetNumberingNode(create: false).IsNone || HasNumberingReferences()) return;
+            OfficeXmlNode numbering = _document.GetNumberingNode(create: false);
+            OfficeXmlNode definition = GetAbstractNum();
+            OfficeXmlNode instance = numbering.WElements("num").FirstOrDefault(node => node.WInt32("numId") == _numberId);
+            if (!instance.IsNone) instance.Remove();
+            if (!definition.IsNone && !numbering.WElements("num")
+                .Any(node => node.WChild("abstractNumId").WInt32("val") == _abstractId)) definition.Remove();
 
-                if (!stillReferenced) {
-                    var abstractNum = numbering.Elements<AbstractNum>().FirstOrDefault(a => a.AbstractNumberId?.Value == _abstractId);
-                    abstractNum?.Remove();
+            if (numbering.FirstChild.IsNone) {
+                _document.RemoveNumberingPart();
+            } else {
+                WordListNumbering.NotifyChanged(numbering, _document._ownedModel);
+            }
+        }
 
-                    var numberingInstance = numbering.Elements<NumberingInstance>().FirstOrDefault(n => n.NumberID?.Value == _numberId);
-                    numberingInstance?.Remove();
-
-                    if (!numbering.Elements<AbstractNum>().Any() &&
-                        !numbering.Elements<NumberingInstance>().Any() &&
-                        !numbering.Elements<NumberingPictureBullet>().Any()) {
-                        if (numberingPart != null) {
-                            _document._wordprocessingDocument!.MainDocumentPart!.DeletePart(numberingPart);
-                        }
+        private bool HasNumberingReferences() {
+            if (_numberId <= 0) return false;
+            foreach (var story in WordFieldInventory.EnumerateStories(_document)) {
+                foreach (OfficeXmlNode paragraph in WordFieldInventory.EnumerateFieldContent(story.Root)) {
+                    if (!WordParagraph.IsStoryParagraph(paragraph)) continue;
+                    OfficeXmlNode number = paragraph.WChild("pPr").WChild("numPr").WChild("numId");
+                    int? direct = number.WInt32("val");
+                    if (direct.HasValue) {
+                        if (direct.Value == _numberId) return true;
+                        continue;
                     }
+
+                    if (paragraph.Tree is { } tree && story.LocationKind != WordFieldLocationKind.Body)
+                        _document.RegisterRunningStory(story.PartUri, tree);
+                    if (WordListNumberingResolver.TryResolve(WordParagraph.Wrap(_document, paragraph), out var resolved) &&
+                        resolved.NumberId == _numberId) return true;
                 }
             }
+            return false;
         }
 
         /// <summary>
@@ -219,8 +227,8 @@ namespace OfficeIMO.Word {
         /// <returns>The newly created <see cref="WordList"/>.</returns>
         /// <exception cref="InvalidOperationException">Thrown when the list contains no items.</exception>
         public WordList Clone() {
-            var reference = ListItems.LastOrDefault()?._paragraph;
-            if (reference == null) {
+            OfficeXmlNode reference = ListItems.LastOrDefault()?.ParagraphNode ?? default;
+            if (reference.IsNone) {
                 throw new InvalidOperationException("Cannot clone an empty list.");
             }
             return Clone(reference, true);
@@ -233,7 +241,7 @@ namespace OfficeIMO.Word {
         /// <param name="after">If set to <c>true</c> the clone is inserted after the reference paragraph; otherwise it is inserted before.</param>
         /// <returns>The cloned <see cref="WordList"/>.</returns>
         public WordList Clone(WordParagraph paragraph, bool after = true) {
-            return Clone(paragraph._paragraph, after);
+            return Clone(paragraph.ParagraphNode, after);
         }
 
         /// <summary>
@@ -243,9 +251,10 @@ namespace OfficeIMO.Word {
         /// <remarks>The source list is removed after its items are transferred.</remarks>
         public void Merge(WordList documentList) {
             foreach (var item in documentList.ListItems.ToList()) {
-                var numberingProperties = item._paragraphProperties?.NumberingProperties;
-                if (numberingProperties != null && numberingProperties.NumberingId != null) {
-                    numberingProperties.NumberingId.Val = this._numberId;
+                OfficeXmlNode id = item.ParagraphNode.Child(WList, "pPr").Child(WList, "numPr").Child(WList, "numId");
+                if (!id.IsNone) {
+                    id.SetAttribute(WList, "val", _numberId.ToString(CultureInfo.InvariantCulture));
+                    item.MarkInlineEdit(id);
                 }
                 documentList._listItems.Remove(item);
                 item._list = this;
@@ -270,31 +279,7 @@ namespace OfficeIMO.Word {
 
             var list = document.AddList(WordListStyle.Custom);
 
-            var level = new Level();
-            level.Append(new StartNumberingValue() { Val = 1 });
-            level.Append(new NumberingFormat() { Val = NumberFormatValues.Bullet });
-            level.Append(new LevelText() { Val = symbol.ToString() });
-            level.Append(new LevelJustification() { Val = LevelJustificationValues.Left });
-
-            var prevProps = new PreviousParagraphProperties();
-            prevProps.Append(new Indentation() { Left = "720", Hanging = "360" });
-            level.Append(prevProps);
-
-            var symbolProps = new NumberingSymbolRunProperties();
-            if (!string.IsNullOrEmpty(fontFamily)) {
-                symbolProps.Append(new RunFonts { Ascii = fontFamily, HighAnsi = fontFamily });
-            }
-            if (color.HasValue) {
-                symbolProps.Append(new DocumentFormat.OpenXml.Wordprocessing.Color { Val = color.Value.ToRgbHex() });
-            }
-            if (fontSize.HasValue) {
-                var size = checked((int)fontSize.Value.ToHalfPoints()).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                symbolProps.Append(new FontSize { Val = size });
-                symbolProps.Append(new FontSizeComplexScript { Val = size });
-            }
-            level.Append(symbolProps);
-
-            list.Numbering.AddLevel(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(level));
+            list.Numbering.AddLevel(CreateBulletLevel(symbol, fontFamily, color, fontSize));
 
             return list;
         }
@@ -355,40 +340,36 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(imageStream);
 
-            var numberingPart = document._wordprocessingDocument?.MainDocumentPart?.NumberingDefinitionsPart;
-            if (numberingPart == null) {
-                numberingPart = document.MainDocumentPartRoot.AddNewPart<NumberingDefinitionsPart>();
-                numberingPart.Numbering = new Numbering();
-            }
-            var numbering = numberingPart.Numbering ??= new Numbering();
-            EnsureW15Namespace(numbering);
+            OfficeXmlNode numbering = document.GetNumberingNode(create: true);
+            EnsureRestartNumberingCompatibility(numbering);
 
-            string relId = Helpers.UseSeekableImageStream(imageStream, preparedImageStream => {
-                var characteristics = Helpers.GetImageCharacteristics(preparedImageStream, fileName);
-                var imagePart = numberingPart.AddImagePart(OfficeImageInfo.GetMimeType(characteristics.Type));
+            int pictureId = 0;
+            foreach (OfficeXmlNode bullet in numbering.Children(WList, "numPicBullet")) {
+                pictureId = Math.Max(pictureId, bullet.WInt32("numPicBulletId") ?? 0);
+            }
+            if (pictureId == int.MaxValue) throw new InvalidOperationException("The picture bullet identifier range is exhausted.");
+            pictureId++;
+            document.GetNextNumberingIds(numbering, out _, out _);
+
+            string relationshipId = Helpers.UseSeekableImageStream(imageStream, preparedImageStream => {
+                var image = Helpers.GetImageCharacteristics(preparedImageStream, fileName);
                 preparedImageStream.Position = 0;
-                imagePart.FeedData(preparedImageStream);
-                return numberingPart.GetIdOfPart(imagePart);
+                return document.AddNumberingImage(preparedImageStream, image.Type);
             });
 
-            int picId = numbering.Elements<NumberingPictureBullet>()
-                .Select(p => (int)(p.NumberingPictureBulletId?.Value ?? 0))
-                .DefaultIfEmpty(0)
-                .Max() + 1;
-
-            var numPicBullet = new NumberingPictureBullet { NumberingPictureBulletId = picId };
-            var pict = new PictureBulletBase();
-            var shape = new V.Shape { Style = "width:12pt;height:12pt" };
-            var imageData = new V.ImageData { RelationshipId = relId };
-            shape.Append(imageData);
-            pict.Append(shape);
-            numPicBullet.Append(pict);
-            numbering.Append(numPicBullet);
+            OfficeXmlNode pictureBullet = AppendNumberingElement(numbering, "numPicBullet");
+            pictureBullet.SetAttribute(WList, "numPicBulletId", pictureId.ToString(CultureInfo.InvariantCulture));
+            OfficeXmlNode picture = AppendNumberingElement(pictureBullet, "pict");
+            OfficeXmlNode shape = WordParagraph.InsertBeforeTerminalExtension(picture, picture.CreateElement(WordXml.V, "shape"));
+            shape.SetAttribute("style", "width:12pt;height:12pt");
+            OfficeXmlNode imageData = WordParagraph.InsertBeforeTerminalExtension(shape, shape.CreateElement(WordXml.V, "imagedata"));
+            imageData.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationshipId);
 
             var list = document.AddList(WordListStyle.Custom);
             list.Numbering.RemoveAllLevels();
-            AbstractNum pictureDefinition = NewDefinition(WordListStyles.PictureBulletMarkup, list._abstractId);
-            pictureDefinition.Descendants<LevelPictureBulletId>().First().Val = picId;
+            OfficeXmlNode pictureDefinition = NewDefinition(WordListStyles.PictureBulletMarkup, list._abstractId);
+            pictureDefinition.ContentDescendants(WList, "lvlPicBulletId").First().SetAttribute(WList, "val",
+                pictureId.ToString(CultureInfo.InvariantCulture));
             list.ReplaceAbstractNum(pictureDefinition);
             return list;
         }
@@ -422,20 +403,20 @@ namespace OfficeIMO.Word {
             if (currentCount > 0 && levelIndex > currentCount + 1) {
                 var last = this.Numbering.Levels.Last().Node;
                 while (this.Numbering.Levels.Count < levelIndex - 1) {
-                    this.Numbering.AddLevel(last.Clone());
+                    this.Numbering.AddLevel(last.Clone(preserveMarkup: true));
                 }
             }
 
             if (currentCount == 0 && levelIndex > 1) {
                 var placeholder = CreateBulletLevel(symbol, fontFamily, color, fontSize);
                 while (this.Numbering.Levels.Count < levelIndex - 1) {
-                    var clone = (Level)placeholder.CloneNode(true);
-                    this.Numbering.AddLevel(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(clone));
+                    this.Numbering.AddLevel(placeholder.Clone());
                 }
             }
 
             var newLevel = CreateBulletLevel(symbol, fontFamily, color, fontSize);
-            return new WordListLevel(this.Numbering.AddLevel(OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(newLevel)));
+            WordListNumbering numbering = Numbering;
+            return new WordListLevel(numbering.AddLevel(newLevel), numbering);
         }
 
         /// <summary>

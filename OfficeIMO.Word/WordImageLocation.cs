@@ -1,15 +1,8 @@
-using DocumentFormat.OpenXml.Packaging;
-
 namespace OfficeIMO.Word {
     /// <summary>
     /// Represents the location and metadata of an image within a document.
     /// </summary>
     internal class WordImageLocation {
-        /// <summary>
-        /// Gets or sets the <see cref="ImagePart"/> associated with the image.
-        /// </summary>
-        public ImagePart ImagePart { get; set; } = null!;
-
         /// <summary>
         /// Gets or sets the relationship identifier linking to the image part.
         /// </summary>

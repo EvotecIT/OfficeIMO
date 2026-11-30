@@ -77,34 +77,21 @@ namespace OfficeIMO.Word {
 
         // ---- Text --------------------------------------------------------------------------------------------------
 
-        private bool TryGetOwnedText(out string text) {
-            text = string.Empty;
-            if (OwnedModel == null) return false;
-            // A paragraph without a run (an empty paragraph or a bookmark) has no text, as on the SDK path.
-            if (_ownedRunNode == NoNode) {
-                if (_ownedFieldProjection) text = _authoredField!.Text;
-                return true;
-            }
-            return WordOwnedText.TryRead(_ownedTree!, _ownedRunNode, out text);
+        private OfficeXmlNode _ownedEquation;
+
+        internal static WordParagraph CreateOwnedEquation(WordDocument document, OfficeXmlTree tree, int paragraph, int equation) {
+            WordParagraph view = CreateOwned(document, tree, paragraph);
+            view._ownedEquation = document.TrackRetainedNode(new OfficeXmlNode(tree, equation));
+            return view;
         }
 
-        private bool TrySetOwnedText(string? value) {
-            if (_ownedFieldProjection) return false;
-            WordPackageModel? model = OwnedModel;
-            if (model == null) return false;
-            OfficeXmlTree tree = _ownedTree!;
-            if (_ownedRunNode != NoNode && !WordOwnedText.CanWrite(tree, _ownedRunNode)) return false;
-            WordOwnedEdits.PrepareBodyEdit(model);
-            int run = EnsureOwnedRun(tree);
-            WordOwnedText.Write(tree, run, value ?? string.Empty);
-            model.MarkChanged();
-            return true;
-        }
+        internal static WordParagraph CreateOwnedContentControl(WordDocument document, OfficeXmlTree tree, int paragraph, int control) =>
+            WrapContentControl(document, new OfficeXmlNode(tree, paragraph), new OfficeXmlNode(tree, control));
 
         private int EnsureOwnedRun(OfficeXmlTree tree) {
             if (_ownedRunNode == NoNode) {
                 int run = tree.CreateElement(W, "r");
-                tree.Append(_ownedParagraphNode, run);
+                InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
                 _ownedRunNode = run;
             }
             return _ownedRunNode;
@@ -119,7 +106,7 @@ namespace OfficeIMO.Word {
             if (text.IndexOf('\n') < 0) {
                 int run = tree.CreateElement(W, "r");
                 WordOwnedText.Write(tree, run, text);
-                tree.Append(_ownedParagraphNode, run);
+                InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
                 model.MarkChanged();
                 return CreateOwned(_document, tree, _ownedParagraphNode, run);
             }
@@ -130,13 +117,13 @@ namespace OfficeIMO.Word {
                 if (index > 0) {
                     int breakRun = tree.CreateElement(W, "r");
                     tree.Append(breakRun, tree.CreateElement(W, "br"));
-                    tree.Append(_ownedParagraphNode, breakRun);
+                    InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, breakRun));
                     last = CreateOwned(_document, tree, _ownedParagraphNode, breakRun);
                 }
                 if (lines[index].Length > 0) {
                     int run = tree.CreateElement(W, "r");
                     WordOwnedText.Write(tree, run, lines[index]);
-                    tree.Append(_ownedParagraphNode, run);
+                    InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
                     last = CreateOwned(_document, tree, _ownedParagraphNode, run);
                 }
             }

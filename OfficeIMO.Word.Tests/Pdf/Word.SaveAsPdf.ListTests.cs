@@ -707,6 +707,7 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeListLevelMarkerRunProperties.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
+                _ = document._wordprocessingDocument;
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 numberedList.Numbering.Levels[0].OpenXmlLevel().NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
@@ -742,6 +743,7 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeListLevelMarkerFontSize.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
+                _ = document._wordprocessingDocument;
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 numberedList.Numbering.Levels[0].OpenXmlLevel().NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
@@ -815,6 +817,7 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, fileNamePrefix + ".pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
+                _ = document._wordprocessingDocument;
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 WordListLevel level = numberedList.Numbering.Levels[0];

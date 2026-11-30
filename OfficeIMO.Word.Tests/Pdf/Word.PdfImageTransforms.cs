@@ -21,6 +21,7 @@ public sealed class WordPdfImageTransformTests {
     [InlineData("simple-position", 27, true, false)]
     public void SavedDocxImageRetainsSourceCropMirrorsAndClockwiseRotation(string context, int rotation, bool horizontal, bool vertical) {
         using WordDocument document = WordDocument.Create();
+        _ = document.OpenXmlDocument;
         document.AddParagraph("Body marker");
         WordParagraph paragraph = context switch {
             "table" => document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0],
@@ -42,13 +43,14 @@ public sealed class WordPdfImageTransformTests {
             image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(144L * 12700);
             image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(180L * 12700);
             if (context == "simple-position") {
-                image._Image.Anchor!.SimplePos = true;
-                image._Image.Anchor.SimplePosition!.X = 144L * 12700;
-                image._Image.Anchor.SimplePosition.Y = 180L * 12700;
+                image.SdkDrawing().Anchor!.SimplePos = true;
+                image.SdkDrawing().Anchor.SimplePosition!.X = 144L * 12700;
+                image.SdkDrawing().Anchor.SimplePosition.Y = 180L * 12700;
             }
         }
         using var source = new MemoryStream(document.ToBytes());
         using WordDocument loaded = WordDocument.Load(source);
+        _ = loaded.OpenXmlDocument;
         string original = loaded._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
         var options = new WordPdfExportOptions { IncludePageNumbers = false };
         if (context.StartsWith("simple-", StringComparison.Ordinal))

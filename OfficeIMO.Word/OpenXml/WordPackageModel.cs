@@ -60,7 +60,8 @@ internal sealed class WordPackageModel : IDisposable {
     }
 
     /// <summary>Whether anything was edited since the package was loaded.</summary>
-    internal bool IsChanged { get; private set; }
+    internal bool IsChanged => _isChanged || _document?.IsChanged == true || Package.HasChangedXml(_document);
+    private bool _isChanged;
 
     /// <summary>Whether the body has been brought to the state an SDK load leaves it in; see <see cref="WordOwnedEdits.PrepareBodyEdit"/>.</summary>
     internal bool BodyPrepared { get; set; }
@@ -235,13 +236,14 @@ internal sealed class WordPackageModel : IDisposable {
     /// <summary>The package as it stands, reusing the last save's bytes when nothing changed since.</summary>
     internal byte[] CurrentBytes() {
         if (!IsChanged) return SourceBytes;
-        if (LastSavedBytes != null && IsDocumentParsed && Document.Version == LastSavedVersion) return LastSavedBytes;
+        if (LastSavedBytes != null && IsDocumentParsed && Document.Version == LastSavedVersion &&
+            !Package.HasChangedXml(Document)) return LastSavedBytes;
         return ToBytes();
     }
 
     /// <summary>Records an edit, so the package is written from the model instead of copied.</summary>
     internal void MarkChanged() {
-        IsChanged = true;
+        _isChanged = true;
         LastSavedBytes = null;
     }
 
