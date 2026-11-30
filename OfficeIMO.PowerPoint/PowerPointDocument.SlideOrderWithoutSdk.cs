@@ -164,7 +164,7 @@ namespace OfficeIMO.PowerPoint {
                 List<InboundSlideLinkEdit>? inboundLinks = null;
                 if (kept.Contains(slidePart)) {
                     if (!TryPlanPackageInboundSlideLinks(package, slides, slidePart, relationship, kept, out inboundLinks,
-                        out Dictionary<string, string> excluded)) return false;
+                        out Dictionary<string, HashSet<string>> excluded)) return false;
                     kept = Reachable(package, string.Empty, main, relationship, excludedLinks: excluded);
                     if (kept.Contains(slidePart)) return false;
                 }
@@ -276,7 +276,7 @@ namespace OfficeIMO.PowerPoint {
         // Identities of the parts reachable from a part, or from the package when it is "", the part itself included,
         // optionally leaving out planned relationship removals. A stopped part is included, but its edges are not followed.
         private HashSet<string> Reachable(OfficeOpcEditablePackage package, string start, string? skipSource, string? skipId,
-            string? stopAt = null, Dictionary<string, string>? excludedLinks = null) {
+            string? stopAt = null, Dictionary<string, HashSet<string>>? excludedLinks = null) {
             var reached = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
             var pending = new Stack<string>();
             if (start.Length > 0) reached.Add(start);
@@ -284,11 +284,11 @@ namespace OfficeIMO.PowerPoint {
             while (pending.Count > 0) {
                 string source = pending.Pop();
                 bool skipping = skipSource != null && OfficeAsciiIgnoreCaseComparer.Instance.Equals(source, skipSource);
-                string? excluded = null;
+                HashSet<string>? excluded = null;
                 if (excludedLinks != null) excludedLinks.TryGetValue(source, out excluded);
                 foreach ((string id, string target) in RelationshipsOf(package, source)) {
                     if (skipping && string.Equals(id, skipId, StringComparison.Ordinal) ||
-                        excluded != null && string.Equals(id, excluded, StringComparison.Ordinal)) continue;
+                        excluded?.Contains(id) == true) continue;
                     if (reached.Add(target) && (stopAt == null || !OfficeAsciiIgnoreCaseComparer.Instance.Equals(target, stopAt))) {
                         pending.Push(target);
                     }

@@ -11,6 +11,51 @@ public sealed class PowerPointSlideEditingRoundTripTests {
     private static readonly XNamespace A = "http://schemas.openxmlformats.org/drawingml/2006/main";
     private static readonly XNamespace Mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
 
+    [Fact]
+    public void RemovingASlideClearsBothIncomingRelationshipIdsFromTheSameSlide() {
+        const string secondId = "rIdSecondSlideJump";
+        XNamespace r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        using var source = PowerPointDocument.Create();
+        PowerPointSlide surviving = source.AddSlide();
+        PowerPointSlide removed = source.AddSlide();
+        PowerPointSlide retainedTarget = source.AddSlide();
+        retainedTarget.AddTextBox("Destination");
+        surviving.AddTextBox("First removed link").SetHyperlink(removed);
+        surviving.AddTextBox("Second removed link").SetHyperlink(removed);
+        surviving.AddTextBox("Retained link").SetHyperlink(retainedTarget);
+        string ownerName = surviving.PartRef.Name;
+        string removedName = removed.PartRef.Name;
+        using var input = OfficeOpcEditablePackage.Open(new MemoryStream(source.ToBytes()));
+        input.AddRelationship(ownerName, PowerPointPartRef.SlideRelationshipType, removedName, id: secondId);
+        XElement root = XElement.Parse(Encoding.UTF8.GetString(input.ReadPartBytes(ownerName)));
+        root.Descendants(A + "hlinkClick").ElementAt(1).SetAttributeValue(r + "id", secondId);
+        byte[] markup = Encoding.UTF8.GetBytes(root.ToString(SaveOptions.DisableFormatting));
+        input.ReplacePart(ownerName, markup, markup.Length);
+        using var fixture = new MemoryStream();
+        input.Save(fixture);
+        fixture.Position = 0;
+        using var deck = PowerPointDocument.Load(fixture);
+        Assert.Equal(2, deck.Slides[0].PartRef.InternalRelationships(PowerPointPartRef.SlideRelationshipType)
+            .Count(link => link.TargetPart.Name == removedName));
+
+        deck.RemoveSlide(1);
+
+        byte[] saved = deck.ToBytes();
+        using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
+        Assert.Equal(2, reopened.Slides.Count);
+        Assert.Equal("Destination", Assert.Single(reopened.Slides[1].TextBoxes).Text);
+        Assert.Equal(new[] { "First removed link", "Second removed link", "Retained link" },
+            reopened.Slides[0].TextBoxes.Select(box => box.Text));
+        PowerPointPartRef owner = reopened.Slides[0].PartRef;
+        PowerPointRelationship link = Assert.Single(owner.InternalRelationships(PowerPointPartRef.SlideRelationshipType));
+        Assert.Equal(reopened.Slides[1].PartRef, link.TargetPart);
+        XElement savedRoot = XElement.Parse(Encoding.UTF8.GetString(owner.ReadBytes()));
+        XElement action = Assert.Single(savedRoot.Descendants(A + "hlinkClick"));
+        Assert.Equal(link.Id, (string?)action.Attribute(r + "id"));
+        using var savedPackage = OfficeOpcEditablePackage.Open(new MemoryStream(saved));
+        Assert.False(savedPackage.PartExists(removedName));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

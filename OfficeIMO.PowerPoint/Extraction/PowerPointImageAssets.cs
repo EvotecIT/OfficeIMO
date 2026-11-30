@@ -30,7 +30,7 @@ internal static class PowerPointImageAssets {
 
     internal static IEnumerable<(string? Alt, string? Title, bool Hidden)> Placements(
         PowerPointPartRef owner, string relationshipId) {
-        foreach (OfficeXmlNode blip in owner.Root.ContentDescendants(Drawing, "blip")) {
+        foreach (OfficeXmlNode blip in ImageBlips(owner.Root)) {
             if (blip.Attribute(Relationships, "embed") != relationshipId && blip.Attribute(Relationships, "link") != relationshipId) continue;
             OfficeXmlNode properties = default;
             bool hidden = false;
@@ -50,6 +50,25 @@ internal static class PowerPointImageAssets {
                 hidden |= drawing.BooleanAttribute("hidden") == true;
             }
             yield return (Normalize(properties.Attribute("descr")), Normalize(properties.Attribute("title")), hidden);
+        }
+    }
+
+    private static IEnumerable<OfficeXmlNode> ImageBlips(OfficeXmlNode root) {
+        var pending = new Stack<OfficeXmlNode>();
+        PushChildren(root);
+        while (pending.Count > 0) {
+            OfficeXmlNode node = pending.Pop();
+            if (node.LocalName == "extLst") continue;
+            if (node.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
+                PushChildren(PowerPointMarkupCompatibility.SelectBranch(node, OfficeOpenXmlFileFormatVersion.Microsoft365));
+                continue;
+            }
+            if (node.Is(Drawing, "blip")) yield return node;
+            PushChildren(node);
+        }
+
+        void PushChildren(OfficeXmlNode parent) {
+            for (OfficeXmlNode child = parent.LastChild; child.Exists; child = child.PreviousSibling) pending.Push(child);
         }
     }
 

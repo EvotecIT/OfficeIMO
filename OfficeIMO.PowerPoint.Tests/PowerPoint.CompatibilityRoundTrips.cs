@@ -12,6 +12,49 @@ public sealed class PowerPointCompatibilityRoundTripTests {
     private const string PropertiesContentType = "application/vnd.openxmlformats-officedocument.customXmlProperties+xml";
 
     [Theory]
+    [InlineData(true, "Choice")]
+    [InlineData(false, "Fallback")]
+    public void ImagePlacementUsesOnlyTheApplicableCompatibilityBranch(bool supportedChoice, string expectedLabel) {
+        XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+        XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+        using var authored = PowerPointDocument.Create();
+        PowerPointSlide slide = authored.AddSlide();
+        using var image = File.OpenRead(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Images", "EvotecLogo.png"));
+        slide.AddImage(image, OfficeImageFormat.Png);
+        byte[] fixture = PowerPointUnchangedSaveTests.Rewrite(authored.ToBytes(), slide.PartRef.Name.TrimStart('/'), xml => {
+            XElement root = XElement.Parse(xml);
+            XElement picture = root.Descendants(p + "pic").Single();
+            picture.ReplaceWith(new XElement(mc + "AlternateContent",
+                new XElement(mc + "Choice", new XAttribute("Requires", "feature"),
+                    new XAttribute(XNamespace.Xmlns + "feature", supportedChoice
+                        ? "http://schemas.microsoft.com/office/powerpoint/2010/main" : "urn:sample:future-picture"),
+                    Picture("Choice", hidden: supportedChoice)),
+                new XElement(mc + "Fallback", Picture("Fallback", hidden: !supportedChoice))));
+            return root.ToString(SaveOptions.DisableFormatting);
+
+            XElement Picture(string label, bool hidden) {
+                var copy = new XElement(picture);
+                XElement drawing = copy.Element(p + "nvPicPr")!.Element(p + "cNvPr")!;
+                drawing.SetAttributeValue("descr", label + " description");
+                drawing.SetAttributeValue("title", label + " title");
+                drawing.SetAttributeValue("hidden", hidden ? "1" : "0");
+                return copy;
+            }
+        });
+        using var source = PowerPointDocument.Load(new MemoryStream(fixture));
+        source.Slides[0].AddTextBox("Edited slide");
+
+        using var reopened = PowerPointDocument.Load(new MemoryStream(source.ToBytes()));
+        PowerPointPartRef part = reopened.Slides[0].PartRef;
+        Assert.Single(part.Root.Descendants(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent"));
+        var (owner, id, _) = Assert.Single(PowerPointImageAssets.Enumerate(part, includeNotes: false, CancellationToken.None));
+        var (alt, title, hidden) = Assert.Single(PowerPointImageAssets.Placements(owner, id));
+        Assert.Equal(expectedLabel + " description", alt);
+        Assert.Equal(expectedLabel + " title", title);
+        Assert.True(hidden);
+    }
+
+    [Theory]
     [InlineData(false, "application/xml")]
     [InlineData(true, "application/xml")]
     [InlineData(false, "text/xml")]
