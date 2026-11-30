@@ -9622,11 +9622,15 @@ layout algorithm and preserves table and cell preferred widths. The explicit
 width helpers retain their action-oriented behavior. `SetFixedWidth(percent)`
 sets the table width only; it no longer rewrites each cell to an equal width.
 
-Excel package-metadata creation methods now return `ExcelPackagePartInfo`
-instead of an Open XML SDK package part. Use its `RelationshipId`, `Uri`,
-`ContentType`, and `RelationshipType` properties. Applications that intentionally
-perform low-level package editing can still start from
-`ExcelDocument.OpenXmlDocument`.
+Excel package-metadata creation methods return `ExcelPackagePartInfo`. Use its
+`RelationshipId`, `Uri`, `ContentType`, and `RelationshipType` properties to
+identify the part.
+
+`ExcelDocument.OpenXmlDocument` is internal in OfficeIMO 4.0. Use
+`ExcelDocument.Sheets` to edit worksheets and `ExcelDocument.Inspect()` to
+read workbook metadata. Use `AddWorkbookMetadataPart` or
+`AddWorksheetMetadataPart` to attach custom XML. For other low-level edits,
+save the workbook first and open the saved package separately.
 
 `ExcelSheet.BeginNoLock()` is no longer public. Use `ExcelSheet.Batch(...)` to
 group worksheet mutations under one write lock.
