@@ -84,11 +84,7 @@ namespace OfficeIMO.Excel {
             return !string.IsNullOrWhiteSpace(hyperlink.Attribute("location"));
         }
 
-        private void CleanupUnreferencedHyperlinkRelationships(HashSet<string> referencedRelationshipIds) {
-            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
-            foreach (var relationship in worksheet.Hyperlinks().ToArray()) {
-                if (!referencedRelationshipIds.Contains(relationship.Id)) worksheet.RemoveHyperlink(relationship.Id);
-            }
-        }
+        private void CleanupUnreferencedHyperlinkRelationships(HashSet<string> referencedRelationshipIds) =>
+            ExcelPartRef.WorksheetForMetadata(this).RemoveUnreferencedHyperlinks(referencedRelationshipIds);
     }
 }

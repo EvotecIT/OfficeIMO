@@ -397,6 +397,13 @@ namespace OfficeIMO.Excel.OpenXml {
             }
         }
 
+        internal void RemoveUnreferencedHyperlinks(ISet<string> referencedIds) {
+            if (_part == null) return;
+            foreach (HyperlinkRelationship relationship in _part.HyperlinkRelationships.ToArray()) {
+                if (!referencedIds.Contains(relationship.Id)) _part.DeleteReferenceRelationship(relationship);
+            }
+        }
+
         /// <summary>The target of an external relationship with this id, or null.</summary>
         internal Uri? GetExternalRelationshipUri(string id) => GetExternalRelationship(id)?.Target;
 

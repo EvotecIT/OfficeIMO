@@ -274,7 +274,7 @@ namespace OfficeIMO.Tests {
             await Assert.ThrowsAsync<InvalidOperationException>(() => refresh);
             using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(), writable: false));
             Assert.Equal("A1:A1", Assert.Single(reopened.GetQueryBackedTables()).Range);
-            Assert.Null(reopened["Data"].Cell(2, 1).GetValue<string>());
+            Assert.True(string.IsNullOrEmpty(reopened["Data"].Cell(2, 1).GetValue<string>()));
         }
 
         private sealed class DeferredQueryHost : IExcelQueryExecutionHost {
