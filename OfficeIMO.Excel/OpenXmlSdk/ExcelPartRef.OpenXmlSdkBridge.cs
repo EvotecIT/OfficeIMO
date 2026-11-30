@@ -342,10 +342,13 @@ namespace OfficeIMO.Excel.OpenXml {
         }
 
         /// <summary>The target of an external relationship with this id, or null.</summary>
-        internal Uri? GetExternalRelationshipUri(string id) {
+        internal Uri? GetExternalRelationshipUri(string id) => GetExternalRelationship(id)?.Target;
+
+        /// <summary>The type and target of an external relationship with this id.</summary>
+        internal (string Type, Uri Target)? GetExternalRelationship(string id) {
             if (_part == null) return null;
             foreach (ExternalRelationship relationship in _part.ExternalRelationships) {
-                if (relationship.Id == id) return relationship.Uri;
+                if (relationship.Id == id) return (relationship.RelationshipType, relationship.Uri);
             }
             return null;
         }

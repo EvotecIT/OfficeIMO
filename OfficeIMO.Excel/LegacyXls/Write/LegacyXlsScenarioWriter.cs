@@ -1,9 +1,11 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using System.Xml;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsScenarioWriter {
         private const int MaximumScenarioItems = 32;
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
 
         internal static bool SupportsWorksheetScenarios(ExcelSheet sheet, out string? reason) {
             reason = null;
@@ -40,13 +42,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool TryCreateWorksheetScenarios(ExcelSheet sheet, out WorksheetScenarios? scenarios, out string? reason) {
             scenarios = null;
             reason = null;
-            Scenarios? openXmlScenarios = sheet.WorksheetRoot?.Elements<Scenarios>().FirstOrDefault();
-            if (openXmlScenarios == null) {
+            OfficeXmlNode openXmlScenarios = sheet.WorksheetMetadataRoot.Child(Spreadsheet, "scenarios");
+            if (openXmlScenarios.IsNone) {
                 scenarios = new WorksheetScenarios(Array.Empty<ScenarioData>(), null, null, Array.Empty<CellRange>());
                 return true;
             }
 
-            if (openXmlScenarios.HasChildren && openXmlScenarios.ChildElements.Any(child => child is not Scenario)) {
+            if (openXmlScenarios.Children().ToList().Any(child => !child.Is(Spreadsheet, "scenario"))) {
                 reason = "worksheet scenarios with unsupported metadata";
                 return false;
             }
@@ -57,7 +59,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             var parsedScenarios = new List<ScenarioData>();
-            foreach (Scenario scenario in openXmlScenarios.Elements<Scenario>()) {
+            foreach (OfficeXmlNode scenario in openXmlScenarios.Children(Spreadsheet, "scenario")) {
                 if (!TryCreateScenario(scenario, out ScenarioData? parsedScenario, out reason)) {
                     return false;
                 }
@@ -76,7 +78,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             ushort? current = null;
-            if (openXmlScenarios.Current?.Value is uint currentValue) {
+            if (ReadUInt32(openXmlScenarios, "current") is uint currentValue) {
                 if (currentValue >= parsedScenarios.Count || currentValue > short.MaxValue) {
                     reason = "current worksheet scenario indexes outside BIFF8 limits";
                     return false;
@@ -86,7 +88,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             ushort? shown = null;
-            if (openXmlScenarios.Show?.Value is uint shownValue) {
+            if (ReadUInt32(openXmlScenarios, "show") is uint shownValue) {
                 if (shownValue >= parsedScenarios.Count || shownValue > short.MaxValue) {
                     reason = "shown worksheet scenario indexes outside BIFF8 limits";
                     return false;
@@ -95,7 +97,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 shown = checked((ushort)shownValue);
             }
 
-            if (!TryParseResultRanges(openXmlScenarios.SequenceOfReferences?.InnerText, out IReadOnlyList<CellRange> resultRanges, out reason)) {
+            if (!TryParseResultRanges(openXmlScenarios.Attribute("sqref"), out IReadOnlyList<CellRange> resultRanges, out reason)) {
                 return false;
             }
 
@@ -103,7 +105,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool TryCreateScenario(Scenario scenario, out ScenarioData? parsedScenario, out string? reason) {
+        private static bool TryCreateScenario(OfficeXmlNode scenario, out ScenarioData? parsedScenario, out string? reason) {
             parsedScenario = null;
             reason = null;
 
@@ -112,31 +114,31 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            string name = scenario.Name?.Value ?? string.Empty;
+            string name = scenario.Attribute("name") ?? string.Empty;
             if (string.IsNullOrWhiteSpace(name) || name.Length > byte.MaxValue) {
                 reason = "worksheet scenario names outside BIFF8 limits";
                 return false;
             }
 
-            string user = scenario.User?.Value ?? string.Empty;
+            string user = scenario.Attribute("user") ?? string.Empty;
             if (user.Length > byte.MaxValue) {
                 reason = "worksheet scenario user names outside BIFF8 limits";
                 return false;
             }
 
-            string comment = scenario.Comment?.Value ?? string.Empty;
+            string comment = scenario.Attribute("comment") ?? string.Empty;
             if (comment.Length > byte.MaxValue) {
                 reason = "worksheet scenario comments outside BIFF8 limits";
                 return false;
             }
 
-            if (scenario.ChildElements.Any(child => child is not InputCells)) {
+            if (scenario.Children().ToList().Any(child => !child.Is(Spreadsheet, "inputCells"))) {
                 reason = "worksheet scenarios with unsupported metadata";
                 return false;
             }
 
             var inputCells = new List<ScenarioInputCell>();
-            foreach (InputCells inputCell in scenario.Elements<InputCells>()) {
+            foreach (OfficeXmlNode inputCell in scenario.Children(Spreadsheet, "inputCells")) {
                 if (!TryCreateInputCell(inputCell, out ScenarioInputCell parsedInputCell, out reason)) {
                     return false;
                 }
@@ -144,7 +146,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 inputCells.Add(parsedInputCell);
             }
 
-            uint? declaredCount = scenario.Count?.Value;
+            uint? declaredCount = ReadUInt32(scenario, "count");
             if (declaredCount.HasValue && declaredCount.Value != inputCells.Count) {
                 reason = "worksheet scenario cell counts";
                 return false;
@@ -161,29 +163,29 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             parsedScenario = new ScenarioData(
                 name,
-                scenario.Locked?.Value == true,
-                scenario.Hidden?.Value == true,
+                ReadBoolean(scenario, "locked"),
+                ReadBoolean(scenario, "hidden"),
                 user,
                 comment,
                 inputCells);
             return true;
         }
 
-        private static bool TryCreateInputCell(InputCells inputCell, out ScenarioInputCell parsedInputCell, out string? reason) {
+        private static bool TryCreateInputCell(OfficeXmlNode inputCell, out ScenarioInputCell parsedInputCell, out string? reason) {
             parsedInputCell = default;
             reason = null;
 
-            if (inputCell.HasChildren || !SupportsKnownInputCellAttributes(inputCell)) {
+            if (inputCell.FirstChild.Exists || !SupportsKnownInputCellAttributes(inputCell)) {
                 reason = "worksheet scenario cells with unsupported metadata";
                 return false;
             }
 
-            if (inputCell.Undone?.Value == true || inputCell.NumberFormatId?.Value is uint) {
+            if (ReadBoolean(inputCell, "undone") || ReadUInt32(inputCell, "numFmtId") is uint) {
                 reason = "worksheet scenario cells with unsupported metadata";
                 return false;
             }
 
-            string? reference = inputCell.CellReference?.Value;
+            string? reference = inputCell.Attribute("r");
             if (string.IsNullOrWhiteSpace(reference)) {
                 reason = "worksheet scenario cells without references";
                 return false;
@@ -202,7 +204,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            string value = inputCell.Val?.Value ?? string.Empty;
+            string value = inputCell.Attribute("val") ?? string.Empty;
             if (value.Length > ushort.MaxValue) {
                 reason = "worksheet scenario values outside BIFF8 limits";
                 return false;
@@ -211,7 +213,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             parsedInputCell = new ScenarioInputCell(
                 checked((ushort)(row - 1)),
                 checked((ushort)(column - 1)),
-                inputCell.Deleted?.Value == true,
+                ReadBoolean(inputCell, "deleted"),
                 value);
             return true;
         }
@@ -362,8 +364,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteUInt16(stream, range.LastColumn);
         }
 
-        private static bool SupportsKnownScenariosAttributes(OpenXmlElement element) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
+        private static uint? ReadUInt32(OfficeXmlNode node, string name) =>
+            node.Attribute(name) is string value ? XmlConvert.ToUInt32(value) : null;
+
+        private static bool ReadBoolean(OfficeXmlNode node, string name) =>
+            node.Attribute(name) is string value && XmlConvert.ToBoolean(value);
+
+        private static bool SupportsKnownScenariosAttributes(OfficeXmlNode element) {
+            foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -381,8 +389,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsKnownScenarioAttributes(OpenXmlElement element) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
+        private static bool SupportsKnownScenarioAttributes(OfficeXmlNode element) {
+            foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -403,8 +411,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsKnownInputCellAttributes(OpenXmlElement element) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
+        private static bool SupportsKnownInputCellAttributes(OfficeXmlNode element) {
+            foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }

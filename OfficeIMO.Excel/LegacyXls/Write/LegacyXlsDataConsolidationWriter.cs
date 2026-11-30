@@ -1,9 +1,11 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using System.Xml;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsDataConsolidationWriter {
+        private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const string ExternalLinkPathRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLinkPath";
 
         internal static bool SupportsWorksheetDataConsolidation(ExcelSheet sheet, out string? reason) {
@@ -16,13 +18,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         internal static IReadOnlyList<byte[]> CreateReferencePayloads(ExcelSheet sheet) {
-            DataConsolidate? dataConsolidate = sheet.WorksheetRoot?.Elements<DataConsolidate>().FirstOrDefault();
-            if (dataConsolidate == null) {
+            OfficeXmlNode dataConsolidate = sheet.WorksheetMetadataRoot.Child(Spreadsheet, "dataConsolidate");
+            if (dataConsolidate.IsNone) {
                 return Array.Empty<byte[]>();
             }
 
             var payloads = new List<byte[]>();
-            foreach (DataReference dataReference in dataConsolidate.Elements<DataReferences>().SelectMany(references => references.Elements<DataReference>())) {
+            foreach (OfficeXmlNode dataReference in GetDataReferences(dataConsolidate)) {
                 if (TryCreateReferencePayload(sheet, dataReference, out byte[]? payload, out _)) {
                     payloads.Add(payload!);
                 }
@@ -32,13 +34,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         internal static IReadOnlyList<byte[]> CreateNamePayloads(ExcelSheet sheet) {
-            DataConsolidate? dataConsolidate = sheet.WorksheetRoot?.Elements<DataConsolidate>().FirstOrDefault();
-            if (dataConsolidate == null) {
+            OfficeXmlNode dataConsolidate = sheet.WorksheetMetadataRoot.Child(Spreadsheet, "dataConsolidate");
+            if (dataConsolidate.IsNone) {
                 return Array.Empty<byte[]>();
             }
 
             var payloads = new List<byte[]>();
-            foreach (DataReference dataReference in dataConsolidate.Elements<DataReferences>().SelectMany(references => references.Elements<DataReference>())) {
+            foreach (OfficeXmlNode dataReference in GetDataReferences(dataConsolidate)) {
                 if (TryCreateNamePayload(sheet, dataReference, out byte[]? payload, out _)) {
                     payloads.Add(payload!);
                 }
@@ -50,8 +52,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool TryCreatePayload(ExcelSheet sheet, out byte[]? payload, out string? reason) {
             payload = null;
             reason = null;
-            DataConsolidate? dataConsolidate = sheet.WorksheetRoot?.Elements<DataConsolidate>().FirstOrDefault();
-            if (dataConsolidate == null) {
+            OfficeXmlNode dataConsolidate = sheet.WorksheetMetadataRoot.Child(Spreadsheet, "dataConsolidate");
+            if (dataConsolidate.IsNone) {
                 return true;
             }
 
@@ -59,7 +61,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (dataConsolidate.ChildElements.Any(child => child is not DataReferences)) {
+            if (dataConsolidate.Children().ToList().Any(child => !child.Is(Spreadsheet, "dataRefs"))) {
                 reason = "data consolidation source references";
                 return false;
             }
@@ -69,14 +71,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (!TryGetFunction(dataConsolidate.Function?.Value ?? DataConsolidateFunctionValues.Sum, out ushort function)) {
+            if (!TryGetFunction(dataConsolidate.Attribute("function") ?? "sum", out ushort function)) {
                 reason = "data consolidation functions";
                 return false;
             }
 
-            bool usesLeftLabels = dataConsolidate.LeftLabels?.Value == true || dataConsolidate.StartLabels?.Value == true;
-            bool usesTopLabels = dataConsolidate.TopLabels?.Value == true;
-            bool linksToSourceData = dataConsolidate.Link?.Value == true;
+            bool usesLeftLabels = ReadBoolean(dataConsolidate, "leftLabels") || ReadBoolean(dataConsolidate, "startLabels");
+            bool usesTopLabels = ReadBoolean(dataConsolidate, "topLabels");
+            bool linksToSourceData = ReadBoolean(dataConsolidate, "link");
 
             payload = new byte[8];
             WriteUInt16(payload, 0, function);
@@ -86,16 +88,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsDataReferences(ExcelSheet sheet, DataConsolidate dataConsolidate, out string? reason) {
+        private static bool SupportsDataReferences(ExcelSheet sheet, OfficeXmlNode dataConsolidate, out string? reason) {
             reason = null;
-            foreach (DataReferences references in dataConsolidate.Elements<DataReferences>()) {
+            foreach (OfficeXmlNode references in dataConsolidate.Children(Spreadsheet, "dataRefs")) {
                 if (!SupportsDataReferencesCollection(references)) {
                     reason = "data consolidation source references";
                     return false;
                 }
 
-                foreach (DataReference dataReference in references.Elements<DataReference>()) {
-                    bool hasName = !string.IsNullOrWhiteSpace(dataReference.Name?.Value);
+                foreach (OfficeXmlNode dataReference in references.Children(Spreadsheet, "dataRef")) {
+                    bool hasName = !string.IsNullOrWhiteSpace(dataReference.Attribute("name"));
                     if (hasName) {
                         if (!TryCreateNamePayload(sheet, dataReference, out _, out reason)) {
                             return false;
@@ -109,12 +111,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsDataReferencesCollection(DataReferences references) {
-            if (references.ChildElements.Any(child => child is not DataReference)) {
+        private static bool SupportsDataReferencesCollection(OfficeXmlNode references) {
+            if (references.Children().ToList().Any(child => !child.Is(Spreadsheet, "dataRef"))) {
                 return false;
             }
 
-            foreach (OpenXmlAttribute attribute in references.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in references.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -127,15 +129,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool TryCreateReferencePayload(ExcelSheet sheet, DataReference dataReference, out byte[]? payload, out string? reason) {
+        private static bool TryCreateReferencePayload(ExcelSheet sheet, OfficeXmlNode dataReference, out byte[]? payload, out string? reason) {
             payload = null;
             reason = null;
-            if (dataReference.HasChildren || !SupportsKnownReferenceAttributes(dataReference)) {
+            if (dataReference.FirstChild.Exists || !SupportsKnownReferenceAttributes(dataReference)) {
                 reason = "data consolidation source references";
                 return false;
             }
 
-            if (!string.IsNullOrWhiteSpace(dataReference.Name?.Value)) {
+            if (!string.IsNullOrWhiteSpace(dataReference.Attribute("name"))) {
                 reason = "data consolidation named source references";
                 return false;
             }
@@ -143,8 +145,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             string? relationshipId = GetRelationshipId(dataReference);
             bool hasExternalSource = !string.IsNullOrWhiteSpace(relationshipId);
 
-            string? sheetName = dataReference.Sheet?.Value;
-            string? reference = dataReference.Reference?.Value;
+            string? sheetName = dataReference.Attribute("sheet");
+            string? reference = dataReference.Attribute("ref");
             if (!hasExternalSource && string.IsNullOrWhiteSpace(sheetName)) {
                 reason = "data consolidation source references";
                 return false;
@@ -167,7 +169,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             string source;
             if (hasExternalSource) {
-                if (!TryGetExternalSource(sheet.WorksheetPart, relationshipId!, out string? externalSource, out reason)) {
+                if (!TryGetExternalSource(ExcelPartRef.WorksheetForMetadata(sheet), relationshipId!, out string? externalSource, out reason)) {
                     return false;
                 }
 
@@ -206,10 +208,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return 1L + (compressed ? text.Length : 2L * text.Length);
         }
 
-        private static bool TryCreateNamePayload(ExcelSheet sheet, DataReference dataReference, out byte[]? payload, out string? reason) {
+        private static bool TryCreateNamePayload(ExcelSheet sheet, OfficeXmlNode dataReference, out byte[]? payload, out string? reason) {
             payload = null;
             reason = null;
-            if (dataReference.HasChildren || !SupportsKnownReferenceAttributes(dataReference)) {
+            if (dataReference.FirstChild.Exists || !SupportsKnownReferenceAttributes(dataReference)) {
                 reason = "data consolidation source references";
                 return false;
             }
@@ -217,7 +219,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             string? relationshipId = GetRelationshipId(dataReference);
             bool hasExternalSource = !string.IsNullOrWhiteSpace(relationshipId);
 
-            string? name = dataReference.Name?.Value;
+            string? name = dataReference.Attribute("name");
             if (string.IsNullOrWhiteSpace(name)) {
                 reason = "data consolidation source references";
                 return false;
@@ -228,12 +230,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (!string.IsNullOrWhiteSpace(dataReference.Reference?.Value)) {
+            if (!string.IsNullOrWhiteSpace(dataReference.Attribute("ref"))) {
                 reason = "named data consolidation source references with explicit cell ranges";
                 return false;
             }
 
-            string? sheetName = dataReference.Sheet?.Value;
+            string? sheetName = dataReference.Attribute("sheet");
             if (hasExternalSource && !string.IsNullOrWhiteSpace(sheetName)) {
                 reason = "external data consolidation sheet-scoped named source references";
                 return false;
@@ -241,7 +243,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             string source;
             if (hasExternalSource) {
-                if (!TryGetExternalSource(sheet.WorksheetPart, relationshipId!, out string? externalSource, out reason)) {
+                if (!TryGetExternalSource(ExcelPartRef.WorksheetForMetadata(sheet), relationshipId!, out string? externalSource, out reason)) {
                     return false;
                 }
 
@@ -311,35 +313,34 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static string? GetRelationshipId(OpenXmlElement element) {
-            string? id = element.GetAttributes()
+        private static string? GetRelationshipId(OfficeXmlNode element) {
+            string? id = element.Attributes()
                 .FirstOrDefault(attribute => string.Equals(attribute.LocalName, "id", StringComparison.Ordinal)
                     && !string.IsNullOrEmpty(attribute.NamespaceUri))
                 .Value;
             return string.IsNullOrWhiteSpace(id)
-                ? element.GetAttributes()
+                ? element.Attributes()
                     .FirstOrDefault(attribute => string.Equals(attribute.LocalName, "id", StringComparison.Ordinal)
                         && string.IsNullOrEmpty(attribute.NamespaceUri))
                     .Value
                 : id;
         }
 
-        private static bool TryGetExternalSource(WorksheetPart worksheetPart, string relationshipId, out string? source, out string? reason) {
+        private static bool TryGetExternalSource(ExcelPartRef worksheetPart, string relationshipId, out string? source, out string? reason) {
             source = null;
             reason = null;
-            ExternalRelationship? relationship = worksheetPart.ExternalRelationships
-                .FirstOrDefault(item => string.Equals(item.Id, relationshipId, StringComparison.Ordinal));
+            var relationship = worksheetPart.GetExternalRelationship(relationshipId);
             if (relationship == null) {
                 reason = "external data consolidation source relationships";
                 return false;
             }
 
-            if (!string.Equals(relationship.RelationshipType, ExternalLinkPathRelationshipType, StringComparison.Ordinal)) {
+            if (!string.Equals(relationship.Value.Type, ExternalLinkPathRelationshipType, StringComparison.Ordinal)) {
                 reason = "external data consolidation source relationship types";
                 return false;
             }
 
-            string target = relationship.Uri.OriginalString;
+            string target = relationship.Value.Target.OriginalString;
             if (string.IsNullOrWhiteSpace(target)) {
                 reason = "external data consolidation source relationships";
                 return false;
@@ -349,8 +350,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsKnownAttributes(OpenXmlElement element) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
+        private static bool SupportsKnownAttributes(OfficeXmlNode element) {
+            foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)) {
                     return false;
                 }
@@ -370,8 +371,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool SupportsKnownReferenceAttributes(OpenXmlElement element) {
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
+        private static bool SupportsKnownReferenceAttributes(OfficeXmlNode element) {
+            foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (attribute.LocalName == "id") {
                     continue;
                 }
@@ -394,64 +395,31 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool TryGetFunction(DataConsolidateFunctionValues function, out ushort value) {
-            if (function == DataConsolidateFunctionValues.Average) {
-                value = 0;
-                return true;
-            }
+        private static bool TryGetFunction(string function, out ushort value) {
+            value = function switch {
+                "average" => 0,
+                "countNums" => 1,
+                "count" => 2,
+                "max" => 3,
+                "min" => 4,
+                "product" => 5,
+                "stdDev" => 6,
+                "stdDevp" => 7,
+                "sum" => 8,
+                "var" => 9,
+                "varp" => 10,
+                _ => ushort.MaxValue
+            };
+            return value != ushort.MaxValue;
+        }
 
-            if (function == DataConsolidateFunctionValues.CountNumbers) {
-                value = 1;
-                return true;
-            }
+        private static bool ReadBoolean(OfficeXmlNode node, string name) =>
+            node.Attribute(name) is string value && XmlConvert.ToBoolean(value);
 
-            if (function == DataConsolidateFunctionValues.Count) {
-                value = 2;
-                return true;
+        private static IEnumerable<OfficeXmlNode> GetDataReferences(OfficeXmlNode consolidation) {
+            foreach (OfficeXmlNode references in consolidation.Children(Spreadsheet, "dataRefs")) {
+                foreach (OfficeXmlNode reference in references.Children(Spreadsheet, "dataRef")) yield return reference;
             }
-
-            if (function == DataConsolidateFunctionValues.Maximum) {
-                value = 3;
-                return true;
-            }
-
-            if (function == DataConsolidateFunctionValues.Minimum) {
-                value = 4;
-                return true;
-            }
-
-            if (function == DataConsolidateFunctionValues.Product) {
-                value = 5;
-                return true;
-            }
-
-            if (function == DataConsolidateFunctionValues.StandardDeviation) {
-                value = 6;
-                return true;
-            }
-
-            if (function == DataConsolidateFunctionValues.StandardDeviationP) {
-                value = 7;
-                return true;
-            }
-
-            if (function == DataConsolidateFunctionValues.Sum) {
-                value = 8;
-                return true;
-            }
-
-            if (function == DataConsolidateFunctionValues.Variance) {
-                value = 9;
-                return true;
-            }
-
-            if (function == DataConsolidateFunctionValues.VarianceP) {
-                value = 10;
-                return true;
-            }
-
-            value = 0;
-            return false;
         }
 
         private static void WriteUInt16(byte[] buffer, int offset, ushort value) {
