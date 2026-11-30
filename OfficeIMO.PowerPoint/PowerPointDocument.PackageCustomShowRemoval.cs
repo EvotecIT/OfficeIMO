@@ -14,14 +14,14 @@ namespace OfficeIMO.PowerPoint {
             internal static readonly string[] Names = { "hlinkClick", "hlinkMouseOver", "hlinkHover" };
         }
 
-        private bool TryRemoveOwnedCustomShow(PowerPointCustomShow show) {
-            if (EditablePackage is not { } package) return false;
-            PowerPointPartRef presentation = PresentationPartRef;
+        private void RemoveOwnedCustomShow(OfficeOpcEditablePackage package, PowerPointCustomShow show) {
+            PowerPointPartRef presentation = CustomShowPartForEdit();
 
             OfficeXmlNode node = RequireOwnedCustomShow(presentation, show);
             uint? id = PowerPointCustomShow.ReadId(node);
             List<CustomShowLinkEdit>? edits = null;
-            if (id is uint showId && !TryPlanOwnedCustomShowLinks(package, presentation, new[] { showId }, out edits)) return false;
+            if (id is uint showId && !TryPlanOwnedCustomShowLinks(package, presentation, new[] { showId }, out edits))
+                throw new InvalidDataException("The custom show's slide links could not be read.");
 
             OfficeXmlNode list = node.Parent;
             // Keep the detached show readable after the package that held it has been released.
@@ -32,7 +32,6 @@ namespace OfficeIMO.PowerPoint {
             ApplyOwnedCustomShowLinkEdits(edits);
             PruneUnusedCustomShowSounds(package, edits);
             presentation.MarkEdited();
-            return true;
         }
 
         private static void ApplyOwnedCustomShowLinkEdits(List<CustomShowLinkEdit>? edits) {

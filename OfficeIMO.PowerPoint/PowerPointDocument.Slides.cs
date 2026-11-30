@@ -34,49 +34,6 @@ namespace OfficeIMO.PowerPoint {
                 throw new InvalidDataException("The slide or its related parts could not be removed safely.");
         }
 
-        private void RemoveCustomShowLinks(uint customShowId) {
-            var visited = new HashSet<OpenXmlPart>();
-            var pending = new Stack<OpenXmlPart>();
-            pending.Push(SdkPresentationPart);
-            while (pending.Count > 0) {
-                OpenXmlPart part = pending.Pop();
-                if (!visited.Add(part)) continue;
-                foreach (IdPartPair child in part.Parts) {
-                    pending.Push(child.OpenXmlPart);
-                }
-                OpenXmlPartRootElement? root = part.RootElement;
-                if (root == null) continue;
-                A.HyperlinkType[] links = root.Descendants<A.HyperlinkType>()
-                    .Where(link => TryParseCustomShowAction(
-                            link.Action?.Value, out uint targetId, out _)
-                        && targetId == customShowId)
-                    .ToArray();
-                if (links.Length == 0) continue;
-                string[] soundRelationshipIds = links
-                    .SelectMany(link => link.Elements<A.HyperlinkSound>())
-                    .Select(sound => sound.Embed?.Value)
-                    .Where(id => !string.IsNullOrEmpty(id))
-                    .Cast<string>()
-                    .Distinct(StringComparer.Ordinal)
-                    .ToArray();
-                string[] actionRelationshipIds = links
-                    .Select(link => link.Id?.Value)
-                    .Where(id => !string.IsNullOrEmpty(id))
-                    .Cast<string>()
-                    .Distinct(StringComparer.Ordinal)
-                    .ToArray();
-                foreach (A.HyperlinkType link in links) link.Remove();
-                root.Save();
-                foreach (string relationshipId in actionRelationshipIds) {
-                    RemoveActionRelationshipIfUnused(part, relationshipId);
-                }
-                foreach (string relationshipId in soundRelationshipIds) {
-                    PowerPointEmbeddedSound.RemoveIfUnused(part,
-                        relationshipId);
-                }
-            }
-        }
-
         private void ValidateSlideIndex(int index) {
             ArgumentOutOfRangeException.ThrowIfNegative(index);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Slides.Count);

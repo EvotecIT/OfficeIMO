@@ -76,7 +76,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointPartRef part = CustomShowPartForEdit();
             string normalizedName = ValidateCustomShowName(part, name, default);
             PowerPointSlide[] resolvedSlides = ValidateCustomShowSlides(slides);
-            part = part.Current;
+            part = CustomShowPartForEdit();
             uint id = AllocateCustomShowId(part);
             string[] relationships = resolvedSlides.Select(slide => GetCustomShowSlideRelationship(part, slide)).ToArray();
             OfficeXmlNode root = part.Root;
@@ -89,7 +89,7 @@ namespace OfficeIMO.PowerPoint {
             foreach (string idOfSlide in relationships) slideList.Append(CreateCustomShowEntry(slideList, idOfSlide));
             show.Append(slideList);
             show = InsertCustomShowAfterMarkup(list, show, PowerPointSlide.FindTerminalExtension(list, CustomShowNamespace));
-            if (!part.IsSdk) part.MarkEdited();
+            part.MarkEdited();
             return new PowerPointCustomShow(this, part, show);
         }
 
@@ -113,7 +113,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointPartRef part = CustomShowPartForEdit();
             OfficeXmlNode owned = RequireOwnedCustomShow(part, customShow);
             owned.SetAttribute("name", ValidateCustomShowName(part, name, owned));
-            if (!part.IsSdk) part.MarkEdited();
+            part.MarkEdited();
             return customShow;
         }
 
@@ -121,23 +121,18 @@ namespace OfficeIMO.PowerPoint {
         public bool RemoveCustomShow(PowerPointCustomShow customShow) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(customShow);
-            if (TryRemoveOwnedCustomShow(customShow)) return true;
-
-            // Compatibility cleanup visits the package's typed parts. Bind the show before removing it.
-            OpenSdkForPackageCompatibility();
-            PowerPointPartRef part = PresentationPartRef;
-            OfficeXmlNode owned = RequireOwnedCustomShow(part, customShow);
-            uint? id = PowerPointCustomShow.ReadId(owned);
-            OfficeXmlNode list = owned.Parent;
-            owned.Remove();
-            if (KnownCustomShowChild(list, "custShow").IsNone) list.Remove();
-            if (id.HasValue) RemoveCustomShowLinks(id.Value);
+            OfficeOpcEditablePackage package = EditablePackage
+                ?? throw new InvalidOperationException("The presentation does not have an editable package.");
+            RemoveOwnedCustomShow(package, customShow);
             return true;
         }
 
         private PowerPointPartRef CustomShowPartForEdit() {
-            if (!IsSdkLoaded && !CanEditPackage) OpenSdkForPackageCompatibility();
-            return PresentationPartRef;
+            OfficeOpcEditablePackage package = EditablePackage
+                ?? throw new InvalidOperationException("The presentation does not have an editable package.");
+            string main = FirstRelated(package, null, OfficeOpcPackage.OfficeDocumentRelationshipType, out _)
+                ?? throw new InvalidDataException("The presentation part could not be found.");
+            return PowerPointPartRef.Package(this, main);
         }
 
         private static IEnumerable<OfficeXmlNode> CustomShowNodes(PowerPointPartRef part) =>
@@ -195,7 +190,7 @@ namespace OfficeIMO.PowerPoint {
             if (attach) slideList = owned.CreateElement(CustomShowNamespace, "sldLst");
             InsertCustomShowEntry(slideList, CreateCustomShowEntry(part, slideList, resolved), index, entries);
             if (attach) owned.Append(slideList);
-            if (!part.IsSdk) part.MarkEdited();
+            part.MarkEdited();
         }
 
         internal bool RemoveCustomShowSlide(PowerPointCustomShow show, PowerPointSlide slide) {
@@ -209,7 +204,7 @@ namespace OfficeIMO.PowerPoint {
             if (match.IsNone) return false;
             if (entries.Count == 1) throw new InvalidOperationException("A custom show requires at least one slide.");
             match.RemoveKeepingLeadingMarkup();
-            if (!part.IsSdk) part.MarkEdited();
+            part.MarkEdited();
             return true;
         }
 
@@ -228,7 +223,7 @@ namespace OfficeIMO.PowerPoint {
             moved.RemoveKeepingLeadingMarkup();
             entries.RemoveAt(sourceIndex);
             InsertCustomShowEntry(KnownCustomShowChild(owned, "sldLst"), moved, destinationIndex, entries);
-            if (!part.IsSdk) part.MarkEdited();
+            part.MarkEdited();
         }
 
         private static void InsertCustomShowEntry(OfficeXmlNode slideList, OfficeXmlNode entry, int index,
@@ -239,7 +234,8 @@ namespace OfficeIMO.PowerPoint {
                 slideList.InsertBefore(entry, entries[entries.Count - 1].Entry.NextNode());
             } else {
                 OfficeXmlNode reference = FirstCustomShowChild(slideList);
-                while (reference.Is(CustomShowNamespace, "sld") && !reference.IsSdkUnknownElement()) reference = reference.NextNode();
+                while (reference.Is(CustomShowNamespace, "sld") && !reference.IsSdkUnknownElement() &&
+                    !string.IsNullOrEmpty(reference.Attribute(OfficeXmlNamespaces.Relationships, "id"))) reference = reference.NextNode();
                 slideList.InsertBefore(entry, reference);
             }
         }
@@ -255,17 +251,16 @@ namespace OfficeIMO.PowerPoint {
             PowerPointPartRef part = CustomShowPartForEdit();
             RequireOwnedCustomShow(part, show);
             PowerPointSlide[] resolved = ValidateCustomShowSlides(slides);
-            // Enumerating caller-supplied slides may open the SDK and rebind the show.
-            part = part.Current;
-            OfficeXmlNode owned = show.Node;
+            part = CustomShowPartForEdit();
+            OfficeXmlNode owned = RequireOwnedCustomShow(part, show);
             OfficeXmlNode slideList = KnownCustomShowChild(owned, "sldLst");
             bool attach = slideList.IsNone;
             if (attach) slideList = owned.CreateElement(CustomShowNamespace, "sldLst");
-            List<OfficeXmlNode> existing = KnownCustomShowChildren(slideList, "sld").ToList();
+            List<OfficeXmlNode> existing = KnownCustomShowChildren(slideList, "sld")
+                .Where(entry => !string.IsNullOrEmpty(entry.Attribute(OfficeXmlNamespaces.Relationships, "id"))).ToList();
             var entriesByRelationship = new Dictionary<string, Queue<OfficeXmlNode>>(StringComparer.Ordinal);
             foreach (OfficeXmlNode entry in existing) {
                 string? id = entry.Attribute(OfficeXmlNamespaces.Relationships, "id");
-                if (string.IsNullOrEmpty(id)) continue;
                 if (!entriesByRelationship.TryGetValue(id!, out Queue<OfficeXmlNode>? entries)) {
                     entries = new Queue<OfficeXmlNode>();
                     entriesByRelationship.Add(id!, entries);
@@ -285,7 +280,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode first = FirstCustomShowChild(slideList);
             foreach (OfficeXmlNode entry in selected) slideList.InsertBefore(entry, first);
             if (attach) owned.Append(slideList);
-            if (!part.IsSdk) part.MarkEdited();
+            part.MarkEdited();
         }
 
         private static OfficeXmlNode FirstCustomShowChild(OfficeXmlNode list) =>

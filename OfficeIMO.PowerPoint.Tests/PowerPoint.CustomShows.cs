@@ -1,16 +1,18 @@
+using System.Xml.Linq;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenXml;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 
 namespace OfficeIMO.Tests {
     public sealed class PowerPointCustomShowTests {
         [Fact]
-        public void OwnedCustomShowsIgnoreExtensionDecoysAndKeepHeldShowsAcrossLateSdkBinding() {
+        public void CustomShowsIgnoreExtensionDecoysAndRetainRemovedObjects() {
             using var source = PowerPointDocument.Create();
             PowerPointSlide first = source.AddSlide();
             PowerPointSlide second = source.AddSlide();
@@ -65,7 +67,6 @@ namespace OfficeIMO.Tests {
             int savedDecoy = savedPresentation.FindChild(savedShadow, ns, "custShow");
             Assert.Equal("Shadow", savedPresentation.GetAttribute(savedDecoy, OfficeXmlNamespaces.None, "name"));
 
-            _ = document.OpenXmlDocument;
             Assert.Equal("Renamed", held.Name);
             Assert.True(document.RemoveCustomShow(held));
             Assert.Equal("Renamed", held.Name);
@@ -73,7 +74,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CustomShowSequenceFollowsAnSdkBindDuringSlideEnumeration() {
+        public void CustomShowSequenceFollowsASnapshotDuringSlideEnumeration() {
             using var source = PowerPointDocument.Create();
             PowerPointSlide first = source.AddSlide();
             source.AddSlide();
@@ -88,34 +89,43 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { reopened.Slides[1] }, Assert.Single(reopened.CustomShows).Slides);
 
             IEnumerable<PowerPointSlide> SelectSlides() {
-                _ = document.OpenXmlDocument;
+                _ = document.ToBytes();
                 yield return document.Slides[1];
             }
         }
 
         [Fact]
-        public void SdkCustomShowEditsRetainUnknownEntriesAndAdjacentComments() {
-            using var document = PowerPointDocument.Create();
-            PowerPointSlide first = document.AddSlide();
-            PowerPointSlide second = document.AddSlide();
-            PowerPointCustomShow show = document.AddCustomShow("Sequence", new[] { first });
-            SlideList list = GetSdkShow(document, show).SlideList!;
-            SlideListEntry typed = Assert.Single(list.Elements<SlideListEntry>());
-            var unknown = new OpenXmlUnknownElement("p", "sld", typed.NamespaceUri);
-            unknown.SetAttribute(new OpenXmlAttribute("fixture", "metadata", "urn:fixture", "untyped"));
-            var comment = new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!--producer note-->");
-            list.Append(comment, unknown);
+        public void CustomShowEditsKeepProducerEntriesWithoutSlideRelationships() {
+            using var source = PowerPointDocument.Create();
+            PowerPointSlide first = source.AddSlide();
+            source.AddSlide();
+            source.AddCustomShow("Sequence", new[] { first });
+            const string partName = "ppt/presentation.xml";
+            XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+            XNamespace r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+            XNamespace vendor = "urn:fixture:show-entry";
+            byte[] bytes = PowerPointUnchangedSaveTests.Rewrite(source.ToBytes(), partName, xml => {
+                XDocument presentation = XDocument.Parse(xml);
+                presentation.Root!.Element(p + "custShowLst")!.Element(p + "custShow")!.Element(p + "sldLst")!
+                    .Add(new XComment("producer note"), new XElement(p + "sld", new XAttribute(vendor + "metadata", "untyped")));
+                return presentation.ToString(SaveOptions.DisableFormatting);
+            });
+            using var document = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
+            PowerPointCustomShow show = Assert.Single(document.CustomShows);
 
-            show.AddSlide(second);
-            Assert.IsType<SlideListEntry>(list.ChildElements[1]);
-            Assert.Same(comment, list.ChildElements[2]);
-            Assert.Same(unknown, list.ChildElements[3]);
+            show.AddSlide(document.Slides[1]);
+            Assert.Equal(2, show.Slides.Count);
+            show.SetSlides(new[] { document.Slides[0] });
 
-            show.SetSlides(new[] { first });
-            Assert.Same(typed, list.ChildElements[0]);
-            Assert.Same(comment, list.ChildElements[1]);
-            Assert.Same(unknown, list.ChildElements[2]);
-            Assert.Equal(new[] { first }, show.Slides);
+            byte[] saved = document.ToBytes();
+            XElement list = PowerPointUnchangedSaveTests.ReadXml(saved, partName).Root!
+                .Element(p + "custShowLst")!.Element(p + "custShow")!.Element(p + "sldLst")!;
+            XNode[] nodes = list.Nodes().ToArray();
+            Assert.Equal(3, nodes.Length);
+            Assert.NotNull(Assert.IsType<XElement>(nodes[0]).Attribute(r + "id"));
+            Assert.Equal("producer note", Assert.IsType<XComment>(nodes[1]).Value);
+            Assert.Equal("untyped", (string?)Assert.IsType<XElement>(nodes[2]).Attribute(vendor + "metadata"));
+            Assert.False(document.IsSdkLoaded);
         }
 
         [Fact]
@@ -330,23 +340,21 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void CustomShowMutationsPreserveProducerListAndEntryMetadata() {
-            const string ProducerNamespace = "urn:officeimo:test";
-            using PowerPointDocument presentation =
-                PowerPointDocument.Create();
+            const string producerNamespace = "urn:officeimo:test";
+            const int p = OfficeXmlNamespaces.PresentationML;
+            using var presentation = PowerPointDocument.Create();
             PowerPointSlide first = presentation.AddSlide();
             PowerPointSlide second = presentation.AddSlide();
             PowerPointSlide third = presentation.AddSlide();
-            PowerPointCustomShow show = presentation.AddCustomShow(
-                "Producer show", new[] { first, second });
-            SlideList slideList = GetSdkShow(presentation, show).SlideList!;
-            slideList.SetAttribute(new OpenXmlAttribute("producer",
-                "metadata", ProducerNamespace, "list"));
-            slideList.Append(new OpenXmlUnknownElement("producer",
-                "listExtension", ProducerNamespace));
-            SlideListEntry firstEntry = slideList
-                .Elements<SlideListEntry>().First();
-            firstEntry.SetAttribute(new OpenXmlAttribute("producer",
-                "metadata", ProducerNamespace, "first"));
+            PowerPointCustomShow show = presentation.AddCustomShow("Producer show", new[] { first, second });
+            OfficeXmlNode list = show.Node.Child(p, "sldLst");
+            int producer = list.Tree!.Namespaces.GetId(producerNamespace);
+            list.DeclareNamespace("producer", producerNamespace);
+            list.SetAttribute(producer, "metadata", "list");
+            list.Append(list.CreateElement(producer, "listExtension"));
+            OfficeXmlNode firstEntry = list.Child(p, "sld");
+            firstEntry.SetAttribute(producer, "metadata", "first");
+            presentation.PresentationPartRef.MarkEdited();
 
             show.SetSlides(new[] { second, first });
             show.AddSlide(third);
@@ -355,54 +363,41 @@ namespace OfficeIMO.Tests {
             Assert.True(show.RemoveSlide(second));
 
             Assert.Equal(new[] { third, first, first }, show.Slides);
-            Assert.Equal("list", slideList.GetAttribute("metadata",
-                ProducerNamespace).Value);
-            Assert.Contains(slideList.ChildElements, child =>
-                child.LocalName == "listExtension"
-                && child.NamespaceUri == ProducerNamespace);
-            string firstRelationshipId = presentation.OpenXmlDocument
-                .PresentationPart!.GetIdOfPart(first.SlidePart);
-            SlideListEntry preservedFirst = Assert.Single(slideList
-                .Elements<SlideListEntry>(), entry =>
-                entry.Id?.Value == firstRelationshipId
-                && entry.GetAttributes().Any(attribute =>
-                    attribute.LocalName == "metadata"
-                    && attribute.NamespaceUri == ProducerNamespace
-                    && attribute.Value == "first"));
-            Assert.Same(firstEntry, preservedFirst);
+            Assert.Equal("list", list.Attribute(producer, "metadata"));
+            Assert.True(list.Child(producer, "listExtension").Exists);
+            string? firstId = presentation.PresentationPartRef.RelationshipIdOf(first.PartRef, PowerPointPartRef.SlideRelationshipType);
+            OfficeXmlNode retained = Assert.Single(list.Children(p, "sld").ToList(), entry =>
+                entry.Attribute(OfficeXmlNamespaces.Relationships, "id") == firstId && entry.Attribute(producer, "metadata") == "first");
+            Assert.Equal(firstEntry, retained);
+            Assert.False(presentation.IsSdkLoaded);
         }
 
         [Fact]
         public void CustomShowDuplicateMutationsPreservePositionalEntryMetadata() {
-            const string ProducerNamespace = "urn:officeimo:test";
-            using PowerPointDocument presentation =
-                PowerPointDocument.Create();
+            const string producerNamespace = "urn:officeimo:test";
+            const int p = OfficeXmlNamespaces.PresentationML;
+            using var presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointCustomShow show = presentation.AddCustomShow(
-                "Duplicate show", new[] { slide, slide });
-            SlideList slideList = GetSdkShow(presentation, show).SlideList!;
-            SlideListEntry[] entries = slideList.Elements<SlideListEntry>().ToArray();
-            entries[0].SetAttribute(new OpenXmlAttribute("producer",
-                "metadata", ProducerNamespace, "first"));
-            entries[1].SetAttribute(new OpenXmlAttribute("producer",
-                "metadata", ProducerNamespace, "second"));
+            PowerPointCustomShow show = presentation.AddCustomShow("Duplicate show", new[] { slide, slide });
+            OfficeXmlNode list = show.Node.Child(p, "sldLst");
+            int producer = list.Tree!.Namespaces.GetId(producerNamespace);
+            list.DeclareNamespace("producer", producerNamespace);
+            List<OfficeXmlNode> entries = list.Children(p, "sld").ToList();
+            entries[0].SetAttribute(producer, "metadata", "first");
+            entries[1].SetAttribute(producer, "metadata", "second");
+            presentation.PresentationPartRef.MarkEdited();
 
             Assert.True(show.RemoveSlide(slide));
-            Assert.Same(entries[1], Assert.Single(slideList.Elements<SlideListEntry>()));
+            Assert.Equal(entries[1], Assert.Single(list.Children(p, "sld").ToList()));
             show.InsertSlide(0, slide);
             show.MoveSlide(1, 0);
 
-            SlideListEntry[] finalEntries = slideList
-                .Elements<SlideListEntry>().ToArray();
-            Assert.Equal(2, finalEntries.Length);
-            Assert.Same(entries[1], finalEntries[0]);
-            Assert.Contains(finalEntries[0].GetAttributes(), attribute =>
-                attribute.LocalName == "metadata"
-                && attribute.NamespaceUri == ProducerNamespace
-                && attribute.Value == "second");
-            Assert.DoesNotContain(finalEntries[1].GetAttributes(),
-                attribute => attribute.LocalName == "metadata"
-                    && attribute.NamespaceUri == ProducerNamespace);
+            List<OfficeXmlNode> finalEntries = list.Children(p, "sld").ToList();
+            Assert.Equal(2, finalEntries.Count);
+            Assert.Equal(entries[1], finalEntries[0]);
+            Assert.Equal("second", finalEntries[0].Attribute(producer, "metadata"));
+            Assert.Null(finalEntries[1].Attribute(producer, "metadata"));
+            Assert.False(presentation.IsSdkLoaded);
         }
 
         [Fact]
@@ -414,14 +409,9 @@ namespace OfficeIMO.Tests {
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(60));
             PowerPointCustomShow show = presentation.AddCustomShow(
                 "Imported zero", new[] { slide });
-            GetSdkShow(presentation, show).Id = 0U;
-            NonVisualDrawingProperties actionProperties =
-                ((Shape)actionShape.Element).NonVisualShapeProperties!
-                .NonVisualDrawingProperties!;
-            actionProperties.Append(new A.HyperlinkOnClick {
-                Id = string.Empty,
-                Action = "ppaction://customshow?id=0&return=true"
-            });
+            show.Node.SetUInt32Attribute("id", 0U);
+            presentation.PresentationPartRef.MarkEdited();
+            AppendCustomShowAction(actionShape, show.Id, string.Empty);
 
             Assert.True(presentation.RemoveCustomShow(show));
 
@@ -437,7 +427,8 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointCustomShow maximum = presentation.AddCustomShow(
                 "Maximum", new[] { slide });
-            GetSdkShow(presentation, maximum).Id = uint.MaxValue;
+            maximum.Node.SetUInt32Attribute("id", uint.MaxValue);
+            presentation.PresentationPartRef.MarkEdited();
 
             PowerPointCustomShow allocated = presentation.AddCustomShow(
                 "Available", new[] { slide });
@@ -456,14 +447,13 @@ namespace OfficeIMO.Tests {
             PowerPointSlide target = presentation.AddSlide();
             PowerPointCustomShow show = presentation.AddCustomShow(
                 "Linked", new[] { target });
-            HyperlinkRelationship external = source.SlidePart
-                .AddHyperlinkRelationship(
-                    new Uri("https://example.test/custom-show"), true);
+            string external = source.PartRef.AddExternalHyperlink(new Uri("https://example.test/custom-show"));
             const string InternalRelationshipId = "rIdCustomShowTarget";
-            source.SlidePart.AddPart(target.SlidePart,
-                InternalRelationshipId);
+            presentation.EditablePackage!.AddRelationship(source.PartRef.Name, PowerPointPartRef.SlideRelationshipType,
+                target.PartRef.Name, id: InternalRelationshipId);
+            presentation.InvalidatePackageRelationships();
             AppendCustomShowAction(source.AddRectangle(
-                    OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(60)), show.Id, external.Id);
+                    OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(60)), show.Id, external);
             AppendCustomShowAction(source.AddRectangle(
                     OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(60)), show.Id,
                 InternalRelationshipId);
@@ -594,18 +584,11 @@ namespace OfficeIMO.Tests {
             shapeTree.Append(new AlternateContent(choice, new AlternateContentFallback(shape)));
 
             byte[] bytes = source.ToBytes();
-            using var sdk = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
-            SlidePart sdkSlide = sdk.Slides[0].SlidePart;
-            Assert.Single(sdkSlide.Slide!.Descendants<A.HyperlinkOnClick>());
-            Assert.True(sdk.RemoveCustomShow(Assert.Single(sdk.CustomShows)));
-            Assert.DoesNotContain(sdkSlide.HyperlinkRelationships, item => item.Id == relationshipId);
-
             using var presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
             Assert.False(presentation.IsSdkLoaded);
             Assert.True(presentation.RemoveCustomShow(Assert.Single(presentation.CustomShows)));
             Assert.False(presentation.IsSdkLoaded);
             byte[] saved = presentation.ToBytes();
-            PowerPointUnchangedSaveTests.AssertSamePackage(bytes, sdk.ToBytes(), saved, keptAsLoaded: false);
             using PresentationDocument actual = PresentationDocument.Open(new MemoryStream(saved), false);
             SlidePart actualSlide = Assert.Single(actual.PresentationPart!.SlideParts);
             Assert.Empty(actualSlide.Slide!.Descendants<A.HyperlinkOnClick>());
@@ -853,12 +836,12 @@ namespace OfficeIMO.Tests {
 
         private static void AppendCustomShowAction(PowerPointAutoShape shape,
             uint showId, string relationshipId) {
-            NonVisualDrawingProperties properties = ((Shape)shape.Element)
-                .NonVisualShapeProperties!.NonVisualDrawingProperties!;
-            properties.Append(new A.HyperlinkOnClick {
-                Id = relationshipId,
-                Action = "ppaction://customshow?id=" + showId
-            });
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            OfficeXmlNode properties = shape.XmlElement.Child(p, "nvSpPr").Child(p, "cNvPr");
+            OfficeXmlNode action = properties.Append(properties.CreateElement(a, "hlinkClick"));
+            action.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationshipId);
+            action.SetAttribute("action", "ppaction://customshow?id=" + showId);
+            shape.OwnerPartRef.MarkEdited();
         }
     }
 }
