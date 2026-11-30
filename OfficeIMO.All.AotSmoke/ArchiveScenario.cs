@@ -5,9 +5,15 @@ internal static class ArchiveScenario {
     internal static void Run() {
         byte[] content = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("Archive verification fixture.\n", 128)));
         var entries = new[] { ArchiveWriteEntry.File("archive/żółć.txt", content) };
-        using var tar = new MemoryStream();
-        TarArchiveWriter.Create(tar, entries, new TarArchiveWriterOptions { Compression = TarCompression.Zstandard });
-        Check(tar, ArchiveFormat.TarZstandard, content);
+        foreach (var (compression, format) in new[] {
+            (TarCompression.GZip, ArchiveFormat.TarGZip),
+            (TarCompression.Zstandard, ArchiveFormat.TarZstandard),
+            (TarCompression.Lz4, ArchiveFormat.TarLz4)
+        }) {
+            using var tar = new MemoryStream();
+            TarArchiveWriter.Create(tar, entries, new TarArchiveWriterOptions { Compression = compression });
+            Check(tar, format, content);
+        }
 
         using var sevenZip = new MemoryStream();
         SevenZipArchiveWriter.Create(sevenZip, entries);

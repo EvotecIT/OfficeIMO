@@ -10,53 +10,24 @@
 4. **One API shape.** One-shot `Compress`/`Decompress` methods, a span-based encoder/decoder that reports `OperationStatus`, and a `Stream` wrapper, each taking an options object. Containers keep the existing `ArchiveInspector` / `ArchiveReader` / `ArchiveExtractor` / writer surfaces rather than gaining a parallel facade.
 5. **Portable.** `netstandard2.0`, `net472` and current .NET; NativeAOT, trimming and browser WebAssembly. A codec nobody calls is trimmed away: no static registry roots every codec.
 
-## Where OfficeIMO starts
+## Current contracts
 
-| Area | Today |
-| --- | --- |
-| Containers read | ZIP (stored, Deflate, ZIP64, descriptors), 7z (Copy, LZMA, LZMA2, encoded headers, solid folders), CAB (Store, MSZIP, LZX), MSI (CFB database, embedded cabinets), TAR (ustar, pax, GNU, v7), .tar.gz, gzip |
-| Containers written | ZIP, MSZIP CAB, TAR, .tar.gz, gzip, all byte-identical across platforms and targets |
-| Codecs | Deflate encoder (managed, deterministic), Deflate validation in `OfficeIMO.Core` with runtime inflate, LZMA and LZMA2 decoders (7z), LZX decoder (CAB, shared in Core), MSZIP, Zstandard decoder, xz and lzip readers |
-| Checksums | CRC-32 (several private copies across Core, Email, OneNote and Png), Adler-32 inside zlib, CRC-64 and XXH64 internal to Archives |
-| Safety | Portable-path checks, staged atomic extraction, symlink/reparse refusal, per-member and aggregate byte limits, decode-work accounting, shared `ArchiveOperationBudget` across related containers |
-| Beyond the usual archive library | MSI payload extraction with File/Directory/Media resolution and alias proof; passive inventory that keeps raw names and ordinals; `PlanRead` cost plans before decoding; atomic grouped reads; verified copies through a private spool; `ArchiveResourceUsage` reports; nested-archive traversal in `OfficeIMO.Reader.Archives` |
+The [archive support matrix](../OfficeIMO.Archives/SUPPORT.md) records the
+supported profiles and limits. Formats share passive inventory by source
+ordinal, grouped read planning, verification results, private staging and
+portable extraction paths. CAB/MSI and 7z verify complete selected folders.
+Stored RAR5 verifies split-piece and complete-member checksums while streaming.
+Complete in-memory reads retain their documented array limits.
 
-## Scope reference
+ZIP and gzip use a managed Deflate decoder with 32 KiB of history. CAB and other
+Core consumers retain their own qualified paths. The 7z reader supports
+Copy, LZMA and LZMA2 with an optional final Delta filter. Managed writers cover
+ZIP, CAB, TAR, gzip, Zstandard, LZ4 and the Copy profile of 7z.
 
-The open-source OneArchive project (packages RecursiveAI.OneCompress and RecursiveAI.OneArchive, MIT or Apache-2.0, `net10.0` only) sets a useful bar for breadth: a single managed library with Zstandard, LZ4, Deflate/zlib/gzip, Deflate64, Brotli, LZMA/LZMA2/xz, lzip, bzip2, PPMd and LZX, plus zip, tar, 7z, cpio, ar, ISO 9660, cab, RAR 5 (stored entries) and compound files. The table lists what that covers against OfficeIMO today. Its README and design notes were read for capabilities only; none of its code is used.
-
-| Capability | OneArchive 1.2 | OfficeIMO today | Plan |
-| --- | --- | --- | --- |
-| Deflate decode / encode | Yes / yes, levels | Runtime inflate behind managed validation / managed deterministic encoder, one level | Managed inflate (WASM and determinism-independent), encoder levels |
-| zlib, gzip | Yes | gzip read and write; zlib internal only | Public zlib |
-| Deflate64 (ZIP method 9) | Decode and encode | No | Decision: no formal specification |
-| Zstandard | Decode, encode (levels 1–22), dictionaries, training, long-distance matching, multithreaded jobs, seekable format | Decode with dictionaries (`ZstandardArchive`) | Container integration, encoder, training, seekable format |
-| LZ4 | Block and frame, levels, dictionaries | No | Decode and encode |
-| Brotli | Decode and encode (qualities 0–11) | Runtime `BrotliStream` on .NET 8+ only (WOFF2, CSV) | Managed decode on every target, then encode |
-| LZMA, LZMA2 | Decode and encode | Decode (7z, xz, lzip), streaming through a sliding dictionary | Encoder |
-| xz | CRC-32, CRC-64, SHA-256 checks; delta and branch filters; read and write | Read with LZMA2, delta and all three checks (`XzArchive`) | Write; branch filters are a decision |
-| lzip | Read and write | Read (`LzipArchive`) | Write |
-| bzip2 | Read and write | No | Decision: informal specification only |
-| PPMd (variants H and I) | Read and write | No | Decision: no specification beyond source code |
-| LZX | Decode | Decode (CAB) | Done |
-| Checksums | CRC-32, CRC-32C, CRC-64, Adler-32, xxHash32, xxHash64 | CRC-32 (duplicated), Adler-32 | One public checksum set, retiring the private copies |
-| ZIP editing | Not offered | Write new archives only | Edit in place: add, remove, rename and replace entries while copying untouched entries' bytes unchanged, with correct zip64 above 4 GiB |
-| ZIP | zip64, descriptors, methods store, Deflate, Deflate64, bzip2, Zstandard, PPMd (read and write) and LZMA, xz (read); WinZip AES read and write, ZipCrypto read, damaged-file recovery, lazy central directory, raw entry copy | zip64, descriptors, stored and Deflate, ZipCrypto and WinZip AES reading; inventory spills large input to private storage | AES writing, recovery mode, new methods as their codecs land (Zstandard 93, LZMA 14, xz 95), raw member copy |
-| TAR | ustar, pax, GNU, sparse | ustar, pax, GNU, v7; sparse rejected | Sparse read, `.tar.zst/.xz/.bz2/.lz4/.lz/.br` |
-| 7z | Read and write, solid blocks, encoded headers, AES-256; Copy, Deflate, Deflate64, bzip2 (read), LZMA, LZMA2, Zstandard (non-standard method id), PPMd, Delta and branch filters; BCJ2 unsupported | Read: Copy, LZMA, LZMA2, encoded headers, solid; no filters, no encryption, no writer | Delta, BCJ filters, AES read, then a deterministic writer |
-| cpio, ar | newc, crc, odc cpio; common, GNU and BSD ar (`.deb` reads as ar); read and write | No | Read, then write; `.deb` through ar |
-| ISO 9660 | Joliet, Rock Ridge | No | Read, then write |
-| CAB | Stored, MSZIP, LZX read; no Quantum, no writing | Stored, MSZIP and LZX reading, standalone MSZIP writing | LZX creation, Quantum decoding and PowerShell access |
-| Compound files | Versions 3 and 4, read and write, recovery mode on read | Read and write in Core (MSI, legacy Office) | Recovery reading where a consumer needs it |
-| RAR 5 | Listing and stored entries | No | Separate work in progress |
-| Small messages | Frame-per-message and flushed-stream modes for Zstandard and LZ4 with trained dictionaries | No | With Zstandard dictionaries |
-| Single compressed files | `.gz .bz2 .zst .lz4 .xz .lz`, `.br` by name, `.tar.*` detection | gzip through `ArchiveExtractor`; standalone Zstandard streams through `ZstandardArchive` (not detected automatically yet) | Content-sniffed single-stream reading for every codec that has a signature; Brotli only with an explicit format or a `.br` name, since a Brotli stream has no signature (a single `0x06` byte is a valid empty stream) |
-| Format detection | From bytes, then extension | Caller chooses the API | `ArchiveInspector` sniffing across every container and codec with a signature; Brotli is never guessed from content |
-| Typed errors | One exception hierarchy with format, offset and expectation | Resource limits typed; `ArchiveCorruptionException` (format, offset, expectation) for new codecs; older readers use `InvalidDataException` | Move the older readers to `ArchiveCorruptionException` |
-| Determinism | Byte-identical across OS, CPU, runtime, threads | Byte-identical across OS and target frameworks | Extend to every encoder and to thread count |
-| Targets | `net10.0`; AOT, trim, browser WASM | `netstandard2.0`, `net472`, `net8.0`, `net10.0`; AOT smoke | Keep the wider target set; add a WASM smoke |
-
-OfficeIMO supports MSZIP CAB creation, MSI payloads, `PlanRead` cost plans, atomic grouped reads, verified copies, shared budgets across nested containers, decode-work accounting, passive raw inventory, staged atomic extraction, `.NET Framework` and `netstandard2.0` support, and nested-archive traversal through the Reader. New codecs use the same planning, budgets and verification for nested formats.
+New readers enter through signature detection, passive inventory, planning,
+verified member reads and staged extraction. The Reader adapter uses the engine
+and passes through the caller's operation budget. Codecs without a signature,
+such as Brotli, need an explicit format or a source name.
 
 ## Package placement
 
@@ -92,7 +63,7 @@ No new packages. Codecs live in `OfficeIMO.Archives` and `OfficeIMO.Core`:
 | BCJ/branch filters (x86, ARM, ARM64, PowerPC, SPARC, IA-64, RISC-V) | Named in xz and 7z formats, defined only by source | Decision |
 | Quantum (CAB) | No Microsoft specification; only independent descriptions of the format | Planned; which description counts as the source is part of the open specification decision |
 | CAB creation | [MS-CAB] for the container and MSZIP; for LZX, the LZX data compression format document from Microsoft's Cabinet SDK ([MS-PATCH] LZX DELTA is a derivative, not the CAB format itself) | MSZIP: written specification. LZX: confirm that document as the source before the encoder starts |
-| RAR | Separate work | Out of scope here |
+| RAR5 container | RARLAB technical note | Written container specification. Compressed payloads need a separate specification. |
 
 ## Decisions needed
 
@@ -106,25 +77,36 @@ Package placement is settled above. Open: which sources are acceptable for forma
 
 These stay out until the decision is made.
 
-## Delivery order
+## Compressed RAR5
 
-Each step is one PR with interop fixtures produced by the reference tools through a committed script that records tool versions and hashes, malformed-input tests that assert the typed error and offset, default-on limits, and determinism pins for encoders.
+The [RARLAB technical note](https://www.rarlab.com/technote.htm) defines the
+container. The [RAR7 decoder notes](https://www.rarlab.com/unrar7notes.htm)
+describe changes relative to the earlier decoder. The baseline compressed
+bitstream grammar remains unspecified in those publications.
 
-1. Zstandard decoder with `ArchiveCorruptionException`: frames, skippable frames, dictionaries, window limits.
-2. ZIP encrypted-member reading: traditional ZipCrypto (APPNOTE) and WinZip AES (AE-1 and AE-2), password supplied through options.
-3. TAR wrappers as each codec lands: `.tar.zst`, `.tar.xz`, `.tar.lz` now, `.tar.lz4` with step 6, `.tar.br` (by name or explicit format) with step 7, and `.tar.bz2` after the decision, read alongside `.tar.gz`, written once the encoder exists; content-sniffed single-stream detection in the extractor.
-4. `OfficeIMO.Reader.Zip` becomes `OfficeIMO.Reader.Archives` for 4.0: 7z and CAB read automatically like ZIP, TAR and gzip, MSI opt-in, RAR stored entries once the RAR reader lands, nested archives of any supported kind through the same path and limits.
-5. xz and lzip readers over the existing LZMA/LZMA2 decoders: checks, delta filter, multi-stream and padding (`XzArchive`, `LzipArchive`).
-6. LZ4 frame and block decoder, then encoder.
-7. Managed Brotli decoder in Core on every target, taking WOFF2 and CSV off the .NET 8 requirement.
-8. Typed corruption in the existing readers and a shared checksum set (CRC-32, CRC-32C, CRC-64, Adler-32, xxHash32, xxHash64).
-9. Managed inflate, so decoding no longer depends on the runtime's zlib.
-10. Encoders: Zstandard levels, LZMA/LZMA2 and xz, Brotli, Deflate levels, all deterministic.
-11. ZIP editing in place, ZIP AES writing, recovery mode for damaged ZIPs, additional ZIP methods.
-12. LZX CAB creation and Quantum decoding (after the specification decision).
-13. Containers: cpio and ar, ISO 9660 with Joliet and Rock Ridge, TAR sparse reading.
-14. 7z delta filter, AES read (after the decision), deterministic 7z writer.
-15. Zstandard dictionary training, seekable format and multithreaded compression with thread-count-independent output.
+The first read profile would cover unencrypted, non-solid, single-volume
+RAR5 algorithm version 0. It needs a reviewed bitstream specification and
+independent producer vectors for block framing, table encodings, history
+transitions, filters and completion. The [original libarchive author](https://github.com/libarchive/libarchive/pull/1061#issuecomment-419696568)
+states that his RAR5 file-block decompressor followed UnRAR structures. The
+[rar-rs source notice](https://dfsg-new-queue.debian.org/reviews/rar-rs)
+traces its RAR5 analysis to that implementation. These sources do not establish
+a specification independent of UnRAR.
+
+An accepted source must document the provenance of the wire rules. Supply the
+specification and producer fixtures to the implementation author independently.
+Keep the first decoder inside the existing RAR5 path and verify output length
+and declared checksums before exposing data. Solid history, compressed volume
+sets and algorithm version 1 require separate grouped-read evidence.
+
+## Delivery evidence
+
+The [roadmap](ROADMAP.md#archive-containers) tracks open archive work. New format
+profiles use fixtures from independent producers, stable resource limits and
+structured corruption diagnostics where the parser can name a byte offset.
+Validate written archives with an independent decoder and compare exact bytes
+across target frameworks. Compression ratio and throughput are measured on
+workloads that perform equivalent verification.
 
 ## Benchmarks
 

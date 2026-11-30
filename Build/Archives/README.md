@@ -203,6 +203,16 @@ identity, member hashes, decoded-byte/work charges and per-thread read allocatio
 This is opt-in allocation evidence, not a timing or peak-memory benchmark. The
 synthetic producer does not establish native CAB compatibility.
 
+## Verified archive member copy evidence
+
+Use the packed consumer's `--member-copy-evidence` mode with an archive path,
+a source ordinal, the SHA-256 of the original member and a JSON report path.
+The run compares the complete payload from `OpenRead` and `CopyTo`, then
+checks destination failure and cancellation. It records selected and decoded
+bytes, work charges, calling-thread allocations and live private spool size.
+The allocation measurement excludes inventory and is separate from peak
+process memory.
+
 ## Verified CAB/MSI copy evidence
 
 Use `--cab-copy-evidence <task-owned CAB> <JSON report>` with the packed consumer
