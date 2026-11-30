@@ -116,11 +116,12 @@ public sealed class PdfHtmlExportOptions {
     /// </summary>
     public int? MaximumOutputCharacters { get; set; } = 32_000_000;
 
-    /// <summary>Maximum link comparisons while accounting for annotation actions in one conversion.</summary>
+    /// <summary>Maximum annotation-action comparisons per conversion and estimated inline placement work per page.</summary>
     public long MaximumAnnotationMatchWork { get; set; } = 1_000_000;
 
     /// <summary>
-    /// Emit link annotation placeholders. Semantic output emits a links section; positioned output emits positioned link frames.
+    /// Include link annotations. Semantic HTML places safe links on their text when possible and emits separate entries
+    /// for other annotations. Positioned HTML emits positioned link frames.
     /// </summary>
     public bool IncludeLinkAnnotations { get; set; }
 
