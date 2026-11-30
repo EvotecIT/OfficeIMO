@@ -11,11 +11,12 @@ namespace OfficeIMO.PowerPoint {
         private sealed record ClassicSlideCommentRemoval(List<(OfficeXmlNode Author, uint? LastIndex)> Authors,
             ClassicCommentPartDeletion? AuthorPart);
 
-        private static bool TryReadRemovedSlideCommentTypes(OfficeOpcEditablePackage package, string slide,
-            out bool hasClassic, out bool hasModern) {
-            hasClassic = hasModern = false;
+        private static bool TryReadRemovedSlideRelationships(OfficeOpcEditablePackage package, string slide,
+            out bool hasClassic, out bool hasModern, out bool hasMedia) {
+            hasClassic = hasModern = hasMedia = false;
             if (ReadEditablePackageRelationships(package, slide) is not { } edges) return false;
             foreach (OfficeOpcRelationship edge in edges) {
+                hasMedia |= IsSlideRemovalMediaRelationship(edge.Type);
                 if (edge.IsExternal) continue;
                 if (edge.Type == ModernReviewCommentsRelationship) {
                     hasModern = true;
@@ -26,6 +27,11 @@ namespace OfficeIMO.PowerPoint {
             }
             return true;
         }
+
+        private static bool IsSlideRemovalMediaRelationship(string type) =>
+            type.EndsWith("/media", StringComparison.OrdinalIgnoreCase) ||
+            type.EndsWith("/audio", StringComparison.OrdinalIgnoreCase) ||
+            type.EndsWith("/video", StringComparison.OrdinalIgnoreCase);
 
         private bool TryPlanPackageSlideClassicComments(OfficeOpcEditablePackage package, PackageSlideList slides, string slide,
             List<string> removed, out ClassicSlideCommentRemoval? plan) {

@@ -1289,6 +1289,42 @@ namespace OfficeIMO.Tests {
             Assert.NotEmpty(presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 
+        [Theory]
+        [InlineData("")]
+        [InlineData("<!-- retained -->")]
+        [InlineData("<![CDATA[ ]]>")]
+        [InlineData("<p188:extLst><p188:ext uri=\"urn:fixture\"><p188:author id=\"decoy\" /></p188:ext></p188:extLst>")]
+        public void RemovingTheLastModernCommentPrunesOnlyAnEmptyAuthorPart(string extraMarkup) {
+            using var source = PowerPointDocument.Create();
+            PowerPointSlide reviewed = source.AddSlide();
+            source.AddModernComment(reviewed, new PowerPointCommentAuthor("Reviewer", "R"), "Review");
+            const string authorPartName = "ppt/authors.xml";
+            byte[] decorated = PowerPointUnchangedSaveTests.Rewrite(source.ToBytes(), authorPartName, xml =>
+                xml.Insert(xml.LastIndexOf("</", StringComparison.Ordinal), "\n  " + extraMarkup + "\n"));
+            using var presentation = PowerPointDocument.Load(new MemoryStream(decorated, writable: false));
+
+            presentation.RemoveSlide(0);
+            PowerPointSlide appended = presentation.AddSlide();
+            byte[] saved = presentation.ToBytes();
+
+            Assert.False(presentation.IsSdkLoaded);
+            IReadOnlyDictionary<string, byte[]> parts = PowerPointUnchangedSaveTests.ReadParts(saved);
+            if (extraMarkup.Length == 0) {
+                Assert.DoesNotContain(authorPartName, parts.Keys);
+            } else {
+                XDocument authors = XDocument.Load(new MemoryStream(parts[authorPartName]));
+                XNamespace ns = authors.Root!.Name.Namespace;
+                Assert.Empty(authors.Root.Elements(ns + "author"));
+                Assert.Contains(extraMarkup, Encoding.UTF8.GetString(parts[authorPartName]));
+            }
+            const string mainRelationships = "ppt/_rels/presentation.xml.rels";
+            string slideRelationshipPart = OfficeOpcPartNames.GetRelationshipsPartName(appended.PartRef.Name).TrimStart('/');
+            Assert.Contains(XDocument.Load(new MemoryStream(parts[mainRelationships])).Root!.Elements(),
+                relationship => (string?)relationship.Attribute("Target") == appended.PartRef.Name);
+            XElement layoutRelationship = Assert.Single(XDocument.Load(new MemoryStream(parts[slideRelationshipPart])).Root!.Elements());
+            Assert.Equal(appended.Layout!.PartRef.Name, (string?)layoutRelationship.Attribute("Target"));
+        }
+
         [Fact]
         public void ModernCommentMutation_PreservesAbsentOptionalAuthorIdentity() {
             using PowerPointDocument presentation = PowerPointDocument.Create();

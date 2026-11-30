@@ -127,10 +127,19 @@ namespace OfficeIMO.PowerPoint {
         }
 
         internal static bool IsEmptyReviewContainer(OfficeXmlNode node, bool allowUri = false) =>
-            node.Exists && node.ChildNodes().Count == 0 && node.Tree?.HasCommentsOrInstructions() != true &&
+            node.Exists && !HasReviewContent(node) && node.Tree?.HasCommentsOrInstructions() != true &&
             !node.Attributes().Any(attribute =>
                 attribute.NamespaceUri != "http://www.w3.org/2000/xmlns/" &&
                 !(allowUri && attribute.NamespaceUri.Length == 0 && attribute.LocalName == "uri"));
+
+        private static bool HasReviewContent(OfficeXmlNode node) {
+            if (node.Tree is not { } tree) return node.ChildNodes().Count != 0;
+            for (int child = tree.FirstChildOf(node.Node); child != OfficeXmlTree.NoNode; child = tree.NextSiblingOf(child)) {
+                if (tree.KindOf(child) != OfficeXmlTreeNodeKind.Text || tree.IsCData(child) ||
+                    tree.GetText(child).Any(character => character is not (' ' or '\t' or '\r' or '\n'))) return true;
+            }
+            return false;
+        }
 
         internal static OfficeXmlNode ModernReviewChild(OfficeXmlNode parent, string name) => parent.Child(ModernReviewNamespace, name);
 

@@ -147,8 +147,12 @@ namespace OfficeIMO.PowerPoint {
                 foreach (string part in Reachable(package, slidePart, null, null)) {
                     if (!kept.Contains(part)) removed.Add(part);
                 }
-                if (!TryReadRemovedSlideCommentTypes(package, slide, out bool hasClassicComments,
-                    out bool hasModernComments)) return false;
+                if (!TryReadRemovedSlideRelationships(package, slide, out bool hasClassicComments,
+                    out bool hasModernComments, out bool hasMedia)) return false;
+                // Keep the target spelling used for subsequent parts on decks whose deletion removes review or media parts.
+                bool rootedTargets = hasClassicComments || hasModernComments || hasMedia
+                    || removed.Any(part => !OfficeAsciiIgnoreCaseComparer.Instance.Equals(part, slidePart)
+                        && ReadEditablePackageRelationships(package, part)?.Any(link => IsSlideRemovalMediaRelationship(link.Type)) == true);
                 ClassicSlideCommentRemoval? classicComments = null;
                 if (hasClassicComments && !TryPlanPackageSlideClassicComments(package, slides, slide, removed, out classicComments)) return false;
                 IReadOnlyList<string>? removedModernAuthors = null;
@@ -177,6 +181,7 @@ namespace OfficeIMO.PowerPoint {
                 _deferredSlideCount = ids.Count;
                 // The model searches for new slide relationship ids from the start again after a removal.
                 _slideRelationshipSearchStart = 1;
+                _rootedAuthoringTargets |= rootedTargets;
                 PackageSlidesChanged(slide, retainValidatedClassicCommentParts: hasClassicComments);
                 if (removedModernAuthors != null) {
                     foreach (string author in removedModernAuthors) RemoveModernCommentAuthorIfUnused(author);
