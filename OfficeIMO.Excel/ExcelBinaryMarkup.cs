@@ -15,7 +15,7 @@ internal static class ExcelBinaryMarkup {
         formula.HasAttributes || HasUnsupportedScalarContent(formula);
 
     internal static bool HasUnsupportedScalarContent(OfficeXmlNode scalar) =>
-        HasUnsupportedContent(scalar.OuterXml(), textOnly: true);
+        HasUnsupportedContent(scalar.OuterXmlPreservingMarkup(), textOnly: true);
 
     /// <summary>Detects opaque content in formatting markup made only of elements and attributes.</summary>
     internal static bool HasUnsupportedFormattingContent(OfficeXmlNode format, Func<string, bool> allowsChildren) =>

@@ -223,10 +223,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             static bool HasUnsupportedMarkup(OfficeXmlNode scalar) {
                 if (scalar.FirstChild.Exists) return true;
-                if (scalar.SdkElement is not OpenXmlLeafTextElement leaf) return false;
-                // Parsing a typed SDK leaf keeps unexpected children in its serialized XML.
-                _ = leaf.Text;
-                return leaf.InnerXml.IndexOf('<') >= 0 && ExcelBinaryMarkup.HasUnsupportedScalarContent(scalar);
+                if (scalar.SdkElement is OpenXmlLeafTextElement leaf) {
+                    // Parsing a typed SDK leaf keeps unexpected children in its serialized XML.
+                    _ = leaf.Text;
+                    if (leaf.InnerXml.IndexOf('<') < 0) return false;
+                }
+                return ExcelBinaryMarkup.HasUnsupportedScalarContent(scalar);
             }
         }
 

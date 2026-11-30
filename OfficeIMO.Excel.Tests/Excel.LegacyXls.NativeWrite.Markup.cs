@@ -96,6 +96,23 @@ public partial class Excel {
     }
 
     [Theory]
+    [InlineData(false, XmlNodeType.ProcessingInstruction)]
+    [InlineData(false, XmlNodeType.Comment)]
+    [InlineData(true, XmlNodeType.ProcessingInstruction)]
+    public void LegacyXls_NativeSave_RejectsOpaqueMarkupInUntypedCellScalars(bool formula, XmlNodeType nodeType) {
+        string kind = formula ? "formula" : "value";
+        AssertNativeXlsSaveNotSupported($"cell {kind} at A1", (_, sheet) => {
+            sheet.Cell(1, 1).SetValue(1);
+            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
+            var scalar = new OpenXmlUnknownElement("x", formula ? "f" : "v", cell.NamespaceUri);
+            string markup = nodeType == XmlNodeType.Comment ? "<!--keep scalar-->" : "<?keep scalar?>";
+            scalar.InnerXml = "1" + markup;
+            if (!formula) cell.CellValue = null;
+            cell.PrependChild(scalar);
+        });
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("invalid-size")]
     public void LegacyXls_NativeSave_RejectsMalformedFontSize(string? sizeValue) {
@@ -127,6 +144,32 @@ public partial class Excel {
                 format = styles.CellStyleFormats!.Elements<CellFormat>().First();
             }
             format.SetAttribute(new OpenXmlAttribute(attribute, string.Empty, "-1"));
+        });
+    }
+
+    [Fact]
+    public void LegacyXls_NativeSave_RejectsMalformedParentFormatOnUntypedStyle() {
+        AssertNativeXlsSaveNotSupported("xfId '-1' for Open XML style index 0", (document, sheet) => {
+            sheet.Cell(1, 1).SetValue(1);
+            Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            var format = new OpenXmlUnknownElement("x", "xf", styles.NamespaceUri);
+            format.SetAttribute(new OpenXmlAttribute("xfId", string.Empty, "-1"));
+            styles.CellFormats!.PrependChild(format);
+        });
+    }
+
+    [Theory]
+    [InlineData("textRotation")]
+    [InlineData("indent")]
+    [InlineData("readingOrder")]
+    public void LegacyXls_NativeSave_RejectsMalformedAlignmentValues(string attribute) {
+        AssertNativeXlsSaveNotSupported($"{attribute} '-1' for Open XML style index", (document, sheet) => {
+            sheet.Cell(1, 1).SetValue("Alignment").SetFontFamily("Arial");
+            Cell cell = sheet.WorksheetPart.Worksheet.Descendants<Cell>().Single();
+            Stylesheet styles = document.WorkbookPartRoot.WorkbookStylesPart!.Stylesheet!;
+            CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)cell.StyleIndex!.Value);
+            var alignment = format.Alignment ??= new Alignment();
+            alignment.SetAttribute(new OpenXmlAttribute(attribute, string.Empty, "-1"));
         });
     }
 

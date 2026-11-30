@@ -65,7 +65,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     throw new NotSupportedException($"Native XLS saving cannot resolve Open XML style index {openXmlStyleIndex}.");
                 }
 
-                OfficeXmlNode parentCellFormat = ResolveParentCellFormat(cellFormat, openXmlCellStyleFormats);
+                OfficeXmlNode parentCellFormat = ResolveParentCellFormat(openXmlStyleIndex, cellFormat, openXmlCellStyleFormats);
                 ushort numberFormatId = ResolveNumberFormatId(openXmlStyleIndex, cellFormat, parentCellFormat, customNumberFormats, formatRecordsById);
                 ushort fontIndex = ResolveFontIndex(openXmlStyleIndex, cellFormat, parentCellFormat, openXmlFonts, fontTable);
                 bool applyFont = fontIndex != 0 || cellFormat.BooleanAttribute("applyFont") == true;
@@ -134,15 +134,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return indexes;
         }
 
-        private static uint? ReadStyleId(uint styleIndex, OfficeXmlNode format, string attribute, OfficeXmlNode parent = default) {
+        private static uint? ReadStyleUInt32(uint styleIndex, OfficeXmlNode format, string attribute, OfficeXmlNode parent = default) {
             string? value = format.Attribute(attribute) ?? parent.Attribute(attribute);
             if (value == null) return null;
             return OfficeXmlViewValues.ParseUInt32(value)
                 ?? throw new NotSupportedException($"Native XLS saving cannot parse {attribute} '{value}' for Open XML style index {styleIndex}.");
         }
 
-        private static OfficeXmlNode ResolveParentCellFormat(OfficeXmlNode cellFormat, IReadOnlyList<OfficeXmlNode> openXmlCellStyleFormats) {
-            if (cellFormat.UInt32Attribute("xfId") is not uint parentIndex || parentIndex >= openXmlCellStyleFormats.Count) {
+        private static OfficeXmlNode ResolveParentCellFormat(
+            uint styleIndex, OfficeXmlNode cellFormat, IReadOnlyList<OfficeXmlNode> openXmlCellStyleFormats) {
+            if (ReadStyleUInt32(styleIndex, cellFormat, "xfId") is not uint parentIndex || parentIndex >= openXmlCellStyleFormats.Count) {
                 return default;
             }
 
@@ -162,7 +163,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ThrowIfUnsupportedStyleFacet(openXmlStyleIndex, cellFormat);
             ThrowIfUnsupportedStyleFacet(openXmlStyleIndex, parentCellFormat);
 
-            uint numberFormatId = ReadStyleId(openXmlStyleIndex, cellFormat, "numFmtId", parentCellFormat) ?? 0U;
+            uint numberFormatId = ReadStyleUInt32(openXmlStyleIndex, cellFormat, "numFmtId", parentCellFormat) ?? 0U;
             return ResolveNumberFormatId(openXmlStyleIndex, numberFormatId, customNumberFormats, formatRecordsById);
         }
 
@@ -196,7 +197,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode parentCellFormat,
             IReadOnlyList<OfficeXmlNode> openXmlFonts,
             LegacyXlsFontTable fontTable) {
-            uint? fontIdValue = ReadStyleId(openXmlStyleIndex, cellFormat, "fontId", parentCellFormat);
+            uint? fontIdValue = ReadStyleUInt32(openXmlStyleIndex, cellFormat, "fontId", parentCellFormat);
             if (fontIdValue == null) {
                 return 0;
             }
@@ -225,7 +226,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode parentCellFormat,
             IReadOnlyList<OfficeXmlNode> openXmlFills,
             LegacyXlsFontTable fontTable) {
-            uint? fillIdValue = ReadStyleId(openXmlStyleIndex, cellFormat, "fillId", parentCellFormat);
+            uint? fillIdValue = ReadStyleUInt32(openXmlStyleIndex, cellFormat, "fillId", parentCellFormat);
             if (fillIdValue == null || fillIdValue.Value == 0U) {
                 return FillInfo.None;
             }
@@ -316,10 +317,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             byte horizontal = ToHorizontalAlignmentCode(openXmlStyleIndex, alignment.Attribute("horizontal"));
             byte vertical = ToVerticalAlignmentCode(openXmlStyleIndex, alignment.Attribute("vertical"));
             bool wrapText = alignment.BooleanAttribute("wrapText") == true;
-            byte textRotation = ToTextRotationCode(openXmlStyleIndex, alignment.UInt32Attribute("textRotation"));
-            byte indent = ToIndentCode(openXmlStyleIndex, alignment.UInt32Attribute("indent"));
+            byte textRotation = ToTextRotationCode(openXmlStyleIndex, ReadStyleUInt32(openXmlStyleIndex, alignment, "textRotation"));
+            byte indent = ToIndentCode(openXmlStyleIndex, ReadStyleUInt32(openXmlStyleIndex, alignment, "indent"));
             bool shrinkToFit = alignment.BooleanAttribute("shrinkToFit") == true;
-            byte readingOrder = ToReadingOrderCode(openXmlStyleIndex, alignment.UInt32Attribute("readingOrder"));
+            byte readingOrder = ToReadingOrderCode(openXmlStyleIndex, ReadStyleUInt32(openXmlStyleIndex, alignment, "readingOrder"));
             bool hasAlignment = cellFormat.BooleanAttribute("applyAlignment") == true
                 || alignment.Attribute("horizontal") != null
                 || alignment.Attribute("vertical") != null
@@ -450,7 +451,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode parentCellFormat,
             IReadOnlyList<OfficeXmlNode> openXmlBorders,
             LegacyXlsFontTable fontTable) {
-            uint? borderIdValue = ReadStyleId(openXmlStyleIndex, cellFormat, "borderId", parentCellFormat);
+            uint? borderIdValue = ReadStyleUInt32(openXmlStyleIndex, cellFormat, "borderId", parentCellFormat);
             if (borderIdValue == null || borderIdValue.Value == 0U) {
                 return BorderInfo.None;
             }
