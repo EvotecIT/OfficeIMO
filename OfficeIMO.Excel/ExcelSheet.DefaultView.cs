@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
 
         internal static bool IsNeutralSheetViews(SheetViews views) => IsNeutralSheetViews(OfficeXmlNode.FromSdk(views));
 
-        private static bool IsNeutralSheetViews(OfficeXmlNode views) {
+        internal static bool IsNeutralSheetViews(OfficeXmlNode views) {
             OfficeXmlNode view = views.FirstChild;
             if (views.HasAttributes || !view.Is(WorksheetMarkup, "sheetView") || view.NextSibling.Exists
                 || view.Attributes().Count != 1 || view.UInt32Attribute("workbookViewId") != 0U) return false;
