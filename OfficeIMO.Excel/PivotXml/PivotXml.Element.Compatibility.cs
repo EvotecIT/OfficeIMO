@@ -41,7 +41,7 @@ internal partial class Element {
         element.AncestorsAndSelf().Last().Annotation<Func<string, bool>>();
 
     // Project the selected children from the original tree so edits stay inside their choice or fallback.
-    private static IEnumerable<XElement> ProjectedChildren(XElement parent) {
+    internal static IEnumerable<XElement> ProjectedChildren(XElement parent) {
         foreach (XElement element in parent.Elements()) {
             if (element.Name != AlternateContent || CompatibilitySupport(parent) is not { } supportsNamespace) {
                 yield return element;

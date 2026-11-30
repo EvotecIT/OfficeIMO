@@ -44,9 +44,8 @@ internal partial class Element {
                 changed = true;
             }
             foreach (XElement missed in remaining.Values.SelectMany(queue => queue).Select(entry => entry.Child)) {
-                // The SDK may project away ignorable extensions. The SpreadsheetML nodes in
-                // the selected branch, however, are visible to the exposed DOM.
-                if (missed.Name.Namespace != Main) continue;
+                // Ignorable content outside the target's supported namespaces may be absent from the SDK view.
+                if (missed.Name.Namespace != Main && !supportsNamespace(missed.Name.NamespaceName)) continue;
                 missed.Remove();
                 changed = true;
             }

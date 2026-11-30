@@ -83,14 +83,23 @@ internal partial class Element {
 
         if (value == null) return;
         int rank = Array.IndexOf(ChildOrder, name.LocalName);
-        XElement? following = rank < 0 ? null : ProjectedChildren(Node).FirstOrDefault(child =>
-            child.Name.Namespace == name.Namespace && Array.IndexOf(ChildOrder, child.Name.LocalName) > rank);
-        if (following == null) {
-            Node.Add(value.Node);
-        } else {
-            while (following.Parent != Node) following = following.Parent!;
-            following.AddBeforeSelf(value.Node);
+        if (rank >= 0) {
+            XElement? preceding = null;
+            foreach (XElement following in ProjectedChildren(Node)) {
+                if (following.Name.Namespace != name.Namespace) continue;
+                int followingRank = Array.IndexOf(ChildOrder, following.Name.LocalName);
+                if (followingRank > rank) {
+                    // When a branch contains both neighbors, insert between them inside that branch.
+                    XElement parent = preceding?.Ancestors().FirstOrDefault(ancestor => following.Ancestors().Contains(ancestor)) ?? Node;
+                    XElement anchor = following;
+                    while (anchor.Parent != parent) anchor = anchor.Parent!;
+                    anchor.AddBeforeSelf(value.Node);
+                    return;
+                }
+                if (followingRank >= 0) preceding = following;
+            }
         }
+        Node.Add(value.Node);
     }
 
     internal void InsertAt(Element child, int index) {

@@ -5,12 +5,12 @@ namespace OfficeIMO.Excel.PivotXml;
 internal static class PivotReferences {
     // Extension payloads may define their own formula and address syntax.
     private static IEnumerable<XElement> Content(XElement root) {
-        var pending = new Stack<XElement>(root.Elements().Reverse());
+        var pending = new Stack<XElement>(Element.ProjectedChildren(root).Reverse());
         while (pending.Count != 0) {
             XElement child = pending.Pop();
             if (child.Name.Namespace != Element.Main || child.Name.LocalName == "extLst") continue;
             yield return child;
-            foreach (XElement descendant in child.Elements().Reverse()) pending.Push(descendant);
+            foreach (XElement descendant in Element.ProjectedChildren(child).Reverse()) pending.Push(descendant);
         }
     }
 
