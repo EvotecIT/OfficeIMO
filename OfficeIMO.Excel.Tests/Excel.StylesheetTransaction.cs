@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using System.Xml;
 using System.Xml.Linq;
@@ -197,6 +198,67 @@ public sealed class ExcelStylesheetTransactionTests {
         using MemoryStream input = CreateWorkbook(styles => styles.Add(new XComment(new string('a', 20_000))));
         using ExcelDocument document = OpenUnprocessed(input, maxCharacters: 8192);
         Assert.Throws<XmlException>(() => document.GetNamedStyles());
+    }
+
+    [Fact]
+    public void CustomNumberFormatsReuseExistingCodesAndAllocateAfterTheHighestSelectedId() {
+        const string existing = "0.00 \"existing\"";
+        const string newFormat = "0.00 \"new\"";
+        using MemoryStream input = CreateWorkbook(styles => {
+            styles.Element(Spreadsheet + "numFmts")?.Remove();
+            styles.AddFirst(Alternate(new XElement(Spreadsheet + "numFmts", new XAttribute("count", 1),
+                new XElement(Spreadsheet + "numFmt", new XAttribute("numFmtId", 240), new XAttribute("formatCode", existing)))));
+        });
+        using ExcelDocument document = OpenUnprocessed(input);
+        _ = document.Inspect();
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Batch(batch => {
+            batch.Cell(1, 1).SetNumberFormat(existing);
+            batch.Cell(1, 2).SetValue(2).SetNumberFormat(newFormat);
+            batch.Cell(1, 3).SetValue(3).SetNumberFormat(newFormat);
+        });
+
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+        ExcelSheet saved = reopened.Sheets[0];
+        Assert.Equal((240U, existing), FormatAt(1));
+        Assert.Equal((241U, newFormat), FormatAt(2));
+        Assert.Equal((241U, newFormat), FormatAt(3));
+
+        (uint, string?) FormatAt(int column) {
+            ExcelCellStyleInfo style = saved.Cell(1, column).GetStyle();
+            return (style.NumberFormatId, style.NumberFormatCode);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Performance")]
+    public void DistinctNumberFormatAllocationScalesWithBatchSize() {
+        const int small = 1024;
+        const int large = 4 * small;
+        Measure(small);
+        Measure(large);
+
+        long smallTicks = Enumerable.Range(0, 3).Min(_ => Measure(small));
+        long largeTicks = Enumerable.Range(0, 3).Min(_ => Measure(large));
+
+        Assert.True(largeTicks < 8L * smallTicks,
+            $"Allocating {large} distinct formats took {largeTicks} ticks; {small} formats took {smallTicks} ticks.");
+
+        static long Measure(int count) {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            ExcelCell cell = sheet.Cell(1, 1).SetValue(1);
+            _ = document.Inspect();
+            string[] codes = Enumerable.Range(0, count).Select(index => $"0.00 \"unit {index}\"").ToArray();
+
+            Stopwatch stopwatch = Stopwatch.StartNew();
+            sheet.Batch(_ => {
+                foreach (string code in codes) cell.SetNumberFormat(code);
+            });
+            stopwatch.Stop();
+            Assert.Equal(codes.Last(), cell.GetStyle().NumberFormatCode);
+            return stopwatch.ElapsedTicks;
+        }
     }
 
     private static ExcelDocument OpenUnprocessed(Stream stream, long maxCharacters = 0) =>

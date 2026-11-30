@@ -14,6 +14,7 @@ namespace OfficeIMO.Excel {
 
         private static readonly ConditionalWeakTable<OfficeXmlTree, CompatibilityTarget> CompatibilityTargets = new();
         private readonly OfficeXmlTree _tree;
+        private CustomNumberFormatIndex? _customNumberFormats;
 
         private ExcelStylesheet(OfficeXmlTree tree, OfficeOpenXmlFileFormatVersion compatibilityVersion) {
             _tree = tree;
@@ -266,18 +267,33 @@ namespace OfficeIMO.Excel {
 
         private uint CustomNumberFormatId(string code, uint minimumId = 0) {
             ExcelTextValidation.ThrowIfUnpairedSurrogate(code, nameof(code), "Number format");
-            OfficeXmlNode table = StyleCollection(Root, "numFmts");
-            uint highestId = 0;
-            uint count = 0;
-            foreach (OfficeXmlNode item in StyleChildren(table, "numFmt")) {
-                count++;
-                if (item.UInt32Attribute("numFmtId") is not uint id || item.Attribute("formatCode") is not string existing) continue;
-                if (string.Equals(existing, code, StringComparison.Ordinal)) return id;
-                highestId = Math.Max(highestId, id);
-            }
-            uint newId = count == 0 ? 164U : Math.Max(minimumId, checked(highestId + 1U));
-            AppendNumberFormat(table.Exists ? table : GetOrAddCollection("numFmts"), newId, code, count + 1U);
+            CustomNumberFormatIndex index = _customNumberFormats ??= new CustomNumberFormatIndex(StyleCollection(Root, "numFmts"));
+            if (index.IdsByCode.TryGetValue(code, out uint existing)) return existing;
+
+            uint newId = index.Count == 0 ? 164U : Math.Max(minimumId, checked(index.HighestId + 1U));
+            if (index.Table.IsNone) index.Table = GetOrAddCollection("numFmts");
+            AppendNumberFormat(index.Table, newId, code, index.Count + 1U);
+            index.IdsByCode.Add(code, newId);
+            index.HighestId = newId;
+            index.Count++;
             return newId;
+        }
+
+        private sealed class CustomNumberFormatIndex {
+            internal OfficeXmlNode Table;
+            internal readonly Dictionary<string, uint> IdsByCode = new(StringComparer.Ordinal);
+            internal uint HighestId;
+            internal uint Count;
+
+            internal CustomNumberFormatIndex(OfficeXmlNode table) {
+                Table = table;
+                foreach (OfficeXmlNode item in StyleChildren(table, "numFmt")) {
+                    Count++;
+                    if (item.UInt32Attribute("numFmtId") is not uint id || item.Attribute("formatCode") is not string code) continue;
+                    if (!IdsByCode.ContainsKey(code)) IdsByCode.Add(code, id);
+                    HighestId = Math.Max(HighestId, id);
+                }
+            }
         }
 
         private uint DeriveNumberFormatCore(uint baseStyle, uint numberFormatId) {
@@ -427,6 +443,7 @@ namespace OfficeIMO.Excel {
                 if (!formatIds.TryGetValue(format, out uint id)) {
                     id = nextId++;
                     AppendNumberFormat(numberFormats, id, format, ++numberFormatCount);
+                    _customNumberFormats = null;
                 }
                 int formatIndex = existingFormats.FindIndex(format =>
                     ReadUInt32(format, "numFmtId") == id && ReadBoolean(format, "applyNumberFormat"));
