@@ -15,8 +15,9 @@ internal static partial class ExcelPivotParts {
         string edited = ReadDomText(part.RootElement, maximum);
         if (part.PivotCompatibilityNamespaceResolver() is not { } compatibility) return edited;
         string raw = ReadPartText(part, maximum);
-        return raw.Contains("AlternateContent", StringComparison.Ordinal)
-            ? PivotXml.Element.MergeExposedAlternateContent(raw, edited, compatibility, maximum)
+        return raw.Contains("AlternateContent", StringComparison.Ordinal) || raw.Contains("Ignorable", StringComparison.Ordinal)
+            || raw.Contains("ProcessContent", StringComparison.Ordinal)
+            ? PivotXml.Element.MergeExposedCompatibilityMarkup(raw, edited, compatibility, maximum)
             : edited;
     }
 

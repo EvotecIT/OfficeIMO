@@ -40,45 +40,85 @@ internal partial class Element {
     private static Func<string, bool>? CompatibilitySupport(XElement element) =>
         element.AncestorsAndSelf().Last().Annotation<Func<string, bool>>();
 
-    // Project the selected children from the original tree so edits stay inside their choice or fallback.
-    internal static IEnumerable<XElement> ProjectedChildren(XElement parent) {
-        foreach (XElement element in parent.Elements()) {
-            if (element.Name != AlternateContent || CompatibilitySupport(parent) is not { } supportsNamespace) {
-                yield return element;
-                continue;
-            }
+    // Project the visible children from the original tree so edits stay inside their wrappers.
+    internal static IEnumerable<XElement> ProjectedChildren(XElement parent) =>
+        CompatibilitySupport(parent) is { } support ? ProjectChildren(parent, support) : parent.Elements();
 
-            if (SelectBranch(element, supportsNamespace) is { } branch) {
-                foreach (XElement child in ProjectedChildren(branch)) yield return child;
+    private static IEnumerable<XElement> ProjectChildren(XElement parent, Func<string, bool> support) {
+        foreach (XElement child in parent.Elements()) {
+            if (child.Name == AlternateContent) {
+                if (SelectBranch(child, support) is { } branch) {
+                    foreach (XElement projected in ProjectChildren(branch, support)) yield return projected;
+                }
+            } else if (!IsIgnored(child, support)) {
+                yield return child;
+            } else if (AppliesCompatibilityRule(child, Compatibility + "ProcessContent", qualified: true)) {
+                foreach (XElement projected in ProjectChildren(child, support)) yield return projected;
             }
         }
     }
 
     private static XElement? ProjectedParent(XElement? element) {
         XElement? parent = element?.Parent;
-        while (parent?.Parent is { } wrapper && wrapper.Name == AlternateContent) parent = wrapper.Parent;
+        while (parent != null) {
+            if (parent.Parent is { } wrapper && wrapper.Name == AlternateContent) {
+                parent = wrapper.Parent;
+            } else if (CompatibilitySupport(parent) is { } support && IsIgnored(parent, support)
+                && AppliesCompatibilityRule(parent, Compatibility + "ProcessContent", qualified: true)) {
+                parent = parent.Parent;
+            } else {
+                break;
+            }
+        }
         return parent;
     }
 
     private static bool IsProjectedDescendant(XElement element, XElement root, bool excludeExtensions) {
+        Func<string, bool>? support = CompatibilitySupport(root);
+        if (support != null && IsIgnored(element, support)) return false;
         for (XElement? ancestor = element.Parent; ancestor != null && ancestor != root; ancestor = ancestor.Parent) {
             if (excludeExtensions && ancestor.Name.LocalName == "extLst") return false;
             if (ancestor.Parent is { } wrapper && wrapper.Name == AlternateContent) {
-                var supportsNamespace = CompatibilitySupport(root);
-                if (supportsNamespace == null ? excludeExtensions : SelectBranch(wrapper, supportsNamespace) != ancestor) return false;
+                if (support == null ? excludeExtensions : SelectBranch(wrapper, support) != ancestor) return false;
             }
+            if (support != null && IsIgnored(ancestor, support)
+                && !AppliesCompatibilityRule(ancestor, Compatibility + "ProcessContent", qualified: true)) return false;
         }
         return true;
     }
+
+    private static bool IsIgnored(XElement node, Func<string, bool> support) =>
+        !IsUnderstood(node.Name.NamespaceName, support)
+        && AppliesCompatibilityRule(node, Compatibility + "Ignorable", qualified: false);
+
+    private static bool AppliesCompatibilityRule(XElement node, XName attribute, bool qualified) {
+        foreach (XElement scope in node.AncestorsAndSelf()) {
+            if ((string?)scope.Attribute(attribute) is not { } value) continue;
+            foreach (string token in CompatibilityTokens(value)) {
+                int colon = token.IndexOf(':');
+                if (qualified) {
+                    if (colon <= 0) continue;
+                    string local = token[(colon + 1)..];
+                    if (local != "*" && local != node.Name.LocalName) continue;
+                }
+                if (scope.GetNamespaceOfPrefix(qualified ? token[..colon] : token) == node.Name.Namespace) return true;
+            }
+        }
+        return false;
+    }
+
+    private static string[] CompatibilityTokens(string value) =>
+        value.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+
+    private static bool IsUnderstood(string uri, Func<string, bool> support) =>
+        OfficeXmlNamespaces.TryGetKnownId(uri, out int id) && OfficeXmlNamespaces.IsEcma376(id) || support(uri);
 
     private static XElement? SelectBranch(XElement wrapper, Func<string, bool> supportsNamespace) {
         foreach (XElement branch in wrapper.Elements()) {
             if (branch.Name == Fallback) return branch;
             if (branch.Name != Choice || (string?)branch.Attribute("Requires") is not string requires) continue;
-            string[] prefixes = requires.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-            if (prefixes.All(prefix => branch.GetNamespaceOfPrefix(prefix) is { } ns
-                && (OfficeXmlNamespaces.TryGetKnownId(ns.NamespaceName, out int id) && OfficeXmlNamespaces.IsEcma376(id)
-                    || supportsNamespace(ns.NamespaceName)))) return branch;
+            if (CompatibilityTokens(requires).All(prefix => branch.GetNamespaceOfPrefix(prefix) is { } ns
+                && IsUnderstood(ns.NamespaceName, supportsNamespace))) return branch;
         }
         return null;
     }

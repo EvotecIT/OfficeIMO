@@ -5,10 +5,12 @@ namespace OfficeIMO.Excel.PivotXml;
 
 internal partial class Element {
     /// <summary>Reconciles the exposed SDK view with the original branches it projected away.</summary>
-    internal static string MergeExposedAlternateContent(string raw, string edited, Func<string, bool> supportsNamespace, long maximumCharacters) {
+    internal static string MergeExposedCompatibilityMarkup(string raw, string edited, Func<string, bool> supportsNamespace, long maximumCharacters) {
         XElement? original = Parse(raw);
         XElement? replacement = Parse(edited);
-        if (original == null || replacement == null || !original.Descendants(AlternateContent).Any()) return edited;
+        if (original == null || replacement == null || !original.DescendantsAndSelf().Any(node =>
+            node.Name == AlternateContent || node.Attribute(Compatibility + "Ignorable") != null ||
+            node.Attribute(Compatibility + "ProcessContent") != null)) return edited;
 
         NormalizeStrictNamespaces(original);
         NormalizeStrictNamespaces(replacement);
@@ -22,12 +24,27 @@ internal partial class Element {
         while (pending.Count > 0) {
             var pair = pending.Pop();
             changed |= ApplyExposedAttributes(pair.Original, pair.Edited);
-            var remaining = ProjectedChildren(pair.Original).Select((child, index) => (Child: child, Index: index))
-                .GroupBy(entry => entry.Child.Name).ToDictionary(group => group.Key, group => new Queue<(XElement Child, int Index)>(group));
+            XElement[] originalChildren = ProjectedChildren(pair.Original).ToArray();
+            XElement[] editedChildren = ProjectedChildren(pair.Edited).ToArray();
+            if (pair.Original.Name == Main + "r" && originalChildren.Length == editedChildren.Length
+                && !SameChildTypes(originalChildren, editedChildren)) {
+                // Cache values are positional fields. A changed element type here replaces that slot.
+                for (int i = 0; i < originalChildren.Length; i++) {
+                    if (originalChildren[i].Name == editedChildren[i].Name) {
+                        pending.Push((originalChildren[i], editedChildren[i]));
+                    } else {
+                        originalChildren[i].ReplaceWith(new XElement(editedChildren[i]));
+                        changed = true;
+                    }
+                }
+                continue;
+            }
+            var remaining = originalChildren.Select((child, index) => (Child: child, Index: index))
+                .GroupBy(entry => ExposedChildKey(entry.Child)).ToDictionary(group => group.Key, group => new Queue<(XElement Child, int Index)>(group));
             XElement? preceding = null;
             int matchedIndex = -1;
-            foreach (XElement child in ProjectedChildren(pair.Edited)) {
-                if (remaining.TryGetValue(child.Name, out var candidates) && candidates.Count > 0) {
+            foreach (XElement child in editedChildren) {
+                if (remaining.TryGetValue(ExposedChildKey(child), out var candidates) && candidates.Count > 0) {
                     var matched = candidates.Dequeue();
                     if (matched.Index < matchedIndex)
                         throw new NotSupportedException("An exposed pivot with mc:AlternateContent cannot reorder its projected elements.");
@@ -68,6 +85,21 @@ internal partial class Element {
             });
             return XDocument.Load(reader, LoadOptions.PreserveWhitespace).Root;
         }
+    }
+
+    private static (XName Type, string? Name) ExposedChildKey(XElement child) =>
+        (child.Name, child.Name == Excel2010 + "slicer" || child.Name == Excel2013 + "timeline"
+            ? (string?)child.Attribute("name") : null);
+
+    private static bool SameChildTypes(XElement[] original, XElement[] edited) {
+        var counts = new Dictionary<XName, int>();
+        for (int i = 0; i < original.Length; i++) {
+            counts.TryGetValue(original[i].Name, out int originalCount);
+            counts[original[i].Name] = originalCount + 1;
+            counts.TryGetValue(edited[i].Name, out int editedCount);
+            counts[edited[i].Name] = editedCount - 1;
+        }
+        return counts.Values.All(count => count == 0);
     }
 
     private static bool ApplyExposedAttributes(XElement original, XElement edited) {

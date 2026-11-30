@@ -179,8 +179,10 @@ public partial class Excel {
         Assert.Equal(expectedRecords, (int?)root.Attribute("count"));
     }
 
-    [Fact]
-    public void ExposedCompatibilityRecordReorderingIsRejectedBeforeWriting() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExposedCompatibilityRecordsDistinguishReorderingFromTypeReplacement(bool replaceItem) {
         using var input = new MemoryStream();
         using (var original = ExcelDocument.Create()) {
             AddCompatibilityTestPivot(original);
@@ -195,6 +197,19 @@ public partial class Excel {
             .PivotTableCacheDefinitionPart!.PivotTableCacheRecordsPart!;
         byte[] before = ReadPivotFixtureBytes(records);
         var row = records.PivotCacheRecords!.FirstChild!;
+        if (replaceItem) {
+            row.ReplaceChild(new DocumentFormat.OpenXml.Spreadsheet.NumberItem { Val = 42d }, row.FirstChild!);
+            using var saved = new MemoryStream();
+            document.Save(saved, new ExcelSaveOptions { SafePreflight = true });
+            XElement output = ReadSavedPivotXml(saved, records.Uri.OriginalString.TrimStart('/'));
+            XElement alternate = Assert.Single(output.Elements(PivotCompatibility + "AlternateContent"));
+            XElement selected = alternate.Element(PivotCompatibility + "Choice")!.Elements(output.Name.Namespace + "r").Single();
+            Assert.Equal(new[] { "n", "s", "n" }, selected.Elements().Select(cell => cell.Name.LocalName));
+            Assert.Equal(42d, (double?)selected.Elements().First().Attribute("v"));
+            XElement fallback = alternate.Element(PivotCompatibility + "Fallback")!.Elements(output.Name.Namespace + "r").Single();
+            Assert.Equal("East", (string?)fallback.Elements().First().Attribute("v"));
+            return;
+        }
         var last = row.LastChild!;
         last.Remove();
         row.PrependChild(last);

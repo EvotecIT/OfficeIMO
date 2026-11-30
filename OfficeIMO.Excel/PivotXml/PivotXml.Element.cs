@@ -83,8 +83,8 @@ internal partial class Element {
 
         if (value == null) return;
         int rank = Array.IndexOf(ChildOrder, name.LocalName);
+        XElement? preceding = null;
         if (rank >= 0) {
-            XElement? preceding = null;
             foreach (XElement following in ProjectedChildren(Node)) {
                 if (following.Name.Namespace != name.Namespace) continue;
                 int followingRank = Array.IndexOf(ChildOrder, following.Name.LocalName);
@@ -99,7 +99,7 @@ internal partial class Element {
                 if (followingRank >= 0) preceding = following;
             }
         }
-        Node.Add(value.Node);
+        (preceding?.Parent ?? Node).Add(value.Node);
     }
 
     internal void InsertAt(Element child, int index) {
