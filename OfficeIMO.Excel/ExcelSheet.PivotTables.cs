@@ -488,7 +488,10 @@ namespace OfficeIMO.Excel {
                 if (options?.EnableDrill.HasValue == true) pivotDefinition.EnableDrill = options.EnableDrill.Value;
 
                 pivotPart.WritePivotXml(pivotDefinition);
-                created = new ExcelPivotTable(this, pivotDefinition, sourceRange, destinationCell);
+                string pivotRelationship = _worksheetPart.GetIdOfPart(pivotPart);
+                created = new ExcelPivotTable(this,
+                    () => ((PivotTablePart)_worksheetPart.GetPartById(pivotRelationship)).ReadPivotTableDefinitionXml()!.Name!,
+                    sourceRange, destinationCell);
                 ReportPivotTiming("AddPivotTable.BuildAndSavePivotDefinition");
             });
             return created!;

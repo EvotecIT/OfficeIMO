@@ -132,23 +132,11 @@ namespace OfficeIMO.Excel.OpenXml {
                 reread.CopyTo(copy);
             }
             if (copy.Length == 0) return default;
-            bool processCompatibility = ProcessesMarkupCompatibility;
-            FileFormatVersions target = _part.OpenXmlPackage.MarkupCompatibilityProcessSettings.TargetFileFormatVersions;
+            var compatibility = _part.PivotCompatibilityNamespaceResolver();
             OfficeXmlTree tree = OfficeXmlTree.Parse(copy.GetBuffer(), checked((int)copy.Length), new OfficeXmlNamespaces.Table(),
-                processCompatibility, processCompatibility ? uri => SupportsPivotNamespace(uri, target) : null);
+                compatibility != null, compatibility);
             _part.MarkInspectedPivotPayload();
             return new OfficeXmlNode(tree, tree.Root);
-        }
-
-        private static bool SupportsPivotNamespace(string uri, FileFormatVersions target) {
-            FileFormatVersions introduced = uri switch {
-                "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main" or
-                "http://schemas.microsoft.com/office/excel/2006/main" => FileFormatVersions.Office2010,
-                "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main" => FileFormatVersions.Office2013,
-                "http://schemas.microsoft.com/office/spreadsheetml/2016/pivotdefaultlayout" => FileFormatVersions.Office2016,
-                _ => FileFormatVersions.None
-            };
-            return introduced != FileFormatVersions.None && (int)target >= (int)introduced;
         }
 
         /// <summary>Writes the root element back to the part.</summary>

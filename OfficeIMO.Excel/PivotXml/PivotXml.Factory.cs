@@ -24,10 +24,10 @@ internal partial class Element {
         if (name == Main + "e") return Wrap<ErrorItem>(element);
         if (name == Main + "field") return Wrap<Field>(element);
         if (name == Main + "fieldGroup") return Wrap<FieldGroup>(element);
-        if (name == Main + "x") return element.Parent?.Name == Main + "i" ? Wrap<MemberPropertyIndex>(element) : Wrap<FieldItem>(element);
-        if (name == Main + "filter") return element.Parent?.Parent?.Name == Main + "pivotTableDefinition" ? Wrap<PivotFilter>(element) : Wrap<Filter>(element);
+        if (name == Main + "x") return ProjectedParent(element)?.Name == Main + "i" ? Wrap<MemberPropertyIndex>(element) : Wrap<FieldItem>(element);
+        if (name == Main + "filter") return ProjectedParent(ProjectedParent(element))?.Name == Main + "pivotTableDefinition" ? Wrap<PivotFilter>(element) : Wrap<Filter>(element);
         if (name == Main + "filterColumn") return Wrap<FilterColumn>(element);
-        if (name == Main + "filters") return element.Parent?.Name == Main + "pivotTableDefinition" ? Wrap<PivotFilters>(element) : Wrap<Filters>(element);
+        if (name == Main + "filters") return ProjectedParent(element)?.Name == Main + "pivotTableDefinition" ? Wrap<PivotFilters>(element) : Wrap<Filters>(element);
         if (name == Main + "groupItems") return Wrap<GroupItems>(element);
         if (name == Main + "item") return Wrap<Item>(element);
         if (name == Main + "items") return Wrap<Items>(element);
@@ -38,8 +38,8 @@ internal partial class Element {
         if (name == Main + "pageFields") return Wrap<PageFields>(element);
         if (name == Main + "pivotCacheDefinition") return Wrap<PivotCacheDefinition>(element);
         if (name == Excel2010 + "pivotCacheDefinition") return Wrap<PivotCacheDefinition2010>(element);
-        if (name == Main + "ext") return element.Parent?.Parent?.Name == Main + "pivotCacheDefinition" ? Wrap<PivotCacheDefinitionExtension>(element) : Wrap<PivotFilterExtension>(element);
-        if (name == Main + "extLst") return element.Parent?.Name == Main + "pivotCacheDefinition" ? Wrap<PivotCacheDefinitionExtensionList>(element) : Wrap<PivotFilterExtensionList>(element);
+        if (name == Main + "ext") return ProjectedParent(ProjectedParent(element))?.Name == Main + "pivotCacheDefinition" ? Wrap<PivotCacheDefinitionExtension>(element) : Wrap<PivotFilterExtension>(element);
+        if (name == Main + "extLst") return ProjectedParent(element)?.Name == Main + "pivotCacheDefinition" ? Wrap<PivotCacheDefinitionExtensionList>(element) : Wrap<PivotFilterExtensionList>(element);
         if (name == Main + "r") return Wrap<PivotCacheRecord>(element);
         if (name == Main + "pivotCacheRecords") return Wrap<PivotCacheRecords>(element);
         if (name == Main + "pivotField") return Wrap<PivotField>(element);

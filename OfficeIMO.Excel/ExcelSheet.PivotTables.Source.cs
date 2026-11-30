@@ -97,6 +97,9 @@ namespace OfficeIMO.Excel {
                         "Set AllowSharedCacheUpdate to true to update all of them.");
                 }
 
+                PivotTableCacheRecordsPart? recordsPart = cachePart.PivotTableCacheRecordsPart;
+                PivotXml.PivotCacheRecords? existingRecords = recordsPart?.ReadPivotCacheRecordsXml();
+
                 PivotXml.WorksheetSource worksheetSource = cacheDefinition.CacheSource.WorksheetSource
                     ?? cacheDefinition.CacheSource.AppendChild(new PivotXml.WorksheetSource());
                 string? externalSourceRelationshipId = worksheetSource.Id;
@@ -119,13 +122,8 @@ namespace OfficeIMO.Excel {
                 cacheDefinition.RefreshOnLoad = true;
                 cacheDefinition.SaveData = false;
 
-                uint invalidatedRecordCount = 0;
-                PivotTableCacheRecordsPart? recordsPart = cachePart.GetPartsOfType<PivotTableCacheRecordsPart>().FirstOrDefault();
-                if (recordsPart != null) {
-                    invalidatedRecordCount = recordsPart.ReadPivotCacheRecordsXml()?.Count ?? 0U;
-                    recordsPart.WritePivotXml(new PivotXml.PivotCacheRecords { Count = 0U }.PreserveExtensionPayload(recordsPart.ReadPivotCacheRecordsXml()));
-
-                }
+                recordsPart?.WritePivotXml(new PivotXml.PivotCacheRecords { Count = 0U }.PreserveExtensionPayload(existingRecords));
+                uint invalidatedRecordCount = existingRecords?.Count ?? 0U;
 
                 cacheDefinition.Save();
                 result = new ExcelPivotSourceUpdateResult(

@@ -1,10 +1,11 @@
 using System.Runtime.CompilerServices;
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 
 namespace OfficeIMO.Excel;
 
 /// <summary>Connects the owned pivot markup to the workbook package while the latter is held by the SDK.</summary>
-internal static class ExcelPivotParts {
+internal static partial class ExcelPivotParts {
     private sealed class RootState {
         internal PivotXml.Element? Root;
         internal bool Written;
@@ -17,14 +18,36 @@ internal static class ExcelPivotParts {
 
     internal static void MarkPackageExposed(OpenXmlPackage package) => ExposedPackages.GetValue(package, static _ => new object());
 
-    // A caller of OpenXmlDocument may change an exposed root without writing its stream.
-    // Import that live markup at the package boundary before reading or editing the owned tree.
-    internal static string? ReadExposedPivotMarkup(this OpenXmlPart part) {
-        if (!ExposedPackages.TryGetValue(part.OpenXmlPackage, out _)) return null;
-        if (part.IsRootElementLoaded) return part.RootElement?.OuterXml;
-        using Stream source = part.GetStream(FileMode.Open, FileAccess.Read);
-        using var reader = new StreamReader(source, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        return reader.ReadToEnd();
+    internal static Func<string, bool>? PivotCompatibilityNamespaceResolver(this OpenXmlPart part) {
+        var settings = part.OpenXmlPackage.MarkupCompatibilityProcessSettings;
+        if (settings.ProcessMode == MarkupCompatibilityProcessMode.NoProcess) return null;
+        FileFormatVersions target = settings.TargetFileFormatVersions;
+        return uri => SupportsPivotNamespace(uri, target);
+    }
+
+    private static bool SupportsPivotNamespace(string uri, FileFormatVersions target) {
+        // The SDK namespace-version table is internal. Track the SpreadsheetML namespaces used by pivots.
+        FileFormatVersions introduced = uri switch {
+            "http://schemas.microsoft.com/office/excel/2006/main" => FileFormatVersions.Office2007,
+            "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main" or
+            "http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac" => FileFormatVersions.Office2010,
+            "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main" or
+            "http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac" => FileFormatVersions.Office2013,
+            "http://schemas.microsoft.com/office/spreadsheetml/2014/11/main" or
+            "http://schemas.microsoft.com/office/spreadsheetml/2015/02/main" => FileFormatVersions.Office2016,
+            "http://schemas.microsoft.com/office/spreadsheetml/2016/01/main" or
+            "http://schemas.microsoft.com/office/spreadsheetml/2016/pivotdefaultlayout" => FileFormatVersions.Office2019,
+            "http://schemas.microsoft.com/office/spreadsheetml/2018/08/main" or
+            "http://schemas.microsoft.com/office/spreadsheetml/2020/pivotNov2020" => FileFormatVersions.Office2021,
+            "http://schemas.microsoft.com/office/spreadsheetml/2022/pivotRichData" or
+            "http://schemas.microsoft.com/office/spreadsheetml/2022/pivotVersionInfo" or
+            "http://schemas.microsoft.com/office/spreadsheetml/2023/pivot2023Calculation" or
+            "http://schemas.microsoft.com/office/spreadsheetml/2024/pivotAutoRefresh" or
+            "http://schemas.microsoft.com/office/spreadsheetml/2024/pivotDynamicArrays" or
+            "http://schemas.microsoft.com/office/spreadsheetml/2025/pivotDataSource" => FileFormatVersions.Microsoft365,
+            _ => FileFormatVersions.None
+        };
+        return introduced != FileFormatVersions.None && (int)target >= (int)introduced;
     }
 
     internal static PivotXml.PivotTableDefinition? ReadPivotTableDefinitionXml(this PivotTablePart part) =>
@@ -48,7 +71,7 @@ internal static class ExcelPivotParts {
             using Stream source = exposedMarkup == null
                 ? part.GetStream(FileMode.Open, FileAccess.Read)
                 : new MemoryStream(Encoding.UTF8.GetBytes(exposedMarkup), writable: false);
-            T? root = PivotXml.Element.Read<T>(source, part.OpenXmlPackage.MaxCharactersInPart);
+            T? root = PivotXml.Element.Read<T>(source, part.OpenXmlPackage.MaxCharactersInPart, part.PivotCompatibilityNamespaceResolver());
             if (root != null) {
                 state.ExposedMarkup = exposedMarkup;
                 if (exposedMarkup != null) state.Written = false;
@@ -63,6 +86,7 @@ internal static class ExcelPivotParts {
         lock (state) {
             Persist(part, root);
             state.Written = true;
+            state.ExposedMarkup = null;
             Attach(part, state, root);
         }
     }
@@ -74,6 +98,7 @@ internal static class ExcelPivotParts {
                 if (!ReferenceEquals(state.Root, edited)) throw new InvalidOperationException("The pivot part has been replaced.");
                 Persist(part, edited);
                 state.Written = true;
+                state.ExposedMarkup = null;
             }
         };
     }

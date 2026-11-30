@@ -142,12 +142,13 @@ namespace OfficeIMO.Tests
         public void Test_PivotHierarchyMaterialization_RejectsDuplicatedRealAxisField() {
             using var document = ExcelDocument.Load(PivotHierarchyOraclePath);
             var sheet = document.GetSheet("Both2");
-            var definition = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
+            var part = sheet.WorksheetPart.PivotTableParts.Single();
+            var definition = part.PivotTableDefinition!;
             definition.ColumnFields!.Elements<Field>().Last().Index = 1;
             CommitPivotFixture(definition);
-            string before = definition.OuterXml;
+            byte[] before = ReadPivotFixtureBytes(part);
             Assert.Throws<NotSupportedException>(() => sheet.MaterializePivotTable("PivotBoth2"));
-            Assert.Equal(before, definition.OuterXml);
+            Assert.Equal(before, ReadPivotFixtureBytes(part));
         }
     }
 }

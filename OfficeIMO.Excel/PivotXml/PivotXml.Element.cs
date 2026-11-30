@@ -8,7 +8,8 @@ internal partial class Element {
     internal static readonly XNamespace Main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
     internal static readonly XNamespace Relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
     internal static readonly XNamespace Excel2010 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
-    internal static readonly XNamespace Compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+    private const string CompatibilityUri = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+    internal static readonly XNamespace Compatibility = CompatibilityUri;
     internal static readonly XNamespace Excel2013 = "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main";
 
     private XElement? _node;
@@ -32,8 +33,8 @@ internal partial class Element {
     internal readonly struct ChildCollection : IEnumerable<Element> {
         private readonly XElement _parent;
         internal ChildCollection(XElement parent) => _parent = parent;
-        internal int Count => _parent.Elements().Count();
-        public IEnumerator<Element> GetEnumerator() => _parent.Elements().Select(Wrap).GetEnumerator();
+        internal int Count => ProjectedChildren(_parent).Count();
+        public IEnumerator<Element> GetEnumerator() => ProjectedChildren(_parent).Select(Wrap).GetEnumerator();
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
     internal string OuterXml {
@@ -51,18 +52,16 @@ internal partial class Element {
     }
 
     internal IEnumerable<T> Elements<T>() where T : Element, new() =>
-        Node.Elements(ElementName<T>.Value).Select(Wrap<T>);
+        ProjectedChildren(Node).Where(child => child.Name == ElementName<T>.Value).Select(Wrap<T>);
     internal IEnumerable<T> Descendants<T>() where T : Element, new() =>
-        Node.Descendants(ElementName<T>.Value).Select(Wrap<T>);
+        Node.Descendants(ElementName<T>.Value).Where(child => IsProjectedDescendant(child, Node, excludeExtensions: false)).Select(Wrap<T>);
 
     internal IEnumerable<T> ContentDescendants<T>() where T : Element, new() =>
-        Node.Descendants(ElementName<T>.Value).Where(child => !child.Ancestors()
-            .TakeWhile(ancestor => !ReferenceEquals(ancestor, Node))
-            .Any(ancestor => ancestor.Name.LocalName == "extLst" || ancestor.Name == Compatibility + "AlternateContent"))
-            .Select(Wrap<T>);
-    internal IEnumerable<Element> Descendants() => Node.Descendants().Select(Wrap);
+        Node.Descendants(ElementName<T>.Value).Where(child => IsProjectedDescendant(child, Node, excludeExtensions: true)).Select(Wrap<T>);
+    internal IEnumerable<Element> Descendants() =>
+        Node.Descendants().Where(child => IsProjectedDescendant(child, Node, excludeExtensions: false)).Select(Wrap);
     internal T? GetFirstChild<T>() where T : Element, new() =>
-        Node.Element(ElementName<T>.Value) is XElement child ? Wrap<T>(child) : null;
+        ProjectedChildren(Node).FirstOrDefault(child => child.Name == ElementName<T>.Value) is XElement child ? Wrap<T>(child) : null;
 
     internal void Append(params Element[] children) {
         foreach (Element child in children) Node.Add(child.Node);
@@ -75,7 +74,7 @@ internal partial class Element {
 
     protected void SetChild<T>(T? value) where T : Element, new() {
         XName name = ElementName<T>.Value;
-        XElement? current = Node.Element(name);
+        XElement? current = ProjectedChildren(Node).FirstOrDefault(child => child.Name == name);
         if (current != null) {
             if (value == null) current.Remove();
             else if (!ReferenceEquals(current, value.Node)) current.ReplaceWith(value.Node);
@@ -84,10 +83,14 @@ internal partial class Element {
 
         if (value == null) return;
         int rank = Array.IndexOf(ChildOrder, name.LocalName);
-        XElement? following = rank < 0 ? null : Node.Elements().FirstOrDefault(child =>
+        XElement? following = rank < 0 ? null : ProjectedChildren(Node).FirstOrDefault(child =>
             child.Name.Namespace == name.Namespace && Array.IndexOf(ChildOrder, child.Name.LocalName) > rank);
-        if (following == null) Node.Add(value.Node);
-        else following.AddBeforeSelf(value.Node);
+        if (following == null) {
+            Node.Add(value.Node);
+        } else {
+            while (following.Parent != Node) following = following.Parent!;
+            following.AddBeforeSelf(value.Node);
+        }
     }
 
     internal void InsertAt(Element child, int index) {
@@ -101,8 +104,13 @@ internal partial class Element {
         else reference.Node.AddBeforeSelf(child.Node);
     }
     internal void Remove() => Node.Remove();
-    internal void RemoveAllChildren<T>() where T : Element, new() => Node.Elements(ElementName<T>.Value).Remove();
-    internal Element CloneNode(bool deep) => Wrap(deep ? new XElement(Node) : new XElement(_name, Node.Attributes()));
+    internal void RemoveAllChildren<T>() where T : Element, new() =>
+        ProjectedChildren(Node).Where(child => child.Name == ElementName<T>.Value).Remove();
+    internal Element CloneNode(bool deep) {
+        XElement copy = deep ? new XElement(Node) : new XElement(_name, Node.Attributes());
+        if (CompatibilitySupport(Node) is { } supportsNamespace) copy.AddAnnotation(supportsNamespace);
+        return Wrap(copy);
+    }
     internal void Save() => Persist?.Invoke(this);
 
     internal IReadOnlyList<XAttribute> GetAttributes() => Node.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration).ToArray();
@@ -179,14 +187,31 @@ internal partial class Element {
             if (ns == XNamespace.None) return "";
             if (node.GetPrefixOfNamespace(ns) is { } prefix) return prefix;
             string? canonical = DefaultPrefix(ns);
-            if (canonical == null) return writer.LookupPrefix(ns.NamespaceName);
-            XNamespace? declared = node.GetNamespaceOfPrefix(canonical);
-            return declared == null || declared == ns ? canonical : writer.LookupPrefix(ns.NamespaceName);
+            if (canonical != null && IsUsablePrefix(canonical, ns)) return canonical;
+            string? inherited = writer.LookupPrefix(ns.NamespaceName);
+            if (inherited != null && IsUsablePrefix(inherited, ns)) return inherited;
+            if (canonical == null && inherited == null) return null;
+            if (node.GetDefaultNamespace() == ns) return "";
+            string stem = canonical ?? "ns";
+            for (int suffix = 1; ; suffix++) {
+                string generated = stem + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                if (IsUsablePrefix(generated, ns)) return generated;
+            }
         }
-        writer.WriteStartElement(Prefix(node.Name.Namespace), node.Name.LocalName, node.Name.NamespaceName);
+
+        bool IsUsablePrefix(string prefix, XNamespace ns) {
+            XNamespace? declared = prefix.Length == 0 ? (XNamespace?)node.GetDefaultNamespace() : node.GetNamespaceOfPrefix(prefix);
+            return declared == null || declared == XNamespace.None || declared == ns;
+        }
+        string? elementPrefix = Prefix(node.Name.Namespace);
+        writer.WriteStartElement(elementPrefix, node.Name.LocalName, node.Name.NamespaceName);
         if (hoisted != null) {
-            foreach (var declaration in hoisted)
+            foreach (var declaration in hoisted) {
+                if (declaration.Key == elementPrefix && declaration.Value != node.Name.NamespaceName) continue;
+                if (node.Attributes().Any(attribute => !attribute.IsNamespaceDeclaration
+                    && attribute.Name.NamespaceName != declaration.Value && Prefix(attribute.Name.Namespace) == declaration.Key)) continue;
                 writer.WriteAttributeString("xmlns", declaration.Key, XNamespace.Xmlns.NamespaceName, declaration.Value);
+            }
         }
         foreach (XAttribute declaration in node.Attributes().Where(attribute => attribute.IsNamespaceDeclaration)) {
             if (IsPrefixedDeclaration(declaration)) {
@@ -207,11 +232,14 @@ internal partial class Element {
         return rank < 0 ? int.MaxValue - 1 : rank;
     }
 
-    internal static T? Read<T>(Stream stream, long maximumCharacters) where T : Element, new() {
+    internal static T? Read<T>(Stream stream, long maximumCharacters, Func<string, bool>? supportsNamespace = null) where T : Element, new() {
         if (stream.CanSeek && stream.Length == 0) return null;
         using var reader = XmlReader.Create(stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, MaxCharactersInDocument = maximumCharacters });
         XDocument document = XDocument.Load(reader, LoadOptions.PreserveWhitespace);
-        if (document.Root is not { } root || root.Name != ElementName<T>.Value) return null;
+        if (document.Root is not { } root) return null;
+        NormalizeStrictNamespaces(root);
+        if (root.Name != ElementName<T>.Value) return null;
+        if (supportsNamespace != null) root.AddAnnotation(supportsNamespace);
         T result = Wrap<T>(root);
         result._standalone = document.Declaration?.Standalone switch {
             "yes" => true,
