@@ -114,6 +114,30 @@ public sealed class ExcelStylesheetTransactionTests {
     }
 
     [Fact]
+    public void BatchAndStandaloneWritersAppendBeforeCellFormatExtensions() {
+        using MemoryStream input = CreateWorkbook(styles => {
+            styles.Element(Spreadsheet + "cellXfs")!.Add(new XElement(Spreadsheet + "extLst",
+                new XElement(Spreadsheet + "ext", new XAttribute("uri", "{B1CC0C46-2BBB-4F85-AD67-811D8088AD2C}"))));
+        });
+        using ExcelDocument document = OpenUnprocessed(input);
+        _ = document.OpenXmlDocument;
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.Cell(1, 1).SetWrapText();
+        sheet.Batch(batch => batch.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center));
+        sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Top);
+
+        using var saved = new MemoryStream(document.ToBytes());
+        using ExcelDocument reopened = OpenUnprocessed(saved);
+        uint index = reopened.Sheets[0].Cell(1, 1).GetStyle().StyleIndex;
+        var formats = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!;
+        Alignment alignment = formats.Elements<CellFormat>().ElementAt((int)index).Alignment!;
+        Assert.True(alignment.WrapText!.Value);
+        Assert.Equal(HorizontalAlignmentValues.Center, alignment.Horizontal!.Value);
+        Assert.Equal(VerticalAlignmentValues.Top, alignment.Vertical?.Value);
+        Assert.Equal("extLst", formats.LastChild!.LocalName);
+    }
+
+    [Fact]
     public void BoldStyleAppendedAfterSelectedCellFormatsSurvivesSave() {
         using MemoryStream input = CreateWorkbook(styles => {
             XElement cellFormats = styles.Element(Spreadsheet + "cellXfs")!;
