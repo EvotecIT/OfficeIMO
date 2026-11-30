@@ -680,8 +680,11 @@ namespace OfficeIMO.Tests {
             Assert.Empty(new OfficeXmlNode(actual, actual.Root).ContentDescendants(OfficeXmlNamespaces.DrawingML, "hlinkClick"));
         }
 
-        [Fact]
-        public void RemovingADirectCustomShowEntryKeepsTheShowWithAnAlternateSlide() {
+        [Theory]
+        [InlineData("retained")]
+        [InlineData("unselected")]
+        [InlineData("selected")]
+        public void RemovingASlidePrunesOnlySelectedCustomShowEntries(string choice) {
             using var source = PowerPointDocument.Create();
             PowerPointSlide removed = source.AddSlide();
             PowerPointSlide retained = source.AddSlide();
@@ -691,9 +694,12 @@ namespace OfficeIMO.Tests {
             SlideListEntry alternateEntry = list.Elements<SlideListEntry>().Last();
             string? retainedId = alternateEntry.Id?.Value;
             alternateEntry.Remove();
-            var choice = new AlternateContentChoice { Requires = "p" };
-            choice.Append((SlideListEntry)alternateEntry.CloneNode(true));
-            list.Append(new AlternateContent(choice, new AlternateContentFallback(alternateEntry)));
+            string removedId = main.GetIdOfPart(removed.SlidePart);
+            var branch = new AlternateContentChoice(new SlideListEntry { Id = choice == "retained" ? retainedId : removedId }) {
+                Requires = choice == "unselected" ? "future" : "p"
+            };
+            if (choice == "unselected") branch.AddNamespaceDeclaration("future", "urn:fixture:future-custom-show");
+            list.Append(new AlternateContent(branch, new AlternateContentFallback(alternateEntry)));
             using var model = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
 
             model.RemoveSlide(0);
@@ -706,6 +712,8 @@ namespace OfficeIMO.Tests {
             Assert.Empty(entries.Elements<SlideListEntry>());
             AlternateContent wrapper = Assert.Single(entries.Elements<AlternateContent>());
             Assert.Contains(retainedId!, wrapper.OuterXml, StringComparison.Ordinal);
+            if (choice == "unselected") Assert.Contains(removedId, wrapper.OuterXml, StringComparison.Ordinal);
+            else Assert.DoesNotContain(removedId, wrapper.OuterXml, StringComparison.Ordinal);
             Assert.Equal(retainedId, result.GetIdOfPart(Assert.Single(result.SlideParts)));
         }
 
