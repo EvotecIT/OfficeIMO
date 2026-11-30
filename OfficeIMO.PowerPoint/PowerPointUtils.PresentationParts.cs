@@ -41,15 +41,6 @@ namespace OfficeIMO.PowerPoint {
         internal static readonly Lazy<byte[]> TableStylesBytes =
             new(() => LoadEmbeddedResource("OfficeIMO.PowerPoint.Resources.tableStyles.xml"));
 
-        internal static void CreateTableStylesPart(PresentationPart presentationPart) {
-            TableStylesPart tableStylesPart = presentationPart.TableStylesPart ?? presentationPart.AddNewPart<TableStylesPart>();
-
-            if (tableStylesPart.TableStyleList == null) {
-                using var stream = new MemoryStream(TableStylesBytes.Value);
-                tableStylesPart.FeedData(stream);
-            }
-        }
-
         private static Ap.Properties EnsureApplicationProperties(PresentationDocument presentationDocument) {
             Ap.Properties properties = GetSdkApplicationProperties(presentationDocument);
             properties.TotalTime ??= new Ap.TotalTime() { Text = "0" };

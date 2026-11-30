@@ -11,7 +11,6 @@ namespace OfficeIMO.PowerPoint {
         /// presentation can't be given one.
         /// </summary>
         internal PowerPointPartRef EnsureTableStylesPart() {
-            if (IsSdkLoaded) return SdkEnsureTableStylesPart();
             PowerPointPartRef presentation = PresentationPartRef;
             if (presentation.IsNone) return default;
             PowerPointPartRef styles = presentation.RelatedPart(TableStylesRelationshipType);

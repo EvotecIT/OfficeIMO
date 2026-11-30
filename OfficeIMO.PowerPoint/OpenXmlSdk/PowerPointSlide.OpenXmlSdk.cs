@@ -59,8 +59,4 @@ namespace OfficeIMO.PowerPoint {
 }
 
 namespace OfficeIMO.PowerPoint {
-    public abstract partial class PowerPointShape {
-        /// <summary>The shape's SDK element as <see cref="object"/>, binding a package shape (which opens the SDK).</summary>
-        internal object SdkElementObject => Element;
-    }
 }

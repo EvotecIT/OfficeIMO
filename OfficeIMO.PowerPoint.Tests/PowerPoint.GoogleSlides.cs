@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.GoogleWorkspace;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.GoogleSlides;
@@ -331,20 +333,19 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             const string styleId = "{9A53DA13-207B-4877-931D-000000000239}";
-            DocumentFormat.OpenXml.Packaging.PresentationPart presentationPart = slide.SlidePart
-                .GetParentParts()
-                .OfType<DocumentFormat.OpenXml.Packaging.PresentationPart>()
-                .Single();
-            PowerPointUtils.CreateTableStylesPart(presentationPart);
-            A.TableStyleList styles = presentationPart.TableStylesPart!.TableStyleList!;
-            styles.RemoveAllChildren<A.TableStyleEntry>();
-            styles.Append(new A.TableStyleEntry(
+            var styles = presentation.EnsureTableStylesPart();
+            OfficeXmlNode list = styles.Root;
+            byte[] style = System.Text.Encoding.UTF8.GetBytes(
                 $@"<a:tblStyle xmlns:a=""http://schemas.openxmlformats.org/drawingml/2006/main"" styleId=""{styleId}"" styleName=""Google typography"">
   <a:wholeTbl><a:tcTxStyle i=""on""><a:font><a:latin typeface=""Consolas"" /></a:font><a:srgbClr val=""112233"" /></a:tcTxStyle></a:wholeTbl>
   <a:band1H><a:tcTxStyle i=""on""><a:font><a:latin typeface=""Courier New"" /></a:font><a:srgbClr val=""445566"" /></a:tcTxStyle></a:band1H>
   <a:firstRow><a:tcTxStyle b=""on""><a:font><a:latin typeface=""Arial"" /></a:font><a:srgbClr val=""AABBCC"" /></a:tcTxStyle></a:firstRow>
   <a:nwCell><a:tcTxStyle b=""on"" i=""on""><a:font><a:latin typeface=""Times New Roman"" /></a:font><a:srgbClr val=""FF00FF"" /></a:tcTxStyle></a:nwCell>
-</a:tblStyle>"));
+</a:tblStyle>");
+            OfficeXmlTree markup = OfficeXmlTree.Parse(style, style.Length, list.Tree!.Namespaces);
+            list.RemoveChildren(OfficeXmlNamespaces.DrawingML, "tblStyle");
+            list.Append(new OfficeXmlNode(markup, markup.Root));
+            styles.MarkEdited();
 
             PowerPointTable table = slide.AddTable(3,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(120));
             table.StyleId = styleId;
@@ -356,9 +357,8 @@ namespace OfficeIMO.Tests {
             table.GetCell(1, 0).Text = "Band";
             table.GetCell(2, 0).Text = "Body";
 
-            using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
             GoogleSlidesTable compiled = Assert.Single(
-                Assert.Single(reopened.BuildGoogleSlidesBatch().Slides)
+                Assert.Single(presentation.BuildGoogleSlidesBatch().Slides)
                     .Elements.OfType<GoogleSlidesTable>());
             GoogleSlidesTextStyleRun corner = Assert.Single(compiled.StyledCells[0][0].TextRuns);
             GoogleSlidesTextStyleRun header = Assert.Single(compiled.StyledCells[0][1].TextRuns);

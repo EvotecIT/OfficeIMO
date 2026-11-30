@@ -63,18 +63,21 @@ namespace OfficeIMO.PowerPoint {
         void IPackageSdkBinding.InvalidateRemoved(bool sdkOpening) {
         }
 
-        /// <summary>
-        /// The shape's element as it is held now: a node of its slide's package tree while the shape works there, the SDK
-        /// element otherwise (binding it opens the SDK for a package shape the SDK does not hold yet).
-        /// </summary>
-        internal OfficeXmlNode XmlElement =>
-            TryGetPackageElement(out OfficeXmlTree tree, out int node) ? new OfficeXmlNode(tree, node) : OfficeXmlNode.FromSdk(SdkElementObject);
+        /// <summary>The element represented by this shape.</summary>
+        internal OfficeXmlNode XmlElement {
+            get {
+                if (TryGetPackageElement(out OfficeXmlTree tree, out int node)) return new OfficeXmlNode(tree, node);
+                if (_boundElement.Exists) return _boundElement;
+                throw new InvalidOperationException("The shape is no longer attached to the presentation.");
+            }
+        }
 
         /// <summary>The part that holds the shape: its slide's part, or the layout, master or notes part it was read from.</summary>
         internal PowerPointPartRef OwnerPartRef {
             get {
                 if (TryGetPackageElement(out _, out _)) return !PackagePart.IsNone ? PackagePart : OwnerSlide?.PartRef ?? default;
-                PowerPointPartRef current = PowerPointPartRef.FromSdk(OfficeSdkXml.PartOf(SdkElementObject));
+                PowerPointPartRef current = _boundElement.SdkElement is { } element
+                    ? PowerPointPartRef.FromSdk(OfficeSdkXml.PartOf(element)) : default;
                 if (!current.IsNone) return current;
                 PowerPointPartRef owner = _boundRelationshipOwner.Current;
                 return owner.IsNone ? OwnerSlide?.PartRef ?? default : owner;

@@ -440,7 +440,7 @@ namespace OfficeIMO.PowerPoint {
             // one held in its package already has its edits there.
             if (IsSdkLoaded) {
                 foreach (PowerPointSlide slide in LoadedSlides) slide.Save();
-                PresentationRoot.Save();
+                PresentationPartRef.SaveRootEdited();
                 SdkDocument!.Save();
             }
             // One copy of the package serves the preservation checks and the writer.
