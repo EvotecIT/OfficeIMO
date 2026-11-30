@@ -158,13 +158,15 @@ namespace OfficeIMO.Excel {
 
             int dataRowCount = rows - 1;
             var result = new List<T>(dataRowCount);
-            bool[]? populatedRows = _opt.SkipEmptyMappedRows ? new bool[dataRowCount] : null;
+            bool[]? populatedRows = _opt.SkipEmptyMappedRows
+                ? FindPopulatedTypedRows(rawCells, map, r1, c1, dataRowCount, ct)
+                : null;
             for (int r = 0; r < dataRowCount; r++) {
                 if (canCancel && (r & 1023) == 0) {
                     ct.ThrowIfCancellationRequested();
                 }
 
-                result.Add(new T());
+                result.Add(populatedRows == null || populatedRows[r] ? new T() : default!);
             }
 
             for (int i = 0; i < rawCells.Count; i++) {
@@ -179,17 +181,14 @@ namespace OfficeIMO.Excel {
 
                 int rr = cell.Row - r1 - 1;
                 int cc = cell.Col - c1;
-                if ((uint)rr >= (uint)result.Count || (uint)cc >= (uint)cols) {
+                if ((uint)rr >= (uint)result.Count || (uint)cc >= (uint)cols
+                    || (populatedRows != null && !populatedRows[rr])) {
                     continue;
                 }
 
                 var binding = map[cc];
                 if (binding == null) {
                     continue;
-                }
-
-                if (populatedRows != null && HasStoredTypedValue(cell)) {
-                    populatedRows[rr] = true;
                 }
 
                 if (ApplyRejectedDateCell(ClassifyDateCell(cell, binding), cell.RawText!, binding, result[rr])) {
@@ -212,6 +211,25 @@ namespace OfficeIMO.Excel {
                 result.RemoveAll(_ => !populatedRows[rowOffset++]);
             }
             return result;
+        }
+
+        private static bool[] FindPopulatedTypedRows<T>(
+            List<CellRaw> cells, TypedPropertyBinding<T>?[] bindings, int firstRow, int firstColumn,
+            int dataRowCount, CancellationToken ct) {
+            var populatedRows = new bool[dataRowCount];
+            for (int i = 0; i < cells.Count; i++) {
+                if ((i & 1023) == 0) ct.ThrowIfCancellationRequested();
+
+                CellRaw cell = cells[i];
+                int row = cell.Row - firstRow - 1;
+                int column = cell.Col - firstColumn;
+                if ((uint)row < (uint)dataRowCount && (uint)column < (uint)bindings.Length
+                    && bindings[column] != null && HasStoredTypedValue(cell)) {
+                    populatedRows[row] = true;
+                }
+            }
+
+            return populatedRows;
         }
 
         private static bool HasStoredTypedValue(CellRaw cell) =>
@@ -458,8 +476,9 @@ namespace OfficeIMO.Excel {
                     ct.ThrowIfCancellationRequested();
                 }
 
+                if (_opt.SkipEmptyMappedRows && !HasStoredMappedValue(values, r, bindings)) continue;
+
                 var target = new T();
-                bool hasMappedValue = false;
                 for (int c = 0; c < cols; c++) {
                     var binding = bindings[c];
                     if (binding == null) {
@@ -475,7 +494,6 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    hasMappedValue = true;
                     if (_opt.TreatDatesUsingNumberFormat
                         && value is DateTime
                         && IsNumericBindingDestination(binding.BindingKind)) {
@@ -497,11 +515,18 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                if (hasMappedValue || !_opt.SkipEmptyMappedRows) result.Add(target);
+                result.Add(target);
             }
 
             return true;
         }
 
+        private static bool HasStoredMappedValue<T>(object?[,] values, int row, TypedPropertyBinding<T>?[] bindings) {
+            for (int column = 0; column < bindings.Length; column++) {
+                if (bindings[column] != null && values[row, column] != null) return true;
+            }
+
+            return false;
+        }
     }
 }

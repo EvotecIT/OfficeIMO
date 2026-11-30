@@ -82,6 +82,7 @@ namespace OfficeIMO.Excel {
             }
 
             bool hasMappedValue = false;
+            List<CellRaw>? leadingBlankCells = null;
             int depth = rowReader.Depth;
             bool canCancel = ct.CanBeCanceled;
             int nextColumnIndex = 1;
@@ -126,7 +127,23 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                hasMappedValue |= ReadXmlCellIntoTypedObject(rowReader, rowIndex, columnIndex, binding, target);
+                if (_opt.SkipEmptyMappedRows && !hasMappedValue) {
+                    // A leading blank still belongs to a populated row, but mapping it can invoke user code.
+                    CellRaw raw = ReadXmlCellRaw(rowReader, rowIndex, columnIndex, binding);
+                    if (HasStoredTypedValue(raw)) {
+                        hasMappedValue = true;
+                        if (leadingBlankCells != null) {
+                            foreach (CellRaw blank in leadingBlankCells) {
+                                TrySetRawCellForBinding(blank, bindings[blank.Col - c1]!, target);
+                            }
+                        }
+                        TrySetRawCellForBinding(raw, binding, target);
+                    } else {
+                        (leadingBlankCells ??= new List<CellRaw>()).Add(raw);
+                    }
+                } else {
+                    hasMappedValue |= ReadXmlCellIntoTypedObject(rowReader, rowIndex, columnIndex, binding, target);
+                }
                 if (canUseOrderedAllMappedExit) {
                     nextExpectedMappedColumn++;
                 }

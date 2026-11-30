@@ -401,7 +401,7 @@ public static partial class ParallelRowMappingExtensions {
                 }
                 if (batch.Count == 0) {
                     batch.Dispose();
-                    break;
+                    continue;
                 }
 
                 pending.Enqueue(Task.Factory.StartNew(

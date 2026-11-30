@@ -36,7 +36,8 @@ public static partial class ParallelRowMappingExtensions {
         RowSnapshotBatch batch = snapshots.Rent();
         reachedEnd = false;
         try {
-            while (batch.Count < batch.Capacity) {
+            // Keep source batch boundaries even when filtering removes every row in the batch.
+            for (int sourceRow = 0; sourceRow < batch.Capacity; sourceRow++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!reader.Read()) {
                     reachedEnd = true;

@@ -39,17 +39,26 @@ namespace OfficeIMO.Excel {
                 }
 
                 pendingRows.Remove(rowIndex);
+                if (_opt.SkipEmptyMappedRows && !HasStoredMappedValue(cells, bindings, ct)) continue;
+
                 var target = new T();
-                bool hasMappedValue = false;
                 for (int column = 0; column < cols; column++) {
                     if ((column & 1023) == 0) ct.ThrowIfCancellationRequested();
                     if (cells[column] is CellRaw cell && bindings[column] is { } binding) {
-                        hasMappedValue |= HasStoredTypedValue(cell);
                         TrySetRawCellForBinding(cell, binding, target);
                     }
                 }
-                if (hasMappedValue || !_opt.SkipEmptyMappedRows) yield return target;
+                yield return target;
             }
+        }
+
+        private static bool HasStoredMappedValue<T>(CellRaw?[] cells, TypedPropertyBinding<T>?[] bindings, CancellationToken ct) {
+            for (int column = 0; column < bindings.Length; column++) {
+                if ((column & 1023) == 0) ct.ThrowIfCancellationRequested();
+                if (bindings[column] != null && cells[column] is CellRaw cell && HasStoredTypedValue(cell)) return true;
+            }
+
+            return false;
         }
 
         private CellRaw?[]? BufferTypedRowsXml(
