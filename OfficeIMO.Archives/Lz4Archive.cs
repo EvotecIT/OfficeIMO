@@ -20,7 +20,7 @@ public sealed class Lz4ReadResult {
     internal bool Checksummed { get; }
 }
 
-/// <summary>Reads LZ4 frame streams in managed code.</summary>
+/// <summary>Reads and writes LZ4 frame streams in managed code.</summary>
 public static partial class Lz4Archive {
     /// <summary>Decompresses concatenated LZ4 frames, including independent and linked blocks, into the destination.
     /// Optional block and content checksums and declared content sizes are verified.</summary>
