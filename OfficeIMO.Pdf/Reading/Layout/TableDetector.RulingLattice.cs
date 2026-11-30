@@ -581,7 +581,6 @@ internal static partial class TableDetector {
         for (int row = rows.Length - 1; row >= 0; row--) {
             double y = rows[row];
             bool outer = row == 0 || row == rows.Length - 1;
-            bool closesTwoCells = false;
             Array.Clear(ruled, 0, ruled.Length);
             while (ruleIndex < horizontals.Count) {
                 context.ConsumeWork();
@@ -591,7 +590,6 @@ internal static partial class TableDetector {
                 if (rule.Top < y - LatticeAxisTolerance) continue;
                 if (rule.Left <= columns[0] + LatticeTouchTolerance &&
                     rule.Right >= columns[columnCount] - LatticeTouchTolerance) {
-                    closesTwoCells = true;
                     for (int column = 0; column < columnCount; column++) ruled[column] = true;
                     continue;
                 }
@@ -599,16 +597,19 @@ internal static partial class TableDetector {
                 int first = FindDivider(rule.Left);
                 int last = FindDivider(rule.Right);
                 if (first < 0 || last <= first) continue;
-                closesTwoCells |= last - first >= 2;
                 for (int column = first; column < last; column++) ruled[column] = true;
             }
-            if (!closesTwoCells) return false;
+            int ruledColumns = 0;
             for (int column = 0; column < columnCount; column++) {
-                if (ruled[column]) continue;
+                if (ruled[column]) {
+                    ruledColumns++;
+                    continue;
+                }
                 if (outer) return false;
                 int anchor = spanAnchors[row * columnCount + column] - 1;
                 if (anchor < 0 || cells[anchor] is null) return false;
             }
+            if (ruledColumns < 2) return false;
         }
         return true;
 
