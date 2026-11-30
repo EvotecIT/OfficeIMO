@@ -259,33 +259,7 @@ namespace OfficeIMO.PowerPoint {
 
             ArgumentOutOfRangeException.ThrowIfNegative(toIndex);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(toIndex, count);
-            if (TryMoveSlideWithoutSdk(fromIndex, toIndex)) return;
-
-            if (fromIndex == toIndex) {
-                return;
-            }
-
-            SlideIdList? slideIdList = PresentationRoot.SlideIdList;
-            if (slideIdList == null) {
-                throw new InvalidOperationException("Presentation has no slides.");
-            }
-
-            PowerPointSlide slide = LoadedSlides[fromIndex];
-            LoadedSlides.RemoveAt(fromIndex);
-            LoadedSlides.Insert(toIndex, slide);
-
-            List<SlideId> ids = slideIdList.Elements<SlideId>().ToList();
-            SlideId movingId = ids[fromIndex];
-            ids.RemoveAt(fromIndex);
-            ids.Insert(toIndex, movingId);
-
-            slideIdList.RemoveAllChildren();
-            foreach (SlideId id in ids) {
-                slideIdList.Append(id);
-            }
-
-            SyncSectionsWithSlides();
-            PresentationRoot.Save();
+            if (fromIndex != toIndex) MovePackageSlide(fromIndex, toIndex);
         }
 
         /// <summary>

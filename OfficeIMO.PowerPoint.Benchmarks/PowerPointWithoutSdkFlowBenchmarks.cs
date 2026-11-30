@@ -140,7 +140,8 @@ public class PowerPointWithoutSdkFlowBenchmarks {
         box.Text = "Edited title";
         presentation.ReplaceAll("point", "item");
         presentation.RemoveSlide(10);
-        presentation.MoveSlide(20, 0);
+        if (presentation.IsSdkLoaded) PowerPointSlideOrderWithoutSdkBenchmarks.MoveSdkSlideToFront(presentation, 20);
+        else presentation.MoveSlide(20, 0);
     }
 
     // Rewrites and formats the text boxes of every slide: two paragraphs, run formatting, a colour, margins and auto-fit.

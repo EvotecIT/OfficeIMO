@@ -4,11 +4,6 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
-    /// <summary>
-    /// Removing and moving slides in a presentation whose SDK package is not open yet edits the slide list on the Open XML
-    /// layer, in the package that holds the other edits made without the SDK. Whatever the slide model would do beyond the
-    /// slide list, its sections and the removed slide's own parts is left to the model.
-    /// </summary>
     public sealed partial class PowerPointDocument {
         /// <summary>The first slide list of the presentation part, with each entry's relationship and slide part.</summary>
         private sealed class PackageSlideList {
@@ -92,38 +87,35 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        /// <summary>Moves a slide without the SDK, or returns false, having changed nothing, for the model to move it.</summary>
-        private bool TryMoveSlideWithoutSdk(int fromIndex, int toIndex) {
-            if (GetPackage(edit: true) is not { } package) return false;
-            try {
-                PackageSlideList? slides = PackageSlideList.Read(package);
-                if (slides == null || fromIndex < 0 || toIndex < 0 || fromIndex >= slides.Entries.Count || toIndex >= slides.Entries.Count) return false;
-                if (fromIndex == toIndex) return true;
-                OfficeXmlTree presentation = slides.Presentation;
-                // The model writes the list again from its entries, which drops anything else in it.
-                for (int child = presentation.FirstChildOf(slides.List); child != OfficeXmlTree.NoNode; child = presentation.NextSiblingOf(child)) {
-                    if (presentation.KindOf(child) == OfficeXmlTreeNodeKind.Element && !presentation.IsElement(child, OfficeXmlNamespaces.PresentationML, "sldId")) return false;
-                }
-                List<uint>? ids = slides.ReadIds();
-                if (ids == null) return false;
-                var nodes = slides.Entries.Select(entry => entry.Node).ToList();
-                int moving = nodes[fromIndex];
-                uint movingId = ids[fromIndex];
-                nodes.RemoveAt(fromIndex);
-                nodes.Insert(toIndex, moving);
-                ids.RemoveAt(fromIndex);
-                ids.Insert(toIndex, movingId);
-                if (!PowerPointTreeSections.TryPlan(presentation, package.Namespaces.GetId(PowerPointTreeSections.P14Namespace), ids, out PowerPointTreeSections.Plan? sections)) return false;
-
-                while (presentation.FirstChildOf(slides.List) != OfficeXmlTree.NoNode) presentation.Remove(presentation.FirstChildOf(slides.List));
-                foreach (int node in nodes) presentation.Append(slides.List, node);
-                if (sections != null) PowerPointTreeSections.Apply(sections);
-                PackageSlidesChanged();
-                _pendingEdits = true;
-                return true;
-            } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
-                return false;
+        /// <summary>Moves a slide record and updates section order, preserving other slide-list markup.</summary>
+        private void MovePackageSlide(int fromIndex, int toIndex) {
+            EnsureWritableForSave();
+            OfficeOpcEditablePackage package = EditablePackage
+                ?? throw new InvalidOperationException("The presentation does not have an editable package.");
+            PackageSlideList slides = PackageSlideList.Read(package, skipBlankEntries: true)
+                ?? throw new InvalidDataException("The presentation's slide relationships could not be read.");
+            List<uint> ids = slides.ReadIds()
+                ?? throw new InvalidDataException("The presentation contains an invalid slide ID.");
+            if (fromIndex >= ids.Count || toIndex >= ids.Count) {
+                throw new InvalidDataException("The presentation's slide list does not match its slide relationships.");
             }
+
+            uint movingId = ids[fromIndex];
+            ids.RemoveAt(fromIndex);
+            ids.Insert(toIndex, movingId);
+            OfficeXmlTree presentation = slides.Presentation;
+            bool plannedSections = PowerPointTreeSections.TryPlan(presentation,
+                package.Namespaces.GetId(PowerPointTreeSections.P14Namespace), ids, out PowerPointTreeSections.Plan? sections);
+
+            int moving = slides.Entries[fromIndex].Node;
+            int destination = slides.Entries[toIndex].Node;
+            int reference = fromIndex < toIndex ? presentation.NextSiblingOf(destination) : destination;
+            presentation.RemoveKeepingAdjacentMarkup(moving);
+            presentation.InsertAfterAdjacentMarkup(slides.List, moving, reference);
+            if (sections != null) PowerPointTreeSections.Apply(sections);
+            if (!plannedSections) SyncSectionsWithSlides(PowerPointPartRef.Package(this, slides.Main));
+            PackageSlidesChanged();
+            MarkPackageEdited();
         }
 
         /// <summary>Removes a slide without the SDK, or returns false, having changed nothing, for the model to remove it.</summary>

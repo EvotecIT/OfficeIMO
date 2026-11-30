@@ -50,7 +50,20 @@ public class PowerPointSlideOrderWithoutSdkBenchmarks {
     private void Edit(PowerPointDocument presentation) {
         for (int index = Slides - 10; index >= 0; index -= 10) presentation.RemoveSlide(index);
         int count = presentation.Slides.Count;
-        for (int moved = 0; moved < 10; moved++) presentation.MoveSlide(count - 1, 0);
+        for (int moved = 0; moved < 10; moved++) {
+            if (presentation.IsSdkLoaded) MoveSdkSlideToFront(presentation, count - 1);
+            else presentation.MoveSlide(count - 1, 0);
+        }
+    }
+
+    // The benchmark fixture has no sections. Edit the SDK baseline list directly to match its saved order.
+    internal static void MoveSdkSlideToFront(PowerPointDocument presentation, int index) {
+        var root = presentation.OpenXmlDocument.PresentationPart!.Presentation!;
+        var list = root.SlideIdList!;
+        var slide = list.ChildElements[index];
+        slide.Remove();
+        list.InsertAt(slide, 0);
+        root.Save();
     }
 
     private static string Text(byte[] package) {

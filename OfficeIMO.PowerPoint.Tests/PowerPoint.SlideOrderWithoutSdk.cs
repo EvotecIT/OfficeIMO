@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -10,8 +11,7 @@ using static OfficeIMO.Tests.PowerPointUnchangedSaveTests;
 namespace OfficeIMO.Tests;
 
 /// <summary>
-/// Removing and moving slides in a presentation whose Open XML SDK package is not open yet edits the slide list without
-/// opening it, and saves the package the slide model saves.
+/// Slide-list edits preserve presentation content and relationships in the saved package.
 /// </summary>
 public class PowerPointSlideOrderWithoutSdkTests {
     public static IEnumerable<object[]> CorpusPresentations() => OpenXmlSlideTextReaderTests.CorpusPresentations();
@@ -20,12 +20,6 @@ public class PowerPointSlideOrderWithoutSdkTests {
         ("remove the first slide", 1, (presentation, count) => presentation.RemoveSlide(0)),
         ("remove the last slide", 2, (presentation, count) => presentation.RemoveSlide(count - 1)),
         ("remove a middle slide", 3, (presentation, count) => presentation.RemoveSlide(count / 2)),
-        ("move the first slide last", 2, (presentation, count) => presentation.MoveSlide(0, count - 1)),
-        ("move the last slide first", 2, (presentation, count) => presentation.MoveSlide(count - 1, 0)),
-        ("remove the first slide, then move the last one first", 3, (presentation, count) => {
-            presentation.RemoveSlide(0);
-            presentation.MoveSlide(count - 2, 0);
-        }),
         ("add a slide", 0, (presentation, count) => presentation.AddSlide()),
         ("add a slide with the second layout", 0, (presentation, count) => presentation.AddSlide(0, 1)),
         ("remove the last slide, then add two", 1, (presentation, count) => {
@@ -34,11 +28,7 @@ public class PowerPointSlideOrderWithoutSdkTests {
             presentation.AddSlide();
         }),
         ("duplicate the first slide", 1, (presentation, count) => presentation.DuplicateSlide(0)),
-        ("duplicate the last slide to the front", 2, (presentation, count) => presentation.DuplicateSlide(count - 1, 0)),
-        ("add a slide, then move it first", 1, (presentation, count) => {
-            presentation.AddSlide();
-            presentation.MoveSlide(count, 0);
-        })
+        ("duplicate the last slide to the front", 2, (presentation, count) => presentation.DuplicateSlide(count - 1, 0))
     };
 
     [Theory]
@@ -93,6 +83,46 @@ public class PowerPointSlideOrderWithoutSdkTests {
 
         Assert.Equal(new[] { "Third slide", "Fourth slide", "Second slide" },
             presentation.Slides.Select(slide => slide.TextBoxes.Single().Text));
+        Assert.False(presentation.IsSdkLoaded);
+    }
+
+    [Theory]
+    [InlineData(0, 3, new[] { 1, 2, 3, 0 })]
+    [InlineData(3, 0, new[] { 3, 0, 1, 2 })]
+    public void MoveKeepsOpaqueSlideListMarkup(int from, int to, int[] order) {
+        const string partName = "ppt/presentation.xml";
+        XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
+        XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+        XNamespace vendor = "urn:fixture:slide-list";
+        var extension = new XElement(p + "extLst", new XElement(p + "ext",
+            new XAttribute("uri", vendor.NamespaceName), new XElement(p + "sldId", new XAttribute("id", "999"))));
+        var compatibility = new XElement(mc + "AlternateContent",
+            new XAttribute(XNamespace.Xmlns + "test", vendor.NamespaceName),
+            new XElement(mc + "Choice", new XAttribute("Requires", "test"),
+                new XElement(p + "sldId", new XAttribute("id", "998"))),
+            new XElement(mc + "Fallback", new XElement(vendor + "fallback")));
+        byte[] decorated = Rewrite(CreateDeck(), partName, xml => {
+            XDocument document = XDocument.Parse(xml);
+            XElement list = document.Root!.Element(p + "sldIdLst")!;
+            list.Elements().First().AddAfterSelf(new XComment("keep this comment"), compatibility);
+            list.Add(extension);
+            return document.ToString(SaveOptions.DisableFormatting);
+        });
+        string[] expected = { "First slide", "Second slide", "Third slide", "Fourth slide" };
+
+        using var presentation = PowerPointDocument.Load(new MemoryStream(decorated));
+        presentation.MoveSlide(from, to);
+        byte[] saved = presentation.ToBytes();
+
+        Assert.Equal(order.Select(index => expected[index]),
+            presentation.Slides.Select(slide => slide.TextBoxes.Single().Text));
+        XElement list = ReadXml(saved, partName).Root!.Element(p + "sldIdLst")!;
+        XElement input = ReadXml(decorated, partName).Root!.Element(p + "sldIdLst")!;
+        Assert.True(XNode.DeepEquals(input.Element(mc + "AlternateContent"), list.Element(mc + "AlternateContent")));
+        Assert.True(XNode.DeepEquals(input.Element(p + "extLst"), list.Elements().Last()));
+        Assert.Equal("keep this comment", Assert.Single(list.Nodes().OfType<XComment>()).Value);
+        Assert.Equal(order.Select(index => input.Elements(p + "sldId").ElementAt(index).Attribute("id")!.Value),
+            list.Elements(p + "sldId").Select(entry => entry.Attribute("id")!.Value));
         Assert.False(presentation.IsSdkLoaded);
     }
 
