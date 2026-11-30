@@ -13,6 +13,22 @@ namespace OfficeIMO.Excel {
     /// the SDK package owns the document's saving. Everything the engine does without the SDK lives outside this folder.
     /// </summary>
     public partial class ExcelDocument {
+        private IEnumerable<PivotXml.PivotCacheDefinition> ReadBoundRefreshPivotCacheDefinitions() {
+            foreach (PivotTableCacheDefinitionPart part in WorkbookPartRoot.GetPartsOfType<PivotTableCacheDefinitionPart>()) {
+                if (part.ReadPivotCacheDefinitionXml() is { } definition) yield return definition;
+            }
+        }
+
+        private IEnumerable<(Func<string> Read, Action<string> Write)> ReadBoundRefreshConnectionParts() {
+            foreach (OpenXmlPart part in EnumerateWorkbookConnectionParts()) {
+                yield return (() => ReadOpenXmlPartText(part), markup => WriteOpenXmlPartText(part, markup));
+            }
+        }
+
+        internal IEnumerable<ExcelPartRef> ReadPackageRootParts() {
+            foreach (IdPartPair pair in OpenXmlDocument.Parts) yield return ExcelPartRef.FromSdk(pair.OpenXmlPart);
+        }
+
         internal static bool HasExternalPartRelationships(OpenXml.ExcelPartRef part) =>
             part.SdkPart is OpenXmlPart sdk && sdk.ExternalRelationships.Any();
 

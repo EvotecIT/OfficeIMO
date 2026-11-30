@@ -17,7 +17,9 @@ namespace OfficeIMO.Excel {
             Dictionary<(Uri WorksheetUri, string CellReference), FormulaAuthoredVersions>? formulas = null;
             var worksheetUris = new Dictionary<string, Uri>(StringComparer.Ordinal);
 
-            using (OfficeOpcEditablePackage package = CreateWorkbookPackage(CreatedMainContentType(ExcelDocumentType.Workbook)!, theme: null)) {
+            ExcelDocumentType type = source.VbaProjectPartName == null
+                ? ExcelDocumentType.Workbook : ExcelDocumentType.MacroEnabledWorkbook;
+            using (OfficeOpcEditablePackage package = CreateWorkbookPackage(CreatedMainContentType(type)!, theme: null)) {
                 bytes = XlsbOwnedWorkbookProjector.Write(package, source, SanitizeWorksheetName, RecordMutation, cancellationToken);
             }
 

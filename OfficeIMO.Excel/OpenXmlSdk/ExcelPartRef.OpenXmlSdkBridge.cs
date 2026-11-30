@@ -22,7 +22,8 @@ namespace OfficeIMO.Excel.OpenXml {
         Theme,
         ThemeOverride,
         Pivot,
-        Table
+        Table,
+        QueryTable
     }
 
     /// <summary>
@@ -107,6 +108,7 @@ namespace OfficeIMO.Excel.OpenXml {
             ThemeOverridePart => ExcelPartKind.ThemeOverride,
             PivotTablePart => ExcelPartKind.Pivot,
             TableDefinitionPart => ExcelPartKind.Table,
+            QueryTablePart => ExcelPartKind.QueryTable,
             _ => ExcelPartKind.Other
         };
 
@@ -200,6 +202,27 @@ namespace OfficeIMO.Excel.OpenXml {
             _part!.FeedData(stream);
         }
 
+        /// <summary>Writes the current XML root into an existing XML writer.</summary>
+        internal static void WriteMarkup(OfficeXmlNode root, XmlWriter writer) {
+            if (root.SdkElement is OpenXmlElement sdk) {
+                sdk.WriteTo(writer);
+                return;
+            }
+            byte[] markup = root.OuterXmlPreservingMarkup();
+            using var source = new MemoryStream(markup, writable: false);
+            using XmlReader reader = XmlReader.Create(source, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
+            reader.MoveToContent();
+            writer.WriteNode(reader, true);
+        }
+
+        internal IEnumerable<(string Id, string Type, string Target)> FingerprintReferenceRelationships() {
+            if (_part == null) yield break;
+            foreach (var relationship in _part.ExternalRelationships.OrderBy(item => item.Id, StringComparer.Ordinal))
+                yield return (relationship.Id, relationship.RelationshipType, relationship.Uri.OriginalString);
+            foreach (var relationship in _part.HyperlinkRelationships.OrderBy(item => item.Id, StringComparer.Ordinal))
+                yield return (relationship.Id, "hyperlink", relationship.Uri.OriginalString);
+        }
+
         // ---- Relationships ----------------------------------------------------------------------------------------
 
         /// <summary>The internal part a relationship id targets, or none.</summary>
@@ -252,6 +275,7 @@ namespace OfficeIMO.Excel.OpenXml {
         internal ExcelPartRef AddNewPart(ExcelPartKind kind, string? id = null) {
             if (_part == null) throw new InvalidOperationException("There is no part to add a part to.");
             OpenXmlPart added = kind switch {
+                ExcelPartKind.QueryTable => id == null ? _part.AddNewPart<QueryTablePart>() : _part.AddNewPart<QueryTablePart>(id),
                 ExcelPartKind.Theme => id == null ? _part.AddNewPart<ThemePart>() : _part.AddNewPart<ThemePart>(id),
                 ExcelPartKind.Chartsheet => id == null ? _part.AddNewPart<ChartsheetPart>() : _part.AddNewPart<ChartsheetPart>(id),
                 ExcelPartKind.Drawings => id == null ? _part.AddNewPart<DrawingsPart>() : _part.AddNewPart<DrawingsPart>(id),

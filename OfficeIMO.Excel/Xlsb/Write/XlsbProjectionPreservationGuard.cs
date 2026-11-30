@@ -1,4 +1,5 @@
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.Xlsb.Read;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Utilities;
 
@@ -13,8 +14,7 @@ internal sealed class XlsbProjectionPreservationGuard {
     internal Dictionary<string, string> AllocatedCodeNames { get; } = new(StringComparer.Ordinal);
 
     private XlsbProjectionPreservationGuard(ExcelDocument document) {
-        _bindings = new ExcelLegacySheetBindings(document, document.WorkbookRoot.Sheets!.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>()
-            .Select((sheet, index) => (sheet, index)).ToDictionary(item => item.sheet.Name!.Value!, item => item.index, StringComparer.Ordinal));
+        _bindings = new ExcelLegacySheetBindings(document);
         _owners = ExcelWorksheetPartOwnership.Capture(document);
         _preservedParts = CaptureParts(document, worksheets: false);
         _worksheets = CaptureParts(document, worksheets: true);
@@ -24,7 +24,7 @@ internal sealed class XlsbProjectionPreservationGuard {
 
     internal void Validate(ExcelDocument document) {
         var bindings = ReadCurrent(document);
-        var currentUris = new HashSet<string>(bindings.Select(binding => binding.Part.Uri.OriginalString), StringComparer.Ordinal);
+        var currentUris = new HashSet<string>(bindings.Select(binding => binding.Part.Name), StringComparer.Ordinal);
         var actual = CaptureParts(document, worksheets: false, _bindings.GetReverseRenames(document));
         bool valid = _bindings.Originals.Where(item => !item.Value.Worksheet).All(item => currentUris.Contains(item.Key))
             && _preservedParts.All(item => actual.TryGetValue(item.Key, out string? value) ? value == item.Value
@@ -41,34 +41,39 @@ internal sealed class XlsbProjectionPreservationGuard {
     /// <summary>True when <paramref name="part"/> is an editable part whose content and relationships equal the captured state.</summary>
     internal bool MatchesCaptured(ExcelPartRef part) =>
         _worksheets.TryGetValue(part.Name, out string? expected)
-        && expected == Fingerprint((OpenXmlPart)part.SdkPart!, worksheets: true, renames: null);
+        && expected == Fingerprint(part, worksheets: true, renames: null);
 
     private static bool Matches(Dictionary<string, string> expected, Dictionary<string, string> actual) =>
         expected.Count == actual.Count && expected.All(item => actual.TryGetValue(item.Key, out string? value) && value == item.Value);
 
     private static Dictionary<string, string> CaptureParts(ExcelDocument document, bool worksheets, IReadOnlyDictionary<string, string>? renames = null) {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
-        var visited = new HashSet<OpenXmlPart>(); var queue = new Queue<OpenXmlPart>();
-        foreach (var pair in document.OpenXmlDocument.Parts) queue.Enqueue(pair.OpenXmlPart);
+        const string relationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
+        var visited = new HashSet<ExcelPartRef>();
+        var queue = new Queue<ExcelPartRef>(document.ReadPackageRootParts());
         while (queue.Count > 0) {
-            OpenXmlPart part = queue.Dequeue();
+            ExcelPartRef part = queue.Dequeue();
             if (!visited.Add(part)) continue;
-            foreach (var pair in part.Parts) queue.Enqueue(pair.OpenXmlPart);
+            foreach (var pair in part.Parts) queue.Enqueue(pair.Part);
             // Document properties are edited through the workbook API and rewritten from the model.
-            if (part is ExtendedFilePropertiesPart or CustomFilePropertiesPart) continue;
-            // Legacy comments with their VML drawing, and table definitions, are edited through the worksheet API; the rewrite
-            // compares them with the source itself.
-            bool worksheetOwned = part is WorksheetPart or WorksheetCommentsPart or VmlDrawingPart or TableDefinitionPart;
-            bool editablePart = worksheetOwned || part is WorkbookPart or WorkbookStylesPart or SharedStringTablePart;
-            if (worksheets ? !editablePart : worksheetOwned || part is WorkbookStylesPart or SharedStringTablePart) continue;
-            result.Add(part.Uri.OriginalString, Fingerprint(part, worksheets, renames));
+            string? type = part.RelationshipType;
+            if (type is XlsbDocumentPropertyParts.ExtendedRelationshipType or XlsbDocumentPropertyParts.CustomRelationshipType) continue;
+            // Parts that the native writers compare directly to their source.
+            bool worksheetOwned = part.Kind is ExcelPartKind.Worksheet or ExcelPartKind.Table
+                || type is XlsbCommentRelationships.Comments or XlsbCommentRelationships.VmlDrawing;
+            bool sharedContent = type == relationship + "styles" || type == relationship + "sharedStrings";
+            bool editablePart = worksheetOwned || part.Kind == ExcelPartKind.Workbook || sharedContent;
+            if (worksheets ? !editablePart : worksheetOwned || sharedContent) continue;
+            result.Add(part.Name, Fingerprint(part, worksheets, renames));
         }
         return result;
     }
 
-    private static string Fingerprint(OpenXmlPart part, bool worksheets, IReadOnlyDictionary<string, string>? renames) =>
-        ExcelPackagePartFingerprint.Compute(part, includeContent: worksheets || part is not WorkbookPart,
-            writeContent: part.RootElement == null || renames == null || renames.Count == 0 ? null : writer => ((DocumentFormat.OpenXml.OpenXmlElement)ExcelPackageReferenceNormalizer.Copy(OfficeXmlNode.FromSdk(part.RootElement), renames).SdkElement!).WriteTo(writer),
-            includeChildPart: part is WorkbookPart ? child => child is not WorksheetPart : null);
+    private static string Fingerprint(ExcelPartRef part, bool worksheets, IReadOnlyDictionary<string, string>? renames) {
+        OfficeXmlNode root = renames?.Count > 0 ? part.Root : default;
+        return ExcelPackagePartFingerprint.Compute(part, includeContent: worksheets || part.Kind != ExcelPartKind.Workbook,
+            writeContent: root.IsNone ? null : writer => ExcelPartRef.WriteMarkup(ExcelPackageReferenceNormalizer.Copy(root, renames), writer),
+            includeChildPart: part.Kind == ExcelPartKind.Workbook ? child => child.Kind != ExcelPartKind.Worksheet : null);
+    }
 
 }

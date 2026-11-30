@@ -62,7 +62,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     if (binding.Original == null) {
                         var newCells = XlsbWorksheetCellExtractor.ExtractNew(document, sheet, formulas, textRuns: textRuns);
                         var hyperlinks = XlsbWorksheetHyperlinkPlan.Create(sheet, pruneOrphanedRelationships: true);
-                        if (hyperlinks.Relationships.Count > 0) replacements[XlsbSheetStructure.RelationshipPartName(structure.PartNames[binding.Part.Uri.OriginalString])] = hyperlinks.CreateRelationshipPart();
+                        if (hyperlinks.Relationships.Count > 0) replacements[XlsbSheetStructure.RelationshipPartName(structure.PartNames[binding.Part.Name])] = hyperlinks.CreateRelationshipPart();
                         structure.NewCodeNames.TryGetValue(binding.Name, out string? codeName);
                         // Relationship-backed content (comments, tables, drawings) cannot yet add parts to a rewritten package.
                         XlsbWorksheetFeatureRecords newFeatures = XlsbWorksheetFeatureRecords.Create(
@@ -70,7 +70,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         byte[] createdPart = XlsbWorksheetPartWriter.Create(sheet, newCells,
                             stylesheetPlan.CellFormatCount, hyperlinks.Records, maximumBytes: maximumBytes, codeName: codeName,
                             features: newFeatures);
-                        replacements.Add(structure.PartNames[binding.Part.Uri.OriginalString], ApplyFormulaCachePolicy(createdPart, calculation, maximumBytes));
+                        replacements.Add(structure.PartNames[binding.Part.Name], ApplyFormulaCachePolicy(createdPart, calculation, maximumBytes));
                         continue;
                     }
                     XlsbSheet sourceSheet = sourceWorkbook.Sheets[binding.Original.NativeIndex];
