@@ -108,6 +108,7 @@ public sealed class ExcelStylesheetTransactionTests {
         Assert.True(style.Bold);
     }
 
+#if NET
     [Fact]
     [Trait("Category", "Performance")]
     public void DistinctConditionalFormatsAllocateProportionallyToTheBatchSize() {
@@ -131,6 +132,8 @@ public sealed class ExcelStylesheetTransactionTests {
             return GC.GetAllocatedBytesForCurrentThread() - before;
         }
     }
+
+#endif
 
     [Fact]
     public void ConditionalFormatIndexReusesEntriesAndReadsLaterSdkEdits() {
